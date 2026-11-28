@@ -9,6 +9,7 @@ import { subscribe, getVersion, bump } from "./bus.js";
 import { getSession, getCurrentUser, getCurrentRole, getCurrentUserId, signIn, signOut } from "../../../assets/js/core/auth.js";
 import { can } from "../../../assets/js/core/rbac.js";
 import { revokeAllFileUrls } from "./fileUrls.js";   // FS1
+import { clearNovaChat } from "../nova/chat.js";   // NOVA
 
 const useVersion = () => useSyncExternalStore(subscribe, getVersion);
 
@@ -43,6 +44,7 @@ export function signInAs(roleKey, userLabel, employeeId) {
 }
 export function signOutNow() {
   revokeAllFileUrls();   // FS1: nothing made for this person stays reachable
+  clearNovaChat();   // NOVA: the chat lives for the session only
   signOut();
   bump();
 }

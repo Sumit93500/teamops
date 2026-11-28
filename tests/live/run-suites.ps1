@@ -216,6 +216,8 @@ foreach ($tz in "Asia/Kolkata", "UTC", "America/Los_Angeles") {
   if (Test-Path "i2.mjs") { Run "i2-$t" @("i2.mjs") }
   # SD1: announcements, the audit kinds, the IT desk's live numbers (data/announcements.js)
   if (Test-Path "sd1.mjs") { Run "sd1-$t" @("sd1.mjs") }
+  # NOVA: the demo's IT person and the assistant's answers (data/demo-it.js, data/nova.js)
+  if (Test-Path "nova.mjs") { Run "nova-$t" @("nova.mjs") }
   # P3: leave by tenure (data/leave-policy.js)
   if (Test-Path "leavebands.mjs") { Run "leavebands-$t" @("leavebands.mjs") }
   Run "leave-$t" @("leave.mjs")

@@ -1575,7 +1575,7 @@ react-sd1.H1,react-sd1,"an employee: their own areas, not HR's, Finance's or IT'
 react-sd1.H2,react-sd1,every link on it opens for them,x1
 react-sd1.H3,react-sd1,HR also gets People and HR,x1
 react-sd1.L1,react-sd1,"one tile per role: Admin, HR, Manager, Finance, Employee, IT; each names the person",x1
-react-sd1.L2,react-sd1,"IT, which nobody holds in the seed, is switched off and says so",x1
+react-sd1.L2,react-sd1,"IT, which nobody holds in the seed, is offered and names who it will add",x1
 react-sd1.L3,react-sd1,the Manager tile signs in Sneha Rao,x1
 react-sd1.L4,react-sd1,"demo mode off: no tile, no grid",x1
 react-sd1.X1.412.light,react-sd1,"412px light: 18 screens, none scrolls sideways, no table wider than its card",x1

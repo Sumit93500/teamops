@@ -26,7 +26,7 @@ MONTHS = r"\b(January|February|March|April|May|June|July|August|September|Octobe
 LINE = re.compile(r"^(PASS|FAIL)\s+(\S+)\s+(.*?)(?:\s+->\s.*)?$")
 
 # The areas, in the order the catalog lists them, and how a suite is placed: its name first, then words in its own description.
-AREAS = ["rbac", "attendance", "leave", "payroll", "expenses", "assets", "requests", "charts", "pages", "guards", "react"]
+AREAS = ["rbac", "attendance", "leave", "payroll", "expenses", "assets", "requests", "charts", "pages", "guards", "nova", "react"]   # NOVA: nova
 NAMED = {
     "rbac": "adminguard deactguard demoteguard deptguard departments userguard users-list user-profile my-profile managerid mgrscope mgrfall "
             "overrides recordrole roleview sessrole financeperm holders nottheirs reactivate rejoin joiners joindate joinguard newhire "
@@ -84,6 +84,8 @@ def suites_on_disk():
     return found
 
 def area_for(suite, purpose):
+    if suite in ("nova", "react-nova"):   # NOVA: the assistant, data and panel together
+        return "nova"
     if suite.startswith("react-"):
         return "react"
     if suite in AREA_OF:

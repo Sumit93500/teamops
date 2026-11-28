@@ -1,0 +1,94 @@
+id,suite,case,x
+nova.S1,nova,the seed is unchanged: 10 people; every role but IT has an active one; nobody holds IT,x3 (3 zones)
+nova.S2,nova,"the IT shortcut's first use adds Kunal Bhatia through addUser: EMP-1106, IT Engineer, role IT, active, joined today, no manager",x3 (3 zones)
+nova.S3,nova,...and only once: the next use finds him (11 people); the IT department joined the list with him,x3 (3 zones)
+nova.C1,nova,"each person gets their role's set: employee, manager, HR, Finance, IT, Admin",x3 (3 zones)
+nova.C2,nova,"an employee's chips are about their own day (no approvals, no Take me to)",x3 (3 zones)
+nova.C3,nova,"a manager, HR, Finance and the Admin start with Approvals waiting for me; IT and employees don't",x3 (3 zones)
+nova.C4,nova,"role pages: HR Leave approvals, Finance Payroll run and Expenses, IT IT requests, the Admin Users and Settings",x3 (3 zones)
+nova.C5,nova,a Take me to chip only for a page the person may open,x3 (3 zones)
+nova.C6,nova,"the greeting uses the first name, by office time",x3 (3 zones)
+nova.I1,nova,"leave balance: each type in words, linked to My leave and Apply for leave",x3 (3 zones)
+nova.I2,nova,apply for leave: opens the form,x3 (3 zones)
+nova.I3,nova,"today's attendance in words, with Mark attendance to open",x3 (3 zones)
+nova.I4,nova,"tasks: open, overdue and due today counted; today's named",x3 (3 zones)
+nova.I5,nova,payslip: the latest month in words and the person's own net pay; My payslips to open,x3 (3 zones)
+nova.I6,nova,manager: Sneha Rao for Arjun; none on record for Kunal (HR decides),x3 (3 zones)
+nova.I7,nova,holidays: the next ones with readable dates,x3 (3 zones)
+nova.I8,nova,"approvals: an employee has none to give; HR and a manager are told what waits, linked to Approvals",x3 (3 zones)
+nova.I9,nova,"IT requests: the person's own, linked to My IT requests",x3 (3 zones)
+nova.I10,nova,"announcements: the latest ones meant for the person, dated in words",x3 (3 zones)
+nova.I11,nova,take me to: a page the person may open; nothing for one they may not,x3 (3 zones)
+nova.I12,nova,a how-to from Help's answers,x3 (3 zones)
+nova.I13,nova,anything else: a polite fallback with chips,x3 (3 zones)
+nova.I14,nova,a signed-out or inactive person gets nothing,x3 (3 zones)
+nova.X1,nova,an employee asking for a colleague's salary is refused in words; the figure is nowhere,x3 (3 zones)
+nova.X2,nova,...by id too,x3 (3 zones)
+nova.X3,nova,Finance too: Nova never tells another person's pay (it offers the Payroll run page),x3 (3 zones)
+nova.X4,nova,another person's tasks: refused; a personal task's words never appear,x3 (3 zones)
+nova.X5,nova,bank and PAN: refused even for the Admin,x3 (3 zones)
+nova.X6,nova,"documents and claims: refused (the Admin can't open expense files, so Nova doesn't either)",x3 (3 zones)
+nova.X7,nova,another person's leave: refused,x3 (3 zones)
+nova.X8,nova,Rohan's own tasks never carry Arjun's or Priya's personal ones,x3 (3 zones)
+nova.X9,nova,"""my payslip"" is the asker's own net pay, not anyone else's",x3 (3 zones)
+nova.X10,nova,a question about your own manager by name isn't refused,x3 (3 zones)
+nova.A1,nova,"asked: Nova offers the change, with Confirm and Cancel",x3 (3 zones)
+nova.A2,nova,...and nothing is stored or audited yet,x3 (3 zones)
+nova.A3,nova,"confirmed: the task is the person's own, and audited as the to-do page's add (no words in the trail)",x3 (3 zones)
+nova.A4,nova,an action is done only as the person confirming it,x3 (3 zones)
+nova.A5,nova,no title: Nova asks what it should say (nothing offered),x3 (3 zones)
+nova.W1,nova,answering 96 questions for six people writes nothing,x3 (3 zones)
+nova.W2,nova,"every answer in words: no ISO date, no record id",x3 (3 zones)
+nova.W3,nova,every answer has text,x3 (3 zones)
+nova.W4,nova,"the note says it is the person's own data, sent nowhere",x3 (3 zones)
+react-nova.L1,react-nova,"nobody holds IT yet: the IT shortcut is offered, naming who it will add",x1
+react-nova.L2,react-nova,"pressed: Kunal Bhatia is added once (EMP-1106, IT, IT Engineer, active) and signed in to his landing page",x1
+react-nova.L3,react-nova,next time the tile names him and signs him in; nobody is added twice,x1
+react-nova.O1,react-nova,the round button is on every signed-in page,x1
+react-nova.O2,react-nova,...and not on the sign-in page,x1
+react-nova.O3,react-nova,"bottom right, fixed, named ""Ask Nova""",x1
+react-nova.O4,react-nova,"opened: the panel (about 380 px), focus in the question box, the button says expanded",x1
+react-nova.O5,react-nova,"the conversation is a log that announces new answers (role=log, aria-live=polite)",x1
+react-nova.O6,react-nova,the note says Nova answers from your own office data,x1
+react-nova.O7,react-nova,Esc closes it and focus goes back to the button,x1
+react-nova.O8,react-nova,the keyboard alone: Enter on the button opens it again,x1
+react-nova.O9,react-nova,"the close button closes it, focus on the button",x1
+react-nova.G1,react-nova,Arjun Kapoor: greeted by first name,x5 (5 roles)
+react-nova.G2,react-nova,Arjun Kapoor: the quick replies of the role,x5 (5 roles)
+react-nova.G1.it,react-nova,Kunal Bhatia: greeted by first name,x1
+react-nova.G2.it,react-nova,Kunal Bhatia: the quick replies of the role,x1
+react-nova.Q0,react-nova,"the answer is the asker's own: Arjun's task due today, by name",x1
+react-nova.Q1,react-nova,"typed: the leave balance in words, with the pages to open",x1
+react-nova.Q2,react-nova,"a chip pressed: the next holidays, dated in words",x1
+react-nova.Q3,react-nova,the manager: Sneha Rao,x1
+react-nova.Q4,react-nova,"a page by name: opened (through the router), the panel still open",x1
+react-nova.Q5,react-nova,anything else: a polite fallback with chips,x1
+react-nova.Q6,react-nova,a long conversation scrolls inside the panel and the newest answer is in view,x1
+react-nova.P1,react-nova,"an employee asking for a colleague's salary: refused in words, no amount anywhere in the panel",x1
+react-nova.P2,react-nova,"another person's tasks: refused, the personal task's words nowhere",x1
+react-nova.P3,react-nova,"the owner, asking about their own tasks, does get them",x1
+react-nova.A1,react-nova,"asked: Confirm and Cancel offered, nothing stored yet",x1
+react-nova.A2,react-nova,"Cancel: nothing changed, and Nova says so; the buttons are gone",x1
+react-nova.A3,react-nova,Confirm: the task is stored as the person's own and audited,x1
+react-nova.A4,react-nova,it is on My to-do,x1
+react-nova.M1,react-nova,the panel fills the screen,x1
+react-nova.M2,react-nova,its close button closes it; the round button is back,x1
+react-nova.S1,react-nova,nothing of the chat is stored,x1
+react-nova.S2,react-nova,"signed out: on the sign-in page, no button",x1
+react-nova.S3,react-nova,signed in again: the chat starts fresh (only Nova's greeting),x1
+react-nova.R1,react-nova,"Priya, signed in after Arjun in the same tab, sees none of his chat; she is greeted by name",x1
+react-nova.X1.412.light,react-nova,"412px light: 6 states, no sideways scroll in the page or the panel",x1
+react-nova.X2.412.light,react-nova,412px light: no ISO date or record id in the panel,x1
+react-nova.X1.768.light,react-nova,"768px light: 6 states, no sideways scroll in the page or the panel",x1
+react-nova.X2.768.light,react-nova,768px light: no ISO date or record id in the panel,x1
+react-nova.X1.1280.light,react-nova,"1280px light: 6 states, no sideways scroll in the page or the panel",x1
+react-nova.X2.1280.light,react-nova,1280px light: no ISO date or record id in the panel,x1
+react-nova.X1.412.dark,react-nova,"412px dark: 6 states, no sideways scroll in the page or the panel",x1
+react-nova.X2.412.dark,react-nova,412px dark: no ISO date or record id in the panel,x1
+react-nova.X1.768.dark,react-nova,"768px dark: 6 states, no sideways scroll in the page or the panel",x1
+react-nova.X2.768.dark,react-nova,768px dark: no ISO date or record id in the panel,x1
+react-nova.X1.1280.dark,react-nova,"1280px dark: 6 states, no sideways scroll in the page or the panel",x1
+react-nova.X2.1280.dark,react-nova,1280px dark: no ISO date or record id in the panel,x1
+react-nova.Z1.light,react-nova,light: every word in the panel reaches 4.5:1 (16 read),x1
+react-nova.Z1.dark,react-nova,dark: every word in the panel reaches 4.5:1 (16 read),x1
+react-nova.Z9,react-nova,no page or console errors,x1

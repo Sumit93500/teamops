@@ -106,6 +106,7 @@ One store, `app/src/data/prefs.js`, read and written by the header's Appearance 
 - **The IT desk** (`it/dashboard.html`) is on the same frame and live: it reads `data/it-desk.js` and `data/licences.js` on every draw, and the app re-reads on a change in this tab, another tab (the storage event), or when the window regains focus (`data/bus.js`).
 - **My to-do** (`pages/MyTodo.jsx`, `design/todo2.css`): sections Overdue, Today, Upcoming, No date and Done (folded); compact rows (tick, title, due chip in words, Work / Personal tag, who assigned it); a one-line quick add; tabs Mine, Assigned by me, Team. See [todo.md](todo.md).
 - **Help** (`help/help.html`): short questions and answers for the person's roles, each linking to the pages they may open.
+- **Nova** (NOVA, [nova.md](nova.md)): a round button at the bottom right of every signed-in page opens the assistant's panel (380 px; the whole screen on a phone), on the design system's tokens; the sign-in page's IT shortcut adds the demo's IT person on first use.
 - **Sign in:** the demo shortcuts are a grid, one per seeded role. They show only when `DEMO_MODE` is on (`OFFICEOS_DEMO_OFF=1` at build time turns it off).
 
 ## Checks
@@ -117,4 +118,5 @@ One store, `app/src/data/prefs.js`, read and written by the header's Appearance 
 | prefs | `tests/live/react/prefs.mjs` | A1's appearance store: header and Settings in sync, two tabs, per person, Match the device, density and text sizes measured, accent, reset, sidebar default, no flash, blocked storage, keyboard and names, 412 and combinations, contrast for every accent x theme |
 | side | `tests/live/react/side.mjs` | S1's sidebar: defaults by width, the toggle and its memory, no flash, labels on focus, every role's items, keyboard, layout at 1440 / 1280 / 1024, contrast, the drawer at 412 |
 | sd1 | `tests/live/react/sd1.mjs` | SD1: the sidebar's groups, folding and Find a page, the top bar's search, every dashboard's frame and tiles, the live IT desk, the to-do, announcements, Help, the demo shortcuts on and off, 17 screens at 412 / 768 / 1280, light and dark, contrast |
+| nova | `tests/live/react/nova.mjs` | NOVA's assistant: the button and panel, focus and Esc, quick replies by role, answers, privacy, Confirm, the phone, sign out, 6 states at 412 / 768 / 1280, light and dark, contrast |
 | pixel baseline | `Target/tools/react/xbase.mjs` (outside the repo) | each round compares the app's own look with D2a's recording |

@@ -33,6 +33,7 @@ export function demoPeople() {
   for (const r of ROLE_KEYS) if (!picks.some((p) => p.key === r)) picks.push({ key: r, label: ROLES[r].label, user: getAllUsers().find((u) => u.role === r && u.status !== "inactive") ?? null });
   return picks;
 }
+import { ensureDemoItPerson, DEMO_IT_PERSON } from "../../../assets/js/data/demo-it.js";   // NOVA
 const landingOf = (user) => pageUrl(ROLES[user.role]?.landing ?? "dashboard/employee.html");
 
 // F2: the brand panel beside the card (wide screens only; the card keeps the company's name on a phone or a tablet): the
@@ -154,6 +155,8 @@ export function Login() {
     done(getUser(r.userId), r.mustChange);
   };
   const demo = (key) => {
+    // NOVA: nobody holds the IT role in the seed, so the IT shortcut adds the demo's IT person the first time (demo mode only)
+    if (key === "it" && !demoPeople().find((p) => p.key === "it")?.user) { const made = ensureDemoItPerson(); if (!made.ok) { setError(made.error); return; } }
     const user = demoPeople().find((p) => p.key === key)?.user;
     if (!user || !sessionAllowed(user.id)) { setError("This demo account can't sign in. Ask an Admin."); return; }
     done(user, mustChangePassword(user.id));
@@ -165,10 +168,10 @@ export function Login() {
       <p className="ds-hint">Pick a role to try it, or sign in with any demo work email and the password <code>{DEMO.password}</code>.</p>
       <div className="auth-demo__roles" id="demo-roles">
         {demoPeople().map(({ key, label, user }) => (
-          <button key={key} type="button" className="auth-demo__role" data-demo-role={key} disabled={!user || undefined} onClick={() => demo(key)}
+          <button key={key} type="button" className="auth-demo__role" data-demo-role={key} disabled={(!user && key !== "it") || undefined} onClick={() => demo(key)}
             aria-describedby={user ? undefined : `demo-${key}-none`}>
             <strong>{label}</strong>
-            <span id={user ? undefined : `demo-${key}-none`}>{user ? user.name : "Nobody has this role yet"}</span>
+            <span id={user ? undefined : `demo-${key}-none`}>{user ? user.name : key === "it" ? `${DEMO_IT_PERSON.name}, added when picked` : "Nobody has this role yet"}</span>
           </button>
         ))}
       </div>

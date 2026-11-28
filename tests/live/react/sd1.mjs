@@ -335,7 +335,8 @@ if (ONLY.includes("L")) {
   await t.goto(N + "/pages/auth/login.html"); await t.waitForLoadState("load"); await sleep(t, 400);
   const tl = await t.evaluate(() => [...document.querySelectorAll("[data-demo-role]")].map((b) => [b.dataset.demoRole, b.innerText.replace(/\s+/g, " ").trim(), b.disabled]));
   check("L1", "one tile per role: Admin, HR, Manager, Finance, Employee, IT; each names the person", j(tl.map((x) => x[0])) === j(["admin", "hr", "mgr", "fin", "emp", "it"]) && tl.find((x) => x[0] === "mgr")[1].includes("Sneha Rao"), j(tl));
-  check("L2", "IT, which nobody holds in the seed, is switched off and says so", tl.find((x) => x[0] === "it")[2] === true && /Nobody has this role yet/.test(tl.find((x) => x[0] === "it")[1]));
+  // NOVA: nobody holds IT in the seed, so the IT tile offers to add the demo's IT person on first use (react/nova.mjs L presses it)
+  check("L2", "IT, which nobody holds in the seed, is offered and names who it will add", tl.find((x) => x[0] === "it")[2] === false && /Kunal Bhatia, added when picked/.test(tl.find((x) => x[0] === "it")[1]), j(tl.find((x) => x[0] === "it")));
   await t.click('[data-demo-role="mgr"]'); await sleep(t, 800);
   check("L3", "the Manager tile signs in Sneha Rao", path_(t).endsWith("dashboard/employee.html") && /Good morning, Sneha/.test(await text(t, "#dash-greeting") ?? ""));
   await ctx.close();

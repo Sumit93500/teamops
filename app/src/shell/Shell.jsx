@@ -16,6 +16,7 @@ const closeCards = () => { closeBellPanel(false); closeApprovalCard(); };
 import Topbar from "./Topbar.jsx";
 import { PoweredBy } from "./Brand.jsx";
 import "./solid-header.css";
+import Nova from "../nova/Nova.jsx";   // NOVA: the assistant
 
 // The pages that are a step inside another page (ui/phone.js DETAIL_PAGES): at 560px and under the back arrow takes the
 // menu button's place and goes to the breadcrumb's parent (from the page's HTML, at build time).
@@ -81,6 +82,7 @@ export default function Shell({ page, title, back, children }) {
         <PoweredBy />
       </div>
       <CardHost />
+      <Nova />
     </div>
   );
 }
