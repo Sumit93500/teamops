@@ -27,6 +27,10 @@ export const AUDIT_KINDS = [
   "task-personal", "task-assigned", "task-reassigned", "task-status", "task-cancelled", "task-reopened",
   // SD1: data/announcements.js (post ids and the audience only, never the words)
   "announcement-posted", "announcement-changed", "announcement-ended",
+  // AT1: data/attendance-requests.js, data/shift-requests.js, data/attendance-bulk.js (request ids, dates and counts; the reason stays on the request)
+  "day-fix-requested", "day-fix-approved", "day-fix-rejected", "day-fix-cancelled",
+  "shift-change-requested", "shift-swap-agreed", "shift-swap-declined", "shift-change-approved", "shift-change-rejected", "shift-change-cancelled",
+  "attendance-bulk-marked",
 ];
 export const AUDIT_LABEL = {
   "account-created": "Account created", "link-used": "Set-password link used", "password-set": "Password set",
@@ -53,6 +57,10 @@ export const AUDIT_LABEL = {
   "export-done": "Export downloaded", "export-refused": "Export refused",
   "task-personal": "Personal task added", "task-assigned": "Task assigned", "task-reassigned": "Task reassigned", "task-status": "Task status changed", "task-cancelled": "Task cancelled", "task-reopened": "Task reopened",
   "announcement-posted": "Announcement posted", "announcement-changed": "Announcement changed", "announcement-ended": "Announcement taken down",
+  "day-fix-requested": "Attendance fix asked for", "day-fix-approved": "Attendance fix approved", "day-fix-rejected": "Attendance fix rejected", "day-fix-cancelled": "Attendance fix cancelled",
+  "shift-change-requested": "Shift change asked for", "shift-swap-agreed": "Shift swap agreed to", "shift-swap-declined": "Shift swap declined",
+  "shift-change-approved": "Shift change approved", "shift-change-rejected": "Shift change rejected", "shift-change-cancelled": "Shift change cancelled",
+  "attendance-bulk-marked": "Attendance marked in bulk",
 };
 
 const empty = () => ({ version: 1, nextNum: 1, events: [] });

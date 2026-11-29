@@ -7,7 +7,10 @@
 //   const leave = useDecision(LEAVE_FLOW);  leave.approve(request); leave.reject(request); render {leave.modal}
 import { useState } from "react";
 import { decideLeave } from "../../../assets/js/data/leave-store.js";
-import { decideRegularization } from "../../../assets/js/data/attendance-store.js";
+import { decideRegularization, getRegularization } from "../../../assets/js/data/attendance-store.js";
+import { decideDayFix, isDayFix, kindLabel, timesText } from "../../../assets/js/data/attendance-requests.js";   // AT1
+import { decideShiftChange, answerSwap } from "../../../assets/js/data/shift-requests.js";   // AT1
+import { getShift } from "../../../assets/js/data/shifts-store.js";
 import { requestTitle, formatDay, nameOf } from "../../../assets/js/ui/leave-view.js";
 import { issueLabel } from "../../../assets/js/ui/attendance-view.js";
 import { decideSalaryProposal } from "../../../assets/js/data/payroll-store.js";
@@ -40,9 +43,10 @@ export const LEAVE_FLOW = {
     rejected: "Leave request rejected.",
   },
 };
+// AT1: a day fix (data/attendance-requests.js) is decided in one step by decideDayFix (the manager, or HR); an older correction as before
 export const CORRECTION_FLOW = {
-  decide: decideRegularization,
-  describe: (r) => `${nameOf(r.userId)}: ${issueLabel(r)}, ${formatDay(r.date)}, corrected to ${r.time}${correctionContext(r.userId, r.date, r.time)?.nextDay ? " (next day)" : ""}`,
+  decide: (id, actorUserId, role, decision, note) => (isDayFix(getRegularization(id)) ? decideDayFix(actorUserId, id, decision, note) : decideRegularization(id, actorUserId, role, decision, note)),
+  describe: (r) => (isDayFix(r) ? `${nameOf(r.userId)}: ${kindLabel(r)}, ${formatDay(r.date)}, ${timesText(r)}` : `${nameOf(r.userId)}: ${issueLabel(r)}, ${formatDay(r.date)}, corrected to ${r.time}${correctionContext(r.userId, r.date, r.time)?.nextDay ? " (next day)" : ""}`),
   noteId: "reject-correction-note",
   labels: {
     title: "Reject correction request",
@@ -51,6 +55,35 @@ export const CORRECTION_FLOW = {
     approveFailed: "Couldn't approve the request. It may already have been decided, or the attendance record has changed.",
     rejectFailed: "Couldn't reject the request. It may already have been decided.",
   },
+};
+
+// AT1: HR deciding a day fix in place of the person's manager: the same decision, with a note saying why (approveNote asks for it)
+export const OVERRIDE_FLOW = {
+  decide: (id, actorUserId, _role, decision, note) => decideDayFix(actorUserId, id, decision, note),
+  describe: (r) => `${nameOf(r.userId)}: ${kindLabel(r)}, ${formatDay(r.date)}, ${timesText(r)}`,
+  noteId: "override-fix-note",
+  approveNote: { title: "Approve as HR", submit: "Approve", placeholder: "Why you're deciding in place of their manager" },
+  labels: { title: "Reject as HR", approved: "Approved. The attendance record is updated.", rejected: "Fix request rejected.", placeholder: "Why you're deciding in place of their manager" },
+};
+// AT1: a shift change or swap waiting for the person's manager (HR for someone nobody manages)
+export const shiftWords = (r) => (r.type === "swap" ? `swap with ${nameOf(r.colleagueId)} on ${formatDay(r.date)}` : `${getShift(r.shiftId)?.name ?? "another shift"} on ${formatDay(r.date)}`);
+export const SHIFT_FLOW = {
+  decide: (id, actorUserId, _role, decision, note) => decideShiftChange(actorUserId, id, decision, note ?? ""),
+  describe: (r) => `${nameOf(r.userId)}: ${shiftWords(r)}`,
+  noteId: "reject-shift-note",
+  labels: { title: "Reject shift change", approved: "Shift change approved. The roster is updated.", rejected: "Shift change rejected." },
+};
+// AT1: HR deciding a shift request in place of the manager, with a note
+export const SHIFT_OVERRIDE_FLOW = { ...SHIFT_FLOW, noteId: "override-shift-note", approveNote: { title: "Approve as HR", submit: "Approve", placeholder: "Why you're deciding in place of their manager" },
+  labels: { ...SHIFT_FLOW.labels, title: "Reject as HR", placeholder: "Why you're deciding in place of their manager" } };
+// AT1: a teammate asked to swap: Agree (it then goes to the manager) or Decline (a note is optional)
+export const SWAP_FLOW = {
+  decide: (id, actorUserId, _role, decision, note) => answerSwap(actorUserId, id, decision === "approve", note ?? ""),
+  describe: (r) => `${nameOf(r.userId)} asks to swap shifts with you on ${formatDay(r.date)}`,
+  noteId: "decline-swap-note",
+  noteOptional: true,
+  labels: { title: "Decline the swap", question: "Agree to this swap?", confirm: "Agree", buttons: ["Decline", "Agree"], submit: "Decline", placeholder: "Optional: why not",
+    approved: "Agreed. It now goes to their manager.", rejected: "Swap declined." },
 };
 
 // A salary change waiting for an Admin (ui/salary-change-view.js salaryChangeFlow, round 12): salary structure and the inbox.

@@ -129,6 +129,18 @@ One store, `app/src/data/prefs.js`, read and written by the header's Appearance 
 - **Motion:** [motion.md](motion.md).
 - **Nova:** a 72 px orb launcher, a 440 x 720 panel with a side-panel mode, suggestion cards, result cards; see [nova.md](nova.md).
 
+## Attendance pages (AT1)
+
+Attendance requests, Roster and Bulk attendance follow SD2's look: the shared PageHeader, one soft surface per panel (no boxed cards), rows divided by hairlines with a status dot (waiting amber, approved green, rejected red, ended neutral), the attendance teal for the area, and chips in the area colours' soft fill with their ink text. The roster's shifts take three of the area colours (General teal, Early blue, Night violet; later ones, Part-time among them, neutral); leave amber, a holiday red, a visit cyan, the weekly off plain text. The grid scrolls inside its own region. No animation of its own (`design/at1.css`). See [attendance-requests.md](attendance-requests.md).
+
+## Attendance pages (AT1)
+
+Attendance requests, Roster and Bulk attendance follow SD2's look: the shared PageHeader, one soft surface per panel (no boxed cards), rows divided by hairlines with a status dot (waiting amber, approved green, rejected red, ended neutral), the attendance teal for the area, and chips in the area colours' soft fill with their ink text. The roster's shifts take three of the area colours (General teal, Early blue, Night violet; later ones, Part-time among them, neutral); leave amber, a holiday red, a visit cyan, the weekly off plain text. The grid scrolls inside its own region. No animation of its own (`design/at1.css`). See [attendance-requests.md](attendance-requests.md).
+
+## Attendance pages (AT1)
+
+Attendance requests, Roster and Bulk attendance follow SD2's look: the shared PageHeader, one soft surface per panel (no boxed cards), rows divided by hairlines with a status dot (waiting amber, approved green, rejected red, ended neutral), the attendance teal for the area, and chips in the area colours' soft fill with their ink text. The roster's shifts take three of the area colours (General teal, Early blue, Night violet; later ones, Part-time among them, neutral); leave amber, a holiday red, a visit cyan, the weekly off plain text. The grid scrolls inside its own region. No animation of its own (`design/at1.css`). See [attendance-requests.md](attendance-requests.md).
+
 ## Checks
 
 | check | file | what it covers |
@@ -140,4 +152,7 @@ One store, `app/src/data/prefs.js`, read and written by the header's Appearance 
 | sd1 | `tests/live/react/sd1.mjs` | SD1: the sidebar's groups, folding and Find a page, the top bar's search, every dashboard's frame and tiles, the live IT desk, the to-do, announcements, Help, the demo shortcuts on and off, 17 screens at 412 / 768 / 1280, light and dark, contrast |
 | nova | `tests/live/react/nova.mjs` | NOVA's assistant: the button and panel, focus and Esc, quick replies by role, answers, privacy, Confirm, the phone, sign out, 6 states at 412 / 768 / 1280, light and dark, contrast |
 | sd2 | `tests/live/react/sd2.mjs` | SD2: the greeting on the home route only, one action one place, the announcements limit, the grid's alignment and orders, the numbers and the count-up, motion (none when off, the motion.css rules, no layout shift, the ambient loops resting), Nova's redesign, the review set at 412 / 768 / 1280, light and dark, contrast of the new pieces |
+| at1 | `tests/live/react/at1.mjs` | AT1: Attendance requests (a day fix, deciding, overrides, the payroll month and visit refusals), shift swaps and consent, the inbox, bell and card, the roster's scope and cells, bulk attendance's preview and confirm, the hero's Mark attendance, 12 screen states at 412 / 768 / 1280, light and dark, contrast |
+| at1 | `tests/live/react/at1.mjs` | AT1: Attendance requests (a day fix, deciding, overrides, the payroll month and visit refusals), shift swaps and consent, the inbox, bell and card, the roster's scope and cells, bulk attendance's preview and confirm, the hero's Mark attendance, 12 screen states at 412 / 768 / 1280, light and dark, contrast |
+| at1 | `tests/live/react/at1.mjs` | AT1: Attendance requests (a day fix, deciding, overrides, the payroll month and visit refusals), shift swaps and consent, the inbox, bell and card, the roster's scope and cells, bulk attendance's preview and confirm, the hero's Mark attendance, 12 screen states at 412 / 768 / 1280, light and dark, contrast |
 | pixel baseline | `Target/tools/react/xbase.mjs` (outside the repo) | each round compares the app's own look with D2a's recording |

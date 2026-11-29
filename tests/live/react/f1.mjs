@@ -386,10 +386,11 @@ if (ONLY.includes("C")) {
 }
 
 // ---------- M ----------
+const WORKDAY = "2026-11-16T10:00:00+05:30";   // AT1 (behaviour; was f1's Saturday: Mark attendance is shown only when today needs a punch)
 if (ONLY.includes("M")) {
   console.log("\n--- M. Mark attendance on every dashboard ---");
   for (const who of ["admin", "hr", "fin", "emp", "mgr"]) {
-    const n = await open(who, LANDING[who]);
+    const n = await open(who, LANDING[who], { now: WORKDAY });   // AT1 (behaviour; a working day)
     const link = n.t.locator('#main a[href$="attendance/mark-attendance.html"]', { hasText: "Mark attendance" }).first();
     const shown = await link.isVisible();
     await link.click(); await settle(n.t, 500);
@@ -536,7 +537,7 @@ if (ONLY.includes("K")) {
   check("K1", "the bell by Enter: the list opens with focus on its title; Esc closes it, focus on the bell", a.open && a.focusIn && !b.open && b.focusBell, j([a.open, a.focusIn, b.open, b.focusBell]));
   await n.ctx.close();
   for (const who of ["admin", "hr", "fin"]) {
-    const d = await open(who, LANDING[who]);
+    const d = await open(who, LANDING[who], { now: WORKDAY });   // AT1 (behaviour; a working day)
     await d.t.focus('#main button[data-export], #main .page-header__actions a').catch(() => {});
     let hit = false;
     for (let i = 0; i < 4 && !hit; i++) { await d.t.keyboard.press("Tab"); hit = await d.t.evaluate(() => document.activeElement?.id === "dash-mark"); }
@@ -557,7 +558,7 @@ if (ONLY.includes("E")) {
   }, sels);
   for (const theme of ["light", "dark"]) {
     for (const [who, page, sels] of [["hr", "dashboard/hr.html", ["#leave-note", "#dash-mark", "#leave-range", "#leave-chart .ds-chart__readout"]], ["fin", "dashboard/finance.html", ["#fin-monthly-note", "#dash-mark", "#fin-monthly-meta", "#fin-dept-bars .ds-chart__readout"]], ["admin", "dashboard/admin.html", ["#dash-mark"]]]) {
-      const n = await open(who, page, { theme });
+      const n = await open(who, page, { theme, now: WORKDAY });   // AT1 (behaviour; a working day: #dash-mark is drawn)
       const got = await pairs(n.t, sels);
       const low = got.filter(([, f, b]) => !f || ratio(f, b) < 4.5).map(([s, f, b]) => [s, f && ratio(f, b).toFixed(2)]);
       check(`E1.${who}.${theme}`, `${who} ${theme}: the new text is 4.5:1 or more`, !low.length, j(low));

@@ -31,7 +31,9 @@ import { openApprovalCard } from "../ui/ApprovalCard.jsx";
 import Frame from "../ui/Frame.jsx";
 import Table from "../components/Table.jsx";
 import { StatStrip, StatCard, Badge, Tabs, NotBuilt } from "../components/Basics.jsx";
-import { useDecision, LEAVE_FLOW, CORRECTION_FLOW, EXPENSE_FLOW, ASSET_FLOW, SALARY_FLOW, LOCATION_FLOW, PROFILE_FLOW, OVERTIME_FLOW, UNLOCK_FLOW, VISIT_FLOW, VISIT_LOCATION_FLOW, IT_FLOW, DecisionButtons } from "../components/Decision.jsx";
+import { useDecision, LEAVE_FLOW, CORRECTION_FLOW, EXPENSE_FLOW, ASSET_FLOW, SALARY_FLOW, LOCATION_FLOW, PROFILE_FLOW, OVERTIME_FLOW, UNLOCK_FLOW, VISIT_FLOW, VISIT_LOCATION_FLOW, IT_FLOW, SHIFT_FLOW, SWAP_FLOW, shiftWords, DecisionButtons } from "../components/Decision.jsx";
+import { isDayFix, kindLabel, timesText } from "../../../assets/js/data/attendance-requests.js";   // AT1
+import { shiftRequestsVisibleTo } from "../../../assets/js/data/shift-requests.js";   // AT1
 import { allUnlockRequests } from "../../../assets/js/data/unlock-requests.js";   // F2
 import { allVisits } from "../../../assets/js/data/visits-store.js";   // CV1
 import { itDecidedBy, needsBreakGlass } from "../../../assets/js/data/it-desk.js";   // IT2
@@ -49,7 +51,7 @@ const PAGE = "requests/approvals-inbox.html";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TABS = [["pending", "Pending"], ["approved", "Approved"], ["rejected", "Rejected"]];
 const LOC_TAB = ["locations-view", "Location changes"];   // L4: HR's read-only tab
-const TYPES = ["Access", "Purchase", "System", "Leave", "Attendance", "Expense", "Asset", "Salary", "Location", "Profile", "Overtime", "Sign-in", "Visit", "IT"];   // E1: Profile, bank and tax changes; SH1: Overtime
+const TYPES = ["Access", "Purchase", "System", "Leave", "Attendance", "Shift", "Expense", "Asset", "Salary", "Location", "Profile", "Overtime", "Sign-in", "Visit", "IT"];   // AT1: Shift   // E1: Profile, bank and tax changes; SH1: Overtime
 const STATS = [["Waiting for you", 3, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2"], ["Approved this week", 2, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M8 12l3 3 5-6"],
   ["Rejected this week", 4, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M9 9l6 6M15 9l-6 6"], ["Average response", 1, "M4 20V10M10 20V4M16 20v-7M22 20H2"]];
 // The old page's sample rows (data-static in its HTML): pending ones wait for nobody, their buttons are placeholders.
@@ -84,7 +86,7 @@ const reachedAt = (claim, entry) => claim.history[claim.history.indexOf(entry) -
 function readInbox(userId, role) {
   const user = getUser(userId);
   const allLeave = can("leave:approve"), allCorrections = can("attendance:approve"), showSalary = can("salary:view");
-  const waiting = user ? waitingFor(userId, role) : { leave: [], corrections: [], expenses: [], assets: [], salary: [], locations: [], profile: [], overtime: [], unlock: [], visits: [], visitLocations: [], itApprovals: [] };
+  const waiting = user ? waitingFor(userId, role) : { leave: [], corrections: [], expenses: [], assets: [], salary: [], locations: [], profile: [], overtime: [], unlock: [], visits: [], visitLocations: [], itApprovals: [], shiftChanges: [], swapConsents: [] };
   const asDecidedBy = (request) => {
     const i = request.history.map((h) => h.byUserId === userId && (h.decision === "approved" || h.decision === "rejected")).lastIndexOf(true);
     return i < 0 ? null : { ...request, status: request.history[i].decision, history: request.history.slice(0, i + 1) };
@@ -113,7 +115,7 @@ function readInbox(userId, role) {
   // The inbox rows: { type, kind, id, userId, title, badge, by, details, when, pending, record, permission } or a sample { sample }.
   const leaveRow = (r) => ({ type: "leave", kind: "leave", id: r.id, userId: r.userId, title: leaveTitle(r), badge: "Leave", by: nameOf(r.userId), details: `${typeLabel(r.type)}, ${formatDays(r.days)}`,
     when: r.status === "pending" ? waitingSince(r.history[0].at) : formatDay(decisionDate(r)), pending: r.status === "pending", record: r, permission: r.stage === "manager" ? undefined : "leave:approve" });
-  const corrRow = (r) => ({ type: "attendance", kind: "corrections", id: r.id, userId: r.userId, title: correctionTitle(r), badge: "Attendance", by: nameOf(r.userId), details: correctionDetails(r),
+  const corrRow = (r) => ({ type: "attendance", kind: "corrections", id: r.id, userId: r.userId, title: correctionTitle(r), badge: "Attendance", by: nameOf(r.userId), details: isDayFix(r) ? `${kindLabel(r)}, ${timesText(r)}` : correctionDetails(r),
     when: r.status === "pending" ? waitingSince(r.history[0].at) : formatDay(decisionDate(r)), pending: r.status === "pending", record: r, permission: r.stage === "manager" ? undefined : "attendance:approve" });
   const expRow = (c, decided = null) => {
     let details;
@@ -192,14 +194,24 @@ function readInbox(userId, role) {
   const itRow = (r, decided = null) => ({ type: "it", kind: "itApprovals", id: r.id, userId: r.userId ?? r.subjectPersonId ?? r.requesterId, title: `IT: ${r.title}`, badge: "IT", by: nameOf(r.requesterId),
     details: decided ? `${IT_TYPES[r.type]?.label ?? r.type}, you ${decided.decision} it${decided.decision === "rejected" && decided.note ? `: ${decided.note}` : ""}` : `${IT_TYPES[r.type]?.label ?? r.type}${needsBreakGlass(userId, r.id) ? `, break-glass: you are the only Admin (a written reason of at least ${BREAK_GLASS_MIN} characters)` : ""}`,
     attrs: { "data-it-request": r.id }, when: decided ? formatDay(localDateOf(decided.at)) : waitingSince(r.createdAt), pending: !decided, record: decided ? decided.request : r, permission: "it:approve" });
+  // AT1: shift changes and swaps waiting for this person (the manager; HR for someone nobody manages), swaps waiting for their agreement,
+  // and the shift requests they decided
+  const shPending = [...(waiting.shiftChanges ?? [])].sort((a, b) => a.requestedAt.localeCompare(b.requestedAt) || a.seq - b.seq);
+  const swPending = [...(waiting.swapConsents ?? [])].sort((a, b) => a.requestedAt.localeCompare(b.requestedAt) || a.seq - b.seq);
+  const shDecided = (s) => (user ? shiftRequestsVisibleTo(userId) : []).map((r) => ({ r, h: r.history.filter((x) => x.by === userId && (x.action === "approved" || x.action === "rejected")).at(-1) })).filter((x) => x.h?.action === s);
+  const shRow = (r, decided = null) => ({ type: "shift", kind: "shiftChanges", id: r.id, userId: r.userId, title: `Shift: ${nameOf(r.userId)}, ${formatDay(r.date)}`, badge: "Shift", by: nameOf(r.userId),
+    details: `${r.type === "swap" ? `Swap with ${nameOf(r.colleagueId)} (agreed)` : shiftWords(r)}${decided?.action === "rejected" && decided.note ? `. ${decided.note}` : ""}`, attrs: { "data-shift-request": r.id },
+    when: decided ? formatDay(localDateOf(decided.at)) : waitingSince(r.history[0].at), pending: !decided, record: r, permission: "shifts:view" });
+  const swRow = (r) => ({ type: "shift", kind: "swapConsents", id: r.id, userId: r.userId, title: `Shift swap: ${nameOf(r.userId)}, ${formatDay(r.date)}`, badge: "Shift", by: nameOf(r.userId),
+    details: `${nameOf(r.userId)} asks to swap shifts with you: ${r.reason}`, attrs: { "data-swap-request": r.id }, when: waitingSince(r.history[0].at), pending: true, record: r, permission: "shifts:view", labels: ["Decline", "Agree"] });
   const real = (which) => {
     if (which === "pending") {
       return [...leavePending.map((r) => [r.appliedOn, leaveRow(r)]), ...corrPending.map((r) => [r.appliedOn, corrRow(r)]), ...expPending.map((c) => [c.appliedOn, expRow(c)]),
-        ...assetPending.map((r) => [r.appliedOn, assetRow(r)]), ...salaryPending.map((p) => [p.enteredAt, salaryRow(p)]), ...locPending.map((r) => [localDateOf(r.requestedAt), locRow(r)]), ...profPending.map((r) => [localDateOf(r.requestedAt), profRow(r)]), ...itPending.map((r) => [localDateOf(r.createdAt), itRow(r)]), ...otPending.map((o) => [localDateOf(o.requestedAt), otRow(o)]), ...ulPending.map((q) => [localDateOf(q.requestedAt), ulRow(q)]), ...visitPending.map((v) => [localDateOf(v.requestedAt), visitRow(v)]), ...visitLocPending.map((v) => [localDateOf(v.requestedAt), visitLocRow(v)])].sort((a, b) => a[0].localeCompare(b[0])).map((x) => x[1]);
+        ...assetPending.map((r) => [r.appliedOn, assetRow(r)]), ...salaryPending.map((p) => [p.enteredAt, salaryRow(p)]), ...locPending.map((r) => [localDateOf(r.requestedAt), locRow(r)]), ...profPending.map((r) => [localDateOf(r.requestedAt), profRow(r)]), ...itPending.map((r) => [localDateOf(r.createdAt), itRow(r)]), ...otPending.map((o) => [localDateOf(o.requestedAt), otRow(o)]), ...ulPending.map((q) => [localDateOf(q.requestedAt), ulRow(q)]), ...visitPending.map((v) => [localDateOf(v.requestedAt), visitRow(v)]), ...visitLocPending.map((v) => [localDateOf(v.requestedAt), visitLocRow(v)]), ...shPending.map((r) => [localDateOf(r.requestedAt), shRow(r)]), ...swPending.map((r) => [localDateOf(r.requestedAt), swRow(r)])].sort((a, b) => a[0].localeCompare(b[0])).map((x) => x[1]);
     }
     return [...leaveDecided(which).map((r) => [decisionOf(r).at, leaveRow(r)]), ...corrDecided(which).map((r) => [decisionOf(r).at, corrRow(r)]),
       ...expDecided(which).map((x) => [x.entry.at, expRow(x.claim, x.entry)]), ...assetDecided(which).map((x) => [x.entry.at, assetRow(x.request, x.entry)]),
-      ...salaryDecided(which).map((p) => [new Date(p.decidedAt).toISOString(), salaryRow(p)]), ...locDecided(which).map((r) => [r.decidedAt, locRow(r)]), ...profDecided(which).map((r) => [r.decidedAt, profRow(r)]), ...itDecided(which).map((x) => [x.at, itRow(x.request, x)]), ...otDecided(which).map((o) => [o.decision.at, otRow(o)]), ...ulDecided(which).map((q) => [q.at, ulRow(q)]), ...visitDecided(which).map((v) => [v.approvedAt, visitRow(v)])].sort((a, b) => b[0].localeCompare(a[0])).map((x) => x[1]);
+      ...salaryDecided(which).map((p) => [new Date(p.decidedAt).toISOString(), salaryRow(p)]), ...locDecided(which).map((r) => [r.decidedAt, locRow(r)]), ...profDecided(which).map((r) => [r.decidedAt, profRow(r)]), ...itDecided(which).map((x) => [x.at, itRow(x.request, x)]), ...otDecided(which).map((o) => [o.decision.at, otRow(o)]), ...ulDecided(which).map((q) => [q.at, ulRow(q)]), ...visitDecided(which).map((v) => [v.approvedAt, visitRow(v)]), ...shDecided(which).map((x) => [x.h.at, shRow(x.r, x.h)])].sort((a, b) => b[0].localeCompare(a[0])).map((x) => x[1]);
   };
   const samples = false;   // F2: the old page's sample rows (role change, purchase order, backup restore) are not shown
   const inbox = (which) => (which === "pending" ? [...(samples ? SAMPLE_PENDING.map((s) => ({ ...s, sample: true })) : []), ...real("pending")]
@@ -250,7 +262,7 @@ function readInbox(userId, role) {
 export default function ApprovalsInbox() {
   const { userId, role } = useSession();
   const canWorkflows = useCan("workflows:view"), canDecideSamples = useCan("approvals:decide");
-  const flows = { leave: useDecision(LEAVE_FLOW), corrections: useDecision(CORRECTION_FLOW), expenses: useDecision(EXPENSE_FLOW), assets: useDecision(ASSET_FLOW), salary: useDecision(SALARY_FLOW), locations: useDecision(LOCATION_FLOW), profile: useDecision(PROFILE_FLOW), overtime: useDecision(OVERTIME_FLOW), unlock: useDecision(UNLOCK_FLOW), visits: useDecision(VISIT_FLOW), visitLocations: useDecision(VISIT_LOCATION_FLOW), itApprovals: useDecision(IT_FLOW) };
+  const flows = { leave: useDecision(LEAVE_FLOW), corrections: useDecision(CORRECTION_FLOW), expenses: useDecision(EXPENSE_FLOW), assets: useDecision(ASSET_FLOW), salary: useDecision(SALARY_FLOW), locations: useDecision(LOCATION_FLOW), profile: useDecision(PROFILE_FLOW), overtime: useDecision(OVERTIME_FLOW), unlock: useDecision(UNLOCK_FLOW), visits: useDecision(VISIT_FLOW), visitLocations: useDecision(VISIT_LOCATION_FLOW), itApprovals: useDecision(IT_FLOW), shiftChanges: useDecision(SHIFT_FLOW), swapConsents: useDecision(SWAP_FLOW) };
   const [tab, setTab] = useState(0);
   const [type, setType] = useState("");
   const d = useData(() => readInbox(userId, role?.key), [userId, role?.key]);

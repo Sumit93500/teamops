@@ -29,7 +29,10 @@ import { formatDay, formatDays, requestDates, typeLabel, nameOf, initials, avata
 import { waitingFor } from "../data/waiting.js";
 import { getLocationChange, homeOf } from "../../../assets/js/data/locations-store.js";
 import { getProfileChange, changeText } from "../../../assets/js/data/employee-record.js";
-import { useDecision, LEAVE_FLOW, CORRECTION_FLOW, EXPENSE_FLOW, ASSET_FLOW, SALARY_FLOW, LOCATION_FLOW, PROFILE_FLOW, OVERTIME_FLOW, UNLOCK_FLOW, VISIT_FLOW, VISIT_LOCATION_FLOW, IT_FLOW, DecisionButtons } from "../components/Decision.jsx";
+import { useDecision, LEAVE_FLOW, CORRECTION_FLOW, EXPENSE_FLOW, ASSET_FLOW, SALARY_FLOW, LOCATION_FLOW, PROFILE_FLOW, OVERTIME_FLOW, UNLOCK_FLOW, VISIT_FLOW, VISIT_LOCATION_FLOW, IT_FLOW, SHIFT_FLOW, SWAP_FLOW, DecisionButtons } from "../components/Decision.jsx";
+import { isDayFix, kindLabel, timesText } from "../../../assets/js/data/attendance-requests.js";   // AT1
+import { getShiftRequest } from "../../../assets/js/data/shift-requests.js";   // AT1
+import { getShift } from "../../../assets/js/data/shifts-store.js";
 import { unlockRequestItem } from "../../../assets/js/data/lockouts.js";   // F2
 import { overtimeItem } from "../../../assets/js/data/overtime-store.js";
 import { getVisit } from "../../../assets/js/data/visits-store.js";   // CV1
@@ -59,18 +62,25 @@ const itRows = (r) => [["Request", r.title], ["Type", IT_TYPES[r.type]?.label ??
   ["Priority", PRIORITY_LABEL[r.priority] ?? r.priority], ...(needsBreakGlass(getCurrentUserId(), r.id) ? [["Note", "You are the only Admin: approving needs your written reason (break-glass)"]] : [])];
 const LOOKUP = { itApprovals: itLookup, leave: getRequest, corrections: getRegularization, expenses: getExpense, assets: getAssetRequest, salary: (id) => salaryProposals().find((p) => p.id === id) ?? null, locations: getLocationChange, profile: getProfileChange, overtime: overtimeItem, unlock: unlockRequestItem, visits: (id) => { const v = getVisit(id); return v ? { ...v, userId: v.personId } : null; },
   // CV1b: a location-unavailable punch: "pending" while its OK is still waiting (then it is not this person's), "approved" once settled, null when gone
-  visitLocations: (id) => { const [vid, date, side] = String(id).split(":"); const v = getVisit(vid); const p = v?.days?.[date]?.[side === "out" ? "out" : "in"]; return p ? { id, userId: v.personId, status: p.needsOk && !p.okBy ? "pending" : "approved" } : null; } };
-const WHAT = { itApprovals: (r) => `IT request: ${IT_TYPES[r.type]?.label ?? r.type}`, leave: (r) => typeLabel(r.type), corrections: () => "Regularization", expenses: () => "Expense claim", assets: () => "Asset request", salary: () => "Salary change", locations: (r) => `${capital(r.kind)} home location change`, profile: () => "Bank and tax details change", overtime: () => "Overtime", unlock: () => "Locked account", visits: (v) => (v.sameDay ? "Visit, started today" : "Client / official visit"), visitLocations: (v) => `Visit location: ${v.side === "out" ? "check-out" : "check-in"} without a location` };
+  visitLocations: (id) => { const [vid, date, side] = String(id).split(":"); const v = getVisit(vid); const p = v?.days?.[date]?.[side === "out" ? "out" : "in"]; return p ? { id, userId: v.personId, status: p.needsOk && !p.okBy ? "pending" : "approved" } : null; },
+  // AT1: a shift request as this person may see it; "pending" while it still waits (for the teammate or the decision)
+  shiftChanges: (id) => { const r = getShiftRequest(getCurrentUserId(), id); return r ? { ...r, status: r.status === "consent" ? "pending" : r.status } : null; },
+  swapConsents: (id) => { const r = getShiftRequest(getCurrentUserId(), id); return r ? { ...r, status: r.status === "consent" ? "pending" : r.status === "declined" ? "rejected" : r.status } : null; } };
+const shiftName = (id) => getShift(id)?.name ?? "another shift";
+const WHAT = { itApprovals: (r) => `IT request: ${IT_TYPES[r.type]?.label ?? r.type}`, leave: (r) => typeLabel(r.type), corrections: (r) => (isDayFix(r) ? "Attendance fix" : "Regularization"), shiftChanges: (r) => (r.type === "swap" ? "Shift swap" : "Shift change"), swapConsents: () => "Shift swap: your agreement", expenses: () => "Expense claim", assets: () => "Asset request", salary: () => "Salary change", locations: (r) => `${capital(r.kind)} home location change`, profile: () => "Bank and tax details change", overtime: () => "Overtime", unlock: () => "Locked account", visits: (v) => (v.sameDay ? "Visit, started today" : "Client / official visit"), visitLocations: (v) => `Visit location: ${v.side === "out" ? "check-out" : "check-in"} without a location` };
 const CHAIN_STAGE = { manager: "Manager", hr: "HR" };
 const STAGE = {
   leave: (r) => CHAIN_STAGE[r.stage] ?? r.stage, corrections: (r) => CHAIN_STAGE[r.stage] ?? r.stage,
   expenses: (r) => capital(EXPENSE_STAGE[r.stage] ?? r.stage), assets: (r) => capital(ASSET_STAGE[r.stage] ?? r.stage),
 };
-const SINCE = { itApprovals: (r) => r.createdAt, leave: (r) => r.history[0].at, corrections: (r) => r.history[0].at, expenses: (r) => r.history.at(-1).at, assets: (r) => r.history.at(-1).at, salary: (p) => p.enteredAt, locations: (r) => r.requestedAt, profile: (r) => r.requestedAt, overtime: (o) => o.requestedAt, unlock: (q) => q.requestedAt, visits: (v) => v.requestedAt ?? v.createdAt, visitLocations: (v) => v.requestedAt };
+const SINCE = { itApprovals: (r) => r.createdAt, leave: (r) => r.history[0].at, corrections: (r) => r.history[0].at, expenses: (r) => r.history.at(-1).at, assets: (r) => r.history.at(-1).at, salary: (p) => p.enteredAt, locations: (r) => r.requestedAt, profile: (r) => r.requestedAt, overtime: (o) => o.requestedAt, unlock: (q) => q.requestedAt, visits: (v) => v.requestedAt ?? v.createdAt, visitLocations: (v) => v.requestedAt, shiftChanges: (r) => r.history[0].at, swapConsents: (r) => r.history[0].at };
 const ROWS = {
   itApprovals: itRows,
   leave: (r) => [["Dates", requestDates(r)], ["Days", formatDays(r.days)], ["Applied", formatDay(r.appliedOn)]],
-  corrections: (r) => [["Date", formatDay(r.date)], ["Issue", ISSUE_LABEL[r.issue] ?? r.issue], ["Recorded", r.recordedTime], ["Corrected to", `${r.time}${correctionContext(r.userId, r.date, r.time)?.nextDay ? " (next day)" : ""}`], ["Applied", formatDay(r.appliedOn)]],   // CV1: a night shift's morning
+  // AT1: a day fix: what went wrong and the times asked for
+  ...{ shiftChanges: (r) => [["Date", formatDay(r.date)], ...(r.type === "swap" ? [["With", nameOf(r.colleagueId)], ["Their shift", shiftName(r.colleagueShiftId)], ["Agreed", "Yes"]] : [["Now", shiftName(r.fromShiftId)], ["Asked for", shiftName(r.shiftId)]])],
+    swapConsents: (r) => [["Date", formatDay(r.date)], ["Your shift", shiftName(r.colleagueShiftId)], ["Theirs", shiftName(r.fromShiftId)], ["Then", "Their manager decides"]] },
+  corrections: (r) => (isDayFix(r) ? [["Date", formatDay(r.date)], ["What went wrong", kindLabel(r)], ["Recorded", r.recordedTime], ["Asked for", timesText(r)], ["Applied", formatDay(r.appliedOn)]] : [["Date", formatDay(r.date)], ["Issue", ISSUE_LABEL[r.issue] ?? r.issue], ["Recorded", r.recordedTime], ["Corrected to", `${r.time}${correctionContext(r.userId, r.date, r.time)?.nextDay ? " (next day)" : ""}`], ["Applied", formatDay(r.appliedOn)]]),   // CV1: a night shift's morning
   expenses: (c) => [["Amount", rupees(c.amount)], ["Category", categoryLabel(c.category)], ["Spent on", c.date ? formatDay(c.date) : ""], ["Receipt", <Attachment key="r" linkTo={{ type: "expense", id: c.id }} oldText={c.receipt} empty="None" />], ["Applied", formatDay(c.appliedOn)]],   // FS1: the file, checked
   assets: (r) => [["Asset", assetTypeLabel(r.assetType)], ["Replaces", r.replacesTag], ["Applied", formatDay(r.appliedOn)]],
   salary: (p) => {
@@ -88,7 +98,7 @@ const ROWS = {
   overtime: (o) => [["Date", formatDay(o.date)], ["Shift", `${o.shiftName}, ends ${o.shiftEnd}`], ["Checked out", o.checkOut], ["Overtime", [Math.floor(o.minutes / 60) ? `${Math.floor(o.minutes / 60)} h` : "", o.minutes % 60 ? `${o.minutes % 60} min` : ""].filter(Boolean).join(" ")]],   // SH1
 };
 // The buttons' permission, as the inbox's rows carry it: the manager stage and salary changes go by relationship / record.
-const PERMISSION = { itApprovals: "it:approve", leave: "leave:approve", corrections: "attendance:approve", expenses: "expenses:approve", assets: "assets:approve", locations: "locations:review", overtime: "overtime:approve", unlock: "accounts:unlock", visits: "visits:approve", visitLocations: "visits:approve" };
+const PERMISSION = { shiftChanges: "shifts:view", swapConsents: "shifts:view", itApprovals: "it:approve", leave: "leave:approve", corrections: "attendance:approve", expenses: "expenses:approve", assets: "assets:approve", locations: "locations:review", overtime: "overtime:approve", unlock: "accounts:unlock", visits: "visits:approve", visitLocations: "visits:approve" };
 
 export function waitingSince(timestamp) {
   const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(timestamp)) / 60000));
@@ -200,7 +210,7 @@ function Card({ card, onClose, decide }) {
             </div>
             <div className="modal__footer">
               {more && <InboxLink text="More" label="More in Approvals inbox" secondary />}
-              <DecisionButtons permission={permission} labels={kind === "unlock" ? UNLOCK_FLOW.labels.buttons : undefined} onReject={() => decide("reject")} onApprove={() => decide("approve")} />
+              <DecisionButtons permission={permission} labels={kind === "unlock" ? UNLOCK_FLOW.labels.buttons : kind === "swapConsents" ? SWAP_FLOW.labels.buttons : undefined} onReject={() => decide("reject")} onApprove={() => decide("approve")} />
             </div>
           </>
         ) : (
@@ -311,7 +321,7 @@ export function CardHost() {
   const open = useBellOpen();
   const { pathname } = useLocation();
   const opened = useRef({ opener: null, refresh: null, stale: false, width: 0 });
-  const flows = { itApprovals: useDecision(IT_FLOW), leave: useDecision(LEAVE_FLOW), corrections: useDecision(CORRECTION_FLOW), expenses: useDecision(EXPENSE_FLOW), assets: useDecision(ASSET_FLOW), salary: useDecision(SALARY_FLOW), locations: useDecision(LOCATION_FLOW), profile: useDecision(PROFILE_FLOW), overtime: useDecision(OVERTIME_FLOW), unlock: useDecision(UNLOCK_FLOW), visits: useDecision(VISIT_FLOW), visitLocations: useDecision(VISIT_LOCATION_FLOW) };
+  const flows = { shiftChanges: useDecision(SHIFT_FLOW), swapConsents: useDecision(SWAP_FLOW), itApprovals: useDecision(IT_FLOW), leave: useDecision(LEAVE_FLOW), corrections: useDecision(CORRECTION_FLOW), expenses: useDecision(EXPENSE_FLOW), assets: useDecision(ASSET_FLOW), salary: useDecision(SALARY_FLOW), locations: useDecision(LOCATION_FLOW), profile: useDecision(PROFILE_FLOW), overtime: useDecision(OVERTIME_FLOW), unlock: useDecision(UNLOCK_FLOW), visits: useDecision(VISIT_FLOW), visitLocations: useDecision(VISIT_LOCATION_FLOW) };
   const focusBack = () => {
     const back = connected(opened.current.opener) ? opened.current.opener : currentBell();
     back?.focus?.();

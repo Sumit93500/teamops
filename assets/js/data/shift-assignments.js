@@ -232,6 +232,24 @@ export function swapShift(actorUserId, userId, date, shiftId, reason, today = to
   box.audit.push(entry(actor, "swapped", { userId: user.id, date, shiftId, fromShiftId: now.shiftId }, today));
   return store.write(box) ? { ok: true, record: row } : fail(SAVE_FAILED);
 }
+// AT1: why swapShift() would refuse this, in its own words, or null. Writes nothing (data/shift-requests.js checks a request with it,
+// and both halves of a swap before either is written).
+export function swapProblem(actorUserId, userId, date, shiftId, reason, today = today0()) {
+  const actor = activeUser(actorUserId);
+  const user = activeUser(userId);
+  if (!actor) return fail("Sign in again.");
+  if (!user) return fail(`No active employee with id ${userId}.`, "userId");
+  if (actor.id === user.id) return fail("You can't change your own shift: ask HR.", "userId");
+  if (!maySwap(actor.id, user.id)) return fail("You can swap shifts only for your own team.");
+  const bad = checkShift(shiftId) ?? checkFrom(date, today, "date");
+  if (bad) return bad;
+  const why = String(reason ?? "").trim();
+  if (why.length < REASON_MIN || why.length > REASON_MAX) return fail(`Give a reason of ${REASON_MIN} to ${REASON_MAX} characters.`, "reason");
+  const box = store.read();
+  if (pick(box, user, date).shiftId === shiftId) return fail(`${user.name} is already on that shift that day.`, "shiftId");
+  const overlap = overlapProblem(box, user, shiftId, date);
+  return overlap ? fail(overlap, "shiftId") : null;
+}
 export function cancelSwap(actorUserId, swapId, today = today0()) {
   const box = store.read();
   const s = box.swaps.find((x) => x.id === swapId);

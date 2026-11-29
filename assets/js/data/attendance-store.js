@@ -936,7 +936,8 @@ export function writeCompletedDay(byUserId, userId, date, time, note) {
 // (generated, not stored) can't be corrected. Additive: nothing above changed.
 //   correctionProblem(actorId, userId, { date, issue, time, reason }, { shiftDay })   null, or a fail() in plain words (writes nothing)
 //   importCorrection(actorId, userId, fields, { shiftDay })                          { ok, record } (the approved request) or a fail()
-export function correctionProblem(actorId, userId, fields = {}, { shiftDay = null } = {}) {
+// AT1: ignoreRequestId leaves one waiting request out of the "a correction is waiting" check (a day fix being approved is itself waiting).
+export function correctionProblem(actorId, userId, fields = {}, { shiftDay = null, ignoreRequestId = null } = {}) {
   const user = getUser(userId);
   if (!user) return fail("No such employee.");
   if (!isTracked(user)) return fail(`${user.name} is inactive.`);
@@ -980,7 +981,7 @@ export function correctionProblem(actorId, userId, fields = {}, { shiftDay = nul
     const closes = shiftDay ? (shiftDay.crossesMidnight || toMinutes(shiftDay.shiftEnd) === null ? null : toMinutes(shiftDay.shiftEnd)) : checkInWindow(day).closes;
     if (closes !== null && t >= closes) return fail(`The corrected check-in has to be before ${clockLabel(closes)}.`, "time");
   }
-  if (ctx.requests.some((r) => r.userId === user.id && r.date === date && r.status === "pending")) return fail(`${user.name} has a correction waiting for that day: decide it first.`, "date");
+  if (ctx.requests.some((r) => r.userId === user.id && r.date === date && r.status === "pending" && r.id !== ignoreRequestId)) return fail(`${user.name} has a correction waiting for that day: decide it first.`, "date");
   return null;
 }
 
@@ -1000,4 +1001,48 @@ export function importCorrection(actorId, userId, fields = {}, opts = {}) {
   if (applied.ok) return added;
   regularizations.remove(added.record.id);
   return applied;
+}
+
+// ---------- AT1 (2026-11-29): a day fix asked for in the app (data/attendance-requests.js) ----------
+// Additive. A day fix is a correction request in this same list, marked at1, so pay (a waiting correction holds a day's settlement), the
+// late-mark wait, My attendance's Pending and the inbox's corrections see it as they see any other. Its checks and its one-step decision
+// are data/attendance-requests.js's. Approving it writes the day exactly as an imported correction is (correctionProblem, then
+// applyCorrection). "Missed both" is stored as a missed check-in with checkOutTime: the check-in, then the check-out, each through
+// applyCorrection; nothing stays written unless both fit.
+//   openCorrectionFor(userId, date)                      the waiting correction request of that day (any kind), or null
+//   addDayFix(fields)  updateDayFix(id, changes)         the request record (a day fix only)
+//   dayFixApplyProblem(actorId, request, { shiftDay })   null, or why writing it now would be refused (writes nothing)
+//   applyDayFix(actorId, request, { shiftDay })          writes the corrected times: { ok } or a fail()
+export function openCorrectionFor(userId, date) {
+  const r = regularizations.getAll().find((x) => x.userId === userId && x.date === date && x.status === "pending");
+  return r ? JSON.parse(JSON.stringify(r)) : null;
+}
+export function addDayFix(fields) {
+  return regularizations.add({ ...fields, at1: true });
+}
+export function updateDayFix(id, changes) {
+  const r = regularizations.get(id);
+  return r?.at1 ? regularizations.update(id, changes) : fail(`No day fix request ${id}.`);
+}
+const dayFixParts = (r) => (r.checkOutTime ? [{ issue: "missed-check-in", time: r.time }, { issue: "missed-check-out", time: r.checkOutTime }] : [{ issue: r.issue, time: r.time }]);
+export function dayFixApplyProblem(actorId, request, { shiftDay = null } = {}) {
+  const [first, second] = dayFixParts(request);
+  const p = correctionProblem(actorId, request.userId, { date: request.date, issue: first.issue, time: first.time, reason: request.reason }, { shiftDay, ignoreRequestId: request.id });
+  if (p || !second) return p;
+  if (request.date >= todayIso()) return fail("The day isn't over yet: the check-out can still be made from Mark attendance.", "date");
+  const night = nightCheckOutJudge(request.userId, request.date, { userId: request.userId, date: request.date, checkIn: first.time }, second.time);
+  if (night && !night.ok) return fail(night.error, "checkOutTime");
+  if (!night && toMinutes(second.time) <= toMinutes(first.time)) return fail(`The check-out must be later than the check-in (${first.time}).`, "checkOutTime");
+  return null;
+}
+export function applyDayFix(actorId, request, opts = {}) {
+  const problem = dayFixApplyProblem(actorId, request, opts);
+  if (problem) return problem;
+  const [a, b] = dayFixParts(request);
+  const first = applyCorrection({ ...request, ...a }, actorId);
+  if (!first.ok || !b) return first;
+  const second = applyCorrection({ ...request, ...b }, actorId);
+  if (second.ok) return second;
+  attendance.remove(first.record.id);
+  return second;
 }

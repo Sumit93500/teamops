@@ -35,16 +35,25 @@ const firstName = (name) => String(name ?? "").trim().split(/\s+/)[0] ?? "";
 export const clock12 = (hm) => { const [h, m] = String(hm ?? "").split(":").map(Number); if (!Number.isFinite(h)) return hm ?? ""; return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 
 // Today's attendance in words, from the person's day under its rules (data/shift-days.js): null when attendance isn't kept for them.
+// AT1: where the day stands in a few words: "Checked out 6:10 PM", "On leave", "Weekly off", "Holiday: Diwali".
 export function todayWords(day) {
   if (!day || ["no-data", "not-joined", "left"].includes(day.status)) return null;
-  if (day.checkIn && day.checkOut) return { text: `Done for today: ${clock12(day.checkIn)} to ${clock12(day.checkOut)}`, tone: "success" };
+  if (day.checkIn && day.checkOut) return { text: `Checked out ${clock12(day.checkOut)}`, tone: "success" };
   if (day.checkIn) return { text: `Checked in at ${clock12(day.checkIn)}`, tick: true, tone: "success" };
-  if (day.status === "on-leave") return { text: "On leave today", tone: "info" };
-  if (["holiday", "weekend", "weekly-off"].includes(day.status)) return { text: day.holiday?.name ? `Day off: ${day.holiday.name}` : "Day off today", tone: "info" };
+  if (day.status === "on-leave") return { text: "On leave", tone: "info" };
+  if (day.status === "holiday") return { text: day.holiday?.name ? `Holiday: ${day.holiday.name}` : "Holiday", tone: "info" };
+  if (["weekend", "weekly-off"].includes(day.status)) return { text: "Weekly off", tone: "info" };
   if (day.status === "on-site" || day.status === "visit-planned") return { text: "On a visit today", tone: "info" };
   return { text: day.overdue ? "Not checked in yet, and it's past your start" : "Not checked in yet", tone: day.overdue ? "warning" : "neutral" };
 }
 const TODAY_DOM = { success: "attendance", warning: "alert", info: "leave", neutral: "neutral" };
+// AT1: does today still need a punch? Not on a day off (holiday, weekend, weekly off), on a day of leave, after the check-out, or when
+// attendance isn't kept; yes while checked in (the check-out), on a working day and on a visit day (its check-in is on Mark attendance).
+export function markNeeded(day) {
+  if (!day || ["no-data", "not-joined", "left"].includes(day.status)) return false;
+  if (day.checkIn) return !day.checkOut;
+  return !["on-leave", "holiday", "weekend", "weekly-off"].includes(day.status);
+}
 
 // Is this page the person's home (their role's landing)? The hero is drawn there only.
 export function useHome() {
@@ -56,9 +65,9 @@ export function useHome() {
 function useToday(userId) {
   const canMark = useCan("attendance:mark");
   const today = todayIso();
-  const words = useData(() => todayWords(shiftDayFor(userId, today)), [userId, today]);
-  // the button is always there for someone who can mark, as in SD1 (the page itself says when nothing is needed); the chip says the state
-  return { today, words, markLabel: canMark ? "Mark attendance" : null };
+  const d = useData(() => { const day = shiftDayFor(userId, today); return { words: todayWords(day), needed: markNeeded(day) }; }, [userId, today]);
+  // AT1: the button only when today still needs a punch (one action, one place: the hero); the chip says where the day stands
+  return { today, words: d.words, markLabel: canMark && d.needed ? "Mark attendance" : null };
 }
 
 function Hero({ actions, today, words, markLabel }) {

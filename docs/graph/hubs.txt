@@ -1,26 +1,26 @@
 God nodes (most connected):
-  1. getUser() - 339 edges
+  1. getUser() - 355 edges
   2. el() - 258 edges
-  3. useSession() - 243 edges
-  4. formatDay() - 237 edges
-  5. useData() - 194 edges
+  3. useSession() - 252 edges
+  4. formatDay() - 245 edges
+  5. useData() - 198 edges
   6. pageUrl() - 188 edges
-  7. nameOf() - 170 edges
-  8. getAllUsers() - 148 edges
-  9. useToast() - 143 edges
-  10. todayIso() - 141 edges
-  11. bump() - 138 edges
-  12. useCan() - 136 edges
-  13. Card() - 109 edges
-  14. hasPermission() - 104 edges
-  15. plural() - 99 edges
-  16. getCurrentUserId() - 94 edges
-  17. logEvent() - 93 edges
-  18. Pill() - 89 edges
-  19. Table() - 89 edges
-  20. can() - 89 edges
-  21. PageHeader() - 85 edges
-  22. Frame() - 83 edges
-  23. dayNumber() - 80 edges
+  7. nameOf() - 175 edges
+  8. getAllUsers() - 156 edges
+  9. useToast() - 150 edges
+  10. todayIso() - 147 edges
+  11. bump() - 145 edges
+  12. useCan() - 138 edges
+  13. hasPermission() - 116 edges
+  14. Card() - 109 edges
+  15. logEvent() - 104 edges
+  16. plural() - 99 edges
+  17. getCurrentUserId() - 94 edges
+  18. PageHeader() - 91 edges
+  19. can() - 90 edges
+  20. Pill() - 89 edges
+  21. Table() - 89 edges
+  22. dayNumber() - 84 edges
+  23. Frame() - 83 edges
   24. Field() - 77 edges
-  25. remove() - 71 edges
+  25. remove() - 75 edges

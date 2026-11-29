@@ -10,6 +10,8 @@ import { pendingOvertime } from "../../../assets/js/data/overtime-store.js";
 import { pendingUnlockRequests } from "../../../assets/js/data/lockouts.js";
 import { pendingVisitItems } from "../../../assets/js/data/visits.js";   // CV1
 import { pendingItApprovals } from "../../../assets/js/data/it-desk.js";   // IT2
+import { pendingDayFixesFor } from "../../../assets/js/data/attendance-requests.js";   // AT1
+import { pendingShiftDecisionsFor, pendingSwapConsentsFor } from "../../../assets/js/data/shift-requests.js";   // AT1
 
 // { leave, corrections, expenses, assets, salary, locations, profile, overtime }: arrays, in store order. E1: profile, a person's own bank or
 // tax change waiting for Finance (salary:edit) or HR / Admin (users:edit), never for themself (data/employee-record.js).
@@ -20,10 +22,15 @@ import { pendingItApprovals } from "../../../assets/js/data/it-desk.js";   // IT
 // IT2: itApprovals, an IT request waiting for this Admin (data/it-desk.js pendingItApprovals; the inbox, the card, the bell, the sidebar's count and the
 // Admin dashboard all count it from here, once). The card shows who it is about, so each carries that as userId. assets: the old asset-request chain
 // (manager, then an Admin) is closed: nothing new is made and nothing waits on it; its history stays readable in My requests.
+// AT1: corrections: a day fix waits for the person's manager by the relation now (HR for someone nobody manages: data/attendance-requests.js
+// pendingDayFixesFor), so the older chain's list keeps only the older requests. shiftChanges: a shift change or swap waiting for the manager
+// (data/shift-requests.js); swapConsents: a swap waiting for this teammate's agreement. Each carries requestedAt.
 const itItem = (r) => ({ ...r, userId: r.subjectPersonId ?? r.requesterId, requestedAt: r.createdAt });
+const shiftItem = (r) => ({ ...r, requestedAt: r.history[0].at });
 export function waitingFor(userId, roleKey) {
   const known = Boolean(getUser(userId));
-  return { ...oldWaitingFor(userId, roleKey), assets: [], itApprovals: known ? pendingItApprovals(userId).map(itItem) : [], locations: known ? pendingLocationChanges(userId, roleKey) : [], profile: known ? pendingProfileChanges(userId) : [], overtime: known ? pendingOvertime(userId) : [], unlock: known ? pendingUnlockRequests(userId) : [], visits: known ? pendingVisitItems(userId).filter((x) => x.kind === "visit") : [], visitLocations: known ? pendingVisitItems(userId).filter((x) => x.kind === "location") : [] };
+  const old = oldWaitingFor(userId, roleKey);
+  return { ...old, corrections: [...old.corrections.filter((r) => !r.at1), ...(known ? pendingDayFixesFor(userId) : [])], shiftChanges: known ? pendingShiftDecisionsFor(userId).map(shiftItem) : [], swapConsents: known ? pendingSwapConsentsFor(userId).map(shiftItem) : [], assets: [], itApprovals: known ? pendingItApprovals(userId).map(itItem) : [], locations: known ? pendingLocationChanges(userId, roleKey) : [], profile: known ? pendingProfileChanges(userId) : [], overtime: known ? pendingOvertime(userId) : [], unlock: known ? pendingUnlockRequests(userId) : [], visits: known ? pendingVisitItems(userId).filter((x) => x.kind === "visit") : [], visitLocations: known ? pendingVisitItems(userId).filter((x) => x.kind === "location") : [] };
 }
 
 export function waitingCount(userId, roleKey) {

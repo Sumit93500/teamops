@@ -36,7 +36,7 @@ const notEng = S.getAllUsers().find((u) => u.department !== "ENG" && u.status !=
 
 // ---------- P ----------
 section("P  permissions");
-check("P1", "no new permission: 141 in 50 modules, the roles' counts as I2 left them", PM.ALL_PERMISSIONS.length === 141 && Object.keys(PM.PERMISSIONS).length === 50 && j(RO.ROLE_KEYS.map((k) => RO.ROLES[k].permissions.length)) === j([137, 77, 62, 34, 48]));
+check("P1", "no new permission: 141 in 50 modules, the roles' counts as I2 left them", PM.ALL_PERMISSIONS.length === 142 /* AT1 (behaviour; was 141: attendance:bulk-mark) */ && Object.keys(PM.PERMISSIONS).length === 50 && j(RO.ROLE_KEYS.map((k) => RO.ROLES[k].permissions.length)) === j([138, 78, 62, 34, 48] /* AT1 (behaviour; was 137, 77: attendance:bulk-mark) */));
 check("P2", "announcements:view is everyone's; announcements:create is HR's and the Admin's", RO.ROLE_KEYS.every((k) => RO.ROLES[k].permissions.includes("announcements:view"))
   && j(RO.ROLE_KEYS.filter((k) => RO.ROLES[k].permissions.includes("announcements:create"))) === j(["admin", "hr"]));
 check("P3", "mayPost: HR and the Admin only", AN.mayPost(PRIYA) && AN.mayPost(ADMIN) && !AN.mayPost(KABIR) && !AN.mayPost(ARJUN) && !AN.mayPost(SNEHA));

@@ -11,7 +11,9 @@ export const PERMISSIONS = {
   departments:   ["create", "edit"],
   roles:         ["manage"],
   designations:  ["manage", "create", "edit"],
-  attendance:    ["view-all", "view-own", "mark", "regularize", "approve", "any-office"],   // any-office (F1): check in from any active office, not just your own (Admin)
+  attendance:    ["view-all", "view-own", "mark", "regularize", "approve", "any-office", "bulk-mark"],   // any-office (F1): check in from any active office, not just your own (Admin)
+  // AT1 (2026-11-29): attendance:bulk-mark: mark present, absent or leave for many people on one date, after a preview and a confirm (HR, Admin;
+  // data/attendance-bulk.js). Not overridable. 141 -> 142 in 50 modules; Admin 138, HR 78, Finance 62, Employee 34, IT 48.
   leave:         ["view-own", "create", "cancel", "approve"],
   holidays:      ["manage"],
   payroll:       ["view", "create", "approve", "export"],   // create: prepare a run (payroll-store.js prepareRun checks it on record)

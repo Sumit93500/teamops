@@ -7,12 +7,16 @@
 // SH1: the month is read by the shift (data/shift-days.js shiftMonthFor: before the shift rules start, the old month exactly);
 // "Your shift" with the next check-in window; a Shift and an Overtime column; Short leave, Weekly off and Incomplete; the
 // late-mark words follow the late-mark rule from the shift rules month (on by default, every 3rd: SH1b).
+// AT1: the modal asks for a day fix (data/attendance-requests.js requestDayFix): the person's manager decides, HR can too; a fourth
+// choice, Missed check-in and check-out, takes both times; a day with sample times (no stored record) offers no fix; Cancel cancels
+// a day fix through cancelDayFix (an older correction through cancelRegularization).
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { getUser } from "../../../assets/js/data/store.js";
 import { managerFor } from "../../../assets/js/data/leave-store.js";
 import { dayNumber } from "../../../assets/js/data/holidays.js";
-import { ATTENDANCE_RULES as R, monthFor, requestRegularization, cancelRegularization, regularizationsFor } from "../../../assets/js/data/attendance-store.js";
+import { ATTENDANCE_RULES as R, monthFor, cancelRegularization, regularizationsFor, getRegularization } from "../../../assets/js/data/attendance-store.js";
+import { requestDayFix, cancelDayFix, isDayFix } from "../../../assets/js/data/attendance-requests.js";   // AT1
 import { el, todayIso, formatDay, monthName, localDateOf, shortDate, plural, showReason } from "../../../assets/js/ui/leave-view.js";
 import { hoursText, dayBadge } from "../../../assets/js/ui/attendance-view.js";
 import { barRow } from "../../../assets/js/ui/chart.js";
@@ -76,6 +80,7 @@ function cellLook(day, today) {
 function fixableIssue(day, today) {
   if (day.onSite) return "";   // CV1: a visit day is completed by HR or the visit page, not by a correction request
   if (day.regularized || day.regularization?.status === "pending") return "";
+  if (day.checkIn && day.recordId === null) return "";   // AT1: sample times aren't a record
   const age = dayNumber(today) - dayNumber(day.date);
   if (age < 0 || age > R.requestWindowDays) return "";
   if (day.checkIn && day.minutesLate > 0) return "late-arrival";
@@ -116,8 +121,11 @@ function logRow(day, today, on, canFix, stamp) {
   return tr;
 }
 
-const EMPTY_FORM = { date: "", issue: "", time: "", reason: "" };
-const FIELD_ID = { date: "reg-date", issue: "reg-issue", time: "reg-time", reason: "reg-reason" };
+const EMPTY_FORM = { date: "", issue: "", time: "", timeOut: "", reason: "" };
+const FIELD_ID = { date: "reg-date", issue: "reg-issue", time: "reg-time", timeOut: "reg-time-out", reason: "reg-reason" };
+// AT1: the form's fields as a day fix, and the day fix's field names back to the form's
+const asDayFix = (m) => ({ date: m.date, kind: m.issue, checkIn: m.issue === "missed-check-out" ? "" : m.time, checkOut: m.issue === "missed-check-out" ? m.time : m.issue === "missed-both" ? m.timeOut : "", reason: m.reason });
+const formField = (f, issue) => (f === "kind" ? "issue" : f === "checkIn" ? "time" : f === "checkOut" ? (issue === "missed-both" ? "timeOut" : "time") : f);
 
 export default function MyAttendance() {
   const { userId } = useSession();
@@ -137,7 +145,7 @@ export default function MyAttendance() {
   const on = useRef({});
   on.current.cancel = async (id, date) => {
     if (!(await confirm({ message: `Cancel your correction request for ${formatDay(date)}?`, confirmLabel: "Cancel request", cancelLabel: "Keep it", danger: true }))) return;
-    const result = cancelRegularization(id, userId);
+    const result = isDayFix(getRegularization(id)) ? cancelDayFix(userId, id) : cancelRegularization(id, userId);
     if (result.ok) showToast("Correction request cancelled.", "success");
     else showToast("Couldn't cancel the request. It may already have been decided.", "danger");
     bump();
@@ -147,20 +155,21 @@ export default function MyAttendance() {
     setTimeout(() => document.getElementById(date ? (issue ? "reg-time" : "reg-issue") : "reg-date")?.focus());
   };
   const sentTo = () => {
-    if (d.user?.role === "admin") return "Approved straight away (Admin)";
     const manager = getUser(managerFor(userId));
-    return manager ? `${manager.name} first, then HR or an Admin` : "HR or an Admin";
+    return manager ? `${manager.name} (HR can decide too)` : "HR or an Admin";
   };
   const submit = (e) => {
     e.preventDefault();
-    const result = requestRegularization(userId, modal);
+    const result = requestDayFix(userId, asDayFix(modal));
     if (!result.ok) {
-      if (FIELD_ID[result.field]) { setError({ field: result.field, message: result.error }); document.getElementById(FIELD_ID[result.field])?.focus(); }
+      const field = formField(result.field, modal.issue);
+      if (FIELD_ID[field]) { setError({ field, message: result.error }); document.getElementById(FIELD_ID[field])?.focus(); }
+      else if (result.error) { setError({ field: "date", message: result.error }); document.getElementById(FIELD_ID.date)?.focus(); }
       else showToast("Couldn't send the request. Please try again.", "danger");
       return;
     }
     setModal(null);
-    showToast(result.record.status === "approved" ? "Correction applied." : "Correction request sent.", "success");
+    showToast(`Fix request sent to ${sentTo().replace(" (HR can decide too)", "")}.`, "success");
     const [y, m] = result.record.date.split("-").map(Number);
     if (months.some(([a, b]) => a === y && b === m)) setMonth([y, m]);
     bump();
@@ -292,7 +301,7 @@ export default function MyAttendance() {
       </div>
 
       <Modal open={Boolean(modal)} onClose={() => setModal(null)} id="regularize-modal" title="Request regularization"
-        desc="Ask for a missed or late punch to be corrected. Your manager approves first, then HR or an Admin."
+        desc="Ask for a missed or wrong punch to be fixed. Your manager decides; HR can too."
         footer={<><button className="btn" type="button" data-modal-close onClick={() => setModal(null)}>Cancel</button><button className="btn btn--primary" type="submit" form="regularize-form">Send request</button></>}>
         {modal && (
           <form id="regularize-form" noValidate onSubmit={submit}>
@@ -307,16 +316,23 @@ export default function MyAttendance() {
                 <div className="form-field">
                   <label className="form-label form-label--required" htmlFor="reg-issue">What went wrong?</label>
                   <select className="select" id="reg-issue" required value={modal.issue} onChange={set("issue")} aria-describedby={error?.field === "issue" ? "reg-issue-error" : undefined}>
-                    <option value="">Select</option><option value="late-arrival">Late arrival</option><option value="missed-check-in">Missed check-in</option><option value="missed-check-out">Missed check-out</option>
+                    <option value="">Select</option><option value="late-arrival">Late arrival (wrong check-in time)</option><option value="missed-check-in">Missed check-in</option><option value="missed-check-out">Missed check-out</option><option value="missed-both">Missed check-in and check-out</option>
                   </select>
                   {fieldError("issue")}
                 </div>
                 <div className="form-field">
-                  <label className="form-label form-label--required" htmlFor="reg-time">Correct time</label>
+                  <label className="form-label form-label--required" htmlFor="reg-time">{modal.issue === "missed-both" ? "Check-in time" : "Correct time"}</label>
                   <input className="input" id="reg-time" type="time" required value={modal.time} onChange={set("time")} aria-describedby={error?.field === "time" ? "reg-time-error" : undefined} />
                   {nightOut && <span className="form-hint" id="reg-next-day">{`${ctx.nextDay ? "Next day: " : ""}a night shift's check-out is the next morning; it can be added up to ${ctx.until}.`}</span>}
                   {fieldError("time")}
                 </div>
+                {modal.issue === "missed-both" && (
+                  <div className="form-field">
+                    <label className="form-label form-label--required" htmlFor="reg-time-out">Check-out time</label>
+                    <input className="input" id="reg-time-out" type="time" required value={modal.timeOut} onChange={set("timeOut")} aria-describedby={error?.field === "timeOut" ? "reg-time-out-error" : undefined} />
+                    {fieldError("timeOut")}
+                  </div>
+                )}
                 <div className="form-field">
                   <label className="form-label" htmlFor="reg-manager">Sent to</label>
                   <input className="input" id="reg-manager" type="text" value={sentTo()} disabled readOnly />

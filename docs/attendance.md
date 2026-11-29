@@ -23,6 +23,12 @@ A day's status is one of: present, late, half-day, absent, on-leave, holiday, we
 
 A correction goes to the person's manager, then HR (`approval-chain.js`). With no manager on file it starts at HR, and nobody decides their own. An unexplained absence is deducted from pay only once its 7-day window has closed (round 8D).
 
+**AT1 (the React app):** My attendance and Attendance requests ask for a **day fix** instead (`data/attendance-requests.js`): one step, the manager by the relation or HR / an Admin, refused in an approved payroll month, on a visit day and on a day of sample times, and written through the I2 corrections path. The old site keeps the request above. See [attendance-requests.md](attendance-requests.md), with the roster, shift change requests and bulk attendance.
+
+**AT1 (the React app):** My attendance and Attendance requests ask for a **day fix** instead (`data/attendance-requests.js`): one step, the manager by the relation or HR / an Admin, refused in an approved payroll month, on a visit day and on a day of sample times, and written through the I2 corrections path. The old site keeps the request above. See [attendance-requests.md](attendance-requests.md), with the roster, shift change requests and bulk attendance.
+
+**AT1 (the React app):** My attendance and Attendance requests ask for a **day fix** instead (`data/attendance-requests.js`): one step, the manager by the relation or HR / an Admin, refused in an approved payroll month, on a visit day and on a day of sample times, and written through the I2 corrections path. The old site keeps the request above. See [attendance-requests.md](attendance-requests.md), with the roster, shift change requests and bulk attendance.
+
 ## Who sees what
 
 Everyone sees their own attendance. HR and Admin see everyone's (`attendance:view-all`); managers see their direct reports'.

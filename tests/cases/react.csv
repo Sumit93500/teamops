@@ -138,6 +138,73 @@ react-as2.W1,react-as2,"no sideways scroll on the five pages at 412, 768 and 128
 react-as2.C1.light,react-as2,"light: every status chip, badge and 'Details missing' pill's words reach 4.5:1 on their background (20 read)",x1
 react-as2.C1.dark,react-as2,"dark: every status chip, badge and 'Details missing' pill's words reach 4.5:1 on their background (20 read)",x1
 react-as2.E1,react-as2,no page or console errors in the whole run,x1
+react-at1.A1,react-at1,Attendance requests and Roster: everyone; Bulk attendance: HR and the Admin only (the rest go to 403),x1
+react-at1.A2,react-at1,"HR's Time & Attendance group has Attendance requests, Roster and Bulk attendance",x1
+react-at1.A3,react-at1,"an employee's sidebar has Attendance requests and Roster, not Bulk attendance",x1
+react-at1.A4,react-at1,Find a page finds the Roster,x1
+react-at1.B1,react-at1,"the page: its header, the main action Fix a day, Change shift beside it, Mine selected",x1
+react-at1.B2,react-at1,the form: the date can't go past today (max) nor before the 7-day window (min); the kinds in words,x1
+react-at1.B3,react-at1,"a future date is refused under the date, and nothing is stored",x1
+react-at1.B4,react-at1,a day already checked in: refused under What went wrong,x1
+react-at1.B5,react-at1,"a wrong check-in time on 4 Dec: sent to Sneha Rao, listed under Mine with the date in words and where it stands",x1
+react-at1.B6,react-at1,"...stored as a day fix, pending, the recorded time kept",x1
+react-at1.B7,react-at1,"someone else's request isn't reachable: Rohan's page doesn't show Arjun's, and he has no To decide",x1
+react-at1.B8,react-at1,Cancel asks first; Keep it leaves the request waiting,x1
+react-at1.B9,react-at1,...and Cancel request cancels it (the row says Cancelled),x1
+react-at1.C1,react-at1,"Arjun can't decide his own: no To decide tab, no Approve on his row",x1
+react-at1.C1b,react-at1,"self-approval: Omar (HR, nobody manages him) asked a fix; it is not on his own To decide, and his inbox has nothing of his",x1
+react-at1.C2,react-at1,"a manager outside the relation (Kabir manages Meera): Arjun's request isn't on his To decide, nor in his inbox",x1
+react-at1.C3,react-at1,Sneha's To decide: Arjun's wrong check-in time with Approve and Reject,x1
+react-at1.C4,react-at1,"Reject needs a note: the note field is required, nothing is decided",x1
+react-at1.C5,react-at1,"Approve: the record's check-in is 09:28, the recorded 10:05 kept as the original",x1
+react-at1.C6,react-at1,late marks are recomputed from the corrected time: My attendance's Late marks goes down by one,x1
+react-at1.C7,react-at1,"HR sees it as an override (Approve as HR), with the note that a manager could decide",x1
+react-at1.C8,react-at1,...the override needs a note: without one nothing is decided,x1
+react-at1.C9,react-at1,"approving into a payroll month approved since: refused in words, the request stays waiting, the day unchanged",x1
+react-at1.C10,react-at1,"a visit found on the day at the decision (Nia's missed check-out): refused, still waiting, no check-out written",x1
+react-at1.D1,react-at1,"the teammate list: only Rohan's teammates (Arjun, Nia), each with their shift that day",x1
+react-at1.D2,react-at1,"sent: it waits for Arjun to agree, not for Sneha",x1
+react-at1.D3,react-at1,a swap without the teammate's consent isn't Sneha's to decide (nothing on her list),x1
+react-at1.D3b,react-at1,...nor in her inbox or bell count (it waits for Arjun),x1
+react-at1.D4,react-at1,"Arjun has Asked of me with a count, Agree and Decline",x1
+react-at1.D5,react-at1,Agree: it now waits for Sneha,x1
+react-at1.D6,react-at1,"Sneha approves: two date swaps written through the shift layer (Rohan Night, Arjun General)",x1
+react-at1.D7,react-at1,the roster follows: on 16 Dec Rohan is on Night and Arjun on General,x1
+react-at1.E1,react-at1,"Sneha's inbox: the day fix (Attendance) and the shift change (Shift), in words",x1
+react-at1.E2,react-at1,"the bell lists both (Attendance fix, Shift change)",x1
+react-at1.E3,react-at1,"the card for the shift change: the date in words, now and asked for",x1
+react-at1.E4,react-at1,Sneha's dashboard: Needs you counts the waiting approvals (the fix and the shift change among them); the sidebar's count agrees,x1
+react-at1.E5,react-at1,Arjun's Do next: Attendance requests with his one open request,x1
+react-at1.F1,react-at1,"an employee (Arjun): himself, his manager and his teammates only: never another team's rows",x1
+react-at1.F2,react-at1,...no department or office filter for him,x1
+react-at1.F3,react-at1,"Kabir: himself, his report Meera and his manager, not Engineering",x1
+react-at1.F4,react-at1,"HR: everyone active (11 with Nia and Omar), with filters",x1
+react-at1.F5,react-at1,...the department filter narrows it,x1
+react-at1.F6,react-at1,"the week: Monday 7 Dec to Sunday 13 Dec, in words; today marked",x1
+react-at1.F7,react-at1,cells: Saturday is Off; a shift's words name it and its times,x1
+react-at1.F8,react-at1,"the month: December 2026, 31 days",x1
+react-at1.F9,react-at1,...and the next: January 2027,x1
+react-at1.G1,react-at1,no Mark button before the preview: only Preview,x1
+react-at1.G2,react-at1,"the preview: Nia Hart to mark (9:30 AM to 6:30 PM), the rest already in",x1
+react-at1.G3,react-at1,"Confirm asks in words (who, what, the date)",x1
+react-at1.G4,react-at1,Cancel writes nothing,x1
+react-at1.G5,react-at1,"confirmed: the result in words, and Nia's day has 09:30 to 18:30",x1
+react-at1.G6,react-at1,one audit entry for the batch,x1
+react-at1.G7,react-at1,Absent explains itself: a recorded check-in is never removed,x1
+react-at1.H1.base,react-at1,"base: Mark attendance once, in the hero; the chip says ""Not checked in yet""",x1
+react-at1.H1.sunday,react-at1,"sunday: Mark attendance not shown; the chip says ""Weekly off""",x1
+react-at1.H1,react-at1,"out: Mark attendance not shown; the chip says ""Checked out 6:10 PM""",x1
+react-at1.H1.leave,react-at1,"leave: Mark attendance not shown; the chip says ""On leave""",x1
+react-at1.H2,react-at1,Aarav Mehta's dashboard on a working day: Mark attendance exactly once (the hero),x4 (4 roles)
+react-at1.X.412.light,react-at1,"the 12 new screen states at 412, light: no sideways scroll, no ISO date, no record id in the page",x1
+react-at1.X.768.light,react-at1,"the 12 new screen states at 768, light: no sideways scroll, no ISO date, no record id in the page",x1
+react-at1.X.1280.light,react-at1,"the 12 new screen states at 1280, light: no sideways scroll, no ISO date, no record id in the page",x1
+react-at1.X.412.dark,react-at1,"the 12 new screen states at 412, dark: no sideways scroll, no ISO date, no record id in the page",x1
+react-at1.X.768.dark,react-at1,"the 12 new screen states at 768, dark: no sideways scroll, no ISO date, no record id in the page",x1
+react-at1.X.1280.dark,react-at1,"the 12 new screen states at 1280, dark: no sideways scroll, no ISO date, no record id in the page",x1
+react-at1.Z1.light,react-at1,"light: every text of the new pieces 4.5:1 or more, the status dots and icons 3:1 or more",x1
+react-at1.Z1.dark,react-at1,"dark: every text of the new pieces 4.5:1 or more, the status dots and icons 3:1 or more",x1
+react-at1.Z2,react-at1,no page or console errors,x1
 react-att.X1,react-att,shots written,x1
 react-att3.M1,react-att3,employee: not checked in yet; Check-In From lists only the head office (with its radius); Use my location; the line says to press it; a new device (0 of 2); Check in off; the privacy line,x1
 react-att3.M2,react-att3,nothing was read or written by opening the page (no device token made),x1
@@ -1590,8 +1657,8 @@ react-sd1.X1.768.dark,react-sd1,"768px dark: 18 screens, none scrolls sideways, 
 react-sd1.X2.768.dark,react-sd1,768px dark: no ISO date or record id in what is read,x1
 react-sd1.X1.1280.dark,react-sd1,"1280px dark: 18 screens, none scrolls sideways, no table wider than its card",x1
 react-sd1.X2.1280.dark,react-sd1,1280px dark: no ISO date or record id in what is read,x1
-react-sd1.Z1.light,react-sd1,light: every new text pair reaches 4.5:1 (82 read),x1
-react-sd1.Z1.dark,react-sd1,dark: every new text pair reaches 4.5:1 (82 read),x1
+react-sd1.Z1.light,react-sd1,light: every new text pair reaches 4.5:1 (86 read),x1
+react-sd1.Z1.dark,react-sd1,dark: every new text pair reaches 4.5:1 (86 read),x1
 react-sd1.Z9,react-sd1,no page or console errors,x1
 react-sd2.A1,react-sd2,"Aarav Mehta: the greeting is on exactly one route, the home one (dashboard/admin.html)",x2 (2 roles)
 react-sd2.A1#2,react-sd2,"Kabir Shah: the greeting is on exactly one route, the home one (dashboard/finance.html)",x1
@@ -1651,9 +1718,9 @@ react-sd2.X1.768.dark,react-sd2,"768px dark: 16 screens and states, none scrolls
 react-sd2.X2.768.dark,react-sd2,768px dark: no ISO date or record id on a dashboard or the IT desk,x1
 react-sd2.X1.1280.dark,react-sd2,"1280px dark: 16 screens and states, none scrolls sideways",x1
 react-sd2.X2.1280.dark,react-sd2,1280px dark: no ISO date or record id on a dashboard or the IT desk,x1
-react-sd2.Z1.light,react-sd2,light: every word on the new pieces reaches 4.5:1 and every icon 3:1 (182 read),x1
+react-sd2.Z1.light,react-sd2,light: every word on the new pieces reaches 4.5:1 and every icon 3:1 (184 read),x1
 react-sd2.Z2.light,react-sd2,light: every domain colour pair from the tokens (72) meets its contrast,x1
-react-sd2.Z1.dark,react-sd2,dark: every word on the new pieces reaches 4.5:1 and every icon 3:1 (182 read),x1
+react-sd2.Z1.dark,react-sd2,dark: every word on the new pieces reaches 4.5:1 and every icon 3:1 (184 read),x1
 react-sd2.Z2.dark,react-sd2,dark: every domain colour pair from the tokens (72) meets its contrast,x1
 react-sd2.Z9,react-sd2,no page or console errors,x1
 react-sh1.R,react-sh1,admin: opens the Shifts page,x2 (2 roles)
@@ -1770,7 +1837,7 @@ react-side.A2,react-side,"collapsed: the label shows as a chip on hover (""Atten
 react-side.A3,react-side,"collapsed: the active item is marked (aria-current, its own background)",x1
 react-side.A4,react-side,collapsed: no group headings; the brand is its mark only; the count is a small number on the icon; the person's avatar stays in the header,x1
 react-side.A5,react-side,expanded: every item shows its icon and label; the group headings; no section buttons; the brand's name; the avatar and name; the count; Dashboard current,x1
-react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (50), the same links as collapsed",x5 (5 roles)
+react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (53), the same links as collapsed",x5 (5 roles)
 react-side.K1.expanded,react-side,"expanded: Tab goes brand, the toggle, then Find a page (expanded) or the Main group (collapsed) (SD1)",x1
 react-side.K2.expanded,react-side,"expanded: Enter toggles, Space toggles back, focus stays on the toggle",x1
 react-side.K1.collapsed,react-side,"collapsed: Tab goes brand, the toggle, then Find a page (expanded) or the Main group (collapsed) (SD1)",x1

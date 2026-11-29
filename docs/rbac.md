@@ -56,6 +56,18 @@ I1 (2026-11-23) added the modules `import` and `export` (see [import-export.md](
 
 I2 (2026-11-28) added eleven more in the same modules: `import:assets`, `import:stock-opening`, `import:licences` (IT; the Admin), `import:leave-balances`, `import:attendance-corrections`, `export:leave`, `export:attendance`, `export:visits`, `export:tasks` (HR; the Admin), `export:expenses` (Finance only: held back from the Admin with the expense files, `ADMIN_HELD_BACK`) and `export:payroll` (Finance, HR; the Admin). None is overridable. 130 -> 141 in 50 modules: Admin 137, HR 77, Finance 62, Employee 34, IT 48.
 
+## Attendance requests (AT1)
+
+AT1 (2026-11-29) added `attendance:bulk-mark` (HR and the Admin: mark many people present, absent or on leave for one date, after a preview and a confirm; see [attendance-requests.md](attendance-requests.md)). Not overridable. 141 -> 142 in 50 modules: Admin 138, HR 78, Finance 62, Employee 34, IT 48. Nothing else was added: a day fix is asked for with `attendance:regularize` and decided by the person's manager (the relation) or HR / an Admin (`attendance:approve`); a shift change or swap is asked for with `shifts:view` and decided by the manager or `shifts:assign`; the roster opens with `shifts:view` and shows everyone with `attendance:view-all`.
+
+## Attendance requests (AT1)
+
+AT1 (2026-11-29) added `attendance:bulk-mark` (HR and the Admin: mark many people present, absent or on leave for one date, after a preview and a confirm; see [attendance-requests.md](attendance-requests.md)). Not overridable. 141 -> 142 in 50 modules: Admin 138, HR 78, Finance 62, Employee 34, IT 48. Nothing else was added: a day fix is asked for with `attendance:regularize` and decided by the person's manager (the relation) or HR / an Admin (`attendance:approve`); a shift change or swap is asked for with `shifts:view` and decided by the manager or `shifts:assign`; the roster opens with `shifts:view` and shows everyone with `attendance:view-all`.
+
+## Attendance requests (AT1)
+
+AT1 (2026-11-29) added `attendance:bulk-mark` (HR and the Admin: mark many people present, absent or on leave for one date, after a preview and a confirm; see [attendance-requests.md](attendance-requests.md)). Not overridable. 141 -> 142 in 50 modules: Admin 138, HR 78, Finance 62, Employee 34, IT 48. Nothing else was added: a day fix is asked for with `attendance:regularize` and decided by the person's manager (the relation) or HR / an Admin (`attendance:approve`); a shift change or swap is asked for with `shifts:view` and decided by the manager or `shifts:assign`; the roster opens with `shifts:view` and shows everyone with `attendance:view-all`.
+
 ## Assets and stock (AS1)
 
 AS1 (2026-11-22) added nine permissions for the assets and inventory data layer (see [assets.md](assets.md)): `assets:view-all` (HR, Finance), `assets:view-values` (Finance), `assets:manage`, `assets:issue`, `assets:maintain`, `vendors:manage` and the new module `stock` with `stock:view` (HR, Finance) and `stock:move`, and the new module `depreciation` with `depreciation:configure` (Finance). The Admin holds all nine. `assets:manage`, `assets:issue`, `assets:maintain`, `vendors:manage` and `stock:move` are the custodian's: the Admin's only until the IT round's role. `assets:view-own` (everyone, already there) also opens the register's own rows. None is overridable. A manager gets no asset access to the team. 105 -> 114 in 46 modules; Admin 111, HR 63, Finance 54, Employee 30. The role editors list `stock` and `depreciation` under "Other".

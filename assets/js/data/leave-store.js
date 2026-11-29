@@ -409,6 +409,20 @@ export function decideLeave(requestId, deciderUserId, deciderRole, decision, not
 }
 
 // Only the person who asked, only while it's pending.
+// AT1 (data/attendance-bulk.js): HR or an Admin records a day of leave for someone else, approved at once. The request is made first by
+// applyLeave() (or the leave policy's applyLeaveUnderPolicy), with every check a person's own request meets; this then marks it approved by
+// the recorder, with recordedBy. Additive: nothing above changed. Never your own, only with leave:approve, only a request still pending.
+export function approveRecordedLeave(actorUserId, requestId, note = "Recorded by HR") {
+  const actor = getUser(actorUserId);
+  const r = leave.get(requestId);
+  if (!r) return fail(`No leave request ${requestId}.`);
+  if (r.userId === actorUserId) return fail("You can't record your own leave: someone else in HR does.");
+  if (!chain.holds(r, "hr", actor)) return fail("Only HR or an Admin can record leave for someone.");   // leave:approve, active, not theirs (no new import)
+  if (r.status !== "pending") return fail(`This request is already ${r.status}.`);
+  const entry = { stage: r.stage, byUserId: actorUserId, decision: "approved", at: new Date().toISOString(), note: String(note ?? "") };
+  return leave.update(requestId, { status: "approved", stage: "done", recordedBy: actorUserId, history: [...r.history, entry] });
+}
+
 export function cancelLeave(requestId, userId) {
   const request = leave.get(requestId);
   if (!request) return fail(`No leave request ${requestId}.`);

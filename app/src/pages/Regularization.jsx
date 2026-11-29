@@ -2,12 +2,16 @@
 // Rejected tabs of correction requests with their counts, the name search, 10 a page, Export; on Pending, Approve / Reject
 // where the person may decide now (components/Decision.jsx: the in-app question, the reject modal), else who it waits for;
 // the policy card (the old page's own words).
+// AT1: day fixes (data/attendance-requests.js) are listed here too: what waits for this person is waiting.js's (a day fix waits for the
+// person's manager now); HR or an Admin decides one waiting for a manager as an override (Approve as HR / Reject as HR, with a note).
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import pageHtml from "../../../pages/attendance/regularization.html?raw";
 import { csvValue, csvColumns, csvRows, initExports } from "../../../assets/js/ui/csv-export.js";
 import { getUser } from "../../../assets/js/data/store.js";
-import { allRegularizations, pendingRegularizations, dayFor } from "../../../assets/js/data/attendance-store.js";
+import { allRegularizations, dayFor } from "../../../assets/js/data/attendance-store.js";
+import { isDayFix, dayFixRole, kindLabel } from "../../../assets/js/data/attendance-requests.js";   // AT1
+import { waitingFor } from "../data/waiting.js";
 import { currentApproverName } from "../../../assets/js/data/leave-store.js";
 import { el, formatDay, statusBadge, departmentName, decisionOf, nameOf, personCell } from "../../../assets/js/ui/leave-view.js";
 import { issueLabel } from "../../../assets/js/ui/attendance-view.js";
@@ -15,7 +19,7 @@ import { correctionContext } from "../../../assets/js/data/night-fix.js";   // C
 import Frame from "../ui/Frame.jsx";
 import Nodes from "../ui/Nodes.jsx";
 import Pagination from "../ui/Pagination.jsx";
-import { useDecision, CORRECTION_FLOW } from "../components/Decision.jsx";
+import { useDecision, CORRECTION_FLOW, OVERRIDE_FLOW } from "../components/Decision.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { pageUrl } from "../routes.js";
 
@@ -45,7 +49,7 @@ function timesCell(request) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("class", "icon"); svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
   const path = document.createElementNS("http://www.w3.org/2000/svg", "path"); path.setAttribute("d", "M5 12h14M13 6l6 6-6 6"); svg.append(path);
-  times.append(el("span", "reg-times__old", recordedTime(request) ?? "–"), svg, el("strong", "", `${request.time}${correctionContext(request.userId, request.date, request.time)?.nextDay ? " (next day)" : ""}`));   // CV1: a night shift's morning
+  times.append(el("span", "reg-times__old", recordedTime(request) ?? "–"), svg, el("strong", "", `${request.time}${request.checkOutTime ? ` to ${request.checkOutTime}` : ""}${correctionContext(request.userId, request.date, request.time)?.nextDay ? " (next day)" : ""}`));   // CV1: a night shift's morning; AT1: both times
   td.append(times);
   return td;
 }
@@ -64,11 +68,19 @@ function row(request, tab, mineIds, on, canDecide) {
       approve.addEventListener("click", () => on.current.approve(request));
       group.append(reject, approve);
       actions.append(group);
+    } else if (isDayFix(request) && canDecide && dayFixRole(on.current.userId, request) === "override") {   // AT1: HR in place of the manager
+      const group = el("div", "btn-group");
+      const reject = el("button", "btn btn--sm", "Reject as HR"); reject.type = "button"; reject.dataset.override = request.id;
+      reject.addEventListener("click", () => on.current.overrideReject(request));
+      const approve = el("button", "btn btn--sm", "Approve as HR"); approve.type = "button"; approve.dataset.override = request.id;
+      approve.addEventListener("click", () => on.current.overrideApprove(request));
+      group.append(el("span", "text-muted text-sm", `Waiting for ${currentApproverName(request)}`), reject, approve);
+      actions.append(group);
     } else actions.append(el("span", "text-muted text-sm", `Waiting for ${currentApproverName(request)}`));
   }
   const person = getUser(request.userId);
   tr.append(personCell(request.userId, person, departmentName(person?.department)), csvValue(el("td", "", formatDay(request.date)), request.date),
-    el("td", "", issueLabel(request)), timesCell(request), el("td", "reg-reason", request.reason), status, actions);
+    el("td", "", isDayFix(request) ? kindLabel(request) : issueLabel(request)), timesCell(request), el("td", "reg-reason", request.reason), status, actions);
   return tr;
 }
 
@@ -79,13 +91,17 @@ export default function Regularization() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const decision = useDecision(CORRECTION_FLOW);
+  const override = useDecision(OVERRIDE_FLOW);   // AT1
   const on = useRef({});
+  on.current.userId = userId;
+  on.current.overrideApprove = (r) => override.approve(r);
+  on.current.overrideReject = (r) => override.reject(r);
   on.current.approve = (r) => decision.approve(r);
   on.current.reject = (r) => decision.reject(r);
 
   const d = useData(() => ({
     lists: Object.fromEntries(TABS.map(([, k]) => [k, tabRequests(k, userId)])),
-    mineIds: new Set(pendingRegularizations(userId, role?.key).map((r) => r.id)),
+    mineIds: new Set(waitingFor(userId, role?.key).corrections.map((r) => r.id)),   // AT1: a day fix waits for the manager by the relation
   }), [userId, role?.key]);
   const query = search.trim().toLowerCase();
   const rows = d.lists[tab].filter((r) => !query || nameOf(r.userId).toLowerCase().includes(query));
@@ -142,6 +158,7 @@ export default function Regularization() {
         <aside className="stack" dangerouslySetInnerHTML={{ __html: ASIDE }} />
       </div>
       {decision.modal}
+      {override.modal}
     </Frame>
   );
 }

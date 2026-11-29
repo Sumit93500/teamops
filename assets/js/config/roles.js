@@ -61,6 +61,7 @@ export const ROLES = {
       "departments:create", "departments:edit",
       "designations:manage", "designations:create", "designations:edit",
       "attendance:view-all", "attendance:approve",
+      "attendance:bulk-mark",   // AT1: mark many people on one date (preview, confirm)
       "visits:view-all",   // CV1: every visit
       "leave:approve",
       "holidays:manage", "shifts:manage",

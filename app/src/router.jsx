@@ -75,6 +75,10 @@ import ExportPay from "./pages/ExportPay.jsx";
 import { ImportAssets, ImportStock, ImportLicences, ImportLeave, ImportAttendance } from "./pages/ImportPages.jsx";   // I2
 import ExportData from "./pages/ExportData.jsx";   // I2
 import MyTodo from "./pages/MyTodo.jsx";   // TD1
+import AttendanceRequests from "./pages/AttendanceRequests.jsx";   // AT1
+import Roster from "./pages/Roster.jsx";
+import BulkAttendance from "./pages/BulkAttendance.jsx";
+import { ATT_REQUESTS, ROSTER, BULK_ATTENDANCE } from "./routes.js";
 import TeamTasks from "./pages/TeamTasks.jsx";
 import CompleteDetails from "./pages/CompleteDetails.jsx";
 import { isPlaceholder } from "./shell/placeholders.js";
@@ -192,6 +196,9 @@ export const router = createBrowserRouter([{ element: <AccountGate />, children:
   { path: pageUrl(IMPORT_ATTENDANCE), element: <ImportAttendance /> },
   { path: pageUrl(EXPORT_DATA), element: <ExportData /> },
   { path: pageUrl(HELP), element: <Help /> },   // SD1
+  { path: pageUrl(ATT_REQUESTS), element: <AttendanceRequests /> },   // AT1: attendance requests, the roster, bulk attendance
+  { path: pageUrl(ROSTER), element: <Roster /> },
+  { path: pageUrl(BULK_ATTENDANCE), element: <BulkAttendance /> },
   { path: pageUrl(MY_TODO), element: <MyTodo /> },   // TD1: the to-do
   { path: pageUrl(TEAM_TASKS), element: <TeamTasks /> },
   ...ALL_PAGES.map((page) => ({ path: pageUrl(page), element: <RequireRoute page={page}>{pageElement(page)}</RequireRoute> })),

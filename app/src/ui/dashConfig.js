@@ -19,7 +19,9 @@ import { pendingFor as leavePending } from "../../../assets/js/data/leave-store.
 import { payableFor } from "../../../assets/js/data/expenses-store.js";
 import { announcementNoticesFor } from "../../../assets/js/data/announcements.js";
 import { isManager } from "../../../assets/js/data/reporting.js";
-import { MY_TODO, TEAM_TASKS, IT_DASHBOARD, IT_REQUESTS, IT_NEW, IT_MINE, IT_LICENCES, IT_OFFBOARDING, ANNOUNCEMENTS, EXPORT_DATA, IMPORT_EMPLOYEES, HELP } from "../routes.js";
+import { MY_TODO, TEAM_TASKS, IT_DASHBOARD, IT_REQUESTS, IT_NEW, IT_MINE, IT_LICENCES, IT_OFFBOARDING, ANNOUNCEMENTS, EXPORT_DATA, IMPORT_EMPLOYEES, HELP, ATT_REQUESTS, ROSTER, BULK_ATTENDANCE } from "../routes.js";
+import { dayFixesVisibleTo } from "../../../assets/js/data/attendance-requests.js";   // AT1
+import { shiftRequestsVisibleTo, OPEN as SHIFT_OPEN } from "../../../assets/js/data/shift-requests.js";
 
 const INBOX = "requests/approvals-inbox.html";
 export const MARK = "attendance/mark-attendance.html";
@@ -57,14 +59,18 @@ const TILES = {
   licences: { label: "Licences", href: IT_LICENCES, icon: "tag", dom: "it", count: (c) => c.expiring },
   offboarding: { label: "Offboarding", href: IT_OFFBOARDING, icon: "swap", dom: "it", count: (c) => c.exits },
   help: { label: "Help", href: HELP, icon: "chat", dom: "neutral" },
+  // AT1: attendance requests (the count: your own fixes and shift requests still open), the roster, bulk attendance
+  attRequests: { label: "Attendance requests", href: ATT_REQUESTS, icon: "clock", dom: "attendance", count: (c) => c.myAttOpen },
+  roster: { label: "Roster", href: ROSTER, icon: "calendar", dom: "attendance" },
+  bulkAttendance: { label: "Bulk attendance", href: BULK_ATTENDANCE, icon: "users", dom: "attendance" },
 };
 // SD2: Mark attendance is the hero's (never a tile); announcements are the card's (its "View all")
 const LISTS = {
-  admin: ["approvals", "users", "roles", "itDesk", "payrollRun", "inventory", "settings"],
-  hr: ["approvals", "leaveApprovals", "users", "teamAttendance", "shifts", "importPeople", "exportData"],
+  admin: ["approvals", "users", "roles", "itDesk", "payrollRun", "inventory", "settings", "roster"],   // AT1: roster
+  hr: ["approvals", "leaveApprovals", "users", "teamAttendance", "roster", "bulkAttendance", "shifts", "importPeople", "exportData"],   // AT1: roster, bulk attendance
   fin: ["approvals", "payrollRun", "expenses", "salary", "tax", "exportData"],
-  emp: ["applyLeave", "todo", "myRequests", "claim", "payslips", "myAttendance", "raiseIt"],
-  manager: ["approvals", "teamAttendance", "teamLeave", "teamTasks"],
+  emp: ["applyLeave", "todo", "myRequests", "claim", "payslips", "myAttendance", "attRequests", "raiseIt"],   // AT1: attendance requests
+  manager: ["approvals", "teamAttendance", "teamLeave", "teamTasks", "roster"],   // AT1: roster
   itdesk: ["itRequests", "itQueue", "licences", "offboarding"],
 };
 
@@ -83,6 +89,8 @@ export function dashCounts(userId, roleKey, now = Date.now()) {
     toPay: can("expenses:pay") ? payableFor(userId).length : 0,
     newPosts: announcementNoticesFor(userId, { unreadOnly: true }, now).length,
     manager: isManager(userId),
+    // AT1: your own day fixes and shift requests still open
+    myAttOpen: dayFixesVisibleTo(userId).filter((r) => r.userId === userId && r.status === "pending").length + shiftRequestsVisibleTo(userId).filter((r) => r.userId === userId && SHIFT_OPEN.includes(r.status)).length,
   };
 }
 

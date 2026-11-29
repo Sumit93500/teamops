@@ -130,7 +130,7 @@ if (ONLY.includes("A")) {
   check("A5", "the Admin gets no expenses card (the expense files are Finance's)", !(await n.t.evaluate(() => Boolean(document.querySelector("#export-expenses")))) && (await n.t.evaluate(() => document.querySelectorAll("#export-cards .ds-card").length)) === 5);
   await go(n, "access/roles-list.html", "admin");
   const counts = await n.t.evaluate(() => Object.fromEntries([...document.querySelectorAll("[data-cell='permissions']")].map((c) => [c.closest("tr").innerText.split("\n")[0].trim(), c.innerText.trim()])));
-  check("A6", "the roles list counts (I2): Admin 137 / 141, HR Manager 77 / 141, Finance Manager 62 / 141, Employee 34 / 141", j(counts) === j({ Admin: "137 / 141", "HR Manager": "77 / 141", "Finance Manager": "62 / 141", Employee: "34 / 141" }), j(counts));
+  check("A6", "the roles list counts (I2): Admin 137 / 141, HR Manager 77 / 141, Finance Manager 62 / 141, Employee 34 / 141", j(counts) === j({ Admin: "138 / 142", "HR Manager": "78 / 142", "Finance Manager": "62 / 142", Employee: "34 / 142" }) /* AT1 (behaviour; were 137 / 77 / 62 / 34 of 141: attendance:bulk-mark) */, j(counts));
   await n.ctx.close();
 }
 
