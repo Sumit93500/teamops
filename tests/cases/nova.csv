@@ -47,7 +47,7 @@ react-nova.L3,react-nova,next time the tile names him and signs him in; nobody i
 react-nova.O1,react-nova,the round button is on every signed-in page,x1
 react-nova.O2,react-nova,...and not on the sign-in page,x1
 react-nova.O3,react-nova,"bottom right, fixed, named ""Ask Nova""",x1
-react-nova.O4,react-nova,"opened: the panel (about 380 px), focus in the question box, the button says expanded",x1
+react-nova.O4,react-nova,"opened: the panel (about 440 px since SD2), focus in the question box, the button says expanded",x1
 react-nova.O5,react-nova,"the conversation is a log that announces new answers (role=log, aria-live=polite)",x1
 react-nova.O6,react-nova,the note says Nova answers from your own office data,x1
 react-nova.O7,react-nova,Esc closes it and focus goes back to the button,x1

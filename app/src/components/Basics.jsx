@@ -11,6 +11,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { initials, avatarClass, nameOf } from "../../../assets/js/ui/leave-view.js";
 import { useToast } from "../ui/Toast.jsx";
+import { CountUp } from "../ui/motion.js";   // SD2
 
 const Icon = ({ d }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
@@ -19,13 +20,25 @@ export function StatStrip({ label, children }) {
 }
 // hidden + permission: a stat the person may not see stays in place, hidden, with no figure (as applyPermissions left the old
 // ones: a stats export then carries an empty row). note "" draws the empty delta line the old pages kept.
-export function StatCard({ icon, tone = 1, label, value, note, noteTone = "", id, permission, hidden }) {
+// SD2: dom (attendance | leave | tasks | money | approvals | alert | it) colours the stat on a dashboard; ring (0..1) draws a ring
+// in its area's colour around the icon (how full: a share of a whole, e.g. days present of days so far)
+function Ring({ value, icon }) {
+  const c = 2 * Math.PI * 24, v = Math.max(0, Math.min(1, value));
   return (
-    <div className="stat" data-stat={id} data-permission={permission} hidden={hidden || undefined}>
-      {icon && <div className={`stat__icon stat__icon--${tone}`}><Icon d={icon} /></div>}
+    <div className="dh-ring" aria-hidden="true">
+      <svg viewBox="0 0 56 56"><circle className="dh-ring__track" cx="28" cy="28" r="24" /><circle className="dh-ring__arc" cx="28" cy="28" r="24" strokeDasharray={`${(c * v).toFixed(1)} ${c.toFixed(1)}`} /></svg>
+      {icon && <Icon d={icon} />}
+    </div>
+  );
+}
+export function StatCard({ icon, tone = 1, label, value, note, noteTone = "", id, permission, hidden, dom, ring }) {
+  const counted = typeof value === "string" || typeof value === "number" ? <CountUp value={value} /> : value;
+  return (
+    <div className="stat" data-stat={id} data-permission={permission} hidden={hidden || undefined} data-dom={dom}>
+      {Number.isFinite(ring) ? <Ring value={ring} icon={icon} /> : icon && <div className={`stat__icon stat__icon--${tone}`}><Icon d={icon} /></div>}
       <div>
         <span className="stat__label">{label}</span>
-        <strong className="stat__value">{value}</strong>
+        <strong className="stat__value">{counted}</strong>
         {note != null && <span className={`stat__delta${noteTone ? ` stat__delta--${noteTone}` : ""}`}>{note}</span>}
       </div>
     </div>

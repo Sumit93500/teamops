@@ -48,7 +48,7 @@ const PAGE = "account/appearance.html";
 
 async function context({ width = 1280, scheme = "light", block = null } = {}) {
   const ctx = await browser.newContext({ ...size(width), timezoneId: "Asia/Kolkata", colorScheme: scheme });
-  await useLocalFonts(ctx);
+  await useLocalFonts(ctx, { motion: true });   // SD2: this harness tests motion itself, so it keeps it on
   await ctx.clock.setFixedTime(new Date("2026-09-28T10:00:00+05:30"));
   if (block) await ctx.addInitScript((mode) => {
     const deny = () => { throw new DOMException("blocked", "SecurityError"); };

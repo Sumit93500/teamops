@@ -22,6 +22,7 @@ import { AssignDialog, WorkDetail, STATUS_OPTIONS, PRIORITY_OPTIONS } from "../u
 import { mayOpenTeamTasks } from "../shell/taskAccess.js";
 import { can } from "../../../assets/js/core/rbac.js";
 import "../design/todo2.css";
+import { motionMs } from "../ui/motion.js";   // SD2
 
 export const SECTIONS = [["overdue", "Overdue"], ["today", "Today"], ["upcoming", "Upcoming"], ["nodate", "No date"], ["done", "Done"]];
 export function sectionOf(t, today) {
@@ -69,7 +70,7 @@ function QuickAdd() {
   );
 }
 
-function Row({ t, tab, today, onOpen, onEdit, onRemove, onTick }) {
+function Row({ t, tab, today, onOpen, onEdit, onRemove, onTick, leaving }) {
   const { userId } = useSession();
   const personal = t.id.startsWith("PT-");
   const mineToTick = personal || (t.assigneeId === userId && t.status !== "done" && t.status !== "cancelled");
@@ -77,7 +78,7 @@ function Row({ t, tab, today, onOpen, onEdit, onRemove, onTick }) {
   const who = personal ? null : tab === "mine" ? (t.assignerId === userId ? "Added by you" : `From ${nameOf(t.assignerId)}`) : `For ${nameOf(t.assigneeId)}`;
   const due = dueWords(t, today);
   return (
-    <li className={`tr${done ? " tr--done" : ""}${t.overdue ? " tr--late" : ""}`} data-task={t.id}>
+    <li className={`tr${done ? " tr--done" : ""}${t.overdue ? " tr--late" : ""}${leaving === t.id ? " m-leaving" : ""}`} data-task={t.id}>
       {tab === "mine" ? (
         <button type="button" className="tr__tick" aria-pressed={String(t.status === "done")} disabled={!mineToTick || undefined}
           aria-label={t.status === "done" ? `Mark ${t.title} not done` : `Mark ${t.title} done`} onClick={() => onTick(t)}>
@@ -85,7 +86,7 @@ function Row({ t, tab, today, onOpen, onEdit, onRemove, onTick }) {
         </button>
       ) : <span className="tr__state" aria-hidden="true" />}
       <span className="tr__main">
-        <button type="button" className="tr__title" onClick={() => (personal ? onEdit(t) : onOpen(t.id))}>{t.title}</button>
+        <button type="button" className="tr__title m-strike" onClick={() => (personal ? onEdit(t) : onOpen(t.id))}>{t.title}</button>
         <span className="tr__meta">
           <span className={`tr__tag tr__tag--${personal ? "personal" : "work"}`}>{personal ? "Personal" : "Work"}</span>
           {due && <span className={`tr__due${t.overdue ? " is-late" : ""}`}>{due}</span>}
@@ -135,7 +136,13 @@ function Content() {
   const tabs = [["mine", "Mine", d.mine], ["by-me", "Assigned by me", d.byMe], ...(d.team ? [["team", "Team", d.teamTasks]] : [])];
   const [key, , list] = tabs[Math.min(tab, tabs.length - 1)];
   const openCount = (l) => l.filter((t) => t.status !== "done" && t.status !== "cancelled").length;
+  const [leaving, setLeaving] = useState(null);   // SD2: the row being ticked off, while it animates out
   const onTick = (t) => {
+    const ms = t.status === "done" ? 0 : motionMs("--dur-fast") + motionMs("--dur");
+    if (ms && !leaving) { setLeaving(t.id); window.setTimeout(() => { setLeaving(null); tickNow(t); }, ms); return; }
+    tickNow(t);
+  };
+  const tickNow = (t) => {
     const personal = t.id.startsWith("PT-");
     const r = personal ? updatePersonalTask(userId, t.id, { status: t.status === "done" ? "pending" : "done" }) : setWorkStatus(userId, t.id, "done");
     if (!r.ok) toast(r.error, "danger"); else { bump(); toast(t.status === "done" ? "Back on your list." : "Done.", "success"); }
@@ -166,7 +173,7 @@ function Content() {
           <div className="ds-stack">
             <Tabs tabs={tabs.map(([, label, l]) => ({ label, count: openCount(l) }))} active={Math.min(tab, tabs.length - 1)} onChange={setTab} />
             {key === "mine" && <QuickAdd />}
-            <Sections tasks={list} tab={key === "mine" ? "mine" : "others"} today={today} empty={empty} onOpen={setOpen} onEdit={setEdit} onRemove={onRemove} onTick={onTick} />
+            <Sections tasks={list} tab={key === "mine" ? "mine" : "others"} today={today} empty={empty} onOpen={setOpen} onEdit={setEdit} onRemove={onRemove} onTick={onTick} leaving={leaving} />
           </div>
         </Card>
       </div>

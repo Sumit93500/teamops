@@ -111,11 +111,12 @@ if (ONLY.includes("O")) {
   check("O2", "...and not on the sign-in page", path_(out.t).endsWith("auth/login.html") && (await out.t.locator("#nova-open").count()) === 0);
   await out.ctx.close();
   await go(n, "dashboard/employee.html");
-  const pos = await n.t.evaluate(() => { const r = document.querySelector("#nova-open").getBoundingClientRect(); return [Math.round(window.innerWidth - r.right), Math.round(window.innerHeight - r.bottom), getComputedStyle(document.querySelector("#nova-open")).position]; });
+  // SD2: the launcher is a fixed group (the orb and its one-time label); the orb sits inside it
+  const pos = await n.t.evaluate(() => { const r = document.querySelector("#nova-open").getBoundingClientRect(); return [Math.round(window.innerWidth - r.right), Math.round(window.innerHeight - r.bottom), getComputedStyle(document.querySelector("#nova-open").closest(".nova-launch") ?? document.querySelector("#nova-open")).position]; });
   check("O3", "bottom right, fixed, named \"Ask Nova\"", pos[0] < 40 && pos[1] < 40 && pos[2] === "fixed" && (await n.t.getAttribute("#nova-open", "aria-label")) === "Ask Nova", j(pos));
   await n.t.click("#nova-open"); await sleep(n.t, 300);
   const st = await n.t.evaluate(() => ({ open: !!document.querySelector("#nova-panel"), focus: document.activeElement?.id, expanded: document.querySelector("#nova-open").getAttribute("aria-expanded"), log: [document.querySelector("#nova-log")?.getAttribute("role"), document.querySelector("#nova-log")?.getAttribute("aria-live")], width: Math.round(document.querySelector("#nova-panel").getBoundingClientRect().width) }));
-  check("O4", "opened: the panel (about 380 px), focus in the question box, the button says expanded", st.open && st.focus === "nova-input" && st.expanded === "true" && st.width >= 360 && st.width <= 400, j(st));
+  check("O4", "opened: the panel (about 440 px since SD2), focus in the question box, the button says expanded", st.open && st.focus === "nova-input" && st.expanded === "true" && st.width >= 420 && st.width <= 460, j(st));
   check("O5", "the conversation is a log that announces new answers (role=log, aria-live=polite)", j(st.log) === j(["log", "polite"]));
   check("O6", "the note says Nova answers from your own office data", /your own office data/.test(await text(n.t, "#nova-note") ?? ""));
   await n.t.keyboard.press("Escape"); await sleep(n.t, 250);

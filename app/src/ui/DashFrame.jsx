@@ -1,140 +1,228 @@
-// SD1: the layout every dashboard shares, from one config per role (ui/dashConfig.js):
-//   the greeting     "Good morning, Priya", the role, the office date in words, today's attendance in words and Mark attendance
-//   numbers          the page's own 3-4 key numbers (its StatStrip), passed in
-//   Do next          tiles to the role's main pages, one click each, only those the person may open, some with a count
-//   Needs you        what waits on the person, in words, each opening its page; "Nothing needs you right now." when empty
-//   Announcements    the newest three meant for the person, and a link to them all
-//   then the page's own cards and charts (children)
-import { Link } from "react-router-dom";
+// SD1: the layout every dashboard shares, from one config per role (ui/dashConfig.js). SD2 redesigned it:
+//   the hero         ONLY on the person's home dashboard (their role's landing page): a soft mesh, "Good morning, Sneha" with a wave,
+//                    chips for today's attendance ("Checked in at 9:12 AM ✓"), the shift and the office date, and Mark attendance
+//                    (the only place it is offered). Any other page framed here (a dashboard that isn't the person's home) has the
+//                    shared PageHeader instead.
+//   numbers          the page's own key numbers (its StatStrip), passed in
+//   Needs you        what waits on the person, a row each: a status dot, the area's icon, the words, the count
+//   Do next          the role's main pages as coloured pills, by permission, with counts; a page offered above isn't repeated
+//   My team today    for someone with direct reports: who is in, late, on leave or not in yet, and the team's overdue tasks
+//   Announcements    three one-line items at most (pinned first, a date chip), and View all
+//   then the page's own cards and charts (children), on the same grid
+// ONE ACTION, ONE PLACE: dashConfig.js dashPlan() hands out each destination once (hero, then Needs you, then the cards' links, then
+// the tiles). The grid: one alignment, rows of equal height; 768 stacks in a fixed order, 412 in priority order (hero, Needs you,
+// Do next, numbers, announcements, the rest).
+import { Link, useLocation } from "react-router-dom";
 import { shiftDayFor } from "../../../assets/js/data/shift-days.js";
 import { officeNow } from "../../../assets/js/data/shift-engine.js";
 import { announcementsFor, mayPost } from "../../../assets/js/data/announcements.js";
+import { directReportsOf } from "../../../assets/js/data/reporting.js";
+import { getUser } from "../../../assets/js/data/store.js";
 import { ICONS } from "../../../assets/js/ui/icons.js";
 import { formatDay, weekdayName, todayIso } from "../../../assets/js/ui/leave-view.js";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { pageUrl, ANNOUNCEMENTS } from "../routes.js";
-import { dashCounts, dashTiles, attentionItems } from "./dashConfig.js";
+import { PageHeader } from "../components/Layout.jsx";
+import { ShiftLine } from "./shifts.jsx";
+import { initialsFrom } from "../shell/media.js";
+import { dashCounts, dashPlan, MARK, TEAM_ATTENDANCE, TONE_DOM } from "./dashConfig.js";
 import "../design/dash.css";
 
 const Icon = ({ d }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 export const greetingFor = (minutes) => (minutes < 12 * 60 ? "Good morning" : minutes < 17 * 60 ? "Good afternoon" : "Good evening");
 const firstName = (name) => String(name ?? "").trim().split(/\s+/)[0] ?? "";
+// "09:12" -> "9:12 AM" (office time, as the day records it)
+export const clock12 = (hm) => { const [h, m] = String(hm ?? "").split(":").map(Number); if (!Number.isFinite(h)) return hm ?? ""; return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 
 // Today's attendance in words, from the person's day under its rules (data/shift-days.js): null when attendance isn't kept for them.
 export function todayWords(day) {
   if (!day || ["no-data", "not-joined", "left"].includes(day.status)) return null;
-  if (day.checkIn && day.checkOut) return { text: `Done for today: ${day.checkIn} to ${day.checkOut}`, tone: "success" };
-  if (day.checkIn) return { text: `Checked in at ${day.checkIn}`, tone: "success" };
+  if (day.checkIn && day.checkOut) return { text: `Done for today: ${clock12(day.checkIn)} to ${clock12(day.checkOut)}`, tone: "success" };
+  if (day.checkIn) return { text: `Checked in at ${clock12(day.checkIn)}`, tick: true, tone: "success" };
   if (day.status === "on-leave") return { text: "On leave today", tone: "info" };
   if (["holiday", "weekend", "weekly-off"].includes(day.status)) return { text: day.holiday?.name ? `Day off: ${day.holiday.name}` : "Day off today", tone: "info" };
   if (day.status === "on-site" || day.status === "visit-planned") return { text: "On a visit today", tone: "info" };
   return { text: day.overdue ? "Not checked in yet, and it's past your start" : "Not checked in yet", tone: day.overdue ? "warning" : "neutral" };
 }
+const TODAY_DOM = { success: "attendance", warning: "alert", info: "leave", neutral: "neutral" };
 
-function Greeting({ actions }) {
-  const { user, role, userId } = useSession();
+// Is this page the person's home (their role's landing)? The hero is drawn there only.
+export function useHome() {
+  const { role } = useSession();
+  const { pathname } = useLocation();
+  return Boolean(role?.landing) && pathname === pageUrl(role.landing);
+}
+
+function useToday(userId) {
   const canMark = useCan("attendance:mark");
   const today = todayIso();
-  const day = useData(() => todayWords(shiftDayFor(userId, today)), [userId, today]);
+  const words = useData(() => todayWords(shiftDayFor(userId, today)), [userId, today]);
+  // the button is always there for someone who can mark, as in SD1 (the page itself says when nothing is needed); the chip says the state
+  return { today, words, markLabel: canMark ? "Mark attendance" : null };
+}
+
+function Hero({ actions, today, words, markLabel }) {
+  const { user, role, userId } = useSession();
   const minutes = officeNow().minutes;
   return (
-    <section className="dh-hello" id="dash-hello" aria-labelledby="dash-greeting">
-      <div className="dh-hello__text">
-        <p className="dh-hello__date" id="dash-date">{weekdayName(today)}, {formatDay(today, true)}</p>
-        <h1 id="dash-greeting">{greetingFor(minutes)}, {firstName(user?.name)}</h1>
-        <p className="dh-hello__role" id="dash-role">{role?.label ?? ""}{user?.designation && user.designation !== role?.label ? `, ${user.designation}` : ""}</p>
-      </div>
-      <div className="dh-hello__today">
-        {day && <span className={`dh-today dh-today--${day.tone}`} id="dash-today" role="status">{day.text}</span>}
-        <div className="dh-hello__actions">
-          {actions}
-          {canMark && <Link className="ds-btn ds-btn--primary" id="dash-mark" to={pageUrl("attendance/mark-attendance.html")}><Icon d={ICONS.clock} />Mark attendance</Link>}
+    <section className="dh-hero" id="dash-hello" aria-labelledby="dash-greeting">
+      <div className="dh-mesh" aria-hidden="true"><span className="dh-mesh__shape" /><span className="dh-mesh__shape" /><span className="dh-mesh__shape" /></div>
+      <div className="dh-hero__main">
+        <div className="dh-hero__head">
+          <h1 id="dash-greeting">{greetingFor(minutes)}, {firstName(user?.name)}</h1><span className="dh-wave" aria-hidden="true">👋</span>
         </div>
+        <p className="dh-hero__role" id="dash-role">{role?.label ?? ""}{user?.designation && user.designation !== role?.label ? `, ${user.designation}` : ""}</p>
+        <ul className="dh-chips" aria-label="Today">
+          <li><span className="dom-chip dh-chip" data-dom="neutral" id="dash-date">{weekdayName(today)}, {formatDay(today, true)}</span></li>
+          {words && (
+            <li><span className="dom-chip dh-chip" data-dom={TODAY_DOM[words.tone]} id="dash-today" role="status">
+              <span className="dh-chip__dot" aria-hidden="true" />{words.text}{words.tick && <span className="dh-chip__tick" aria-hidden="true"> ✓</span>}
+            </span></li>
+          )}
+          <li className="dh-chips__shift"><ShiftLine userId={userId} id="dash-shift" compact /></li>
+        </ul>
       </div>
+      <div className="dh-hero__actions dh-hello__actions">
+        {actions}
+        {markLabel && <Link className="ds-btn ds-btn--primary dh-mark m-press" id="dash-mark" to={pageUrl(MARK)}><Icon d={ICONS.clock} />{markLabel}</Link>}
+      </div>
+    </section>
+  );
+}
+
+const ITEM_ICON = { approvals: ICONS.check, "tasks-overdue": ICONS.tick, "tasks-today": ICONS.tick, "team-overdue": ICONS.list, "it-awaiting": ICONS.laptop, "it-overdue": ICONS.laptop,
+  "it-unassigned": ICONS.laptop, exits: ICONS.swap, licences: ICONS.tag, "it-updates": ICONS.laptop, "my-pending": ICONS.chat };
+
+function Attention({ items }) {
+  return (
+    <section className="dh-panel" id="dash-attention" aria-labelledby="dash-attention-title">
+      <header className="dh-panel__head"><h2 className="dh-h2" id="dash-attention-title">Needs you</h2>{items.length > 0 && <span className="dh-panel__count" aria-hidden="true">{items.length}</span>}</header>
+      {items.length === 0 ? <p className="dh-empty" id="dash-attention-none"><span className="dh-empty__mark" aria-hidden="true">✓</span>Nothing needs you right now.</p> : (
+        <ul className="dh-rows dh-list">
+          {items.map((a) => (
+            <li key={a.id} data-attention={a.id} className={`dh-row dh-list__item dh-list__item--${a.tone}`} data-dom={a.dom ?? TONE_DOM[a.tone]}>
+              <Link to={pageUrl(a.href)} className="dh-row__link m-ring">
+                <span className={`dh-dot dh-dot--${a.tone}`} aria-hidden="true" />
+                <span className="dh-blob dh-blob--sm" aria-hidden="true"><Icon d={ITEM_ICON[a.id] ?? ICONS.default} /></span>
+                <span className="dh-row__text">{a.text}</span>
+                <span className="dh-row__go" aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
 
 function Tiles({ tiles }) {
-  if (!tiles.length) return null;
   return (
-    <section className="dh-next" aria-labelledby="dash-next-title" id="dash-next">
-      <h2 className="dh-h2" id="dash-next-title">Do next</h2>
-      <ul className="dh-tiles">
-        {tiles.map((t) => (
-          <li key={t.key}>
-            <Link className="dh-tile" to={pageUrl(t.href)} data-tile={t.key} aria-label={t.count ? `${t.label}, ${t.count}` : undefined}>
-              <span className="dh-tile__icon"><Icon d={ICONS[t.icon] ?? ICONS.default} /></span>
-              <span className="dh-tile__label">{t.label}</span>
-              {t.count ? <span className="dh-tile__count" aria-hidden="true">{t.count}</span> : null}
-            </Link>
+    <section className="dh-panel dh-next" aria-labelledby="dash-next-title" id="dash-next">
+      <header className="dh-panel__head"><h2 className="dh-h2" id="dash-next-title">Do next</h2></header>
+      {tiles.length === 0 ? <p className="dh-empty">Everything you use most is linked above.</p> : (
+        <ul className="dh-pills dh-tiles">
+          {tiles.map((t) => (
+            <li key={t.key}>
+              <Link className="dh-pill dh-tile m-lift m-ring" to={pageUrl(t.href)} data-tile={t.key} data-dom={t.dom} aria-label={t.count ? `${t.label}, ${t.count}` : undefined}>
+                <span className="dh-blob" aria-hidden="true"><Icon d={ICONS[t.icon] ?? ICONS.default} /></span>
+                <span className="dh-pill__label dh-tile__label">{t.label}</span>
+                {t.count ? <span className="dh-pill__count dh-tile__count" aria-hidden="true">{t.count}</span> : null}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+// The newest announcements meant for the person: three one-line items at most, pinned first.
+export const POSTS_MAX = 3;
+export function AnnouncementsCard({ limit = POSTS_MAX }) {
+  const { userId } = useSession();
+  const d = useData(() => ({ posts: announcementsFor(userId).slice(0, Math.min(limit, POSTS_MAX)), poster: mayPost(userId) }), [userId, limit]);
+  return (
+    <section className="dh-panel dh-posts-card" id="dash-announcements" aria-labelledby="dash-announcements-title">
+      <header className="dh-panel__head">
+        <h2 className="dh-h2" id="dash-announcements-title">Announcements</h2>
+        <Link className="dh-panel__link" to={pageUrl(ANNOUNCEMENTS)} id="dash-announcements-all">{d.poster ? "Post or view all" : "View all"}</Link>
+      </header>
+      {d.posts.length === 0 ? <p className="dh-empty">No announcements right now.</p> : (
+        <ul className="dh-posts">
+          {d.posts.map((p) => (
+            <li key={p.id} className={`dh-post${p.pinned ? " is-pinned" : ""}`}>
+              <span className="dh-post__emoji" aria-hidden="true">📣</span>
+              {p.pinned && <span className="dh-pin">Pinned</span>}
+              <span className="dh-post__title" title={p.title}>{p.title}</span>
+              <span className="dom-chip dh-post__date" data-dom="neutral">{formatDay(p.postedAt.slice(0, 10))}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+// A manager's team today: their direct reports' day, in words and as faces with a dot.
+const TEAM_STATE = (day) => {
+  if (!day || ["no-data", "not-joined", "left"].includes(day.status)) return null;
+  if (day.status === "on-leave") return ["leave", "On leave"];
+  if (["holiday", "weekend", "weekly-off"].includes(day.status)) return ["off", "Day off"];
+  if (day.checkIn) return day.late ? ["late", `Late, in at ${clock12(day.checkIn)}`] : ["in", `In at ${clock12(day.checkIn)}`];
+  return ["out", day.overdue ? "Not in yet, past the start" : "Not in yet"];
+};
+const TEAM_WORDS = { in: "In", late: "Late", leave: "On leave", out: "Not in yet", off: "Day off" };
+function TeamToday({ taskOverdue }) {
+  const { userId } = useSession();
+  const today = todayIso();
+  const team = useData(() => directReportsOf(userId).filter((u) => u.status !== "inactive").map((u) => ({ id: u.id, name: getUser(u.id)?.name ?? u.name, state: TEAM_STATE(shiftDayFor(u.id, today)) })).filter((p) => p.state), [userId, today]);
+  const counts = Object.fromEntries(Object.keys(TEAM_WORDS).map((k) => [k, team.filter((p) => p.state[0] === k).length]));
+  return (
+    <section className="dh-panel dh-team" id="dash-team" aria-labelledby="dash-team-title">
+      <header className="dh-panel__head">
+        <h2 className="dh-h2" id="dash-team-title">My team today</h2>
+        <Link className="dh-panel__link" to={pageUrl(TEAM_ATTENDANCE)} id="dash-team-all">Team attendance</Link>
+      </header>
+      <ul className="dh-team__counts" aria-label="Your team today">
+        {Object.entries(TEAM_WORDS).filter(([k]) => counts[k] > 0 || k === "in" || k === "out").map(([k, w]) => (
+          <li key={k} className={`dh-team__count dh-team__count--${k}`}><strong data-num>{counts[k]}</strong><span>{w}</span></li>
+        ))}
+      </ul>
+      <ul className="dh-faces" aria-label="Who is in">
+        {team.map((p) => (
+          <li key={p.id} className={`dh-face dh-face--${p.state[0]}`} title={`${p.name}: ${p.state[1]}`}>
+            <span className="dh-face__avatar" aria-hidden="true">{initialsFrom(p.name)}</span>
+            <span className="dh-face__name">{p.name.split(" ")[0]}</span>
+            <span className="visually-hidden">: {p.state[1]}</span>
           </li>
         ))}
       </ul>
+      {taskOverdue > 0 && <p className="dh-team__note" data-dom="tasks"><span className="dh-dot dh-dot--warning" aria-hidden="true" />{taskOverdue} {taskOverdue === 1 ? "team task is" : "team tasks are"} overdue</p>}
     </section>
   );
 }
 
-function Attention({ items }) {
-  return (
-    <section className="ds-card dh-card" id="dash-attention" aria-labelledby="dash-attention-title">
-      <div className="ds-card__header"><h2 className="ds-card__title" id="dash-attention-title">Needs you</h2></div>
-      <div className="ds-card__body">
-        {items.length === 0 ? <p className="dh-empty" id="dash-attention-none">Nothing needs you right now.</p> : (
-          <ul className="dh-list">
-            {items.map((a) => (
-              <li key={a.id} data-attention={a.id} className={`dh-list__item dh-list__item--${a.tone}`}>
-                <Link to={pageUrl(a.href)}>{a.text}</Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </section>
-  );
-}
-
-export function AnnouncementsCard({ limit = 3 }) {
-  const { userId } = useSession();
-  const d = useData(() => ({ posts: announcementsFor(userId).slice(0, limit), poster: mayPost(userId) }), [userId, limit]);
-  return (
-    <section className="ds-card dh-card" id="dash-announcements" aria-labelledby="dash-announcements-title">
-      <div className="ds-card__header">
-        <h2 className="ds-card__title" id="dash-announcements-title">Announcements</h2>
-        <Link className="link text-sm" to={pageUrl(ANNOUNCEMENTS)} id="dash-announcements-all">{d.poster ? "Post or see all" : "See all"}</Link>
-      </div>
-      <div className="ds-card__body">
-        {d.posts.length === 0 ? <p className="dh-empty">No announcements right now.</p> : (
-          <ul className="dh-posts">
-            {d.posts.map((p) => (
-              <li key={p.id} className="dh-post">
-                <span className="dh-post__title">{p.pinned && <span className="dh-pin">Pinned</span>}{p.title}</span>
-                <span className="dh-post__body">{p.body}</span>
-                <span className="dh-post__date">{formatDay(p.postedAt.slice(0, 10), true)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </section>
-  );
-}
-
-// kind: admin | hr | fin | emp | it; numbers: the page's StatStrip (or null); actions: extra header buttons; children: the page's own cards
-export default function DashFrame({ kind, numbers = null, actions = null, children }) {
+// kind: admin | hr | fin | emp; numbers: the page's StatStrip (or null); actions: the page's own buttons (Export, Add employee);
+// title / subtitle: the PageHeader's when this isn't the person's home; children: the page's own cards
+export default function DashFrame({ kind, numbers = null, actions = null, title = "Dashboard", subtitle = "", children }) {
   const { userId, role } = useSession();
+  const home = useHome();
+  const { today, words, markLabel } = useToday(userId);
   const c = useData(() => dashCounts(userId, role?.key), [userId, role?.key]);
-  const tiles = dashTiles(kind, c), items = attentionItems(kind, c);
+  const team = kind === "emp" && c.manager;
+  const plan = dashPlan(kind, c, { hero: home && markLabel ? [MARK] : [], cards: [ANNOUNCEMENTS, ...(team ? [TEAM_ATTENDANCE] : [])] });
   return (
-    <div className="dh stack" data-dash={kind}>
-      <Greeting actions={actions} />
-      {numbers}
-      <Tiles tiles={tiles} />
-      <div className="dh-two">
-        <Attention items={items} />
-        <AnnouncementsCard />
+    <div className={`dh${home ? " dh--home" : ""}`} data-dash={kind} data-home={home ? "" : undefined}>
+      {home ? <Hero actions={actions} today={today} words={words} markLabel={markLabel} />
+        : <PageHeader title={title} subtitle={subtitle} actions={actions} />}
+      <div className={`dh-grid m-stagger${team ? " dh-grid--team" : ""}`}>
+        {numbers && <div className="dh-cell dh-cell--kpis">{numbers}</div>}
+        <div className="dh-cell dh-cell--needs"><Attention items={plan.items} /></div>
+        <div className="dh-cell dh-cell--next"><Tiles tiles={plan.tiles} /></div>
+        {team && <div className="dh-cell dh-cell--team"><TeamToday taskOverdue={c.tasks?.team?.overdue ?? 0} /></div>}
+        <div className="dh-cell dh-cell--posts"><AnnouncementsCard /></div>
       </div>
-      {children}
+      <div className="dh-more m-stagger">{children}</div>
     </div>
   );
 }

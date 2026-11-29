@@ -233,10 +233,11 @@ if (ONLY.includes("D")) {
   // SD1: the "My tasks" card is now the frame's My to-do tile (its count: open tasks) and the Needs you lines (overdue, due today, the team's overdue)
   const tile = (k) => t.evaluate((x) => document.querySelector(`[data-tile="${x}"] .dh-tile__count`)?.textContent ?? "", k);
   const needs = () => t.evaluate(() => [...document.querySelectorAll("[data-attention]")].map((e) => e.innerText.trim()));
-  check("D1", "Rohan's dashboard: My to-do 3 open (personal and work); Needs you: 1 overdue, 2 due today; no team line", (await tile("todo")) === "3" && (await needs()).includes("1 of your tasks is overdue") && (await needs()).includes("2 tasks are due today") && !(await needs()).some((x) => /your team/.test(x)), j([await tile("todo"), await needs()]));
+  // SD2 (one place): the tasks are one Needs you line (overdue and due today together), which opens My to-do, so the My to-do tile steps aside
+  check("D1", "Rohan's dashboard: Needs you: 1 overdue, 2 due today, opening My to-do; no team line", (await needs()).includes("1 of your tasks is overdue, 2 due today") && (await t.locator('[data-attention="tasks-overdue"] a').getAttribute("href")).endsWith("tasks/my-todo.html") && (await tile("todo")) === "" && !(await needs()).some((x) => /your team/.test(x)), j([await tile("todo"), await needs()]));
   await SHOT(t, "d-card-rohan-1280-light");
   await go(n, "dashboard/employee.html", "mgr");
-  check("D2", "the manager's dashboard has the team line: Arjun's overdue one counts (1 task in your team is overdue), and Team tasks is a tile", (await needs()).includes("1 task in your team is overdue") && (await t.locator('[data-tile="teamTasks"]').count()) === 1, j(await needs()));
+  check("D2", "the manager's dashboard has the team line: Arjun's overdue one counts (1 task in your team is overdue), and it opens Team tasks (SD2: in place of the tile)", (await needs()).includes("1 task in your team is overdue") && (await t.locator('[data-attention="team-overdue"] a').getAttribute("href")).endsWith("tasks/team.html") && (await t.locator('[data-tile="teamTasks"]').count()) === 0, j(await needs()));
   await seed(t, { personal: [pt(1, { dueDate: "2026-11-23" }), pt(2, { dueDate: "2026-11-22" }), pt(7, { id: "PT-7", ownerId: "EMP-1001", title: "Admin's own", dueDate: "2026-11-23" }), pt(8, { id: "PT-8", ownerId: "EMP-1003", title: "HR's own", dueDate: "2026-11-22" })], work: [wt(1, { dueDate: "2026-11-23" }), wt(2, { assigneeId: "EMP-1105", dueDate: "2026-11-21" }), wt(3, { status: "done", dueDate: "2026-11-20" })] });
   await go(n, "dashboard/admin.html", "admin");
   const adminNeeds = await needs();

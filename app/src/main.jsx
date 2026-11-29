@@ -5,11 +5,14 @@ import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
 import "../../assets/css/style.css";
 import "./design/tokens.css";   // D2a: the design system's tokens, after the old css so they win where names overlap
+import "./design/surface.css";   // SD2: surfaces, elevation and the domain colours
 import "./design/shell.css";
 import "./design/sidebar.css";   // S1: the collapsible desktop sidebar
 import "./design/wide-tables.css";   // CV1c: the scroll hint on wide tables; Team attendance fits its card
 import "./design/polish.css";   // CV1c: what the visit screens' review found
 import "./design/prefs.css";   // A1: density, text size and motion through the tokens; the Appearance panel
+import "./design/motion.css";   // SD2: the motion system (docs/motion.md)
+import "./ui/motion.js";   // SD2: the tab-hidden mark that rests the ambient loops
 import { initPrefs } from "./data/prefs.js";
 import { ToastProvider } from "./ui/Toast.jsx";
 import { ConfirmProvider } from "./components/Confirm.jsx";

@@ -44,7 +44,7 @@ const allErrs = [];
 
 async function open(who, url, width = 1280, theme = "light", extra = {}) {
   const ctx = await browser.newContext({ ...SIZES[width], timezoneId: "Asia/Kolkata", ...extra });
-  await useLocalFonts(ctx);
+  await useLocalFonts(ctx, { motion: "reducedMotion" in extra });   // SD2: motion on only where reduced motion is tested (R)
   await ctx.clock.setFixedTime(new Date("2026-09-28T10:00:00+05:30"));
   await ctx.addInitScript(([w, th]) => {
     if (sessionStorage.getItem("d-set")) return;

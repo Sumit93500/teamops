@@ -206,16 +206,16 @@ export default function AdminDashboard() {
   return (
     <Frame page={PAGE}>
       <>
-        <DashFrame kind="admin" actions={<><button className="btn" type="button" data-permission="reports:export" hidden={!canExport || undefined} data-export data-export-stats="admin-dashboard-stats">Export</button><Link className="btn" to={pageUrl("users/user-form.html")} data-permission="users:create" hidden={!canCreate || undefined}><Icon d="M12 5v14M5 12h14" />Add employee</Link></>}
+        <DashFrame kind="admin" title="Admin dashboard" subtitle="The company today" actions={<><button className="btn" type="button" data-permission="reports:export" hidden={!canExport || undefined} data-export data-export-stats="admin-dashboard-stats">Export</button><Link className="btn" to={pageUrl("users/user-form.html")} data-permission="users:create" hidden={!canCreate || undefined}><Icon d="M12 5v14M5 12h14" />Add employee</Link></>}
           numbers={
             <StatStrip label="Key numbers">
-              <StatCard id="total" icon={ICONS.total} tone={1} label="Total employees" value={String(d.active)}
+              <StatCard id="total" dom="neutral" icon={ICONS.total} tone={1} label="Total employees" value={String(d.active)}
                 note={inactive ? `Not counting ${plural(inactive, "inactive employee", "inactive employees")}` : "No inactive employees"} />
-              <StatCard id="present" icon={ICONS.present} tone={2} label="Present today" value={String(todaySummary.present)} note={presentNote(todaySummary, d.all.map((r) => r.day))} />
-              <StatCard id="payroll" permission="payroll:view" hidden={!canPayroll} icon={ICONS.payroll} tone={3}
+              <StatCard id="present" dom="attendance" ring={todaySummary.expected ? todaySummary.present / todaySummary.expected : undefined} icon={ICONS.present} tone={2} label="Present today" value={String(todaySummary.present)} note={presentNote(todaySummary, d.all.map((r) => r.day))} />
+              <StatCard id="payroll" dom="money" permission="payroll:view" hidden={!canPayroll} icon={ICONS.payroll} tone={3}
                 label={d.run ? `Payroll, ${monthName(d.run.month).slice(0, 3)}` : "Payroll"} value={d.run ? rupees(d.run.gross) : "—"}
                 note={d.run ? `Gross for ${plural(d.run.rows, "employee", "employees")}, draft` : ""} />
-              <StatCard id="stock" permission="inventory:view" hidden={!canStock} icon={ICONS.stock} tone={4} label="Items to reorder"
+              <StatCard id="stock" dom="it" permission="inventory:view" hidden={!canStock} icon={ICONS.stock} tone={4} label="Items to reorder"
                 value={d.alerts ? String(d.alerts.length) : "—"} note={d.alerts ? stockNote : ""} noteTone={d.alerts?.length ? "down" : ""} />
             </StatStrip>
           }>

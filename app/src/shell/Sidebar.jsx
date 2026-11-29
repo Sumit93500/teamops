@@ -25,6 +25,7 @@ import { useFolded, setFolded } from "./navFolds.js";
 import { COMPANY } from "../data/company.js";
 import { CompanyMark } from "./Brand.jsx";
 import "../design/navfind.css";   // SD1
+import { motionMs } from "../ui/motion.js";   // SD2
 
 const OPEN_MS = 120, CLOSE_MS = 250, EDGE = 8;
 // The flyouts work only in the collapsed rail (S1: expanded lists every item in place).
@@ -96,6 +97,33 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
   const rail = useMedia(RAIL);
   const wide = useNavWide();
   const folded = useFolded(userId);
+  // SD2: the sliding marker and the group that has just opened
+  const placeMarker = () => {
+    const m = markerRef.current, nav = navRef.current;
+    if (!m || !nav) return;
+    const item = [...nav.querySelectorAll(".nav__item.is-active")].find((a) => a.getClientRects().length > 0 && a.offsetParent !== null);
+    const base = m.offsetParent;
+    if (!item || !base) { m.classList.remove("is-on"); return; }
+    const r = item.getBoundingClientRect(), b = base.getBoundingClientRect();
+    m.style.height = `${Math.round(r.height)}px`;
+    m.style.transform = `translate(${Math.round(r.left - b.left + base.scrollLeft)}px, ${Math.round(r.top - b.top + base.scrollTop)}px)`;
+    m.classList.add("is-on");
+  };
+  useLayoutEffect(() => { placeMarker(); });   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const nav = navRef.current, on = () => placeMarker();
+    nav?.addEventListener("scroll", on, { passive: true }); window.addEventListener("resize", on);
+    return () => { nav?.removeEventListener("scroll", on); window.removeEventListener("resize", on); };
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const markerRef = useRef(null);
+  const [opening, setOpening] = useState(null);
+  const unfold = (name, fold) => {
+    setFolded(userId, name, fold);
+    const ms = fold ? 0 : motionMs("--dur") + motionMs("--dur-fast");
+    if (!ms) return;
+    setOpening(name);
+    window.setTimeout(() => setOpening((o) => (o === name ? null : o)), ms);
+  };
   const findRef = useRef(null);
   const sections = useData(() => NAV.map((group, index) => {
     const items = group.items.filter((item) => navItemVisible(item, userId, role?.key));
@@ -248,11 +276,11 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
                 {single || !listsInPlace ? <div className="nav__group-title">{group.group}</div> : (
                   <button type="button" className="nav__group-title nav__group-fold" aria-expanded={String(!isFolded)} aria-controls={`nav-items-${index}`}
                     disabled={current || undefined} title={current ? "The group of the page you're on stays open" : undefined}
-                    onClick={() => setFolded(userId, group.group, !isFolded)}>
+                    onClick={() => unfold(group.group, !isFolded)}>
                     <span>{group.group}</span><Icon d={CHEVRON_DOWN} />
                   </button>
                 )}
-                <div className="nav__items" id={`nav-items-${index}`} hidden={isFolded || undefined}>
+                <div className={`nav__items${opening === group.group ? " is-opening" : ""}`} id={`nav-items-${index}`} hidden={isFolded || undefined}>
                   {items.map((item) => {
                     const href = navItemHref(item, role), active = href === page;
                     return (
@@ -269,6 +297,7 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
             </div>
           );
         })}
+        <span className="nav__indicator" ref={markerRef} aria-hidden="true" />
       </nav>
       <button type="button" className="nav__signout" onClick={() => { signOutNow(); navigate(pageUrl("auth/login.html")); }}>
         <Icon d={SIGN_OUT_ICON} />Sign out

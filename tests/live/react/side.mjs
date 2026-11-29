@@ -44,7 +44,7 @@ const PAGE = "dashboard/admin.html";
 
 async function open(who, page, { width = 1280, theme = "light", side = null, motion = "no-preference", blockJs = false } = {}) {
   const ctx = await browser.newContext({ ...size(width), timezoneId: "Asia/Kolkata", reducedMotion: motion });
-  await useLocalFonts(ctx);
+  await useLocalFonts(ctx, { motion: true });   // SD2: this harness tests motion itself, so it keeps it on
   await ctx.clock.setFixedTime(new Date("2026-09-28T10:00:00+05:30"));
   await ctx.addInitScript(([w, th, sd]) => {
     if (sessionStorage.getItem("u-set")) return;
@@ -240,7 +240,8 @@ if (ONLY.includes("L")) {
   const m = await open("admin", PAGE, { width: 1280, motion: "reduce" });
   const tm = await m.t.evaluate(() => getComputedStyle(document.querySelector(".app")).transitionDuration);
   await m.ctx.close();
-  check("L3", "the width moves in 0.2 s; with reduced motion it doesn't animate", tr[0].includes("grid-template-columns") && tr[1].split(",").includes("0.2s") && tm.split(",").every((d) => parseFloat(d) < 0.01), j([tr, tm]));   // the app's reduced-motion rule makes every duration 0.01 ms
+  // SD2 (the motion rules: no layout animation): the width changes at once, with or without reduced motion; the labels fade in instead
+  check("L3", "the width changes at once (no layout animation), with or without reduced motion", tr[1].split(",").every((d) => parseFloat(d) === 0) && tm.split(",").every((d) => parseFloat(d) < 0.01), j([tr, tm]));   // the app's reduced-motion rule makes every duration 0.01 ms
 }
 
 // ---------- C ----------

@@ -25,6 +25,7 @@ import { initialsFrom } from "./media.js";
 import { SelfAvatar } from "../ui/avatar.jsx";   // FS1: the photo, else the initials
 import { SIGN_OUT_ICON } from "./Sidebar.jsx";
 import { toggleBellPanel, useBellOpen } from "../ui/ApprovalCard.jsx";
+import { motionMs } from "../ui/motion.js";   // SD2
 
 const INBOX = "requests/approvals-inbox.html";
 const PALETTE = "M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.2 0-1.1.9-2 2-2h2.5a4.5 4.5 0 0 0 4.5-4.5C22 6.1 17.5 3 12 3M7.5 12h.01M9.5 7.5h.01M14.5 7.5h.01";
@@ -72,13 +73,24 @@ function Bell() {
   const a = useData(() => announcementNoticesFor(userId, { unreadOnly: true }).length, [userId]);   // SD1: new announcements
   useEffect(() => { if (userId && syncAnnouncementNotices(userId, Date.now())) bump(); }, [userId]);   // SD1: made lazily, once per person and post
   const open = useBellOpen();
+  // SD2: a wiggle, once, when the count of new things goes up (not on the first draw)
+  const total = n + u + t + a, seen = useRef(null), [wiggle, setWiggle] = useState(false);
+  useEffect(() => {
+    const before = seen.current; seen.current = total;
+    if (before === null || total <= before) return undefined;
+    const ms = motionMs("--dur") ? 600 : 0;
+    if (!ms) return undefined;
+    setWiggle(true);
+    const timer = window.setTimeout(() => setWiggle(false), ms);
+    return () => window.clearTimeout(timer);
+  }, [total]);
   // F2: no bell for someone with no approvals inbox (it only said it wasn't available); SD1: unless they have something new to read
   if (!inbox && !(u || t || a)) return null;
   // The list of what waits, and each item's card (ui/ApprovalCard.jsx, round 13b: drawn on <body> by the shell's CardHost).
   // F1: open or not is one store (useBellOpen), so aria-expanded / -controls always say what's on screen.
   const onClick = (e) => toggleBellPanel(e.currentTarget);
   return (
-    <button className="topbar__icon-btn topbar__icon-btn--dot" type="button" aria-haspopup="dialog" aria-expanded={String(open)} aria-controls={open ? "bell-panel" : undefined}
+    <button className={`topbar__icon-btn topbar__icon-btn--dot${wiggle ? " m-wiggle" : ""}`} type="button" aria-haspopup="dialog" aria-expanded={String(open)} aria-controls={open ? "bell-panel" : undefined}
       aria-label={`Waiting for you: ${n}${u ? `, ${u} new ${u === 1 ? "update" : "updates"} on your IT requests` : ""}${t ? `, ${t} new ${t === 1 ? "update" : "updates"} on your tasks` : ""}${a ? `, ${a} new ${a === 1 ? "announcement" : "announcements"}` : ""}`} title={`Waiting for you: ${n}${u ? `, ${u} new ${u === 1 ? "update" : "updates"} on your IT requests` : ""}`} data-waiting={n > 0 || u > 0 || a > 0 ? "" : undefined}
       onClick={onClick}><Icon d={BELL} /></button>
   );
@@ -92,6 +104,18 @@ export default function Topbar({ title, back, drawerOpen, toggleDrawer, toggleRe
   const [menu, setMenu] = useState(null);   // "theme" | "account" | null
   const [searching, setSearching] = useState(false);
   const triggers = { theme: useRef(null), account: useRef(null) };
+  // SD2: a menu that closes animates out (is-closing) for the short duration; at once with motion off
+  const lastMenu = useRef(null), [closingMenu, setClosingMenu] = useState(null);
+  useEffect(() => {
+    const before = lastMenu.current; lastMenu.current = menu;
+    const ms = motionMs("--dur-fast");
+    if (!before || before === menu || !ms) return undefined;
+    setClosingMenu(before);
+    const timer = window.setTimeout(() => setClosingMenu(null), ms);
+    return () => window.clearTimeout(timer);
+  }, [menu]);
+  const menuClass = (name) => `dropdown${menu === name ? " is-open" : closingMenu === name ? " is-open is-closing" : ""}`;
+  const prefs = usePrefs();
   const openerRef = useRef(null), inputRef = useRef(null);
   const label = session?.userLabel ?? null;
 
@@ -123,14 +147,14 @@ export default function Topbar({ title, back, drawerOpen, toggleDrawer, toggleRe
       </div>
       <SearchBox searching={searching} setSearching={setSearching} openerRef={openerRef} inputRef={inputRef} />
       <div className="topbar__actions">
-        <div className={`dropdown${menu === "theme" ? " is-open" : ""}`}>
+        <div className={menuClass("theme")}>
           <button className="topbar__icon-btn" type="button" aria-label="Appearance" title="Appearance" aria-expanded={String(menu === "theme")}
             ref={triggers.theme} onClick={toggle("theme")}><Icon d={PALETTE} /></button>
           <ThemeMenu />
         </div>
         <SearchOpener searching={searching} open={openSearch} openerRef={openerRef} />
         <Bell />
-        <div className={`dropdown${menu === "account" ? " is-open" : ""}`}>
+        <div className={menuClass("account")}>
           <button type="button" aria-label="Account menu" aria-expanded={String(menu === "account")} ref={triggers.account} onClick={toggle("account")}>
             <SelfAvatar cls="avatar" label={label ?? ""} initials={initialsFrom(label)} />
           </button>
@@ -139,6 +163,11 @@ export default function Topbar({ title, back, drawerOpen, toggleDrawer, toggleRe
               <Icon d="M16 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7" />
               My account
             </Link>
+            {/* SD2: the person's motion choice, at hand (Appearance has it too, as "Motion") */}
+            <button className="dropdown__switch" type="button" role="switch" id="reduce-motion" aria-checked={String(prefs.motion === "reduce")}
+              onClick={(e) => { e.stopPropagation(); setPref("motion", prefs.motion === "reduce" ? "device" : "reduce"); }}>
+              <span>Reduce motion</span><span className="dropdown__switch-track" aria-hidden="true"><span className="dropdown__switch-knob" /></span>
+            </button>
             <div className="dropdown__divider" />
             <button className="dropdown__item dropdown__item--danger" type="button" data-signout
               onClick={() => { signOutNow(); navigate(pageUrl("auth/login.html")); }}>

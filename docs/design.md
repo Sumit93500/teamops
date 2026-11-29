@@ -16,7 +16,10 @@ Imported after `assets/css/style.css`. Where a name overlaps (`--color-*`, `--ra
 | spacing | `--ds-space-1` to `--ds-space-10` (4 px steps) |
 | radius | `--ds-radius-sm` 8, `-md` 10, `-lg` 14, `-xl` 18, `-pill` |
 | shadow | `--ds-shadow-1` (cards), `-2` (hero), `--ds-shadow-float` (menus) |
-| motion | `--ds-fast` 120 ms, `--ds-normal` 200 ms. With `prefers-reduced-motion` both are 0 and every transition finishes at once |
+| motion | `--ds-fast` 120 ms, `--ds-normal` 200 ms. With `prefers-reduced-motion` both are 0 and every transition finishes at once. SD2: the motion system's own tokens (`--dur-fast` 120, `--dur` 220, `--dur-slow` 420 ms and the easings), see [motion.md](motion.md) |
+| SD2 surfaces (`design/surface.css`) | a warm neutral canvas (light) and a deep ink one (dark); `--ds-radius-lg` 16, `-xl` 20; soft elevation (`--ds-shadow-1`, `-2`, `--ds-shadow-lift`) instead of card borders: a card keeps its 1 px border, transparent, so no box moves; borders stay for fields, focus and dividers |
+| SD2 domain colours | one per area, used the same way everywhere (icon blobs, rings, chart series, chips, badges): attendance teal, leave amber, tasks violet, money green, approvals blue, alerts red, IT cyan, and a neutral. Each has `--dom-<area>` (icons, rings, lines: 3:1), `-soft` (a tinted fill) and `-ink` (text: 4.5:1). `data-dom="<area>"` on an element sets `--dom`, `--dom-soft` and `--dom-ink` for what is inside; `.dom-chip` is the chip |
+| SD2 type | `--ds-display-1` 40, `--ds-display-2` 32 px for big numerals and the greeting; tabular numerals on stat and KPI values and table numbers |
 | focus | a 2 px ring in the role colour (`--ds-focus-color`), with a 2 px gap |
 | charts (D2b, F1) | `--ds-chart-1` to `-6` (series; 1 is `--ds-primary`, the person's accent; 2-6 from `--ds-hue-*` without the hue nearest it; each 3:1 or more on every surface), `--ds-chart-ink` (pattern marks), `--ds-chart-grid`, `--ds-seq-1` to `-5` (the map's steps, series 1 mixed into the card), `--ds-map-none`, `--ds-map-edge` (3:1). See [charts.md](charts.md) |
 
@@ -109,6 +112,23 @@ One store, `app/src/data/prefs.js`, read and written by the header's Appearance 
 - **Nova** (NOVA, [nova.md](nova.md)): a round button at the bottom right of every signed-in page opens the assistant's panel (380 px; the whole screen on a phone), on the design system's tokens; the sign-in page's IT shortcut adds the demo's IT person on first use.
 - **Sign in:** the demo shortcuts are a grid, one per seeded role. They show only when `DEMO_MODE` is on (`OFFICEOS_DEMO_OFF=1` at build time turns it off).
 
+## Dashboards, page headers and Nova (SD2)
+
+- **One PageHeader** (`components/Layout.jsx`): title, a one-line subtitle, an optional breadcrumb, the primary action on the right. The greeting is only on the person's **home** dashboard (their role's landing page). Any other page a dashboard frames, and the IT desk, has its own PageHeader.
+- **The dashboards** (`ui/DashFrame.jsx`, `ui/dashConfig.js`, `design/dash.css`), Admin, HR, Finance, Employee (with a manager's team card) and the IT person's:
+  - **The hero:** a soft mesh of the accent and two area colours (CSS only; its shapes settle once), a large "Good morning, Sneha" with a wave, and chips for the office date, today's attendance ("Checked in at 9:12 AM ✓", office time) and the shift. Mark attendance lives here only ("Check out" once checked in, nothing when the day is done).
+  - **The numbers:** one surface, no boxes: big numerals on a faint tint of their area, a ring where a share means something (days present of days so far, leave left of the year's).
+  - **Needs you:** rows with a status dot, the area's icon, the words and a way in; hairline dividers.
+  - **Do next:** pills of different widths with an icon blob in their area's colour and a count; by permission.
+  - **My team today** (someone with direct reports): who is in, late, on leave or not in yet, as numbers and faces with a coloured ring, and the team's overdue tasks.
+  - **Announcements:** three one-line items at most (pinned first, a date chip, 📣), View all; a fixed height.
+  - **ONE ACTION, ONE PLACE:** `dashPlan()` hands each destination out once: the hero first, then Needs you, then the cards' links, then the tiles (a tile whose page is offered above is left out, and the next one takes its place). `planDuplicates()` is the check.
+  - **One grid:** rows aligned and of equal height, the page's own cards included. At 768 one column in a fixed order; at 412 in priority order: the hero, Needs you, Do next, the numbers, the team, announcements, the rest.
+  - Every role's top pages stay one click away (`tests/live/react/sd2.mjs` C).
+- **The IT desk:** its own PageHeader and its numbers as one strip in the IT colour.
+- **Motion:** [motion.md](motion.md).
+- **Nova:** a 72 px orb launcher, a 440 x 720 panel with a side-panel mode, suggestion cards, result cards; see [nova.md](nova.md).
+
 ## Checks
 
 | check | file | what it covers |
@@ -119,4 +139,5 @@ One store, `app/src/data/prefs.js`, read and written by the header's Appearance 
 | side | `tests/live/react/side.mjs` | S1's sidebar: defaults by width, the toggle and its memory, no flash, labels on focus, every role's items, keyboard, layout at 1440 / 1280 / 1024, contrast, the drawer at 412 |
 | sd1 | `tests/live/react/sd1.mjs` | SD1: the sidebar's groups, folding and Find a page, the top bar's search, every dashboard's frame and tiles, the live IT desk, the to-do, announcements, Help, the demo shortcuts on and off, 17 screens at 412 / 768 / 1280, light and dark, contrast |
 | nova | `tests/live/react/nova.mjs` | NOVA's assistant: the button and panel, focus and Esc, quick replies by role, answers, privacy, Confirm, the phone, sign out, 6 states at 412 / 768 / 1280, light and dark, contrast |
+| sd2 | `tests/live/react/sd2.mjs` | SD2: the greeting on the home route only, one action one place, the announcements limit, the grid's alignment and orders, the numbers and the count-up, motion (none when off, the motion.css rules, no layout shift, the ambient loops resting), Nova's redesign, the review set at 412 / 768 / 1280, light and dark, contrast of the new pieces |
 | pixel baseline | `Target/tools/react/xbase.mjs` (outside the repo) | each round compares the app's own look with D2a's recording |

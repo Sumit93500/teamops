@@ -142,14 +142,14 @@ export default function HrDashboard() {
   const shownApprovals = d.waiting.slice(0, SHOWN_APPROVALS);
   return (
     <Frame page={PAGE}>
-      <DashFrame kind="hr" actions={<button className="btn" type="button" data-permission="reports:export" hidden={!canExport || undefined} data-export data-export-stats="hr-dashboard-stats">Export</button>}
+      <DashFrame kind="hr" title="HR dashboard" subtitle="People operations today" actions={<button className="btn" type="button" data-permission="reports:export" hidden={!canExport || undefined} data-export data-export-stats="hr-dashboard-stats">Export</button>}
         numbers={
           <StatStrip label="Key numbers">
-            <StatCard id="on-leave" icon={ICONS.onLeave} tone={2} label="On leave today" value={String(d.summary.onLeave)}
+            <StatCard id="on-leave" dom="leave" ring={d.summary.total ? d.summary.onLeave / d.summary.total : undefined} icon={ICONS.onLeave} tone={2} label="On leave today" value={String(d.summary.onLeave)}
               note={d.summary.total ? `${percent(d.summary.onLeave, d.summary.total)} of ${d.summary.total} employees, ${d.summary.expected} expected at work` : "No active employees"} />
-            <StatCard id="pending" icon={ICONS.pending} tone={3} label="Leave for you to decide" value={String(d.pendingLeave.length)}
+            <StatCard id="pending" dom="approvals" icon={ICONS.pending} tone={3} label="Leave for you to decide" value={String(d.pendingLeave.length)}
               note={oldestPendingNote(d.pendingLeave, today) || "Nothing waiting"} noteTone={d.pendingLeave.length ? "down" : ""} />
-            <StatCard id="joiners" icon={ICONS.joiners} tone={4} label={`New joiners, ${monthShort(`${d.month}-01`)}`} value={String(joiners.length)} note={joinNotes.join("; ")} />
+            <StatCard id="joiners" dom="neutral" icon={ICONS.joiners} tone={4} label={`New joiners, ${monthShort(`${d.month}-01`)}`} value={String(joiners.length)} note={joinNotes.join("; ")} />
           </StatStrip>
         }>
         <VisitsToday />

@@ -45,7 +45,8 @@ const day = (now) => officeNow(now).date;
 const norm = (s) => String(s ?? "").toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9' +/-]+/g, " ").replace(/\s+/g, " ").trim();
 const pageOf = (ctx, href) => (ctx.pages ?? []).find((p) => p.href === href) ?? null;
 const link = (ctx, href, label) => { const p = pageOf(ctx, href); return p ? [{ label: label ?? p.label, href: p.href }] : []; };
-const reply = (intent, text, { items = [], links = [], chips = [], action = null } = {}) => ({ intent, text, items, links, chips, ...(action ? { action } : {}) });
+// SD2: card (optional): { kind: "bars", rows: [{ label, value, max }] } | { kind: "tasks", rows: [{ title, note, tone }] }
+const reply = (intent, text, { items = [], links = [], chips = [], action = null, card = null } = {}) => ({ intent, text, items, links, chips, ...(action ? { action } : {}), ...(card ? { card } : {}) });
 
 // ---------- the role's quick replies ----------
 export function novaRole(userId) {
@@ -108,16 +109,17 @@ function refuseOther(u, topic, ctx) {
 function leaveBalance(ctx) {
   const u = active(ctx.userId);
   const today = day(ctx.now);
-  const lines = [];
+  const lines = [], bars = [];
   if (leavePolicyActive(today) || isAppCreated(u.id)) {
     const acc = leaveAccount(u.id, today);
-    if (acc) for (const t of POLICY_TYPES) { const a = acc.types[t]; if (a && t !== "unpaid") lines.push(`${LEAVE_POLICY[t].label}: ${a.left} ${a.left === 1 ? "day" : "days"} left`); }
+    if (acc) for (const t of POLICY_TYPES) { const a = acc.types[t]; if (a && t !== "unpaid") { lines.push(`${LEAVE_POLICY[t].label}: ${a.left} ${a.left === 1 ? "day" : "days"} left`); bars.push({ label: LEAVE_POLICY[t].label, value: a.left, max: Math.max(a.left, a.available ?? a.left) }); } }
   }
   if (!lines.length) {
     const b = balanceFor(u.id, Number(today.slice(0, 4)), Number(today.slice(5, 7)));
+    for (const [t, v] of Object.entries(b)) if (v.left !== null) bars.push({ label: LEAVE_POLICY[t].label, value: v.left, max: Math.max(v.left, v.allowance ?? v.left) });
     for (const [t, v] of Object.entries(b)) if (v.left !== null) lines.push(`${LEAVE_POLICY[t].label}: ${v.left} ${v.left === 1 ? "day" : "days"} left${t === "wfh" ? " this month" : ""}${v.pending ? ` (${v.pending} waiting for a decision)` : ""}`);
   }
-  return reply("leave-balance", lines.length ? "Here is your leave balance:" : "I couldn't find a leave balance for you yet.", { items: lines, links: [...link(ctx, P.myLeave), ...link(ctx, P.applyLeave)], chips: ["Apply for leave", "Upcoming holidays"] });
+  return reply("leave-balance", lines.length ? "Here is your leave balance:" : "I couldn't find a leave balance for you yet.", { items: lines, links: [...link(ctx, P.myLeave), ...link(ctx, P.applyLeave)], chips: ["Apply for leave", "Upcoming holidays"], card: bars.length ? { kind: "bars", rows: bars } : null });
 }
 function applyLeave(ctx) {
   const l = link(ctx, P.applyLeave, "Open Apply for leave");
@@ -148,7 +150,8 @@ function myTasks(ctx) {
   const dueToday = open.filter((t) => t.dueDate === today);
   const items = [...late.slice(0, 3).map((t) => `${t.title}: overdue since ${formatDay(t.dueDate, true)}`), ...dueToday.slice(0, 3).map((t) => `${t.title}: due today`)];
   const text = !s || !s.open ? "You have no open tasks." : `You have ${plural(s.open, "open task")}: ${s.overdue} overdue, ${s.dueToday} due today.`;
-  return reply("tasks", text, { items, links: link(ctx, P.todo, "Open My to-do"), chips: ["Add a task", "Today's attendance"] });
+  const card = items.length ? { kind: "tasks", rows: [...late.slice(0, 3).map((t) => ({ title: t.title, note: `Overdue since ${formatDay(t.dueDate, true)}`, tone: "alert" })), ...dueToday.slice(0, 3).map((t) => ({ title: t.title, note: "Due today", tone: "tasks" }))] } : null;
+  return reply("tasks", text, { items, links: link(ctx, P.todo, "Open My to-do"), chips: ["Add a task", "Today's attendance"], card });
 }
 function payslip(ctx) {
   const u = active(ctx.userId);

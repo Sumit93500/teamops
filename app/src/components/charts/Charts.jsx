@@ -70,7 +70,7 @@ function Frame({ id, label, summary, empty, above, legend, table, describe, init
       {above}
       <div className="ds-chart__plot" role="group" aria-roledescription="chart" aria-label={summary} aria-describedby={`${rid}-readout`}
         tabIndex={keyed ? 0 : undefined} onKeyDown={onKeyDown} onFocus={(e) => { if (keyed && e.target === e.currentTarget && active == null) setActive(initial ?? 0); }}>
-        <Suspense fallback={<div className="ds-chart__loading">Loading the chart…</div>}>
+        <Suspense fallback={<div className="ds-chart__loading ds-skeleton">Loading the chart…</div>}>
           {children({ active, setActive, prefix: rid })}
         </Suspense>
       </div>

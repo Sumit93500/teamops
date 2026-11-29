@@ -1,7 +1,15 @@
-// Nova (NOVA): the assistant's round button (bottom right, on every page after sign-in) and its panel (about 380 px; the whole screen on
-// a phone). Esc closes it and puts focus back on the button; opening it puts focus in the question box; new answers are announced
-// (role="log", aria-live). Answers come through nova/provider.js from the signed-in person's own records; quick replies follow their
-// role; anything that changes data waits for a Confirm. The chat lives in memory (nova/chat.js) and goes on sign out.
+// Nova (NOVA; SD2 redesigned): the assistant's launcher and panel.
+//   launcher   a 72 px orb (an original four-point "nova" mark on an indigo-to-cyan sphere with a warm glint), a soft breathing glow
+//              and a green online dot (the two ambient loops of design/motion.css; they rest while the tab is hidden); "Ask Nova"
+//              beside it until the person first opens it (remembered per person, in a try/catch)
+//   panel      about 440 x 720 (88vh at most); Expand makes it a full-height side panel (about 520 px); the whole screen on a phone.
+//              Esc closes it and focus goes back to the orb; opening it puts focus in the question box; new answers are announced
+//              (role="log", aria-live); Enter sends, Shift+Enter starts a new line; a "Latest" button when scrolled up.
+//   messages   bubbles with a small avatar and the office time; a typing row before each answer; result cards (leave bars, a task
+//              list); a Confirm card for anything that changes data, which does nothing until Confirm; a friendly error if an
+//              answer fails. The first message offers the role's suggestions as cards (emoji decorative, the words kept).
+// Answers come through nova/provider.js from the signed-in person's own records. The chat lives in memory (nova/chat.js) and goes on
+// sign out.
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSession } from "../data/hooks.js";
@@ -11,15 +19,39 @@ import { findablePages } from "../shell/Sidebar.jsx";
 import { helpFor } from "../pages/Help.jsx";
 import { openable } from "../shell/appNav.js";
 import { can } from "../../../assets/js/core/rbac.js";
+import { officeNow } from "../../../assets/js/data/shift-engine.js";
 import { pageUrl } from "../routes.js";
 import { askNova, confirmNova, chipsFor, greetingFor, providerNote } from "./provider.js";
 import { useChat, addMessage, updateMessage, setOpen } from "./chat.js";
+import { motionMs } from "../ui/motion.js";
 import "../design/nova.css";
 
-const MARK = "M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6zM18.5 14l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8zM5 15l.6 1.6 1.6.6-1.6.6L5 19.4l-.6-1.6L2.8 17.2l1.6-.6z";
+const MARK = "M12 2.5c.7 4.9 2.6 6.8 7.5 7.5-4.9.7-6.8 2.6-7.5 7.5-.7-4.9-2.6-6.8-7.5-7.5 4.9-.7 6.8-2.6 7.5-7.5z";
 const CLOSE = "M6 6l12 12M18 6L6 18";
-const SEND = "M4 12l16-8-6 16-2.5-6.5z";
-const Icon = ({ d }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
+const SEND = "M5 12h13M12 5l7 7-7 7";
+const EXPAND = "M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7";
+const SHRINK = "M10 4v6H4M14 20v-6h6M4 10l6-6M20 14l-6 6";
+const CHECK = "M5 12.5l4.5 4.5L19 7.5";
+const DOWN = "M12 5v14M5 12l7 7 7-7";
+const Icon = ({ d, cls = "icon" }) => <svg className={cls} viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
+// the orb: the mark on its sphere, a ring of orbit; the glint and the glow are separate layers
+export function Orb({ size = "lg" }) {
+  return (
+    <span className={`nova-orb nova-orb--${size}`} aria-hidden="true">
+      {size === "lg" && <span className="nova-orb__glow" />}
+      <span className="nova-orb__sphere">
+        <svg className="nova-orb__mark" viewBox="0 0 24 24"><ellipse className="nova-orb__orbit" cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-24 12 12)" /><path d={MARK} /></svg>
+      </span>
+    </span>
+  );
+}
+// a suggestion's decorative emoji, by what it is about
+const EMOJI = [[/leave|holiday/i, "🏖️"], [/attendance/i, "🕘"], [/task|to-do/i, "✅"], [/payslip|payroll|expense/i, "💸"], [/team|approval|users|manager/i, "👥"], [/announcement/i, "📣"], [/it /i, "💻"], [/settings/i, "⚙️"]];
+const emojiFor = (label) => EMOJI.find(([re]) => re.test(`${label} `))?.[1] ?? "✨";
+const nowWords = () => { const m = officeNow().minutes, h = Math.floor(m / 60); return `${((h + 11) % 12) + 1}:${String(m % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+const hintKey = (id) => `officeos:nova-hinted:${id}`;
+const hinted = (id) => { try { return localStorage.getItem(hintKey(id)) === "1"; } catch { return true; } };
+const markHinted = (id) => { try { localStorage.setItem(hintKey(id), "1"); } catch { /* the label just shows again next visit */ } };
 
 // What only the app knows, for the person signed in: the pages they may open, the Help answers they may follow, what waits for them
 function contextFor(userId, role) {
@@ -30,23 +62,52 @@ function contextFor(userId, role) {
   return { userId, now: Date.now(), pages, help, waiting };
 }
 
-function Answer({ m, onChip, onConfirm, onLink }) {
+function ResultCard({ card }) {
+  if (card?.kind === "bars") return (
+    <ul className="nova-card nova-card--bars" aria-hidden="true">
+      {card.rows.map((r) => (
+        <li key={r.label}><span className="nova-bar__label">{r.label.replace(/ leave$/, "")}</span>
+          <span className="nova-bar"><span className="nova-bar__fill" style={{ "--w": `${r.max ? Math.round((r.value / r.max) * 100) : 0}%` }} /></span>
+          <span className="nova-bar__value">{r.value}</span></li>
+      ))}
+    </ul>
+  );
+  if (card?.kind === "tasks") return (
+    <ul className="nova-card nova-card--tasks" aria-hidden="true">
+      {card.rows.map((r, i) => <li key={i} data-dom={r.tone}><span className="nova-task__dot" /><span className="nova-task__title">{r.title}</span><span className="nova-task__note">{r.note}</span></li>)}
+    </ul>
+  );
+  return null;
+}
+
+function Message({ m, first, onChip, onConfirm, onLink }) {
+  const nova = m.from === "nova";
   return (
     <div className={`nova-msg nova-msg--${m.from}`} data-from={m.from} data-intent={m.intent ?? undefined}>
-      <p className="nova-msg__text">{m.text}</p>
-      {m.items?.length > 0 && <ul className="nova-msg__items">{m.items.map((x, i) => <li key={i}>{x}</li>)}</ul>}
-      {m.links?.length > 0 && (
-        <div className="nova-msg__links">{m.links.map((l) => <Link key={l.href} className="nova-link" to={pageUrl(l.href)} onClick={onLink}>{l.label}</Link>)}</div>
-      )}
-      {m.action && m.state === "asked" && (
-        <div className="nova-msg__confirm" role="group" aria-label="Confirm or cancel">
-          <button type="button" className="ds-btn ds-btn--primary ds-btn--sm" id="nova-confirm" onClick={() => onConfirm(m, true)}>{m.action.confirm}</button>
-          <button type="button" className="ds-btn ds-btn--sm" id="nova-cancel" onClick={() => onConfirm(m, false)}>{m.action.cancel}</button>
+      {nova && <Orb size="sm" />}
+      <div className="nova-msg__body">
+        <div className="nova-bubble">
+          <p className="nova-msg__text">{m.text}</p>
+          {m.items?.length > 0 && <ul className={`nova-msg__items${m.card ? " visually-hidden" : ""}`}>{m.items.map((x, i) => <li key={i}>{x}</li>)}</ul>}
+          {m.card && <ResultCard card={m.card} />}
+          {m.links?.length > 0 && (
+            <div className="nova-msg__links">{m.links.map((l) => <Link key={l.href} className="nova-link" to={pageUrl(l.href)} onClick={onLink}>{l.label}<span aria-hidden="true"> →</span></Link>)}</div>
+          )}
         </div>
-      )}
-      {m.chips?.length > 0 && m.last && (
-        <div className="nova-chips">{m.chips.map((c) => <button key={c} type="button" className="nova-chip" data-chip={c} onClick={() => onChip(c)}>{c}</button>)}</div>
-      )}
+        {m.action && m.state === "asked" && (
+          <div className="nova-confirm" role="group" aria-label="Confirm or cancel">
+            <p className="nova-confirm__what"><span aria-hidden="true">📝 </span>{m.action.title}</p>
+            <div className="nova-confirm__buttons">
+              <button type="button" className="nova-btn nova-btn--confirm m-press" id="nova-confirm" onClick={() => onConfirm(m, true)}><Icon d={CHECK} />{m.action.confirm}</button>
+              <button type="button" className="nova-btn m-press" id="nova-cancel" onClick={() => onConfirm(m, false)}><Icon d={CLOSE} />{m.action.cancel}</button>
+            </div>
+          </div>
+        )}
+        {m.chips?.length > 0 && m.last && (first
+          ? <div className="nova-suggest">{m.chips.map((c) => <button key={c} type="button" className="nova-suggest__card m-lift m-ring" data-chip={c} onClick={() => onChip(c)}><span className="nova-suggest__emoji" aria-hidden="true">{emojiFor(c)}</span><span>{c}</span></button>)}</div>
+          : <div className="nova-chips">{m.chips.map((c) => <button key={c} type="button" className="nova-chip m-press" data-chip={c} onClick={() => onChip(c)}>{c}</button>)}</div>)}
+        {m.time && <span className="nova-msg__time">{m.time}</span>}
+      </div>
     </div>
   );
 }
@@ -57,16 +118,22 @@ export default function Nova() {
   const navigate = useNavigate();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const fab = useRef(null), input = useRef(null), panel = useRef(null), logRef = useRef(null);
+  const [side, setSide] = useState(false);
+  const [away, setAway] = useState(false);   // scrolled up from the latest
+  const [hint, setHint] = useState(() => (userId ? !hinted(userId) : false));
+  const fab = useRef(null), input = useRef(null), logRef = useRef(null);
   const open = chat.open;
 
+  useEffect(() => { setHint(userId ? !hinted(userId) : false); }, [userId]);
   const close = () => { setOpen(false); window.requestAnimationFrame(() => fab.current?.focus()); };
   const opened = () => {
     setOpen(true);
-    if (!chat.messages.length) addMessage(userId, { from: "nova", intent: "hello", ...greetingFor(contextFor(userId, role)), chips: chipsFor(contextFor(userId, role)).chips });
+    if (hint) { markHinted(userId); setHint(false); }
+    if (!chat.messages.length) addMessage(userId, { from: "nova", intent: "hello", time: nowWords(), ...greetingFor(contextFor(userId, role)), chips: chipsFor(contextFor(userId, role)).chips });
   };
+  const toLatest = () => { if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight; setAway(false); };
   useEffect(() => { if (open) window.requestAnimationFrame(() => input.current?.focus()); }, [open]);
-  useEffect(() => { if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight; }, [chat.messages.length, open, busy]);   // busy too: the "looking" line going moves the newest answer
+  useEffect(() => { toLatest(); }, [chat.messages.length, open, busy]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => {
@@ -83,50 +150,72 @@ export default function Nova() {
     const question = String(q ?? "").trim();
     if (!question || busy) return;
     setBusy(true);
-    addMessage(userId, { from: "you", text: question });
-    const ctx = contextFor(userId, role);
-    const a = await askNova(question, ctx);
-    addMessage(userId, { from: "nova", ...a, state: a.action ? "asked" : undefined });
-    setBusy(false);
     setText("");
+    addMessage(userId, { from: "you", text: question, time: nowWords() });
+    const ctx = contextFor(userId, role);
+    let a;
+    try {
+      // the typing row shows first, however quick the answer (a moment with motion, a frame without)
+      await new Promise((r) => window.setTimeout(r, motionMs("--dur-slow")));
+      a = await askNova(question, ctx);
+    } catch {
+      a = { intent: "error", text: "Sorry, something went wrong on my side. Try again, or open the page from the menu.", items: [], links: [], chips: [] };
+    } finally {
+      setBusy(false);
+    }
+    addMessage(userId, { from: "nova", time: nowWords(), ...a, state: a.action ? "asked" : undefined });
     // one page asked for by name: go there (the link stays in the chat)
     if (a.intent === "navigate" && a.links.length === 1 && /^(take me to|go to|open|navigate to)\b/i.test(question)) navigate(pageUrl(a.links[0].href));
   };
   const onConfirm = async (m, yes) => {
     updateMessage(userId, m.id, { state: yes ? "confirmed" : "cancelled" });
-    if (!yes) { addMessage(userId, { from: "nova", intent: "cancelled", text: "All right, nothing was changed." }); return; }
+    if (!yes) { addMessage(userId, { from: "nova", intent: "cancelled", time: nowWords(), text: "All right, nothing was changed." }); return; }
     const r = await confirmNova(m.action, contextFor(userId, role));
     bump();
-    addMessage(userId, { from: "nova", intent: r.ok ? "done" : "refused", text: r.text, links: r.links ?? [] });
+    addMessage(userId, { from: "nova", intent: r.ok ? "done" : "refused", time: nowWords(), text: r.ok ? `${r.text} ✓` : r.text, links: r.links ?? [] });
   };
   const phone = () => window.matchMedia("(max-width: 560px)").matches;
   const last = chat.messages.length - 1;
 
   return (
     <>
-      <button type="button" className={`nova-fab${open ? " is-open" : ""}`} id="nova-open" ref={fab} aria-label={open ? "Close Nova" : "Ask Nova"} aria-expanded={String(open)} aria-controls="nova-panel"
-        onClick={() => (open ? close() : opened())}>
-        <Icon d={open ? CLOSE : MARK} />
-      </button>
+      <div className={`nova-launch${open ? " is-open" : ""}`}>
+        {hint && !open && <span className="nova-launch__label" aria-hidden="true" data-label="Ask Nova" />}
+        <button type="button" className="nova-fab m-press" id="nova-open" ref={fab} aria-label={open ? "Close Nova" : "Ask Nova"} aria-expanded={String(open)} aria-controls="nova-panel"
+          onClick={() => (open ? close() : opened())}>
+          {open ? <span className="nova-fab__close"><Icon d={CLOSE} /></span> : <Orb />}
+          {!open && <span className="nova-fab__dot m-live-dot" aria-hidden="true" />}
+        </button>
+      </div>
       {open && (
-        <section className="nova-panel" id="nova-panel" ref={panel} role="dialog" aria-modal="false" aria-labelledby="nova-title">
+        <section className={`nova-panel${side ? " nova-panel--side" : ""}`} id="nova-panel" role="dialog" aria-modal="false" aria-labelledby="nova-title">
           <header className="nova-head">
-            <span className="nova-head__mark" aria-hidden="true"><Icon d={MARK} /></span>
+            <Orb size="md" />
             <div className="nova-head__text">
               <h2 id="nova-title">Nova</h2>
-              <p className="nova-head__note" id="nova-note">{providerNote}</p>
+              <p className="nova-head__status"><span className="nova-head__dot m-live-dot" aria-hidden="true" />Online · answers from your office data</p>
             </div>
-            <button type="button" className="nova-close" id="nova-close" aria-label="Close Nova" onClick={close}><Icon d={CLOSE} /></button>
+            <button type="button" className="nova-icon-btn" id="nova-expand" aria-pressed={String(side)} aria-label={side ? "Make Nova smaller" : "Expand Nova to a side panel"} onClick={() => setSide((s) => !s)}><Icon d={side ? SHRINK : EXPAND} /></button>
+            <button type="button" className="nova-icon-btn" id="nova-close" aria-label="Close Nova" onClick={close}><Icon d={CLOSE} /></button>
           </header>
-          <div className="nova-log" id="nova-log" ref={logRef} role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation with Nova">
-            {chat.messages.map((m, i) => <Answer key={m.id} m={{ ...m, last: i === last }} onChip={ask} onConfirm={onConfirm} onLink={() => { if (phone()) close(); }} />)}
-            {busy && <p className="nova-typing">Nova is looking…</p>}
+          <div className="nova-log" id="nova-log" ref={logRef} role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation with Nova"
+            onScroll={(e) => { const el = e.currentTarget; setAway(el.scrollHeight - el.scrollTop - el.clientHeight > 80); }}>
+            {chat.messages.map((m, i) => <Message key={m.id} m={{ ...m, last: i === last }} first={i === 0} onChip={ask} onConfirm={onConfirm} onLink={() => { if (phone()) close(); }} />)}
+            {busy && (
+              <div className="nova-msg nova-msg--nova nova-typing" id="nova-typing">
+                <Orb size="sm" />
+                <div className="nova-bubble nova-typing__bubble"><span className="visually-hidden">Nova is looking</span><span className="nova-typing__dots" aria-hidden="true"><i /><i /><i /></span></div>
+              </div>
+            )}
           </div>
+          {away && <button type="button" className="nova-latest m-press" id="nova-latest" onClick={toLatest}><Icon d={DOWN} />Latest</button>}
           <form className="nova-form" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
             <label className="visually-hidden" htmlFor="nova-input">Ask Nova</label>
-            <input id="nova-input" ref={input} className="ds-input" value={text} maxLength={500} autoComplete="off" placeholder="Ask about your leave, tasks, pay…" onChange={(e) => setText(e.target.value)} />
-            <button type="submit" className="nova-send" id="nova-send" aria-label="Send" disabled={!text.trim() || busy}><Icon d={SEND} /></button>
+            <textarea id="nova-input" ref={input} className="nova-input" rows={1} value={text} maxLength={500} autoComplete="off" placeholder="Ask about your leave, tasks, pay…"
+              onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(text); } }} />
+            <button type="submit" className="nova-send m-press" id="nova-send" aria-label="Send" disabled={!text.trim() || busy}><Icon d={SEND} /></button>
           </form>
+          <p className="nova-note" id="nova-note">{providerNote}</p>
         </section>
       )}
     </>

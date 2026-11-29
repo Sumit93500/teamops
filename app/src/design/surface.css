@@ -1,0 +1,85 @@
+/* ==========================================================================================================================
+   SD2: surfaces and colour (imported right after tokens.css, so these values win and spread to every page through the tokens).
+   - Canvas: warm neutral in light, deep ink in dark; cards a level above it; the radius 16 / 20.
+   - Elevation, not lines: a card keeps its 1px border, made transparent, so no box moves; a soft layered shadow sets it apart.
+     Borders stay for fields, focus and dividers.
+   - Domain colours, one per area, used the same way everywhere (icon blobs, rings, chart series, chips and badges):
+       attendance teal, leave amber, tasks violet, money green, approvals blue, alerts red, IT cyan.
+     Each has --dom-<d> (an icon, a ring or a line: 3:1 or more on every surface), --dom-<d>-soft (a tinted fill) and
+     --dom-<d>-ink (text on the soft fill and on surfaces: 4.5:1 or more). Checked in both themes by tests/live/react/sd2.mjs Z.
+   - Type: two display sizes for big numerals and the greeting; tabular numerals where numbers line up.
+   ========================================================================================================================== */
+:root {
+  --ds-bg: #f5f3ef;                 /* warm neutral canvas */
+  --ds-surface-1: #ffffff;
+  --ds-surface-2: #faf8f5;
+  --ds-surface-3: #f0ede8;
+  --ds-border: #e7e2da;             /* dividers */
+  --ds-text-3: #57606e;             /* small print: 4.5:1 on the warm canvas */
+
+  --ds-radius-lg: 16px;  --ds-radius-xl: 20px;
+  --ds-shadow-1: 0 1px 2px rgb(41 37 36 / 0.04), 0 2px 10px rgb(41 37 36 / 0.05);
+  --ds-shadow-2: 0 2px 6px rgb(41 37 36 / 0.05), 0 12px 32px rgb(41 37 36 / 0.08);
+  --ds-shadow-lift: 0 6px 18px rgb(41 37 36 / 0.10), 0 18px 40px rgb(41 37 36 / 0.08);
+
+  --ds-display-1: 40px;  --ds-display-2: 32px;
+  --ds-numeric: tabular-nums;
+
+  /* domain colours: icon / ring / line, soft fill, text */
+  --dom-attendance: #0f766e;  --dom-attendance-soft: #e3f4f1;  --dom-attendance-ink: #115e59;
+  --dom-leave: #b45309;       --dom-leave-soft: #fcf1e1;       --dom-leave-ink: #8a3a06;
+  --dom-tasks: #6d28d9;       --dom-tasks-soft: #f0eafc;       --dom-tasks-ink: #5b21b6;
+  --dom-money: #047857;       --dom-money-soft: #e3f4ec;       --dom-money-ink: #065f46;
+  --dom-approvals: #1d4ed8;   --dom-approvals-soft: #e8eefc;   --dom-approvals-ink: #1e40af;
+  --dom-alert: #b91c1c;       --dom-alert-soft: #fcebea;       --dom-alert-ink: #991b1b;
+  --dom-it: #0e7490;          --dom-it-soft: #e2f3f7;          --dom-it-ink: #155e75;
+  --dom-neutral: #57606e;     --dom-neutral-soft: #efece7;     --dom-neutral-ink: #3f4652;
+}
+[data-theme="dark"] {
+  --ds-bg: #0a0e18;                 /* deep ink canvas */
+  --ds-surface-1: #121827;
+  --ds-surface-2: #0e1320;
+  --ds-surface-3: #1a2233;
+  --ds-border: #222c3f;
+  --ds-text-3: #97a2b4;             /* (the dark value again: this layer's light one would win otherwise) */
+  --ds-shadow-1: 0 1px 2px rgb(0 0 0 / 0.40), 0 6px 18px rgb(0 0 0 / 0.22);
+  --ds-shadow-2: 0 2px 8px rgb(0 0 0 / 0.40), 0 14px 34px rgb(0 0 0 / 0.32);
+  --ds-shadow-lift: 0 8px 22px rgb(0 0 0 / 0.45), 0 20px 44px rgb(0 0 0 / 0.30);
+
+  --dom-attendance: #4fd8c4;  --dom-attendance-soft: #0f2a2a;  --dom-attendance-ink: #8ee8db;
+  --dom-leave: #f4b74a;       --dom-leave-soft: #2e2311;       --dom-leave-ink: #f8d08a;
+  --dom-tasks: #b9a2fb;       --dom-tasks-soft: #221c38;       --dom-tasks-ink: #d4c6fd;
+  --dom-money: #5fd9a4;       --dom-money-soft: #0f2a20;       --dom-money-ink: #9ae9c6;
+  --dom-approvals: #8db6fb;   --dom-approvals-soft: #15223d;   --dom-approvals-ink: #bcd3fd;
+  --dom-alert: #f8928a;       --dom-alert-soft: #361718;       --dom-alert-ink: #fbbdb7;
+  --dom-it: #5cc9e4;          --dom-it-soft: #0e2732;          --dom-it-ink: #9adcee;
+  --dom-neutral: #a3aec0;     --dom-neutral-soft: #1a2233;     --dom-neutral-ink: #c7cfdb;
+}
+
+/* Elevation, not lines: the border stays 1px (transparent), so every box keeps its size and place. */
+html .card, html .ds-card, html .ds-kpi, html .stat { border-color: transparent; }
+html .card, html .ds-card { box-shadow: var(--ds-shadow-1); }
+
+/* Numbers line up */
+.stat__value, .ds-kpi__value, .table__num, .dh [data-num] { font-variant-numeric: var(--ds-numeric); }
+
+/* A domain's chip and badge, for any page: <span class="dom-chip" data-dom="leave"> */
+.dom-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: var(--ds-radius-pill); font-size: var(--ds-text-xs); font-weight: 600; line-height: 18px;
+  background: var(--dom-neutral-soft); color: var(--dom-neutral-ink); }
+[data-dom="attendance"] { --dom: var(--dom-attendance); --dom-soft: var(--dom-attendance-soft); --dom-ink: var(--dom-attendance-ink); }
+[data-dom="leave"] { --dom: var(--dom-leave); --dom-soft: var(--dom-leave-soft); --dom-ink: var(--dom-leave-ink); }
+[data-dom="tasks"] { --dom: var(--dom-tasks); --dom-soft: var(--dom-tasks-soft); --dom-ink: var(--dom-tasks-ink); }
+[data-dom="money"] { --dom: var(--dom-money); --dom-soft: var(--dom-money-soft); --dom-ink: var(--dom-money-ink); }
+[data-dom="approvals"] { --dom: var(--dom-approvals); --dom-soft: var(--dom-approvals-soft); --dom-ink: var(--dom-approvals-ink); }
+[data-dom="alert"] { --dom: var(--dom-alert); --dom-soft: var(--dom-alert-soft); --dom-ink: var(--dom-alert-ink); }
+[data-dom="it"] { --dom: var(--dom-it); --dom-soft: var(--dom-it-soft); --dom-ink: var(--dom-it-ink); }
+[data-dom="neutral"] { --dom: var(--dom-neutral); --dom-soft: var(--dom-neutral-soft); --dom-ink: var(--dom-neutral-ink); }
+.dom-chip[data-dom] { background: var(--dom-soft); color: var(--dom-ink); }
+
+/* SD2: the account menu's "Reduce motion" switch */
+.dropdown__switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 8px 12px; border: 0; border-radius: 8px; background: none; color: var(--ds-text); font: inherit; font-size: var(--ds-text-sm); cursor: pointer; text-align: left; }
+.dropdown__switch:hover { background: var(--ds-surface-2); }
+.dropdown__switch-track { position: relative; flex: none; width: 34px; height: 20px; border-radius: 999px; background: var(--ds-border-control); }
+.dropdown__switch-knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #ffffff; transition: transform var(--dur-fast) var(--ease-out); }
+.dropdown__switch[aria-checked="true"] .dropdown__switch-track { background: var(--ds-primary); }
+.dropdown__switch[aria-checked="true"] .dropdown__switch-knob { transform: translateX(14px); background: var(--ds-on-primary, #ffffff); }

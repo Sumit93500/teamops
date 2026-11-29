@@ -97,7 +97,7 @@ export function applyPrefs(prefs = readPrefs()) {
   set("data-accent", prefs.accent);
   set("data-density", prefs.density === "compact" ? "compact" : null);
   set("data-text", prefs.text === "default" ? null : prefs.text);
-  set("data-motion", prefs.motion === "reduce" ? "reduce" : null);
+  if (d.getAttribute("data-motion") !== "off") set("data-motion", prefs.motion === "reduce" ? "reduce" : null);   // SD2: "off" stays
 }
 
 // ---------- changes ----------

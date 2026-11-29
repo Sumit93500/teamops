@@ -1,0 +1,139 @@
+/* ==========================================================================================================================
+   SD2: the motion system, for the whole app (docs/motion.md).
+   Rules (tests/live/react/sd2.mjs M reads this file): only transform and opacity are animated or transitioned here; every
+   animation lasts 600 ms or less, except the two ambient ones (Nova's idle glow and the live dot), which loop and stop while
+   the tab is hidden; nothing moves the layout. Off with prefers-reduced-motion, <html data-motion="reduce"> (the person's
+   "Reduce motion" choice) and <html data-motion="off"> (set by the test harnesses): then no animation runs at all.
+   ========================================================================================================================== */
+:root {
+  --dur-fast: 120ms;  --dur: 220ms;  --dur-slow: 420ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --stagger: 60ms;
+}
+
+/* ---------- the keyframes: transform and opacity only ---------- */
+@keyframes m-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes m-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes m-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes m-pop { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes m-pop-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(6px) scale(0.98); } }
+@keyframes m-drop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes m-drop-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-4px); } }
+@keyframes m-toast-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes m-toast-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(24px); } }
+@keyframes m-grow-y { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes m-grow-x { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes m-ring-in { from { opacity: 0; transform: rotate(-120deg) scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes m-focus { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
+@keyframes m-wiggle { 0%, 100% { transform: none; } 20% { transform: rotate(-14deg); } 40% { transform: rotate(11deg); } 60% { transform: rotate(-7deg); } 80% { transform: rotate(4deg); } }
+@keyframes m-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes m-leave { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(12px); } }
+@keyframes m-strike { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes m-settle { from { opacity: 0; transform: translate3d(var(--from-x, 0), var(--from-y, 12px), 0) scale(0.92); } to { opacity: 1; transform: none; } }
+/* the two ambient loops */
+@keyframes m-glow { 0%, 100% { opacity: 0.45; transform: scale(1); } 50% { opacity: 0.85; transform: scale(1.08); } }
+@keyframes m-live { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.55; transform: scale(0.82); } }
+
+/* ---------- page enter, and the sections one after another (60 ms steps, six at most) ---------- */
+.content > * { animation: m-rise var(--dur-slow) var(--ease-out) both; }
+.m-stagger > * { animation: m-rise var(--dur-slow) var(--ease-out) both; }
+.m-stagger > :nth-child(2) { animation-delay: calc(var(--stagger) * 1); }
+.m-stagger > :nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
+.m-stagger > :nth-child(4) { animation-delay: calc(var(--stagger) * 3); }
+.m-stagger > :nth-child(5) { animation-delay: calc(var(--stagger) * 4); }
+.m-stagger > :nth-child(n + 6) { animation-delay: calc(var(--stagger) * 5); }
+
+/* ---------- a number counting up (ui/motion.js CountUp): the final value stays in place under the counting copy, so nothing moves ---------- */
+.cu { position: relative; display: inline-block; }
+.cu__run { position: absolute; left: 0; top: 0; white-space: nowrap; }
+.cu.is-counting .cu__final { opacity: 0; }
+
+/* ---------- hover lift and press: the shadow is a layer that fades in, the card moves 2 px ---------- */
+.m-lift { position: relative; transition: transform var(--dur) var(--ease-out); }
+.m-lift::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--ds-shadow-lift); opacity: 0; pointer-events: none; transition: opacity var(--dur) var(--ease-out); }
+.m-lift:hover { transform: translateY(-2px); }
+.m-lift:hover::after { opacity: 1; }
+.m-lift:active, .ds-btn:active, .btn:active, .m-press:active { transform: scale(0.98); }
+.ds-btn, .btn, .m-press { transition: transform var(--dur-fast) var(--ease-out); }
+
+/* ---------- the focus ring draws in (on the new pieces that carry it) ---------- */
+.m-ring { position: relative; }
+.m-ring:focus-visible { outline: none; }
+.m-ring:focus-visible::before { content: ""; position: absolute; inset: -4px; border-radius: inherit; border: 2px solid var(--ds-focus-color); pointer-events: none; animation: m-focus var(--dur) var(--ease-out) both; }
+
+/* ---------- dialogs, menus, toasts, the drawer: in and out ---------- */
+.modal.is-open { animation: m-fade var(--dur-fast) var(--ease-out) both; }
+.modal.is-open .modal__dialog { animation: m-pop var(--dur) var(--ease-out) both; }
+.modal.is-closing { animation: m-fade-out var(--dur-fast) var(--ease-in-out) both; }
+.modal.is-closing .modal__dialog { animation: m-pop-out var(--dur-fast) var(--ease-in-out) both; }
+.dropdown.is-open .dropdown__menu, .nova-menu { animation: m-drop var(--dur-fast) var(--ease-out) both; }
+.dropdown.is-closing .dropdown__menu { animation: m-drop-out var(--dur-fast) var(--ease-in-out) both; }
+.toast { animation: m-toast-in var(--dur) var(--ease-out) both; }
+.toast.is-leaving { animation: m-toast-out var(--dur) var(--ease-in-out) both; }
+.sidebar.is-open { transition: transform var(--dur) var(--ease-out); }
+
+/* ---------- the sidebar: a group opens, the active marker slides ---------- */
+.nav__items.is-opening > * { animation: m-drop var(--dur) var(--ease-out) both; }
+.nav__indicator { position: absolute; left: 0; top: 0; width: 3px; border-radius: 0 3px 3px 0; background: var(--ds-primary); pointer-events: none; opacity: 0; transition: transform var(--dur) var(--ease-out), opacity var(--dur-fast) var(--ease-out); }
+.nav__indicator.is-on { opacity: 1; }
+
+/* ---------- charts draw in once: bars grow, lines sweep from the left, rings turn into place ---------- */
+.chart__bar, .ds-chart--bar .recharts-bar-rectangle { transform-origin: bottom; transform-box: fill-box; animation: m-grow-y var(--dur-slow) var(--ease-out) both; }
+.bar-row__fill, .dh-bar__fill { transform-origin: left; transform-box: fill-box; animation: m-grow-x var(--dur-slow) var(--ease-out) both; }
+.ds-chart--area .recharts-area, .ds-kpi__trend path { transform-origin: left; transform-box: fill-box; animation: m-grow-x var(--dur-slow) var(--ease-out) both; }
+.ds-chart__donut .recharts-pie-sector { transform-origin: center; transform-box: view-box; animation: m-ring-in var(--dur-slow) var(--ease-out) both; }
+.dh-ring__arc { transform-origin: center; transform-box: fill-box; animation: m-ring-in var(--dur-slow) var(--ease-out) both; }
+
+/* ---------- loading: a shimmer that stops by itself (five passes) ---------- */
+.ds-skeleton { position: relative; overflow: hidden; border-radius: var(--ds-radius-sm); background: var(--ds-surface-3); }
+.ds-skeleton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45), transparent); transform: translateX(-100%); animation: m-shimmer 600ms var(--ease-in-out) 5; }
+[data-theme="dark"] .ds-skeleton::after { background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.08), transparent); }
+
+/* ---------- a list row leaving: the strike draws, the row slides out ---------- */
+.m-leaving { animation: m-leave var(--dur) var(--ease-in-out) both; animation-delay: var(--dur-fast); }
+.m-leaving .m-strike { position: relative; }
+.m-leaving .m-strike::after { content: ""; position: absolute; left: 0; right: 0; top: 52%; height: 2px; border-radius: 2px; background: currentColor; transform-origin: left; animation: m-strike var(--dur-fast) var(--ease-out) both; }
+
+/* ---------- the bell, once, when something new arrives ---------- */
+.m-wiggle .icon { transform-origin: 50% 10%; animation: m-wiggle 600ms var(--ease-out) 1; }
+
+/* ---------- the dashboard hero's shapes settle once ---------- */
+.dh-mesh__shape { animation: m-settle 600ms var(--ease-out) both; }
+.dh-mesh__shape:nth-child(2) { --from-x: 16px; --from-y: -10px; }
+.dh-mesh__shape:nth-child(3) { --from-x: -14px; --from-y: 8px; }
+
+/* ---------- the older pieces brought under the same rules: the old skeleton stops by itself, a progress bar grows instead of
+   animating its width, the sign-in spinner turns a few times ---------- */
+@keyframes m-spin { from { transform: none; } to { transform: rotate(360deg); } }
+html .skeleton { animation: none; }
+html .progress__bar { transition: none; transform-origin: left; animation: m-grow-x var(--dur-slow) var(--ease-out) both; }
+html .auth-spinner { animation: m-spin 600ms linear 4; }
+/* the desktop sidebar's width changes at once (S1 animated the grid's columns: a layout move); its labels fade in instead */
+html .app { transition: none; }
+:root[data-nav-wide] .sidebar .nav__item, :root[data-nav-wide] .sidebar .nav__group-title { animation: m-fade var(--dur) var(--ease-out) both; }
+
+/* ---------- Nova: the panel pops in, a new message rises, the typing dots bounce, the leave bars grow ---------- */
+@keyframes m-dot { 0%, 100% { opacity: 0.45; transform: none; } 50% { opacity: 1; transform: translateY(-3px); } }
+.nova-panel { animation: m-pop var(--dur) var(--ease-out) both; transform-origin: bottom right; }
+.nova-msg { animation: m-rise var(--dur) var(--ease-out) both; }
+.nova-typing__dots i { animation: m-dot 600ms var(--ease-in-out) both; }
+.nova-typing__dots i:nth-child(2) { animation-delay: 90ms; }
+.nova-typing__dots i:nth-child(3) { animation-delay: 180ms; }
+.nova-bar__fill { animation: m-grow-x var(--dur-slow) var(--ease-out) both; }
+.nova-launch__label { animation: m-rise var(--dur-slow) var(--ease-out) both; animation-delay: 300ms; }
+
+/* ---------- the two ambient loops; they rest while the tab is hidden ---------- */
+.nova-orb__glow { animation: m-glow 3200ms var(--ease-in-out) infinite; }
+.m-live-dot { animation: m-live 2000ms var(--ease-in-out) infinite; }
+:root[data-tab-hidden] .nova-orb__glow, :root[data-tab-hidden] .m-live-dot { animation-play-state: paused; }
+
+/* ---------- off: no animation at all, every transition at once ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur: 0ms; --dur-slow: 0ms; --stagger: 0ms; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+:root[data-motion="reduce"], :root[data-motion="off"] { --dur-fast: 0ms; --dur: 0ms; --dur-slow: 0ms; --stagger: 0ms; }
+:root[data-motion="reduce"] *, :root[data-motion="reduce"] *::before, :root[data-motion="reduce"] *::after,
+:root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { animation: none !important; transition: none !important; }

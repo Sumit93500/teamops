@@ -4,9 +4,13 @@ Built in NOVA (2026-11-28). Nova answers questions about the signed-in person's 
 
 ## Where it is
 
-- **The button:** a round button at the bottom right of every page after sign-in (`#nova-open`, "Ask Nova"). The sign-in pages have no Shell, so no button.
-- **The panel:**
-  - about 380 px wide; the whole screen on a phone (560 px and narrower);
+- **The launcher (SD2):** a 72 px orb at the bottom right of every page after sign-in (`#nova-open`, "Ask Nova"): Nova's own four-point mark with an orbit, on an indigo-to-cyan sphere with a warm glint, a soft breathing glow and a green online dot (the motion system's two ambient loops, resting while the tab is hidden). "Ask Nova" shows beside it until the person first opens it (remembered per person, `officeos:nova-hinted:<id>`, in a try/catch). The sign-in pages have no Shell, so no launcher.
+- **The panel (SD2):**
+  - about 440 x 720 (88% of the window at most); **Expand** makes it a full-height side panel of about 520 px; the whole screen on a phone (560 px and narrower), where Expand isn't offered;
+  - the header: Nova's orb, "Nova", "Online · answers from your office data", Expand, Close;
+  - the first message greets by first name and time of day and offers the role's suggestions as cards in two columns, each with a decorative emoji (🏖️ leave, 🕘 attendance, ✅ tasks, 💸 pay, 👥 team, 📣 announcements; `aria-hidden`, the words kept);
+  - bubbles with a small avatar and the office time; a typing row before each answer (always cleared); result cards drawn from the answer (leave bars, a task list; the words stay for screen readers); a Confirm card for a change, with a clear Confirm and Don't add it; a friendly error if an answer fails; a "Latest" button when scrolled up;
+  - the question box: Enter sends, Shift+Enter starts a new line;
   - opening it puts focus in the question box;
   - Esc or the close button closes it and puts focus back on the button;
   - the conversation is a log that announces new answers (`role="log"`, `aria-live="polite"`) and scrolls to the newest one.

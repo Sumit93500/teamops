@@ -85,7 +85,7 @@ const read = (t) => t.evaluate(() => {
   const out = {
     h1: tx(m.querySelector(".page-header h1")), sub: tx(m.querySelector(".page-header__subtitle")),
     // SD1: the header is the shared greeting (ui/DashFrame.jsx): its buttons are read from there; the title and subtitle are read past
-    buttons: [...m.querySelectorAll(".page-header__actions .btn, #dash-hello .dh-hello__actions .btn")].filter((b) => vis(b) && b.id !== "dash-mark").map(tx),
+    buttons: [...m.querySelectorAll(".page-header__actions .btn, #dash-hello .dh-hello__actions .btn, .dh > .ds-page-header .ds-page-header__actions .btn")]   /* SD2: a dashboard that isn't the viewer's home has its PageHeader */.filter((b) => vis(b) && b.id !== "dash-mark").map(tx),
     stats: [...m.querySelectorAll(".stat")].map((s) => [s.dataset.stat, vis(s), tx(s.querySelector(".stat__label")), tx(s.querySelector(".stat__value")), tx(s.querySelector(".stat__delta")), s.querySelector(".stat__delta")?.className ?? null]),
     chartLabel: chart?.getAttribute("aria-label") ?? null,
     bars: chart ? [...chart.querySelectorAll(".chart__bar")].map((b) => [b.title, b.className.replace("chart__bar", "").trim().replace("chart__bar--", ""), b.style.getPropertyValue("--h")]) : null,

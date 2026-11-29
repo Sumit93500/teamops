@@ -1,4 +1,4 @@
-// The IT desk's dashboard (IT2; SD1 rebuilt on the shared frame, ui/DashFrame.jsx). Live: every number is read from data/it-desk.js and
+// The IT desk's dashboard (IT2; SD1 put it on the shared frame; SD2 gave it back its own PageHeader: it is nobody's home page). Live: every number is read from data/it-desk.js and
 // data/licences.js on each draw, and the app re-reads when a request changes here, in another tab (the storage event) or when the window
 // comes back into focus (data/bus.js), so nothing needs a reload. The numbers: open requests, awaiting an Admin's approval, the person's
 // own queue, licences renewing in 30 days, offboarding due (open offboarding requests, and anyone who left with none). Then open requests by type and by status, the latest changes, what is overdue, the queue,
@@ -9,9 +9,9 @@ import { expiringRenewals } from "../../../assets/js/data/licences.js";
 import { STATUSES, PRIORITIES, TYPE_KEYS } from "../../../assets/js/data/it-rules.js";
 import { formatDay } from "../../../assets/js/ui/leave-view.js";
 import OwnPage from "../ui/OwnPage.jsx";
-import DashFrame from "../ui/DashFrame.jsx";
+import "../design/dash.css";   // SD2: the numbers row (#it-numbers)
 import Table from "../components/Table.jsx";
-import { KpiCard, Card } from "../components/Layout.jsx";
+import { KpiCard, Card, PageHeader } from "../components/Layout.jsx";
 import { EmptyState } from "../components/Basics.jsx";
 import { BarRows } from "../components/Charts.jsx";
 import { ICON } from "../components/icons.jsx";
@@ -69,7 +69,9 @@ function Content() {
     </div>
   );
   return (
-    <DashFrame kind="it" numbers={numbers}>
+    <div className="it-desk stack" data-page-kind="module">
+      <PageHeader title="IT desk" subtitle="Requests, licences and offboarding, as they stand now" />
+      {numbers}
       <div className="it-two">
         <Card id="by-type" title="Open requests by type" meta={`${s.open} open`}>
           {s.open === 0 ? <EmptyState title="Nothing is open." text="Every request is finished." /> : <BarRows id="type-bars" rows={typeRows} />}
@@ -94,7 +96,7 @@ function Content() {
         <RequestTable rows={d.mine} id="mine-table" empty="Nothing is in your queue." />
       </Card>
       <p className="text-muted text-sm" id="sla-note">Response times: {PRIORITIES.slice().reverse().map((p) => `${PRIORITY_LABEL[p]} ${d.sla[p]} h`).join(", ")}.</p>
-    </DashFrame>
+    </div>
   );
 }
 

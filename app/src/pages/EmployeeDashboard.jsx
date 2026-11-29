@@ -187,10 +187,11 @@ export default function EmployeeDashboard() {
   if (d.summary) {
     const soFar = d.summary.days.filter((x) => x.date <= today && !isOff(x) && !["no-data", "not-joined", "left", "not-yet"].includes(x.status) && !(x.status === "visit-planned" && !x.incomplete));   // CV1b: a visit not started yet is not a day so far
     const late = d.summary.lateMarks;
-    present = { value: soFar.length ? `${d.summary.daysWorked} / ${soFar.length}` : "–", note: late ? plural(late, "late mark", "late marks") : "No late marks", tone: late ? "down" : "" };
+    present = { value: soFar.length ? `${d.summary.daysWorked} / ${soFar.length}` : "–", note: late ? plural(late, "late mark", "late marks") : "No late marks", tone: late ? "down" : "", ring: soFar.length ? d.summary.daysWorked / soFar.length : undefined };
   }
   const leaveOnly = d.limited.filter((r) => r.type !== "wfh");
   const total = leaveOnly.reduce((sum, r) => sum + r.left, 0);
+  const allowed = leaveOnly.reduce((sum, r) => sum + (r.allowance ?? 0), 0);   // SD2: the ring: what is left of the year's leave
   const most = [...leaveOnly].sort((a, b) => b.left - a.left);
   const count = (kind) => d.open.filter((r) => r.kind === kind).length;
   const parts = [];
@@ -219,16 +220,15 @@ export default function EmployeeDashboard() {
 
   return (
     <Frame page={PAGE}>
-      <DashFrame kind="emp" actions={null}
+      <DashFrame kind="emp" title="My dashboard" subtitle="Your attendance and requests" actions={null}
         numbers={
           <StatStrip label="Key numbers">
-            <StatCard id="present" icon={ICONS.present} tone={1} label="Days present" value={present.value} note={present.note} noteTone={present.tone} />
-            <StatCard id="balance" icon={ICONS.balance} tone={2} label="Leave balance" value={`${total} ${total === 1 ? "day" : "days"}`} note={most.map((r) => `${SHORT[r.type]} ${r.left}`).join(", ")} />
-            <StatCard id="payslip" icon={ICONS.payslip} tone={3} label="Next payslip" value={slip.value} note={slip.note} />
-            <StatCard id="requests" icon={ICONS.requests} tone={4} label="Open requests" value={String(d.open.length)} note={parts.join(", ") || "None"} />
+            <StatCard id="present" dom="attendance" ring={present.ring} icon={ICONS.present} tone={1} label="Days present" value={present.value} note={present.note} noteTone={present.tone} />
+            <StatCard id="balance" dom="leave" ring={allowed ? total / allowed : undefined} icon={ICONS.balance} tone={2} label="Leave balance" value={`${total} ${total === 1 ? "day" : "days"}`} note={most.map((r) => `${SHORT[r.type]} ${r.left}`).join(", ")} />
+            <StatCard id="payslip" dom="money" icon={ICONS.payslip} tone={3} label="Next payslip" value={slip.value} note={slip.note} />
+            <StatCard id="requests" dom="approvals" icon={ICONS.requests} tone={4} label="Open requests" value={String(d.open.length)} note={parts.join(", ") || "None"} />
           </StatStrip>
         }>
-        <ShiftLine userId={userId} id="dash-shift" />
         <VisitsToday />
 
         <div className="grid grid-main-aside">

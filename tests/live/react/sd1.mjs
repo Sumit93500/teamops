@@ -193,7 +193,10 @@ if (ONLY.includes("C")) {
     const g = await text(n.t, "#dash-greeting"), dt = await text(n.t, "#dash-date");
     const tl = await tiles(n.t);
     check(`C1.${who}`, `${WHO[who][0]}: the greeting by office time and the date in words`, g === `Good morning, ${WHO[who][0].split(" ")[0]}` && dt === "Friday, 27 Nov 2026", `${g} | ${dt}`);
-    check(`C2.${who}`, `${WHO[who][0]}: Do next holds the role's main pages`, j(tl.map(([k]) => k)) === j(TOP[who]), j(tl.map(([k]) => k)));
+    // SD2 (ONE ACTION, ONE PLACE): a tile whose page Needs you, the hero or a card already offers is left out, so Do next holds the
+    // role's main pages that aren't offered above, in order; sd2.mjs C checks every main page stays one click away
+    const mains = [...TOP[who], ...(["mgr", "it"].includes(who) ? TOP.emp : [])];   // a manager and the IT person are employees too
+    check(`C2.${who}`, `${WHO[who][0]}: Do next holds only the role's main pages, none twice`, tl.length > 0 && tl.every(([k]) => mains.includes(k)) && new Set(tl.map(([k]) => k)).size === tl.length, j(tl.map(([k]) => k)));
     const bad = [];
     for (const [k, href] of tl) { await n.t.goto(N + href); await n.t.waitForLoadState("load"); await sleep(n.t, 250); if (/403|login/.test(path_(n.t))) bad.push(k); }
     check(`C3.${who}`, `${WHO[who][0]}: each tile opens its page in one click (no 403)`, bad.length === 0, j(bad));

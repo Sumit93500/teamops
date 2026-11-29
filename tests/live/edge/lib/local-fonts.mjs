@@ -37,7 +37,14 @@ async function get(route) {
   }
   mem.set(url, e); return e;
 }
-export async function useLocalFonts(ctx) {
+// SD2: motion off unless asked for ({ motion: true } or HARNESS_MOTION=on): the app's motion system (design/motion.css) then runs
+// no animation at all, so every screenshot and read is deterministic
+export async function useLocalFonts(ctx, { motion = process.env.HARNESS_MOTION === "on" } = {}) {
+  if (!motion) await ctx.addInitScript(() => {
+    // <html> may not exist yet when this runs: set it as soon as it does (before the page's own scripts and its first paint)
+    const off = () => { try { document.documentElement.setAttribute("data-motion", "off"); return true; } catch { return false; } };
+    if (!(document.documentElement && off())) new MutationObserver((_, o) => { if (document.documentElement && off()) o.disconnect(); }).observe(document, { childList: true, subtree: true });
+  });
   await ctx.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, async (route) => {
     const e = await get(route); fontStats.served++;
     await route.fulfill({ status: e.status, headers: e.headers, body: e.body });

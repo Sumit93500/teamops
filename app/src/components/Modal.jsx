@@ -6,6 +6,7 @@
 // The page's own Save/Cancel buttons close it directly (onClose), as before.
 import { useEffect, useId, useLayoutEffect, useRef } from "react";
 import { useConfirm } from "./Confirm.jsx";
+import { useExit } from "../ui/motion.js";   // SD2
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const FIELDS = 'input:not([type="hidden"]), select, textarea';
@@ -22,7 +23,14 @@ export function useDialogFocus(open, ref, { initial = "field" } = {}) {
     const list = focusables(ref.current);
     (initial === "field" ? list.find((n) => n.matches(FIELDS)) ?? list[0] : ref.current.querySelector(initial) ?? list[0])?.focus();
     const back = openedFrom.current;
-    return () => { if (back?.isConnected) back.focus(); };
+    return () => {
+      if (!back?.isConnected) return;
+      back.focus();
+      // SD2: a dialog drawn a moment longer to animate out is still in the page here, and React then puts focus back on what
+      // had it before the update (inside the dialog); once that is done, hand it to the opener again
+      const root = ref.current;
+      if (root?.isConnected) queueMicrotask(() => { if (root.contains(document.activeElement) && back.isConnected) back.focus(); });
+    };
   }, [open]);   // eslint-disable-line react-hooks/exhaustive-deps
   return (e) => {
     if (e.key !== "Tab") return;
@@ -40,14 +48,15 @@ export default function Modal({ open, onClose, title, desc, size = "", footer, g
   const confirm = useConfirm();
   const trap = useDialogFocus(open, ref);
   useEffect(() => { if (open) changed.current = false; }, [open]);
+  const [shown, closing] = useExit(open);   // SD2: drawn a moment longer while it animates out
 
   const tryClose = async () => {
     if (guard && changed.current && !(await confirm({ message: DISCARD, confirmLabel: "Discard", cancelLabel: "Keep editing", danger: true }))) return;
     onClose();
   };
-  if (!open) return null;
+  if (!shown) return null;
   return (
-    <div className="modal is-open" id={id} ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={desc ? descId : undefined}
+    <div className={`modal is-open${closing ? " is-closing" : ""}`} id={id} ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={desc ? descId : undefined}
       onInputCapture={() => { changed.current = true; }} onChangeCapture={() => { changed.current = true; }}
       onMouseDown={(e) => { ref.current.downOnBackdrop = e.target === ref.current; }}
       onClick={(e) => { if (e.target === ref.current && ref.current.downOnBackdrop) tryClose(); }}

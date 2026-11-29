@@ -1540,11 +1540,11 @@ react-sd1.B4,react-sd1,...but nobody else,x1
 react-sd1.B5,react-sd1,"the person's own requests, in words with readable dates: no ISO date, no id",x1
 react-sd1.B6,react-sd1,Esc closes the list,x1
 react-sd1.C1,react-sd1,Aarav Mehta: the greeting by office time and the date in words,x5 (5 roles)
-react-sd1.C2,react-sd1,Aarav Mehta: Do next holds the role's main pages,x5 (5 roles)
+react-sd1.C2,react-sd1,"Aarav Mehta: Do next holds only the role's main pages, none twice",x5 (5 roles)
 react-sd1.C3,react-sd1,Aarav Mehta: each tile opens its page in one click (no 403),x5 (5 roles)
 react-sd1.C4,react-sd1,Aarav Mehta: Needs you and Announcements are drawn,x5 (5 roles)
 react-sd1.C1.it,react-sd1,Isha Kulkarni: the greeting by office time and the date in words,x1
-react-sd1.C2.it,react-sd1,Isha Kulkarni: Do next holds the role's main pages,x1
+react-sd1.C2.it,react-sd1,"Isha Kulkarni: Do next holds only the role's main pages, none twice",x1
 react-sd1.C3.it,react-sd1,Isha Kulkarni: each tile opens its page in one click (no 403),x1
 react-sd1.C4.it,react-sd1,Isha Kulkarni: Needs you and Announcements are drawn,x1
 react-sd1.C5,react-sd1,today's attendance in words with Mark attendance beside it,x1
@@ -1590,9 +1590,72 @@ react-sd1.X1.768.dark,react-sd1,"768px dark: 18 screens, none scrolls sideways, 
 react-sd1.X2.768.dark,react-sd1,768px dark: no ISO date or record id in what is read,x1
 react-sd1.X1.1280.dark,react-sd1,"1280px dark: 18 screens, none scrolls sideways, no table wider than its card",x1
 react-sd1.X2.1280.dark,react-sd1,1280px dark: no ISO date or record id in what is read,x1
-react-sd1.Z1.light,react-sd1,light: every new text pair reaches 4.5:1 (98 read),x1
-react-sd1.Z1.dark,react-sd1,dark: every new text pair reaches 4.5:1 (98 read),x1
+react-sd1.Z1.light,react-sd1,light: every new text pair reaches 4.5:1 (82 read),x1
+react-sd1.Z1.dark,react-sd1,dark: every new text pair reaches 4.5:1 (82 read),x1
 react-sd1.Z9,react-sd1,no page or console errors,x1
+react-sd2.A1,react-sd2,"Aarav Mehta: the greeting is on exactly one route, the home one (dashboard/admin.html)",x2 (2 roles)
+react-sd2.A1#2,react-sd2,"Kabir Shah: the greeting is on exactly one route, the home one (dashboard/finance.html)",x1
+react-sd2.A1#3,react-sd2,"Arjun Kapoor: the greeting is on exactly one route, the home one (dashboard/employee.html)",x2 (2 roles)
+react-sd2.A1.it,react-sd2,"Isha Kulkarni: the greeting is on exactly one route, the home one (dashboard/employee.html)",x1
+react-sd2.A2,react-sd2,"the Admin on the HR dashboard (not their home): the PageHeader ""HR dashboard"", no greeting, no Mark attendance",x1
+react-sd2.A3,react-sd2,"the IT desk: its own title and one line, then its numbers strip; no greeting",x1
+react-sd2.A4,react-sd2,"HR on the Employee dashboard: ""My dashboard"" as a PageHeader",x1
+react-sd2.C1,react-sd2,"Aarav Mehta: no destination twice across the hero, Needs you, the cards and the tiles",x5 (5 roles)
+react-sd2.C2,react-sd2,Aarav Mehta: every top page one click away,x5 (5 roles)
+react-sd2.C3,react-sd2,"Aarav Mehta: Mark attendance only in the hero, never a tile or a Needs you line",x5 (5 roles)
+react-sd2.C1.it,react-sd2,"Isha Kulkarni: no destination twice across the hero, Needs you, the cards and the tiles",x1
+react-sd2.C2.it,react-sd2,Isha Kulkarni: every top page one click away,x1
+react-sd2.C3.it,react-sd2,"Isha Kulkarni: Mark attendance only in the hero, never a tile or a Needs you line",x1
+react-sd2.C4,react-sd2,an employee not checked in: Mark attendance in the hero,x1
+react-sd2.C5,react-sd2,"a manager checked in at 09:20: ""Checked in at 9:20 AM ✓"" in office time, and Mark attendance still in the hero (as in SD1)",x1
+react-sd2.C6,react-sd2,"six stored, three shown, the pinned one first, each one line (a fixed height)",x1
+react-sd2.C7,react-sd2,View all goes to Announcements (the only place it is offered),x1
+react-sd2.G1,react-sd2,1280: Needs you and Do next share a row: the same top and the same height,x1
+react-sd2.G2,react-sd2,"1280: a manager's team card and the announcements share the next row, equal height",x1
+react-sd2.G3,react-sd2,1280: the numbers span the grid above them,x1
+react-sd2.G4,react-sd2,"1280: the page's own cards, row by row, start level and end level (equal height)",x1
+react-sd2.G5,react-sd2,"768: one column, in a fixed order (numbers, Needs you, Do next, team, announcements)",x1
+react-sd2.G6,react-sd2,"412: one column in priority order (hero, Needs you, Do next, numbers, team, announcements)",x1
+react-sd2.K1,react-sd2,"the employee's numbers in their areas' colours: present (attendance, a ring), leave (a ring), payslip (money), requests (approvals)",x1
+react-sd2.K2,react-sd2,the count-up runs (a counting layer while it does),x1
+react-sd2.K3,react-sd2,what is read (the value without its counting layer) is the final value from the very first appearance,x1
+react-sd2.K4,react-sd2,"after it ends nothing in-between is left: no counting layer, the visible text is the final value",x1
+react-sd2.M1,react-sd2,"data-motion=""off"" (the harnesses'): not one animation runs, Nova open too",x1
+react-sd2.M2,react-sd2,prefers-reduced-motion: not one animation runs,x1
+react-sd2.M3,react-sd2,"the account menu's Reduce motion: on, kept for the person, and after a reload nothing runs",x1
+react-sd2.M4,react-sd2,"motion on: the page animates as it enters, and 900 ms later only the two ambient loops still run (Nova's glow, the live dot)",x1
+react-sd2.M5,react-sd2,no layout shift on the dashboard while it animates in (CLS under 0.01),x1
+react-sd2.M6,react-sd2,a hidden tab rests the ambient loops (paused),x1
+react-sd2.M7,react-sd2,motion.css: every @keyframes moves only transform and opacity (22 read),x1
+react-sd2.M8,react-sd2,motion.css: every transition is of transform or opacity (9 read),x1
+react-sd2.M9,react-sd2,"motion.css: the durations are 120 / 220 / 420 ms, and every animation lasts 600 ms or less, none loops (the two ambient ones aside)",x1
+react-sd2.M10,react-sd2,"motion.css: off under prefers-reduced-motion, data-motion=""reduce"" and data-motion=""off""",x1
+react-sd2.N1,react-sd2,"the launcher: a 72 px orb with Nova's mark, the online dot, and ""Ask Nova"" beside it the first time",x1
+react-sd2.N2,react-sd2,"the panel: about 440 x 720 (no taller than 88% of the window), ""Nova"", ""Online · answers from your office data""",x1
+react-sd2.N3,react-sd2,the role's suggestions as cards in two columns; the emoji is decorative and the words stay,x1
+react-sd2.N4,react-sd2,"a typing row comes before the answer, and it is gone once the answer is in",x1
+react-sd2.N5,react-sd2,"the leave answer: bars for each kind, the words still there, its time (office time) and Nova's avatar",x1
+react-sd2.N6,react-sd2,Shift+Enter starts a new line and sends nothing; Enter sends,x1
+react-sd2.N7,react-sd2,"Expand: a full-height side panel, about 520 px",x1
+react-sd2.N8,react-sd2,the one-time label is remembered for the person: gone after the first open,x1
+react-sd2.N9,react-sd2,"a phone: the whole screen, no Expand (it is already full)",x1
+react-sd2.X1.412.light,react-sd2,"412px light: 16 screens and states, none scrolls sideways",x1
+react-sd2.X2.412.light,react-sd2,412px light: no ISO date or record id on a dashboard or the IT desk,x1
+react-sd2.X1.768.light,react-sd2,"768px light: 16 screens and states, none scrolls sideways",x1
+react-sd2.X2.768.light,react-sd2,768px light: no ISO date or record id on a dashboard or the IT desk,x1
+react-sd2.X1.1280.light,react-sd2,"1280px light: 16 screens and states, none scrolls sideways",x1
+react-sd2.X2.1280.light,react-sd2,1280px light: no ISO date or record id on a dashboard or the IT desk,x1
+react-sd2.X1.412.dark,react-sd2,"412px dark: 16 screens and states, none scrolls sideways",x1
+react-sd2.X2.412.dark,react-sd2,412px dark: no ISO date or record id on a dashboard or the IT desk,x1
+react-sd2.X1.768.dark,react-sd2,"768px dark: 16 screens and states, none scrolls sideways",x1
+react-sd2.X2.768.dark,react-sd2,768px dark: no ISO date or record id on a dashboard or the IT desk,x1
+react-sd2.X1.1280.dark,react-sd2,"1280px dark: 16 screens and states, none scrolls sideways",x1
+react-sd2.X2.1280.dark,react-sd2,1280px dark: no ISO date or record id on a dashboard or the IT desk,x1
+react-sd2.Z1.light,react-sd2,light: every word on the new pieces reaches 4.5:1 and every icon 3:1 (182 read),x1
+react-sd2.Z2.light,react-sd2,light: every domain colour pair from the tokens (72) meets its contrast,x1
+react-sd2.Z1.dark,react-sd2,dark: every word on the new pieces reaches 4.5:1 and every icon 3:1 (182 read),x1
+react-sd2.Z2.dark,react-sd2,dark: every domain colour pair from the tokens (72) meets its contrast,x1
+react-sd2.Z9,react-sd2,no page or console errors,x1
 react-sh1.R,react-sh1,admin: opens the Shifts page,x2 (2 roles)
 react-sh1.R#2,react-sh1,fin: sent to 403 (shifts:manage),x3 (3 roles)
 react-sh1.S1,react-sh1,"four shifts: General (default), Early, Night (overnight), Part-time, each with its rules in words",x1
@@ -1719,7 +1782,7 @@ react-side.L1.1280.collapsed,react-side,"1280, collapsed: no sideways scroll on 
 react-side.L1.1024.expanded,react-side,"1024, expanded: no sideways scroll on 8 wide pages",x1
 react-side.L1.1024.collapsed,react-side,"1024, collapsed: no sideways scroll on 8 wide pages",x1
 react-side.L2,react-side,"toggled at 1280: main grows by 176 px; the chart and the table re-measure to fit (wider, inside their cards)",x1
-react-side.L3,react-side,the width moves in 0.2 s; with reduced motion it doesn't animate,x1
+react-side.L3,react-side,"the width changes at once (no layout animation), with or without reduced motion",x1
 react-side.C1.light,react-side,"admin, light: sidebar text 4.5:1 or more, the toggle's icon 3:1 or more",x4 (4 roles)
 react-side.C1.dark,react-side,"admin, dark: sidebar text 4.5:1 or more, the toggle's icon 3:1 or more",x4 (4 roles)
 react-side.W1,react-side,shots written,x1
@@ -1757,8 +1820,8 @@ react-td1.W9,react-td1,Sneha's bell has 'Done: Prepare the Q4 deck',x1
 react-td1.W10,react-td1,the assigner's detail of a finished task: Reopen only,x1
 react-td1.W11,react-td1,reopen without a reason is refused at the field,x1
 react-td1.W12,react-td1,"with a reason it reopens: Pending again, the timeline says Reopened",x1
-react-td1.D1,react-td1,"Rohan's dashboard: My to-do 3 open (personal and work); Needs you: 1 overdue, 2 due today; no team line",x1
-react-td1.D2,react-td1,"the manager's dashboard has the team line: Arjun's overdue one counts (1 task in your team is overdue), and Team tasks is a tile",x1
+react-td1.D1,react-td1,"Rohan's dashboard: Needs you: 1 overdue, 2 due today, opening My to-do; no team line",x1
+react-td1.D2,react-td1,"the manager's dashboard has the team line: Arjun's overdue one counts (1 task in your team is overdue), and it opens Team tasks (SD2: in place of the tile)",x1
 react-td1.D3,react-td1,"the Admin dashboard and the HR dashboard tell them of their own tasks too (Needs you, to My to-do)",x1
 react-td1.D4,react-td1,"Team tasks: progress by person for her two reports only (Rohan 2 tasks, Arjun 1; overdue 0 / 1)",x1
 react-td1.D5,react-td1,the chart is drawn by the shared chart components (a figure with its data table),x1

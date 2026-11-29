@@ -8,6 +8,7 @@
 import { Link } from "react-router-dom";
 import { Icon } from "./icons.jsx";
 import "./ds.css";
+import { CountUp } from "../ui/motion.js";   // SD2
 
 export function PageHeader({ title, subtitle, breadcrumb = [], actions, level = 1, id }) {
   const H = `h${level}`;
@@ -112,7 +113,7 @@ export function KpiCard({ label, value, icon, change, trend, trendLabel, id }) {
         <span className="ds-kpi__label">{label}</span>
         {icon && <span className="ds-kpi__icon"><Icon d={icon} /></span>}
       </div>
-      <strong className="ds-kpi__value">{value}</strong>
+      <strong className="ds-kpi__value">{typeof value === "string" || typeof value === "number" ? <CountUp value={value} /> : value}</strong>
       {(change || trend) && (
         <div className="ds-kpi__bottom">
           {change ? (
