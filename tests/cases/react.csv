@@ -206,45 +206,35 @@ react-at1.Z1.light,react-at1,"light: every text of the new pieces 4.5:1 or more,
 react-at1.Z1.dark,react-at1,"dark: every text of the new pieces 4.5:1 or more, the status dots and icons 3:1 or more",x1
 react-at1.Z2,react-at1,no page or console errors,x1
 react-att.X1,react-att,shots written,x1
-react-att3.M1,react-att3,employee: not checked in yet; Check-In From lists only the head office (with its radius); Use my location; the line says to press it; a new device (0 of 2); Check in off; the privacy line,x1
+react-att3.M1,react-att3,QF1: employee: not checked in yet; Check-In From lists only the head office (no radius); no Use my location; the line says the location isn't read; a new device (0 of 2); Check in ON at once; the privacy line,x1
 react-att3.M2,react-att3,nothing was read or written by opening the page (no device token made),x1
-react-att3.G1.Kolkata.inside,react-att3,"Asia/Kolkata, inside (40 m, accuracy 20 m): the line, the button on",x1
-react-att3.G1.Kolkata.edge,react-att3,"Asia/Kolkata, edge (150 m, accuracy 20 m): the line, the button on",x1
-react-att3.G1.Kolkata.just-out,react-att3,"Asia/Kolkata, just-out (151 m, accuracy 20 m): the line, the button off",x1
-react-att3.G1.Kolkata.far,react-att3,"Asia/Kolkata, far (5000 m, accuracy 20 m): the line, the button off",x1
-react-att3.G1.Kolkata.inaccurate,react-att3,"Asia/Kolkata, inaccurate (10 m, accuracy 180 m): the line, the button off",x1
-react-att3.G2.Kolkata.denied,react-att3,Asia/Kolkata: permission denied says how to allow it; button off,x1
-react-att3.G3.Kolkata.unsupported,react-att3,Asia/Kolkata: a browser without location says to use another; button off,x1
-react-att3.G4.Kolkata.checkin,react-att3,"Asia/Kolkata: checked in from inside at 09:20 local: the toast, ""Checked in at 09:20"", from Head office 40 m; the record has the place and distance; this browser registered; now Check out",x1
-react-att3.G1.UTC.inside,react-att3,"UTC, inside (40 m, accuracy 20 m): the line, the button on",x1
-react-att3.G1.UTC.edge,react-att3,"UTC, edge (150 m, accuracy 20 m): the line, the button on",x1
-react-att3.G1.UTC.just-out,react-att3,"UTC, just-out (151 m, accuracy 20 m): the line, the button off",x1
-react-att3.G1.UTC.far,react-att3,"UTC, far (5000 m, accuracy 20 m): the line, the button off",x1
-react-att3.G1.UTC.inaccurate,react-att3,"UTC, inaccurate (10 m, accuracy 180 m): the line, the button off",x1
-react-att3.G2.UTC.denied,react-att3,UTC: permission denied says how to allow it; button off,x1
-react-att3.G3.UTC.unsupported,react-att3,UTC: a browser without location says to use another; button off,x1
-react-att3.G4.UTC.checkin,react-att3,"UTC: checked in from inside at 09:20 local: the toast, ""Checked in at 09:20"", from Head office 40 m; the record has the place and distance; this browser registered; now Check out",x1
-react-att3.G1.Los_Angeles.inside,react-att3,"America/Los_Angeles, inside (40 m, accuracy 20 m): the line, the button on",x1
-react-att3.G1.Los_Angeles.edge,react-att3,"America/Los_Angeles, edge (150 m, accuracy 20 m): the line, the button on",x1
-react-att3.G1.Los_Angeles.just-out,react-att3,"America/Los_Angeles, just-out (151 m, accuracy 20 m): the line, the button off",x1
-react-att3.G1.Los_Angeles.far,react-att3,"America/Los_Angeles, far (5000 m, accuracy 20 m): the line, the button off",x1
-react-att3.G1.Los_Angeles.inaccurate,react-att3,"America/Los_Angeles, inaccurate (10 m, accuracy 180 m): the line, the button off",x1
-react-att3.G2.Los_Angeles.denied,react-att3,America/Los_Angeles: permission denied says how to allow it; button off,x1
-react-att3.G3.Los_Angeles.unsupported,react-att3,America/Los_Angeles: a browser without location says to use another; button off,x1
-react-att3.G4.Los_Angeles.checkin,react-att3,"America/Los_Angeles: checked in from inside at 09:20 local: the toast, ""Checked in at 09:20"", from Head office 40 m; the record has the place and distance; this browser registered; now Check out",x1
-react-att3.D1,react-att3,the limit reached: the device line says so and whom to ask; Check in stays off though the place is fine,x1
+react-att3.M3,react-att3,"QF1: opening the page never asks the browser for the location (no reading, no watch, no permission query)",x1
+react-att3.M4,react-att3,QF1: no words about reading the location on the page (the privacy line aside: it is checked in M1),x1
+react-att3.G1.Kolkata.blocked,react-att3,"Asia/Kolkata, location blocked: Check in is on and one press checks in at 09:20 from Head office; the page never asked for the location",x1
+react-att3.G1.Kolkata.no-location,react-att3,"Asia/Kolkata, location no-location: Check in is on and one press checks in at 09:20 from Head office; the page never asked for the location",x1
+react-att3.G1.Kolkata.far,react-att3,"Asia/Kolkata, location far: Check in is on and one press checks in at 09:20 from Head office; the page never asked for the location",x1
+react-att3.G4.Kolkata.checkin,react-att3,"Asia/Kolkata: checked in at 09:20 local: the toast, ""Checked in at 09:20"", from Head office (QF1: no distance); the record has the place and no distance; this browser registered; now Check out",x1
+react-att3.G1.UTC.blocked,react-att3,"UTC, location blocked: Check in is on and one press checks in at 09:20 from Head office; the page never asked for the location",x1
+react-att3.G1.UTC.no-location,react-att3,"UTC, location no-location: Check in is on and one press checks in at 09:20 from Head office; the page never asked for the location",x1
+react-att3.G1.UTC.far,react-att3,"UTC, location far: Check in is on and one press checks in at 09:20 from Head office; the page never asked for the location",x1
+react-att3.G4.UTC.checkin,react-att3,"UTC: checked in at 09:20 local: the toast, ""Checked in at 09:20"", from Head office (QF1: no distance); the record has the place and no distance; this browser registered; now Check out",x1
+react-att3.G1.Los_Angeles.blocked,react-att3,"America/Los_Angeles, location blocked: Check in is on and one press checks in at 09:20 from Head office; the page never asked for the location",x1
+react-att3.G1.Los_Angeles.no-location,react-att3,"America/Los_Angeles, location no-location: Check in is on and one press checks in at 09:20 from Head office; the page never asked for the location",x1
+react-att3.G1.Los_Angeles.far,react-att3,"America/Los_Angeles, location far: Check in is on and one press checks in at 09:20 from Head office; the page never asked for the location",x1
+react-att3.G4.Los_Angeles.checkin,react-att3,"America/Los_Angeles: checked in at 09:20 local: the toast, ""Checked in at 09:20"", from Head office (QF1: no distance); the record has the place and no distance; this browser registered; now Check out",x1
+react-att3.D1,react-att3,the limit reached: the device line says so and whom to ask; Check in stays off (the device check stays in QF1),x1
 react-att3.D2,react-att3,"a registered device: ""Registered device. This browser is one of your devices.""",x1
 react-att3.D3,react-att3,"a device registered to someone else: the line warns; the check-in goes through, flagged ""shared-device"" (toast says so)",x1
 react-att3.P1,react-att3,"home-eligible, no home set: only the office is listed",x1
-react-att3.P2,react-att3,home set: the office and your permanent home,x1
-react-att3.P3,react-att3,"from home: ""30 m from your permanent home""; checked in as work from home, the place stamped",x1
-react-att3.P4,react-att3,"a branch employee: only the Pune branch is listed; at the head office they're far outside it, Check in off",x1
-react-att3.P5,react-att3,"at the branch: inside its 200 m radius, Check in on",x1
-react-att3.T1,react-att3,"same place: no flagged notice, Check out on",x1
-react-att3.T2,react-att3,"checked out: ""Checked out."", not flagged, the check-out place stamped",x1
-react-att3.T3,react-att3,from home after an office check-in: the flagged notice before confirming,x1
-react-att3.T4,react-att3,"Check out asks first (the places, flagged for HR); No leaves it checked in",x1
-react-att3.T5,react-att3,"Yes: checked out, flagged ""place-changed""; the toast says why",x1
+react-att3.P2,react-att3,home set: the office and your permanent home (QF1: no radii),x1
+react-att3.P3,react-att3,"home chosen: the line says the time and your home are recorded; checked in as work from home, the place stamped, no distance",x1
+react-att3.P4,react-att3,a branch employee: only the Pune branch is listed; QF1: at the head office (far from Pune) Check in is still on,x1
+react-att3.P5,react-att3,"QF1: checked in, the record names the Pune branch, office work, no distance",x1
+react-att3.T1,react-att3,"checked in: no flagged notice, Check out on at once (QF1: no reading)",x1
+react-att3.T2,react-att3,"checked out: ""Checked out."", not flagged, the check-out place stamped (the check-in's)",x1
+react-att3.T3,react-att3,"QF1: home-eligible, checked in at the office: Check-Out From shows the office (fixed), no flagged notice, Check out on",x1
+react-att3.T4,react-att3,"QF1: Check out doesn't ask; checked out at the office, not flagged; the page never asked for the location",x1
+react-att3.T5,react-att3,"a day stored before QF1 (checked out at home after an office check-in, flagged place-changed) is kept as it is",x1
 react-att3.H0,react-att3,the flagged day from T is there to read,x1
 react-att3.H1,react-att3,"My attendance: a Place column after Check-in; today's row: Head office 40 m, out at your permanent home; Flagged beside the status",x1
 react-att3.H2,react-att3,My attendance: Flagged only narrows the log to the flagged day,x1
@@ -254,14 +244,14 @@ react-att3.H8,react-att3,"My attendance at 412: the card shows Date, Check-in an
 react-att3.H5,react-att3,someone without reports or attendance:view-all can't open Team attendance (the manager rule),x1
 react-att3.H6,react-att3,HR dashboard: Flagged check-ins lists Arjun's day with both places and why,x1
 react-att3.H7,react-att3,HR dashboard with nothing flagged: the empty words,x1
-react-att3.C1,react-att3,"inside both, the office chosen: the line measures the office (60 m)",x1
-react-att3.C2,react-att3,"checked in: the record names the chosen office (60 m), not the nearer home; office work; the toast says Head office",x1
-react-att3.C3,react-att3,"check-out in the overlap: Check-Out From shows the check-in's place, no flagged notice, Check out on",x1
-react-att3.C4,react-att3,"checked out at the office, not flagged (the nearer home isn't taken for a move)",x1
-react-att3.C5,react-att3,"inside both, home chosen: the line measures home (40 m)",x1
-react-att3.C6,react-att3,"checked in: the record names home (40 m), work from home",x1
-react-att3.C7,react-att3,"then at the office only: Check-Out From shows home; the line says where the check-out counts (the office, 100 m, allowed: F1); the flagged notice names the office",x1
-react-att3.C8,react-att3,"a check-out at another of your places still works when asked: the office named, flagged place-changed",x1
+react-att3.C1,react-att3,"the office chosen by default: the line names it, nothing measured, Check in on",x1
+react-att3.C2,react-att3,"checked in: the record names the chosen office, no distance; office work; the toast says Head office",x1
+react-att3.C3,react-att3,"check-out: Check-Out From shows the check-in's place, no flagged notice, Check out on",x1
+react-att3.C4,react-att3,"checked out at the office, not flagged",x1
+react-att3.C5,react-att3,"home chosen: the line names your home, Check in on",x1
+react-att3.C6,react-att3,"checked in: the record names home, no distance, work from home",x1
+react-att3.C7,react-att3,"QF1: then at the office: Check-Out From still shows home, no flagged notice, Check out on",x1
+react-att3.C8,react-att3,"QF1: the check-out keeps the check-in's place (home), not flagged, never asked",x1
 react-att3.X0,react-att3,the flagged day from T is there to read,x1
 react-att3.X1,react-att3,"hr: one file; its columns: Employee, Employee ID, Department, Shift, Check-in, Place, Hours, Overtime, This week, Status, Flagged (SH1: Shift and Overtime)",x2 (2 roles)
 react-att3.X2,react-att3,"hr: Arjun's row: Place in words (in at the office, out at home), Status without the flag (Absent: in and out at 09:20), Flagged with the reason (L5: ""Yes: checked out from a different place"")",x2 (3 roles)
@@ -271,7 +261,7 @@ react-att3.X5,react-att3,"hr: with Flagged only, the file has Arjun's row only",
 react-att3.X7,react-att3,"L5: the Flagged cell words every reason code (shared device, a different device + a different place, an unknown code as it is, none = Yes); everyone else No",x1
 react-att3.X8,react-att3,L5: the page's own table is still without the Flagged column (9 columns; SH1: was 7),x1
 react-att3.X6,react-att3,a manager's team view has no Export (as before),x1
-react-att3.K1,react-att3,"Check-In From, then Use my location; after a reading, Tab reaches Check in and Enter checks in",x1
+react-att3.K1,react-att3,"QF1: Check-In From, then Tab reaches Check in (nothing to read in between) and Enter checks in",x1
 react-att3.W.mark.1280.light,react-att3,"attendance/mark-attendance.html at 1280, light: no sideways scroll",x1
 react-att3.W.mark.1280.dark,react-att3,"attendance/mark-attendance.html at 1280, dark: no sideways scroll",x1
 react-att3.W.mark.412.light,react-att3,"attendance/mark-attendance.html at 412, light: no sideways scroll",x1
@@ -689,17 +679,17 @@ react-f1.C8.dark,react-f1,hr dark: the role's colour draws the leave-chart bars,
 react-f1.C8.light#2,react-f1,fin light: the role's colour draws the fin-monthly-chart bars,x1
 react-f1.C8.dark#2,react-f1,fin dark: the role's colour draws the fin-monthly-chart bars,x1
 react-f1.M1,react-f1,"admin: the dashboard has Mark attendance, and it opens the page",x5 (5 roles)
-react-f1.P1.40,react-f1,"40 m north: ""You are 40 m from Head office, check-in allowed""",x1
-react-f1.P1.150,react-f1,"150 m north: ""You are 150 m from Head office, check-in allowed""",x1
-react-f1.P1.2300,react-f1,"2300 m north: ""You are 2.3 km from Head office (limit 150 m), check-in not allowed""",x1
-react-f1.P1.151,react-f1,"151 m north: ""You are 151 m from Head office (limit 150 m), check-in not allowed""",x1
-react-f1.P2,react-f1,"after checking in, the check-out line: ""You are 40 m from Head office, check-out allowed""",x1
+react-f1.P1.40,react-f1,"QF1: 40 m north: no Use my location; ""Your location isn't read. Check in records the time and Head office.""; Check in on",x1
+react-f1.P1.150,react-f1,"QF1: 150 m north: no Use my location; ""Your location isn't read. Check in records the time and Head office.""; Check in on",x1
+react-f1.P1.151,react-f1,"QF1: 151 m north: no Use my location; ""Your location isn't read. Check in records the time and Head office.""; Check in on",x1
+react-f1.P1.2300,react-f1,"QF1: 2300 m north: no Use my location; ""Your location isn't read. Check in records the time and Head office.""; Check in on",x1
+react-f1.P2,react-f1,"QF1: after checking in, the check-out line: ""Your location isn't read. Check out records the time.""",x1
 react-f1.P3,react-f1,"the old ""Location and network checks aren't part of this demo"" sentence is nowhere on the page",x1
-react-f1.O1,react-f1,"the Admin's Check-In From: the head office and every active branch, not the inactive one",x1
-react-f1.O2,react-f1,"Pune chosen, 50 m from it: ""You are 50 m from Pune branch, check-in allowed""",x1
-react-f1.O3,react-f1,"checked in at Pune: the record names the branch (""Pune branch, 50 m"")",x1
-react-f1.O4,react-f1,"at the head office with Mumbai chosen: the check is against Mumbai, not allowed",x1
-react-f1.O5,react-f1,"hr: only their own office, as before",x3 (3 roles)
+react-f1.O1,react-f1,"the Admin's Check-In From: the head office and every active branch, not the inactive one (QF1: no radii)",x1
+react-f1.O2,react-f1,"QF1: Pune chosen: ""Your location isn't read. Check in records the time and Pune branch.""",x1
+react-f1.O3,react-f1,"checked in at Pune: the record names the branch (QF1: ""Pune branch"", no distance)",x1
+react-f1.O4,react-f1,"QF1: at the head office with Mumbai chosen: nothing is measured, Check in on",x1
+react-f1.O5,react-f1,"hr: only their own office, as before (QF1: no radius)",x3 (3 roles)
 react-f1.O6,react-f1,"the user form's Work location: every active office, then Remote; the head office chosen for someone new",x1
 react-f1.O7,react-f1,the user form's Office: the active offices only,x1
 react-f1.O8,react-f1,"editing someone whose saved location isn't an office (""Gurugram office""): kept and chosen, after the offices and Remote",x1
@@ -716,9 +706,9 @@ react-f1.D9,react-f1,This month and Last 7 days as before,x1
 react-f1.K1,react-f1,"the bell by Enter: the list opens with focus on its title; Esc closes it, focus on the bell",x1
 react-f1.K2,react-f1,admin: Mark attendance is in the Tab order with a focus ring,x3 (3 roles)
 react-f1.E1.light,react-f1,hr light: the new text is 4.5:1 or more,x3 (3 roles)
-react-f1.E2.light,react-f1,light: the place line (not allowed) is 4.5:1 or more,x1
+react-f1.E2.light,react-f1,light: the place line (QF1: the location isn't read) is 4.5:1 or more,x1
 react-f1.E1.dark,react-f1,hr dark: the new text is 4.5:1 or more,x3 (3 roles)
-react-f1.E2.dark,react-f1,dark: the place line (not allowed) is 4.5:1 or more,x1
+react-f1.E2.dark,react-f1,dark: the place line (QF1: the location isn't read) is 4.5:1 or more,x1
 react-f1.W1,react-f1,shots taken,x1
 react-f1.X1,react-f1,no page or console errors,x1
 react-f2.L1,react-f2,"1280: the brand panel beside the card, with the company's name, a product line and three points",x1
@@ -1558,6 +1548,48 @@ react-prefs.P2,react-prefs,compact + large text + expanded sidebar: no sideways 
 react-prefs.C1,react-prefs,"the panel's text at 4.5:1 or more, 2 themes x 7 accent settings (8 pairs each)",x1
 react-prefs.W1,react-prefs,shots written,x1
 react-prefs.E1,react-prefs,no page errors,x1
+react-qf1.A1,react-qf1,"opened: no Use my location, the line says the location isn't read, Check in on at once, nothing asked of the browser, no words about a reading",x1
+react-qf1.A2,react-qf1,"one press: checked in at 10:00 (the shift path), from Head office, no distance, office work; this browser registered; the toast; still nothing asked",x1
+react-qf1.A3,react-qf1,"now Check out, on at once; the line says only the time is recorded",x1
+react-qf1.A4,react-qf1,"one press checks out at 18:40: the check-in's place, not flagged, not asked; nothing asked of the browser",x1
+react-qf1.A5.blocked,react-qf1,location blocked (no permission given): one press checks in all the same,x1
+react-qf1.A5.no-location,react-qf1,location missing in the browser: one press checks in all the same,x1
+react-qf1.A6,react-qf1,from the hero: Mark attendance opens the page and one press checks in; neither page asked for the location,x1
+react-qf1.A7,react-qf1,"Nova: ""You haven't checked in yet[, and it's past your start]. Check in with one press on the Mark attendance page."", nothing about the location; Open Mark attendance offered",x1
+react-qf1.A8,react-qf1,Nova's Open Mark attendance: one press checks in; nothing asked of the browser,x1
+react-qf1.A9,react-qf1,"before the shift rules (26 Nov, the old path): Check in on at once, one press checks in from Head office, no distance, nothing asked",x1
+react-qf1.A10,react-qf1,"Client / official visit: the office controls step aside (the visit's own words, unchanged); switching asked nothing",x1
+react-qf1.M1,react-qf1,"no place set for the person: the line says it counts as office work, Check in on, one press checks in (no place named)",x1
+react-qf1.M2,react-qf1,"location allowed and 2,000 km away with poor accuracy: checked in all the same (never measured)",x1
+react-qf1.B1,react-qf1,"Aarav Mehta: My to-do once in Do next, to the list itself",x5 (5 roles)
+react-qf1.B2,react-qf1,Aarav Mehta: its count is the open tasks (2) and the overdue ones in red (1),x5 (5 roles)
+react-qf1.B3,react-qf1,"Aarav Mehta: Needs you has a row per overdue / due-today task (at most 3), each opening THAT task; none goes to the list",x5 (5 roles)
+react-qf1.B4,react-qf1,"Aarav Mehta: no destination twice on the dashboard (the hero, Needs you, Do next, the cards' links)",x5 (5 roles)
+react-qf1.B5,react-qf1,Aarav Mehta: every pill the base showed is still there (none pushed out by My to-do),x5 (6 roles)
+react-qf1.B1.it,react-qf1,"Kunal Bhatia: My to-do once in Do next, to the list itself",x1
+react-qf1.B2.it,react-qf1,Kunal Bhatia: its count is the open tasks (1) and the overdue ones in red (1),x1
+react-qf1.B3.it,react-qf1,"Kunal Bhatia: Needs you has a row per overdue / due-today task (at most 3), each opening THAT task; none goes to the list",x1
+react-qf1.B4.it,react-qf1,"Kunal Bhatia: no destination twice on the dashboard (the hero, Needs you, Do next, the cards' links)",x1
+react-qf1.B5.it,react-qf1,Kunal Bhatia: every pill the base showed is still there (none pushed out by My to-do),x1
+react-qf1.B6,react-qf1,"Arjun (4 overdue): the pill is there with ""4 overdue"" in red while they are overdue",x1
+react-qf1.B7,react-qf1,"the first row (Renew my bus pass, personal) opens My to-do with that task open for editing; the address has no ?task",x1
+react-qf1.B8,react-qf1,a work task's row (Fix the login bug) opens its details on My to-do,x1
+react-qf1.B9,react-qf1,"Kabir (no open tasks): My to-do still in Do next, no count, no red",x1
+react-qf1.B10.412,react-qf1,"Aarav Mehta at 412: the grid's cells in the base's columns (within 2 px), no sideways scroll, every pill inside Do next",x5 (5 roles)
+react-qf1.B10.it.412,react-qf1,"Kunal Bhatia at 412: the grid's cells in the base's columns (within 2 px), no sideways scroll, every pill inside Do next",x1
+react-qf1.B10.768,react-qf1,"Aarav Mehta at 768: the grid's cells in the base's columns (within 2 px), no sideways scroll, every pill inside Do next",x5 (5 roles)
+react-qf1.B10.it.768,react-qf1,"Kunal Bhatia at 768: the grid's cells in the base's columns (within 2 px), no sideways scroll, every pill inside Do next",x1
+react-qf1.B10.1280,react-qf1,"Aarav Mehta at 1280: the grid's cells in the base's columns (within 2 px), no sideways scroll, every pill inside Do next",x5 (5 roles)
+react-qf1.B10.it.1280,react-qf1,"Kunal Bhatia at 1280: the grid's cells in the base's columns (within 2 px), no sideways scroll, every pill inside Do next",x1
+react-qf1.X.412.light,react-qf1,"the 6 dashboards and the 4 Mark attendance states at 412, light: no sideways scroll, no ISO date, no record id",x1
+react-qf1.X.768.light,react-qf1,"the 6 dashboards and the 4 Mark attendance states at 768, light: no sideways scroll, no ISO date, no record id",x1
+react-qf1.X.1280.light,react-qf1,"the 6 dashboards and the 4 Mark attendance states at 1280, light: no sideways scroll, no ISO date, no record id",x1
+react-qf1.X.412.dark,react-qf1,"the 6 dashboards and the 4 Mark attendance states at 412, dark: no sideways scroll, no ISO date, no record id",x1
+react-qf1.X.768.dark,react-qf1,"the 6 dashboards and the 4 Mark attendance states at 768, dark: no sideways scroll, no ISO date, no record id",x1
+react-qf1.X.1280.dark,react-qf1,"the 6 dashboards and the 4 Mark attendance states at 1280, dark: no sideways scroll, no ISO date, no record id",x1
+react-qf1.Z1.light,react-qf1,"light: the overdue badge, the pill counts and labels, the task rows, the place line and the privacy line 4.5:1 or more; the rows' dots 3:1",x1
+react-qf1.Z1.dark,react-qf1,"dark: the overdue badge, the pill counts and labels, the task rows, the place line and the privacy line 4.5:1 or more; the rows' dots 3:1",x1
+react-qf1.Z2,react-qf1,no page or console errors,x1
 react-req.I1,react-req,admin on requests/approvals-inbox.html: as it opens,x5 (5 roles)
 react-req.I2,react-req,"admin: each tab, each type",x5 (5 roles)
 react-req.I3,react-req,"admin: a pending title opens the card (text, focus); Escape closes it, focus back to the title",x5 (5 roles)
@@ -1657,8 +1689,8 @@ react-sd1.X1.768.dark,react-sd1,"768px dark: 18 screens, none scrolls sideways, 
 react-sd1.X2.768.dark,react-sd1,768px dark: no ISO date or record id in what is read,x1
 react-sd1.X1.1280.dark,react-sd1,"1280px dark: 18 screens, none scrolls sideways, no table wider than its card",x1
 react-sd1.X2.1280.dark,react-sd1,1280px dark: no ISO date or record id in what is read,x1
-react-sd1.Z1.light,react-sd1,light: every new text pair reaches 4.5:1 (86 read),x1
-react-sd1.Z1.dark,react-sd1,dark: every new text pair reaches 4.5:1 (86 read),x1
+react-sd1.Z1.light,react-sd1,light: every new text pair reaches 4.5:1 (88 read),x1
+react-sd1.Z1.dark,react-sd1,dark: every new text pair reaches 4.5:1 (88 read),x1
 react-sd1.Z9,react-sd1,no page or console errors,x1
 react-sd2.A1,react-sd2,"Aarav Mehta: the greeting is on exactly one route, the home one (dashboard/admin.html)",x2 (2 roles)
 react-sd2.A1#2,react-sd2,"Kabir Shah: the greeting is on exactly one route, the home one (dashboard/finance.html)",x1
@@ -1718,9 +1750,9 @@ react-sd2.X1.768.dark,react-sd2,"768px dark: 16 screens and states, none scrolls
 react-sd2.X2.768.dark,react-sd2,768px dark: no ISO date or record id on a dashboard or the IT desk,x1
 react-sd2.X1.1280.dark,react-sd2,"1280px dark: 16 screens and states, none scrolls sideways",x1
 react-sd2.X2.1280.dark,react-sd2,1280px dark: no ISO date or record id on a dashboard or the IT desk,x1
-react-sd2.Z1.light,react-sd2,light: every word on the new pieces reaches 4.5:1 and every icon 3:1 (184 read),x1
+react-sd2.Z1.light,react-sd2,light: every word on the new pieces reaches 4.5:1 and every icon 3:1 (190 read),x1
 react-sd2.Z2.light,react-sd2,light: every domain colour pair from the tokens (72) meets its contrast,x1
-react-sd2.Z1.dark,react-sd2,dark: every word on the new pieces reaches 4.5:1 and every icon 3:1 (184 read),x1
+react-sd2.Z1.dark,react-sd2,dark: every word on the new pieces reaches 4.5:1 and every icon 3:1 (190 read),x1
 react-sd2.Z2.dark,react-sd2,dark: every domain colour pair from the tokens (72) meets its contrast,x1
 react-sd2.Z9,react-sd2,no page or console errors,x1
 react-sh1.R,react-sh1,admin: opens the Shifts page,x2 (2 roles)
@@ -1887,9 +1919,9 @@ react-td1.W9,react-td1,Sneha's bell has 'Done: Prepare the Q4 deck',x1
 react-td1.W10,react-td1,the assigner's detail of a finished task: Reopen only,x1
 react-td1.W11,react-td1,reopen without a reason is refused at the field,x1
 react-td1.W12,react-td1,"with a reason it reopens: Pending again, the timeline says Reopened",x1
-react-td1.D1,react-td1,"Rohan's dashboard: Needs you: 1 overdue, 2 due today, opening My to-do; no team line",x1
+react-td1.D1,react-td1,"Rohan's dashboard: Needs you: one row per task (1 overdue, 2 due today), each opening that task; the My to-do tile with its 3; no team line",x1
 react-td1.D2,react-td1,"the manager's dashboard has the team line: Arjun's overdue one counts (1 task in your team is overdue), and it opens Team tasks (SD2: in place of the tile)",x1
-react-td1.D3,react-td1,"the Admin dashboard and the HR dashboard tell them of their own tasks too (Needs you, to My to-do)",x1
+react-td1.D3,react-td1,"the Admin dashboard and the HR dashboard tell them of their own tasks too (QF1: a row per task, opening it)",x1
 react-td1.D4,react-td1,"Team tasks: progress by person for her two reports only (Rohan 2 tasks, Arjun 1; overdue 0 / 1)",x1
 react-td1.D5,react-td1,the chart is drawn by the shared chart components (a figure with its data table),x1
 react-td1.D6,react-td1,choosing a person narrows the task list to them,x1

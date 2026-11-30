@@ -18,21 +18,26 @@
 // shiftCheckInAt / shiftCheckOutAt): the window opens before the shift's start ("Your shift starts at 22:00, check-in
 // opens at 21:30."), a night shift's check-out next morning completes the night, the weekly off is the shift's. Today's
 // shift card shows the shift, its window and the late-mark rule; "Your shift" sits above. Before that date: as before.
+// QF1 (2026-11-30): NO LOCATION. Check in and Check out record the punch with one press (data/direct-punch.js checkInDirect /
+// checkOutDirect): no location is read, the browser never asks for it, no distance is worked out, and nobody is refused for
+// where they are. "Check-In From" stays: the person says where they work from (their office, a home when home-eligible), which
+// sets office or work from home and names the record's place; a check-out keeps the check-in's place. The device check stays.
+// The L3 to F1 words about the reading ("Use my location", the distance line, the flagged-place notice) are gone. A client visit
+// (CV1, ui/VisitPunch.jsx) still reads the location, unchanged.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getUser } from "../../../assets/js/data/store.js";
 import { employmentPeriod } from "../../../assets/js/data/employment-period.js";   // F2
 import { ATTENDANCE_RULES as R, dayFor, monthFor, nowMinutes, toMinutes, checkInWindow } from "../../../assets/js/data/attendance-store.js";
-import { placesFor, judgePlace, checkInAt, checkOutAt, ACCURACY_LIMIT_M } from "../../../assets/js/data/locations-store.js";
+import { placesFor } from "../../../assets/js/data/locations-store.js";
+import { checkInDirect, checkOutDirect } from "../../../assets/js/data/direct-punch.js";   // QF1
 import { peekDevice, devicesFor, deviceToken, sharedWith, MAX_DEVICES } from "../../../assets/js/data/devices-store.js";
-import { distanceM } from "../../../assets/js/data/places.js";
 import { load } from "../../../assets/js/core/storage.js";
 import { typeLabel, todayIso, weekdayName, monthName, dayOfMonth, shortDate } from "../../../assets/js/ui/leave-view.js";
 import { dayNumber, isoFromDayNumber } from "../../../assets/js/data/holidays.js";
 import { hoursText } from "../../../assets/js/ui/attendance-view.js";
 import Frame from "../ui/Frame.jsx";
 import { useToast } from "../ui/Toast.jsx";
-import { useConfirm } from "../components/Confirm.jsx";
 import Table from "../components/Table.jsx";
 import { PageHeader, Card, Pill } from "../components/Layout.jsx";
 import { Kv } from "../components/Form.jsx";
@@ -44,7 +49,7 @@ import { stampsBy, stampKey, placeLabel } from "../data/stamps.js";
 import { PRIVACY } from "./Offices.jsx";
 import { pageUrl, MY_LOCATIONS } from "../routes.js";
 import { shiftRulesApply, latePolicy } from "../../../assets/js/data/shift-settings.js";
-import { punchState, shiftCheckInAt, shiftCheckOutAt } from "../../../assets/js/data/shift-punch.js";
+import { punchState } from "../../../assets/js/data/shift-punch.js";
 import { shiftDayFor, shiftMonthFor } from "../../../assets/js/data/shift-days.js";
 import { getShift } from "../../../assets/js/data/shifts-store.js";
 import { officeNow, toMin as shiftMin, hhmm } from "../../../assets/js/data/shift-engine.js";
@@ -60,9 +65,6 @@ const pad = (n) => String(n).padStart(2, "0");
 const twelveHour = (minutes) => { const h = Math.floor(minutes / 60); return `${h % 12 || 12}:${pad(minutes % 60)} ${h < 12 ? "AM" : "PM"}`; };
 const longDate = (iso) => `${weekdayName(iso)}, ${dayOfMonth(iso)} ${monthName(Number(iso.slice(5, 7)))} ${iso.slice(0, 4)}`;
 const ordinal = (n) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
-const m = (n) => `${Number(n).toLocaleString("en-IN")} m`;
-// a distance in words: metres under 1 km, else km to one decimal ("2.3 km")
-const dist = (n) => (n < 1000 ? m(Math.round(n)) : `${(n / 1000).toLocaleString("en-IN", { maximumFractionDigits: 1 })} km`);
 const isHome = (place) => place === "homePermanent" || place === "homeTemporary";
 
 // F2: "Joins on 1 Dec 2026" for a future joiner (the joining date, read through data/employment-period.js)
@@ -123,34 +125,11 @@ function useMinute() {
   return tick;
 }
 
-// The browser's position, once per press: { status: idle | busy | ok | denied | unsupported | error, reading }.
-function useReading() {
-  const [geo, setGeo] = useState({ status: "idle", reading: null });
-  const read = () => {
-    if (!globalThis.navigator?.geolocation) { setGeo({ status: "unsupported", reading: null }); return; }
-    setGeo({ status: "busy", reading: null });
-    navigator.geolocation.getCurrentPosition(
-      (p) => setGeo({ status: "ok", reading: { lat: p.coords.latitude, lng: p.coords.longitude, accuracyM: Math.round(p.coords.accuracy) } }),
-      (err) => setGeo({ status: err.code === 1 ? "denied" : "error", reading: null }),
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
-  };
-  return [geo, read];
-}
-
-// The line under "Use my location": what the reading means for the chosen place (verb: "check-in" or "check-out").
-function placeLine(geo, place, verb = "check-in") {
-  if (!place) return { tone: "danger", text: "No place is set for you to check in from. Ask an Admin to set your office." };
-  if (geo.status === "idle") return { tone: "", text: "Press Use my location. It's read once, now, to check you're at the place you chose." };
-  if (geo.status === "busy") return { tone: "info", text: "Reading your location…" };
-  if (geo.status === "unsupported") return { tone: "danger", text: "This browser can't share its location, so you can't check in from it. Use another browser, or your phone." };
-  if (geo.status === "denied") return { tone: "danger", text: "Location is blocked for this site. Allow it in your browser's site settings, then press Use my location again." };
-  if (geo.status === "error") return { tone: "danger", text: "Your location couldn't be read. Press Use my location to try again." };
-  const { accuracyM } = geo.reading;
-  if (accuracyM > ACCURACY_LIMIT_M) return { tone: "warning", text: `Your location is only accurate to within ${m(accuracyM)}; it needs to be within ${ACCURACY_LIMIT_M} m. Move near a window or outdoors, then press Use my location again.`, retry: true };
-  const d = Math.round(distanceM(geo.reading, place));
-  return d <= place.radiusM
-    ? { tone: "success", text: `You are ${dist(d)} from ${place.name}, ${verb} allowed`, inside: true, d }
-    : { tone: "danger", text: `You are ${dist(d)} from ${place.name} (limit ${m(place.radiusM)}), ${verb} not allowed`, d };
+// QF1: the line under the place: no location is read; what the press records.
+function placeLine(place, out) {
+  if (out) return { tone: "", text: "Your location isn't read. Check out records the time." };
+  if (!place) return { tone: "", text: "Your location isn't read. No place is set for you, so this counts as office work." };
+  return { tone: "", text: `Your location isn't read. Check in records the time and ${isHome(place.place) ? "your home" : place.name}.` };
 }
 
 // This browser as a check-in device for this person (read only: no token is made until a check-in).
@@ -172,10 +151,6 @@ function deviceLine(userId) {
 // The store's refusal, in plain words.
 function refusalText(r) {
   switch (r.code) {
-    case "no-location": return "Your location wasn't read. Press Use my location first.";
-    case "inaccurate": return `Your location isn't accurate enough (it needs to be within ${ACCURACY_LIMIT_M} m). Press Use my location to try again.`;
-    case "outside": return `You're ${r.error}. Move within the place's radius, then press Use my location again.`;
-    case "no-place": return "No office is set for you. Ask an Admin.";
     case "not-allowed": return "That place isn't one you may check in from. Choose one of your places.";
     case "no-token": return "This browser can't keep a device token. Allow site storage for this site, then reload.";
     default: return r.error;
@@ -197,9 +172,7 @@ export default function MarkAttendance() {
   const { userId } = useSession();
   const canMark = useCan("attendance:mark");
   const showToast = useToast();
-  const confirm = useConfirm();
   const tick = useMinute();
-  const [geo, read] = useReading();
   const [chosen, setChosen] = useState(null);   // the place the person picked, once they pick one
   const [error, setError] = useState("");
   // CV1: "Client / official visit" is the third way to check in; the page opens on it while a visit check-in of today is still open
@@ -228,14 +201,9 @@ export default function MarkAttendance() {
   const fallback = day?.suggestedMode === "wfh" ? places.find((p) => isHome(p.place)) : null;
   const want = st.canOut && stamp?.inPlace ? stamp.inPlace : chosen;
   const place = places.find((p) => p.place === want) ?? fallback ?? places[0] ?? null;
-  const placeWords = placeLine(geo, place, st.canOut ? "check-out" : "check-in");
-  const ready = Boolean(placeWords.inside) && device.ok;
-  // Where this check-out counts: the check-in's place when the reading is inside it, else the nearest place inside (L4).
-  const atIn = st.canOut && geo.reading && stamp?.inPlace ? judgePlace(geo.reading, places, stamp.inPlace) : null;
-  const outAt = st.canOut && geo.reading ? (atIn?.ok ? atIn : judgePlace(geo.reading, places)) : null;
-  const moved = Boolean(st.canOut && stamp?.inPlace && outAt?.ok && outAt.place !== stamp.inPlace);
-  // a check-out at another of your places is allowed (flagged, asked first): the line names where it counts
-  const line = moved ? { tone: "warning", text: `You are ${dist(outAt.distanceM)} from ${outAt.placeName}, check-out allowed` } : placeWords;
+  // QF1: one press, no location: only the device can still hold a punch back (the limit)
+  const line = placeLine(place, st.canOut);
+  const ready = device.ok;
   let start = toMinutes(R.shiftStart), end = toMinutes(R.shiftEnd);
   if (day?.halfDayLeave === "first-half") start = toMinutes(R.halfSplit);
   if (day?.halfDayLeave === "second-half") end = toMinutes(R.halfSplit);
@@ -259,12 +227,11 @@ export default function MarkAttendance() {
     showToast(done(r.record), "success");
   };
   const doIn = () => {
-    const mode = isHome(place.place) ? "wfh" : "office";
-    after((d.shiftMode ? shiftCheckInAt : checkInAt)(userId, mode, geo.reading, deviceToken(), place.place), (rec) => `Checked in from ${placeLabel(rec.checkInPlace)}.${rec.flagged ? " Flagged for HR: this device is registered to someone else too." : ""}`);
+    const mode = place && isHome(place.place) ? "wfh" : "office";
+    after(checkInDirect(userId, mode, place?.place, deviceToken()), (rec) => `${rec.checkInPlace ? `Checked in from ${placeLabel(rec.checkInPlace)}.` : "Checked in."}${rec.flagged ? " Flagged for HR: this device is registered to someone else too." : ""}`);
   };
-  const doOut = async () => {
-    if (moved && !(await confirm({ message: `Check out from ${outAt.placeName}?\nYou checked in at ${placeLabel(stamp.inPlace)}. A check-out from another place is flagged for HR to look at.`, confirmLabel: "Check out", danger: true }))) return;
-    after((d.shiftMode ? shiftCheckOutAt : checkOutAt)(userId, geo.reading, deviceToken(), outAt?.ok ? outAt.place : undefined), (rec) => (rec.flagged ? `Checked out. Flagged for HR: ${rec.flagReasons.includes("place-changed") ? "a different place than your check-in" : "a different device or a shared one"}.` : "Checked out."));
+  const doOut = () => {
+    after(checkOutDirect(userId, deviceToken()), (rec) => (rec.flagged ? `Checked out. Flagged for HR: ${rec.flagReasons.includes("place-changed") ? "a different place than your check-in" : "a different device or a shared one"}.` : "Checked out."));
   };
 
   const recentColumns = [
@@ -295,22 +262,18 @@ export default function MarkAttendance() {
                     <div className="ds-control ds-control--select">
                       <Icon d={PIN} />
                       <select id="checkin-from" value={place?.place ?? ""} disabled={!places.length || st.canOut} aria-describedby="place-status" onChange={(e) => { setChosen(e.target.value); setError(""); }}>
-                        {places.length ? places.map((p) => <option key={p.place} value={p.place}>{`${p.name} (${m(p.radiusM)})`}</option>) : <option value="">No place set</option>}
+                        {places.length ? places.map((p) => <option key={p.place} value={p.place}>{p.name}</option>) : <option value="">No place set</option>}
                       </select>
                     </div>
-                    <span className="ds-field__helper">{st.canOut ? "Check-out counts at any of your places." : place && isHome(place.place) ? "Counts as work from home." : "Counts as office work."}</span>
-                  </div>
-                  <div className="ds-form-actions">
-                    <button type="button" className="ds-btn" id="locate-btn" disabled={geo.status === "busy" || !place} onClick={() => { setError(""); read(); }}><Icon d={PIN} />{line.retry ? "Try again" : "Use my location"}</button>
+                    <span className="ds-field__helper">{st.canOut ? "Where you checked in." : place && isHome(place.place) ? "Counts as work from home." : "Counts as office work."}</span>
                   </div>
                   <p className={`ds-status${line.tone ? ` ds-status--${line.tone}` : ""}`} id="place-status" role="status">{line.text}</p>
                   <p className={`ds-status ds-status--${device.tone}`} id="device-status"><span><strong>{device.label}.</strong> {device.text}</span></p>
-                  {moved && <p className="ds-note ds-note--warning" id="flag-notice">{`Flagged: you checked in at ${placeLabel(stamp.inPlace)} and you're at ${outAt.placeName} now. Checking out here flags the day for HR.`}</p>}
                 </>
               )}
               {mode === "place" && <div className="punch__actions">
                 {st.canOut
-                  ? <button className="ds-btn ds-btn--primary ds-btn--lg" type="button" id="check-out-btn" disabled={!ready && !(moved && device.ok)} onClick={doOut}>Check out</button>
+                  ? <button className="ds-btn ds-btn--primary ds-btn--lg" type="button" id="check-out-btn" disabled={!ready} onClick={doOut}>Check out</button>
                   : <button className="ds-btn ds-btn--primary ds-btn--lg" type="button" id="check-in-btn" hidden={!canMark || undefined} disabled={!st.canIn || !ready} onClick={doIn}>Check in</button>}
               </div>}
               <p className="ds-hint" id="punch-note" hidden={mode !== "place" || !st.why || undefined}>{st.why}</p>
@@ -340,7 +303,7 @@ export default function MarkAttendance() {
               <p className="ds-hint" id="late-note" hidden={!lateNote || undefined}>{lateNote}</p>
             </Card>
             <Card id="places-card" title="Your places" actions={<Link className="ds-btn ds-btn--sm" to={pageUrl(MY_LOCATIONS)}>My locations</Link>}>
-              {places.length ? <Kv rows={places.map((p) => [p.name.charAt(0).toUpperCase() + p.name.slice(1), `Within ${m(p.radiusM)}`])} /> : <p className="ds-hint">No place is set for you. Ask an Admin.</p>}
+              {places.length ? <Kv rows={places.map((p) => [p.name.charAt(0).toUpperCase() + p.name.slice(1), isHome(p.place) ? "Work from home" : "Office work"])} /> : <p className="ds-hint">No place is set for you. Ask an Admin.</p>}
             </Card>
           </div>
         </div>

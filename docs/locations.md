@@ -10,6 +10,9 @@ the place column on the attendance views, see [attendance.md](attendance.md)). L
 
 ## Honest limits
 
+- **QF1 (2026-11-30): Mark attendance no longer reads the location** (see [attendance.md](attendance.md)). The place check below
+  is kept in the data layer, unchanged and tested, but nothing on Mark attendance calls it; the place a check-in names is the one
+  the person chose. Only a client visit (CV1) still reads the location.
 - **Location can be faked.** The place check trusts what the browser reports, and a browser's location can be spoofed.
 - **The device token can be copied.** It is a random value in browser storage, so it can be copied or cleared.
 - **Nothing tracks continuously.** A place is read only at check-in and check-out.
@@ -105,6 +108,13 @@ The React app's shared name `COMPANY.name` (`app/src/data/company.js`) now reads
 
 ## Check-in and check-out with a place
 
+**QF1:** `data/direct-punch.js` is what Mark attendance calls now: `checkInDirect(userId, mode, placeId?, token?, now?)` and
+`checkOutDirect(userId, token?, now?)`, and `directPlaceFor(userId, placeId?)`. The steps: the person exists; the chosen place is
+one of theirs (`placesFor`; none chosen: their first; none at all: no place, not a refusal); the device check; attendance's own
+checks (the shift path from the shift rules start date, the old path before); then the device is registered or touched
+(`punchStamp`) and the record written with the place and `distanceM: null`. A check-out is stamped with the open check-in's place
+(today's, or yesterday's night shift). Tested by `tests/live/qf1.mjs` (3 zones). The functions below are unchanged:
+
 `checkInAt(userId, mode, reading, token?, placeId?)` and `checkOutAt(userId, reading, token?, placeId?)` run these steps in order. Nothing is written when one refuses. With a `placeId` (L4) the place check is made against the chosen place and the record names it; without one it is as before. The React Mark attendance passes the chosen place for a check-in, and for a check-out the check-in's place when the reading is inside it (else the nearest place inside, which is flagged when it differs).
 
 1. The place check.
@@ -144,6 +154,6 @@ The users page's "Reset demo data" clears all of these back to the seed (L0): `r
 - `chosen` (L4): the chosen place: chosen vs nearest with overlapping places, outside the chosen one, a place that isn't yours, no `placeId` as before, and the records check-in and check-out write;
 - `f1data` (F1): `attendance:any-office` (the counts, not overridable), the Admin's place list with branches (active only, by office id), everyone else's unchanged, checking in at a chosen branch, and the two month charts (see [charts.md](charts.md)).
 
-The React harness `tests/live/react/att3.mjs` (L3) checks in and out with a mocked location: inside, at the radius, just outside, far, bad accuracy, denied, no location, in India, UTC and Los Angeles time; home not set, not home-eligible, a branch, a shared device, the device limit, a flagged check-out; and the place column, Flagged badge and filters on the views.
+QF1 reworked `att3.mjs` on purpose: it now checks that Mark attendance never asks for the location and checks in with one press (blocked, missing, far away, in three zones), places without radii, a branch employee from anywhere, check-outs that keep the check-in's place; the flagged day its views read is a stored pre-QF1 record. Before QF1, the React harness `tests/live/react/att3.mjs` (L3) checked in and out with a mocked location: inside, at the radius, just outside, far, bad accuracy, denied, no location, in India, UTC and Los Angeles time; home not set, not home-eligible, a branch, a shared device, the device limit, a flagged check-out; and the place column, Flagged badge and filters on the views.
 
 The React harness `tests/live/react/locs.mjs` (L2) covers My locations, the location changes in the inbox, card, bell, counts and Admin dashboard, My devices, Offices in the sidebar, keyboard, and 412 / 1280 in both themes. Its V section (L4) covers HR's read-only Location changes tab. att3's C and X sections (L4) cover the chosen place with overlapping places and Team attendance's Export.

@@ -19,9 +19,15 @@
 //   X  (L4) Team attendance's Export: Place in words and a Flagged column (Yes / No), Status without the flag; the page's own
 //      table unchanged; the Flagged filter narrows the file; a manager has no Export
 //   K  keyboard: Check-In From, Use my location and Check in in order; Enter checks in
-//   W  412 and 1280, light and dark: Mark attendance (ready to check in, and flagged check-out), My attendance, Team attendance:
+//   W  412 and 1280, light and dark: Mark attendance (ready to check in; QF1: no reading), My attendance, Team attendance:
 //      no sideways scroll; shots
 //   E  no page or console errors
+// QF1 (2026-11-30): Mark attendance reads NO location any more: Check in / Check out record the punch with one press (data/direct-punch.js).
+// So, on purpose (marked QF1): M has no Use my location and the line says the location isn't read; G checks in with one press in each
+// zone, with location blocked, with no location in the browser, and from 5 km away (nobody is refused for where they are), and counts
+// that the page never asks the browser for the location; P lists places without radii and a branch employee checks in from anywhere;
+// T and C check out with the check-in's own place, never flagged and never asked; K is Check-In From then Check in. The flagged day
+// that H and X read is a record from before QF1 (a place-changed check-out, as L3 wrote it), put in storage: the views still show it.
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import path from "node:path";
@@ -43,7 +49,8 @@ const WHO = { admin: ["Aarav Mehta", "EMP-1001"], hr: ["Priya Nair", "EMP-1003"]
 const UA = "Mozilla/5.0 (Linux; Android 14; Pixel 6a) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36";
 const SIZES = { 412: { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true, userAgent: UA }, 1280: { viewport: { width: 1280, height: 900 } } };
 const ZONES = { "Asia/Kolkata": "+05:30", UTC: "Z", "America/Los_Angeles": "-07:00" };
-const PRIVACY = "Your location is read only when you check in or out, never in the background.";
+const PRIVACY = "Your location is read only when you press Use my location, never in the background.";   // QF1
+const NOT_READ = (place) => `Your location isn't read. Check in records the time and ${place}.`;   // QF1: the line under Check-In From
 const PAGE = "attendance/mark-attendance.html";
 const HEAD = { lat: 28.4523, lng: 77.0723 };
 const M_PER_DEG = (6371008.8 * Math.PI) / 180;   // metres per degree of latitude (the store's mean radius)
@@ -74,6 +81,10 @@ async function open(who, page, { width = 1280, theme = "light", store = [], geo 
   await ctx.clock.setFixedTime(new Date(`2026-09-28T${at}:00${ZONES[zone]}`));
   await ctx.addInitScript(([w, th, st, ng]) => {
     if (ng) Object.defineProperty(Navigator.prototype, "geolocation", { get: () => undefined, configurable: true });
+    // QF1: count every ask for the location (a reading, a watch, a permission query): Mark attendance must make none
+    window.__geo = 0;
+    if (!ng && globalThis.Geolocation) for (const f of ["getCurrentPosition", "watchPosition"]) { const o = Geolocation.prototype[f]; Geolocation.prototype[f] = function (...a) { window.__geo += 1; return o.apply(this, a); }; }
+    if (globalThis.Permissions) { const q = Permissions.prototype.query; Permissions.prototype.query = function (d, ...a) { if (d?.name === "geolocation") window.__geo += 1; return q.call(this, d, ...a); }; }
     if (sessionStorage.getItem("u-set")) return;
     sessionStorage.setItem("u-set", "1"); localStorage.clear();
     localStorage.setItem("officeos:theme", JSON.stringify(th));
@@ -98,9 +109,13 @@ const state = (t) => t.evaluate(() => {
   return { status: tx(document.getElementById("punch-status")), label: sel ? document.querySelector('label[for="checkin-from"]').textContent : null, options: sel ? [...sel.options].map((o) => o.textContent) : null, value: sel?.value ?? null,
     locate: tx(document.getElementById("locate-btn")), line: tx(document.getElementById("place-status")), device: tx(document.getElementById("device-status")),
     button: btn ? [btn.id, btn.textContent.trim(), btn.disabled] : null, error: tx(document.getElementById("punch-error")), flag: tx(document.getElementById("flag-notice")),
-    privacy: [...document.querySelectorAll("main .ds-privacy")].map((p) => p.textContent).includes("Your location is read only when you check in or out, never in the background.") };
+    privacy: [...document.querySelectorAll("main .ds-privacy")].map((p) => p.textContent).includes("Your location is read only when you press Use my location, never in the background."),
+    asked: window.__geo };   // QF1: how often the page asked for the location
 });
-async function locate(t) { await t.click("#locate-btn"); await settle(t, 500); return state(t); }
+// QF1: nothing to read any more: "locate" only reads the page's state (there is no Use my location button to press)
+async function locate(t) { await settle(t, 100); return state(t); }
+const asks = (t) => t.evaluate(() => window.__geo);
+const noDialog = (t) => t.evaluate(() => !document.querySelector(".confirm-dialog"));
 async function asked(t, yes) {
   await t.waitForSelector(".confirm-dialog", { timeout: 3000 }).catch(() => {});
   const q = await t.evaluate(() => [...document.querySelectorAll(".confirm-dialog .modal__title, .confirm-dialog .modal__desc")].map((p) => p.textContent).join("\n"));
@@ -114,47 +129,42 @@ if (ONLY.includes("M")) {
   console.log("\n--- M. As it opens ---");
   const n = await open("emp", PAGE, { geo: north(HEAD, 40) });
   const s = await state(n.t);
-  check("M1", "employee: not checked in yet; Check-In From lists only the head office (with its radius); Use my location; the line says to press it; a new device (0 of 2); Check in off; the privacy line",
-    s.status === "Not checked in yet" && s.label === "Check-In From" && j(s.options) === j(["Head office (150 m)"]) && s.locate === "Use my location"
-    && s.line === "Press Use my location. It's read once, now, to check you're at the place you chose." && s.device === "New device. Checking in registers this browser (0 of 2 used)."
-    && j(s.button) === j(["check-in-btn", "Check in", true]) && s.privacy, j(s));
+  check("M1", "QF1: employee: not checked in yet; Check-In From lists only the head office (no radius); no Use my location; the line says the location isn't read; a new device (0 of 2); Check in ON at once; the privacy line",
+    s.status === "Not checked in yet" && s.label === "Check-In From" && j(s.options) === j(["Head office"]) && s.locate === null
+    && s.line === NOT_READ("Head office") && s.device === "New device. Checking in registers this browser (0 of 2 used)."
+    && j(s.button) === j(["check-in-btn", "Check in", false]) && s.privacy, j(s));
   check("M2", "nothing was read or written by opening the page (no device token made)", (await stored(n.t, "officeos:device-token")) === null);
+  check("M3", "QF1: opening the page never asks the browser for the location (no reading, no watch, no permission query)", s.asked === 0, s.asked);
+  const mainWords = await n.t.evaluate(() => { const m = document.querySelector("main").cloneNode(true); m.querySelectorAll(".ds-privacy").forEach((p) => p.remove()); return m.innerText; });
+  check("M4", "QF1: no words about reading the location on the page (the privacy line aside: it is checked in M1)",
+    !/Use my location|Reading your location|from Head office \(limit|check-in (not )?allowed/.test(mainWords), mainWords.slice(0, 300));
   await n.ctx.close();
 }
 
 // ---------- G ----------
 if (ONLY.includes("G")) {
-  console.log("\n--- G. Readings, in three time zones ---");
+  console.log("\n--- G. One press, in three time zones (QF1: no reading) ---");
   for (const zone of Object.keys(ZONES)) {
     const z = zone.split("/").pop();
-    const cases = [["inside", north(HEAD, 40), 20], ["edge", north(HEAD, 150), 20], ["just-out", north(HEAD, 151.2), 20], ["far", north(HEAD, 5000), 20], ["inaccurate", north(HEAD, 10), 180]];
-    for (const [name, pos, acc] of cases) {
-      const n = await open("emp", PAGE, { zone, geo: { ...pos, accuracy: acc } });
-      const s = await locate(n.t);
-      const d = Math.round(Math.abs(pos.latitude - HEAD.lat) * M_PER_DEG);
-      const want = name === "inaccurate" ? [`Your location is only accurate to within ${fmt(acc)}; it needs to be within 100 m. Move near a window or outdoors, then press Use my location again.`, true, "Try again"]
-        : d <= 150 ? [okLine(d, "Head office"), false, "Use my location"] : [noLine(d, "Head office", 150), true, "Use my location"];
-      check(`G1.${z}.${name}`, `${zone}, ${name} (${d} m, accuracy ${acc} m): the line, the button ${want[1] ? "off" : "on"}`, s.line === want[0] && s.button[2] === want[1] && s.locate === want[2], j([s.line, s.button, s.locate]));
+    // blocked, no location in the browser, and 5 km away: each checks in with one press, as from the office
+    for (const [name, opts] of [["blocked", { deny: true }], ["no-location", { noGeo: true }], ["far", { geo: north(HEAD, 5000) }]]) {
+      const n = await open("emp", PAGE, { zone, ...opts });
+      const before = await state(n.t);
+      await n.t.click("#check-in-btn"); await settle(n.t, 400);
+      const rec = (await stored(n.t, "officeos:attendance")).records.find((r) => r.userId === "EMP-1105" && r.date === "2026-09-28");
+      check(`G1.${z}.${name}`, `${zone}, location ${name}: Check in is on and one press checks in at 09:20 from Head office; the page never asked for the location`,
+        !before.button[2] && rec?.checkIn === "09:20" && rec.checkInPlace === "head" && rec.checkInDistanceM === null && (await asks(n.t)) === 0 && (await toast(n.t)) === "Checked in from Head office.", j([before.button, rec && [rec.checkIn, rec.checkInPlace, rec.checkInDistanceM], await asks(n.t)]));
       await n.ctx.close();
     }
-    const dn = await open("emp", PAGE, { zone, deny: true });
-    const sd = await locate(dn.t);
-    check(`G2.${z}.denied`, `${zone}: permission denied says how to allow it; button off`, sd.line === "Location is blocked for this site. Allow it in your browser's site settings, then press Use my location again." && sd.button[2], j(sd));
-    await dn.ctx.close();
-    const un = await open("emp", PAGE, { zone, noGeo: true });
-    const su = await locate(un.t);
-    check(`G3.${z}.unsupported`, `${zone}: a browser without location says to use another; button off`, su.line === "This browser can't share its location, so you can't check in from it. Use another browser, or your phone." && su.button[2], j(su));
-    await un.ctx.close();
     const n = await open("emp", PAGE, { zone, geo: north(HEAD, 40) });
-    await locate(n.t);
     await n.t.click("#check-in-btn"); await settle(n.t, 400);
     const after = await state(n.t);
     const today = await n.t.evaluate(() => [document.getElementById("stat-check-in")?.textContent, document.getElementById("stat-check-in-place")?.textContent]);
     const rec = (await stored(n.t, "officeos:attendance")).records.find((r) => r.userId === "EMP-1105" && r.date === "2026-09-28");
     const dev = await stored(n.t, "officeos:devices");
-    check(`G4.${z}.checkin`, `${zone}: checked in from inside at 09:20 local: the toast, "Checked in at 09:20", from Head office 40 m; the record has the place and distance; this browser registered; now Check out`,
-      (await toast(n.t)) === "Checked in from Head office." && after.status === "Checked in at 09:20" && j(today) === j(["09:20", "Head office, 40 m"]) && rec?.checkInPlace === "head" && rec.checkInDistanceM === 40
-      && !rec.flagged && dev?.records.length === 1 && after.button?.[0] === "check-out-btn" && after.label === "Check-Out From", j([after, today, rec && { p: rec.checkInPlace, d: rec.checkInDistanceM }]));
+    check(`G4.${z}.checkin`, `${zone}: checked in at 09:20 local: the toast, "Checked in at 09:20", from Head office (QF1: no distance); the record has the place and no distance; this browser registered; now Check out`,
+      (await toast(n.t)) === "Checked in from Head office." && after.status === "Checked in at 09:20" && j(today) === j(["09:20", "Head office"]) && rec?.checkInPlace === "head" && rec.checkInDistanceM === null
+      && !rec.flagged && dev?.records.length === 1 && after.button?.[0] === "check-out-btn" && after.label === "Check-Out From" && after.asked === 0, j([after, today, rec && { p: rec.checkInPlace, d: rec.checkInDistanceM }]));
     await n.ctx.close();
   }
 }
@@ -164,8 +174,8 @@ if (ONLY.includes("D")) {
   console.log("\n--- D. Devices ---");
   let n = await open("emp", PAGE, { geo: north(HEAD, 40), store: [TOKEN("c"), DEVICES([{ userId: "EMP-1105", token: "a".repeat(32) }, { userId: "EMP-1105", token: "b".repeat(32), label: "Chrome on Android" }])] });
   let s = await locate(n.t);
-  check("D1", "the limit reached: the device line says so and whom to ask; Check in stays off though the place is fine",
-    s.device === "Device limit reached. You already use 2 devices. Ask an Admin to reset yours to check in from this one." && s.button[2] === true && s.line === okLine(40, "Head office"), j(s));
+  check("D1", "the limit reached: the device line says so and whom to ask; Check in stays off (the device check stays in QF1)",
+    s.device === "Device limit reached. You already use 2 devices. Ask an Admin to reset yours to check in from this one." && s.button[2] === true && s.line === NOT_READ("Head office"), j(s));
   await n.ctx.close();
   n = await open("emp", PAGE, { geo: north(HEAD, 40), store: [TOKEN("a"), DEVICES([{ userId: "EMP-1105", token: "a".repeat(32) }])] });
   s = await state(n.t);
@@ -185,25 +195,24 @@ if (ONLY.includes("D")) {
 if (ONLY.includes("P")) {
   console.log("\n--- P. Places ---");
   let n = await open("emp", PAGE, { store: [HOMES({ "EMP-1105": person(true) })] });
-  check("P1", "home-eligible, no home set: only the office is listed", j((await state(n.t)).options) === j(["Head office (150 m)"]));
+  check("P1", "home-eligible, no home set: only the office is listed", j((await state(n.t)).options) === j(["Head office"]));
   await n.ctx.close();
   n = await open("emp", PAGE, { store: [HOMES({ "EMP-1105": person(true, HOME_A) })], geo: { latitude: HOME_A.lat + 30 / M_PER_DEG, longitude: HOME_A.lng } });
   let s = await state(n.t);
-  check("P2", "home set: the office and your permanent home", j(s.options) === j(["Head office (150 m)", "your permanent home (150 m)"]), j(s.options));
+  check("P2", "home set: the office and your permanent home (QF1: no radii)", j(s.options) === j(["Head office", "your permanent home"]), j(s.options));
   await n.t.selectOption("#checkin-from", "homePermanent"); s = await locate(n.t);
   await n.t.click("#check-in-btn"); await settle(n.t, 400);
   const rec = (await stored(n.t, "officeos:attendance")).records.find((r) => r.userId === "EMP-1105" && r.date === "2026-09-28");
-  check("P3", "from home: \"30 m from your permanent home\"; checked in as work from home, the place stamped",
-    s.line === okLine(30, "your permanent home") && rec?.mode === "wfh" && rec.checkInPlace === "homePermanent" && (await text(n.t, "#stat-check-in")) === "09:20 (WFH)", j([s.line, rec?.mode, rec?.checkInPlace]));
+  check("P3", "home chosen: the line says the time and your home are recorded; checked in as work from home, the place stamped, no distance",
+    s.line === NOT_READ("your home") && rec?.mode === "wfh" && rec.checkInPlace === "homePermanent" && rec.checkInDistanceM === null && (await text(n.t, "#stat-check-in")) === "09:20 (WFH)", j([s.line, rec?.mode, rec?.checkInPlace]));
   await n.ctx.close();
   n = await open("emp", PAGE, { store: [BRANCH], geo: north(HEAD, 20) });
   s = await locate(n.t);
-  check("P4", "a branch employee: only the Pune branch is listed; at the head office they're far outside it, Check in off",
-    j(s.options) === j(["Pune branch (200 m)"]) && /^You are [\d,.]+ km from Pune branch \(limit 200 m\), check-in not allowed$/.test(s.line) && s.button[2], j(s));
-  await n.ctx.close();
-  n = await open("emp", PAGE, { store: [BRANCH], geo: { latitude: 18.5913 + 100 / M_PER_DEG, longitude: 73.7389 } });
-  s = await locate(n.t);
-  check("P5", "at the branch: inside its 200 m radius, Check in on", s.line === okLine(100, "Pune branch") && !s.button[2], j(s));
+  check("P4", "a branch employee: only the Pune branch is listed; QF1: at the head office (far from Pune) Check in is still on",
+    j(s.options) === j(["Pune branch"]) && s.line === NOT_READ("Pune branch") && !s.button[2], j(s));
+  await n.t.click("#check-in-btn"); await settle(n.t, 400);
+  const br = (await stored(n.t, "officeos:attendance")).records.find((r) => r.userId === "EMP-1105" && r.date === "2026-09-28");
+  check("P5", "QF1: checked in, the record names the Pune branch, office work, no distance", br?.checkInPlace === "branch" && br.mode === "office" && br.checkInDistanceM === null && (await asks(n.t)) === 0, j(br));
   await n.ctx.close();
 }
 
@@ -211,26 +220,30 @@ if (ONLY.includes("P")) {
 if (ONLY.includes("T")) {
   console.log("\n--- T. Check-out ---");
   let n = await open("emp", PAGE, { geo: north(HEAD, 40) });
-  await locate(n.t); await n.t.click("#check-in-btn"); await settle(n.t, 400);
+  await n.t.click("#check-in-btn"); await settle(n.t, 400);
   let s = await locate(n.t);
-  check("T1", "same place: no flagged notice, Check out on", s.flag === null && s.button[0] === "check-out-btn" && !s.button[2], j(s));
+  check("T1", "checked in: no flagged notice, Check out on at once (QF1: no reading)", s.flag === null && s.button[0] === "check-out-btn" && !s.button[2] && s.line === "Your location isn't read. Check out records the time.", j(s));
   await n.t.click("#check-out-btn"); await settle(n.t, 400);
   let rec = (await stored(n.t, "officeos:attendance")).records.find((r) => r.userId === "EMP-1105" && r.date === "2026-09-28");
-  check("T2", "checked out: \"Checked out.\", not flagged, the check-out place stamped", (await toast(n.t)) === "Checked out." && rec?.checkOutPlace === "head" && !rec.flagged && (await text(n.t, "#punch-status")) === "Checked out at 09:20", j(rec));
+  check("T2", "checked out: \"Checked out.\", not flagged, the check-out place stamped (the check-in's)", (await toast(n.t)) === "Checked out." && rec?.checkOutPlace === "head" && rec.checkOutDistanceM === null && !rec.flagged && (await text(n.t, "#punch-status")) === "Checked out at 09:20", j(rec));
   await n.ctx.close();
   n = await open("emp", PAGE, { store: [HOMES({ "EMP-1105": person(true, HOME_A) })], geo: north(HEAD, 40) });
-  await locate(n.t); await n.t.click("#check-in-btn"); await settle(n.t, 400);
+  await n.t.click("#check-in-btn"); await settle(n.t, 400);
   await n.ctx.setGeolocation({ latitude: HOME_A.lat, longitude: HOME_A.lng, accuracy: 15 });
   s = await locate(n.t);
-  check("T3", "from home after an office check-in: the flagged notice before confirming",
-    s.flag === "Flagged: you checked in at Head office and you're at your permanent home now. Checking out here flags the day for HR." && s.button[0] === "check-out-btn" && !s.button[2], j(s));
-  await n.t.click("#check-out-btn");
-  const q = await asked(n.t, false);
+  check("T3", "QF1: home-eligible, checked in at the office: Check-Out From shows the office (fixed), no flagged notice, Check out on", s.value === "head" && s.flag === null && s.button[0] === "check-out-btn" && !s.button[2], j(s));
+  await n.t.click("#check-out-btn"); await settle(n.t, 400);
   rec = (await stored(n.t, "officeos:attendance")).records.find((r) => r.userId === "EMP-1105" && r.date === "2026-09-28");
-  check("T4", "Check out asks first (the places, flagged for HR); No leaves it checked in", q === "Check out from your permanent home?\nYou checked in at Head office. A check-out from another place is flagged for HR to look at." && !rec.checkOut, j([q, rec?.checkOut]));
-  await n.t.click("#check-out-btn"); await asked(n.t, true);
+  check("T4", "QF1: Check out doesn't ask; checked out at the office, not flagged; the page never asked for the location", (await noDialog(n.t)) && rec?.checkOut === "09:20" && rec.checkOutPlace === "head" && !rec.flagged && (await asks(n.t)) === 0, j(rec));
+  // the flagged day H and X read: a check-out from another place, as L3 recorded it before QF1 (stored data is kept and still shown)
+  await n.t.evaluate(() => {
+    const box = JSON.parse(localStorage.getItem("officeos:attendance"));
+    const r = box.records.find((x) => x.userId === "EMP-1105" && x.date === "2026-09-28");
+    Object.assign(r, { checkInDistanceM: 40, checkOutPlace: "homePermanent", checkOutDistanceM: 15, flagged: true, flagReasons: ["place-changed"] });
+    localStorage.setItem("officeos:attendance", JSON.stringify(box));
+  });
   rec = (await stored(n.t, "officeos:attendance")).records.find((r) => r.userId === "EMP-1105" && r.date === "2026-09-28");
-  check("T5", "Yes: checked out, flagged \"place-changed\"; the toast says why", rec?.checkOut === "09:20" && rec.flagged && rec.flagReasons.includes("place-changed") && (await toast(n.t)) === "Checked out. Flagged for HR: a different place than your check-in.", j(rec));
+  check("T5", "a day stored before QF1 (checked out at home after an office check-in, flagged place-changed) is kept as it is", rec?.flagged && rec.flagReasons.includes("place-changed") && rec.checkOutPlace === "homePermanent", j(rec));
   const keep = await n.t.evaluate(() => [localStorage.getItem("officeos:attendance"), localStorage.getItem("officeos:home-locations"), localStorage.getItem("officeos:devices")]);
   fs.writeFileSync(path.join(SHOTS, "flagged-store.json"), JSON.stringify(keep));
   await n.ctx.close();
@@ -280,37 +293,36 @@ if (ONLY.includes("H")) {
 
 // ---------- C (L4) ----------
 if (ONLY.includes("C")) {
-  console.log("\n--- C. The chosen place (overlapping places) ---");
+  console.log("\n--- C. The chosen place (overlapping places; QF1: chosen, never measured) ---");
   const NEAR = { address: "Next to the office, Gurugram", lat: HEAD.lat + 100 / M_PER_DEG, lng: HEAD.lng, setAt: "2026-09-01T04:00:00.000Z", setBy: "EMP-1105" };   // 100 m north: overlaps the office
   const store = [HOMES({ "EMP-1105": person(true, NEAR) })];
   const today = async (t) => (await stored(t, "officeos:attendance")).records.find((r) => r.userId === "EMP-1105" && r.date === "2026-09-28");
   let n = await open("emp", PAGE, { store, geo: north(HEAD, 60) });   // 60 m from the office, 40 m from home
   let s = await locate(n.t);
-  check("C1", "inside both, the office chosen: the line measures the office (60 m)", s.value === "head" && s.line === okLine(60, "Head office") && !s.button[2], j(s));
+  check("C1", "the office chosen by default: the line names it, nothing measured, Check in on", s.value === "head" && s.line === NOT_READ("Head office") && !s.button[2], j(s));
   await n.t.click("#check-in-btn"); await settle(n.t, 400);
   let rec = await today(n.t);
-  check("C2", "checked in: the record names the chosen office (60 m), not the nearer home; office work; the toast says Head office",
-    rec?.checkInPlace === "head" && rec.checkInDistanceM === 60 && rec.mode === "office" && (await toast(n.t)) === "Checked in from Head office.", j(rec));
+  check("C2", "checked in: the record names the chosen office, no distance; office work; the toast says Head office",
+    rec?.checkInPlace === "head" && rec.checkInDistanceM === null && rec.mode === "office" && (await toast(n.t)) === "Checked in from Head office.", j(rec));
   s = await locate(n.t);
-  check("C3", "check-out in the overlap: Check-Out From shows the check-in's place, no flagged notice, Check out on",
-    s.label === "Check-Out From" && s.value === "head" && s.flag === null && s.line === okLine(60, "Head office", "check-out") && !s.button[2], j(s));
+  check("C3", "check-out: Check-Out From shows the check-in's place, no flagged notice, Check out on",
+    s.label === "Check-Out From" && s.value === "head" && s.flag === null && s.line === "Your location isn't read. Check out records the time." && !s.button[2], j(s));
   await n.t.click("#check-out-btn"); await settle(n.t, 400);
   rec = await today(n.t);
-  check("C4", "checked out at the office, not flagged (the nearer home isn't taken for a move)", rec?.checkOutPlace === "head" && rec.flagged === false && (await toast(n.t)) === "Checked out.", j(rec));
+  check("C4", "checked out at the office, not flagged", rec?.checkOutPlace === "head" && rec.flagged === false && (await toast(n.t)) === "Checked out.", j(rec));
   await n.ctx.close();
   n = await open("emp", PAGE, { store, geo: north(HEAD, 60) });
   await n.t.selectOption("#checkin-from", "homePermanent"); s = await locate(n.t);
-  check("C5", "inside both, home chosen: the line measures home (40 m)", s.line === okLine(40, "your permanent home") && !s.button[2], j(s));
+  check("C5", "home chosen: the line names your home, Check in on", s.line === NOT_READ("your home") && !s.button[2], j(s));
   await n.t.click("#check-in-btn"); await settle(n.t, 400);
   rec = await today(n.t);
-  check("C6", "checked in: the record names home (40 m), work from home", rec?.checkInPlace === "homePermanent" && rec.checkInDistanceM === 40 && rec.mode === "wfh", j(rec));
-  await n.ctx.setGeolocation({ ...north(HEAD, -100), accuracy: 15 });   // 100 m south: the office only (home is 200 m away)
+  check("C6", "checked in: the record names home, no distance, work from home", rec?.checkInPlace === "homePermanent" && rec.checkInDistanceM === null && rec.mode === "wfh", j(rec));
+  await n.ctx.setGeolocation({ ...north(HEAD, -100), accuracy: 15 });   // at the office only: QF1 doesn't look
   s = await locate(n.t);
-  check("C7", "then at the office only: Check-Out From shows home; the line says where the check-out counts (the office, 100 m, allowed: F1); the flagged notice names the office",
-    s.value === "homePermanent" && s.line === okLine(100, "Head office", "check-out") && s.flag === "Flagged: you checked in at Permanent home and you're at Head office now. Checking out here flags the day for HR." && !s.button[2], j(s));
-  await n.t.click("#check-out-btn"); await asked(n.t, true);
+  check("C7", "QF1: then at the office: Check-Out From still shows home, no flagged notice, Check out on", s.value === "homePermanent" && s.flag === null && !s.button[2], j(s));
+  await n.t.click("#check-out-btn"); await settle(n.t, 400);
   rec = await today(n.t);
-  check("C8", "a check-out at another of your places still works when asked: the office named, flagged place-changed", rec?.checkOutPlace === "head" && rec.flagged && rec.flagReasons.includes("place-changed"), j(rec));
+  check("C8", "QF1: the check-out keeps the check-in's place (home), not flagged, never asked", (await noDialog(n.t)) && rec?.checkOutPlace === "homePermanent" && !rec.flagged && (await asks(n.t)) === 0, j(rec));
   await n.ctx.close();
 }
 
@@ -375,13 +387,10 @@ if (ONLY.includes("K")) {
   const n = await open("emp", PAGE, { store: [HOMES({ "EMP-1105": person(true, HOME_A) })], geo: north(HEAD, 40) });
   await n.t.focus("#checkin-from");
   const order = ["checkin-from"];
-  for (let i = 0; i < 2; i++) { await n.t.keyboard.press("Tab"); order.push(await n.t.evaluate(() => document.activeElement.id)); }
-  await n.t.focus("#locate-btn"); await n.t.keyboard.press("Enter"); await settle(n.t, 500);
-  await n.t.keyboard.press("Tab");
-  const at = await n.t.evaluate(() => document.activeElement.id);
+  await n.t.keyboard.press("Tab"); order.push(await n.t.evaluate(() => document.activeElement.id));
   await n.t.keyboard.press("Enter"); await settle(n.t, 400);
-  check("K1", "Check-In From, then Use my location; after a reading, Tab reaches Check in and Enter checks in",
-    j(order.slice(0, 2)) === j(["checkin-from", "locate-btn"]) && at === "check-in-btn" && (await toast(n.t)) === "Checked in from Head office.", j([order, at]));
+  check("K1", "QF1: Check-In From, then Tab reaches Check in (nothing to read in between) and Enter checks in",
+    j(order) === j(["checkin-from", "check-in-btn"]) && (await toast(n.t)) === "Checked in from Head office.", j(order));
   await n.ctx.close();
 }
 

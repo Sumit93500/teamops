@@ -16,10 +16,10 @@
 //      every series colour 3:1 on the card; neighbouring series apart for colour-blind readers (Machado 2009 protan /
 //      deutan, OKLab delta E 6 or more; 15 or more with full colour vision); the map's steps run from series 1
 //   M  Mark attendance on every dashboard (point 8): Admin, HR, Finance, an employee and a manager; it goes to the page
-//   P  the place check's words (point 8): "You are 40 m from Head office, check-in allowed", "You are 2.3 km from Head office
-//      (limit 150 m), check-in not allowed"; the old "not part of this demo" sentence is nowhere in the app
+//   P  the place line's words (point 8; QF1: no location is read): "Your location isn't read. Check in records the time and Head
+//      office." at any distance, Check in on; the check-out line; the old "not part of this demo" sentence is nowhere in the app
 //   O  every office (point 15): the Admin's Check-In From lists the head office and every active branch (not an inactive
-//      one) and checks in at the chosen branch; HR lists only their own; the user form's Work location and Office list the
+//      one) and checks in at the chosen branch (QF1: from anywhere, no distance); HR lists only their own; the user form's Work location and Office list the
 //      active offices, not a written-in one
 //   D  date presets (point 3): Today, Last 7 days, This month, Last month, Custom; Last month at month and year ends, a leap
 //      February, and the same moment in India and Los Angeles time
@@ -404,24 +404,21 @@ if (ONLY.includes("M")) {
 const MONDAY = "2026-11-16T10:00:00+05:30";
 const placeText = (t) => t.textContent("#place-status").then((s) => s.trim());
 if (ONLY.includes("P")) {
-  console.log("\n--- P. The place check's words ---");
-  for (const [m, want] of [[40, "You are 40 m from Head office, check-in allowed"], [150, "You are 150 m from Head office, check-in allowed"], [2300, "You are 2.3 km from Head office (limit 150 m), check-in not allowed"], [151, "You are 151 m from Head office (limit 150 m), check-in not allowed"]]) {
+  console.log("\n--- P. The place line's words (QF1: no location is read) ---");
+  for (const m of [40, 150, 151, 2300]) {
     const n = await open("emp", "attendance/mark-attendance.html", { now: MONDAY, geo: north(HQ, m) });
-    await n.t.click("#locate-btn"); await settle(n.t, 500);
     const got = await placeText(n.t);
     const btn = await n.t.isDisabled("#check-in-btn");
-    check(`P1.${m}`, `${m} m north: "${want}"`, got === want && btn === (m > 150), j([got, btn]));
+    check(`P1.${m}`, `QF1: ${m} m north: no Use my location; "Your location isn't read. Check in records the time and Head office."; Check in on`, got === "Your location isn't read. Check in records the time and Head office." && btn === false && (await n.t.locator("#locate-btn").count()) === 0, j([got, btn]));
     await n.ctx.close();
   }
   {
-    // check-out: the same words with check-out
+    // check-out: the line says only the time is recorded
     const n = await open("emp", "attendance/mark-attendance.html", { now: MONDAY, geo: north(HQ, 40) });
-    await n.t.click("#locate-btn"); await settle(n.t, 500);
     await n.t.click("#check-in-btn"); await settle(n.t, 600);
     await n.ctx.clock.setFixedTime(new Date("2026-11-16T18:30:00+05:30"));
     await n.t.reload(); await n.t.waitForTimeout(800);
-    await n.t.click("#locate-btn"); await settle(n.t, 500);
-    check("P2", "after checking in, the check-out line: \"You are 40 m from Head office, check-out allowed\"", (await placeText(n.t)) === "You are 40 m from Head office, check-out allowed", await placeText(n.t));
+    check("P2", "QF1: after checking in, the check-out line: \"Your location isn't read. Check out records the time.\"", (await placeText(n.t)) === "Your location isn't read. Check out records the time.", await placeText(n.t));
     await n.ctx.close();
   }
   {
@@ -447,29 +444,27 @@ if (ONLY.includes("O")) {
     const pune = { lat: 18.5590, lng: 73.7868 };
     const n = await open("admin", "attendance/mark-attendance.html", { now: MONDAY, offices: BRANCHES, geo: north(pune, 50) });
     const opts = await options(n.t, "#checkin-from");
-    check("O1", "the Admin's Check-In From: the head office and every active branch, not the inactive one", j(opts) === j(["Head office (150 m)", "Pune branch (200 m)", "Mumbai branch (300 m)"]), j(opts));
+    check("O1", "the Admin's Check-In From: the head office and every active branch, not the inactive one (QF1: no radii)", j(opts) === j(["Head office", "Pune branch", "Mumbai branch"]), j(opts));
     await n.t.selectOption("#checkin-from", "office:OFF-2"); await settle(n.t, 150);
-    await n.t.click("#locate-btn"); await settle(n.t, 500);
     const line = await placeText(n.t);
-    check("O2", "Pune chosen, 50 m from it: \"You are 50 m from Pune branch, check-in allowed\"", line === "You are 50 m from Pune branch, check-in allowed", line);
+    check("O2", "QF1: Pune chosen: \"Your location isn't read. Check in records the time and Pune branch.\"", line === "Your location isn't read. Check in records the time and Pune branch.", line);
     await n.t.click("#check-in-btn"); await settle(n.t, 600);
     const from = (await n.t.textContent("#stat-check-in-place")).trim();
-    check("O3", "checked in at Pune: the record names the branch (\"Pune branch, 50 m\")", from === "Pune branch, 50 m", from);
+    check("O3", "checked in at Pune: the record names the branch (QF1: \"Pune branch\", no distance)", from === "Pune branch", from);
     await n.t.selectOption("#checkin-from", "office:OFF-2").catch(() => {});
     await n.ctx.close();
   }
   {
     const n = await open("admin", "attendance/mark-attendance.html", { now: MONDAY, offices: BRANCHES, geo: north(HQ, 30) });
     await n.t.selectOption("#checkin-from", "office:OFF-3"); await settle(n.t, 150);
-    await n.t.click("#locate-btn"); await settle(n.t, 500);
     const line = await placeText(n.t);
-    check("O4", "at the head office with Mumbai chosen: the check is against Mumbai, not allowed", /^You are [\d,.]+ km from Mumbai branch \(limit 300 m\), check-in not allowed$/.test(line) && await n.t.isDisabled("#check-in-btn"), line);
+    check("O4", "QF1: at the head office with Mumbai chosen: nothing is measured, Check in on", line === "Your location isn't read. Check in records the time and Mumbai branch." && !(await n.t.isDisabled("#check-in-btn")), line);
     await n.ctx.close();
   }
   for (const who of ["hr", "fin", "emp"]) {
     const n = await open(who, "attendance/mark-attendance.html", { now: MONDAY, offices: BRANCHES });
     const opts = await options(n.t, "#checkin-from");
-    check(`O5.${who}`, `${who}: only their own office, as before`, j(opts) === j(["Head office (150 m)"]), j(opts));
+    check(`O5.${who}`, `${who}: only their own office, as before (QF1: no radius)`, j(opts) === j(["Head office"]), j(opts));
     await n.ctx.close();
   }
   {
@@ -565,9 +560,8 @@ if (ONLY.includes("E")) {
       await n.ctx.close();
     }
     const n = await open("emp", "attendance/mark-attendance.html", { theme, now: MONDAY, geo: north(HQ, 2300) });
-    await n.t.click("#locate-btn"); await settle(n.t, 500);
     const got = await pairs(n.t, ["#place-status"]);
-    check(`E2.${theme}`, `${theme}: the place line (not allowed) is 4.5:1 or more`, got.every(([, f, b]) => f && ratio(f, b) >= 4.5), j(got.map(([s, f, b]) => [s, f && ratio(f, b).toFixed(2)])));
+    check(`E2.${theme}`, `${theme}: the place line (QF1: the location isn't read) is 4.5:1 or more`, got.every(([, f, b]) => f && ratio(f, b) >= 4.5), j(got.map(([s, f, b]) => [s, f && ratio(f, b).toFixed(2)])));
     await n.ctx.close();
   }
 }
@@ -582,8 +576,7 @@ if (ONLY.includes("W")) {
     await n.ctx.close();
   }
   for (const theme of ["light", "dark"]) for (const w of [412, 1280]) {
-    const n = await open("admin", "attendance/mark-attendance.html", { width: w, theme, now: MONDAY, offices: BRANCHES, geo: north(HQ, 2300) });
-    await n.t.click("#locate-btn"); await settle(n.t, 500);
+    const n = await open("admin", "attendance/mark-attendance.html", { width: w, theme, now: MONDAY, offices: BRANCHES, geo: north(HQ, 2300) });   // QF1: nothing to read
     await n.t.screenshot({ path: path.join(SHOTS, `mark-${w}-${theme}.png`), fullPage: true }); shots++;
     await n.ctx.close();
     const b = await open("admin", "dashboard/admin.html", { width: w, theme });

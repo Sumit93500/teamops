@@ -4,8 +4,10 @@
 // who gave it or who it's for. One line adds a task: a personal one, or work for yourself (that needs a due date, today or later).
 // Every rule is TD1's, in data/tasks-store.js: a personal task is yours alone; work moves pending -> in progress -> done by the person
 // it is for; only who gave it edits, reassigns or reopens it; nobody gets a new work task due in the past. For tasks:own (everyone).
-import { useState } from "react";
-import { Link } from "react-router-dom";
+// QF1: ?task=<id> (a dashboard's Needs you row) opens that task as a click on its title would (work: its details; personal: Edit), then
+// the address loses the ?task, so going back or reloading doesn't open it again.
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { personalTasks, createPersonalTask, updatePersonalTask, deletePersonalTask, createWorkTask, workTasksFor, setWorkStatus, taskNoticesFor, markTaskNoticeRead } from "../../../assets/js/data/tasks-store.js";
 import { officeNow } from "../../../assets/js/data/shift-engine.js";
 import { formatDay } from "../../../assets/js/ui/leave-view.js";
@@ -134,6 +136,15 @@ function Content() {
     };
   }, [userId]);
   const tabs = [["mine", "Mine", d.mine], ["by-me", "Assigned by me", d.byMe], ...(d.team ? [["team", "Team", d.teamTasks]] : [])];
+  // QF1: open the task the address names (?task=<id>), once
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("task");
+  useEffect(() => {
+    if (!asked) return;
+    const t = [...d.mine, ...d.byMe, ...d.teamTasks].find((x) => x.id === asked);
+    if (t?.id.startsWith("PT-")) setEdit(t); else if (t) setOpen(t.id);
+    setParams((p) => { p.delete("task"); return p; }, { replace: true });
+  }, [asked]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [key, , list] = tabs[Math.min(tab, tabs.length - 1)];
   const openCount = (l) => l.filter((t) => t.status !== "done" && t.status !== "cancelled").length;
   const [leaving, setLeaving] = useState(null);   // SD2: the row being ticked off, while it animates out

@@ -31,7 +31,7 @@ Built in NOVA (2026-11-28). Nova answers questions about the signed-in person's 
 Each answer is about the person asking, read for their id only:
 
 - **Leave:** the balance by type, as My leave reads it; apply for leave (opens the form).
-- **Attendance:** today's attendance in words, with Mark attendance to open. Checking in reads the device's location, so it stays on that page.
+- **Attendance:** today's attendance in words, with Mark attendance to open: "Check in with one press on the Mark attendance page." (QF1: no location is read; Nova itself still doesn't punch).
 - **Tasks:** open, overdue and due today, naming the overdue and today's ones.
 - **Pay:** the latest payslip's month and net pay, as My payslips picks it ("not final yet" when the month isn't approved).
 - **People and dates:** the person's manager (or "no manager on record"); the next holidays.

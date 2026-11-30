@@ -233,8 +233,9 @@ if (ONLY.includes("D")) {
   // SD1: the "My tasks" card is now the frame's My to-do tile (its count: open tasks) and the Needs you lines (overdue, due today, the team's overdue)
   const tile = (k) => t.evaluate((x) => document.querySelector(`[data-tile="${x}"] .dh-tile__count`)?.textContent ?? "", k);
   const needs = () => t.evaluate(() => [...document.querySelectorAll("[data-attention]")].map((e) => e.innerText.trim()));
-  // SD2 (one place): the tasks are one Needs you line (overdue and due today together), which opens My to-do, so the My to-do tile steps aside
-  check("D1", "Rohan's dashboard: Needs you: 1 overdue, 2 due today, opening My to-do; no team line", (await needs()).includes("1 of your tasks is overdue, 2 due today") && (await t.locator('[data-attention="tasks-overdue"] a').getAttribute("href")).endsWith("tasks/my-todo.html") && (await tile("todo")) === "" && !(await needs()).some((x) => /your team/.test(x)), j([await tile("todo"), await needs()]));
+  // QF1 (behaviour): a Needs you row per overdue / due-today task, each opening THAT task (?task=), and the My to-do tile always there with its count
+  const taskRows = () => t.evaluate(() => [...document.querySelectorAll('[data-attention^="task-"] a')].map((a) => new URL(a.href).pathname + new URL(a.href).search));
+  check("D1", "Rohan's dashboard: Needs you: one row per task (1 overdue, 2 due today), each opening that task; the My to-do tile with its 3; no team line", j((await needs()).slice(0, 3)) === j(["Overdue since 22 Nov: Personal 2", "Due today: Personal 1", "Due today: Work 1"]) && (await taskRows()).every((h) => /tasks\/my-todo\.html\?task=/.test(h)) && (await tile("todo")) === "3" && !(await needs()).some((x) => /your team/.test(x)), j([await tile("todo"), await needs()]));
   await SHOT(t, "d-card-rohan-1280-light");
   await go(n, "dashboard/employee.html", "mgr");
   check("D2", "the manager's dashboard has the team line: Arjun's overdue one counts (1 task in your team is overdue), and it opens Team tasks (SD2: in place of the tile)", (await needs()).includes("1 task in your team is overdue") && (await t.locator('[data-attention="team-overdue"] a').getAttribute("href")).endsWith("tasks/team.html") && (await t.locator('[data-tile="teamTasks"]').count()) === 0, j(await needs()));
@@ -243,7 +244,7 @@ if (ONLY.includes("D")) {
   const adminNeeds = await needs();
   await go(n, "dashboard/hr.html", "hr");
   const hrNeeds = await needs();
-  check("D3", "the Admin dashboard and the HR dashboard tell them of their own tasks too (Needs you, to My to-do)", adminNeeds.includes("1 task is due today") && hrNeeds.includes("1 of your tasks is overdue") && (await t.locator('[data-attention="tasks-overdue"] a').getAttribute("href")).endsWith("tasks/my-todo.html"), j([adminNeeds, hrNeeds]));
+  check("D3", "the Admin dashboard and the HR dashboard tell them of their own tasks too (QF1: a row per task, opening it)", adminNeeds.includes("Due today: Admin's own") && hrNeeds.includes("Overdue since 22 Nov: HR's own") && /tasks\/my-todo\.html\?task=PT-8$/.test(await t.locator('[data-attention^="task-"] a').first().getAttribute("href")), j([adminNeeds, hrNeeds]));
   await go(n, P.team, "mgr");
   const prog = await rows(t, "#people-table");
   check("D4", "Team tasks: progress by person for her two reports only (Rohan 2 tasks, Arjun 1; overdue 0 / 1)", j(prog.map((r) => [r[0], r[1], r[3] === undefined ? "" : r[3]])).includes("Rohan Gupta") && prog.length === 2 && prog.find((r) => r[0] === "Arjun Kapoor")[3] === "1", j(prog));

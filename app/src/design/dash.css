@@ -85,6 +85,8 @@
 .dh-pill .dh-blob { border-radius: var(--ds-radius-pill); }
 .dh-pill:hover { background: var(--ds-surface-3); }
 .dh-pill__count { min-width: 22px; padding: 0 7px; border-radius: var(--ds-radius-pill); background: var(--dom, var(--ds-primary)); color: var(--dh-on-dom); font-size: var(--ds-text-xs); font-weight: 700; line-height: 22px; text-align: center; }
+/* QF1: My to-do's overdue count, in the alert colour, beside its open count */
+.dh-pill__count--late { margin-left: -4px; white-space: nowrap; }
 
 /* Announcements: three one-line items at most, a fixed height */
 .dh-posts { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; max-height: 132px; overflow: hidden; }

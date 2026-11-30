@@ -24,7 +24,7 @@ import { FilterBar, FilterSelect, FilterSearch } from "../components/Controls.js
 import { Field, Input, Select, Person } from "../components/Form.jsx";
 import { ICON, Icon } from "../components/icons.jsx";
 
-export const PRIVACY = "Your location is read only when you check in or out, never in the background.";
+export const PRIVACY = "Your location is read only when you press Use my location, never in the background.";   // QF1
 const formatJoin = (iso) => `${Number(iso.slice(8))} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
 const PLUS = "M12 5v14M5 12h14";
 const PIN = "M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5";

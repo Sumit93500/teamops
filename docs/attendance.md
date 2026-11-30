@@ -50,14 +50,38 @@ The record then carries `checkInPlace`, `checkInDistanceM`, `checkInDeviceId` (a
 
 ## Mark attendance with a place (L3, the React app)
 
+> **QF1 (2026-11-30): no location.** Check in and Check out now record the punch with ONE press through `data/direct-punch.js`
+> (`checkInDirect`, `checkOutDirect`): the page never asks the browser for the location (no reading, no permission prompt), works
+> out no distance, and nobody is refused for where they are. The bullets below marked *(before QF1)* describe L3 to F1 and no longer
+> apply; the place check itself (`checkInAt`, `checkOutAt`, `judgePlace`) is unchanged in the data layer and simply not called.
+>
+> - **Check-In From** stays: the person says where they work from (their office, every active office for the Admin, a home when
+>   home-eligible). It sets office or work from home, and the record names that place, with no distance. Nobody with no place
+>   set is refused: they check in as office work, with no place named.
+> - **The line under it:** "Your location isn't read. Check in records the time and Head office." ("...and your home."; with no
+>   place: "...No place is set for you, so this counts as office work."); while checked in: "Your location isn't read. Check out
+>   records the time." The options list the places' names, without radii.
+> - **The button** is on as soon as the attendance rules and the device allow it. The device check stays (the limit still refuses;
+>   a shared device is still flagged).
+> - **Check-out** keeps the check-in's own place (Check-Out From is fixed to it), so it is never flagged `place-changed` and never
+>   asked first; a different or shared device is still flagged.
+> - **What relied on the location, and what happened to it:** the place check that allowed or blocked a check-in (inside the
+>   radius, the 100 m accuracy rule, denied / missing location): no longer applied, the check-in is allowed without it; the
+>   distance shown on today's card and in the Place column / export: blank for new punches, kept for stored ones; the
+>   `place-changed` flag: no longer raised by Mark attendance, stored flags kept and still shown; the "at the place / not allowed"
+>   words, Use my location and the flagged-place notice: removed from the page. A client visit (CV1, `ui/VisitPunch.jsx`) still reads
+>   the location, unchanged. Nova's "Have I checked in?" now says "Check in with one press on the Mark attendance page."
+> - The privacy line (Mark attendance, My locations, Offices): "Your location is read only when you press Use my location,
+>   never in the background." (true on each: a client visit, a home on My locations, an office's position on Offices)
+
 - **Check-In From:** only the places this person may check in from (`placesFor`): their office (head office or branch) and, when HR turned home check-in on, the homes they've set. A home means work from home; the office means office. The Admin (`attendance:any-office`, F1) also has every other active office, and the check is made against the one chosen.
-- **Use my location:** the browser's position, read once when pressed. The line under it says the check's answer with the place's real name, the distance and, when outside, the radius (F1): "You are 40 m from Head office, check-in allowed" or "You are 2.3 km from Head office (limit 150 m), check-in not allowed" (metres under 1 km, else km to one decimal; check-out the same). A reading less accurate than 100 m asks to try again; a denied permission and a browser without location say what to do.
+- *(before QF1)* **Use my location:** the browser's position, read once when pressed. The line under it says the check's answer with the place's real name, the distance and, when outside, the radius (F1): "You are 40 m from Head office, check-in allowed" or "You are 2.3 km from Head office (limit 150 m), check-in not allowed" (metres under 1 km, else km to one decimal; check-out the same). A reading less accurate than 100 m asks to try again; a denied permission and a browser without location say what to do.
 - **The device:** "Registered device", "New device" (checking in registers it, N of 2 used), or "Device limit reached" (ask an Admin). A device registered to someone else too checks in, flagged.
-- **The button:** one big Check in (or Check out), enabled only when the reading is inside the chosen place and the device is allowed. Every refusal the store gives is said in plain words.
-- **Check-out from another place:** a "Flagged" notice before pressing, and a question before it's done; the day is flagged `place-changed`.
-- **The chosen place is enforced (L4):** the page passes the chosen place to `checkInAt()`, which checks that place only, and the record names it. With an office and a home that overlap, the place chosen is the one stamped. Check-Out From shows the check-in's place; a check-out inside it counts there and isn't flagged, one outside it is judged at the nearest of your places (flagged when it differs, asked first).
+- *(before QF1)* **The button:** one big Check in (or Check out), enabled only when the reading is inside the chosen place and the device is allowed. Every refusal the store gives is said in plain words.
+- *(before QF1)* **Check-out from another place:** a "Flagged" notice before pressing, and a question before it's done; the day is flagged `place-changed`.
+- *(before QF1)* **The chosen place is enforced (L4):** the page passes the chosen place to `checkInAt()`, which checks that place only, and the record names it. With an office and a home that overlap, the place chosen is the one stamped. Check-Out From shows the check-in's place; a check-out inside it counts there and isn't flagged, one outside it is judged at the nearest of your places (flagged when it differs, asked first).
 - Today's card shows where you checked in and out from, with the distance; the recent punches show the place.
-- The privacy line: "Your location is read only when you check in or out, never in the background."
+- *(before QF1)* The privacy line: "Your location is read only when you check in or out, never in the background."
 
 ## Where check-ins came from, in the views (L3)
 

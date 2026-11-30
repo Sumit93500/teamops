@@ -42,7 +42,7 @@ for (let i = 0; i < 60; i++) { try { if ((await fetch(N + "/")).ok) break; } cat
 const WHO = { admin: ["Aarav Mehta", "EMP-1001"], hr: ["Priya Nair", "EMP-1003"], fin: ["Kabir Shah", "EMP-1008"], emp: ["Arjun Kapoor", "EMP-1105"], mgr: ["Sneha Rao", "EMP-1029"] };
 const UA = "Mozilla/5.0 (Linux; Android 14; Pixel 6a) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36";
 const SIZES = { 412: { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true, userAgent: UA }, 1280: { viewport: { width: 1280, height: 900 } } };
-const PRIVACY = "Your location is read only when you check in or out, never in the background.";
+const PRIVACY = "Your location is read only when you press Use my location, never in the background.";
 const PAGE = "account/my-locations.html";
 const browser = await chromium.launch({ channel: "msedge", headless: true, args: ["--disable-gpu", "--disable-partial-raster"] });
 let passed = 0, failed = 0;
@@ -104,7 +104,7 @@ if (ONLY.includes("R")) {
       const att = document.querySelector('.nav__section[data-group="Time & Attendance"]');
       return { at: location.pathname, h1: document.querySelector("main h1")?.textContent, title: document.title.replace(/ \| .*$/, ""),
         items: att ? [...att.querySelectorAll("a.nav__item")].map((a) => a.textContent.trim()) : [], href: att ? [...att.querySelectorAll("a.nav__item")].find((a) => a.textContent.trim() === "Offices")?.getAttribute("href") : null,
-        privacy: [...document.querySelectorAll("main .ds-privacy")].map((p) => p.textContent).includes("Your location is read only when you check in or out, never in the background.") };
+        privacy: [...document.querySelectorAll("main .ds-privacy")].map((p) => p.textContent).includes("Your location is read only when you press Use my location, never in the background.") };
     });
     check(`R1.${who}`, `${who}: opens My locations (heading, tab title, privacy line); Offices last in the sidebar's Time & Attendance group (SD1)`,
       s.at === "/pages/account/my-locations.html" && s.h1 === "My locations" && s.title === "My locations" && s.privacy && s.items.at(-1) === "Offices" && s.href === "/pages/company/offices.html", j(s));

@@ -181,9 +181,9 @@ if (ONLY.includes("C")) {
   console.log("\n--- C. The dashboards ---");
   const n = await make("emp");
   const TOP = {
-    admin: ["approvals", "users", "roles", "itDesk", "payrollRun", "inventory", "announcements", "settings", "roster"],   // AT1 (behaviour; the roster)
-    hr: ["approvals", "leaveApprovals", "users", "teamAttendance", "shifts", "importPeople", "announcements", "exportData", "roster", "bulkAttendance"],   // AT1 (behaviour; roster, bulk attendance)
-    fin: ["approvals", "payrollRun", "expenses", "salary", "tax", "exportData"],
+    admin: ["approvals", "todo", "users", "roles", "itDesk", "payrollRun", "inventory", "announcements", "settings", "roster"],   // AT1 (behaviour; the roster); QF1 (behaviour; My to-do on every dashboard)
+    hr: ["approvals", "todo", "leaveApprovals", "users", "teamAttendance", "shifts", "importPeople", "announcements", "exportData", "roster", "bulkAttendance"],   // AT1 (behaviour; roster, bulk attendance)
+    fin: ["approvals", "todo", "payrollRun", "expenses", "salary", "tax", "exportData"],   // QF1 (behaviour; My to-do on every dashboard)
     emp: ["mark", "applyLeave", "todo", "myRequests", "claim", "payslips", "myAttendance", "raiseIt", "attRequests"],   // AT1 (behaviour; attendance requests)
     mgr: ["approvals", "teamAttendance", "teamLeave", "teamTasks", "mark", "applyLeave", "todo", "myRequests", "roster", "claim", "payslips", "myAttendance", "attRequests"],   // AT1 (behaviour; the roster joins the manager's pills, so the employee ones after it show too)
     it: ["itRequests", "itQueue", "licences", "offboarding", "mark", "applyLeave", "todo", "myRequests"],

@@ -74,7 +74,7 @@ Built in TD1 (2026-11-24): a to-do with two kinds of task, its permissions, the 
   - delete on a personal task; a work task's detail as before;
   - the updates card kept.
 - **Team tasks** (a manager, HR, the Admin): progress by person (a stacked horizontal bar chart of the shared chart components and a table), one person's work tasks, and Assign a task (the picker holds only who the viewer may assign to).
-- **Dashboards:** SD1 replaced the "My tasks" card with the shared frame. My to-do is a Do next tile with its count, and overdue work is in Needs you.
+- **Dashboards:** SD1 replaced the "My tasks" card with the shared frame. My to-do is a Do next tile with its count, and overdue work is in Needs you. QF1: the tile is on every role's dashboard, always (never steps aside), with the overdue count in red; each overdue / due-today task has its own Needs you row that opens it (`?task=<id>`, see [design.md](design.md)).
 - **Sidebar:** My to-do under My work for everyone; Team tasks under Time & Attendance for those who may open it (SD1 groups).
 
 ## Choices made where the brief was silent

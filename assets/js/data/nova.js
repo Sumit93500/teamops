@@ -138,7 +138,7 @@ function attendanceToday(ctx) {
   const u = active(ctx.userId);
   const text = todayWords(shiftDayFor(u.id, day(ctx.now)));
   const mark = hasPermission(u, "attendance:mark") ? link(ctx, P.mark, "Open Mark attendance") : [];
-  return reply("attendance", `${text}${mark.length && /haven't checked in/.test(text) ? " Checking in reads your location, so it's done on the Mark attendance page." : ""}`,
+  return reply("attendance", `${text}${mark.length && /haven't checked in/.test(text) ? " Check in with one press on the Mark attendance page." : ""}`,
     { links: [...mark, ...link(ctx, P.myAttendance)], chips: ["My leave balance", "My tasks"] });
 }
 function myTasks(ctx) {

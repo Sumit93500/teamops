@@ -6,6 +6,7 @@
 //   numbers          the page's own key numbers (its StatStrip), passed in
 //   Needs you        what waits on the person, a row each: a status dot, the area's icon, the words, the count
 //   Do next          the role's main pages as coloured pills, by permission, with counts; a page offered above isn't repeated
+//                    (QF1: My to-do always, with its open count and the overdue ones in red)
 //   My team today    for someone with direct reports: who is in, late, on leave or not in yet, and the team's overdue tasks
 //   Announcements    three one-line items at most (pinned first, a date chip), and View all
 //   then the page's own cards and charts (children), on the same grid
@@ -112,7 +113,7 @@ function Attention({ items }) {
             <li key={a.id} data-attention={a.id} className={`dh-row dh-list__item dh-list__item--${a.tone}`} data-dom={a.dom ?? TONE_DOM[a.tone]}>
               <Link to={pageUrl(a.href)} className="dh-row__link m-ring">
                 <span className={`dh-dot dh-dot--${a.tone}`} aria-hidden="true" />
-                <span className="dh-blob dh-blob--sm" aria-hidden="true"><Icon d={ITEM_ICON[a.id] ?? ICONS.default} /></span>
+                <span className="dh-blob dh-blob--sm" aria-hidden="true"><Icon d={ITEM_ICON[a.kind ?? a.id] ?? ICONS.default} /></span>
                 <span className="dh-row__text">{a.text}</span>
                 <span className="dh-row__go" aria-hidden="true" />
               </Link>
@@ -124,6 +125,8 @@ function Attention({ items }) {
   );
 }
 
+// a tile's name for screen readers: "Approvals, 3"; QF1, a tile that also counts overdue ones: "My to-do, 5 open, 2 overdue"
+const tileName = (t) => (t.late ? `${t.label}, ${t.count ?? 0} open, ${t.late} overdue` : t.count ? `${t.label}, ${t.count}` : undefined);
 function Tiles({ tiles }) {
   return (
     <section className="dh-panel dh-next" aria-labelledby="dash-next-title" id="dash-next">
@@ -132,10 +135,11 @@ function Tiles({ tiles }) {
         <ul className="dh-pills dh-tiles">
           {tiles.map((t) => (
             <li key={t.key}>
-              <Link className="dh-pill dh-tile m-lift m-ring" to={pageUrl(t.href)} data-tile={t.key} data-dom={t.dom} aria-label={t.count ? `${t.label}, ${t.count}` : undefined}>
+              <Link className="dh-pill dh-tile m-lift m-ring" to={pageUrl(t.href)} data-tile={t.key} data-dom={t.dom} aria-label={tileName(t)}>
                 <span className="dh-blob" aria-hidden="true"><Icon d={ICONS[t.icon] ?? ICONS.default} /></span>
                 <span className="dh-pill__label dh-tile__label">{t.label}</span>
                 {t.count ? <span className="dh-pill__count dh-tile__count" aria-hidden="true">{t.count}</span> : null}
+                {t.late ? <span className="dh-pill__count dh-pill__count--late dh-tile__late" data-dom="alert" aria-hidden="true">{t.late} overdue</span> : null}
               </Link>
             </li>
           ))}

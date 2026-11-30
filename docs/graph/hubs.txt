@@ -1,8 +1,8 @@
 God nodes (most connected):
-  1. getUser() - 355 edges
+  1. getUser() - 358 edges
   2. el() - 258 edges
   3. useSession() - 252 edges
-  4. formatDay() - 245 edges
+  4. formatDay() - 247 edges
   5. useData() - 198 edges
   6. pageUrl() - 188 edges
   7. nameOf() - 175 edges

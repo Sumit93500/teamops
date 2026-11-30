@@ -8,10 +8,15 @@
 // dashPlan() puts the hero, the attention list, the cards' links and the tiles together with ONE ACTION, ONE PLACE: a destination
 // appears once on a dashboard. The hero's Mark attendance comes first, then what waits (Needs you), then the cards' own links, and a
 // tile whose page is already offered above is left out. planDuplicates() is the check (tests/live/react/sd2.mjs C).
+// QF1: My to-do is ALWAYS in Do next, on every role's dashboard (count: open tasks; the overdue ones in red), and never steps aside: it
+// is outside the 8-tile limit (no other tile is pushed out) and its page is taken before Needs you. The overdue and due-today rows in
+// Needs you each open THAT task (My to-do with ?task=<id>, a different destination than the list), at most TASK_ROWS of them.
 import { openable } from "../shell/appNav.js";
 import { can } from "../../../assets/js/core/rbac.js";
 import { waitingCount } from "../data/waiting.js";
-import { taskSummary } from "../../../assets/js/data/tasks-store.js";
+import { taskSummary, personalTasks, workTasksFor } from "../../../assets/js/data/tasks-store.js";
+import { officeNow } from "../../../assets/js/data/shift-engine.js";   // QF1
+import { formatDay } from "../../../assets/js/ui/leave-view.js";
 import { itSummary, itNoticesFor, exitsWithoutOffboarding } from "../../../assets/js/data/it-desk.js";
 import { expiringRenewals } from "../../../assets/js/data/licences.js";
 import { openRequests } from "../../../assets/js/data/own-requests.js";
@@ -29,7 +34,7 @@ export const TEAM_ATTENDANCE = "attendance/team-attendance.html";
 // The tile catalogue: label, page, icon (assets/js/ui/icons.js names), domain and, where one helps, what it counts.
 const TILES = {
   applyLeave: { label: "Apply for leave", href: "leave/apply-leave.html", icon: "calendar", dom: "leave" },
-  todo: { label: "My to-do", href: MY_TODO, icon: "tick", dom: "tasks", count: (c) => c.tasks?.open },
+  todo: { label: "My to-do", href: MY_TODO, icon: "tick", dom: "tasks", count: (c) => c.tasks?.open, late: (c) => c.tasks?.overdue, always: true },   // QF1
   myRequests: { label: "My requests", href: "requests/my-requests.html", icon: "chat", dom: "approvals", count: (c) => c.myPending },
   claim: { label: "Claim an expense", href: "requests/claim-expense.html", icon: "cash", dom: "money" },
   payslips: { label: "My payslips", href: "payroll/payslips.html", icon: "wallet", dom: "money" },
@@ -66,9 +71,9 @@ const TILES = {
 };
 // SD2: Mark attendance is the hero's (never a tile); announcements are the card's (its "View all")
 const LISTS = {
-  admin: ["approvals", "users", "roles", "itDesk", "payrollRun", "inventory", "settings", "roster"],   // AT1: roster
-  hr: ["approvals", "leaveApprovals", "users", "teamAttendance", "roster", "bulkAttendance", "shifts", "importPeople", "exportData"],   // AT1: roster, bulk attendance
-  fin: ["approvals", "payrollRun", "expenses", "salary", "tax", "exportData"],
+  admin: ["approvals", "todo", "users", "roles", "itDesk", "payrollRun", "inventory", "settings", "roster"],   // AT1: roster; QF1: todo
+  hr: ["approvals", "todo", "leaveApprovals", "users", "teamAttendance", "roster", "bulkAttendance", "shifts", "importPeople", "exportData"],   // AT1: roster, bulk attendance; QF1: todo
+  fin: ["approvals", "todo", "payrollRun", "expenses", "salary", "tax", "exportData"],   // QF1: todo
   emp: ["applyLeave", "todo", "myRequests", "claim", "payslips", "myAttendance", "attRequests", "raiseIt"],   // AT1: attendance requests
   manager: ["approvals", "teamAttendance", "teamLeave", "teamTasks", "roster"],   // AT1: roster
   itdesk: ["itRequests", "itQueue", "licences", "offboarding"],
@@ -80,6 +85,7 @@ export function dashCounts(userId, roleKey, now = Date.now()) {
   return {
     waiting: waitingCount(userId, roleKey),
     tasks: taskSummary(userId, now),
+    taskRows: dueTasks(userId, now),   // QF1
     it,
     itUpdates: itNoticesFor(userId, { unreadOnly: true }).length,
     expiring: expiringRenewals(userId, 30, now).length,
@@ -94,18 +100,30 @@ export function dashCounts(userId, roleKey, now = Date.now()) {
   };
 }
 
+// QF1: the person's own open tasks that are overdue (oldest first) or due today, for the Needs you rows: [{ id, title, dueDate, overdue }]
+export const TASK_ROWS = 3;
+function dueTasks(userId, now) {
+  const today = officeNow(now).date;
+  let mine = [];
+  try { mine = [...personalTasks(userId, {}, now), ...workTasksFor(userId, { scope: "mine" }, now)]; } catch { mine = []; }
+  const seen = new Set();
+  return mine.filter((t) => t.status !== "done" && t.status !== "cancelled" && t.dueDate && t.dueDate <= today && !seen.has(t.id) && seen.add(t.id))
+    .map((t) => ({ id: t.id, title: t.title, dueDate: t.dueDate, overdue: t.dueDate < today }))
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.title.localeCompare(b.title));
+}
+const num = (n) => (Number.isFinite(n) && n > 0 ? n : null);
 const tile = (key, c) => {
   const t = TILES[key];
-  const n = t.count ? t.count(c) : null;
-  return { key, label: t.label, href: t.href, icon: t.icon, dom: t.dom, count: Number.isFinite(n) && n > 0 ? n : null };
+  return { key, label: t.label, href: t.href, icon: t.icon, dom: t.dom, count: num(t.count ? t.count(c) : null), late: num(t.late ? t.late(c) : null), always: Boolean(t.always) };
 };
-// The kind's tiles the person may open, in order, each once (at most 8), before the one-place rule.
+// The kind's tiles the person may open, in order, each once (at most 8, not counting an always-shown tile: QF1), before the one-place rule.
 export function dashTiles(kind, c, limit = 8) {
   let keys = [...LISTS[kind]];
   if (kind === "emp" && c.manager) keys = [...LISTS.manager, ...keys];
   if (kind === "emp" && can("it:requests-handle")) keys = [...LISTS.itdesk, ...keys];
   const seen = new Set();
-  return keys.filter((k) => !seen.has(k) && seen.add(k) && openable(TILES[k].page ?? TILES[k].href.split("?")[0])).slice(0, limit).map((k) => tile(k, c));
+  let n = 0;
+  return keys.filter((k) => !seen.has(k) && seen.add(k) && openable(TILES[k].page ?? TILES[k].href.split("?")[0])).filter((k) => TILES[k].always || n++ < limit).map((k) => tile(k, c));
 }
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -115,10 +133,13 @@ export function attentionItems(kind, c) {
   const out = [];
   const add = (id, cond, text, href, tone, dom, count) => { if (cond && openable(href.split("?")[0])) out.push({ id, text, href, tone, dom, count }); };
   add("approvals", c.waiting > 0, `${plural(c.waiting, "approval is", "approvals are")} waiting for you`, INBOX, "warning", "approvals", c.waiting);
-  const od = c.tasks?.overdue ?? 0, td = c.tasks?.dueToday ?? 0;
-  add(od > 0 ? "tasks-overdue" : "tasks-today", od > 0 || td > 0,
-    od > 0 ? `${plural(od, "of your tasks is", "of your tasks are")} overdue${td > 0 ? `, ${td} due today` : ""}` : `${plural(td, "task is", "tasks are")} due today`,
-    MY_TODO, od > 0 ? "danger" : "info", od > 0 ? "alert" : "tasks", od + td);
+  // QF1: a row per overdue / due-today task (most overdue first, at most TASK_ROWS), each opening THAT task; the My to-do pill counts them all
+  if (openable(MY_TODO)) {
+    for (const t of (c.taskRows ?? []).slice(0, TASK_ROWS)) {
+      out.push({ id: `task-${t.id}`, kind: t.overdue ? "tasks-overdue" : "tasks-today", text: t.overdue ? `Overdue since ${formatDay(t.dueDate)}: ${t.title}` : `Due today: ${t.title}`,
+        href: `${MY_TODO}?task=${encodeURIComponent(t.id)}`, tone: t.overdue ? "danger" : "info", dom: t.overdue ? "alert" : "tasks", count: null });
+    }
+  }
   add("team-overdue", c.tasks?.team?.overdue > 0, `${plural(c.tasks?.team?.overdue, "task in your team is", "tasks in your team are")} overdue`, TEAM_TASKS, "warning", "tasks", c.tasks?.team?.overdue);
   if (c.it && (kind === "it" || kind === "admin" || can("it:requests-handle"))) {
     add("it-awaiting", can("it:approve") && c.it.awaiting > 0, `${plural(c.it.awaiting, "IT request waits", "IT requests wait")} for your approval`, `${IT_REQUESTS}?view=awaiting`, "warning", "it", c.it.awaiting);
@@ -135,13 +156,19 @@ export function attentionItems(kind, c) {
 // SD2: the whole dashboard's places, ONE ACTION, ONE PLACE. hero: the destinations the hero offers (Mark attendance, the page's own
 // buttons); cards: the cards' links (announcements' View all, the team card's). Attention items come next, then the tiles not
 // already offered; a tile's page that is offered above isn't repeated.
+// QF1: an always-shown tile (My to-do) takes its page first, so it never steps aside; a Needs you row to that same destination would be
+// left out (the task rows go to ?task=<id>, so none is). The 8-tile limit counts the other tiles only.
 export function dashPlan(kind, c, { hero = [], cards = [] } = {}) {
-  const taken = new Set([...hero, ...cards]);
+  const all = dashTiles(kind, c, Infinity);
+  const always = all.filter((t) => t.always && ![...hero, ...cards].includes(t.href));
+  const taken = new Set([...hero, ...cards, ...always.map((t) => t.href)]);
   const items = attentionItems(kind, c).filter((a) => !taken.has(a.href) && taken.add(a.href));
-  const tiles = dashTiles(kind, c, Infinity).filter((t) => !taken.has(t.href) && taken.add(t.href)).slice(0, 8);   // a page offered above frees its tile's place
+  let n = 0;
+  const tiles = all.filter((t) => (t.always ? always.includes(t) : !taken.has(t.href) && taken.add(t.href) && n++ < 8));   // a page offered above frees its tile's place
   return { hero: [...hero], cards: [...cards], items, tiles };
 }
-// Every destination that appears more than once on a plan (none, by the rule above): [href]
+// Every destination that appears more than once on a plan (none, by the rule above): [href]. A destination is the page AND its query:
+// QF1: a Needs you task row (tasks/my-todo.html?task=<id>) and the My to-do pill (tasks/my-todo.html) are different destinations.
 export function planDuplicates(plan) {
   const all = [...plan.hero, ...plan.cards, ...plan.items.map((a) => a.href), ...plan.tiles.map((t) => t.href)];
   return all.filter((h, i) => all.indexOf(h) !== i);
