@@ -1,0 +1,32 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createDb } from "../db/pool.js";
+import { runMigrations } from "../db/migrate.js";
+import { syncPermissions } from "./rbac.js";
+import { createApp } from "./app.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const DEFAULT_DATA_DIR = path.resolve(__dirname, "../.data/pglite");
+
+export async function startServer({
+  port = Number(process.env.PORT ?? 3001),
+  dataDir = process.env.PGLITE_DIR ?? DEFAULT_DATA_DIR,
+} = {}) {
+  fs.mkdirSync(dataDir, { recursive: true });
+  const db = await createDb(dataDir);
+  await runMigrations(db);
+  await syncPermissions(db);
+  const { app } = createApp({ db });
+  const server = await new Promise((resolve) => {
+    const s = app.listen(port, () => resolve(s));
+  });
+  return { db, app, server };
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  const { server } = await startServer();
+  const addr = server.address();
+  console.log(`OfficeOS backend listening on http://localhost:${addr.port}`);
+}

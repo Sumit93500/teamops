@@ -1,0 +1,1508 @@
+{
+  "source": {
+    "permissions": "assets/js/config/permissions.js",
+    "roles": "assets/js/config/roles.js"
+  },
+  "modules": [
+    "dashboard",
+    "approvals",
+    "users",
+    "pii",
+    "departments",
+    "roles",
+    "designations",
+    "attendance",
+    "leave",
+    "holidays",
+    "payroll",
+    "payslips",
+    "payslip",
+    "salary",
+    "expenses",
+    "tax",
+    "inventory",
+    "assets",
+    "vendors",
+    "recruitment",
+    "announcements",
+    "requests",
+    "workflows",
+    "delegation",
+    "shifts",
+    "reports",
+    "audit",
+    "settings",
+    "backup",
+    "profile",
+    "password",
+    "sessions",
+    "notifications",
+    "offices",
+    "company",
+    "locations",
+    "devices",
+    "payroll-rules",
+    "leave-policy",
+    "declarations",
+    "accounts",
+    "overtime",
+    "visits",
+    "files",
+    "stock",
+    "depreciation",
+    "it",
+    "import",
+    "export",
+    "tasks"
+  ],
+  "permissions": [
+    {
+      "id": "dashboard:view",
+      "module": "dashboard",
+      "action": "view",
+      "overridable": false
+    },
+    {
+      "id": "dashboard:finance",
+      "module": "dashboard",
+      "action": "finance",
+      "overridable": false
+    },
+    {
+      "id": "approvals:view",
+      "module": "approvals",
+      "action": "view",
+      "overridable": false
+    },
+    {
+      "id": "approvals:decide",
+      "module": "approvals",
+      "action": "decide",
+      "overridable": false
+    },
+    {
+      "id": "users:view",
+      "module": "users",
+      "action": "view",
+      "overridable": false
+    },
+    {
+      "id": "users:create",
+      "module": "users",
+      "action": "create",
+      "overridable": false
+    },
+    {
+      "id": "users:edit",
+      "module": "users",
+      "action": "edit",
+      "overridable": false
+    },
+    {
+      "id": "users:reset-password",
+      "module": "users",
+      "action": "reset-password",
+      "overridable": false
+    },
+    {
+      "id": "users:deactivate",
+      "module": "users",
+      "action": "deactivate",
+      "overridable": false
+    },
+    {
+      "id": "users:delete",
+      "module": "users",
+      "action": "delete",
+      "overridable": false
+    },
+    {
+      "id": "pii:view",
+      "module": "pii",
+      "action": "view",
+      "overridable": false
+    },
+    {
+      "id": "departments:create",
+      "module": "departments",
+      "action": "create",
+      "overridable": true
+    },
+    {
+      "id": "departments:edit",
+      "module": "departments",
+      "action": "edit",
+      "overridable": true
+    },
+    {
+      "id": "roles:manage",
+      "module": "roles",
+      "action": "manage",
+      "overridable": false
+    },
+    {
+      "id": "designations:manage",
+      "module": "designations",
+      "action": "manage",
+      "overridable": false
+    },
+    {
+      "id": "designations:create",
+      "module": "designations",
+      "action": "create",
+      "overridable": false
+    },
+    {
+      "id": "designations:edit",
+      "module": "designations",
+      "action": "edit",
+      "overridable": false
+    },
+    {
+      "id": "attendance:view-all",
+      "module": "attendance",
+      "action": "view-all",
+      "overridable": false
+    },
+    {
+      "id": "attendance:view-own",
+      "module": "attendance",
+      "action": "view-own",
+      "overridable": false
+    },
+    {
+      "id": "attendance:mark",
+      "module": "attendance",
+      "action": "mark",
+      "overridable": false
+    },
+    {
+      "id": "attendance:regularize",
+      "module": "attendance",
+      "action": "regularize",
+      "overridable": false
+    },
+    {
+      "id": "attendance:approve",
+      "module": "attendance",
+      "action": "approve",
+      "overridable": false
+    },
+    {
+      "id": "attendance:any-office",
+      "module": "attendance",
+      "action": "any-office",
+      "overridable": false
+    },
+    {
+      "id": "attendance:bulk-mark",
+      "module": "attendance",
+      "action": "bulk-mark",
+      "overridable": false
+    },
+    {
+      "id": "leave:view-own",
+      "module": "leave",
+      "action": "view-own",
+      "overridable": false
+    },
+    {
+      "id": "leave:create",
+      "module": "leave",
+      "action": "create",
+      "overridable": false
+    },
+    {
+      "id": "leave:cancel",
+      "module": "leave",
+      "action": "cancel",
+      "overridable": false
+    },
+    {
+      "id": "leave:approve",
+      "module": "leave",
+      "action": "approve",
+      "overridable": false
+    },
+    {
+      "id": "holidays:manage",
+      "module": "holidays",
+      "action": "manage",
+      "overridable": true
+    },
+    {
+      "id": "payroll:view",
+      "module": "payroll",
+      "action": "view",
+      "overridable": true
+    },
+    {
+      "id": "payroll:create",
+      "module": "payroll",
+      "action": "create",
+      "overridable": false
+    },
+    {
+      "id": "payroll:approve",
+      "module": "payroll",
+      "action": "approve",
+      "overridable": false
+    },
+    {
+      "id": "payroll:export",
+      "module": "payroll",
+      "action": "export",
+      "overridable": true
+    },
+    {
+      "id": "payslips:view",
+      "module": "payslips",
+      "action": "view",
+      "overridable": true
+    },
+    {
+      "id": "payslip:view-own",
+      "module": "payslip",
+      "action": "view-own",
+      "overridable": false
+    },
+    {
+      "id": "payslip:download",
+      "module": "payslip",
+      "action": "download",
+      "overridable": false
+    },
+    {
+      "id": "salary:view",
+      "module": "salary",
+      "action": "view",
+      "overridable": true
+    },
+    {
+      "id": "salary:edit",
+      "module": "salary",
+      "action": "edit",
+      "overridable": false
+    },
+    {
+      "id": "expenses:view",
+      "module": "expenses",
+      "action": "view",
+      "overridable": true
+    },
+    {
+      "id": "expenses:approve",
+      "module": "expenses",
+      "action": "approve",
+      "overridable": false
+    },
+    {
+      "id": "expenses:pay",
+      "module": "expenses",
+      "action": "pay",
+      "overridable": false
+    },
+    {
+      "id": "expenses:create",
+      "module": "expenses",
+      "action": "create",
+      "overridable": false
+    },
+    {
+      "id": "tax:view",
+      "module": "tax",
+      "action": "view",
+      "overridable": true
+    },
+    {
+      "id": "tax:manage",
+      "module": "tax",
+      "action": "manage",
+      "overridable": true
+    },
+    {
+      "id": "inventory:view",
+      "module": "inventory",
+      "action": "view",
+      "overridable": true
+    },
+    {
+      "id": "inventory:create",
+      "module": "inventory",
+      "action": "create",
+      "overridable": true
+    },
+    {
+      "id": "inventory:edit",
+      "module": "inventory",
+      "action": "edit",
+      "overridable": true
+    },
+    {
+      "id": "assets:view-own",
+      "module": "assets",
+      "action": "view-own",
+      "overridable": false
+    },
+    {
+      "id": "assets:assign",
+      "module": "assets",
+      "action": "assign",
+      "overridable": false
+    },
+    {
+      "id": "assets:approve",
+      "module": "assets",
+      "action": "approve",
+      "overridable": false
+    },
+    {
+      "id": "assets:report",
+      "module": "assets",
+      "action": "report",
+      "overridable": false
+    },
+    {
+      "id": "assets:request",
+      "module": "assets",
+      "action": "request",
+      "overridable": false
+    },
+    {
+      "id": "assets:view",
+      "module": "assets",
+      "action": "view",
+      "overridable": true
+    },
+    {
+      "id": "assets:view-all",
+      "module": "assets",
+      "action": "view-all",
+      "overridable": false
+    },
+    {
+      "id": "assets:view-values",
+      "module": "assets",
+      "action": "view-values",
+      "overridable": false
+    },
+    {
+      "id": "assets:manage",
+      "module": "assets",
+      "action": "manage",
+      "overridable": false
+    },
+    {
+      "id": "assets:issue",
+      "module": "assets",
+      "action": "issue",
+      "overridable": false
+    },
+    {
+      "id": "assets:maintain",
+      "module": "assets",
+      "action": "maintain",
+      "overridable": false
+    },
+    {
+      "id": "vendors:create",
+      "module": "vendors",
+      "action": "create",
+      "overridable": true
+    },
+    {
+      "id": "vendors:edit",
+      "module": "vendors",
+      "action": "edit",
+      "overridable": true
+    },
+    {
+      "id": "vendors:view",
+      "module": "vendors",
+      "action": "view",
+      "overridable": true
+    },
+    {
+      "id": "vendors:manage",
+      "module": "vendors",
+      "action": "manage",
+      "overridable": false
+    },
+    {
+      "id": "recruitment:view",
+      "module": "recruitment",
+      "action": "view",
+      "overridable": true
+    },
+    {
+      "id": "recruitment:create",
+      "module": "recruitment",
+      "action": "create",
+      "overridable": true
+    },
+    {
+      "id": "recruitment:edit",
+      "module": "recruitment",
+      "action": "edit",
+      "overridable": true
+    },
+    {
+      "id": "announcements:view",
+      "module": "announcements",
+      "action": "view",
+      "overridable": false
+    },
+    {
+      "id": "announcements:create",
+      "module": "announcements",
+      "action": "create",
+      "overridable": true
+    },
+    {
+      "id": "requests:view-own",
+      "module": "requests",
+      "action": "view-own",
+      "overridable": false
+    },
+    {
+      "id": "requests:cancel",
+      "module": "requests",
+      "action": "cancel",
+      "overridable": false
+    },
+    {
+      "id": "workflows:view",
+      "module": "workflows",
+      "action": "view",
+      "overridable": false
+    },
+    {
+      "id": "workflows:manage",
+      "module": "workflows",
+      "action": "manage",
+      "overridable": false
+    },
+    {
+      "id": "delegation:create",
+      "module": "delegation",
+      "action": "create",
+      "overridable": false
+    },
+    {
+      "id": "shifts:manage",
+      "module": "shifts",
+      "action": "manage",
+      "overridable": false
+    },
+    {
+      "id": "shifts:view",
+      "module": "shifts",
+      "action": "view",
+      "overridable": false
+    },
+    {
+      "id": "shifts:assign",
+      "module": "shifts",
+      "action": "assign",
+      "overridable": false
+    },
+    {
+      "id": "shifts:swap-team",
+      "module": "shifts",
+      "action": "swap-team",
+      "overridable": false
+    },
+    {
+      "id": "reports:view",
+      "module": "reports",
+      "action": "view",
+      "overridable": true
+    },
+    {
+      "id": "reports:create",
+      "module": "reports",
+      "action": "create",
+      "overridable": true
+    },
+    {
+      "id": "reports:export",
+      "module": "reports",
+      "action": "export",
+      "overridable": true
+    },
+    {
+      "id": "audit:view",
+      "module": "audit",
+      "action": "view",
+      "overridable": true
+    },
+    {
+      "id": "audit:export",
+      "module": "audit",
+      "action": "export",
+      "overridable": false
+    },
+    {
+      "id": "settings:edit",
+      "module": "settings",
+      "action": "edit",
+      "overridable": false
+    },
+    {
+      "id": "backup:manage",
+      "module": "backup",
+      "action": "manage",
+      "overridable": false
+    },
+    {
+      "id": "backup:create",
+      "module": "backup",
+      "action": "create",
+      "overridable": false
+    },
+    {
+      "id": "backup:download",
+      "module": "backup",
+      "action": "download",
+      "overridable": false
+    },
+    {
+      "id": "backup:restore",
+      "module": "backup",
+      "action": "restore",
+      "overridable": false
+    },
+    {
+      "id": "profile:edit-own",
+      "module": "profile",
+      "action": "edit-own",
+      "overridable": false
+    },
+    {
+      "id": "password:change-own",
+      "module": "password",
+      "action": "change-own",
+      "overridable": false
+    },
+    {
+      "id": "sessions:end-own",
+      "module": "sessions",
+      "action": "end-own",
+      "overridable": false
+    },
+    {
+      "id": "notifications:edit-own",
+      "module": "notifications",
+      "action": "edit-own",
+      "overridable": false
+    },
+    {
+      "id": "offices:view",
+      "module": "offices",
+      "action": "view",
+      "overridable": false
+    },
+    {
+      "id": "offices:manage",
+      "module": "offices",
+      "action": "manage",
+      "overridable": false
+    },
+    {
+      "id": "company:edit",
+      "module": "company",
+      "action": "edit",
+      "overridable": false
+    },
+    {
+      "id": "locations:set-own",
+      "module": "locations",
+      "action": "set-own",
+      "overridable": false
+    },
+    {
+      "id": "locations:review",
+      "module": "locations",
+      "action": "review",
+      "overridable": false
+    },
+    {
+      "id": "devices:view-own",
+      "module": "devices",
+      "action": "view-own",
+      "overridable": false
+    },
+    {
+      "id": "devices:reset",
+      "module": "devices",
+      "action": "reset",
+      "overridable": false
+    },
+    {
+      "id": "payroll-rules:verify",
+      "module": "payroll-rules",
+      "action": "verify",
+      "overridable": false
+    },
+    {
+      "id": "leave-policy:edit",
+      "module": "leave-policy",
+      "action": "edit",
+      "overridable": false
+    },
+    {
+      "id": "declarations:submit-own",
+      "module": "declarations",
+      "action": "submit-own",
+      "overridable": false
+    },
+    {
+      "id": "declarations:manage",
+      "module": "declarations",
+      "action": "manage",
+      "overridable": false
+    },
+    {
+      "id": "accounts:reset",
+      "module": "accounts",
+      "action": "reset",
+      "overridable": false
+    },
+    {
+      "id": "accounts:unlock",
+      "module": "accounts",
+      "action": "unlock",
+      "overridable": false
+    },
+    {
+      "id": "accounts:disable",
+      "module": "accounts",
+      "action": "disable",
+      "overridable": false
+    },
+    {
+      "id": "overtime:approve",
+      "module": "overtime",
+      "action": "approve",
+      "overridable": false
+    },
+    {
+      "id": "visits:request",
+      "module": "visits",
+      "action": "request",
+      "overridable": false
+    },
+    {
+      "id": "visits:approve",
+      "module": "visits",
+      "action": "approve",
+      "overridable": false
+    },
+    {
+      "id": "visits:assign",
+      "module": "visits",
+      "action": "assign",
+      "overridable": false
+    },
+    {
+      "id": "visits:view-all",
+      "module": "visits",
+      "action": "view-all",
+      "overridable": false
+    },
+    {
+      "id": "files:view-expense",
+      "module": "files",
+      "action": "view-expense",
+      "overridable": false
+    },
+    {
+      "id": "files:view-documents",
+      "module": "files",
+      "action": "view-documents",
+      "overridable": false
+    },
+    {
+      "id": "files:manage-documents",
+      "module": "files",
+      "action": "manage-documents",
+      "overridable": false
+    },
+    {
+      "id": "stock:view",
+      "module": "stock",
+      "action": "view",
+      "overridable": false
+    },
+    {
+      "id": "stock:move",
+      "module": "stock",
+      "action": "move",
+      "overridable": false
+    },
+    {
+      "id": "depreciation:configure",
+      "module": "depreciation",
+      "action": "configure",
+      "overridable": false
+    },
+    {
+      "id": "it:requests-handle",
+      "module": "it",
+      "action": "requests-handle",
+      "overridable": false
+    },
+    {
+      "id": "it:requests-create",
+      "module": "it",
+      "action": "requests-create",
+      "overridable": false
+    },
+    {
+      "id": "it:approve",
+      "module": "it",
+      "action": "approve",
+      "overridable": false
+    },
+    {
+      "id": "it:activity-review",
+      "module": "it",
+      "action": "activity-review",
+      "overridable": false
+    },
+    {
+      "id": "it:licences-manage",
+      "module": "it",
+      "action": "licences-manage",
+      "overridable": false
+    },
+    {
+      "id": "it:licences-view-costs",
+      "module": "it",
+      "action": "licences-view-costs",
+      "overridable": false
+    },
+    {
+      "id": "it:account-prepare",
+      "module": "it",
+      "action": "account-prepare",
+      "overridable": false
+    },
+    {
+      "id": "it:offboard",
+      "module": "it",
+      "action": "offboard",
+      "overridable": false
+    },
+    {
+      "id": "import:employees",
+      "module": "import",
+      "action": "employees",
+      "overridable": false
+    },
+    {
+      "id": "import:history-view",
+      "module": "import",
+      "action": "history-view",
+      "overridable": false
+    },
+    {
+      "id": "import:assets",
+      "module": "import",
+      "action": "assets",
+      "overridable": false
+    },
+    {
+      "id": "import:stock-opening",
+      "module": "import",
+      "action": "stock-opening",
+      "overridable": false
+    },
+    {
+      "id": "import:licences",
+      "module": "import",
+      "action": "licences",
+      "overridable": false
+    },
+    {
+      "id": "import:leave-balances",
+      "module": "import",
+      "action": "leave-balances",
+      "overridable": false
+    },
+    {
+      "id": "import:attendance-corrections",
+      "module": "import",
+      "action": "attendance-corrections",
+      "overridable": false
+    },
+    {
+      "id": "export:employees",
+      "module": "export",
+      "action": "employees",
+      "overridable": false
+    },
+    {
+      "id": "export:employees-pay",
+      "module": "export",
+      "action": "employees-pay",
+      "overridable": false
+    },
+    {
+      "id": "export:leave",
+      "module": "export",
+      "action": "leave",
+      "overridable": false
+    },
+    {
+      "id": "export:attendance",
+      "module": "export",
+      "action": "attendance",
+      "overridable": false
+    },
+    {
+      "id": "export:expenses",
+      "module": "export",
+      "action": "expenses",
+      "overridable": false
+    },
+    {
+      "id": "export:visits",
+      "module": "export",
+      "action": "visits",
+      "overridable": false
+    },
+    {
+      "id": "export:tasks",
+      "module": "export",
+      "action": "tasks",
+      "overridable": false
+    },
+    {
+      "id": "export:payroll",
+      "module": "export",
+      "action": "payroll",
+      "overridable": false
+    },
+    {
+      "id": "tasks:own",
+      "module": "tasks",
+      "action": "own",
+      "overridable": false
+    },
+    {
+      "id": "tasks:assign",
+      "module": "tasks",
+      "action": "assign",
+      "overridable": false
+    },
+    {
+      "id": "tasks:view-team",
+      "module": "tasks",
+      "action": "view-team",
+      "overridable": false
+    },
+    {
+      "id": "tasks:view-all",
+      "module": "tasks",
+      "action": "view-all",
+      "overridable": false
+    }
+  ],
+  "allPermissions": [
+    "dashboard:view",
+    "dashboard:finance",
+    "approvals:view",
+    "approvals:decide",
+    "users:view",
+    "users:create",
+    "users:edit",
+    "users:reset-password",
+    "users:deactivate",
+    "users:delete",
+    "pii:view",
+    "departments:create",
+    "departments:edit",
+    "roles:manage",
+    "designations:manage",
+    "designations:create",
+    "designations:edit",
+    "attendance:view-all",
+    "attendance:view-own",
+    "attendance:mark",
+    "attendance:regularize",
+    "attendance:approve",
+    "attendance:any-office",
+    "attendance:bulk-mark",
+    "leave:view-own",
+    "leave:create",
+    "leave:cancel",
+    "leave:approve",
+    "holidays:manage",
+    "payroll:view",
+    "payroll:create",
+    "payroll:approve",
+    "payroll:export",
+    "payslips:view",
+    "payslip:view-own",
+    "payslip:download",
+    "salary:view",
+    "salary:edit",
+    "expenses:view",
+    "expenses:approve",
+    "expenses:pay",
+    "expenses:create",
+    "tax:view",
+    "tax:manage",
+    "inventory:view",
+    "inventory:create",
+    "inventory:edit",
+    "assets:view-own",
+    "assets:assign",
+    "assets:approve",
+    "assets:report",
+    "assets:request",
+    "assets:view",
+    "assets:view-all",
+    "assets:view-values",
+    "assets:manage",
+    "assets:issue",
+    "assets:maintain",
+    "vendors:create",
+    "vendors:edit",
+    "vendors:view",
+    "vendors:manage",
+    "recruitment:view",
+    "recruitment:create",
+    "recruitment:edit",
+    "announcements:view",
+    "announcements:create",
+    "requests:view-own",
+    "requests:cancel",
+    "workflows:view",
+    "workflows:manage",
+    "delegation:create",
+    "shifts:manage",
+    "shifts:view",
+    "shifts:assign",
+    "shifts:swap-team",
+    "reports:view",
+    "reports:create",
+    "reports:export",
+    "audit:view",
+    "audit:export",
+    "settings:edit",
+    "backup:manage",
+    "backup:create",
+    "backup:download",
+    "backup:restore",
+    "profile:edit-own",
+    "password:change-own",
+    "sessions:end-own",
+    "notifications:edit-own",
+    "offices:view",
+    "offices:manage",
+    "company:edit",
+    "locations:set-own",
+    "locations:review",
+    "devices:view-own",
+    "devices:reset",
+    "payroll-rules:verify",
+    "leave-policy:edit",
+    "declarations:submit-own",
+    "declarations:manage",
+    "accounts:reset",
+    "accounts:unlock",
+    "accounts:disable",
+    "overtime:approve",
+    "visits:request",
+    "visits:approve",
+    "visits:assign",
+    "visits:view-all",
+    "files:view-expense",
+    "files:view-documents",
+    "files:manage-documents",
+    "stock:view",
+    "stock:move",
+    "depreciation:configure",
+    "it:requests-handle",
+    "it:requests-create",
+    "it:approve",
+    "it:activity-review",
+    "it:licences-manage",
+    "it:licences-view-costs",
+    "it:account-prepare",
+    "it:offboard",
+    "import:employees",
+    "import:history-view",
+    "import:assets",
+    "import:stock-opening",
+    "import:licences",
+    "import:leave-balances",
+    "import:attendance-corrections",
+    "export:employees",
+    "export:employees-pay",
+    "export:leave",
+    "export:attendance",
+    "export:expenses",
+    "export:visits",
+    "export:tasks",
+    "export:payroll",
+    "tasks:own",
+    "tasks:assign",
+    "tasks:view-team",
+    "tasks:view-all"
+  ],
+  "overridable": [
+    "departments:create",
+    "departments:edit",
+    "holidays:manage",
+    "payroll:view",
+    "payroll:export",
+    "payslips:view",
+    "salary:view",
+    "expenses:view",
+    "tax:view",
+    "tax:manage",
+    "inventory:view",
+    "inventory:create",
+    "inventory:edit",
+    "assets:view",
+    "vendors:view",
+    "vendors:create",
+    "vendors:edit",
+    "recruitment:view",
+    "recruitment:create",
+    "recruitment:edit",
+    "announcements:create",
+    "reports:view",
+    "reports:create",
+    "reports:export",
+    "audit:view"
+  ],
+  "adminHeldBack": [
+    "files:view-expense",
+    "files:view-documents",
+    "files:manage-documents",
+    "export:expenses"
+  ],
+  "roles": {
+    "admin": {
+      "key": "admin",
+      "label": "Admin",
+      "landing": "dashboard/admin.html",
+      "dataScope": "all",
+      "scopeLabel": "All records",
+      "permissions": [
+        "dashboard:view",
+        "dashboard:finance",
+        "approvals:view",
+        "approvals:decide",
+        "users:view",
+        "users:create",
+        "users:edit",
+        "users:reset-password",
+        "users:deactivate",
+        "users:delete",
+        "pii:view",
+        "departments:create",
+        "departments:edit",
+        "roles:manage",
+        "designations:manage",
+        "designations:create",
+        "designations:edit",
+        "attendance:view-all",
+        "attendance:view-own",
+        "attendance:mark",
+        "attendance:regularize",
+        "attendance:approve",
+        "attendance:any-office",
+        "attendance:bulk-mark",
+        "leave:view-own",
+        "leave:create",
+        "leave:cancel",
+        "leave:approve",
+        "holidays:manage",
+        "payroll:view",
+        "payroll:create",
+        "payroll:approve",
+        "payroll:export",
+        "payslips:view",
+        "payslip:view-own",
+        "payslip:download",
+        "salary:view",
+        "salary:edit",
+        "expenses:view",
+        "expenses:approve",
+        "expenses:pay",
+        "expenses:create",
+        "tax:view",
+        "tax:manage",
+        "inventory:view",
+        "inventory:create",
+        "inventory:edit",
+        "assets:view-own",
+        "assets:assign",
+        "assets:approve",
+        "assets:report",
+        "assets:request",
+        "assets:view",
+        "assets:view-all",
+        "assets:view-values",
+        "assets:manage",
+        "assets:issue",
+        "assets:maintain",
+        "vendors:create",
+        "vendors:edit",
+        "vendors:view",
+        "vendors:manage",
+        "recruitment:view",
+        "recruitment:create",
+        "recruitment:edit",
+        "announcements:view",
+        "announcements:create",
+        "requests:view-own",
+        "requests:cancel",
+        "workflows:view",
+        "workflows:manage",
+        "delegation:create",
+        "shifts:manage",
+        "shifts:view",
+        "shifts:assign",
+        "shifts:swap-team",
+        "reports:view",
+        "reports:create",
+        "reports:export",
+        "audit:view",
+        "audit:export",
+        "settings:edit",
+        "backup:manage",
+        "backup:create",
+        "backup:download",
+        "backup:restore",
+        "profile:edit-own",
+        "password:change-own",
+        "sessions:end-own",
+        "notifications:edit-own",
+        "offices:view",
+        "offices:manage",
+        "company:edit",
+        "locations:set-own",
+        "locations:review",
+        "devices:view-own",
+        "devices:reset",
+        "payroll-rules:verify",
+        "leave-policy:edit",
+        "declarations:submit-own",
+        "declarations:manage",
+        "accounts:reset",
+        "accounts:unlock",
+        "accounts:disable",
+        "overtime:approve",
+        "visits:request",
+        "visits:approve",
+        "visits:assign",
+        "visits:view-all",
+        "stock:view",
+        "stock:move",
+        "depreciation:configure",
+        "it:requests-handle",
+        "it:requests-create",
+        "it:approve",
+        "it:activity-review",
+        "it:licences-manage",
+        "it:licences-view-costs",
+        "it:account-prepare",
+        "it:offboard",
+        "import:employees",
+        "import:history-view",
+        "import:assets",
+        "import:stock-opening",
+        "import:licences",
+        "import:leave-balances",
+        "import:attendance-corrections",
+        "export:employees",
+        "export:employees-pay",
+        "export:leave",
+        "export:attendance",
+        "export:visits",
+        "export:tasks",
+        "export:payroll",
+        "tasks:own",
+        "tasks:assign",
+        "tasks:view-team",
+        "tasks:view-all"
+      ]
+    },
+    "hr": {
+      "key": "hr",
+      "label": "HR Manager",
+      "landing": "dashboard/hr.html",
+      "dataScope": "all",
+      "scopeLabel": "All records",
+      "permissions": [
+        "dashboard:view",
+        "attendance:view-own",
+        "attendance:mark",
+        "attendance:regularize",
+        "leave:view-own",
+        "leave:create",
+        "leave:cancel",
+        "expenses:create",
+        "payslip:view-own",
+        "payslip:download",
+        "requests:view-own",
+        "requests:cancel",
+        "assets:view-own",
+        "assets:request",
+        "assets:report",
+        "announcements:view",
+        "profile:edit-own",
+        "password:change-own",
+        "sessions:end-own",
+        "notifications:edit-own",
+        "offices:view",
+        "devices:view-own",
+        "locations:set-own",
+        "declarations:submit-own",
+        "shifts:view",
+        "shifts:swap-team",
+        "overtime:approve",
+        "visits:request",
+        "visits:approve",
+        "visits:assign",
+        "it:requests-create",
+        "tasks:own",
+        "tasks:assign",
+        "tasks:view-team",
+        "approvals:view",
+        "approvals:decide",
+        "users:view",
+        "users:create",
+        "users:edit",
+        "users:reset-password",
+        "users:deactivate",
+        "pii:view",
+        "departments:create",
+        "departments:edit",
+        "designations:manage",
+        "designations:create",
+        "designations:edit",
+        "attendance:view-all",
+        "attendance:approve",
+        "attendance:bulk-mark",
+        "visits:view-all",
+        "leave:approve",
+        "holidays:manage",
+        "shifts:manage",
+        "shifts:assign",
+        "recruitment:view",
+        "recruitment:create",
+        "recruitment:edit",
+        "announcements:create",
+        "reports:view",
+        "reports:export",
+        "audit:view",
+        "files:view-expense",
+        "files:view-documents",
+        "files:manage-documents",
+        "assets:view-all",
+        "stock:view",
+        "import:employees",
+        "import:history-view",
+        "export:employees",
+        "tasks:view-all",
+        "import:leave-balances",
+        "import:attendance-corrections",
+        "export:leave",
+        "export:attendance",
+        "export:visits",
+        "export:tasks",
+        "export:payroll"
+      ]
+    },
+    "fin": {
+      "key": "fin",
+      "label": "Finance Manager",
+      "landing": "dashboard/finance.html",
+      "dataScope": "all",
+      "scopeLabel": "All finance records",
+      "permissions": [
+        "dashboard:view",
+        "attendance:view-own",
+        "attendance:mark",
+        "attendance:regularize",
+        "leave:view-own",
+        "leave:create",
+        "leave:cancel",
+        "expenses:create",
+        "payslip:view-own",
+        "payslip:download",
+        "requests:view-own",
+        "requests:cancel",
+        "assets:view-own",
+        "assets:request",
+        "assets:report",
+        "announcements:view",
+        "profile:edit-own",
+        "password:change-own",
+        "sessions:end-own",
+        "notifications:edit-own",
+        "offices:view",
+        "devices:view-own",
+        "locations:set-own",
+        "declarations:submit-own",
+        "shifts:view",
+        "shifts:swap-team",
+        "overtime:approve",
+        "visits:request",
+        "visits:approve",
+        "visits:assign",
+        "it:requests-create",
+        "tasks:own",
+        "tasks:assign",
+        "tasks:view-team",
+        "dashboard:finance",
+        "approvals:view",
+        "approvals:decide",
+        "payroll:view",
+        "payroll:create",
+        "payroll:export",
+        "payslips:view",
+        "salary:view",
+        "salary:edit",
+        "expenses:view",
+        "expenses:approve",
+        "expenses:pay",
+        "tax:view",
+        "tax:manage",
+        "declarations:manage",
+        "reports:view",
+        "reports:export",
+        "reports:create",
+        "files:view-expense",
+        "files:view-documents",
+        "assets:view-all",
+        "assets:view-values",
+        "stock:view",
+        "depreciation:configure",
+        "it:licences-view-costs",
+        "export:employees-pay",
+        "export:expenses",
+        "export:payroll"
+      ]
+    },
+    "emp": {
+      "key": "emp",
+      "label": "Employee",
+      "landing": "dashboard/employee.html",
+      "dataScope": "own",
+      "scopeLabel": "Own records, plus your direct reports if you manage people",
+      "permissions": [
+        "dashboard:view",
+        "attendance:view-own",
+        "attendance:mark",
+        "attendance:regularize",
+        "leave:view-own",
+        "leave:create",
+        "leave:cancel",
+        "expenses:create",
+        "payslip:view-own",
+        "payslip:download",
+        "requests:view-own",
+        "requests:cancel",
+        "assets:view-own",
+        "assets:request",
+        "assets:report",
+        "announcements:view",
+        "profile:edit-own",
+        "password:change-own",
+        "sessions:end-own",
+        "notifications:edit-own",
+        "offices:view",
+        "devices:view-own",
+        "locations:set-own",
+        "declarations:submit-own",
+        "shifts:view",
+        "shifts:swap-team",
+        "overtime:approve",
+        "visits:request",
+        "visits:approve",
+        "visits:assign",
+        "it:requests-create",
+        "tasks:own",
+        "tasks:assign",
+        "tasks:view-team"
+      ]
+    },
+    "it": {
+      "key": "it",
+      "label": "IT",
+      "landing": "dashboard/employee.html",
+      "dataScope": "own",
+      "scopeLabel": "Own records, plus IT requests, licences and the asset register",
+      "permissions": [
+        "dashboard:view",
+        "attendance:view-own",
+        "attendance:mark",
+        "attendance:regularize",
+        "leave:view-own",
+        "leave:create",
+        "leave:cancel",
+        "expenses:create",
+        "payslip:view-own",
+        "payslip:download",
+        "requests:view-own",
+        "requests:cancel",
+        "assets:view-own",
+        "assets:request",
+        "assets:report",
+        "announcements:view",
+        "profile:edit-own",
+        "password:change-own",
+        "sessions:end-own",
+        "notifications:edit-own",
+        "offices:view",
+        "devices:view-own",
+        "locations:set-own",
+        "declarations:submit-own",
+        "shifts:view",
+        "shifts:swap-team",
+        "overtime:approve",
+        "visits:request",
+        "visits:approve",
+        "visits:assign",
+        "it:requests-create",
+        "tasks:own",
+        "tasks:assign",
+        "tasks:view-team",
+        "it:requests-handle",
+        "it:licences-manage",
+        "it:account-prepare",
+        "it:offboard",
+        "assets:manage",
+        "assets:issue",
+        "assets:maintain",
+        "vendors:manage",
+        "stock:move",
+        "assets:view-all",
+        "stock:view",
+        "import:assets",
+        "import:stock-opening",
+        "import:licences"
+      ]
+    }
+  },
+  "counts": {
+    "modules": 50,
+    "permissions": 142,
+    "overridable": 25,
+    "roles": {
+      "admin": 138,
+      "hr": 78,
+      "fin": 62,
+      "emp": 34,
+      "it": 48
+    }
+  }
+}
