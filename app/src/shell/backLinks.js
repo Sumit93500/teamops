@@ -1,0 +1,41 @@
+// CI1: which pages get a "Back to <parent>" link, and where it goes. THE RULE: a back link is for a CHILD page only, a page reached from a parent
+// page (a detail, an edit, a sub-page of a section), and the label names the real parent ("Back to My leave"). A page that is opened from the
+// sidebar never has one, whatever is listed here (sidebarPages() is checked first), and a page not listed here has none.
+//
+// BACK_LINKS: the child page -> (ctx) => { page, label } of its parent. ctx: { userId, search: URLSearchParams, may(href) }.
+import { APP_NAV } from "./appNav.js";
+import { getVisit } from "../../../assets/js/data/visits-store.js";
+import { getItRequest } from "../../../assets/js/data/it-desk.js";
+import { pageUrl, MY_VISITS, TEAM_VISITS, VISIT_PAGE, IT_REQUEST, IT_REQUESTS, IT_MINE, MY_LOCATIONS } from "../routes.js";
+
+const PAGES = { myLeave: "leave/my-leave.html", users: "users/users-list.html", roles: "access/roles-list.html", profile: "account/my-profile.html" };
+
+export const BACK_LINKS = {
+  "leave/apply-leave.html": () => ({ page: PAGES.myLeave, label: "My leave" }),
+  "users/user-form.html": () => ({ page: PAGES.users, label: "Users" }),
+  "users/user-profile.html": () => ({ page: PAGES.users, label: "Users" }),
+  "access/role-editor.html": () => ({ page: PAGES.roles, label: "Roles & permissions" }),
+  "account/change-password.html": () => ({ page: PAGES.profile, label: "My profile" }),
+  [MY_LOCATIONS]: () => ({ page: PAGES.profile, label: "My profile" }),
+  [VISIT_PAGE]: ({ userId, search }) => {
+    const v = getVisit(search.get("id") ?? "");
+    return v && v.personId !== userId ? { page: TEAM_VISITS, label: "Team visits" } : { page: MY_VISITS, label: "My visits" };
+  },
+  [IT_REQUEST]: ({ userId, search }) => {
+    const r = getItRequest(userId, search.get("id") ?? "");
+    return r && r.requesterId !== userId ? { page: IT_REQUESTS, label: "IT requests" } : { page: IT_MINE, label: "My IT requests" };
+  },
+};
+
+export const CHILD_PAGES = Object.keys(BACK_LINKS);
+// every page that is in the sidebar for some role (a page opened from the sidebar is never a child)
+export const sidebarPages = () => new Set(APP_NAV.flatMap((g) => g.items.map((i) => i.href)));
+export const pageOfPath = (pathname) => (String(pathname).startsWith("/pages/") ? String(pathname).slice("/pages/".length) : null);
+
+// -> { to, label } or null
+export function backLinkFor(pathname, search, ctx) {
+  const page = pageOfPath(pathname);
+  if (!page || !BACK_LINKS[page] || sidebarPages().has(page)) return null;
+  const parent = BACK_LINKS[page]({ ...ctx, search: new URLSearchParams(search) });
+  return parent ? { to: pageUrl(parent.page), label: parent.label } : null;
+}

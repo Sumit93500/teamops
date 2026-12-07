@@ -222,6 +222,7 @@ foreach ($tz in "Asia/Kolkata", "UTC", "America/Los_Angeles") {
   if (Test-Path "at1.mjs") { Run "at1-$t" @("at1.mjs") }
   # QF1: checking in and out with one press, without the device location (data/direct-punch.js)
   if (Test-Path "qf1.mjs") { Run "qf1-$t" @("qf1.mjs") }
+  if (Test-Path "ci1.mjs") { Run "ci1-$t" @("ci1.mjs") }
   # P3: leave by tenure (data/leave-policy.js)
   if (Test-Path "leavebands.mjs") { Run "leavebands-$t" @("leavebands.mjs") }
   Run "leave-$t" @("leave.mjs")

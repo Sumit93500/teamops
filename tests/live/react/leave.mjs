@@ -59,6 +59,7 @@ async function open(base, who, page, { width = 1280, theme = "light" } = {}) {
 const read = (t) => t.evaluate(() => {
   const m = document.querySelector("main#main");
   if (!m) return null;
+  document.querySelectorAll("[data-back-link]").forEach((e) => { e.style.display = "none"; });   // CI1: the app's shared back link is new on a child page: not part of the parity
   const vis = (e) => e.getClientRects().length > 0;
   const tx = (s) => s.replace(/\s+/g, " ").trim();
   return {

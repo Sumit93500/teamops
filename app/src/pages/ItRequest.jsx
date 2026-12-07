@@ -59,7 +59,7 @@ function Content({ id }) {
   return (
     <>
       <PageHeader title={r.title} subtitle={`${r.id} · ${NEXT[r.status] ?? ""}`}
-        breadcrumb={[{ label: "IT desk", to: pageUrl(IT_MINE) }, { label: "Request" }]} actions={<Link className="ds-btn" to={pageUrl(r.requesterId === userId ? IT_MINE : IT_REQUESTS)}>Back to the list</Link>} />
+        breadcrumb={[{ label: "IT desk", to: pageUrl(IT_MINE) }, { label: "Request" }]} />
       <div className="ds-stack">
         {secret && <SecretPanel {...secret} onClose={() => setSecret(null)} />}
         <div className="it-detail">

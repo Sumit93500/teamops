@@ -9,11 +9,14 @@ import { Link } from "react-router-dom";
 import { Icon } from "./icons.jsx";
 import "./ds.css";
 import { CountUp } from "../ui/motion.js";   // SD2
+import { AutoBackLink, BackLink } from "../shell/BackLink.jsx";   // CI1
 
-export function PageHeader({ title, subtitle, breadcrumb = [], actions, level = 1, id }) {
+// CI1: back: left out, a child page (shell/backLinks.js) shows "Back to <its parent>" above the title and every other page shows none; { to, label } names one; null none.
+export function PageHeader({ title, subtitle, breadcrumb = [], actions, level = 1, id, back }) {
   const H = `h${level}`;
   return (
     <header className="ds-page-header">
+      {level === 1 && back !== null && (back ? <BackLink to={back.to} label={back.label} /> : <AutoBackLink />)}
       {breadcrumb.length > 0 && (
         <nav aria-label="Breadcrumb">
           <ol className="ds-breadcrumb">

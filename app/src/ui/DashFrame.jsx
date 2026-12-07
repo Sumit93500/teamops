@@ -1,7 +1,7 @@
 // SD1: the layout every dashboard shares, from one config per role (ui/dashConfig.js). SD2 redesigned it:
 //   the hero         ONLY on the person's home dashboard (their role's landing page): a soft mesh, "Good morning, Sneha" with a wave,
-//                    chips for today's attendance ("Checked in at 9:12 AM ✓"), the shift and the office date, and Mark attendance
-//                    (the only place it is offered). Any other page framed here (a dashboard that isn't the person's home) has the
+//                    chips for today's attendance ("Checked in at 9:12 AM ✓"), the shift and the office date, and the Check in / Check out panel
+//                    (CI1: the only place it is offered). Any other page framed here (a dashboard that isn't the person's home) has the
 //                    shared PageHeader instead.
 //   numbers          the page's own key numbers (its StatStrip), passed in
 //   Needs you        what waits on the person, a row each: a status dot, the area's icon, the words, the count
@@ -26,7 +26,8 @@ import { pageUrl, ANNOUNCEMENTS } from "../routes.js";
 import { PageHeader } from "../components/Layout.jsx";
 import { ShiftLine } from "./shifts.jsx";
 import { initialsFrom } from "../shell/media.js";
-import { dashCounts, dashPlan, MARK, TEAM_ATTENDANCE, TONE_DOM } from "./dashConfig.js";
+import { dashCounts, dashPlan, TEAM_ATTENDANCE, TONE_DOM } from "./dashConfig.js";
+import CheckInPanel from "./CheckInPanel.jsx";   // CI1
 import "../design/dash.css";
 
 const Icon = ({ d }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
@@ -66,12 +67,13 @@ export function useHome() {
 function useToday(userId) {
   const canMark = useCan("attendance:mark");
   const today = todayIso();
-  const d = useData(() => { const day = shiftDayFor(userId, today); return { words: todayWords(day), needed: markNeeded(day) }; }, [userId, today]);
+  const d = useData(() => { const day = shiftDayFor(userId, today); return { words: todayWords(day), needed: markNeeded(day) || Boolean(day?.checkIn && day?.checkOut) }; }, [userId, today]);
   // AT1: the button only when today still needs a punch (one action, one place: the hero); the chip says where the day stands
-  return { today, words: d.words, markLabel: canMark && d.needed ? "Mark attendance" : null };
+  // CI1: the hero holds the Check in / Check out panel (ui/CheckInPanel.jsx) while today needs a punch, and after the check-out (the fix link)
+  return { today, words: d.words, showPanel: canMark && d.needed };
 }
 
-function Hero({ actions, today, words, markLabel }) {
+function Hero({ actions, today, words, showPanel }) {
   const { user, role, userId } = useSession();
   const minutes = officeNow().minutes;
   return (
@@ -94,7 +96,7 @@ function Hero({ actions, today, words, markLabel }) {
       </div>
       <div className="dh-hero__actions dh-hello__actions">
         {actions}
-        {markLabel && <Link className="ds-btn ds-btn--primary dh-mark m-press" id="dash-mark" to={pageUrl(MARK)}><Icon d={ICONS.clock} />{markLabel}</Link>}
+        {showPanel && <CheckInPanel userId={userId} />}
       </div>
     </section>
   );
@@ -220,13 +222,13 @@ function TeamToday({ taskOverdue }) {
 export default function DashFrame({ kind, numbers = null, actions = null, title = "Dashboard", subtitle = "", children }) {
   const { userId, role } = useSession();
   const home = useHome();
-  const { today, words, markLabel } = useToday(userId);
+  const { today, words, showPanel } = useToday(userId);
   const c = useData(() => dashCounts(userId, role?.key), [userId, role?.key]);
   const team = kind === "emp" && c.manager;
-  const plan = dashPlan(kind, c, { hero: home && markLabel ? [MARK] : [], cards: [ANNOUNCEMENTS, ...(team ? [TEAM_ATTENDANCE] : [])] });
+  const plan = dashPlan(kind, c, { hero: [], cards: [ANNOUNCEMENTS, ...(team ? [TEAM_ATTENDANCE] : [])] });
   return (
     <div className={`dh${home ? " dh--home" : ""}`} data-dash={kind} data-home={home ? "" : undefined}>
-      {home ? <Hero actions={actions} today={today} words={words} markLabel={markLabel} />
+      {home ? <Hero actions={actions} today={today} words={words} showPanel={showPanel} />
         : <PageHeader title={title} subtitle={subtitle} actions={actions} />}
       <div className={`dh-grid m-stagger${team ? " dh-grid--team" : ""}`}>
         {numbers && <div className="dh-cell dh-cell--kpis">{numbers}</div>}

@@ -632,7 +632,10 @@ function stampFields(side, stamp, record = null) {
     if (stamp.deviceId !== record.checkInDeviceId) reasons.push("device-changed");
   }
   const flagReasons = [...new Set(reasons)];
-  return { [`${side}Place`]: stamp.place ?? null, [`${side}DistanceM`]: stamp.distanceM ?? null, [`${side}DeviceId`]: stamp.deviceId ?? null, flagged: flagReasons.length > 0, flagReasons };
+  const more = {};   // CI1: the punch's source and the (rounded) location, only when the stamp has them
+  if (stamp.source) more[`${side}Source`] = stamp.source;
+  if (stamp.location) Object.assign(more, { [`${side}Lat`]: stamp.location.lat ?? null, [`${side}Lng`]: stamp.location.lng ?? null, [`${side}AccuracyM`]: stamp.location.accuracyM ?? null, [`${side}LocationNote`]: stamp.location.note ?? null });
+  return { [`${side}Place`]: stamp.place ?? null, [`${side}DistanceM`]: stamp.distanceM ?? null, [`${side}DeviceId`]: stamp.deviceId ?? null, flagged: flagReasons.length > 0, flagReasons, ...more };
 }
 
 // mode: "office" | "wfh"; left out, it's "wfh" on an approved work-from-home day, else "office".

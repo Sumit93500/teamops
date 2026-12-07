@@ -5,6 +5,7 @@
 // with no change to this page; a module the groups don't name shows under "Other". Components: EmptyState.
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { AutoBackLink } from "../shell/BackLink.jsx";   // CI1: "Back to <parent>" on a child page
 import { ROLES } from "../../../assets/js/config/roles.js";
 import { PERMISSIONS, ALL_PERMISSIONS } from "../../../assets/js/config/permissions.js";
 import { getAllUsers } from "../../../assets/js/data/store.js";
@@ -69,6 +70,7 @@ export default function RoleEditor() {
   const header = (
     <div className="page-header">
       <div>
+        <AutoBackLink />
         <ol className="breadcrumb mb-2" aria-label="Breadcrumb">
           <li className="breadcrumb__item"><Link to={ROLES_LIST}>Roles &amp; permissions</Link></li>
           <li className="breadcrumb__item" aria-current="page" id="role-crumb">{role ? role.label : "Not found"}</li>

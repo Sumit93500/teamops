@@ -129,7 +129,7 @@ const formField = (f, issue) => (f === "kind" ? "issue" : f === "checkIn" ? "tim
 
 export default function MyAttendance() {
   const { userId } = useSession();
-  const canFix = useCan("attendance:regularize"), canMark = useCan("attendance:mark");
+  const canFix = useCan("attendance:regularize");
   const showToast = useToast();
   const confirm = useConfirm();
   const today = todayIso();
@@ -234,7 +234,6 @@ export default function MyAttendance() {
             {months.map(([y, m]) => <option key={`${y}-${m}`} value={`${y}-${pad(m)}`}>{`${monthName(m)} ${y}`}</option>)}
           </select>
           <button className="btn" type="button" id="request-btn" data-permission="attendance:regularize" hidden={!canFix || undefined} onClick={() => on.current.open()}>Request regularization</button>
-          <Link className="btn btn--primary" to={pageUrl("attendance/mark-attendance.html")} data-permission="attendance:mark" hidden={!canMark || undefined}>Mark attendance</Link>
         </div>
       </div>
       <div className="stack">

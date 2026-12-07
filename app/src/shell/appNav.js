@@ -1,6 +1,6 @@
 // The React app's sidebar and search lists (L2): config/nav.js's NAV and OTHER_PAGES (the old site's, unchanged) plus the
 // app's own pages. Offices joins the Attendance section for everyone (offices:view is everyone's self-service; the L1
-// ruling); My locations is found by search and linked from My profile and Mark attendance. The app's own pages aren't in
+// ruling); My locations is found by search and linked from My profile. The app's own pages aren't in
 // config/routes.js, so canOpenPage() doesn't know them: openable() lets anyone signed in open them.
 import { NAV, OTHER_PAGES } from "../../../assets/js/config/nav.js";
 import { canOpenPage } from "../../../assets/js/core/guard.js";
@@ -37,7 +37,7 @@ const withAreaImports = (g) => (!AREA_IMPORT_ITEMS[g.group] ? g : { ...g, items:
 const withImports = (g) => (g.group === "People" ? { ...g, items: g.items.flatMap((i) => (i.href === "users/users-list.html" ? [i, ...PEOPLE_ITEMS] : [i])) }
   : g.group === "Payroll" ? { ...g, items: [...g.items, ...PAYROLL_ITEMS] } : g.group === "Requests & expenses" ? { ...g, items: [...TASK_ITEMS, ...g.items] } : g);   // TD1: My to-do, Team tasks
 const BASE_NAV = withDesk(NAV.map((g) => (g.group === "Attendance" ? { ...g, items: [...g.items, MY_VISITS_ITEM, TEAM_VISITS_ITEM, OFFICES_ITEM] } : g)).map(withAssetPermissions).map(withImports)).map(withAreaImports)
-  .map((g) => ({ ...g, items: g.items.filter((i) => !isPlaceholder(i.href)) })).filter((g) => g.items.length > 0);
+  .map((g) => ({ ...g, items: g.items.filter((i) => !isPlaceholder(i.href) && i.href !== "attendance/mark-attendance.html") })).filter((g) => g.items.length > 0);   // CI1: Mark attendance is gone (check in is on the dashboard)
 // SD1 (2026-11-28): the sidebar by area. Every item keeps its own label, icon and permission (the rules above); only its group
 // changes: Main, My work (your own pages), Time & Attendance (the team's days, leave, visits, tasks, shifts), Money, People, IT & Assets,
 // System. Announcements (announcements:view, everyone) and Help (everyone signed in) join Main. A group with nothing the person may open
@@ -48,7 +48,7 @@ const ANNOUNCEMENTS_ITEM = { label: "Announcements", icon: "megaphone", href: AN
 const HELP_ITEM = { label: "Help", icon: "help", iconPath: HELP_ICON, href: HELP, permission: "dashboard:view" };
 export const SD1_GROUPS = [
   { group: "Main", icon: "dashboard", hrefs: ["@landing", "requests/approvals-inbox.html", ANNOUNCEMENTS, HELP] },
-  { group: "My work", icon: "requests", iconPath: MY_WORK_ICON, hrefs: [MY_TODO, "attendance/my-attendance.html", "attendance/mark-attendance.html", "leave/my-leave.html", MY_VISITS,
+  { group: "My work", icon: "requests", iconPath: MY_WORK_ICON, hrefs: [MY_TODO, "attendance/my-attendance.html", "leave/my-leave.html", MY_VISITS,
     "requests/my-requests.html", "requests/claim-expense.html", "payroll/payslips.html", "inventory/my-assets.html", IT_MINE, IT_NEW] },
   { group: "Time & Attendance", icon: "attendance", hrefs: ["attendance/team-attendance.html", ATT_REQUESTS, ROSTER, BULK_ATTENDANCE, "leave/leave-approvals.html", "leave/team-leave.html", TEAM_VISITS, TEAM_TASKS,
     "attendance/shifts.html", IMPORT_ATTENDANCE, IMPORT_LEAVE, OFFICES] },

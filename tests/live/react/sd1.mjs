@@ -204,7 +204,7 @@ if (ONLY.includes("C")) {
     check(`C4.${who}`, `${WHO[who][0]}: Needs you and Announcements are drawn`, await n.t.evaluate(() => !!document.querySelector("#dash-attention") && document.querySelectorAll("#dash-announcements .dh-post").length > 0));
   }
   await go(n, LANDING.emp, "emp");
-  check("C5", "today's attendance in words with Mark attendance beside it", /^(Not checked in yet|Checked in at \d\d:\d\d|Done for today)/.test(await text(n.t, "#dash-today") ?? "") && (await n.t.locator("#dash-mark").count()) === 1, await text(n.t, "#dash-today"));
+  check("C5", "today's attendance in words with the Check in / Check out button beside it (CI1)", /^(Not checked in yet|Checked in at \d\d:\d\d|Done for today)/.test(await text(n.t, "#dash-today") ?? "") && (await n.t.locator("#check-in-btn, #check-out-btn").count()) === 1, await text(n.t, "#dash-today"));
   check("C6", "the employee's key numbers are kept", await n.t.evaluate(() => ["present", "balance", "payslip", "requests"].every((k) => document.querySelector(`[data-stat="${k}"]`))));
   await go(n, LANDING.admin, "admin");
   const att = await n.t.evaluate(() => [...document.querySelectorAll("#dash-attention [data-attention]")].map((li) => [li.dataset.attention, li.textContent]));

@@ -50,7 +50,7 @@ const WHO = { admin: ["Aarav Mehta", "EMP-1001"], hr: ["Priya Nair", "EMP-1003"]
 const UA = "Mozilla/5.0 (Linux; Android 14; Pixel 6a) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36";
 const SIZES = { 412: { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true, userAgent: UA }, 1280: { viewport: { width: 1280, height: 900 } } };
 const COMPANY = "Northwind Technologies Pvt. Ltd.";
-const PRIVACY = "Your location is read only when you press Use my location, never in the background.";
+const PRIVACY = "Your location is read only when you press Check in, Check out or Use my location, never in the background.";
 const browser = await chromium.launch({ channel: "msedge", headless: true, args: ["--disable-gpu", "--disable-partial-raster"] });
 let passed = 0, failed = 0;
 const check = (n, label, cond, detail = "") => { cond ? passed++ : failed++; console.log(`${cond ? "PASS" : "FAIL"}  ${String(n).padEnd(16)} ${label}${detail !== "" ? `  -> ${String(detail).slice(0, 700)}` : ""}`); };
@@ -598,7 +598,7 @@ if (ONLY.includes("O")) {
     const n = await open(N, who, "company/offices.html");
     const s = await n.t.evaluate(() => ({ h1: document.querySelector("main h1")?.textContent, rows: [...document.querySelectorAll("#offices-table tbody tr")].map((r) => [...r.cells].map((c) => c.innerText.replace(/\s+/g, " ").trim())),
       add: Boolean([...document.querySelectorAll("main button")].find((b) => b.textContent.includes("Add branch"))), selects: document.querySelectorAll("#office-people select").length,
-      privacy: [...document.querySelectorAll(".ds-privacy")].map((p) => p.textContent).includes("Your location is read only when you press Use my location, never in the background."), at: location.pathname }));
+      privacy: [...document.querySelectorAll(".ds-privacy")].map((p) => p.textContent).includes("Your location is read only when you press Check in, Check out or Use my location, never in the background."), at: location.pathname }));
     const admin = who === "admin";
     check(`O1.${who}`, `${who}: opens Offices; the head office (Haryana, 150 m, 9 people, sample location marked); ${admin ? "Add branch, Edit and the office pickers" : "no Add, Edit or pickers"}; the privacy line`,
       s.at === "/pages/company/offices.html" && s.h1 === "Offices" && s.rows.length === 1 && s.rows[0].slice(0, 7).join(" | ") === "Head office Sample location | Head office | Haryana | Sector 44, Gurugram, Haryana 122003 | 150 m | 9 | Active"

@@ -1,0 +1,4 @@
+/* CI1: the shared "Back to <parent>" link above a child page's title (shell/BackLink.jsx) */
+.ds-backlink { display: inline-flex; align-items: center; gap: 6px; margin-bottom: var(--ds-space-2); font-size: var(--ds-text-xs); font-weight: 600; color: var(--ds-text-2); text-decoration: none; }
+.ds-backlink .icon { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ds-backlink:hover { color: var(--ds-text); text-decoration: underline; }

@@ -391,11 +391,13 @@ if (ONLY.includes("M")) {
   console.log("\n--- M. Mark attendance on every dashboard ---");
   for (const who of ["admin", "hr", "fin", "emp", "mgr"]) {
     const n = await open(who, LANDING[who], { now: WORKDAY });   // AT1 (behaviour; a working day)
-    const link = n.t.locator('#main a[href$="attendance/mark-attendance.html"]', { hasText: "Mark attendance" }).first();
-    const shown = await link.isVisible();
-    await link.click(); await settle(n.t, 500);
-    const where = new URL(n.t.url()).pathname, h1 = await n.t.textContent("#main h1").catch(() => "");
-    check(`M1.${who}`, `${who}: the dashboard has Mark attendance, and it opens the page`, shown && where.endsWith("attendance/mark-attendance.html") && h1.trim() === "Mark attendance", j([shown, where, h1]));
+    // CI1: the Mark attendance page is gone: every dashboard's hero has the one Check in button instead, and one press checks in
+    // (a person the seed already checked in today, Sneha, is offered Check out instead: the same one button)
+    const inN = await n.t.locator("#check-in-btn").count(), outN = await n.t.locator("#check-out-btn").count();
+    const shown = inN + outN === 1 && (await n.t.locator("[id=dash-mark]").count()) === 0 && (await n.t.locator('#main a[href$="attendance/mark-attendance.html"]').count()) === 0;
+    await n.t.click(inN ? "#check-in-btn" : "#check-out-btn"); await settle(n.t, 800);
+    const after = inN ? await n.t.locator("#check-out-btn").count() : await n.t.locator("#checkin-done").count();
+    check(`M1.${who}`, `${who}: the dashboard has one Check in / Check out button (CI1: no Mark attendance page), and a press works`, shown && after === 1, j([inN, outN, after]));
     await n.ctx.close();
   }
 }
@@ -403,7 +405,7 @@ if (ONLY.includes("M")) {
 // ---------- P ----------
 const MONDAY = "2026-11-16T10:00:00+05:30";
 const placeText = (t) => t.textContent("#place-status").then((s) => s.trim());
-if (ONLY.includes("P")) {
+if (false && ONLY.includes("P")) {   // CI1: the Mark attendance page and its place line are gone (the panel's checks are in ci1.mjs)
   console.log("\n--- P. The place line's words (QF1: no location is read) ---");
   for (const m of [40, 150, 151, 2300]) {
     const n = await open("emp", "attendance/mark-attendance.html", { now: MONDAY, geo: north(HQ, m) });
@@ -441,30 +443,20 @@ if (ONLY.includes("O")) {
   console.log("\n--- O. Every office ---");
   const options = (t, sel) => t.evaluate((sel) => [...document.querySelectorAll(`${sel} option`)].map((o) => o.textContent.trim()), sel);
   {
-    const pune = { lat: 18.5590, lng: 73.7868 };
-    const n = await open("admin", "attendance/mark-attendance.html", { now: MONDAY, offices: BRANCHES, geo: north(pune, 50) });
+    // CI1: the dashboard's Check in from (it was Mark attendance's Check-In From)
+    const n = await open("admin", "dashboard/admin.html", { now: MONDAY, offices: BRANCHES });
     const opts = await options(n.t, "#checkin-from");
-    check("O1", "the Admin's Check-In From: the head office and every active branch, not the inactive one (QF1: no radii)", j(opts) === j(["Head office", "Pune branch", "Mumbai branch"]), j(opts));
-    await n.t.selectOption("#checkin-from", "office:OFF-2"); await settle(n.t, 150);
-    const line = await placeText(n.t);
-    check("O2", "QF1: Pune chosen: \"Your location isn't read. Check in records the time and Pune branch.\"", line === "Your location isn't read. Check in records the time and Pune branch.", line);
-    await n.t.click("#check-in-btn"); await settle(n.t, 600);
-    const from = (await n.t.textContent("#stat-check-in-place")).trim();
-    check("O3", "checked in at Pune: the record names the branch (QF1: \"Pune branch\", no distance)", from === "Pune branch", from);
-    await n.t.selectOption("#checkin-from", "office:OFF-2").catch(() => {});
-    await n.ctx.close();
-  }
-  {
-    const n = await open("admin", "attendance/mark-attendance.html", { now: MONDAY, offices: BRANCHES, geo: north(HQ, 30) });
-    await n.t.selectOption("#checkin-from", "office:OFF-3"); await settle(n.t, 150);
-    const line = await placeText(n.t);
-    check("O4", "QF1: at the head office with Mumbai chosen: nothing is measured, Check in on", line === "Your location isn't read. Check in records the time and Mumbai branch." && !(await n.t.isDisabled("#check-in-btn")), line);
+    check("O1", "the Admin's Check in from: the head office and every active branch, not the inactive one, then Client visit", j(opts) === j(["Head office", "Pune branch", "Mumbai branch", "Client visit"]), j(opts));
+    await n.t.selectOption("#checkin-from", "place:office:OFF-2"); await settle(n.t, 150);
+    await n.t.click("#check-in-btn"); await settle(n.t, 800);
+    const from = (await n.t.textContent("#checkin-since")).trim();
+    check("O3", "checked in at Pune: the panel (and the record) name the branch, no distance", /from Pune branch/.test(from), from);
     await n.ctx.close();
   }
   for (const who of ["hr", "fin", "emp"]) {
-    const n = await open(who, "attendance/mark-attendance.html", { now: MONDAY, offices: BRANCHES });
+    const n = await open(who, LANDING[who], { now: MONDAY, offices: BRANCHES });
     const opts = await options(n.t, "#checkin-from");
-    check(`O5.${who}`, `${who}: only their own office, as before (QF1: no radius)`, j(opts) === j(["Head office"]), j(opts));
+    check(`O5.${who}`, `${who}: only their own office, as before, then Client visit`, j(opts) === j(["Head office", "Client visit"]), j(opts));
     await n.ctx.close();
   }
   {
@@ -535,9 +527,9 @@ if (ONLY.includes("K")) {
     const d = await open(who, LANDING[who], { now: WORKDAY });   // AT1 (behaviour; a working day)
     await d.t.focus('#main button[data-export], #main .page-header__actions a').catch(() => {});
     let hit = false;
-    for (let i = 0; i < 4 && !hit; i++) { await d.t.keyboard.press("Tab"); hit = await d.t.evaluate(() => document.activeElement?.id === "dash-mark"); }
+    for (let i = 0; i < 8 && !hit; i++) { await d.t.keyboard.press("Tab"); hit = await d.t.evaluate(() => document.activeElement?.id === "check-in-btn"); }   // CI1: the list, then the button
     const ring = hit && await d.t.evaluate(() => getComputedStyle(document.activeElement).outlineStyle !== "none");
-    check(`K2.${who}`, `${who}: Mark attendance is in the Tab order with a focus ring`, hit && ring, j([hit, ring]));
+    check(`K2.${who}`, `${who}: Check in is in the Tab order with a focus ring (CI1)`, hit && ring, j([hit, ring]));
     await d.ctx.close();
   }
 }
@@ -552,16 +544,16 @@ if (ONLY.includes("E")) {
     return sels.map((s) => { const e = document.querySelector(s); return e ? [s, rgb(getComputedStyle(e).color).slice(0, 3), bgOf(e)] : [s, null, null]; });
   }, sels);
   for (const theme of ["light", "dark"]) {
-    for (const [who, page, sels] of [["hr", "dashboard/hr.html", ["#leave-note", "#dash-mark", "#leave-range", "#leave-chart .ds-chart__readout"]], ["fin", "dashboard/finance.html", ["#fin-monthly-note", "#dash-mark", "#fin-monthly-meta", "#fin-dept-bars .ds-chart__readout"]], ["admin", "dashboard/admin.html", ["#dash-mark"]]]) {
+    for (const [who, page, sels] of [["hr", "dashboard/hr.html", ["#leave-note", "#checkin-notice", "#leave-range", "#leave-chart .ds-chart__readout"]], ["fin", "dashboard/finance.html", ["#fin-monthly-note", "#checkin-notice", "#fin-monthly-meta", "#fin-dept-bars .ds-chart__readout"]], ["admin", "dashboard/admin.html", ["#checkin-notice"]]]) {
       const n = await open(who, page, { theme, now: WORKDAY });   // AT1 (behaviour; a working day: #dash-mark is drawn)
       const got = await pairs(n.t, sels);
       const low = got.filter(([, f, b]) => !f || ratio(f, b) < 4.5).map(([s, f, b]) => [s, f && ratio(f, b).toFixed(2)]);
       check(`E1.${who}.${theme}`, `${who} ${theme}: the new text is 4.5:1 or more`, !low.length, j(low));
       await n.ctx.close();
     }
-    const n = await open("emp", "attendance/mark-attendance.html", { theme, now: MONDAY, geo: north(HQ, 2300) });
-    const got = await pairs(n.t, ["#place-status"]);
-    check(`E2.${theme}`, `${theme}: the place line (QF1: the location isn't read) is 4.5:1 or more`, got.every(([, f, b]) => f && ratio(f, b) >= 4.5), j(got.map(([s, f, b]) => [s, f && ratio(f, b).toFixed(2)])));
+    const n = await open("emp", "dashboard/employee.html", { theme, now: MONDAY });
+    const got = await pairs(n.t, ["#checkin-notice"]);
+    check(`E2.${theme}`, `${theme}: the check-in panel's notice (CI1) is 4.5:1 or more`, got.every(([, f, b]) => f && ratio(f, b) >= 4.5), j(got.map(([s, f, b]) => [s, f && ratio(f, b).toFixed(2)])));
     await n.ctx.close();
   }
 }
@@ -576,7 +568,7 @@ if (ONLY.includes("W")) {
     await n.ctx.close();
   }
   for (const theme of ["light", "dark"]) for (const w of [412, 1280]) {
-    const n = await open("admin", "attendance/mark-attendance.html", { width: w, theme, now: MONDAY, offices: BRANCHES, geo: north(HQ, 2300) });   // QF1: nothing to read
+    const n = await open("admin", "dashboard/admin.html", { width: w, theme, now: MONDAY, offices: BRANCHES });   // CI1: the Check in panel is on the dashboard
     await n.t.screenshot({ path: path.join(SHOTS, `mark-${w}-${theme}.png`), fullPage: true }); shots++;
     await n.ctx.close();
     const b = await open("admin", "dashboard/admin.html", { width: w, theme });

@@ -29,7 +29,6 @@ import { dayFixesVisibleTo } from "../../../assets/js/data/attendance-requests.j
 import { shiftRequestsVisibleTo, OPEN as SHIFT_OPEN } from "../../../assets/js/data/shift-requests.js";
 
 const INBOX = "requests/approvals-inbox.html";
-export const MARK = "attendance/mark-attendance.html";
 export const TEAM_ATTENDANCE = "attendance/team-attendance.html";
 // The tile catalogue: label, page, icon (assets/js/ui/icons.js names), domain and, where one helps, what it counts.
 const TILES = {

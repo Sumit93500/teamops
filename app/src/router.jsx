@@ -16,7 +16,7 @@ import AdminDashboard from "./pages/AdminDashboard.jsx";
 import EmployeeDashboard from "./pages/EmployeeDashboard.jsx";
 import HrDashboard from "./pages/HrDashboard.jsx";
 import FinanceDashboard from "./pages/FinanceDashboard.jsx";
-import MarkAttendance from "./pages/MarkAttendance.jsx";
+import { ShellHost } from "./shell/ShellHost.jsx";   // CI1
 import MyAttendance from "./pages/MyAttendance.jsx";
 import TeamAttendance from "./pages/TeamAttendance.jsx";
 import Shifts from "./pages/Shifts.jsx";
@@ -96,7 +96,7 @@ const PORTED = {
   "dashboard/employee.html": EmployeeDashboard,
   "dashboard/hr.html": HrDashboard,
   "dashboard/finance.html": FinanceDashboard,
-  "attendance/mark-attendance.html": MarkAttendance,
+  "attendance/mark-attendance.html": MarkRedirect,   // CI1: the page is gone: check in and out are on the dashboard
   "attendance/my-attendance.html": MyAttendance,
   "attendance/shifts.html": Shifts,   // SH1: built (was a sample page)
   "attendance/team-attendance.html": TeamAttendance,
@@ -134,6 +134,12 @@ const PORTED = {
   "announcements/announcements.html": Announcements,   // SD1: restored
 };
 
+// CI1: the old Mark attendance route opens the person's own dashboard, where the Check in / Check out button is
+function MarkRedirect() {
+  const { role } = useSession();
+  return <Navigate to={pageUrl(role?.landing ?? "auth/login.html")} replace />;
+}
+
 function Home() {
   const { role, user } = useSession();
   return <Navigate to={pageUrl(role && user ? role.landing : "auth/login.html")} replace />;
@@ -160,7 +166,7 @@ function AccountGate() {
   useEffect(() => { if (disabled && onLogin) signOutNow(); }, [disabled, onLogin]);
   if (disabled && !onLogin) return <Navigate to={`${pageUrl("auth/login.html")}?reason=disabled`} replace />;
   if (!open && user && mustChangePassword(user.id)) return <Navigate to={pageUrl(SET_PASSWORD)} replace />;
-  return <Outlet />;
+  return <ShellHost />;   // CI1: the shell is drawn here once, the page inside it
 }
 
 export const router = createBrowserRouter([{ element: <AccountGate />, children: [

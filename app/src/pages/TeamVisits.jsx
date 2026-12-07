@@ -18,6 +18,7 @@ import { DateRange, FilterBar, FilterSelect, FilterSearch } from "../components/
 import { useDecision, VISIT_FLOW, VISIT_LOCATION_FLOW, DecisionButtons } from "../components/Decision.jsx";
 import { VisitStatus, AssignVisitModal, CompleteVisitDayModal, assignable, kindLabel, visitDates, visitDays, PIN } from "../ui/visits.jsx";
 import { STATUS_OPTIONS } from "./MyVisits.jsx";
+import ClientsReview from "../ui/ClientsReview.jsx";   // CI1
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { countText } from "../data/counts.js";
 import { pageUrl, TEAM_VISITS, VISIT_PAGE } from "../routes.js";
@@ -81,6 +82,7 @@ function Content() {
       <PageHeader title="Team visits" subtitle={canView ? "Everyone's client and official visits" : "Your team's client and official visits"}
         actions={d.canAssign ? <button className="ds-btn ds-btn--primary" type="button" id="assign-visit-btn" onClick={() => setAssigning(true)}>Assign a visit</button> : null} />
       <div className="ds-stack">
+        <ClientsReview />
         {d.none.length > 0 && (
           <p className="ds-note ds-note--warning visit-flag" id="no-checkin-flag" role="status">
             <span><strong>{countText(d.none.length, d.none.length, "approved visit day")}</strong> with no check-in. Until HR decides each day, it is an absence (before the shift rules) or "Visit not started" (after).</span>

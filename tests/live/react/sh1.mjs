@@ -167,14 +167,14 @@ if (ONLY.includes("A")) {
 
 // ---------- M ----------
 if (ONLY.includes("M")) {
-  console.log("\n--- M. Mark attendance on a night shift ---");
-  const n = await open("emp", "attendance/mark-attendance.html");
-  check("M1", "21:20: 'Your shift starts at 22:00, check-in opens at 21:30.' and the button can't be used", (await text(n.t, "#punch-note")) === "Your shift starts at 22:00, check-in opens at 21:30." && await n.t.$eval("#check-in-btn", (b) => b.disabled), await text(n.t, "#punch-note"));
-  check("M2", "the shift card: Night, 22:00 - 07:00 (next morning), check-in opens 21:30", /Night/.test(await text(n.t, "#shift-name")) && /22:00 – 07:00 \(next morning\)/.test(await text(n.t, "#shift-timing")) && (await text(n.t, "#shift-opens")) === "21:30");
-  check("M3", "the rule line says the window and when it is late", /Check-in opens at 21:30; after 22:15 is marked late/.test(await text(n.t, "#punch-rule")));
+  console.log("\n--- M. A night shift on the dashboard's Check in (CI1: the Mark attendance page is gone) ---");
+  const n = await open("emp", "dashboard/employee.html");
+  check("M1", "21:20: 'Your shift starts at 22:00, check-in opens at 21:30.' and the button can't be used", (await text(n.t, "#checkin-why")) === "Your shift starts at 22:00, check-in opens at 21:30." && await n.t.$eval("#check-in-btn", (b) => b.disabled), await text(n.t, "#checkin-why"));
+  check("M2", "the hero's shift line: Night, 22:00 to 07:00", /Night/.test(await text(n.t, "#dash-shift")) && /22:00/.test(await text(n.t, "#dash-shift")) && /07:00/.test(await text(n.t, "#dash-shift")), await text(n.t, "#dash-shift"));
+  check("M3", "the hero's chip says where the day stands: not checked in yet", /Not checked in yet/.test(await text(n.t, "#dash-today")), await text(n.t, "#dash-today"));
   await n.ctx.close();
-  const o = await open("emp", "attendance/mark-attendance.html", { now: "2026-12-08T21:45:00+05:30" });
-  check("M4", "21:45: check-in is open (the place check comes next): no refusal, Check-In From shown", (await o.t.$("#checkin-from")) !== null && (await text(o.t, "#punch-status")) === "Not checked in yet" && !(await o.t.$eval("#punch-note", (p) => !p.hidden && p.innerText.trim())));
+  const o = await open("emp", "dashboard/employee.html", { now: "2026-12-08T21:45:00+05:30" });
+  check("M4", "21:45: check-in is open: no refusal, Check in from shown and the button on", (await o.t.$("#checkin-from")) !== null && (await o.t.$("#checkin-why")) === null && !(await o.t.$eval("#check-in-btn", (b) => b.disabled)));
   await o.ctx.close();
 }
 
@@ -306,7 +306,7 @@ if (ONLY.includes("C")) {
 // ---------- W ----------
 if (ONLY.includes("W")) {
   console.log("\n--- W. Widths and shots ---");
-  const PAGES = [["hr", "attendance/shifts.html"], ["hr", "users/user-profile.html?id=EMP-1105"], ["emp", "attendance/my-attendance.html"], ["emp", "attendance/mark-attendance.html"], ["mgr", "attendance/team-attendance.html"], ["emp", "dashboard/employee.html"], ["hr", "dashboard/hr.html"], ["admin", "dashboard/admin.html"], ["mgr", "requests/approvals-inbox.html"], ["emp", "account/my-profile.html"]];
+  const PAGES = [["hr", "attendance/shifts.html"], ["hr", "users/user-profile.html?id=EMP-1105"], ["emp", "attendance/my-attendance.html"], ["mgr", "attendance/team-attendance.html"], ["emp", "dashboard/employee.html"], ["hr", "dashboard/hr.html"], ["admin", "dashboard/admin.html"], ["mgr", "requests/approvals-inbox.html"], ["emp", "account/my-profile.html"]];
   for (const theme of ["light", "dark"]) for (const width of [412, 1280]) {
     const wide = [];
     for (const [who, page] of PAGES) {

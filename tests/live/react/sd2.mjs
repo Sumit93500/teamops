@@ -123,7 +123,7 @@ const TOP = {
   admin: ["/pages/requests/approvals-inbox.html", "/pages/users/users-list.html", "/pages/access/roles-list.html", "/pages/it/dashboard.html", "/pages/payroll/payroll-run.html", "/pages/inventory/items.html", "/pages/announcements/announcements.html", "/pages/system/settings.html"],
   hr: ["/pages/requests/approvals-inbox.html", "/pages/leave/leave-approvals.html", "/pages/users/users-list.html", "/pages/attendance/team-attendance.html", "/pages/attendance/shifts.html", "/pages/people/import-employees.html", "/pages/announcements/announcements.html", "/pages/system/export-data.html"],
   fin: ["/pages/requests/approvals-inbox.html", "/pages/payroll/payroll-run.html", "/pages/finance/expenses.html", "/pages/payroll/salary-structure.html", "/pages/finance/tax-deductions.html", "/pages/system/export-data.html"],
-  emp: ["/pages/attendance/mark-attendance.html", "/pages/leave/apply-leave.html", "/pages/tasks/my-todo.html", "/pages/requests/my-requests.html", "/pages/requests/claim-expense.html", "/pages/payroll/payslips.html", "/pages/attendance/my-attendance.html"],
+  emp: ["/pages/leave/apply-leave.html", "/pages/tasks/my-todo.html", "/pages/requests/my-requests.html", "/pages/requests/claim-expense.html", "/pages/payroll/payslips.html", "/pages/attendance/my-attendance.html"],
   mgr: ["/pages/requests/approvals-inbox.html", "/pages/attendance/team-attendance.html", "/pages/leave/team-leave.html", "/pages/tasks/team.html", "/pages/leave/apply-leave.html", "/pages/tasks/my-todo.html"],
   it: ["/pages/it/requests.html", "/pages/it/licences.html", "/pages/it/offboarding.html", "/pages/leave/apply-leave.html", "/pages/tasks/my-todo.html"],
 };
@@ -142,9 +142,9 @@ if (ONLY.includes("C")) {
     check(`C3.${who}`, `${WHO[who][0]}: Mark attendance only in the hero, never a tile or a Needs you line`, ![...p.tiles, ...p.items, ...p.cards].some((h) => h.includes("mark-attendance")), j(p.tiles));
   }
   await go(n, LANDING.emp, "emp");
-  check("C4", "an employee not checked in: Mark attendance in the hero", (await n.t.locator("#dash-hello #dash-mark").count()) === 1 && /Mark attendance/.test(await text(n.t, "#dash-mark") ?? ""));
+  check("C4", "an employee not checked in: the Check in button in the hero (CI1)", (await n.t.locator("#dash-hello #check-in-btn").count()) === 1 && /Check in/.test(await text(n.t, "#check-in-btn") ?? ""));
   await go(n, LANDING.mgr, "mgr");
-  check("C5", "a manager checked in at 09:20: \"Checked in at 9:20 AM ✓\" in office time, and Mark attendance still in the hero (as in SD1)", /^Checked in at 9:20 AM ✓$/.test(await text(n.t, "#dash-today") ?? "") && /Mark attendance/.test(await text(n.t, "#dash-hello #dash-mark") ?? ""), await text(n.t, "#dash-today"));
+  check("C5", "a manager checked in at 09:20: \"Checked in at 9:20 AM ✓\" in office time, and the Check out button in the hero (CI1)", /^Checked in at 9:20 AM ✓$/.test(await text(n.t, "#dash-today") ?? "") && /Check out/.test(await text(n.t, "#dash-hello #check-out-btn") ?? ""), await text(n.t, "#dash-today"));
   // six live announcements stored: three are shown, pinned first
   await n.t.evaluate(() => {
     const post = (i, pinned) => ({ id: `AN-${i}`, title: `Notice number ${i}`, body: "Body text.", audience: "everyone", pinned, expiresOn: null, postedBy: "EMP-1003", postedAt: `2026-11-2${i % 7}T05:00:00.000Z`, editedBy: null, editedAt: null, endedBy: null, endedAt: null });

@@ -45,7 +45,8 @@ const browser = await chromium.launch({ channel: "msedge", headless: true, args:
 const COMPANY = "Northwind Technologies Pvt. Ltd.";
 // L2 (ruled): Offices is the last item of the sidebar's Attendance section, for every role.
 const OFFICES_ITEM = ["Offices", "/pages/company/offices.html", false, null, null, "icon", "M12 22s7-6.2 7-12a7 "];
-const withOffices = (sections) => sections?.map((s) => (s.title === "Attendance" ? { ...s, items: [...s.items, OFFICES_ITEM] } : s));
+const withoutMark = (s) => (s.items ? { ...s, items: s.items.filter((it) => !/mark-attendance\.html/.test(it[1] ?? "")) } : s);   // CI1: the app has no Mark attendance page
+const withOffices = (sections) => sections?.map((s) => withoutMark(s.title === "Attendance" ? { ...s, items: [...s.items, OFFICES_ITEM] } : s));
 // F2 (the brief, item 5): the placeholder pages are out of the sidebar and the search (app/src/shell/placeholders.js; their URLs
 // show "This section is being rebuilt.", f2.mjs P): the old side's links to them are read past, and a section left empty with them.
 const F2_PLACE = /^\/pages\/(announcements\/announcements|recruitment\/(job-openings|candidates)|system\/(reports|audit-log|backup)|access\/(delegation|approval-workflows)|account\/(notifications|sessions))\.html/;
@@ -235,7 +236,8 @@ if (ONLY.includes("N")) {
   const back = await n.t.evaluate(() => [location.pathname, window.__marker, document.querySelector(".topbar__left strong").textContent, document.title, document.querySelector("main h1").textContent]);
   check("N2", "Back returns to My leave, still without a full load", back[0] === "/pages/leave/my-leave.html" && back[1] === "kept" && back[2] === "My leave" && back[4] === "My leave", j(back));
   const rw = await n.t.evaluate(() => window.__rewrites);
-  check("N3", "no text in the topbar or sidebar rewritten in place after paint", rw.length === 0, j(rw.slice(0, 5)));
+  const rwOther = rw.filter((x) => !/^: (My leave|My requests) -> (My leave|My requests)$/.test(x));   // CI1: the shell stays mounted, so the title the navigation itself changes is rewritten in the same commit as the page
+  check("N3", "no text in the topbar or sidebar rewritten in place after paint (but the page title the navigation itself changes)", rwOther.length === 0, j(rwOther.slice(0, 5)));
   check("N4", "no page errors", !n.errs.length, j(n.errs));
   await n.ctx.close();
 }

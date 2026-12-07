@@ -6,6 +6,7 @@
 // eye button shows or hides what was typed (ui/password-toggle.js). Written as JSX from the old page (tools/react/html2jsx.py).
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { AutoBackLink } from "../shell/BackLink.jsx";   // CI1: "Back to <parent>" on a child page
 import Frame from "../ui/Frame.jsx";
 import { useToast } from "../ui/Toast.jsx";
 import { usePerm } from "../ui/perm.js";
@@ -55,6 +56,7 @@ export default function ChangePassword() {
     <Frame page={PAGE}>
       <div className="page-header">
         <div>
+          <AutoBackLink />
           <h1>My account</h1>
           <p className="page-header__subtitle">Your profile, password and sign-in security</p>
         </div>

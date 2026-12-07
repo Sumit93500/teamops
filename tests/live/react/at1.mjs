@@ -344,19 +344,19 @@ if (ONLY.includes("G")) {
 // ---------- H: the hero's Mark attendance ----------
 if (ONLY.includes("H")) {
   console.log("\n--- H. Mark attendance only when today needs a punch ---");
-  const markLinks = (t) => t.evaluate(() => [...document.querySelectorAll('main a[href$="/attendance/mark-attendance.html"]')].map((a) => a.id || a.className));
+  const markLinks = (t) => t.evaluate(() => [...document.querySelectorAll("main #check-in-btn, main #check-out-btn")].map((a) => a.id));   // CI1: the hero's one button
   for (const [scene, want, chip] of [["base", 1, /Not checked in yet/], ["sunday", 0, /^Weekly off$/], ["out", 0, /^Checked out 6:10 PM$/], ["leave", 0, /^On leave$/]]) {
     const n = await make("emp", { scene });
     await go(n, "dashboard/employee.html");
     const links = await markLinks(n.t), c = await text(n.t, "#dash-today");
-    check(`H1.${scene}`, `${scene}: Mark attendance ${want ? "once, in the hero" : "not shown"}; the chip says "${chip.source.replace(/[\^$]/g, "")}"`, links.length === want && (!want || links[0] === "dash-mark") && chip.test(c ?? ""), j([links, c]));
+    check(`H1.${scene}`, `${scene}: Mark attendance ${want ? "once, in the hero" : "not shown"}; the chip says "${chip.source.replace(/[\^$]/g, "")}"`, links.length === want && (!want || links[0] === "check-in-btn") && chip.test(c ?? ""), j([links, c]));
     await n.ctx.close();
   }
   const n = await make("admin");
   for (const [who, page] of [["admin", "dashboard/admin.html"], ["hr", "dashboard/hr.html"], ["fin", "dashboard/finance.html"], ["mgr", "dashboard/employee.html"]]) {
     await go(n, page, who);
     const links = await markLinks(n.t);
-    check(`H2.${who}`, `${WHO[who][0]}'s dashboard on a working day: Mark attendance exactly once (the hero)`, links.length === 1 && links[0] === "dash-mark", j(links));
+    check(`H2.${who}`, `${WHO[who][0]}'s dashboard on a working day: Mark attendance exactly one Check in / Check out button (the hero)`, links.length === 1 && ["check-in-btn", "check-out-btn"].includes(links[0]), j(links));
   }
   await n.ctx.close();
 }

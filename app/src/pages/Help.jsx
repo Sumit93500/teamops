@@ -14,7 +14,7 @@ const P = (label, href) => ({ label, href });
 // [group, [{ q, a, links }]]: a link is offered only when it can be opened; an answer with no link it may open isn't shown
 const FAQ = [
   ["Your day", [
-    { q: "How do I mark my attendance?", a: "Open Mark attendance at the start and end of your day. Your shift sets when check-in opens.", links: [P("Mark attendance", "attendance/mark-attendance.html")] },
+    { q: "How do I check in and out?", a: "Use the Check in button on your dashboard at the start of your day and Check out at the end. Pick where you are working from first. Your shift sets when check-in opens.", links: [P("My attendance", "attendance/my-attendance.html")] },
     { q: "My check-in time is wrong. How do I fix it?", a: "On My attendance, pick the day and ask for a correction within 7 days. Your manager and then HR decide it.", links: [P("My attendance", "attendance/my-attendance.html")] },
     { q: "How do I ask for leave?", a: "Apply for leave shows what you have left before you send it. You can cancel it while it waits.", links: [P("Apply for leave", "leave/apply-leave.html"), P("My leave", "leave/my-leave.html")] },
     { q: "When are the company's holidays?", a: "Holidays lists the year's days off; a holiday never uses your leave.", links: [P("Holidays", "leave/holidays.html")] },

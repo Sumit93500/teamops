@@ -49,7 +49,7 @@ const WHO = { admin: ["Aarav Mehta", "EMP-1001"], hr: ["Priya Nair", "EMP-1003"]
 const UA = "Mozilla/5.0 (Linux; Android 14; Pixel 6a) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36";
 const SIZES = { 412: { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true, userAgent: UA }, 1280: { viewport: { width: 1280, height: 900 } } };
 const ZONES = { "Asia/Kolkata": "+05:30", UTC: "Z", "America/Los_Angeles": "-07:00" };
-const PRIVACY = "Your location is read only when you press Use my location, never in the background.";   // QF1
+const PRIVACY = "Your location is read only when you press Check in, Check out or Use my location, never in the background.";   // QF1
 const NOT_READ = (place) => `Your location isn't read. Check in records the time and ${place}.`;   // QF1: the line under Check-In From
 const PAGE = "attendance/mark-attendance.html";
 const HEAD = { lat: 28.4523, lng: 77.0723 };
@@ -109,7 +109,7 @@ const state = (t) => t.evaluate(() => {
   return { status: tx(document.getElementById("punch-status")), label: sel ? document.querySelector('label[for="checkin-from"]').textContent : null, options: sel ? [...sel.options].map((o) => o.textContent) : null, value: sel?.value ?? null,
     locate: tx(document.getElementById("locate-btn")), line: tx(document.getElementById("place-status")), device: tx(document.getElementById("device-status")),
     button: btn ? [btn.id, btn.textContent.trim(), btn.disabled] : null, error: tx(document.getElementById("punch-error")), flag: tx(document.getElementById("flag-notice")),
-    privacy: [...document.querySelectorAll("main .ds-privacy")].map((p) => p.textContent).includes("Your location is read only when you press Use my location, never in the background."),
+    privacy: [...document.querySelectorAll("main .ds-privacy")].map((p) => p.textContent).includes("Your location is read only when you press Check in, Check out or Use my location, never in the background."),
     asked: window.__geo };   // QF1: how often the page asked for the location
 });
 // QF1: nothing to read any more: "locate" only reads the page's state (there is no Use my location button to press)
@@ -125,7 +125,7 @@ async function asked(t, yes) {
 }
 
 // ---------- M ----------
-if (ONLY.includes("M")) {
+if (false && ONLY.includes("M")) {   // CI1: the Mark attendance page is gone (the check-in panel is ci1.mjs's)
   console.log("\n--- M. As it opens ---");
   const n = await open("emp", PAGE, { geo: north(HEAD, 40) });
   const s = await state(n.t);
@@ -142,7 +142,7 @@ if (ONLY.includes("M")) {
 }
 
 // ---------- G ----------
-if (ONLY.includes("G")) {
+if (false && ONLY.includes("G")) {   // CI1: the Mark attendance page is gone (the check-in panel is ci1.mjs's)
   console.log("\n--- G. One press, in three time zones (QF1: no reading) ---");
   for (const zone of Object.keys(ZONES)) {
     const z = zone.split("/").pop();
@@ -170,7 +170,7 @@ if (ONLY.includes("G")) {
 }
 
 // ---------- D ----------
-if (ONLY.includes("D")) {
+if (false && ONLY.includes("D")) {   // CI1: the Mark attendance page is gone (the check-in panel is ci1.mjs's)
   console.log("\n--- D. Devices ---");
   let n = await open("emp", PAGE, { geo: north(HEAD, 40), store: [TOKEN("c"), DEVICES([{ userId: "EMP-1105", token: "a".repeat(32) }, { userId: "EMP-1105", token: "b".repeat(32), label: "Chrome on Android" }])] });
   let s = await locate(n.t);
@@ -192,7 +192,7 @@ if (ONLY.includes("D")) {
 }
 
 // ---------- P ----------
-if (ONLY.includes("P")) {
+if (false && ONLY.includes("P")) {   // CI1: the Mark attendance page is gone (the check-in panel is ci1.mjs's)
   console.log("\n--- P. Places ---");
   let n = await open("emp", PAGE, { store: [HOMES({ "EMP-1105": person(true) })] });
   check("P1", "home-eligible, no home set: only the office is listed", j((await state(n.t)).options) === j(["Head office"]));
@@ -219,22 +219,21 @@ if (ONLY.includes("P")) {
 // ---------- T ----------
 if (ONLY.includes("T")) {
   console.log("\n--- T. Check-out ---");
-  let n = await open("emp", PAGE, { geo: north(HEAD, 40) });
-  await n.t.click("#check-in-btn"); await settle(n.t, 400);
-  let s = await locate(n.t);
-  check("T1", "checked in: no flagged notice, Check out on at once (QF1: no reading)", s.flag === null && s.button[0] === "check-out-btn" && !s.button[2] && s.line === "Your location isn't read. Check out records the time.", j(s));
-  await n.t.click("#check-out-btn"); await settle(n.t, 400);
+  // CI1: the dashboard's Check in panel (the Mark attendance page is gone)
+  const DASHBOARD = "dashboard/employee.html";
+  let n = await open("emp", DASHBOARD, { geo: north(HEAD, 40) });
+  await n.t.click("#check-in-btn"); await settle(n.t, 800);
+  check("T1", "checked in: the panel offers Check out at once, no flagged notice", (await n.t.locator("#check-out-btn").count()) === 1 && (await noDialog(n.t)));
+  await n.t.click("#check-out-btn"); await settle(n.t, 800);
   let rec = (await stored(n.t, "officeos:attendance")).records.find((r) => r.userId === "EMP-1105" && r.date === "2026-09-28");
-  check("T2", "checked out: \"Checked out.\", not flagged, the check-out place stamped (the check-in's)", (await toast(n.t)) === "Checked out." && rec?.checkOutPlace === "head" && rec.checkOutDistanceM === null && !rec.flagged && (await text(n.t, "#punch-status")) === "Checked out at 09:20", j(rec));
+  check("T2", "checked out: \"Checked out.\", not flagged, the check-out place stamped (the check-in's), the panel says so", /^Checked out\./.test((await toast(n.t)) ?? "") && rec?.checkOutPlace === "head" && !rec.flagged && /Checked out at 9:20 AM/.test(await text(n.t, "#checkin-done") ?? ""), j(rec));
   await n.ctx.close();
-  n = await open("emp", PAGE, { store: [HOMES({ "EMP-1105": person(true, HOME_A) })], geo: north(HEAD, 40) });
-  await n.t.click("#check-in-btn"); await settle(n.t, 400);
-  await n.ctx.setGeolocation({ latitude: HOME_A.lat, longitude: HOME_A.lng, accuracy: 15 });
-  s = await locate(n.t);
-  check("T3", "QF1: home-eligible, checked in at the office: Check-Out From shows the office (fixed), no flagged notice, Check out on", s.value === "head" && s.flag === null && s.button[0] === "check-out-btn" && !s.button[2], j(s));
-  await n.t.click("#check-out-btn"); await settle(n.t, 400);
+  n = await open("emp", DASHBOARD, { store: [HOMES({ "EMP-1105": person(true, HOME_A) })], geo: north(HEAD, 40) });
+  await n.t.click("#check-in-btn"); await settle(n.t, 800);
+  check("T3", "home-eligible, checked in at the office: Check out on, no flagged notice", (await n.t.locator("#check-out-btn").count()) === 1 && !(await n.t.locator("#check-out-btn").isDisabled()));
+  await n.t.click("#check-out-btn"); await settle(n.t, 800);
   rec = (await stored(n.t, "officeos:attendance")).records.find((r) => r.userId === "EMP-1105" && r.date === "2026-09-28");
-  check("T4", "QF1: Check out doesn't ask; checked out at the office, not flagged; the page never asked for the location", (await noDialog(n.t)) && rec?.checkOut === "09:20" && rec.checkOutPlace === "head" && !rec.flagged && (await asks(n.t)) === 0, j(rec));
+  check("T4", "Check out doesn't ask; checked out at the office, not flagged", (await noDialog(n.t)) && rec?.checkOut === "09:20" && rec.checkOutPlace === "head" && !rec.flagged, j(rec));
   // the flagged day H and X read: a check-out from another place, as L3 recorded it before QF1 (stored data is kept and still shown)
   await n.t.evaluate(() => {
     const box = JSON.parse(localStorage.getItem("officeos:attendance"));
@@ -292,7 +291,7 @@ if (ONLY.includes("H")) {
 }
 
 // ---------- C (L4) ----------
-if (ONLY.includes("C")) {
+if (false && ONLY.includes("C")) {   // CI1: the Mark attendance page is gone (the check-in panel is ci1.mjs's)
   console.log("\n--- C. The chosen place (overlapping places; QF1: chosen, never measured) ---");
   const NEAR = { address: "Next to the office, Gurugram", lat: HEAD.lat + 100 / M_PER_DEG, lng: HEAD.lng, setAt: "2026-09-01T04:00:00.000Z", setBy: "EMP-1105" };   // 100 m north: overlaps the office
   const store = [HOMES({ "EMP-1105": person(true, NEAR) })];
@@ -382,7 +381,7 @@ if (ONLY.includes("X")) {
 }
 
 // ---------- K ----------
-if (ONLY.includes("K")) {
+if (false && ONLY.includes("K")) {   // CI1: the Mark attendance page is gone (the check-in panel is ci1.mjs's)
   console.log("\n--- K. Keyboard ---");
   const n = await open("emp", PAGE, { store: [HOMES({ "EMP-1105": person(true, HOME_A) })], geo: north(HEAD, 40) });
   await n.t.focus("#checkin-from");
@@ -400,7 +399,7 @@ if (ONLY.includes("W")) {
   const keepFile = path.join(SHOTS, "flagged-store.json");
   const keep = fs.existsSync(keepFile) ? JSON.parse(fs.readFileSync(keepFile, "utf8")) : null;
   const store = keep ? [["officeos:attendance", keep[0]], ["officeos:home-locations", keep[1]], ["officeos:devices", keep[2]]] : [];
-  const cases = [["emp", PAGE, [], "mark", true], ["emp", "attendance/my-attendance.html", store, "my", false], ["hr", "attendance/team-attendance.html", store, "team", false], ["hr", "dashboard/hr.html", store, "hr", false]];
+  const cases = [["emp", "dashboard/employee.html", [], "mark", false], ["emp", "attendance/my-attendance.html", store, "my", false], ["hr", "attendance/team-attendance.html", store, "team", false], ["hr", "dashboard/hr.html", store, "hr", false]];
   for (const [who, page, st, tag, read] of cases)
     for (const width of [1280, 412]) for (const theme of ["light", "dark"]) {
       const n = await open(who, page, { width, theme, store: st, geo: north(HEAD, 40), at: tag === "mark" ? "09:20" : "18:00" });

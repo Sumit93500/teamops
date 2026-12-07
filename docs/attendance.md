@@ -48,6 +48,8 @@ The record then carries `checkInPlace`, `checkInDistanceM`, `checkInDeviceId` (a
 
 `checkInRefusal()` / `checkOutRefusal()` answer "would this be refused?" without writing. See [locations.md](locations.md).
 
+> **CI1 (2026-12-07):** the Mark attendance page below is gone: the dashboard hero's Check in / Check out button replaces it (see [check-in.md](check-in.md)). This section is kept as history.
+
 ## Mark attendance with a place (L3, the React app)
 
 > **QF1 (2026-11-30): no location.** Check in and Check out now record the punch with ONE press through `data/direct-punch.js`

@@ -28,6 +28,16 @@ import "../design/navfind.css";   // SD1
 import { motionMs } from "../ui/motion.js";   // SD2
 
 const OPEN_MS = 120, CLOSE_MS = 250, EDGE = 8;
+// CI1: where the sidebar was scrolled to (kept here, so even a sidebar drawn again starts there), and the one reveal rule: the current page's item is
+// scrolled into view ONLY when it is out of view (never when it is already seen), by a plain jump, so rapid clicks can't queue animations.
+export const NAV_SCROLL = { top: 0 };
+export function revealActive(scroller) {
+  const item = scroller && [...scroller.querySelectorAll(".nav__item.is-active")].find((a) => a.getClientRects().length > 0);
+  if (!item) return;
+  const r = item.getBoundingClientRect(), b = scroller.getBoundingClientRect();
+  if (r.top < b.top) scroller.scrollTop -= b.top - r.top + EDGE;
+  else if (r.bottom > b.bottom) scroller.scrollTop += r.bottom - b.bottom + EDGE;
+}
 // The flyouts work only in the collapsed rail (S1: expanded lists every item in place).
 const inRail = () => railWidth() && !document.documentElement.hasAttribute("data-nav-wide");
 const CHEVRON_LEFT = "M15 18l-6-6 6-6", CHEVRON_RIGHT = "M9 18l6-6-6-6", CHEVRON_DOWN = "M6 9l6 6 6-6";
@@ -110,6 +120,15 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
     m.classList.add("is-on");
   };
   useLayoutEffect(() => { placeMarker(); });   // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {   // CI1: restore the scroll, and keep remembering it
+    const side = sidebarRef.current;
+    if (!side) return undefined;
+    side.scrollTop = NAV_SCROLL.top;
+    const on = () => { NAV_SCROLL.top = side.scrollTop; };
+    side.addEventListener("scroll", on, { passive: true });
+    return () => side.removeEventListener("scroll", on);
+  }, []);
+  useLayoutEffect(() => { revealActive(sidebarRef.current); }, [page, folded, wide]);   // CI1: only when out of view
   useEffect(() => {
     const nav = navRef.current, on = () => placeMarker();
     nav?.addEventListener("scroll", on, { passive: true }); window.addEventListener("resize", on);

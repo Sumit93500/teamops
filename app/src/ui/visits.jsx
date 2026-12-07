@@ -242,7 +242,7 @@ export function VisitsToday() {
       {d.own && (
         <p className="visit-site" id="visit-today-own">
           <span className="visit-site__name">{`Your visit: ${d.own.siteName}`}</span>
-          <span className="visit-site__sub">{d.ownDay?.in ? `Checked in at ${d.ownDay.in.time}${d.ownDay.out ? `, out at ${d.ownDay.out.time}` : ""}` : "Not checked in yet. Check in from Mark attendance."}</span>
+          <span className="visit-site__sub">{d.ownDay?.in ? `Checked in at ${d.ownDay.in.time}${d.ownDay.out ? `, out at ${d.ownDay.out.time}` : ""}` : "Not checked in yet. Check in from your dashboard."}</span>
         </p>
       )}
       {d.watches && (d.onSite.length

@@ -3,9 +3,9 @@
 // Clock: Mon 21 Dec 2026 10:00 IST (the shift rules apply from 1 Dec). Geolocation granted (Mumbai, 30 m) unless a case says otherwise.
 //   A  My visits (Arjun): empty state, Request a visit (the dialog's errors under their fields), the pending row, status filter, the shared date range
 //   B  Team visits (Sneha, Arjun's manager): the waiting row; Reject needs a reason; Approve; All visits; Assign a visit (Rohan), starts approved
-//   C  Mark attendance (Arjun): "Client / official visit": the location read with its accuracy, check in, check out (the visit completes)
+//   C  the dashboard's Check in (Arjun), Client visit: the (rounded) location, check in, check out (the visit completes)   [CI1: was Mark attendance]
 //   D  the day everywhere: My attendance's cell and legend, Team attendance (HR) "On a visit" tab and chip, "On site today" on the dashboards
-//   E  a same-day visit started from Mark attendance waits in the manager's inbox, the sidebar count and the bell; Approve / Reject there
+//   E  a same-day visit started from the dashboard's Check in (a typed client) waits in the manager's inbox, the sidebar count and the bell; Approve / Reject there
 //   F  location denied / unavailable: the words, the reason, the approver's card in the inbox and the bell (Reject with a reason, Accept with a note), then the day counts
 //   J  a visit day left without a check-out: Incomplete, HR's Complete day (a manager has no button), the trail
 //   N  the numbers: a visit day raises Present on the Admin dashboard, Team attendance, the HR dashboard's shifts and the Employee dashboard, and the rate does not fall
@@ -81,6 +81,16 @@ async function request(n, over = {}) {
 }
 const clickIn = async (t, scope, name) => { await t.locator(scope).getByRole("button", { name, exact: true }).first().click(); await settle(t, 300); };
 const confirmYes = async (t, name) => { await t.locator(".modal.is-open, [role=dialog]").getByRole("button", { name, exact: true }).last().click(); await settle(t, 350); };
+// CI1: a visit is checked in from the dashboard's Check in panel (the Mark attendance page, and its visit mode, are gone)
+const DASH = { admin: "dashboard/admin.html", hr: "dashboard/hr.html", fin: "dashboard/finance.html" };
+const dashOf = (who) => DASH[who] ?? "dashboard/employee.html";
+async function panelIn(n, who, { client = null, name = null } = {}) {
+  await go(n, who, dashOf(who));
+  await n.t.selectOption("#checkin-from", "client");
+  if (client) await n.t.selectOption("#checkin-client", { label: client });
+  if (name) { await n.t.selectOption("#checkin-client", { label: "Another client…" }); await n.t.fill("#checkin-client-name", name); }
+  await n.t.click("#check-in-btn"); await settle(n.t, 900);
+}
 
 let main = null;
 if ("ABCDEG".split("").some((c) => ONLY.includes(c))) main = await make("emp");
@@ -147,25 +157,23 @@ if (ONLY.includes("B")) {
 
 // ---------- C ----------
 if (ONLY.includes("C")) {
-  console.log("\n--- C. Mark attendance: a visit ---");
+  console.log("\n--- C. The dashboard's Check in: a visit (CI1) ---");
   const n = main;
-  await go(n, "emp", "attendance/mark-attendance.html");
-  check("C1", "the page offers 'Office or home' and 'Client / official visit'", await n.t.getByRole("radio", { name: "Client / official visit" }).count() === 1 && await n.t.getByRole("radio", { name: "Office or home" }).count() === 1);
-  await n.t.getByRole("radio", { name: "Client / official visit" }).click(); await settle(n.t);
-  check("C2", "the visit mode shows today's approved visit (place, kind, purpose) and hides the office place controls", /Acme Corp, Pune/.test(await text(n.t, "#visit-mode") ?? "") && !(await visible(n.t, "#checkin-from")) && await visible(n.t, "#visit-locate-btn"), await text(n.t, "#visit-mode"));
-  check("C3", "Check in is off until the location is read; the line says to press Use my location", await n.t.locator("#visit-check-in-btn").isDisabled() && /Press Use my location/.test(await text(n.t, "#visit-reading") ?? ""));
-  await n.t.click("#visit-locate-btn"); await settle(n.t, 600);
-  check("C4", "the location is read: 'accurate to within 30 m', Check in on", /accurate to within 30 m/.test(await text(n.t, "#visit-reading") ?? "") && !(await n.t.locator("#visit-check-in-btn").isDisabled()), await text(n.t, "#visit-reading"));
-  await n.t.click("#visit-check-in-btn"); await settle(n.t, 500);
+  await go(n, "emp", "dashboard/employee.html");
+  const opts = await n.t.$$eval("#checkin-from option", (a) => a.map((o) => o.textContent.trim()));
+  check("C1", "the Check in from list offers the person's office and Client visit", opts.includes("Head office") && opts.includes("Client visit"), j(opts));
+  check("C2", "with an approved visit today the panel names it (Client visit is chosen) and hides the client list", /Today's visit: Acme Corp, Pune/.test(await text(n.t, "#checkin-visit") ?? "") && !(await visible(n.t, "#checkin-client")), await text(n.t, "#checkin-panel"));
+  check("C3", "the notice says the location is read once, and nothing has been read yet", /read once/.test(await text(n.t, "#checkin-notice") ?? "") && (await visible(n.t, "#check-in-btn")) && !(await n.t.locator("#check-in-btn").isDisabled()));
+  await n.t.click("#check-in-btn"); await settle(n.t, 900);
   const v1 = (await stored(n.t, "officeos:visits")).visits.find((v) => v.personId === "EMP-1105");
-  check("C5", "checked in: the punch has the time, coordinates and accuracy; the visit is in progress", v1.status === "in-progress" && v1.days[TODAY].in.time === "10:00" && v1.days[TODAY].in.lat === GEO.latitude && v1.days[TODAY].in.accuracy === 30 && /Checked in at Acme Corp/.test(await toast(n.t)), j(v1.days[TODAY]?.in));
-  check("C6", "the page now offers Check out of visit", await visible(n.t, "#visit-check-out-btn") && /Checked in at 10:00/.test(await text(n.t, "#visit-in-note") ?? ""), await text(n.t, "#visit-in-note"));
+  check("C5", "checked in: the punch has the time, the ROUNDED coordinates and the accuracy; the visit is in progress", v1.status === "in-progress" && v1.days[TODAY].in.time === "10:00" && v1.days[TODAY].in.lat === Math.round(GEO.latitude * 1000) / 1000 && v1.days[TODAY].in.accuracy === 30 && /Checked in/.test(await toast(n.t)), j(v1.days[TODAY]?.in));
+  check("C6", "the panel now offers Check out, naming the visit", await visible(n.t, "#check-out-btn") && /Checked in at 10:00 AM at Acme Corp, Pune/.test(await text(n.t, "#checkin-since") ?? ""), await text(n.t, "#checkin-since"));
   await n.ctx.clock.setFixedTime(new Date("2026-12-21T18:45:00+05:30"));
-  await n.t.reload(); await n.t.waitForLoadState("load"); await settle(n.t, 500);
-  check("C7", "after a reload the visit mode is open (a visit check-in is still open)", await visible(n.t, "#visit-check-out-btn"));
-  await n.t.click("#visit-locate-btn"); await settle(n.t, 600); await n.t.click("#visit-check-out-btn"); await settle(n.t, 500);
+  await n.t.reload(); await n.t.waitForLoadState("load"); await settle(n.t, 700);
+  check("C7", "after a reload Check out is still there (the visit check-in is still open)", await visible(n.t, "#check-out-btn"));
+  await n.t.click("#check-out-btn"); await settle(n.t, 900);
   const v2 = (await stored(n.t, "officeos:visits")).visits.find((v) => v.personId === "EMP-1105");
-  check("C8", "checked out: the visit is completed and the page says it is done", v2.status === "completed" && v2.days[TODAY].out.time === "18:45" && /done for this visit today/.test(await text(n.t, "#visit-done") ?? ""), j(v2.days[TODAY]?.out));
+  check("C8", "checked out: the visit is completed and the panel says it is done", v2.status === "completed" && v2.days[TODAY].out.time === "18:45" && /Checked out at 6:45 PM/.test(await text(n.t, "#checkin-done") ?? ""), j(v2.days[TODAY]?.out));
   await n.ctx.clock.setFixedTime(new Date(NOW));
 }
 
@@ -205,15 +213,14 @@ if (ONLY.includes("D")) {
 if (ONLY.includes("E")) {
   console.log("\n--- E. A same-day visit: approval after ---");
   const n = await make("fin");
-  await go(n, "fin", "attendance/mark-attendance.html");
-  await n.t.getByRole("radio", { name: "Client / official visit" }).click(); await settle(n.t);
-  check("E1", "with no visit today, Mark attendance offers 'Start a visit now'", await visible(n.t, "#visit-start-btn") && /no approved visit/.test(await text(n.t, "#visit-none-note") ?? ""));
-  await n.t.click("#visit-start-btn"); await n.t.fill("#vs-site", "Gamma Ltd, Thane"); await n.t.fill("#vs-purpose", "Urgent fix on site");
-  await n.t.click("#visit-start-form button[type=submit]"); await settle(n.t, 500);
-  check("E2", "started: a toast saying the manager approves it afterwards; the page shows the visit with the pending note", /Visit started/.test(await toast(n.t)) && /Started today before approval/.test(await text(n.t, "#visit-pending-note") ?? ""), await toast(n.t));
-  await n.t.click("#visit-locate-btn"); await settle(n.t, 600); const rd = await text(n.t, "#visit-reading"); await n.t.click("#visit-check-in-btn"); await settle(n.t, 500);
+  await go(n, "fin", "dashboard/finance.html");
+  await n.t.selectOption("#checkin-from", "client"); await settle(n.t);
+  check("E1", "with no visit today, Client visit offers the client list and Another client", await visible(n.t, "#checkin-client") && (await n.t.$$eval("#checkin-client option", (a) => a.map((o) => o.textContent.trim()))).includes("Another client…"));
+  await n.t.selectOption("#checkin-client", { label: "Another client…" }); await n.t.fill("#checkin-client-name", "Gamma Ltd, Thane");
+  await n.t.click("#check-in-btn"); await settle(n.t, 900);
+  check("E2", "checked in at once: a toast saying the new client waits for review; the panel offers Check out at the new client", /Checked in/.test(await toast(n.t)) && /flagged for your manager or HR to review/.test(await toast(n.t)) && /at Gamma Ltd, Thane/.test(await text(n.t, "#checkin-since") ?? ""), await toast(n.t));
   const v = (await stored(n.t, "officeos:visits")).visits.find((x) => x.personId === "EMP-1008" && x.sameDay);
-  check("E3", "he can check in at once: same-day, approval pending, in progress", Boolean(v?.sameDay && v.approvalPending && v.status === "in-progress" && v.days[TODAY]?.in?.time === "10:00"), j([v && [v.status, v.approvalPending, v.days], rd, await text(n.t, "#visit-error")]));
+  check("E3", "he can check in at once: same-day, approval pending, in progress", Boolean(v?.sameDay && v.approvalPending && v.status === "in-progress" && v.days[TODAY]?.in?.time === "10:00"), j([v && [v.status, v.approvalPending, v.days], await text(n.t, "#checkin-error")]));
   await go(n, "admin", "requests/approvals-inbox.html");
   const inbox = await text(n.t, "#inbox-table");
   check("E4", "Aarav's inbox (Kabir's manager) has it as a Visit row (started today) with Approve and Reject", /Visit: Kabir Shah/.test(inbox ?? "") && /Gamma Ltd, Thane/.test(inbox) && /started today/.test(inbox), inbox);
@@ -236,21 +243,16 @@ if (ONLY.includes("F")) {
   await go(n, "emp", "visits/my-visits.html");
   await request(n, { from: TODAY });
   await go(n, "mgr", "visits/team-visits.html"); await clickIn(n.t, "#waiting-table", "Approve"); await confirmYes(n.t, "Approve");
-  await go(n, "emp", "attendance/mark-attendance.html");
-  await n.t.getByRole("radio", { name: "Client / official visit" }).click(); await settle(n.t);
-  await n.t.click("#visit-locate-btn"); await settle(n.t, 800);
-  check("F1", "location blocked: the words say how to allow it or to say it isn't available; Check in stays off", /blocked for this site/.test(await text(n.t, "#visit-reading") ?? "") && await n.t.locator("#visit-check-in-btn").isDisabled(), await text(n.t, "#visit-reading"));
-  await n.t.check("#visit-unavailable"); await settle(n.t, 200);
-  check("F2", "'My location isn't available' asks for a reason and keeps Check in off until it is given", await visible(n.t, "#visit-reason") && await n.t.locator("#visit-check-in-btn").isDisabled());
-  await n.t.fill("#visit-reason", "No signal in the basement"); await settle(n.t, 200);
-  await n.t.click("#visit-check-in-btn"); await settle(n.t, 500);
+  await panelIn(n, "emp");
   const v = (await stored(n.t, "officeos:visits")).visits[0];
-  check("F3", "checked in without a location: kept, flagged as needing an OK, no coordinates", v.days[TODAY].in.needsOk && v.days[TODAY].in.lat === null && /waiting for an OK/.test(await text(n.t, "#visit-in-note") ?? ""), j(v.days[TODAY]?.in));
+  check("F1", "location blocked: it never blocks the check-in (CI1): the panel checked in and now offers Check out", Boolean(v.days[TODAY].in) && await visible(n.t, "#check-out-btn"), await text(n.t, "#checkin-panel"));
+  check("F2", "...and the toast says the location wasn't captured", /Location not captured/.test(await toast(n.t)), await toast(n.t));
+  check("F3", "checked in without a location: kept, flagged as needing an OK, no coordinates, the reason 'location not captured'", v.days[TODAY].in.needsOk && v.days[TODAY].in.lat === null && v.days[TODAY].in.reason === "location not captured", j(v.days[TODAY]?.in));
   // the same punch, in the inbox and the bell: one card, Accept with a note or Reject with a reason
   await go(n, "mgr", "requests/approvals-inbox.html");
   const rows = await n.t.locator("#inbox-table tr[data-visit-location]").count();
   const rowText = await text(n.t, "#inbox-table tr[data-visit-location]");
-  check("F3b", "the manager's inbox has ONE card for it: 'Visit location', the place, the day, the reason, with Reject and Accept", rows === 1 && /Visit location: Arjun Kapoor/.test(rowText ?? "") && /No signal in the basement/.test(rowText) && await n.t.locator("#inbox-table tr[data-visit-location]").getByRole("button", { name: "Accept", exact: true }).count() === 1 && await n.t.locator("#inbox-table tr[data-visit-location]").getByRole("button", { name: "Reject", exact: true }).count() === 1, rowText);
+  check("F3b", "the manager's inbox has ONE card for it: 'Visit location', the place, the day, the reason, with Reject and Accept", rows === 1 && /Visit location: Arjun Kapoor/.test(rowText ?? "") && /location not captured/.test(rowText) && await n.t.locator("#inbox-table tr[data-visit-location]").getByRole("button", { name: "Accept", exact: true }).count() === 1 && await n.t.locator("#inbox-table tr[data-visit-location]").getByRole("button", { name: "Reject", exact: true }).count() === 1, rowText);
   await n.t.locator(".topbar__icon-btn--dot[aria-haspopup]").click(); await settle(n.t, 300);
   const bellTxt = await text(n.t, "#bell-panel");
   check("F3c", "the bell lists it once", (bellTxt?.match(/Visit location/g) ?? []).length === 1 && /Arjun Kapoor/.test(bellTxt), bellTxt);
@@ -261,9 +263,7 @@ if (ONLY.includes("F")) {
   await n.t.fill("#visit-location-note", "Please check in with your location"); await n.t.click('button[form="visit-location-note-form"]'); await settle(n.t, 500);
   const vr = (await stored(n.t, "officeos:visits")).visits[0];
   check("F3e", "rejected: the punch is taken back, the visit is approved again, the card is gone", !vr.days[TODAY].in && vr.status === "approved" && await n.t.locator("#inbox-table tr[data-visit-location]").count() === 0, j([vr.status, vr.days[TODAY]]));
-  await go(n, "emp", "attendance/mark-attendance.html");
-  await n.t.getByRole("radio", { name: "Client / official visit" }).click(); await settle(n.t);
-  await n.t.check("#visit-unavailable"); await n.t.fill("#visit-reason", "Still no signal"); await n.t.click("#visit-check-in-btn"); await settle(n.t, 500);
+  await panelIn(n, "emp");
   await go(n, "mgr", "visits/team-visits.html");
   check("F4", "Sneha's Team visits waiting list has it too (the same card, once): Reject and Accept", await n.t.locator("#waiting-table tr[data-visit]").count() === 1 && await n.t.locator("#waiting-table").getByRole("button", { name: "Accept", exact: true }).count() === 1, await text(n.t, "#waiting-table"));
   await n.t.locator("#waiting-table").getByRole("button", { name: "Accept", exact: true }).click(); await settle(n.t, 300);
@@ -284,11 +284,11 @@ if (ONLY.includes("G")) {
   const id = (await stored(n.t, "officeos:visits")).visits.find((v) => v.personId === "EMP-1105").id;
   await go(n, "emp", `visits/visit.html?id=${id}`);
   const trail = await text(n.t, "#visit-trail");
-  check("G1", "the trail has the day, the times, coordinates and accuracy", /10:00/.test(trail ?? "") && /18:45/.test(trail) && /19\.07600, 72\.87770/.test(trail) && /accurate to 30 m/.test(trail), trail);
+  check("G1", "the trail has the day, the times, the coordinates (rounded to 3 decimals since CI1) and accuracy", /10:00/.test(trail ?? "") && /18:45/.test(trail) && /19\.07600, 72\.87800/.test(trail) && /accurate to 30 m/.test(trail), trail);
   const hrefs = await n.t.locator("#visit-trail a", { hasText: "Open in maps" }).evaluateAll((l) => l.map((a) => [a.getAttribute("href"), a.getAttribute("target")]));
-  check("G2", "check-in AND check-out each have 'Open in maps' (external, a new tab) to their coordinates", hrefs.length === 2 && hrefs.every(([h, t]) => /^https:\/\/www\.google\.com\/maps\?q=19\.076,72\.8777$/.test(h ?? "") && t === "_blank"), j(hrefs));
+  check("G2", "check-in AND check-out each have 'Open in maps' (external, a new tab) to their coordinates", hrefs.length === 2 && hrefs.every(([h, t]) => /^https:\/\/www\.google\.com\/maps\?q=19\.076,72\.878$/.test(h ?? "") && t === "_blank"), j(hrefs));
   const lines = await n.t.locator("#visit-trail .visit-punch-row").allInnerTexts();
-  check("G2b", "one trail, a day at a time: a line for the check-in and one for the check-out, each with time, coordinates and accuracy", lines.length === 2 && /10:00/.test(lines[0]) && /18:45/.test(lines[1]) && lines.every((l) => /19\.07600, 72\.87770, accurate to 30 m/.test(l)), j(lines));
+  check("G2b", "one trail, a day at a time: a line for the check-in and one for the check-out, each with time, coordinates and accuracy", lines.length === 2 && /10:00/.test(lines[0]) && /18:45/.test(lines[1]) && lines.every((l) => /19\.07600, 72\.87800, accurate to 30 m/.test(l)), j(lines));
   check("G3", "the summary and the history are there", /Quarterly review/.test(await text(n.t, "#visit-summary") ?? "") && /Approved/.test(await text(n.t, "#visit-history") ?? ""));
   await go(n, "mgr", `visits/visit.html?id=${id}`);
   check("G4", "her manager can open it", /Acme Corp/.test(await bodyText(n.t)) && !/can't open/.test(await bodyText(n.t)));
@@ -309,9 +309,9 @@ if (ONLY.includes("H")) {
   check("H1", "Enter on Request a visit opens the dialog with focus inside it", await n.t.evaluate(() => Boolean(document.activeElement?.closest("#request-visit-modal, [role=dialog]"))));
   await n.t.keyboard.press("Escape"); await settle(n.t, 350);
   check("H2", "Esc closes it (nothing was typed)", !(await visible(n.t, "#request-visit-modal")) && await n.t.evaluate(() => document.activeElement?.id === "request-visit-btn"));
-  await go(n, "emp", "attendance/mark-attendance.html");
-  await n.t.getByRole("radio", { name: "Office or home" }).focus(); await n.t.keyboard.press("ArrowRight"); await settle(n.t, 250);
-  check("H3", "the arrow key moves the segmented choice to the visit way (radio group)", await n.t.getByRole("radio", { name: "Client / official visit" }).getAttribute("aria-checked") === "true" && await visible(n.t, "#visit-mode"));
+  await go(n, "emp", "dashboard/employee.html");
+  await n.t.focus("#checkin-from"); await n.t.keyboard.press("End"); await settle(n.t, 250);
+  check("H3", "the arrow / End keys move the Check in from list to Client visit (a plain select)", (await n.t.inputValue("#checkin-from")) === "client" && await visible(n.t, "#checkin-client") || await visible(n.t, "#checkin-visit"));
   await n.ctx.close();
 }
 
@@ -321,9 +321,7 @@ if (ONLY.includes("J")) {
   const n = await make("emp");
   await go(n, "emp", "visits/my-visits.html"); await request(n, { from: TODAY });
   await go(n, "mgr", "visits/team-visits.html"); await clickIn(n.t, "#waiting-table", "Approve"); await confirmYes(n.t, "Approve");
-  await go(n, "emp", "attendance/mark-attendance.html");
-  await n.t.getByRole("radio", { name: "Client / official visit" }).click(); await settle(n.t);
-  await n.t.click("#visit-locate-btn"); await settle(n.t, 600); await n.t.click("#visit-check-in-btn"); await settle(n.t, 500);
+  await panelIn(n, "emp");
   const vid = (await stored(n.t, "officeos:visits")).visits[0].id;
   await n.ctx.clock.setFixedTime(new Date("2026-12-22T10:00:00+05:30"));
   await go(n, "mgr", `visits/visit.html?id=${vid}`);
@@ -363,9 +361,7 @@ if (ONLY.includes("N")) {
   const before = await grab();
   await go(n, "emp", "visits/my-visits.html"); await request(n, { from: TODAY });
   await go(n, "mgr", "visits/team-visits.html"); await clickIn(n.t, "#waiting-table", "Approve"); await confirmYes(n.t, "Approve");
-  await go(n, "emp", "attendance/mark-attendance.html");
-  await n.t.getByRole("radio", { name: "Client / official visit" }).click(); await settle(n.t);
-  await n.t.click("#visit-locate-btn"); await settle(n.t, 600); await n.t.click("#visit-check-in-btn"); await settle(n.t, 500);
+  await panelIn(n, "emp");
   const after = await grab();
   const ratio = (a) => a[0] / a[1];
   check("N1", "Admin dashboard, Present today: one more, and the share of those expected does not fall", after.admin[0] === before.admin[0] + 1 && after.admin[1] >= before.admin[1], j([before.admin, after.admin]));
@@ -404,9 +400,7 @@ if (ONLY.includes("Z")) {
     const n = await make("emp", { width, theme });
     await go(n, "emp", "visits/my-visits.html"); await request(n, { from: TODAY, siteName: "Acme Corp, Pune" });
     await go(n, "mgr", "visits/team-visits.html"); await clickIn(n.t, "#waiting-table", "Approve"); await confirmYes(n.t, "Approve");
-    await go(n, "emp", "attendance/mark-attendance.html");
-    await n.t.getByRole("radio", { name: "Client / official visit" }).click(); await settle(n.t);
-    await n.t.check("#visit-unavailable"); await n.t.fill("#visit-reason", "No signal in the basement"); await n.t.click("#visit-check-in-btn"); await settle(n.t, 500);
+    await panelIn(n, "emp");   // no location here (a denied reading): the punch waits for an OK
     const vid = (await stored(n.t, "officeos:visits")).visits[0].id;
     const wide = [];
     const shot = async (name, full = true) => { const over = await n.t.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); if (over > 1) wide.push([name, over]); await n.t.screenshot({ path: path.join(SHOTS, `z-${name}-${width}-${theme}.png`), fullPage: full }); };
@@ -416,7 +410,7 @@ if (ONLY.includes("Z")) {
     await go(n, "mgr", `visits/visit.html?id=${vid}`);
     await n.t.getByRole("button", { name: /^Accept check-in without location/ }).click(); await settle(n.t, 250);
     await n.t.fill("#visit-location-note", "Spoke to the client, was there"); await n.t.click('button[form="visit-location-note-form"]'); await settle(n.t, 500);
-    await go(n, "emp", "attendance/mark-attendance.html"); await n.t.getByRole("radio", { name: "Client / official visit" }).click(); await settle(n.t);
+    await go(n, "emp", "dashboard/employee.html");
     await n.ctx.clock.setFixedTime(new Date("2026-12-22T10:00:00+05:30"));
     await go(n, "hr", `visits/visit.html?id=${vid}`); await shot("visit-incomplete");
     await n.t.getByRole("button", { name: "Complete day" }).click(); await settle(n.t, 300); await shot("complete-dialog", false); await n.t.keyboard.press("Escape"); await settle(n.t, 250);
@@ -459,7 +453,7 @@ if (ONLY.includes("K")) {
     await go(n, "mgr", "visits/team-visits.html");
     const low = [];
     for (const [who, page, sels] of [["emp", "visits/my-visits.html", [".ds-pill", ".visit-site__name", ".visit-site__sub", ".ds-card__meta", ".ds-field__label"]], ["mgr", "visits/team-visits.html", [".visit-site__sub", ".visit-onsite__item", ".ds-card__meta", ".text-muted"]],
-      ["emp", "attendance/mark-attendance.html", [".ds-hint", ".ds-privacy", ".ds-segmented__option"]]]) {
+      ["emp", "dashboard/employee.html", ["#checkin-notice"]]]) {
       await go(n, who, page);
       for (const [s, f, b] of await pairs(n.t, sels)) if (!f || ratio(f, b) < 4.5) low.push([page.split("/")[1], s, f && ratio(f, b).toFixed(2)]);
     }
@@ -482,11 +476,10 @@ if (ONLY.includes("W")) {
     await go(n, "mgr", "visits/team-visits.html"); await clickIn(n.t, "#waiting-table", "Approve"); await confirmYes(n.t, "Approve");
     const id = (await stored(n.t, "officeos:visits")).visits[0].id;
     const wide = [];
-    const PAGES = [["emp", "visits/my-visits.html"], ["mgr", "visits/team-visits.html"], ["emp", `visits/visit.html?id=${id}`], ["emp", "attendance/mark-attendance.html"], ["emp", "attendance/my-attendance.html"], ["hr", "attendance/team-attendance.html"],
+    const PAGES = [["emp", "visits/my-visits.html"], ["mgr", "visits/team-visits.html"], ["emp", `visits/visit.html?id=${id}`], ["emp", "attendance/my-attendance.html"], ["hr", "attendance/team-attendance.html"],
       ["admin", "dashboard/admin.html"], ["hr", "dashboard/hr.html"], ["emp", "dashboard/employee.html"], ["mgr", "requests/approvals-inbox.html"], ["fin", "dashboard/finance.html"], ["admin", "access/roles-list.html"]];
     for (const [who, page] of PAGES) {
       await go(n, who, page);
-      if (page.includes("mark-attendance")) { await n.t.getByRole("radio", { name: "Client / official visit" }).click(); await settle(n.t, 250); }
       const over = await n.t.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       if (over > 1) wide.push([page, over]);
       await n.t.screenshot({ path: path.join(SHOTS, `${page.split("/")[1].split(/[.?]/)[0]}-${who}-${width}-${theme}.png`), fullPage: true });

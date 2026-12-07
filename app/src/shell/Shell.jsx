@@ -2,7 +2,8 @@
 // before the first paint (useLayoutEffect): data-nav-drawn (the rail's width, rail.css) and data-phone-ready (phone.css's
 // hold: the shell is drawn whole, so there is nothing to wait for). The drawer (820px and below) opens from the menu button,
 // as ui/menu-toggle.js: focus moves into it; a link in it, a click outside (which only closes) or Esc closes it.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { HostContext } from "./hostContext.js";   // CI1
 import { useNavigate } from "react-router-dom";
 import { useMedia } from "./media.js";
 import Sidebar from "./Sidebar.jsx";
@@ -22,7 +23,7 @@ import Nova from "../nova/Nova.jsx";   // NOVA: the assistant
 // menu button's place and goes to the breadcrumb's parent (from the page's HTML, at build time).
 const DETAIL_PAGES = ["requests/claim-expense.html", "users/user-form.html", "users/user-profile.html", "access/role-editor.html", "leave/apply-leave.html", "payroll/payslip-view.html"];
 
-export default function Shell({ page, title, back, children }) {
+export function ShellFrame({ page, title, back, children }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const toggleRef = useRef(null);
   const navigate = useNavigate();
@@ -85,4 +86,13 @@ export default function Shell({ page, title, back, children }) {
       <Nova />
     </div>
   );
+}
+
+// CI1: a page's <Shell>. Inside the router's ShellHost (shell/ShellHost.jsx) the shell is already drawn and stays mounted: the page only tells
+// the host which page it is (title, back target) and draws its content. On its own (no host) it draws the whole shell, as it always did.
+export default function Shell({ page, title, back, children }) {
+  const host = useContext(HostContext);
+  useLayoutEffect(() => { if (host?.active) host.register({ page, title, back }); }, [host, page, title, back]);
+  if (host?.active) return children;
+  return <ShellFrame page={page} title={title} back={back}>{children}</ShellFrame>;
 }

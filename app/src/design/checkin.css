@@ -1,0 +1,13 @@
+/* CI1: the hero's Check in / Check out panel (ui/CheckInPanel.jsx). Its own surface, so the text reads the same in light and dark. */
+.ci-panel { display: flex; flex-direction: column; gap: var(--ds-space-2); min-width: min(100%, 280px); max-width: 360px; padding: var(--ds-space-3, 12px) 14px; background: var(--ds-surface-1); color: var(--ds-text); border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); }
+.ci-field { display: flex; flex-direction: column; gap: 4px; }
+.ci-label { font-size: var(--ds-text-xs); font-weight: 600; color: var(--ds-text-2); }
+.ci-line { margin: 0; font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+.ci-line--strong { color: var(--ds-text); font-weight: 600; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.ci-line--warn { color: var(--ds-text); padding-left: 8px; border-left: 3px solid var(--ds-warning); }
+.ci-time { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ci-notice { margin: 0; font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+.ci-button { width: 100%; justify-content: center; }
+@media (max-width: 560px) { .ci-panel { max-width: none; width: 100%; } }
+/* the page's own buttons beside the panel (Export on the HR dashboard) keep their size instead of being squeezed */
+.dh-hero__actions > :not(.ci-panel) { flex: none; align-self: flex-start; white-space: nowrap; }

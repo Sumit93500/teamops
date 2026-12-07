@@ -128,9 +128,8 @@ if (ONLY.includes("L")) {
 // ---------- J ----------
 if (ONLY.includes("J")) {
   console.log("\n--- J. A future joiner ---");
-  let n = await open("joiner", "attendance/mark-attendance.html", { joiner: true });
-  check("J1", "Mark attendance: \"Joins on 1 Dec 2026\"; check-in can't be used before then", (await text(n.t, "#punch-status")) === "Joins on 1 Dec 2026" && /starts on your joining date, 1 Dec 2026/.test(await text(n.t, "#punch-note"))
-    && await n.t.evaluate(() => { const b = document.getElementById("check-in-btn"); return !b || b.disabled || b.hidden; }), await text(n.t, "#punch-status"));
+  let n = await open("joiner", "dashboard/employee.html", { joiner: true });
+  check("J1", "CI1: the dashboard has no Check in button for someone who hasn't joined (the old Mark attendance page said \"Joins on 1 Dec 2026\")", (await n.t.$("#check-in-btn")) === null && (await n.t.$("#checkin-panel")) === null, await text(n.t, "#dash-today"));
   await n.ctx.close();
   n = await open("joiner", "attendance/my-attendance.html", { joiner: true });
   const body = await text(n.t, "#main");
@@ -326,7 +325,7 @@ if (ONLY.includes("C")) {
 if (ONLY.includes("W")) {
   console.log("\n--- W. Widths and shots ---");
   const PAGES = [[null, "auth/login.html"], [null, "auth/forgot-password.html"], [null, "auth/reset-password.html?token=nope"], ["admin", "company/offices.html"], ["admin", "system/reports.html"], ["admin", "requests/approvals-inbox.html"],
-    ["admin", "users/users-list.html"], ["hr", "users/user-profile.html?id=EMP-1105"], ["emp", "account/my-profile.html"], ["hr", "users/user-form.html?id=EMP-1105&section=pay"], ["joiner", "attendance/mark-attendance.html"],
+    ["admin", "users/users-list.html"], ["hr", "users/user-profile.html?id=EMP-1105"], ["emp", "account/my-profile.html"], ["hr", "users/user-form.html?id=EMP-1105&section=pay"], ["joiner", "dashboard/employee.html"],
     ["admin", "dashboard/admin.html"], ["hr", "dashboard/hr.html"], ["emp", "dashboard/employee.html"], ["admin", "system/settings.html"], ["emp", "requests/my-requests.html"]];
   for (const theme of ["light", "dark"]) for (const width of [412, 1280]) {
     const wide = [];

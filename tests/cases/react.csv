@@ -195,7 +195,7 @@ react-at1.H1.base,react-at1,"base: Mark attendance once, in the hero; the chip s
 react-at1.H1.sunday,react-at1,"sunday: Mark attendance not shown; the chip says ""Weekly off""",x1
 react-at1.H1,react-at1,"out: Mark attendance not shown; the chip says ""Checked out 6:10 PM""",x1
 react-at1.H1.leave,react-at1,"leave: Mark attendance not shown; the chip says ""On leave""",x1
-react-at1.H2,react-at1,Aarav Mehta's dashboard on a working day: Mark attendance exactly once (the hero),x4 (4 roles)
+react-at1.H2,react-at1,Aarav Mehta's dashboard on a working day: Mark attendance exactly one Check in / Check out button (the hero),x4 (5 roles)
 react-at1.X.412.light,react-at1,"the 12 new screen states at 412, light: no sideways scroll, no ISO date, no record id in the page",x1
 react-at1.X.768.light,react-at1,"the 12 new screen states at 768, light: no sideways scroll, no ISO date, no record id in the page",x1
 react-at1.X.1280.light,react-at1,"the 12 new screen states at 1280, light: no sideways scroll, no ISO date, no record id in the page",x1
@@ -206,34 +206,10 @@ react-at1.Z1.light,react-at1,"light: every text of the new pieces 4.5:1 or more,
 react-at1.Z1.dark,react-at1,"dark: every text of the new pieces 4.5:1 or more, the status dots and icons 3:1 or more",x1
 react-at1.Z2,react-at1,no page or console errors,x1
 react-att.X1,react-att,shots written,x1
-react-att3.M1,react-att3,QF1: employee: not checked in yet; Check-In From lists only the head office (no radius); no Use my location; the line says the location isn't read; a new device (0 of 2); Check in ON at once; the privacy line,x1
-react-att3.M2,react-att3,nothing was read or written by opening the page (no device token made),x1
-react-att3.M3,react-att3,"QF1: opening the page never asks the browser for the location (no reading, no watch, no permission query)",x1
-react-att3.M4,react-att3,QF1: no words about reading the location on the page (the privacy line aside: it is checked in M1),x1
-react-att3.G1.Kolkata.blocked,react-att3,"Asia/Kolkata, location blocked: Check in is on and one press checks in at 09:20 from Head office; the page never asked for the location",x1
-react-att3.G1.Kolkata.no-location,react-att3,"Asia/Kolkata, location no-location: Check in is on and one press checks in at 09:20 from Head office; the page never asked for the location",x1
-react-att3.G1.Kolkata.far,react-att3,"Asia/Kolkata, location far: Check in is on and one press checks in at 09:20 from Head office; the page never asked for the location",x1
-react-att3.G4.Kolkata.checkin,react-att3,"Asia/Kolkata: checked in at 09:20 local: the toast, ""Checked in at 09:20"", from Head office (QF1: no distance); the record has the place and no distance; this browser registered; now Check out",x1
-react-att3.G1.UTC.blocked,react-att3,"UTC, location blocked: Check in is on and one press checks in at 09:20 from Head office; the page never asked for the location",x1
-react-att3.G1.UTC.no-location,react-att3,"UTC, location no-location: Check in is on and one press checks in at 09:20 from Head office; the page never asked for the location",x1
-react-att3.G1.UTC.far,react-att3,"UTC, location far: Check in is on and one press checks in at 09:20 from Head office; the page never asked for the location",x1
-react-att3.G4.UTC.checkin,react-att3,"UTC: checked in at 09:20 local: the toast, ""Checked in at 09:20"", from Head office (QF1: no distance); the record has the place and no distance; this browser registered; now Check out",x1
-react-att3.G1.Los_Angeles.blocked,react-att3,"America/Los_Angeles, location blocked: Check in is on and one press checks in at 09:20 from Head office; the page never asked for the location",x1
-react-att3.G1.Los_Angeles.no-location,react-att3,"America/Los_Angeles, location no-location: Check in is on and one press checks in at 09:20 from Head office; the page never asked for the location",x1
-react-att3.G1.Los_Angeles.far,react-att3,"America/Los_Angeles, location far: Check in is on and one press checks in at 09:20 from Head office; the page never asked for the location",x1
-react-att3.G4.Los_Angeles.checkin,react-att3,"America/Los_Angeles: checked in at 09:20 local: the toast, ""Checked in at 09:20"", from Head office (QF1: no distance); the record has the place and no distance; this browser registered; now Check out",x1
-react-att3.D1,react-att3,the limit reached: the device line says so and whom to ask; Check in stays off (the device check stays in QF1),x1
-react-att3.D2,react-att3,"a registered device: ""Registered device. This browser is one of your devices.""",x1
-react-att3.D3,react-att3,"a device registered to someone else: the line warns; the check-in goes through, flagged ""shared-device"" (toast says so)",x1
-react-att3.P1,react-att3,"home-eligible, no home set: only the office is listed",x1
-react-att3.P2,react-att3,home set: the office and your permanent home (QF1: no radii),x1
-react-att3.P3,react-att3,"home chosen: the line says the time and your home are recorded; checked in as work from home, the place stamped, no distance",x1
-react-att3.P4,react-att3,a branch employee: only the Pune branch is listed; QF1: at the head office (far from Pune) Check in is still on,x1
-react-att3.P5,react-att3,"QF1: checked in, the record names the Pune branch, office work, no distance",x1
-react-att3.T1,react-att3,"checked in: no flagged notice, Check out on at once (QF1: no reading)",x1
-react-att3.T2,react-att3,"checked out: ""Checked out."", not flagged, the check-out place stamped (the check-in's)",x1
-react-att3.T3,react-att3,"QF1: home-eligible, checked in at the office: Check-Out From shows the office (fixed), no flagged notice, Check out on",x1
-react-att3.T4,react-att3,"QF1: Check out doesn't ask; checked out at the office, not flagged; the page never asked for the location",x1
+react-att3.T1,react-att3,"checked in: the panel offers Check out at once, no flagged notice",x1
+react-att3.T2,react-att3,"checked out: ""Checked out."", not flagged, the check-out place stamped (the check-in's), the panel says so",x1
+react-att3.T3,react-att3,"home-eligible, checked in at the office: Check out on, no flagged notice",x1
+react-att3.T4,react-att3,"Check out doesn't ask; checked out at the office, not flagged",x1
 react-att3.T5,react-att3,"a day stored before QF1 (checked out at home after an office check-in, flagged place-changed) is kept as it is",x1
 react-att3.H0,react-att3,the flagged day from T is there to read,x1
 react-att3.H1,react-att3,"My attendance: a Place column after Check-in; today's row: Head office 40 m, out at your permanent home; Flagged beside the status",x1
@@ -244,14 +220,6 @@ react-att3.H8,react-att3,"My attendance at 412: the card shows Date, Check-in an
 react-att3.H5,react-att3,someone without reports or attendance:view-all can't open Team attendance (the manager rule),x1
 react-att3.H6,react-att3,HR dashboard: Flagged check-ins lists Arjun's day with both places and why,x1
 react-att3.H7,react-att3,HR dashboard with nothing flagged: the empty words,x1
-react-att3.C1,react-att3,"the office chosen by default: the line names it, nothing measured, Check in on",x1
-react-att3.C2,react-att3,"checked in: the record names the chosen office, no distance; office work; the toast says Head office",x1
-react-att3.C3,react-att3,"check-out: Check-Out From shows the check-in's place, no flagged notice, Check out on",x1
-react-att3.C4,react-att3,"checked out at the office, not flagged",x1
-react-att3.C5,react-att3,"home chosen: the line names your home, Check in on",x1
-react-att3.C6,react-att3,"checked in: the record names home, no distance, work from home",x1
-react-att3.C7,react-att3,"QF1: then at the office: Check-Out From still shows home, no flagged notice, Check out on",x1
-react-att3.C8,react-att3,"QF1: the check-out keeps the check-in's place (home), not flagged, never asked",x1
 react-att3.X0,react-att3,the flagged day from T is there to read,x1
 react-att3.X1,react-att3,"hr: one file; its columns: Employee, Employee ID, Department, Shift, Check-in, Place, Hours, Overtime, This week, Status, Flagged (SH1: Shift and Overtime)",x2 (2 roles)
 react-att3.X2,react-att3,"hr: Arjun's row: Place in words (in at the office, out at home), Status without the flag (Absent: in and out at 09:20), Flagged with the reason (L5: ""Yes: checked out from a different place"")",x2 (3 roles)
@@ -261,11 +229,10 @@ react-att3.X5,react-att3,"hr: with Flagged only, the file has Arjun's row only",
 react-att3.X7,react-att3,"L5: the Flagged cell words every reason code (shared device, a different device + a different place, an unknown code as it is, none = Yes); everyone else No",x1
 react-att3.X8,react-att3,L5: the page's own table is still without the Flagged column (9 columns; SH1: was 7),x1
 react-att3.X6,react-att3,a manager's team view has no Export (as before),x1
-react-att3.K1,react-att3,"QF1: Check-In From, then Tab reaches Check in (nothing to read in between) and Enter checks in",x1
-react-att3.W.mark.1280.light,react-att3,"attendance/mark-attendance.html at 1280, light: no sideways scroll",x1
-react-att3.W.mark.1280.dark,react-att3,"attendance/mark-attendance.html at 1280, dark: no sideways scroll",x1
-react-att3.W.mark.412.light,react-att3,"attendance/mark-attendance.html at 412, light: no sideways scroll",x1
-react-att3.W.mark.412.dark,react-att3,"attendance/mark-attendance.html at 412, dark: no sideways scroll",x1
+react-att3.W.mark.1280.light,react-att3,"dashboard/employee.html at 1280, light: no sideways scroll",x1
+react-att3.W.mark.1280.dark,react-att3,"dashboard/employee.html at 1280, dark: no sideways scroll",x1
+react-att3.W.mark.412.light,react-att3,"dashboard/employee.html at 412, light: no sideways scroll",x1
+react-att3.W.mark.412.dark,react-att3,"dashboard/employee.html at 412, dark: no sideways scroll",x1
 react-att3.W.my.1280.light,react-att3,"attendance/my-attendance.html at 1280, light: no sideways scroll",x1
 react-att3.W.my.1280.dark,react-att3,"attendance/my-attendance.html at 1280, dark: no sideways scroll",x1
 react-att3.W.my.412.light,react-att3,"attendance/my-attendance.html at 412, light: no sideways scroll",x1
@@ -300,6 +267,110 @@ react-charts.M.states,react-charts,"map: 36 named states, one Tab stop, hatched 
 react-charts.P.1280,react-charts,Admin dashboard headcount: BarChart of the store's active headcount per department,x1
 react-charts.P.412,react-charts,Admin dashboard headcount: BarChart of the store's active headcount per department,x1
 react-charts.E,react-charts,no page or console errors,x1
+react-ci1.A1,react-ci1,"the hero has one Check in button, a Check in from list (Head office, Client visit), the short notice; nothing was asked of the browser yet (not on load, not in the background)",x1
+react-ci1.A2,react-ci1,"one button, one place: no Mark attendance button, and Do next has no Check in pill",x1
+react-ci1.A3,react-ci1,"one press: checked in at 10:00 from Head office, source manual, the place rounded to 3 decimals, the location asked for exactly once, the toast",x1
+react-ci1.A4,react-ci1,the exact position isn't stored anywhere,x1
+react-ci1.A5,react-ci1,"now Check out, with the working time so far and where it started; the list is gone",x1
+react-ci1.A6,react-ci1,at 17:05 it says 7h 05m so far,x1
+react-ci1.A7,react-ci1,"one press checks out at 17:05 (source manual, the place rounded again, one more ask); the panel is done and offers the fix flow for a wrong time",x1
+react-ci1.A8,react-ci1,the fix link opens Attendance requests,x1
+react-ci1.A9,react-ci1,"location denied (no permission): the punch goes ahead, stored as location not captured, no numbers; asked once",x1
+react-ci1.A10,react-ci1,...and the toast says the location wasn't captured,x1
+react-ci1.A11,react-ci1,"a browser with no location at all: the punch goes ahead, location not captured",x1
+react-ci1.A12,react-ci1,"a check-out missing on an earlier day (9 Dec) is said (with the day and the existing correction flow), today's check-in still works",x1
+react-ci1.A13,react-ci1,on a day off there's no button,x1
+react-ci1.B1,react-ci1,the old route opens the person's own dashboard,x3 (3 roles)
+react-ci1.B2,react-ci1,no Mark attendance in the sidebar,x3 (3 roles)
+react-ci1.B3,react-ci1,none in the menu search,x3 (3 roles)
+react-ci1.B4,react-ci1,no link anywhere on the dashboard to it,x3 (3 roles)
+react-ci1.B5,react-ci1,My attendance has no Mark attendance button,x1
+react-ci1.B6,react-ci1,"Help says where to check in (the dashboard), not the removed page",x1
+react-ci1.C1,react-ci1,HR approved working from home and a permanent home is set: Permanent home is offered (no Temporary home),x1
+react-ci1.C2,react-ci1,"checking in from it: work from home, the home named",x1
+react-ci1.C3,react-ci1,"Client visit: a client list (the existing clients) with Another client, Check in is off until one is chosen",x1
+react-ci1.C4,react-ci1,Another client: a name field; still off while empty,x1
+react-ci1.C5,react-ci1,...and on once a name is typed,x1
+react-ci1.C6,react-ci1,checked in to a visit for the typed client; saved as a provisional client flagged for review; today's check-out is the visit's (with the site),x1
+react-ci1.C7,react-ci1,the toast says the new client is flagged for review,x1
+react-ci1.C8,react-ci1,no office record was made for the visit day,x1
+react-ci1.C9,react-ci1,Check out ends the visit,x1
+react-ci1.C10,react-ci1,"a client from the list with a location: the visit punch is located, nothing provisional added",x1
+react-ci1.C11,react-ci1,"HR sees the typed client under New clients to review, with who added it",x1
+react-ci1.C12,react-ci1,"Confirm makes it a client on the list: the card goes, the client is no longer provisional",x1
+react-ci1.C13,react-ci1,"someone who isn't the adder's manager, HR or the Admin sees no review card",x1
+react-ci1.D1,react-ci1,an employee with nobody reporting: no My team today card,x1
+react-ci1.D2,react-ci1,"...no Team attendance, Team leave, Team tasks or Approvals pill, and no link to those pages or Team visits",x1
+react-ci1.D3,react-ci1,...and no 'On site today' list of others,x1
+react-ci1.D4,react-ci1,a manager (people report to them) sees the team card and the Team leave and Team tasks pills (Team attendance is the team card's own link),x1
+react-ci1.D5,react-ci1,"an approver role (HR) sees Leave approvals, Employees and Team attendance",x1
+react-ci1.E1,react-ci1,one My to-do pill; one click opens the to-do list,x5 (5 roles)
+react-ci1.F0,react-ci1,the sidebar scrolls here (the window is short),x1
+react-ci1.F1,react-ci1,a click on an item in view: the same sidebar element (it was not drawn again) and its scroll position unchanged,x1
+react-ci1.F2,react-ci1,there are items below the fold to reach,x1
+react-ci1.F3,react-ci1,going to a page whose item is out of view: the sidebar (same element) jumps so the current item is in view within 200 ms (no slow animation),x1
+react-ci1.F4,react-ci1,"seven rapid clicks: the last one wins, the page and the active item agree, the same sidebar element, the active item in view",x1
+react-ci1.F5,react-ci1,the sidebar draws once per page: exactly one #sidebar and one top bar,x1
+react-ci1.G1,react-ci1,"leave/apply-leave.html (emp): one link, ""Back to My leave"", going to its parent",x1
+react-ci1.G1#2,react-ci1,"users/user-form.html (admin): one link, ""Back to Users"", going to its parent",x1
+react-ci1.G1#3,react-ci1,"users/user-profile.html (admin): one link, ""Back to Users"", going to its parent",x1
+react-ci1.G1#4,react-ci1,"access/role-editor.html (admin): one link, ""Back to Roles & permissions"", going to its parent",x1
+react-ci1.G1#5,react-ci1,"account/change-password.html (emp): one link, ""Back to My profile"", going to its parent",x1
+react-ci1.G1#6,react-ci1,"account/my-locations.html (emp): one link, ""Back to My profile"", going to its parent",x1
+react-ci1.G1#7,react-ci1,"visits/visit.html (emp): one link, ""Back to My visits"", going to its parent",x1
+react-ci1.G1#8,react-ci1,"visits/visit.html (admin): one link, ""Back to Team visits"", going to its parent",x1
+react-ci1.G1#9,react-ci1,"it/request.html (emp): one link, ""Back to My IT requests"", going to its parent",x1
+react-ci1.G1#10,react-ci1,"it/request.html (admin): one link, ""Back to IT requests"", going to its parent",x1
+react-ci1.G2,react-ci1,the link goes to the parent page,x1
+react-ci1.G4,react-ci1,none of the 9 pages that are neither in the sidebar nor a child page shows one,x1
+react-ci1.G3,react-ci1,none of the 52 sidebar pages shows a back link,x5 (5 roles)
+react-ci1.H1,react-ci1,"a third device: the check-in is refused in words (the limit, ask an Admin), the button is still there, nothing is written",x1
+react-ci1.X1,react-ci1,checkin at 1280 light: no sideways scroll; the panel inside the window,x1
+react-ci1.X2,react-ci1,checkout at 1280 light: no sideways scroll; the panel inside the window,x1
+react-ci1.X3,react-ci1,client at 1280 light: no sideways scroll; the panel inside the window,x1
+react-ci1.X4,react-ci1,home at 1280 light: no sideways scroll; the panel inside the window,x1
+react-ci1.X5,react-ci1,missed at 1280 light: no sideways scroll; the panel inside the window,x1
+react-ci1.X6,react-ci1,hr at 1280 light: no sideways scroll; the panel inside the window,x1
+react-ci1.X7,react-ci1,checkin at 1280 dark: no sideways scroll; the panel inside the window,x1
+react-ci1.X8,react-ci1,checkout at 1280 dark: no sideways scroll; the panel inside the window,x1
+react-ci1.X9,react-ci1,client at 1280 dark: no sideways scroll; the panel inside the window,x1
+react-ci1.X10,react-ci1,home at 1280 dark: no sideways scroll; the panel inside the window,x1
+react-ci1.X11,react-ci1,missed at 1280 dark: no sideways scroll; the panel inside the window,x1
+react-ci1.X12,react-ci1,hr at 1280 dark: no sideways scroll; the panel inside the window,x1
+react-ci1.X13,react-ci1,checkin at 412 light: no sideways scroll; the panel inside the window,x1
+react-ci1.X14,react-ci1,checkout at 412 light: no sideways scroll; the panel inside the window,x1
+react-ci1.X15,react-ci1,client at 412 light: no sideways scroll; the panel inside the window,x1
+react-ci1.X16,react-ci1,home at 412 light: no sideways scroll; the panel inside the window,x1
+react-ci1.X17,react-ci1,missed at 412 light: no sideways scroll; the panel inside the window,x1
+react-ci1.X18,react-ci1,hr at 412 light: no sideways scroll; the panel inside the window,x1
+react-ci1.X19,react-ci1,checkin at 412 dark: no sideways scroll; the panel inside the window,x1
+react-ci1.X20,react-ci1,checkout at 412 dark: no sideways scroll; the panel inside the window,x1
+react-ci1.X21,react-ci1,client at 412 dark: no sideways scroll; the panel inside the window,x1
+react-ci1.X22,react-ci1,home at 412 dark: no sideways scroll; the panel inside the window,x1
+react-ci1.X23,react-ci1,missed at 412 dark: no sideways scroll; the panel inside the window,x1
+react-ci1.X24,react-ci1,hr at 412 dark: no sideways scroll; the panel inside the window,x1
+react-ci1.X25,react-ci1,"apply-leave at 1280: the back link is drawn above the title, no sideways scroll",x1
+react-ci1.X26,react-ci1,"apply-leave at 412: the back link is drawn above the title, no sideways scroll",x1
+react-ci1.X27,react-ci1,"user-form at 1280: the back link is drawn above the title, no sideways scroll",x1
+react-ci1.X28,react-ci1,"user-form at 412: the back link is drawn above the title, no sideways scroll",x1
+react-ci1.X29,react-ci1,"user-profile at 1280: the back link is drawn above the title, no sideways scroll",x1
+react-ci1.X30,react-ci1,"user-profile at 412: the back link is drawn above the title, no sideways scroll",x1
+react-ci1.X31,react-ci1,"role-editor at 1280: the back link is drawn above the title, no sideways scroll",x1
+react-ci1.X32,react-ci1,"role-editor at 412: the back link is drawn above the title, no sideways scroll",x1
+react-ci1.X33,react-ci1,"change-password at 1280: the back link is drawn above the title, no sideways scroll",x1
+react-ci1.X34,react-ci1,"change-password at 412: the back link is drawn above the title, no sideways scroll",x1
+react-ci1.X35,react-ci1,"my-locations at 1280: the back link is drawn above the title, no sideways scroll",x1
+react-ci1.X36,react-ci1,"my-locations at 412: the back link is drawn above the title, no sideways scroll",x1
+react-ci1.X37,react-ci1,"visit at 1280: the back link is drawn above the title, no sideways scroll",x1
+react-ci1.X38,react-ci1,"visit at 412: the back link is drawn above the title, no sideways scroll",x1
+react-ci1.X39,react-ci1,"it-request at 1280: the back link is drawn above the title, no sideways scroll",x1
+react-ci1.X40,react-ci1,"it-request at 412: the back link is drawn above the title, no sideways scroll",x1
+react-ci1.X41,react-ci1,"the sidebar scrolled (Admin, a short window)",x1
+react-ci1.Z1.light.1280,react-ci1,the panel's text (on a plain background) reads at 4.5:1 in light at 1280,x1
+react-ci1.Z1.light.412,react-ci1,the panel's text (on a plain background) reads at 4.5:1 in light at 412,x1
+react-ci1.Z1.dark.1280,react-ci1,the panel's text (on a plain background) reads at 4.5:1 in dark at 1280,x1
+react-ci1.Z1.dark.412,react-ci1,the panel's text (on a plain background) reads at 4.5:1 in dark at 412,x1
+react-ci1.Z2,react-ci1,no page or console errors in any scene,x1
 react-cv1.A1,react-cv1,"an empty list says so, with a Request a visit button",x1
 react-cv1.A2,react-cv1,sending it empty names the first missing field under it (the place),x1
 react-cv1.A3,react-cv1,a purpose that is too short is refused under its field,x1
@@ -316,14 +387,13 @@ react-cv1.B5,react-cv1,assigning with nobody chosen is refused under the people,
 react-cv1.B6,react-cv1,"Sneha can assign only to her direct reports (Arjun, Rohan)",x1
 react-cv1.B7,react-cv1,"assigned: Rohan's visit starts approved, two days, assigned by Sneha",x1
 react-cv1.B8,react-cv1,"Rohan's My visits shows it, 'Assigned by Sneha Rao', no Cancel button",x1
-react-cv1.C1,react-cv1,the page offers 'Office or home' and 'Client / official visit',x1
-react-cv1.C2,react-cv1,"the visit mode shows today's approved visit (place, kind, purpose) and hides the office place controls",x1
-react-cv1.C3,react-cv1,Check in is off until the location is read; the line says to press Use my location,x1
-react-cv1.C4,react-cv1,"the location is read: 'accurate to within 30 m', Check in on",x1
-react-cv1.C5,react-cv1,"checked in: the punch has the time, coordinates and accuracy; the visit is in progress",x1
-react-cv1.C6,react-cv1,the page now offers Check out of visit,x1
-react-cv1.C7,react-cv1,after a reload the visit mode is open (a visit check-in is still open),x1
-react-cv1.C8,react-cv1,checked out: the visit is completed and the page says it is done,x1
+react-cv1.C1,react-cv1,the Check in from list offers the person's office and Client visit,x1
+react-cv1.C2,react-cv1,with an approved visit today the panel names it (Client visit is chosen) and hides the client list,x1
+react-cv1.C3,react-cv1,"the notice says the location is read once, and nothing has been read yet",x1
+react-cv1.C5,react-cv1,"checked in: the punch has the time, the ROUNDED coordinates and the accuracy; the visit is in progress",x1
+react-cv1.C6,react-cv1,"the panel now offers Check out, naming the visit",x1
+react-cv1.C7,react-cv1,after a reload Check out is still there (the visit check-in is still open),x1
+react-cv1.C8,react-cv1,checked out: the visit is completed and the panel says it is done,x1
 react-cv1.D1,react-cv1,"My attendance: today's cell says On-site with the place, and the legend has On-site",x1
 react-cv1.D2,react-cv1,"the daily log row has the chip 'On-site / Client visit' and the place, no Request fix",x1
 react-cv1.D3,react-cv1,Team attendance (HR) has an 'On a visit' tab counting Arjun,x1
@@ -334,15 +404,15 @@ react-cv1.D7,react-cv1,HR's dashboard has 'On site today',x1
 react-cv1.D8,react-cv1,the Admin's dashboard has 'On site today',x1
 react-cv1.D9,react-cv1,Arjun's dashboard shows 'Your visit today' with his check-in,x1
 react-cv1.D10,react-cv1,someone with no reports and no visit has no visit card,x1
-react-cv1.E1,react-cv1,"with no visit today, Mark attendance offers 'Start a visit now'",x1
-react-cv1.E2,react-cv1,started: a toast saying the manager approves it afterwards; the page shows the visit with the pending note,x1
+react-cv1.E1,react-cv1,"with no visit today, Client visit offers the client list and Another client",x1
+react-cv1.E2,react-cv1,checked in at once: a toast saying the new client waits for review; the panel offers Check out at the new client,x1
 react-cv1.E3,react-cv1,"he can check in at once: same-day, approval pending, in progress",x1
 react-cv1.E4,react-cv1,Aarav's inbox (Kabir's manager) has it as a Visit row (started today) with Approve and Reject,x1
 react-cv1.E5,react-cv1,"the bell lists the visit, and the inbox's sidebar count is the bell's",x1
 react-cv1.E6,react-cv1,Reject with a reason: the visit is rejected and the day goes back to the ordinary rules (the day reads under the ordinary office rules),x1
-react-cv1.F1,react-cv1,location blocked: the words say how to allow it or to say it isn't available; Check in stays off,x1
-react-cv1.F2,react-cv1,'My location isn't available' asks for a reason and keeps Check in off until it is given,x1
-react-cv1.F3,react-cv1,"checked in without a location: kept, flagged as needing an OK, no coordinates",x1
+react-cv1.F1,react-cv1,location blocked: it never blocks the check-in (CI1): the panel checked in and now offers Check out,x1
+react-cv1.F2,react-cv1,...and the toast says the location wasn't captured,x1
+react-cv1.F3,react-cv1,"checked in without a location: kept, flagged as needing an OK, no coordinates, the reason 'location not captured'",x1
 react-cv1.F3b,react-cv1,"the manager's inbox has ONE card for it: 'Visit location', the place, the day, the reason, with Reject and Accept",x1
 react-cv1.F3c,react-cv1,the bell lists it once,x1
 react-cv1.F3d,react-cv1,Reject needs a reason (said at the field),x1
@@ -351,7 +421,7 @@ react-cv1.F4,react-cv1,"Sneha's Team visits waiting list has it too (the same ca
 react-cv1.F5,react-cv1,accepting needs a note,x1
 react-cv1.F6,react-cv1,"accepted: the OK is kept with who and why, and the day now counts as on-site",x1
 react-cv1.F7,react-cv1,My attendance shows On-site for today,x1
-react-cv1.G1,react-cv1,"the trail has the day, the times, coordinates and accuracy",x1
+react-cv1.G1,react-cv1,"the trail has the day, the times, the coordinates (rounded to 3 decimals since CI1) and accuracy",x1
 react-cv1.G2,react-cv1,"check-in AND check-out each have 'Open in maps' (external, a new tab) to their coordinates",x1
 react-cv1.G2b,react-cv1,"one trail, a day at a time: a line for the check-in and one for the check-out, each with time, coordinates and accuracy",x1
 react-cv1.G3,react-cv1,the summary and the history are there,x1
@@ -361,7 +431,7 @@ react-cv1.G6,react-cv1,a visit that doesn't exist says so,x1
 react-cv1.G7,react-cv1,Team visits is not for someone who manages nobody (the 403 page),x1
 react-cv1.H1,react-cv1,Enter on Request a visit opens the dialog with focus inside it,x1
 react-cv1.H2,react-cv1,Esc closes it (nothing was typed),x1
-react-cv1.H3,react-cv1,the arrow key moves the segmented choice to the visit way (radio group),x1
+react-cv1.H3,react-cv1,the arrow / End keys move the Check in from list to Client visit (a plain select),x1
 react-cv1.J1,react-cv1,the next day Sneha (a manager) sees the day flagged Incomplete and has no Complete day button,x1
 react-cv1.J2,react-cv1,"Team attendance (HR) shows 21 Dec as On-site, Incomplete, with a 'Complete visit day' link",x1
 react-cv1.J3,react-cv1,the link opens the visit page,x1
@@ -383,12 +453,12 @@ react-cv1.S1,react-cv1,everyone has My visits,x1
 react-cv1.S2,react-cv1,"Team visits: the managers (Sneha, Kabir), HR and the Admin have it; Arjun and Ananya, who manage nobody, don't",x1
 react-cv1.C2.light,react-cv1,"light: the pills, chips, hints and segmented choice are 4.5:1 or more",x1
 react-cv1.C2.dark,react-cv1,"dark: the pills, chips, hints and segmented choice are 4.5:1 or more",x1
-react-cv1.W.412.light,react-cv1,412 light: no sideways scroll on the 12 new or changed pages,x1
-react-cv1.W.768.light,react-cv1,768 light: no sideways scroll on the 12 new or changed pages,x1
-react-cv1.W.1280.light,react-cv1,1280 light: no sideways scroll on the 12 new or changed pages,x1
-react-cv1.W.412.dark,react-cv1,412 dark: no sideways scroll on the 12 new or changed pages,x1
-react-cv1.W.768.dark,react-cv1,768 dark: no sideways scroll on the 12 new or changed pages,x1
-react-cv1.W.1280.dark,react-cv1,1280 dark: no sideways scroll on the 12 new or changed pages,x1
+react-cv1.W.412.light,react-cv1,412 light: no sideways scroll on the 11 new or changed pages,x1
+react-cv1.W.768.light,react-cv1,768 light: no sideways scroll on the 11 new or changed pages,x1
+react-cv1.W.1280.light,react-cv1,1280 light: no sideways scroll on the 11 new or changed pages,x1
+react-cv1.W.412.dark,react-cv1,412 dark: no sideways scroll on the 11 new or changed pages,x1
+react-cv1.W.768.dark,react-cv1,768 dark: no sideways scroll on the 11 new or changed pages,x1
+react-cv1.W.1280.dark,react-cv1,1280 dark: no sideways scroll on the 11 new or changed pages,x1
 react-cv1.X1,react-cv1,no page or console errors,x1
 react-cv1c.A1,react-cv1c,"HR's dashboard has the card 'Approved visit, no check-in' with the count (3 days: Arjun twice, the Admin once), the names and the places",x1
 react-cv1c.A2,react-cv1c,its 'Complete them' link opens Team visits on the No check-in tab,x1
@@ -603,11 +673,11 @@ react-f1.H2.r,react-f1,"HR (after a reload): bars drawn (3 with a value), no emp
 react-f1.H3,react-f1,"HR in June 2028 (no request in the 6 months): ""No data in this range.""",x1
 react-f1.H4.f,react-f1,"Finance (first load): monthly payroll cost, Jun to Nov 2026, every month a rupee value; November equals the Payroll stat",x1
 react-f1.H5.f,react-f1,"Finance (first load): 6 month bars drawn, no empty message",x1
-react-f1.H6.f,react-f1,"Finance (first load): gross by department matches the run's rows (Engineering ₹4,58,000)",x1
+react-f1.H6.f,react-f1,"Finance (first load): gross by department matches the run's rows (Engineering Γé╣4,58,000)",x1
 react-f1.H7.f,react-f1,Finance (first load): department bars drawn,x1
 react-f1.H4.r,react-f1,"Finance (after a reload): monthly payroll cost, Jun to Nov 2026, every month a rupee value; November equals the Payroll stat",x1
 react-f1.H5.r,react-f1,"Finance (after a reload): 6 month bars drawn, no empty message",x1
-react-f1.H6.r,react-f1,"Finance (after a reload): gross by department matches the run's rows (Engineering ₹4,58,000)",x1
+react-f1.H6.r,react-f1,"Finance (after a reload): gross by department matches the run's rows (Engineering Γé╣4,58,000)",x1
 react-f1.H7.r,react-f1,Finance (after a reload): department bars drawn,x1
 react-f1.H8,react-f1,the Admin's headcount and attendance-rate charts still draw,x1
 react-f1.H9,react-f1,the Employee's working hours chart still draws,x1
@@ -678,18 +748,10 @@ react-f1.C8.light,react-f1,hr light: the role's colour draws the leave-chart bar
 react-f1.C8.dark,react-f1,hr dark: the role's colour draws the leave-chart bars,x1
 react-f1.C8.light#2,react-f1,fin light: the role's colour draws the fin-monthly-chart bars,x1
 react-f1.C8.dark#2,react-f1,fin dark: the role's colour draws the fin-monthly-chart bars,x1
-react-f1.M1,react-f1,"admin: the dashboard has Mark attendance, and it opens the page",x5 (5 roles)
-react-f1.P1.40,react-f1,"QF1: 40 m north: no Use my location; ""Your location isn't read. Check in records the time and Head office.""; Check in on",x1
-react-f1.P1.150,react-f1,"QF1: 150 m north: no Use my location; ""Your location isn't read. Check in records the time and Head office.""; Check in on",x1
-react-f1.P1.151,react-f1,"QF1: 151 m north: no Use my location; ""Your location isn't read. Check in records the time and Head office.""; Check in on",x1
-react-f1.P1.2300,react-f1,"QF1: 2300 m north: no Use my location; ""Your location isn't read. Check in records the time and Head office.""; Check in on",x1
-react-f1.P2,react-f1,"QF1: after checking in, the check-out line: ""Your location isn't read. Check out records the time.""",x1
-react-f1.P3,react-f1,"the old ""Location and network checks aren't part of this demo"" sentence is nowhere on the page",x1
-react-f1.O1,react-f1,"the Admin's Check-In From: the head office and every active branch, not the inactive one (QF1: no radii)",x1
-react-f1.O2,react-f1,"QF1: Pune chosen: ""Your location isn't read. Check in records the time and Pune branch.""",x1
-react-f1.O3,react-f1,"checked in at Pune: the record names the branch (QF1: ""Pune branch"", no distance)",x1
-react-f1.O4,react-f1,"QF1: at the head office with Mumbai chosen: nothing is measured, Check in on",x1
-react-f1.O5,react-f1,"hr: only their own office, as before (QF1: no radius)",x3 (3 roles)
+react-f1.M1,react-f1,"admin: the dashboard has one Check in / Check out button (CI1: no Mark attendance page), and a press works",x5 (6 roles)
+react-f1.O1,react-f1,"the Admin's Check in from: the head office and every active branch, not the inactive one, then Client visit",x1
+react-f1.O3,react-f1,"checked in at Pune: the panel (and the record) name the branch, no distance",x1
+react-f1.O5,react-f1,"hr: only their own office, as before, then Client visit",x3 (3 roles)
 react-f1.O6,react-f1,"the user form's Work location: every active office, then Remote; the head office chosen for someone new",x1
 react-f1.O7,react-f1,the user form's Office: the active offices only,x1
 react-f1.O8,react-f1,"editing someone whose saved location isn't an office (""Gurugram office""): kept and chosen, after the offices and Remote",x1
@@ -704,11 +766,11 @@ react-f1.D8,react-f1,"Last month, the same moment in UTC (30 Nov 19:00): October
 react-f1.D10,react-f1,"Last month, 06:00 on 1 Dec in India, 00:30 on 1 Dec in UTC: November: ""1 Nov to 30 Nov 2026""",x1
 react-f1.D9,react-f1,This month and Last 7 days as before,x1
 react-f1.K1,react-f1,"the bell by Enter: the list opens with focus on its title; Esc closes it, focus on the bell",x1
-react-f1.K2,react-f1,admin: Mark attendance is in the Tab order with a focus ring,x3 (3 roles)
+react-f1.K2,react-f1,admin: Check in is in the Tab order with a focus ring (CI1),x3 (3 roles)
 react-f1.E1.light,react-f1,hr light: the new text is 4.5:1 or more,x3 (3 roles)
-react-f1.E2.light,react-f1,light: the place line (QF1: the location isn't read) is 4.5:1 or more,x1
+react-f1.E2.light,react-f1,light: the check-in panel's notice (CI1) is 4.5:1 or more,x1
 react-f1.E1.dark,react-f1,hr dark: the new text is 4.5:1 or more,x3 (3 roles)
-react-f1.E2.dark,react-f1,dark: the place line (QF1: the location isn't read) is 4.5:1 or more,x1
+react-f1.E2.dark,react-f1,dark: the check-in panel's notice (CI1) is 4.5:1 or more,x1
 react-f1.W1,react-f1,shots taken,x1
 react-f1.X1,react-f1,no page or console errors,x1
 react-f2.L1,react-f2,"1280: the brand panel beside the card, with the company's name, a product line and three points",x1
@@ -719,7 +781,7 @@ react-f2.L5,react-f2,"nothing typed, then a malformed email: each says what to d
 react-f2.L6,react-f2,"a wrong password says so; the 5th: ""Too many attempts. Try again after 10:15, or ask your administrator ...""",x1
 react-f2.L7,react-f2,412: the brand panel is hidden; the card names the company,x1
 react-f2.L8,react-f2,"forgot, reset and set-password: the same brand panel, card and footer (no demo section)",x1
-react-f2.J1,react-f2,"Mark attendance: ""Joins on 1 Dec 2026""; check-in can't be used before then",x1
+react-f2.J1,react-f2,"CI1: the dashboard has no Check in button for someone who hasn't joined (the old Mark attendance page said ""Joins on 1 Dec 2026"")",x1
 react-f2.J2,react-f2,My attendance: no absences before joining (nothing counted),x1
 react-f2.O1,react-f2,"nothing filtered: ""N people, 1 joining soon"", every person listed, no ""Showing""",x1
 react-f2.O2,react-f2,"the joiner listed ""joins on 1 Dec 2026""; People working counts only those already working",x1
@@ -1548,19 +1610,6 @@ react-prefs.P2,react-prefs,compact + large text + expanded sidebar: no sideways 
 react-prefs.C1,react-prefs,"the panel's text at 4.5:1 or more, 2 themes x 7 accent settings (8 pairs each)",x1
 react-prefs.W1,react-prefs,shots written,x1
 react-prefs.E1,react-prefs,no page errors,x1
-react-qf1.A1,react-qf1,"opened: no Use my location, the line says the location isn't read, Check in on at once, nothing asked of the browser, no words about a reading",x1
-react-qf1.A2,react-qf1,"one press: checked in at 10:00 (the shift path), from Head office, no distance, office work; this browser registered; the toast; still nothing asked",x1
-react-qf1.A3,react-qf1,"now Check out, on at once; the line says only the time is recorded",x1
-react-qf1.A4,react-qf1,"one press checks out at 18:40: the check-in's place, not flagged, not asked; nothing asked of the browser",x1
-react-qf1.A5.blocked,react-qf1,location blocked (no permission given): one press checks in all the same,x1
-react-qf1.A5.no-location,react-qf1,location missing in the browser: one press checks in all the same,x1
-react-qf1.A6,react-qf1,from the hero: Mark attendance opens the page and one press checks in; neither page asked for the location,x1
-react-qf1.A7,react-qf1,"Nova: ""You haven't checked in yet[, and it's past your start]. Check in with one press on the Mark attendance page."", nothing about the location; Open Mark attendance offered",x1
-react-qf1.A8,react-qf1,Nova's Open Mark attendance: one press checks in; nothing asked of the browser,x1
-react-qf1.A9,react-qf1,"before the shift rules (26 Nov, the old path): Check in on at once, one press checks in from Head office, no distance, nothing asked",x1
-react-qf1.A10,react-qf1,"Client / official visit: the office controls step aside (the visit's own words, unchanged); switching asked nothing",x1
-react-qf1.M1,react-qf1,"no place set for the person: the line says it counts as office work, Check in on, one press checks in (no place named)",x1
-react-qf1.M2,react-qf1,"location allowed and 2,000 km away with poor accuracy: checked in all the same (never measured)",x1
 react-qf1.B1,react-qf1,"Aarav Mehta: My to-do once in Do next, to the list itself",x5 (5 roles)
 react-qf1.B2,react-qf1,Aarav Mehta: its count is the open tasks (2) and the overdue ones in red (1),x5 (5 roles)
 react-qf1.B3,react-qf1,"Aarav Mehta: Needs you has a row per overdue / due-today task (at most 3), each opening THAT task; none goes to the list",x5 (5 roles)
@@ -1581,12 +1630,12 @@ react-qf1.B10.768,react-qf1,"Aarav Mehta at 768: the grid's cells in the base's 
 react-qf1.B10.it.768,react-qf1,"Kunal Bhatia at 768: the grid's cells in the base's columns (within 2 px), no sideways scroll, every pill inside Do next",x1
 react-qf1.B10.1280,react-qf1,"Aarav Mehta at 1280: the grid's cells in the base's columns (within 2 px), no sideways scroll, every pill inside Do next",x5 (5 roles)
 react-qf1.B10.it.1280,react-qf1,"Kunal Bhatia at 1280: the grid's cells in the base's columns (within 2 px), no sideways scroll, every pill inside Do next",x1
-react-qf1.X.412.light,react-qf1,"the 6 dashboards and the 4 Mark attendance states at 412, light: no sideways scroll, no ISO date, no record id",x1
-react-qf1.X.768.light,react-qf1,"the 6 dashboards and the 4 Mark attendance states at 768, light: no sideways scroll, no ISO date, no record id",x1
-react-qf1.X.1280.light,react-qf1,"the 6 dashboards and the 4 Mark attendance states at 1280, light: no sideways scroll, no ISO date, no record id",x1
-react-qf1.X.412.dark,react-qf1,"the 6 dashboards and the 4 Mark attendance states at 412, dark: no sideways scroll, no ISO date, no record id",x1
-react-qf1.X.768.dark,react-qf1,"the 6 dashboards and the 4 Mark attendance states at 768, dark: no sideways scroll, no ISO date, no record id",x1
-react-qf1.X.1280.dark,react-qf1,"the 6 dashboards and the 4 Mark attendance states at 1280, dark: no sideways scroll, no ISO date, no record id",x1
+react-qf1.X.412.light,react-qf1,"the 6 dashboards and the 3 Mark attendance states at 412, light: no sideways scroll, no ISO date, no record id",x1
+react-qf1.X.768.light,react-qf1,"the 6 dashboards and the 3 Mark attendance states at 768, light: no sideways scroll, no ISO date, no record id",x1
+react-qf1.X.1280.light,react-qf1,"the 6 dashboards and the 3 Mark attendance states at 1280, light: no sideways scroll, no ISO date, no record id",x1
+react-qf1.X.412.dark,react-qf1,"the 6 dashboards and the 3 Mark attendance states at 412, dark: no sideways scroll, no ISO date, no record id",x1
+react-qf1.X.768.dark,react-qf1,"the 6 dashboards and the 3 Mark attendance states at 768, dark: no sideways scroll, no ISO date, no record id",x1
+react-qf1.X.1280.dark,react-qf1,"the 6 dashboards and the 3 Mark attendance states at 1280, dark: no sideways scroll, no ISO date, no record id",x1
 react-qf1.Z1.light,react-qf1,"light: the overdue badge, the pill counts and labels, the task rows, the place line and the privacy line 4.5:1 or more; the rows' dots 3:1",x1
 react-qf1.Z1.dark,react-qf1,"dark: the overdue badge, the pill counts and labels, the task rows, the place line and the privacy line 4.5:1 or more; the rows' dots 3:1",x1
 react-qf1.Z2,react-qf1,no page or console errors,x1
@@ -1646,7 +1695,7 @@ react-sd1.C1.it,react-sd1,Isha Kulkarni: the greeting by office time and the dat
 react-sd1.C2.it,react-sd1,"Isha Kulkarni: Do next holds only the role's main pages, none twice",x1
 react-sd1.C3.it,react-sd1,Isha Kulkarni: each tile opens its page in one click (no 403),x1
 react-sd1.C4.it,react-sd1,Isha Kulkarni: Needs you and Announcements are drawn,x1
-react-sd1.C5,react-sd1,today's attendance in words with Mark attendance beside it,x1
+react-sd1.C5,react-sd1,today's attendance in words with the Check in / Check out button beside it (CI1),x1
 react-sd1.C6,react-sd1,the employee's key numbers are kept,x1
 react-sd1.C7,react-sd1,"the Admin's Needs you: approvals waiting, in words",x1
 react-sd1.C8,react-sd1,no My tasks card any more (its counts are the tiles and Needs you),x1
@@ -1705,8 +1754,8 @@ react-sd2.C3,react-sd2,"Aarav Mehta: Mark attendance only in the hero, never a t
 react-sd2.C1.it,react-sd2,"Isha Kulkarni: no destination twice across the hero, Needs you, the cards and the tiles",x1
 react-sd2.C2.it,react-sd2,Isha Kulkarni: every top page one click away,x1
 react-sd2.C3.it,react-sd2,"Isha Kulkarni: Mark attendance only in the hero, never a tile or a Needs you line",x1
-react-sd2.C4,react-sd2,an employee not checked in: Mark attendance in the hero,x1
-react-sd2.C5,react-sd2,"a manager checked in at 09:20: ""Checked in at 9:20 AM ✓"" in office time, and Mark attendance still in the hero (as in SD1)",x1
+react-sd2.C4,react-sd2,an employee not checked in: the Check in button in the hero (CI1),x1
+react-sd2.C5,react-sd2,"a manager checked in at 09:20: ""Checked in at 9:20 AM ✓"" in office time, and the Check out button in the hero (CI1)",x1
 react-sd2.C6,react-sd2,"six stored, three shown, the pinned one first, each one line (a fixed height)",x1
 react-sd2.C7,react-sd2,View all goes to Announcements (the only place it is offered),x1
 react-sd2.G1,react-sd2,1280: Needs you and Do next share a row: the same top and the same height,x1
@@ -1775,9 +1824,9 @@ react-sh1.A6,react-sh1,"HR on Arjun's profile: the Shift card (General today, th
 react-sh1.A7,react-sh1,"the manager (Sneha) on Arjun: the Shift card on Night, no Assign shift",x1
 react-sh1.A8,react-sh1,"Arjun's own My profile: his shift and its history, no Assign",x1
 react-sh1.M1,react-sh1,"21:20: 'Your shift starts at 22:00, check-in opens at 21:30.' and the button can't be used",x1
-react-sh1.M2,react-sh1,"the shift card: Night, 22:00 - 07:00 (next morning), check-in opens 21:30",x1
-react-sh1.M3,react-sh1,the rule line says the window and when it is late,x1
-react-sh1.M4,react-sh1,"21:45: check-in is open (the place check comes next): no refusal, Check-In From shown",x1
+react-sh1.M2,react-sh1,"the hero's shift line: Night, 22:00 to 07:00",x1
+react-sh1.M3,react-sh1,the hero's chip says where the day stands: not checked in yet,x1
+react-sh1.M4,react-sh1,"21:45: check-in is open: no refusal, Check in from shown and the button on",x1
 react-sh1.D1,react-sh1,"the employee's dashboard: 'Your shift: Night, 22:00 to 07:00 (next morning)' and 'Next check-in: today, opens at 21:30.'",x1
 react-sh1.D2,react-sh1,the Admin's attendance table has a Shift column; Arjun's row says Night,x1
 react-sh1.D3,react-sh1,"HR's 'Shifts today': General, Early and Night with who is on them",x1
@@ -1802,10 +1851,10 @@ react-sh1.K1,react-sh1,Enter on New shift opens the dialog with the name focused
 react-sh1.K2,react-sh1,"Esc closes it (nothing typed), focus back on New shift",x1
 react-sh1.C1.light,react-sh1,"light: the shift texts, cells, pills and notes are 4.5:1 or more",x1
 react-sh1.C1.dark,react-sh1,"dark: the shift texts, cells, pills and notes are 4.5:1 or more",x1
-react-sh1.W.412.light,react-sh1,412 light: no sideways scroll on the 10 changed pages,x1
-react-sh1.W.1280.light,react-sh1,1280 light: no sideways scroll on the 10 changed pages,x1
-react-sh1.W.412.dark,react-sh1,412 dark: no sideways scroll on the 10 changed pages,x1
-react-sh1.W.1280.dark,react-sh1,1280 dark: no sideways scroll on the 10 changed pages,x1
+react-sh1.W.412.light,react-sh1,412 light: no sideways scroll on the 9 changed pages,x1
+react-sh1.W.1280.light,react-sh1,1280 light: no sideways scroll on the 9 changed pages,x1
+react-sh1.W.412.dark,react-sh1,412 dark: no sideways scroll on the 9 changed pages,x1
+react-sh1.W.1280.dark,react-sh1,1280 dark: no sideways scroll on the 9 changed pages,x1
 react-sh1.X1,react-sh1,no page or console errors,x1
 react-shell.D,react-shell,admin on dashboard/admin.html,x2 (2 roles)
 react-shell.D.my-leave,react-shell,admin on leave/my-leave.html,x5 (5 roles)
@@ -1826,7 +1875,7 @@ react-shell.Q.enter,react-shell,"admin: ArrowDown + Enter on ""pay"" opens the s
 react-shell.T1,react-shell,"open, Dark, Teal, Esc: the same states",x1
 react-shell.N1,react-shell,a sidebar link opens its page through the router (no full load),x1
 react-shell.N2,react-shell,"Back returns to My leave, still without a full load",x1
-react-shell.N3,react-shell,no text in the topbar or sidebar rewritten in place after paint,x1
+react-shell.N3,react-shell,no text in the topbar or sidebar rewritten in place after paint (but the page title the navigation itself changes),x1
 react-shell.N4,react-shell,no page errors,x1
 react-shell.F.announcements,react-shell,emp on announcements/announcements.html: one bar colour from the first frame,x2 (2 roles)
 react-shell.F.my-leave,react-shell,emp on leave/my-leave.html: one bar colour from the first frame,x1
@@ -1869,7 +1918,7 @@ react-side.A2,react-side,"collapsed: the label shows as a chip on hover (""Atten
 react-side.A3,react-side,"collapsed: the active item is marked (aria-current, its own background)",x1
 react-side.A4,react-side,collapsed: no group headings; the brand is its mark only; the count is a small number on the icon; the person's avatar stays in the header,x1
 react-side.A5,react-side,expanded: every item shows its icon and label; the group headings; no section buttons; the brand's name; the avatar and name; the count; Dashboard current,x1
-react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (53), the same links as collapsed",x5 (5 roles)
+react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (52), the same links as collapsed",x5 (5 roles)
 react-side.K1.expanded,react-side,"expanded: Tab goes brand, the toggle, then Find a page (expanded) or the Main group (collapsed) (SD1)",x1
 react-side.K2.expanded,react-side,"expanded: Enter toggles, Space toggles back, focus stays on the toggle",x1
 react-side.K1.collapsed,react-side,"collapsed: Tab goes brand, the toggle, then Find a page (expanded) or the Main group (collapsed) (SD1)",x1

@@ -123,7 +123,6 @@ function Content({ id }) {
             })}
           </ul>
         </Card>
-        <p className="ds-note"><Link className="link" to={pageUrl(v.personId === userId ? MY_VISITS : TEAM_VISITS)}>Back to the list</Link></p>
       </div>
       {completing && <CompleteVisitDayModal visit={completing.visit} date={completing.date} onClose={() => setCompleting(null)} />}
       <span style={{ display: "contents" }}>{flow.modal}{locFlow.modal}</span>

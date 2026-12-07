@@ -5,6 +5,7 @@
 // The browser's own required-field check still runs first (no noValidate, as before). The chain is the round 4 Stepper.
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { AutoBackLink } from "../shell/BackLink.jsx";   // CI1: "Back to <parent>" on a child page
 import { getUser } from "../../../assets/js/data/store.js";
 import { LEAVE_POLICY, LEAVE_TYPES, PAST_DAY_WINDOW, balanceFor, workingDays, applyLeave, managerFor, periodsOf } from "../../../assets/js/data/leave-store.js";
 import { dayNumber, isoFromDayNumber } from "../../../assets/js/data/holidays.js";
@@ -121,6 +122,7 @@ export default function ApplyLeave() {
     <Frame page={PAGE}>
       <div className="page-header">
         <div>
+          <AutoBackLink />
           <ol className="breadcrumb mb-2" aria-label="Breadcrumb">
             <li className="breadcrumb__item"><Link to={pageUrl("leave/my-leave.html")}>My leave</Link></li>
             <li className="breadcrumb__item" aria-current="page">Apply for leave</li>

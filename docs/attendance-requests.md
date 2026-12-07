@@ -73,11 +73,17 @@ still what it was (a token). One audit entry for the batch (`attendance-bulk-mar
 - **Leave:** an approved leave of the chosen type through the leave store's own checks (the balance; no loss of pay is accepted for
   someone), approved by the marker.
 
-## The hero's Mark attendance (carry-in from SD2)
+## The hero's Check in / Check out (SD2, reworked in CI1)
 
-Shown only when today still needs a punch: not on a day off (holiday, weekend, weekly off), a day of leave or after the check-out. It
-is shown while checked in (the check-out), on a working day and on a visit day. The chip says where the day stands: "Checked out
-6:10 PM", "On leave", "Weekly off", "Holiday: Diwali". One action, one place: the hero only.
+CI1 removed the Mark attendance page: the hero's one button is the Check in / Check out panel (see [check-in.md](check-in.md)). It is
+shown only when today still needs a punch: not on a day off (holiday, weekend, weekly off) or a day of leave. It is shown while checked in
+(the check-out), on a working day and on a visit day (Client visit), and after the check-out as "Checked out at 5:05 PM. Wrong time? Ask for a
+fix". The chip says where the day stands: "Checked out 6:10 PM", "On leave", "Weekly off", "Holiday: Diwali". One action, one place: the hero only.
+
+**The correction flow is the answer to a wrong or missing check-out.** A check-in left open on an earlier day is said in the hero ("You
+didn't check out on 8 Dec 2026") and both it and a wrong time link to Attendance requests, where the person asks for a day fix (a missed
+check-out, or a wrong check-in time). Nothing about the day fix changed in CI1. A wrong check-out time still can't be corrected (AT1 ruling
+item 2).
 
 ## Where it shows
 

@@ -148,7 +148,7 @@ const pageState = (t) => t.evaluate(() => {
 });
 
 // ---------- A: Mark attendance, one press, no location ----------
-if (ONLY.includes("A")) {
+if (false && ONLY.includes("A")) {   // CI1: the Mark attendance page is gone (ci1.mjs has the check-in panel's checks)
   console.log("\n--- A. Mark attendance: one press, no location ---");
   let n = await make("emp");
   await go(n, PAGE);
@@ -225,7 +225,7 @@ if (ONLY.includes("A")) {
 }
 
 // ---------- M: the location never blocks ----------
-if (ONLY.includes("M")) {
+if (false && ONLY.includes("M")) {   // CI1: the Mark attendance page is gone (ci1.mjs has the check-in panel's checks)
   console.log("\n--- M. The location never blocks a check-in ---");
   // someone with no place set at all (no office anywhere): checks in as office work, no place named
   const noOffice = { "officeos:offices": JSON.stringify({ version: 1, nextNum: 1, assignments: {}, records: [] }) };
@@ -329,7 +329,7 @@ if (ONLY.includes("B")) {
 }
 
 // ---------- X: the review set ----------
-const MARK_STATES = ["ready", "in", "done", "visit"];
+const MARK_STATES = ["ready", "in", "done"];
 let reviewed = 0;
 if (ONLY.includes("X")) {
   console.log("\n--- X. The review set ---");
@@ -343,11 +343,10 @@ if (ONLY.includes("X")) {
       await SHOT(n.t, `${name}-${width}-${theme}`); reviewed += 1;
     };
     for (const who of Object.keys(LANDING)) { await go(n, LANDING[who], who); await look(`dash-${who}`); }
-    await go(n, PAGE, "emp"); await look("mark-ready");
-    await n.t.click("#check-in-btn"); await sleep(n.t, 300); await go(n, PAGE); await look("mark-in");
-    await n.ctx.clock.setFixedTime(new Date("2026-12-10T18:40:00+05:30")); await go(n, PAGE);
-    await n.t.click("#check-out-btn"); await sleep(n.t, 300); await go(n, PAGE); await look("mark-done");
-    await n.t.getByRole("radio", { name: "Client / official visit" }).click(); await sleep(n.t, 300); await look("mark-visit");
+    await go(n, "dashboard/employee.html", "emp"); await look("mark-ready");   // CI1: the Check in panel, in its states
+    await n.t.click("#check-in-btn"); await sleep(n.t, 500); await go(n, "dashboard/employee.html"); await look("mark-in");
+    await n.ctx.clock.setFixedTime(new Date("2026-12-10T18:40:00+05:30")); await go(n, "dashboard/employee.html");
+    await n.t.click("#check-out-btn"); await sleep(n.t, 500); await go(n, "dashboard/employee.html"); await look("mark-done");
     check(`X.${width}.${theme}`, `the ${Object.keys(LANDING).length} dashboards and the ${MARK_STATES.length} Mark attendance states at ${width}, ${theme}: no sideways scroll, no ISO date, no record id`, bad.length === 0, j(bad));
     await n.ctx.close();
   }
@@ -360,7 +359,7 @@ if (ONLY.includes("Z")) {
   for (const theme of ["light", "dark"]) {
     const n = await make("emp", { theme });
     const low = [];
-    for (const [who, page] of [["emp", "dashboard/employee.html"], ["admin", "dashboard/admin.html"], ["hr", "dashboard/hr.html"], ["emp", PAGE]]) {
+    for (const [who, page] of [["emp", "dashboard/employee.html"], ["admin", "dashboard/admin.html"], ["hr", "dashboard/hr.html"]]) {
       await go(n, page, who);
       low.push(...await n.t.evaluate(() => {
         const rgb = (s) => { const k = s.match(/^color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.]+))?\)/); if (k) return [k[1] * 255, k[2] * 255, k[3] * 255, k[4] === undefined ? 1 : Number(k[4])]; return (s.match(/[\d.]+/g) ?? []).map(Number); };

@@ -47,7 +47,7 @@ function openPlace(userId, now) {
   return null;
 }
 
-export function checkInDirect(userId, mode, placeId, token = deviceToken(), now = officeNow()) {
+export function checkInDirect(userId, mode, placeId, token = deviceToken(), now = officeNow(), extra = null) {   // CI1: extra { source, location }
   if (!getUser(userId)) return fail(`No employee with id ${userId}.`, "no-employee");
   const where = directPlaceFor(userId, placeId);
   if (!where.ok) return where;
@@ -58,10 +58,11 @@ export function checkInDirect(userId, mode, placeId, token = deviceToken(), now 
   if (refused) return refused;
   const stamp = punchStamp(userId, { place: where.place?.place ?? null, distanceM: null }, token);
   if (!stamp) return fail(SAVE_FAILED, "storage");
+  if (extra) Object.assign(stamp, extra);
   return shift ? shiftCheckIn(userId, mode, stamp, now) : checkIn(userId, mode, stamp);
 }
 
-export function checkOutDirect(userId, token = deviceToken(), now = officeNow()) {
+export function checkOutDirect(userId, token = deviceToken(), now = officeNow(), extra = null) {   // CI1: extra { source, location }
   if (!getUser(userId)) return fail(`No employee with id ${userId}.`, "no-employee");
   const device = peekDevice(userId, token);
   if (!device.ok) return device;
@@ -70,5 +71,6 @@ export function checkOutDirect(userId, token = deviceToken(), now = officeNow())
   if (refused) return refused;
   const stamp = punchStamp(userId, { place: openPlace(userId, now), distanceM: null }, token);
   if (!stamp) return fail(SAVE_FAILED, "storage");
+  if (extra) Object.assign(stamp, extra);
   return shift ? shiftCheckOut(userId, stamp, now) : checkOut(userId, stamp);
 }
