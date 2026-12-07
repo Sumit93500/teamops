@@ -5,8 +5,8 @@ Step 1 backend service for OfficeOS (authentication, RBAC, and append-only audit
 ## Stack
 
 - **Runtime:** Node.js 20+ (ES modules)
-- **HTTP:** Express
-- **Database:** PostgreSQL SQL (via `@electric-sql/pglite` for local development and automated tests; plain Postgres-compatible SQL for production PostgreSQL)
+- **HTTP:** Express 5
+- **Database:** PostgreSQL (`pg` Pool when `DATABASE_URL` is set; `@electric-sql/pglite` for zero-install local dev and tests)
 - **Tests:** `node:test` and `node:assert/strict`
 
 ## Folder Layout
@@ -16,39 +16,47 @@ backend/
   package.json                  ESM package config and npm scripts
   db/
     migrations/
-      001_init.sql              Forward-only PostgreSQL schema + append-only audit triggers
+      001_init.sql              Initial PostgreSQL schema + UPDATE/DELETE audit triggers
+      002_step1b.sql            BEFORE TRUNCATE audit trigger + email_outbox table
     migrate.js                  Forward-only migration runner (schema_migrations)
-    pool.js                     DB adapter (PGlite wrapper with query() & transaction())
+    pool.js                     DB adapter (pg Pool via DATABASE_URL, or PGlite)
   generated/
     permissions.json            Exported snapshot from assets/js/config/{permissions,roles}.js
   src/
-    app.js                      Express app factory (routes, cookie auth, RBAC, rate limiter)
-    server.js                   HTTP server entrypoint (syncs permissions, runs migrations)
-    crypto.js                   PBKDF2-SHA256 (210,000 iterations), SHA-256 token hashing, password rules
-    audit.js                    Transactional audit log writer
+    app.js                      Express 5 app factory (Origin check, trust proxy, cookie auth, rate limits, RBAC)
+    server.js                   HTTP server entrypoint
+    crypto.js                   PBKDF2-SHA256 (210,000 iterations), dummy verify credential, SHA-256 token hashing
+    audit.js                    Transactional audit log writer (caps stored email meta to 254 chars)
     rbac.js                     Permission sync, effective permissions, override management, middleware
-    auth.js                     Login, logout, session lookup, change-password, lockout
-    rate-limit.js               Sliding-window login rate limiter
+    auth.js                     Atomic lockout login, logout, session check, change/set password, invite/reset/account control
+    rate-limit.js               Sliding-window limiter (per IP & per email, 1 audit row per key per window)
   tools/
     export-permissions.js       Reads assets/js/config/{permissions,roles}.js -> generated/permissions.json
     bootstrap-admin.js          Creates the initial Admin account (env vars or TTY prompt)
   tests/
-    backend.test.js             Integration tests (migrations, auth, RBAC, audit, bootstrap)
+    backend.test.js             Integration tests (migrations, auth, RBAC, hardening, invite/reset, audit, bootstrap)
     mutations.test.js           Mutation checks verifying test sensitivity
 ```
 
-## Conventions
+## Conventions & Hardening
 
 - **Formatting:** New `.js` files use CRLF (`\r\n`) line endings and no final newline.
-- **No demo passwords:** Demo credentials from `assets/js/config/demo.js` are never used or stored in `backend/`. The first Admin is created explicitly via `tools/bootstrap-admin.js`.
-- **Permission source of truth:** `assets/js/config/permissions.js` and `assets/js/config/roles.js` remain authoritative. Run `npm run export-permissions` in `backend/` to regenerate `backend/generated/permissions.json`.
-- **Sessions:** Raw session tokens are never stored; only SHA-256 hashes live in `sessions.token_hash`. Cookies are `HttpOnly` and `SameSite=Lax` (plus `Secure` in production).
-- **Transactions & Audit:** Every login, failed attempt, logout, password change, permission override, and bootstrap writes its `audit_log` row inside the same database transaction as the state change. `audit_log` has `BEFORE UPDATE` and `BEFORE DELETE` triggers that raise an exception.
+- **No demo passwords:** Demo credentials from `assets/js/config/demo.js` are never used or stored in `backend/`.
+- **Permission source of truth:** `assets/js/config/permissions.js` and `roles.js` remain authoritative. Run `npm run export-permissions` in `backend/`.
+- **Admin user/account routes permission mapping (`users:*`):**
+  - `POST /admin/users/:id/invite` -> `users:create`
+  - `POST /admin/users/:id/reset-password` -> `users:reset-password`
+  - `POST /admin/users/:id/unlock` -> `users:edit`
+  - `POST /admin/users/:id/disable` -> `users:deactivate`
+  - `POST /admin/users/:id/enable` -> `users:deactivate`
+- **Sessions & passwords:** Raw tokens are never stored (only SHA-256 hashes). Changing a password revokes all other sessions of that user; disabling or resetting revokes all sessions. Unknown emails run a dummy PBKDF2 verification to match timing.
+- **Proxy & Origin:** `TRUST_PROXY` sets Express `trust proxy` (`Number(process.env.TRUST_PROXY ?? (NODE_ENV === "production" ? 1 : 0))`). State-changing requests (`POST`, `PUT`, `PATCH`, `DELETE`) with an `Origin` header must match the request host or `ALLOWED_ORIGINS` (comma-separated).
+- **Audit immutability:** `audit_log` has `BEFORE UPDATE`, `BEFORE DELETE`, and `BEFORE TRUNCATE` triggers. In production, the app database role **must have no `UPDATE`, `DELETE`, or `TRUNCATE` privileges on `audit_log`**.
 - **Forward-only migrations:** Never edit an applied migration; add a new numbered `.sql` file under `backend/db/migrations/`.
 
 ## Response & Error Format
 
-All endpoints follow the existing OfficeOS data-layer contract:
+All endpoints follow the OfficeOS contract:
 
 - **Success:** `{ "ok": true, "record": { ... } }`
 - **Failure:** `{ "ok": false, "error": "Human-readable message", "field": "fieldName" | null }`
@@ -62,7 +70,13 @@ npm run export-permissions
 npm test
 ```
 
-To bootstrap the first Admin against a PGlite data directory (or default `./.data/pglite`):
+To run against a real PostgreSQL instance (including the parallel lockout concurrency test):
+
+```bash
+DATABASE_URL="postgres://user:pass@localhost:5432/officeos_test" npm test
+```
+
+To bootstrap the first Admin:
 
 ```bash
 ADMIN_NAME="Admin User" ADMIN_EMAIL="admin@company.com" ADMIN_PASSWORD="StrongPassword#2026" npm run bootstrap-admin

@@ -8,6 +8,14 @@ export const PBKDF2_ITERATIONS = 210000;
 export const KEY_BYTES = 32;
 export const MIN_PASSWORD_LENGTH = 10;
 
+// Fixed valid credential used to run PBKDF2 on unknown-email / no-hash login paths for constant-time parity.
+export const DUMMY_CREDENTIAL = Object.freeze({
+  salt: "AAAAAAAAAAAAAAAAAAAAAA==",
+  hash: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+  algo: PBKDF2_ALGO,
+  iterations: PBKDF2_ITERATIONS,
+});
+
 export const COMMON_PASSWORDS = [
   "password", "password1", "password123", "passw0rd", "123456789", "1234567890",
   "12345678910", "qwerty123", "qwertyuiop", "iloveyou123", "welcome123", "welcome@123",

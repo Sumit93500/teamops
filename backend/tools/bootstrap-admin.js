@@ -100,8 +100,9 @@ async function promptForMissing({ id, name, email, password }) {
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
-  const dataDir = process.env.PGLITE_DIR || path.resolve(__dirname, "../.data/pglite");
-  fs.mkdirSync(dataDir, { recursive: true });
+  const usingPg = Boolean(process.env.DATABASE_URL);
+  const dataDir = usingPg ? undefined : process.env.PGLITE_DIR || path.resolve(__dirname, "../.data/pglite");
+  if (dataDir) fs.mkdirSync(dataDir, { recursive: true });
   const input = await promptForMissing({
     id: process.env.ADMIN_ID || "EMP-1001",
     name: process.env.ADMIN_NAME || "",

@@ -9,10 +9,10 @@ import { createDb } from "../db/pool.js";
 import { runMigrations } from "../db/migrate.js";
 import { exportPermissions } from "../tools/export-permissions.js";
 import { bootstrapAdmin } from "../tools/bootstrap-admin.js";
-import { hashPassword, PBKDF2_ALGO, PBKDF2_ITERATIONS } from "../src/crypto.js";
+import { DUMMY_CREDENTIAL, hashPassword, PBKDF2_ALGO, PBKDF2_ITERATIONS, verifyPassword } from "../src/crypto.js";
 import { createApp } from "../src/app.js";
 import { can, getEffectivePermissions, setPermissionOverrides, syncPermissions } from "../src/rbac.js";
-import { LOCK_AFTER, LOCK_MINUTES, MESSAGES } from "../src/auth.js";
+import { INVITE_HOURS, LOCK_AFTER, LOCK_MINUTES, loginWithPassword, MESSAGES, RESET_MINUTES } from "../src/auth.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../..");
@@ -24,8 +24,14 @@ async function loadSourceModules() {
   return { ...permMod, ...rolesMod, ...usersMod };
 }
 
-async function setupEnv({ nowFn, sessionTtlMs, rateLimit } = {}) {
-  const db = await createDb();
+function registerTestProbeRoutes(app, { requirePermission }) {
+  app.get("/test/payroll-probe", requirePermission("payroll:view"), (_req, res) => {
+    res.json({ ok: true, record: { allowed: true, permission: "payroll:view" } });
+  });
+}
+
+async function setupEnv({ nowFn, sessionTtlMs, rateLimit, trustProxy, allowedOrigins, verifyPasswordFn, dbOverride } = {}) {
+  const db = dbOverride ?? (await createDb());
   await runMigrations(db);
   const tmpOut = path.join(os.tmpdir(), `perms-${Date.now()}-${Math.random().toString(16).slice(2)}.json`);
   const snapshot = await exportPermissions(tmpOut, REPO_ROOT);
@@ -37,7 +43,11 @@ async function setupEnv({ nowFn, sessionTtlMs, rateLimit } = {}) {
     now: () => currentNow(),
     sessionTtlMs,
     cookieSecure: false,
+    trustProxy,
+    allowedOrigins,
     rateLimit,
+    verifyPasswordFn,
+    registerRoutes: registerTestProbeRoutes,
   });
   const server = await new Promise((resolve) => {
     const s = app.listen(0, "127.0.0.1", () => resolve(s));
@@ -46,13 +56,13 @@ async function setupEnv({ nowFn, sessionTtlMs, rateLimit } = {}) {
   const baseUrl = `http://127.0.0.1:${port}`;
   const close = async () => {
     await new Promise((resolve) => server.close(resolve));
-    await db.close();
+    if (!dbOverride) await db.close();
   };
   return { db, snapshot, baseUrl, close, setNow: (fn) => { currentNow = fn; } };
 }
 
 async function createUserWithCred(db, { id, name, email, role, status = "active", credStatus = "active", mustChange = false, password }) {
-  const cred = await hashPassword(password);
+  const cred = password ? await hashPassword(password) : { salt: null, hash: null, algo: PBKDF2_ALGO, iterations: PBKDF2_ITERATIONS };
   const nowIso = new Date().toISOString();
   await db.query(
     `INSERT INTO users (id, name, email, department, designation, role, status, created_at, updated_at)
@@ -66,8 +76,8 @@ async function createUserWithCred(db, { id, name, email, role, status = "active"
   );
 }
 
-async function httpJson(url, { method = "GET", body, cookie } = {}) {
-  const headers = { "content-type": "application/json" };
+async function httpJson(url, { method = "GET", body, cookie, headers: extraHeaders } = {}) {
+  const headers = { "content-type": "application/json", ...extraHeaders };
   if (cookie) headers.cookie = cookie;
   const res = await fetch(url, {
     method,
@@ -84,11 +94,16 @@ function cookiePair(setCookieHeader) {
   return setCookieHeader.split(";")[0];
 }
 
+function extractTokenFromOutboxBody(body) {
+  const m = /\?token=([^&\s]+)/.exec(String(body ?? ""));
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
 test("migrations apply cleanly and are twice-safe (idempotent)", async () => {
   const db = await createDb();
   try {
     const first = await runMigrations(db);
-    assert.ok(first.length >= 1);
+    assert.ok(first.length >= 2);
     const second = await runMigrations(db);
     assert.deepEqual(second, []);
     const tables = await db.query(
@@ -98,6 +113,7 @@ test("migrations apply cleanly and are twice-safe (idempotent)", async () => {
     for (const expected of [
       "audit_log",
       "credentials",
+      "email_outbox",
       "login_attempts",
       "permissions",
       "role_permissions",
@@ -114,7 +130,7 @@ test("migrations apply cleanly and are twice-safe (idempotent)", async () => {
   }
 });
 
-test("audit_log rejects UPDATE and DELETE via triggers", async () => {
+test("audit_log rejects UPDATE, DELETE, and TRUNCATE via triggers", async () => {
   const db = await createDb();
   try {
     await runMigrations(db);
@@ -127,6 +143,10 @@ test("audit_log rejects UPDATE and DELETE via triggers", async () => {
     );
     await assert.rejects(
       () => db.query(`DELETE FROM audit_log WHERE kind = 'test'`),
+      /append-only/i
+    );
+    await assert.rejects(
+      () => db.query(`TRUNCATE audit_log`),
       /append-only/i
     );
   } finally {
@@ -152,8 +172,6 @@ test("each role's permission set in DB equals what rbac.js/roles.js gives for se
   const src = await loadSourceModules();
   const env = await setupEnv();
   try {
-    // Build a fixture from the real seed users (USERS in assets/js/data/users.js) plus an IT user
-    // covering the 5th role defined in ROLES/DESIGNATIONS.
     const fixtureUsers = [
       ...src.USERS.filter((u) => u.status !== "inactive"),
       {
@@ -180,7 +198,6 @@ test("each role's permission set in DB equals what rbac.js/roles.js gives for se
       }
     }
 
-    // Verify all 5 roles were represented
     const coveredRoles = new Set(fixtureUsers.map((u) => u.role));
     for (const rk of src.ROLE_KEYS) {
       assert.ok(coveredRoles.has(rk), `Role ${rk} not covered in fixture`);
@@ -289,11 +306,12 @@ test("login ok, wrong password, and unknown email give identical error text, has
   }
 });
 
-test("lockout after repeated failures and rate-limiting on login", async () => {
+test("lockout after repeated failures and per-IP + per-email rate-limiting with single audit row per window", async () => {
   let clock = 1_700_000_000_000;
   const env = await setupEnv({
     nowFn: () => clock,
-    rateLimit: { maxAttempts: 12, windowMs: 60_000 },
+    trustProxy: 1,
+    rateLimit: { ipMaxAttempts: 12, emailMaxAttempts: 6, windowMs: 60_000 },
   });
   try {
     await createUserWithCred(env.db, {
@@ -307,6 +325,7 @@ test("lockout after repeated failures and rate-limiting on login", async () => {
     for (let i = 1; i < LOCK_AFTER; i += 1) {
       const r = await httpJson(`${env.baseUrl}/auth/login`, {
         method: "POST",
+        headers: { "x-forwarded-for": `10.0.0.${i}` },
         body: { email: "rohan.gupta@company.com", password: "BadPassword#99" },
       });
       assert.equal(r.status, 401);
@@ -315,23 +334,46 @@ test("lockout after repeated failures and rate-limiting on login", async () => {
 
     const fifth = await httpJson(`${env.baseUrl}/auth/login`, {
       method: "POST",
+      headers: { "x-forwarded-for": "10.0.0.5" },
       body: { email: "rohan.gupta@company.com", password: "BadPassword#99" },
     });
     assert.equal(fifth.status, 423);
     assert.equal(fifth.json.error, MESSAGES.locked);
 
-    // Even the right password is refused while locked
     const duringLock = await httpJson(`${env.baseUrl}/auth/login`, {
       method: "POST",
+      headers: { "x-forwarded-for": "10.0.0.6" },
       body: { email: "rohan.gupta@company.com", password: "RohanStrongPass#2026" },
     });
     assert.equal(duringLock.status, 423);
     assert.equal(duringLock.json.error, MESSAGES.locked);
 
+    // 7th attempt on same email from a new IP hits the per-email rate limiter (emailMaxAttempts = 6)
+    const emailLimited1 = await httpJson(`${env.baseUrl}/auth/login`, {
+      method: "POST",
+      headers: { "x-forwarded-for": "10.0.0.7" },
+      body: { email: "rohan.gupta@company.com", password: "BadPassword#99" },
+    });
+    const emailLimited2 = await httpJson(`${env.baseUrl}/auth/login`, {
+      method: "POST",
+      headers: { "x-forwarded-for": "10.0.0.8" },
+      body: { email: "rohan.gupta@company.com", password: "BadPassword#99" },
+    });
+    assert.equal(emailLimited1.status, 429);
+    assert.equal(emailLimited2.status, 429);
+
+    // At most ONE signin-rate-limited audit row for that email key in the window
+    const rlEmailAudits = await env.db.query(
+      "SELECT meta FROM audit_log WHERE kind = 'signin-rate-limited' AND meta->>'keyType' = 'email'"
+    );
+    assert.equal(rlEmailAudits.rows.length, 1);
+
     // Unknown email locks identically after LOCK_AFTER failures
+    clock += 120_000;
     for (let i = 1; i < LOCK_AFTER; i += 1) {
       const u = await httpJson(`${env.baseUrl}/auth/login`, {
         method: "POST",
+        headers: { "x-forwarded-for": `10.0.1.${i}` },
         body: { email: "ghost@company.com", password: "BadPassword#99" },
       });
       assert.equal(u.status, 401);
@@ -339,6 +381,7 @@ test("lockout after repeated failures and rate-limiting on login", async () => {
     }
     const unknownLocked = await httpJson(`${env.baseUrl}/auth/login`, {
       method: "POST",
+      headers: { "x-forwarded-for": "10.0.1.5" },
       body: { email: "ghost@company.com", password: "BadPassword#99" },
     });
     assert.equal(unknownLocked.status, 423);
@@ -348,30 +391,42 @@ test("lockout after repeated failures and rate-limiting on login", async () => {
     clock += LOCK_MINUTES * 60_000 + 1000;
     const afterLock = await httpJson(`${env.baseUrl}/auth/login`, {
       method: "POST",
+      headers: { "x-forwarded-for": "10.0.2.1" },
       body: { email: "rohan.gupta@company.com", password: "RohanStrongPass#2026" },
     });
     assert.equal(afterLock.status, 200);
     assert.equal(afterLock.json.ok, true);
 
-    // Trigger rate limiter (already 12 calls inside 60s window? clock moved > 60s so do 12 more)
+    // Same IP hitting many different emails hits per-IP rate limit (ipMaxAttempts = 12) and logs once
     for (let i = 0; i < 12; i += 1) {
       await httpJson(`${env.baseUrl}/auth/login`, {
         method: "POST",
-        body: { email: "other@company.com", password: "x" },
+        headers: { "x-forwarded-for": "10.9.9.9" },
+        body: { email: `other-${i}@company.com`, password: "x" },
       });
     }
-    const rateLimited = await httpJson(`${env.baseUrl}/auth/login`, {
+    const ipLimited1 = await httpJson(`${env.baseUrl}/auth/login`, {
       method: "POST",
-      body: { email: "other@company.com", password: "x" },
+      headers: { "x-forwarded-for": "10.9.9.9" },
+      body: { email: "other-a@company.com", password: "x" },
     });
-    assert.equal(rateLimited.status, 429);
-    assert.equal(rateLimited.json.ok, false);
+    const ipLimited2 = await httpJson(`${env.baseUrl}/auth/login`, {
+      method: "POST",
+      headers: { "x-forwarded-for": "10.9.9.9" },
+      body: { email: "other-b@company.com", password: "x" },
+    });
+    assert.equal(ipLimited1.status, 429);
+    assert.equal(ipLimited2.status, 429);
+    const rlIpAudits = await env.db.query(
+      "SELECT meta FROM audit_log WHERE kind = 'signin-rate-limited' AND meta->>'keyType' = 'ip'"
+    );
+    assert.equal(rlIpAudits.rows.length, 1);
   } finally {
     await env.close();
   }
 });
 
-test("mustChange enforcement, change-password rules, disabled user, and session expiry", async () => {
+test("mustChange enforcement, change-password revokes other sessions with count in audit, disabled user, and session expiry", async () => {
   let clock = 1_700_000_000_000;
   const env = await setupEnv({ nowFn: () => clock, sessionTtlMs: 30_000 });
   try {
@@ -384,35 +439,48 @@ test("mustChange enforcement, change-password rules, disabled user, and session 
       password: "TempPassword#2026",
     });
 
-    const loginRes = await httpJson(`${env.baseUrl}/auth/login`, {
+    // Two concurrent sessions for Kabir
+    const login1 = await httpJson(`${env.baseUrl}/auth/login`, {
       method: "POST",
       body: { email: "kabir.shah@company.com", password: "TempPassword#2026" },
     });
-    assert.equal(loginRes.status, 200);
-    assert.equal(loginRes.json.record.mustChange, true);
-    const cookie = cookiePair(loginRes.setCookie);
+    const login2 = await httpJson(`${env.baseUrl}/auth/login`, {
+      method: "POST",
+      body: { email: "kabir.shah@company.com", password: "TempPassword#2026" },
+    });
+    assert.equal(login1.status, 200);
+    assert.equal(login1.json.record.mustChange, true);
+    const cookie1 = cookiePair(login1.setCookie);
+    const cookie2 = cookiePair(login2.setCookie);
 
-    // Protected route blocked while mustChange is true
-    const blocked = await httpJson(`${env.baseUrl}/api/payroll/run`, { cookie });
+    const blocked = await httpJson(`${env.baseUrl}/test/payroll-probe`, { cookie: cookie1 });
     assert.equal(blocked.status, 403);
     assert.equal(blocked.json.ok, false);
 
-    // Change password works and clears mustChange
+    // Change password on session 1: keeps session 1, revokes session 2, writes count in audit
     const changed = await httpJson(`${env.baseUrl}/auth/change-password`, {
       method: "POST",
-      cookie,
+      cookie: cookie1,
       body: { currentPassword: "TempPassword#2026", newPassword: "KabirNewPass#2026" },
     });
     assert.equal(changed.status, 200);
     assert.equal(changed.json.ok, true);
+    assert.equal(changed.json.record.revokedSessions, 1);
 
-    const allowed = await httpJson(`${env.baseUrl}/api/payroll/run`, { cookie });
-    assert.equal(allowed.status, 200);
-    assert.equal(allowed.json.ok, true);
+    const allowed1 = await httpJson(`${env.baseUrl}/test/payroll-probe`, { cookie: cookie1 });
+    assert.equal(allowed1.status, 200);
+    const revoked2 = await httpJson(`${env.baseUrl}/auth/me`, { cookie: cookie2 });
+    assert.equal(revoked2.status, 401);
+
+    const pwAudit = await env.db.query(
+      "SELECT detail, meta FROM audit_log WHERE user_id = 'EMP-1008' AND kind = 'password-set' ORDER BY id DESC LIMIT 1"
+    );
+    assert.equal(pwAudit.rows[0].meta.revokedCount, 1);
+    assert.match(pwAudit.rows[0].detail, /Revoked 1 other session/i);
 
     // Session expiry check
     clock += 31_000;
-    const expired = await httpJson(`${env.baseUrl}/auth/me`, { cookie });
+    const expired = await httpJson(`${env.baseUrl}/auth/me`, { cookie: cookie1 });
     assert.equal(expired.status, 401);
 
     // Disabled user refused at login
@@ -465,8 +533,7 @@ test("RBAC overrides (grant and deny), Admin cannot be overridden, and requirePe
     });
     const empCookie = cookiePair(empLogin.setCookie);
 
-    // Employee initially denied payroll:view -> 403 + audit row
-    const deniedBefore = await httpJson(`${env.baseUrl}/api/payroll/run`, { cookie: empCookie });
+    const deniedBefore = await httpJson(`${env.baseUrl}/test/payroll-probe`, { cookie: empCookie });
     assert.equal(deniedBefore.status, 403);
     assert.equal(deniedBefore.json.ok, false);
     const deniedAudits = await env.db.query(
@@ -475,7 +542,6 @@ test("RBAC overrides (grant and deny), Admin cannot be overridden, and requirePe
     assert.equal(deniedAudits.rows.length, 1);
     assert.equal(deniedAudits.rows[0].meta.permission, "payroll:view");
 
-    // Admin grants payroll:view (overridable) to Employee
     const grantRes = await setPermissionOverrides(env.db, {
       actorId: "EMP-1001",
       targetUserId: "EMP-1105",
@@ -483,17 +549,14 @@ test("RBAC overrides (grant and deny), Admin cannot be overridden, and requirePe
       denies: [],
     });
     assert.equal(grantRes.ok, true);
+    assert.equal((await httpJson(`${env.baseUrl}/test/payroll-probe`, { cookie: empCookie })).status, 200);
 
-    const allowedAfterGrant = await httpJson(`${env.baseUrl}/api/payroll/run`, { cookie: empCookie });
-    assert.equal(allowedAfterGrant.status, 200);
-
-    // Admin denies payroll:view for Finance Manager (overridable)
     const finLogin = await httpJson(`${env.baseUrl}/auth/login`, {
       method: "POST",
       body: { email: "kabir.shah@company.com", password: "KabirStrongPass#2026" },
     });
     const finCookie = cookiePair(finLogin.setCookie);
-    assert.equal((await httpJson(`${env.baseUrl}/api/payroll/run`, { cookie: finCookie })).status, 200);
+    assert.equal((await httpJson(`${env.baseUrl}/test/payroll-probe`, { cookie: finCookie })).status, 200);
 
     const denyRes = await setPermissionOverrides(env.db, {
       actorId: "EMP-1001",
@@ -502,9 +565,8 @@ test("RBAC overrides (grant and deny), Admin cannot be overridden, and requirePe
       denies: ["payroll:view"],
     });
     assert.equal(denyRes.ok, true);
-    assert.equal((await httpJson(`${env.baseUrl}/api/payroll/run`, { cookie: finCookie })).status, 403);
+    assert.equal((await httpJson(`${env.baseUrl}/test/payroll-probe`, { cookie: finCookie })).status, 403);
 
-    // Admin cannot be overridden (self or by another Admin)
     const adminOverrideSelf = await setPermissionOverrides(env.db, {
       actorId: "EMP-1001",
       targetUserId: "EMP-1001",
@@ -529,10 +591,336 @@ test("RBAC overrides (grant and deny), Admin cannot be overridden, and requirePe
     assert.equal(adminOverrideOther.ok, false);
     assert.match(adminOverrideOther.error, /Admin/i);
 
-    // Override audit rows exist
     const ovAudits = await env.db.query("SELECT * FROM audit_log WHERE kind = 'permission-override'");
     assert.equal(ovAudits.rows.length, 2);
   } finally {
     await env.close();
   }
 });
+
+test("Express 5 async error handler catches session middleware DB failure without crashing process", async () => {
+  const realDb = await createDb();
+  let failSessionQuery = false;
+  const wrappedDb = {
+    query: (sql, params) => {
+      if (failSessionQuery && String(sql).includes("FROM sessions s")) {
+        return Promise.reject(new Error("Simulated DB connection blip"));
+      }
+      return realDb.query(sql, params);
+    },
+    exec: (sql) => realDb.exec(sql),
+    transaction: (fn) => realDb.transaction(fn),
+    close: () => realDb.close(),
+  };
+
+  const env = await setupEnv({ dbOverride: wrappedDb });
+  try {
+    await createUserWithCred(realDb, {
+      id: "EMP-1105",
+      name: "Arjun Kapoor",
+      email: "arjun.kapoor@company.com",
+      role: "emp",
+      password: "ArjunStrongPass#2026",
+    });
+    const login = await httpJson(`${env.baseUrl}/auth/login`, {
+      method: "POST",
+      body: { email: "arjun.kapoor@company.com", password: "ArjunStrongPass#2026" },
+    });
+    const cookie = cookiePair(login.setCookie);
+
+    failSessionQuery = true;
+    const errRes = await httpJson(`${env.baseUrl}/auth/me`, { cookie });
+    assert.equal(errRes.status, 500);
+    assert.deepEqual(errRes.json, { ok: false, error: "Internal server error.", field: null });
+
+    // Process stays alive and serves subsequent requests
+    failSessionQuery = false;
+    const okRes = await httpJson(`${env.baseUrl}/auth/me`, { cookie });
+    assert.equal(okRes.status, 200);
+    assert.equal(okRes.json.ok, true);
+  } finally {
+    await env.close();
+    await realDb.close();
+  }
+});
+
+test("dummy PBKDF2 verifyPassword runs on unknown email and no-hash credential paths", async () => {
+  const calls = [];
+  const spyVerify = async (pw, cred) => {
+    calls.push({ pw, cred });
+    return verifyPassword(pw, cred);
+  };
+
+  const env = await setupEnv({ verifyPasswordFn: spyVerify });
+  try {
+    await createUserWithCred(env.db, {
+      id: "EMP-1029",
+      name: "Sneha Rao",
+      email: "sneha.rao@company.com",
+      role: "emp",
+      password: null, // invited / no hash yet
+    });
+
+    const unknownRes = await loginWithPassword(env.db, {
+      email: "unknown.person@company.com",
+      password: "SomePassword#2026",
+      verifyPasswordFn: spyVerify,
+    });
+    assert.equal(unknownRes.ok, false);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].cred.salt, DUMMY_CREDENTIAL.salt);
+
+    const noHashRes = await loginWithPassword(env.db, {
+      email: "sneha.rao@company.com",
+      password: "SomePassword#2026",
+      verifyPasswordFn: spyVerify,
+    });
+    assert.equal(noHashRes.ok, false);
+    assert.equal(calls.length, 2);
+    assert.equal(calls[1].cred.salt, DUMMY_CREDENTIAL.salt);
+  } finally {
+    await env.close();
+  }
+});
+
+test("hardening: Origin check, audit email capped to 254 chars, and /api/payroll/run removed from app.js", async () => {
+  const env = await setupEnv({ allowedOrigins: "https://app.northwind.com" });
+  try {
+    // /api/payroll/run probe route is not mounted by app.js
+    const probeRes = await fetch(`${env.baseUrl}/api/payroll/run`);
+    assert.equal(probeRes.status, 404);
+
+    // State-changing request with disallowed Origin is rejected 403
+    const badOrigin = await httpJson(`${env.baseUrl}/auth/login`, {
+      method: "POST",
+      headers: { origin: "https://evil.example.com" },
+      body: { email: "x@y.com", password: "z" },
+    });
+    assert.equal(badOrigin.status, 403);
+    assert.equal(badOrigin.json.ok, false);
+
+    // Allowed configured origin passes Origin check (hits login validation instead of 403 Origin)
+    const allowedOrigin = await httpJson(`${env.baseUrl}/auth/login`, {
+      method: "POST",
+      headers: { origin: "https://app.northwind.com" },
+      body: { email: "x@y.com", password: "z" },
+    });
+    assert.equal(allowedOrigin.status, 401);
+
+    // Request's own origin passes Origin check
+    const selfOrigin = await httpJson(`${env.baseUrl}/auth/login`, {
+      method: "POST",
+      headers: { origin: env.baseUrl },
+      body: { email: "x@y.com", password: "z" },
+    });
+    assert.equal(selfOrigin.status, 401);
+
+    // Email stored in audit_log meta is capped at 254 characters
+    const longEmail = `${"a".repeat(300)}@company.com`;
+    await httpJson(`${env.baseUrl}/auth/login`, {
+      method: "POST",
+      body: { email: longEmail, password: "bad" },
+    });
+    const auditRow = await env.db.query(
+      "SELECT meta->>'email' AS email FROM audit_log WHERE kind = 'signin-failed' ORDER BY id DESC LIMIT 1"
+    );
+    assert.equal(auditRow.rows[0].email.length, 254);
+  } finally {
+    await env.close();
+  }
+});
+
+test("invite, reset-password, set-password, unlock, disable, and enable endpoints + token rules + session revocation", async () => {
+  let clock = 1_700_000_000_000;
+  const env = await setupEnv({ nowFn: () => clock });
+  try {
+    await bootstrapAdmin(env.db, {
+      id: "EMP-1001",
+      name: "Aarav Mehta",
+      email: "aarav.mehta@company.com",
+      password: "AdminStrongPass#2026",
+    });
+    await env.db.query(
+      `INSERT INTO users (id, name, email, department, designation, role, status)
+       VALUES ('EMP-1017', 'Ananya Iyer', 'ananya.iyer@company.com', 'SAL', 'Sales Executive', 'emp', 'active')`
+    );
+    await createUserWithCred(env.db, {
+      id: "EMP-1088",
+      name: "Vikram Singh",
+      email: "vikram.singh@company.com",
+      role: "emp",
+      password: "VikramStrongPass#2026",
+    });
+
+    const adminLogin = await httpJson(`${env.baseUrl}/auth/login`, {
+      method: "POST",
+      body: { email: "aarav.mehta@company.com", password: "AdminStrongPass#2026" },
+    });
+    const adminCookie = cookiePair(adminLogin.setCookie);
+
+    const vikramLogin = await httpJson(`${env.baseUrl}/auth/login`, {
+      method: "POST",
+      body: { email: "vikram.singh@company.com", password: "VikramStrongPass#2026" },
+    });
+    const vikramCookie = cookiePair(vikramLogin.setCookie);
+
+    // Non-HR/Admin employee is denied 403 on admin routes
+    const empForbidden = await httpJson(`${env.baseUrl}/admin/users/EMP-1017/invite`, {
+      method: "POST",
+      cookie: vikramCookie,
+    });
+    assert.equal(empForbidden.status, 403);
+
+    // 1. Invite Ananya (24h single-use hashed token, email_outbox, audit)
+    const inviteRes = await httpJson(`${env.baseUrl}/admin/users/EMP-1017/invite`, {
+      method: "POST",
+      cookie: adminCookie,
+    });
+    assert.equal(inviteRes.status, 200);
+    assert.equal(inviteRes.json.ok, true);
+
+    const outboxInvite = (await env.db.query("SELECT * FROM email_outbox WHERE id = $1", [inviteRes.json.record.outboxId])).rows[0];
+    assert.equal(outboxInvite.kind, "invite");
+    const inviteToken = extractTokenFromOutboxBody(outboxInvite.body);
+    assert.ok(inviteToken);
+    const credInvite = (await env.db.query("SELECT token_hash, token_expiry, token_kind FROM credentials WHERE user_id = 'EMP-1017'")).rows[0];
+    assert.notEqual(credInvite.token_hash, inviteToken);
+    assert.equal(credInvite.token_kind, "invite");
+    assert.equal(new Date(credInvite.token_expiry).getTime(), clock + INVITE_HOURS * 3600_000);
+
+    // Wrong token -> generic error
+    const wrongTokRes = await httpJson(`${env.baseUrl}/auth/set-password`, {
+      method: "POST",
+      body: { token: "nonexistent-token", newPassword: "AnanyaStrongPass#2026" },
+    });
+    assert.equal(wrongTokRes.status, 400);
+    assert.equal(wrongTokRes.json.error, MESSAGES.tokenInvalid);
+
+    // Redeem invite token
+    const setRes = await httpJson(`${env.baseUrl}/auth/set-password`, {
+      method: "POST",
+      body: { token: inviteToken, newPassword: "AnanyaStrongPass#2026" },
+    });
+    assert.equal(setRes.status, 200);
+    assert.equal(setRes.json.ok, true);
+
+    // Reuse same invite token -> identical generic error
+    const reuseRes = await httpJson(`${env.baseUrl}/auth/set-password`, {
+      method: "POST",
+      body: { token: inviteToken, newPassword: "AnanyaOtherPass#2026" },
+    });
+    assert.equal(reuseRes.status, 400);
+    assert.equal(reuseRes.json.error, MESSAGES.tokenInvalid);
+
+    // 2. Admin reset-password for Vikram revokes his active session, creates 1h token
+    const resetRes = await httpJson(`${env.baseUrl}/admin/users/EMP-1088/reset-password`, {
+      method: "POST",
+      cookie: adminCookie,
+    });
+    assert.equal(resetRes.status, 200);
+    assert.equal(resetRes.json.record.revokedSessions, 1);
+    assert.equal((await httpJson(`${env.baseUrl}/auth/me`, { cookie: vikramCookie })).status, 401);
+
+    const outboxReset = (await env.db.query("SELECT * FROM email_outbox WHERE id = $1", [resetRes.json.record.outboxId])).rows[0];
+    const resetToken = extractTokenFromOutboxBody(outboxReset.body);
+    assert.ok(resetToken);
+
+    // Expired reset token -> identical generic error
+    clock += RESET_MINUTES * 60_000 + 1000;
+    const expiredRes = await httpJson(`${env.baseUrl}/auth/set-password`, {
+      method: "POST",
+      body: { token: resetToken, newPassword: "VikramNewStrong#2026" },
+    });
+    assert.equal(expiredRes.status, 400);
+    assert.equal(expiredRes.json.error, MESSAGES.tokenInvalid);
+
+    // 3. Unlock locked account
+    for (let i = 0; i < LOCK_AFTER; i += 1) {
+      await httpJson(`${env.baseUrl}/auth/login`, {
+        method: "POST",
+        body: { email: "ananya.iyer@company.com", password: "BadPassword#1" },
+      });
+    }
+    const lockedAttempt = await httpJson(`${env.baseUrl}/auth/login`, {
+      method: "POST",
+      body: { email: "ananya.iyer@company.com", password: "AnanyaStrongPass#2026" },
+    });
+    assert.equal(lockedAttempt.status, 423);
+
+    const unlockRes = await httpJson(`${env.baseUrl}/admin/users/EMP-1017/unlock`, {
+      method: "POST",
+      cookie: adminCookie,
+    });
+    assert.equal(unlockRes.status, 200);
+    const afterUnlockLogin = await httpJson(`${env.baseUrl}/auth/login`, {
+      method: "POST",
+      body: { email: "ananya.iyer@company.com", password: "AnanyaStrongPass#2026" },
+    });
+    assert.equal(afterUnlockLogin.status, 200);
+    const ananyaCookie = cookiePair(afterUnlockLogin.setCookie);
+
+    // 4. Disable revokes active sessions; enable restores login
+    const disableRes = await httpJson(`${env.baseUrl}/admin/users/EMP-1017/disable`, {
+      method: "POST",
+      cookie: adminCookie,
+    });
+    assert.equal(disableRes.status, 200);
+    assert.equal(disableRes.json.record.revokedSessions, 1);
+    assert.equal((await httpJson(`${env.baseUrl}/auth/me`, { cookie: ananyaCookie })).status, 401);
+
+    const enableRes = await httpJson(`${env.baseUrl}/admin/users/EMP-1017/enable`, {
+      method: "POST",
+      cookie: adminCookie,
+    });
+    assert.equal(enableRes.status, 200);
+    const afterEnableLogin = await httpJson(`${env.baseUrl}/auth/login`, {
+      method: "POST",
+      body: { email: "ananya.iyer@company.com", password: "AnanyaStrongPass#2026" },
+    });
+    assert.equal(afterEnableLogin.status, 200);
+
+    const auditKinds = (await env.db.query("SELECT kind FROM audit_log ORDER BY id")).rows.map((r) => r.kind);
+    for (const k of ["account-invited", "invite-redeemed", "reset-issued", "account-unlocked", "account-disabled", "account-enabled"]) {
+      assert.ok(auditKinds.includes(k), `Missing audit kind ${k}`);
+    }
+  } finally {
+    await env.close();
+  }
+});
+
+test(
+  "real Postgres concurrency: 20 parallel wrong logins lock account cleanly after 5",
+  { skip: !process.env.DATABASE_URL ? "DATABASE_URL not set; skipping real Postgres concurrency test" : false },
+  async () => {
+    const db = await createDb(undefined, { connectionString: process.env.DATABASE_URL });
+    try {
+      await runMigrations(db);
+      const snapshot = await exportPermissions(path.resolve(__dirname, "../generated/permissions.json"), REPO_ROOT);
+      await syncPermissions(db, snapshot);
+      const uniqueEmail = `race-${Date.now()}@company.com`;
+      const uniqueId = `EMP-RACE-${Date.now()}`;
+      await createUserWithCred(db, {
+        id: uniqueId,
+        name: "Race Tester",
+        email: uniqueEmail,
+        role: "emp",
+        password: "RaceStrongPass#2026",
+      });
+
+      const results = await Promise.all(
+        Array.from({ length: 20 }, () =>
+          loginWithPassword(db, { email: uniqueEmail, password: "WrongPassword#1" })
+        )
+      );
+      const lockedCount = results.filter((r) => r.httpStatus === 423).length;
+      const invalidCount = results.filter((r) => r.httpStatus === 401).length;
+      assert.equal(invalidCount, LOCK_AFTER - 1);
+      assert.equal(lockedCount, 20 - (LOCK_AFTER - 1));
+
+      const credRow = (await db.query("SELECT locked_until FROM credentials WHERE user_id = $1", [uniqueId])).rows[0];
+      assert.ok(credRow.locked_until);
+    } finally {
+      await db.close();
+    }
+  }
+);

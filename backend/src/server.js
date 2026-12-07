@@ -11,9 +11,9 @@ const DEFAULT_DATA_DIR = path.resolve(__dirname, "../.data/pglite");
 
 export async function startServer({
   port = Number(process.env.PORT ?? 3001),
-  dataDir = process.env.PGLITE_DIR ?? DEFAULT_DATA_DIR,
+  dataDir = process.env.DATABASE_URL ? undefined : process.env.PGLITE_DIR ?? DEFAULT_DATA_DIR,
 } = {}) {
-  fs.mkdirSync(dataDir, { recursive: true });
+  if (dataDir) fs.mkdirSync(dataDir, { recursive: true });
   const db = await createDb(dataDir);
   await runMigrations(db);
   await syncPermissions(db);

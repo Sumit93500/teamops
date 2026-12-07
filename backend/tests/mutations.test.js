@@ -14,8 +14,11 @@ const BACKEND_ROOT = path.resolve(__dirname, "..");
 const REPO_ROOT = path.resolve(BACKEND_ROOT, "..");
 const MUTANT_ROOT = path.join(BACKEND_ROOT, ".mutants");
 
+let mutantSeq = 0;
+
 async function loadMutatedSrc(name, patchFn) {
-  const dir = path.join(MUTANT_ROOT, name);
+  mutantSeq += 1;
+  const dir = path.join(MUTANT_ROOT, `${name}-${mutantSeq}`);
   const srcDir = path.join(dir, "src");
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(srcDir, { recursive: true });
@@ -25,9 +28,11 @@ async function loadMutatedSrc(name, patchFn) {
     text = patchFn(file, text);
     fs.writeFileSync(path.join(srcDir, file), text, "utf8");
   }
-  const rbac = await import(pathToFileURL(path.join(srcDir, "rbac.js")).href + `?m=${Date.now()}`);
-  const appMod = await import(pathToFileURL(path.join(srcDir, "app.js")).href + `?m=${Date.now()}`);
-  return { rbac, appMod, dir };
+  const tag = `?m=${Date.now()}-${mutantSeq}`;
+  const rbac = await import(pathToFileURL(path.join(srcDir, "rbac.js")).href + tag);
+  const auth = await import(pathToFileURL(path.join(srcDir, "auth.js")).href + tag);
+  const appMod = await import(pathToFileURL(path.join(srcDir, "app.js")).href + tag);
+  return { rbac, auth, appMod, dir };
 }
 
 async function seedMutantDb(rbac) {
@@ -55,13 +60,24 @@ async function seedMutantDb(rbac) {
   return db;
 }
 
+function registerProbe(app, { requirePermission }) {
+  app.get("/test/payroll-probe", requirePermission("payroll:view"), (_req, res) => {
+    res.json({ ok: true, record: { allowed: true } });
+  });
+}
+
 test.after(() => {
   fs.rmSync(MUTANT_ROOT, { recursive: true, force: true });
 });
 
 test("mutant 1 (flip deny -> grant) is caught by effective permissions check", async () => {
   const { rbac } = await loadMutatedSrc("flip-deny", (file, text) =>
-    file === "rbac.js" ? text.replace(`else if (row.effect === "deny") perms.delete(row.permission_id);`, `else if (row.effect === "deny") perms.add(row.permission_id);`) : text
+    file === "rbac.js"
+      ? text.replace(
+          `else if (row.effect === "deny") perms.delete(row.permission_id);`,
+          `else if (row.effect === "deny") perms.add(row.permission_id);`
+        )
+      : text
   );
   const db = await seedMutantDb(rbac);
   try {
@@ -78,12 +94,12 @@ test("mutant 1 (flip deny -> grant) is caught by effective permissions check", a
   }
 });
 
-test("mutant 2 (skip audit on 403) is caught by audit_log assertion", async () => {
+test("mutant 2 (skip audit on 403/signin) is caught by audit_log assertion", async () => {
   const { rbac, appMod } = await loadMutatedSrc("skip-audit", (file, text) =>
-    file === "audit.js" ? `export async function writeAudit() {}` : text
+    file === "audit.js" ? text.replace(/await dbOrTx\.query\([\s\S]*?\);/, "/* mutated: skipped audit */") : text
   );
   const db = await seedMutantDb(rbac);
-  const { app } = appMod.createApp({ db, cookieSecure: false });
+  const { app } = appMod.createApp({ db, cookieSecure: false, registerRoutes: registerProbe });
   const server = await new Promise((r) => { const s = app.listen(0, "127.0.0.1", () => r(s)); });
   try {
     const base = `http://127.0.0.1:${server.address().port}`;
@@ -93,7 +109,7 @@ test("mutant 2 (skip audit on 403) is caught by audit_log assertion", async () =
       body: JSON.stringify({ email: "aarav@co.com", password: "AdminStrong#2026" }),
     });
     const cookie = login.headers.get("set-cookie").split(";")[0];
-    await fetch(`${base}/api/payroll/run`, { headers: { cookie } });
+    await fetch(`${base}/test/payroll-probe`, { headers: { cookie } });
     const rows = await db.query("SELECT * FROM audit_log WHERE kind = 'signin'");
     assert.throws(() => assert.equal(rows.rows.length, 1));
   } finally {
@@ -104,7 +120,9 @@ test("mutant 2 (skip audit on 403) is caught by audit_log assertion", async () =
 
 test("mutant 3 (skip lockout after 5 failures) is caught by lockout assertion", async () => {
   const { rbac, appMod } = await loadMutatedSrc("skip-lockout", (file, text) =>
-    file === "auth.js" ? text.replace("if (nextCount >= LOCK_AFTER)", "if (false)") : text
+    file === "auth.js"
+      ? text.replace("lockedNow = Boolean(upd.rows[0]?.locked_until);", "lockedNow = false; await tx.query(`UPDATE credentials SET locked_until = NULL WHERE user_id = $1`, [user.id]);")
+      : text
   );
   const db = await seedMutantDb(rbac);
   const { app } = appMod.createApp({ db, cookieSecure: false });
@@ -153,7 +171,7 @@ test("mutant 5 (bypass mustChange on protected route) is caught by mustChange en
     file === "rbac.js" ? text.replace("if (req.auth.mustChange)", "if (false && req.auth.mustChange)") : text
   );
   const db = await seedMutantDb(rbac);
-  const { app } = appMod.createApp({ db, cookieSecure: false });
+  const { app } = appMod.createApp({ db, cookieSecure: false, registerRoutes: registerProbe });
   const server = await new Promise((r) => { const s = app.listen(0, "127.0.0.1", () => r(s)); });
   try {
     const base = `http://127.0.0.1:${server.address().port}`;
@@ -163,10 +181,167 @@ test("mutant 5 (bypass mustChange on protected route) is caught by mustChange en
       body: JSON.stringify({ email: "kabir@co.com", password: "FinanceStrong#2026" }),
     });
     const cookie = login.headers.get("set-cookie").split(";")[0];
-    const res = await fetch(`${base}/api/payroll/run`, { headers: { cookie } });
+    const res = await fetch(`${base}/test/payroll-probe`, { headers: { cookie } });
     assert.throws(() => assert.equal(res.status, 403));
   } finally {
     await new Promise((r) => server.close(r));
+    await db.close();
+  }
+});
+
+test("mutant 6 (non-atomic lockout read-then-write) is caught by parallel failure test", async () => {
+  const { rbac, auth } = await loadMutatedSrc("non-atomic-lockout", (file, text) => {
+    if (file !== "auth.js") return text;
+    return text.replaceAll("failed_count + 1", "1");
+  });
+  const db = await seedMutantDb(rbac);
+  try {
+    const results = await Promise.all(
+      Array.from({ length: 6 }, () =>
+        auth.loginWithPassword(db, { email: "aarav@co.com", password: "WrongPassword#1" })
+      )
+    );
+    assert.throws(() => assert.equal(results[5].httpStatus, 423));
+  } finally {
+    await db.close();
+  }
+});
+
+test("mutant 7 (sessions not revoked on password change) is caught by other-session assertion", async () => {
+  const { rbac, appMod } = await loadMutatedSrc("sessions-not-revoked", (file, text) =>
+    file === "auth.js"
+      ? text.replace(
+          `UPDATE sessions SET revoked_at = $1 WHERE user_id = $2 AND id <> $3 AND revoked_at IS NULL RETURNING id`,
+          `SELECT id FROM sessions WHERE $1::timestamptz IS NOT NULL AND user_id = $2 AND id <> $3 AND FALSE`
+        )
+      : text
+  );
+  const db = await seedMutantDb(rbac);
+  const { app } = appMod.createApp({ db, cookieSecure: false });
+  const server = await new Promise((r) => { const s = app.listen(0, "127.0.0.1", () => r(s)); });
+  try {
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const l1 = await fetch(`${base}/auth/login`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "aarav@co.com", password: "AdminStrong#2026" }),
+    });
+    const l2 = await fetch(`${base}/auth/login`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "aarav@co.com", password: "AdminStrong#2026" }),
+    });
+    const c1 = l1.headers.get("set-cookie").split(";")[0];
+    const c2 = l2.headers.get("set-cookie").split(";")[0];
+    const ch = await fetch(`${base}/auth/change-password`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: c1 },
+      body: JSON.stringify({ currentPassword: "AdminStrong#2026", newPassword: "AdminNewStrong#2026" }),
+    });
+    assert.equal(ch.status, 200);
+    const me2 = await fetch(`${base}/auth/me`, { headers: { cookie: c2 } });
+    assert.throws(() => assert.equal(me2.status, 401));
+  } finally {
+    await new Promise((r) => server.close(r));
+    await db.close();
+  }
+});
+
+test("mutant 8 (rate limit keyed only by IP) is caught by multi-IP same-email check", async () => {
+  const { rbac, appMod } = await loadMutatedSrc("ip-only-ratelimit", (file, text) =>
+    file === "app.js"
+      ? text.replace(
+          `const emailCheck = cleanEmail ? emailLimiter.check(\`email:\${cleanEmail}\`) : { allowed: true, shouldAudit: false };`,
+          `const emailCheck = { allowed: true, shouldAudit: false };`
+        )
+      : text
+  );
+  const db = await seedMutantDb(rbac);
+  const { app } = appMod.createApp({
+    db,
+    cookieSecure: false,
+    trustProxy: 1,
+    rateLimit: { ipMaxAttempts: 20, emailMaxAttempts: 3, windowMs: 60_000 },
+  });
+  const server = await new Promise((r) => { const s = app.listen(0, "127.0.0.1", () => r(s)); });
+  try {
+    const base = `http://127.0.0.1:${server.address().port}`;
+    let fourthStatus = 0;
+    for (let i = 1; i <= 4; i += 1) {
+      const r = await fetch(`${base}/auth/login`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": `192.0.2.${i}` },
+        body: JSON.stringify({ email: "aarav@co.com", password: "WrongPassword#1" }),
+      });
+      fourthStatus = r.status;
+    }
+    assert.throws(() => assert.equal(fourthStatus, 429));
+  } finally {
+    await new Promise((r) => server.close(r));
+    await db.close();
+  }
+});
+
+test("mutant 9 (skip dummy PBKDF2 verify) is caught by unknown-email verify spy check", async () => {
+  const { rbac, auth } = await loadMutatedSrc("skip-dummy-verify", (file, text) =>
+    file === "auth.js"
+      ? text.replace(`await verifyPasswordFn(pw, DUMMY_CREDENTIAL);`, `/* mutated: skipped dummy verify */`)
+      : text
+  );
+  const db = await seedMutantDb(rbac);
+  try {
+    let called = 0;
+    await auth.loginWithPassword(db, {
+      email: "nobody@co.com",
+      password: "Password#2026",
+      verifyPasswordFn: async () => { called += 1; return false; },
+    });
+    assert.throws(() => assert.equal(called, 1));
+  } finally {
+    await db.close();
+  }
+});
+
+test("mutant 10 (token reusable after redemption) is caught by reuse assertion", async () => {
+  const { rbac, auth } = await loadMutatedSrc("token-reusable", (file, text) =>
+    file === "auth.js"
+      ? text.replace(`token_hash = NULL,\n           token_expiry = NULL,\n           token_kind = NULL,`, ``)
+          .replace(`token_hash = NULL,\r\n           token_expiry = NULL,\r\n           token_kind = NULL,`, ``)
+      : text
+  );
+  const db = await seedMutantDb(rbac);
+  try {
+    const res = await auth.adminResetPassword(db, { actorId: "EMP-1001", targetUserId: "EMP-1008" });
+    const outbox = (await db.query("SELECT body FROM email_outbox WHERE id = $1", [res.record.outboxId])).rows[0];
+    const token = decodeURIComponent(/\?token=([^&\s]+)/.exec(outbox.body)[1]);
+    const first = await auth.setPasswordWithToken(db, { token, newPassword: "KabirFreshPass#2026" });
+    assert.equal(first.ok, true);
+    const second = await auth.setPasswordWithToken(db, { token, newPassword: "KabirSecondPass#2026" });
+    assert.throws(() => assert.equal(second.ok, false));
+  } finally {
+    await db.close();
+  }
+});
+
+test("mutant 11 (expired token accepted) is caught by expiry assertion", async () => {
+  const { rbac, auth } = await loadMutatedSrc("expired-token-accepted", (file, text) =>
+    file === "auth.js"
+      ? text.replace(`new Date(row.token_expiry).getTime() <= now ||`, `false ||`)
+      : text
+  );
+  const db = await seedMutantDb(rbac);
+  try {
+    const now = 1_700_000_000_000;
+    const res = await auth.adminResetPassword(db, { actorId: "EMP-1001", targetUserId: "EMP-1008", now });
+    const outbox = (await db.query("SELECT body FROM email_outbox WHERE id = $1", [res.record.outboxId])).rows[0];
+    const token = decodeURIComponent(/\?token=([^&\s]+)/.exec(outbox.body)[1]);
+    const expiredAttempt = await auth.setPasswordWithToken(db, {
+      token,
+      newPassword: "KabirExpiredPass#2026",
+      now: now + 2 * 3600_000,
+    });
+    assert.throws(() => assert.equal(expiredAttempt.ok, false));
+  } finally {
     await db.close();
   }
 });
