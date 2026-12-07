@@ -102,7 +102,7 @@ See [../tests/TEST-CATALOG.md](../tests/TEST-CATALOG.md).
 - **e1:** E1's accounts and record (L sign in, N a new employee, F forgot and reset, R an Admin's help, D what each role's page holds, P own edits and a request, M account pages, A wording, T storage scans, K, E, W, X).
 - **f1:** F1's fixes (B: the bell through 30+ open / close cycles across page changes at 1440, 1280 and 1024 as every role, sign out and in, rapid clicks, a card, blocked storage, another tab; H: HR's and Finance's charts with real values; C: chart colours per accent and theme, colour vision; M: Mark attendance on every dashboard; P: the place check's words; O: every office for the Admin and the user form; D: the date presets at month and year ends in three zones; K, E, W, X).
 
-They live in `tests/live/react/` and run with `python tools/run-tests.py --react`, which needs Microsoft Edge.
+They live in `tests/live/react/` and run with `python tools/run-tests.py --react`, which launches Playwright's bundled Chromium (headless). **Tests use bundled Chromium, never system Edge, because Edge triggers Windows account lockouts.** Install it once with `node tests/node_modules/playwright-core/cli.js install chromium`. All pixel baselines from CI1 on (`Target/baselines/CI1`, recorded again on 2026-12-07) are from bundled Chromium; baselines of earlier rounds were drawn by Edge and will differ in antialiasing.
 
 The repo run compares against the repo's old pages, so it leaves out the sections where a round gave the new page "No data in this range." and the old page has nothing: attendance's Y (my attendance's earlier months) and payroll's R and V (payroll run, payslip view). Rounds 9b, 11 and 13c ran those against a reference tree with the new wording, outside the repo.
 

@@ -36,7 +36,7 @@ const WHO = { admin: ["Aarav Mehta", "EMP-1001"], hr: ["Priya Nair", "EMP-1003"]
 const LANDING = { admin: "dashboard/admin.html", hr: "dashboard/hr.html", fin: "dashboard/finance.html", emp: "dashboard/employee.html", mgr: "dashboard/employee.html" };
 const COMPANY = "Northwind Technologies Pvt. Ltd.", ABOUT = "/pages/company/about.html";
 const DETAILS = [["Company name", COMPANY], ["Address", "Sector 44, Gurugram, Haryana 122003"], ["Time zone", "India Standard Time (UTC+5:30)"], ["Currency", "Indian rupee (₹)"], ["Financial year starts in", "April"], ["Employee ID prefix", "EMP-"]];
-const browser = await chromium.launch({ channel: "msedge", headless: true, args: ["--disable-gpu", "--disable-partial-raster"] });
+const browser = await chromium.launch({ headless: true, args: ["--disable-gpu", "--disable-partial-raster"] });
 let passed = 0, failed = 0;
 const check = (n, label, cond, detail = "") => { cond ? passed++ : failed++; console.log(`${cond ? "PASS" : "FAIL"}  ${String(n).padEnd(14)} ${label}${detail !== "" ? `  -> ${String(detail).slice(0, 500)}` : ""}`); };
 const j = JSON.stringify;

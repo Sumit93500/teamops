@@ -10,7 +10,7 @@
 #      the suites in its time-zone loop run in Asia/Kolkata, UTC and America/Los_Angeles); only the live suites' jobs run;
 #   4. runs them N at a time (default 9, the rounds' 3 shards x 3 zones), longest first, each output to tests/.out/<job>.txt;
 #   5. with --react (or REACT=1): makes sure app/node_modules is complete the same way, builds app/ and runs the React harnesses in tests/live/react against it, the repo root being the
-#      old site they compare with (needs Microsoft Edge; one harness at a time: they share ports 9983/9984);
+#      old site they compare with (needs Playwright's bundled Chromium, never system Edge; one harness at a time: they share ports 9983/9984);
 #   6. prints passed / failed (total) per area (tests/suites.csv) and writes tests/.out/summary.csv; exits 1 on any failure.
 # usage: python tools/run-tests.py [--zones Asia/Kolkata,UTC,America/Los_Angeles] [--workers 9] [--react | --react-only] [--only s1,s2]
 import argparse, concurrent.futures as cf, csv, json, os, re, shutil, subprocess, sys, tarfile, time

@@ -38,7 +38,7 @@ tests/run.cmd          # Windows
 sh tests/run.sh        # macOS / Linux
 ```
 
-Both call `python tools/run-tests.py`. It runs the 143 live suites in three time zones (India, UTC, Los Angeles) and prints `passed / failed (total)` per area. Add `--react` to also build `app/` and run the React harnesses (they need Microsoft Edge). See [tests/TEST-CATALOG.md](tests/TEST-CATALOG.md) for every suite, [tests/index.html](tests/index.html) to search the cases, and [tests/RESULTS.csv](tests/RESULTS.csv) for each round's totals.
+Both call `python tools/run-tests.py`. It runs the 143 live suites in three time zones (India, UTC, Los Angeles) and prints `passed / failed (total)` per area. Add `--react` to also build `app/` and run the React harnesses (they use Playwright's bundled Chromium, never system Edge: see docs/react-app.md). See [tests/TEST-CATALOG.md](tests/TEST-CATALOG.md) for every suite, [tests/index.html](tests/index.html) to search the cases, and [tests/RESULTS.csv](tests/RESULTS.csv) for each round's totals.
 
 ## Folders
 

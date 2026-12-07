@@ -56,7 +56,7 @@ const HEAD = { lat: 28.4523, lng: 77.0723 };
 const M_PER_DEG = (6371008.8 * Math.PI) / 180;   // metres per degree of latitude (the store's mean radius)
 const north = (p, m) => ({ latitude: p.lat + m / M_PER_DEG, longitude: p.lng });
 const HOME_A = { address: "12 MG Road, Gurugram", lat: 28.48, lng: 77.08, setAt: "2026-09-01T04:00:00.000Z", setBy: "EMP-1105" };
-const browser = await chromium.launch({ channel: "msedge", headless: true, args: ["--disable-gpu", "--disable-partial-raster"] });
+const browser = await chromium.launch({ headless: true, args: ["--disable-gpu", "--disable-partial-raster"] });
 let passed = 0, failed = 0;
 const check = (n, label, cond, detail = "") => { cond ? passed++ : failed++; console.log(`${cond ? "PASS" : "FAIL"}  ${String(n).padEnd(18)} ${label}${detail !== "" ? `  -> ${String(detail).slice(0, 700)}` : ""}`); };
 const j = JSON.stringify;

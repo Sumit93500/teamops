@@ -28,7 +28,7 @@ const PUBLIC = ["auth/login.html", "auth/forgot-password.html", "auth/reset-pass
 const PAGES = [...routed, ...PUBLIC];
 const WHO = { out: null, admin: ["Aarav Mehta", "EMP-1001"], hr: ["Priya Nair", "EMP-1003"], fin: ["Kabir Shah", "EMP-1008"], emp: ["Arjun Kapoor", "EMP-1105"], mgr: ["Sneha Rao", "EMP-1029"] };
 
-const browser = await chromium.launch({ channel: "msedge", headless: true, args: ["--disable-gpu", "--disable-partial-raster"] });
+const browser = await chromium.launch({ headless: true, args: ["--disable-gpu", "--disable-partial-raster"] });
 async function open(base, who, pagePath, isNew) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, timezoneId: "Asia/Kolkata" });
   await useLocalFonts(ctx);

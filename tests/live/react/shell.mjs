@@ -36,7 +36,7 @@ const PAGES = { admin: ["dashboard/admin.html", "leave/my-leave.html", "users/us
   mgr: ["dashboard/employee.html", "leave/my-leave.html", "leave/team-leave.html"] };
 const UA = "Mozilla/5.0 (Linux; Android 14; Pixel 6a) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36";
 const SIZES = { 412: { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true, userAgent: UA }, 1280: { viewport: { width: 1280, height: 900 } } };
-const browser = await chromium.launch({ channel: "msedge", headless: true, args: ["--disable-gpu", "--disable-partial-raster"] });
+const browser = await chromium.launch({ headless: true, args: ["--disable-gpu", "--disable-partial-raster"] });
 // D2a's ruled branding (2026-11-12): the app shows the company (data/company.js) where the old pages show "OfficeOS". It is applied
 // to the OLD side only, and only to these fields; everything else still has to match exactly:
 //   the sidebar's brand "O OfficeOS" -> the company's mark + name; the header's "Workspace / page" -> "<company> / page";
