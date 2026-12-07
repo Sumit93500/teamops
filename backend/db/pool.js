@@ -2,11 +2,37 @@ import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
 
 const { Pool } = pg;
+const SCHEMA_RE = /^[a-z0-9_]+$/;
+
+export function assertValidSchemaName(schema) {
+  if (typeof schema !== "string" || !SCHEMA_RE.test(schema)) {
+    throw new Error(`Invalid schema name "${schema}": must match ^[a-z0-9_]+$`);
+  }
+}
 
 // Wraps node-postgres (when DATABASE_URL is set) or PGlite behind { query, exec, transaction, close }.
-export async function createDb(dataDir = undefined, { connectionString = process.env.DATABASE_URL } = {}) {
+export async function createDb(
+  dataDir = undefined,
+  { connectionString = process.env.DATABASE_URL, schema = undefined } = {}
+) {
+  if (schema !== undefined && schema !== null) {
+    assertValidSchemaName(schema);
+  }
+
   if (connectionString) {
-    const pool = new Pool({ connectionString });
+    if (schema) {
+      const initPool = new Pool({ connectionString });
+      try {
+        await initPool.query(`CREATE SCHEMA IF NOT EXISTS "${schema}"`);
+      } finally {
+        await initPool.end();
+      }
+    }
+
+    const pool = new Pool({
+      connectionString,
+      ...(schema ? { options: `-c search_path=${schema}` } : {}),
+    });
     const query = (sql, params = []) => pool.query(sql, params);
     const exec = (sql) => pool.query(sql);
     const transaction = async (fn) => {
@@ -31,7 +57,7 @@ export async function createDb(dataDir = undefined, { connectionString = process
       }
     };
     const close = () => pool.end();
-    return { query, exec, transaction, close, dialect: "pg" };
+    return { query, exec, transaction, close, dialect: "pg", schema: schema ?? null };
   }
 
   const client = dataDir ? new PGlite(dataDir) : new PGlite();
@@ -64,5 +90,5 @@ export async function createDb(dataDir = undefined, { connectionString = process
 
   const close = () => client.close();
 
-  return { query, exec, transaction, close, dialect: "pglite" };
+  return { query, exec, transaction, close, dialect: "pglite", schema: null };
 }

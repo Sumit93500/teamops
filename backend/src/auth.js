@@ -9,6 +9,7 @@ import {
 } from "./crypto.js";
 import { capEmail, writeAudit } from "./audit.js";
 import { getEffectivePermissions } from "./rbac.js";
+import { defaultMailer } from "./mailer.js";
 
 export const LOCK_AFTER = 5;
 export const LOCK_MINUTES = 15;
@@ -415,13 +416,45 @@ export async function changeOwnPassword(
   });
 }
 
-export async function inviteUser(db, { actorId, targetUserId, now = Date.now() }) {
+async function deliverOutboxEmail(db, { mailer, outboxId, to, subject, text, actorId, userId, now }) {
+  let delivered = false;
+  try {
+    const res = await mailer.send({ to, subject, text });
+    delivered = res?.ok !== false;
+  } catch {
+    delivered = false;
+  }
+  const isoNow = new Date(now).toISOString();
+  if (delivered) {
+    await db.query(
+      `UPDATE email_outbox SET status = 'sent', sent_at = $1 WHERE id = $2`,
+      [isoNow, outboxId]
+    );
+    return true;
+  }
+  await db.query(`UPDATE email_outbox SET status = 'failed' WHERE id = $1`, [outboxId]);
+  await writeAudit(db, {
+    actorId,
+    userId,
+    kind: "email-send-failed",
+    detail: "Failed to deliver email.",
+    meta: { outboxId },
+    now,
+  });
+  return false;
+}
+
+export async function inviteUser(db, { actorId, targetUserId, now = Date.now(), mailer = defaultMailer }) {
   const nowIso = new Date(now).toISOString();
   const expiresAt = new Date(now + INVITE_HOURS * 3600_000).toISOString();
   const token = generateSessionToken();
   const tokenHash = sha256hex(token);
+  const link = `/pages/auth/set-password.html?token=${encodeURIComponent(token)}`;
+  const subject = "Your sign-in details";
+  const emailText = `Welcome to the team. Set your password with this single-use link within ${INVITE_HOURS} hours: ${link}`;
+  const storedBody = `Welcome to the team. Set your password with this single-use link within ${INVITE_HOURS} hours: [link sent, not stored]`;
 
-  return db.transaction(async (tx) => {
+  const txRes = await db.transaction(async (tx) => {
     const actor = (await tx.query("SELECT id, role, status FROM users WHERE id = $1", [actorId])).rows[0];
     const target = (await tx.query("SELECT id, name, email, role, status FROM users WHERE id = $1", [targetUserId])).rows[0];
     const guard = canManageTarget(actor, target);
@@ -449,40 +482,54 @@ export async function inviteUser(db, { actorId, targetUserId, now = Date.now() }
       [target.id, tokenHash, expiresAt, actor.id, nowIso]
     );
 
-    const link = `/pages/auth/set-password.html?token=${encodeURIComponent(token)}`;
     const outbox = await tx.query(
-      `INSERT INTO email_outbox (to_email, user_id, kind, subject, body, expires_at, created_at)
-       VALUES ($1, $2, 'invite', 'Your sign-in details', $3, $4, $5)
+      `INSERT INTO email_outbox (to_email, user_id, kind, subject, body, status, expires_at, created_at)
+       VALUES ($1, $2, 'invite', $3, $4, 'queued', $5, $6)
        RETURNING id`,
-      [
-        target.email,
-        target.id,
-        `Welcome to the team. Set your password with this single-use link within ${INVITE_HOURS} hours: ${link}`,
-        expiresAt,
-        nowIso,
-      ]
+      [target.email, target.id, subject, storedBody, expiresAt, nowIso]
     );
 
+    const outboxId = Number(outbox.rows[0].id);
     await writeAudit(tx, {
       actorId: actor.id,
       userId: target.id,
       kind: "account-invited",
       detail: `Invited ${target.id}; single-use invite token expires ${expiresAt}.`,
-      meta: { outboxId: outbox.rows[0].id, expiresAt },
+      meta: { outboxId, expiresAt },
       now,
     });
 
-    return { ok: true, record: { userId: target.id, outboxId: Number(outbox.rows[0].id), expiresAt } };
+    return { ok: true, outboxId, to: target.email, userId: target.id, actorId: actor.id };
   });
+
+  if (!txRes.ok) return txRes;
+  const sent = await deliverOutboxEmail(db, {
+    mailer,
+    outboxId: txRes.outboxId,
+    to: txRes.to,
+    subject,
+    text: emailText,
+    actorId: txRes.actorId,
+    userId: txRes.userId,
+    now,
+  });
+  if (!sent) {
+    return { ok: false, error: "Failed to send email. Re-issue to try again.", field: null, httpStatus: 502 };
+  }
+  return { ok: true, record: { userId: txRes.userId, outboxId: txRes.outboxId, expiresAt, emailStatus: "sent" } };
 }
 
-export async function adminResetPassword(db, { actorId, targetUserId, now = Date.now() }) {
+export async function adminResetPassword(db, { actorId, targetUserId, now = Date.now(), mailer = defaultMailer }) {
   const nowIso = new Date(now).toISOString();
   const expiresAt = new Date(now + RESET_MINUTES * 60_000).toISOString();
   const token = generateSessionToken();
   const tokenHash = sha256hex(token);
+  const link = `/pages/auth/set-password.html?token=${encodeURIComponent(token)}`;
+  const subject = "Reset your password";
+  const emailText = `Use this single-use link within ${RESET_MINUTES} minutes to set a new password: ${link}`;
+  const storedBody = `Use this single-use link within ${RESET_MINUTES} minutes to set a new password: [link sent, not stored]`;
 
-  return db.transaction(async (tx) => {
+  const txRes = await db.transaction(async (tx) => {
     const actor = (await tx.query("SELECT id, role, status FROM users WHERE id = $1", [actorId])).rows[0];
     const target = (await tx.query("SELECT id, name, email, role, status FROM users WHERE id = $1", [targetUserId])).rows[0];
     const guard = canManageTarget(actor, target);
@@ -509,31 +556,50 @@ export async function adminResetPassword(db, { actorId, targetUserId, now = Date
     );
     const revokedCount = revRes.rows.length;
 
-    const link = `/pages/auth/set-password.html?token=${encodeURIComponent(token)}`;
     const outbox = await tx.query(
-      `INSERT INTO email_outbox (to_email, user_id, kind, subject, body, expires_at, created_at)
-       VALUES ($1, $2, 'reset', 'Reset your password', $3, $4, $5)
+      `INSERT INTO email_outbox (to_email, user_id, kind, subject, body, status, expires_at, created_at)
+       VALUES ($1, $2, 'reset', $3, $4, 'queued', $5, $6)
        RETURNING id`,
-      [
-        target.email,
-        target.id,
-        `Use this single-use link within ${RESET_MINUTES} minutes to set a new password: ${link}`,
-        expiresAt,
-        nowIso,
-      ]
+      [target.email, target.id, subject, storedBody, expiresAt, nowIso]
     );
 
+    const outboxId = Number(outbox.rows[0].id);
     await writeAudit(tx, {
       actorId: actor.id,
       userId: target.id,
       kind: "reset-issued",
       detail: `Password reset link issued for ${target.id}. Revoked ${revokedCount} session(s).`,
-      meta: { outboxId: Number(outbox.rows[0].id), expiresAt, revokedCount },
+      meta: { outboxId, expiresAt, revokedCount },
       now,
     });
 
-    return { ok: true, record: { userId: target.id, outboxId: Number(outbox.rows[0].id), expiresAt, revokedSessions: revokedCount } };
+    return { ok: true, outboxId, to: target.email, userId: target.id, actorId: actor.id, revokedCount };
   });
+
+  if (!txRes.ok) return txRes;
+  const sent = await deliverOutboxEmail(db, {
+    mailer,
+    outboxId: txRes.outboxId,
+    to: txRes.to,
+    subject,
+    text: emailText,
+    actorId: txRes.actorId,
+    userId: txRes.userId,
+    now,
+  });
+  if (!sent) {
+    return { ok: false, error: "Failed to send email. Re-issue to try again.", field: null, httpStatus: 502 };
+  }
+  return {
+    ok: true,
+    record: {
+      userId: txRes.userId,
+      outboxId: txRes.outboxId,
+      expiresAt,
+      revokedSessions: txRes.revokedCount,
+      emailStatus: "sent",
+    },
+  };
 }
 
 export async function setPasswordWithToken(db, { token, newPassword, now = Date.now() }) {

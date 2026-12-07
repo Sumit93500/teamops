@@ -4,10 +4,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { createDb } from "../db/pool.js";
-import { runMigrations } from "../db/migrate.js";
+import { createTestDb } from "./helpers/db.js";
 import { exportPermissions } from "../tools/export-permissions.js";
 import { hashPassword } from "../src/crypto.js";
+import { capturedEmails, clearCapturedEmails } from "../src/mailer.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BACKEND_ROOT = path.resolve(__dirname, "..");
@@ -32,12 +32,13 @@ async function loadMutatedSrc(name, patchFn) {
   const rbac = await import(pathToFileURL(path.join(srcDir, "rbac.js")).href + tag);
   const auth = await import(pathToFileURL(path.join(srcDir, "auth.js")).href + tag);
   const appMod = await import(pathToFileURL(path.join(srcDir, "app.js")).href + tag);
-  return { rbac, auth, appMod, dir };
+  const mailer = await import(pathToFileURL(path.join(srcDir, "mailer.js")).href + tag);
+  return { rbac, auth, appMod, mailer, dir };
 }
 
 async function seedMutantDb(rbac) {
-  const db = await createDb();
-  await runMigrations(db);
+  clearCapturedEmails();
+  const db = await createTestDb();
   const snapshot = await exportPermissions(path.join(BACKEND_ROOT, "generated/permissions.json"), REPO_ROOT);
   await rbac.syncPermissions(db, snapshot);
   const adminCred = await hashPassword("AdminStrong#2026");
@@ -303,7 +304,7 @@ test("mutant 9 (skip dummy PBKDF2 verify) is caught by unknown-email verify spy 
 });
 
 test("mutant 10 (token reusable after redemption) is caught by reuse assertion", async () => {
-  const { rbac, auth } = await loadMutatedSrc("token-reusable", (file, text) =>
+  const { rbac, auth, mailer: mailerMod } = await loadMutatedSrc("token-reusable", (file, text) =>
     file === "auth.js"
       ? text.replace(`token_hash = NULL,\n           token_expiry = NULL,\n           token_kind = NULL,`, ``)
           .replace(`token_hash = NULL,\r\n           token_expiry = NULL,\r\n           token_kind = NULL,`, ``)
@@ -311,9 +312,11 @@ test("mutant 10 (token reusable after redemption) is caught by reuse assertion",
   );
   const db = await seedMutantDb(rbac);
   try {
-    const res = await auth.adminResetPassword(db, { actorId: "EMP-1001", targetUserId: "EMP-1008" });
-    const outbox = (await db.query("SELECT body FROM email_outbox WHERE id = $1", [res.record.outboxId])).rows[0];
-    const token = decodeURIComponent(/\?token=([^&\s]+)/.exec(outbox.body)[1]);
+    const sink = [];
+    const mailer = mailerMod.createMailer(mailerMod.createMemoryTransport(sink));
+    await auth.adminResetPassword(db, { actorId: "EMP-1001", targetUserId: "EMP-1008", mailer });
+    const captured = sink.at(-1);
+    const token = decodeURIComponent(/\?token=([^&\s]+)/.exec(captured.text)[1]);
     const first = await auth.setPasswordWithToken(db, { token, newPassword: "KabirFreshPass#2026" });
     assert.equal(first.ok, true);
     const second = await auth.setPasswordWithToken(db, { token, newPassword: "KabirSecondPass#2026" });
@@ -324,7 +327,7 @@ test("mutant 10 (token reusable after redemption) is caught by reuse assertion",
 });
 
 test("mutant 11 (expired token accepted) is caught by expiry assertion", async () => {
-  const { rbac, auth } = await loadMutatedSrc("expired-token-accepted", (file, text) =>
+  const { rbac, auth, mailer: mailerMod } = await loadMutatedSrc("expired-token-accepted", (file, text) =>
     file === "auth.js"
       ? text.replace(`new Date(row.token_expiry).getTime() <= now ||`, `false ||`)
       : text
@@ -332,9 +335,11 @@ test("mutant 11 (expired token accepted) is caught by expiry assertion", async (
   const db = await seedMutantDb(rbac);
   try {
     const now = 1_700_000_000_000;
-    const res = await auth.adminResetPassword(db, { actorId: "EMP-1001", targetUserId: "EMP-1008", now });
-    const outbox = (await db.query("SELECT body FROM email_outbox WHERE id = $1", [res.record.outboxId])).rows[0];
-    const token = decodeURIComponent(/\?token=([^&\s]+)/.exec(outbox.body)[1]);
+    const sink = [];
+    const mailer = mailerMod.createMailer(mailerMod.createMemoryTransport(sink));
+    await auth.adminResetPassword(db, { actorId: "EMP-1001", targetUserId: "EMP-1008", now, mailer });
+    const captured = sink.at(-1);
+    const token = decodeURIComponent(/\?token=([^&\s]+)/.exec(captured.text)[1]);
     const expiredAttempt = await auth.setPasswordWithToken(db, {
       token,
       newPassword: "KabirExpiredPass#2026",

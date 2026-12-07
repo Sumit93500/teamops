@@ -5,14 +5,16 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { createDb } from "../db/pool.js";
+import { assertValidSchemaName, createDb } from "../db/pool.js";
+import { createTestDb } from "./helpers/db.js";
 import { runMigrations } from "../db/migrate.js";
 import { exportPermissions } from "../tools/export-permissions.js";
 import { bootstrapAdmin } from "../tools/bootstrap-admin.js";
 import { DUMMY_CREDENTIAL, hashPassword, PBKDF2_ALGO, PBKDF2_ITERATIONS, verifyPassword } from "../src/crypto.js";
 import { createApp } from "../src/app.js";
 import { can, getEffectivePermissions, setPermissionOverrides, syncPermissions } from "../src/rbac.js";
-import { INVITE_HOURS, LOCK_AFTER, LOCK_MINUTES, loginWithPassword, MESSAGES, RESET_MINUTES } from "../src/auth.js";
+import { adminResetPassword, INVITE_HOURS, LOCK_AFTER, LOCK_MINUTES, loginWithPassword, MESSAGES, RESET_MINUTES } from "../src/auth.js";
+import { capturedEmails, clearCapturedEmails, createMailer, maskTokenText } from "../src/mailer.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../..");
@@ -30,9 +32,9 @@ function registerTestProbeRoutes(app, { requirePermission }) {
   });
 }
 
-async function setupEnv({ nowFn, sessionTtlMs, rateLimit, trustProxy, allowedOrigins, verifyPasswordFn, dbOverride } = {}) {
-  const db = dbOverride ?? (await createDb());
-  await runMigrations(db);
+async function setupEnv({ nowFn, sessionTtlMs, rateLimit, trustProxy, allowedOrigins, verifyPasswordFn, mailer, dbOverride } = {}) {
+  clearCapturedEmails();
+  const db = dbOverride ?? (await createTestDb());
   const tmpOut = path.join(os.tmpdir(), `perms-${Date.now()}-${Math.random().toString(16).slice(2)}.json`);
   const snapshot = await exportPermissions(tmpOut, REPO_ROOT);
   fs.rmSync(tmpOut, { force: true });
@@ -47,6 +49,7 @@ async function setupEnv({ nowFn, sessionTtlMs, rateLimit, trustProxy, allowedOri
     allowedOrigins,
     rateLimit,
     verifyPasswordFn,
+    mailer,
     registerRoutes: registerTestProbeRoutes,
   });
   const server = await new Promise((resolve) => {
@@ -94,20 +97,24 @@ function cookiePair(setCookieHeader) {
   return setCookieHeader.split(";")[0];
 }
 
-function extractTokenFromOutboxBody(body) {
-  const m = /\?token=([^&\s]+)/.exec(String(body ?? ""));
+function extractTokenFromEmailText(text) {
+  const m = /\?token=([^&\s]+)/.exec(String(text ?? ""));
   return m ? decodeURIComponent(m[1]) : null;
 }
 
-test("migrations apply cleanly and are twice-safe (idempotent)", async () => {
-  const db = await createDb();
+test("migrations apply cleanly, are twice-safe, validate schema names, and migration 003 scrubs legacy tokens", async () => {
+  assert.throws(() => assertValidSchemaName("bad-schema"), /Invalid schema name/);
+  assert.throws(() => assertValidSchemaName("Foo; DROP TABLE users"), /Invalid schema name/);
+  assert.doesNotThrow(() => assertValidSchemaName("test_123_abc"));
+
+  const db = await createTestDb({ migrate: false });
   try {
     const first = await runMigrations(db);
-    assert.ok(first.length >= 2);
+    assert.ok(first.length >= 3);
     const second = await runMigrations(db);
     assert.deepEqual(second, []);
     const tables = await db.query(
-      `SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename`
+      `SELECT tablename FROM pg_tables WHERE schemaname = current_schema() ORDER BY tablename`
     );
     const names = tables.rows.map((r) => r.tablename);
     for (const expected of [
@@ -128,12 +135,31 @@ test("migrations apply cleanly and are twice-safe (idempotent)", async () => {
   } finally {
     await db.close();
   }
+
+  // Verify migration 003 scrubs any legacy email_outbox row containing a token query value
+  const legacyDb = await createDb();
+  try {
+    const migDir = path.resolve(__dirname, "../db/migrations");
+    await legacyDb.exec(fs.readFileSync(path.join(migDir, "001_init.sql"), "utf8"));
+    await legacyDb.exec(fs.readFileSync(path.join(migDir, "002_step1b.sql"), "utf8"));
+    await legacyDb.query(
+      `INSERT INTO email_outbox (to_email, kind, subject, body, expires_at)
+       VALUES ('legacy@company.com', 'reset', 'Reset', 'Click /pages/auth/set-password.html?token=legacySecretTok123', NOW())`
+    );
+    await legacyDb.exec(fs.readFileSync(path.join(migDir, "003_email_outbox_status.sql"), "utf8"));
+    const row = (await legacyDb.query("SELECT body, status, sent_at FROM email_outbox")).rows[0];
+    assert.ok(!row.body.includes("legacySecretTok123"), "Legacy token must be scrubbed");
+    assert.match(row.body, /\[scrubbed\]/);
+    assert.equal(row.status, "queued");
+    assert.equal(row.sent_at, null);
+  } finally {
+    await legacyDb.close();
+  }
 });
 
 test("audit_log rejects UPDATE, DELETE, and TRUNCATE via triggers", async () => {
-  const db = await createDb();
+  const db = await createTestDb();
   try {
-    await runMigrations(db);
     await db.query(
       `INSERT INTO audit_log (actor_id, user_id, kind, detail) VALUES ('EMP-1001', 'EMP-1001', 'test', 'initial')`
     );
@@ -599,7 +625,7 @@ test("RBAC overrides (grant and deny), Admin cannot be overridden, and requirePe
 });
 
 test("Express 5 async error handler catches session middleware DB failure without crashing process", async () => {
-  const realDb = await createDb();
+  const realDb = await createTestDb();
   let failSessionQuery = false;
   const wrappedDb = {
     query: (sql, params) => {
@@ -771,18 +797,28 @@ test("invite, reset-password, set-password, unlock, disable, and enable endpoint
     });
     assert.equal(empForbidden.status, 403);
 
-    // 1. Invite Ananya (24h single-use hashed token, email_outbox, audit)
+    // 1. Invite Ananya (24h single-use hashed token, mailer capture, no token in email_outbox)
     const inviteRes = await httpJson(`${env.baseUrl}/admin/users/EMP-1017/invite`, {
       method: "POST",
       cookie: adminCookie,
     });
     assert.equal(inviteRes.status, 200);
     assert.equal(inviteRes.json.ok, true);
+    assert.equal(inviteRes.json.record.emailStatus, "sent");
+
+    const capturedInvite = capturedEmails.at(-1);
+    assert.equal(capturedInvite.to, "ananya.iyer@company.com");
+    const inviteToken = extractTokenFromEmailText(capturedInvite.text);
+    assert.ok(inviteToken);
+    assert.ok(!maskTokenText(capturedInvite.text).includes(inviteToken));
 
     const outboxInvite = (await env.db.query("SELECT * FROM email_outbox WHERE id = $1", [inviteRes.json.record.outboxId])).rows[0];
     assert.equal(outboxInvite.kind, "invite");
-    const inviteToken = extractTokenFromOutboxBody(outboxInvite.body);
-    assert.ok(inviteToken);
+    assert.equal(outboxInvite.status, "sent");
+    assert.ok(outboxInvite.sent_at);
+    assert.ok(outboxInvite.body.includes("[link sent, not stored]"));
+    assert.ok(!outboxInvite.body.includes(inviteToken));
+
     const credInvite = (await env.db.query("SELECT token_hash, token_expiry, token_kind FROM credentials WHERE user_id = 'EMP-1017'")).rows[0];
     assert.notEqual(credInvite.token_hash, inviteToken);
     assert.equal(credInvite.token_kind, "invite");
@@ -812,18 +848,55 @@ test("invite, reset-password, set-password, unlock, disable, and enable endpoint
     assert.equal(reuseRes.status, 400);
     assert.equal(reuseRes.json.error, MESSAGES.tokenInvalid);
 
-    // 2. Admin reset-password for Vikram revokes his active session, creates 1h token
+    // 2. Failed mailer send leaves email_outbox status='failed', and re-issue invalidates old token
+    const failedSink = [];
+    const failingMailer = createMailer({
+      async send(msg) {
+        failedSink.push(msg);
+        throw new Error("Simulated SMTP outage");
+      },
+    });
+    const failedReset = await adminResetPassword(env.db, {
+      actorId: "EMP-1001",
+      targetUserId: "EMP-1088",
+      now: clock,
+      mailer: failingMailer,
+    });
+    assert.equal(failedReset.ok, false);
+    assert.equal(failedReset.httpStatus, 502);
+    const failedToken = extractTokenFromEmailText(failedSink[0].text);
+    const failedOutbox = (await env.db.query("SELECT status, sent_at, body FROM email_outbox WHERE user_id = 'EMP-1088' ORDER BY id DESC LIMIT 1")).rows[0];
+    assert.equal(failedOutbox.status, "failed");
+    assert.equal(failedOutbox.sent_at, null);
+    assert.ok(!failedOutbox.body.includes(failedToken));
+
+    // Re-issue reset-password via HTTP (default captured mailer): revokes session / invalidates failedToken
     const resetRes = await httpJson(`${env.baseUrl}/admin/users/EMP-1088/reset-password`, {
       method: "POST",
       cookie: adminCookie,
     });
     assert.equal(resetRes.status, 200);
-    assert.equal(resetRes.json.record.revokedSessions, 1);
+    assert.equal(resetRes.json.record.revokedSessions, 0); // already revoked when failedReset committed
+    assert.equal(resetRes.json.record.emailStatus, "sent");
     assert.equal((await httpJson(`${env.baseUrl}/auth/me`, { cookie: vikramCookie })).status, 401);
 
-    const outboxReset = (await env.db.query("SELECT * FROM email_outbox WHERE id = $1", [resetRes.json.record.outboxId])).rows[0];
-    const resetToken = extractTokenFromOutboxBody(outboxReset.body);
+    const capturedReset = capturedEmails.at(-1);
+    const resetToken = extractTokenFromEmailText(capturedReset.text);
     assert.ok(resetToken);
+    assert.notEqual(resetToken, failedToken);
+
+    const outboxReset = (await env.db.query("SELECT * FROM email_outbox WHERE id = $1", [resetRes.json.record.outboxId])).rows[0];
+    assert.equal(outboxReset.status, "sent");
+    assert.ok(outboxReset.sent_at);
+    assert.ok(!outboxReset.body.includes(resetToken));
+
+    // Old failed-send token is invalidated by re-issue
+    const oldFailedTokRes = await httpJson(`${env.baseUrl}/auth/set-password`, {
+      method: "POST",
+      body: { token: failedToken, newPassword: "VikramNewStrong#2026" },
+    });
+    assert.equal(oldFailedTokRes.status, 400);
+    assert.equal(oldFailedTokRes.json.error, MESSAGES.tokenInvalid);
 
     // Expired reset token -> identical generic error
     clock += RESET_MINUTES * 60_000 + 1000;
@@ -892,9 +965,8 @@ test(
   "real Postgres concurrency: 20 parallel wrong logins lock account cleanly after 5",
   { skip: !process.env.DATABASE_URL ? "DATABASE_URL not set; skipping real Postgres concurrency test" : false },
   async () => {
-    const db = await createDb(undefined, { connectionString: process.env.DATABASE_URL });
+    const db = await createTestDb();
     try {
-      await runMigrations(db);
       const snapshot = await exportPermissions(path.resolve(__dirname, "../generated/permissions.json"), REPO_ROOT);
       await syncPermissions(db, snapshot);
       const uniqueEmail = `race-${Date.now()}@company.com`;

@@ -18,8 +18,9 @@ backend/
     migrations/
       001_init.sql              Initial PostgreSQL schema + UPDATE/DELETE audit triggers
       002_step1b.sql            BEFORE TRUNCATE audit trigger + email_outbox table
+      003_email_outbox_status.sql  email_outbox status/sent_at columns + legacy token scrubbing
     migrate.js                  Forward-only migration runner (schema_migrations)
-    pool.js                     DB adapter (pg Pool via DATABASE_URL, or PGlite)
+    pool.js                     DB adapter (pg Pool via DATABASE_URL with optional schema isolation, or PGlite)
   generated/
     permissions.json            Exported snapshot from assets/js/config/{permissions,roles}.js
   src/
@@ -27,6 +28,7 @@ backend/
     server.js                   HTTP server entrypoint
     crypto.js                   PBKDF2-SHA256 (210,000 iterations), dummy verify credential, SHA-256 token hashing
     audit.js                    Transactional audit log writer (caps stored email meta to 254 chars)
+    mailer.js                   Pluggable email transport (dev/test in-memory capture + token-masked console log)
     rbac.js                     Permission sync, effective permissions, override management, middleware
     auth.js                     Atomic lockout login, logout, session check, change/set password, invite/reset/account control
     rate-limit.js               Sliding-window limiter (per IP & per email, 1 audit row per key per window)
@@ -34,6 +36,7 @@ backend/
     export-permissions.js       Reads assets/js/config/{permissions,roles}.js -> generated/permissions.json
     bootstrap-admin.js          Creates the initial Admin account (env vars or TTY prompt)
   tests/
+    helpers/db.js               Per-test isolated DB helper (unique Postgres schema when DATABASE_URL is set, else PGlite)
     backend.test.js             Integration tests (migrations, auth, RBAC, hardening, invite/reset, audit, bootstrap)
     mutations.test.js           Mutation checks verifying test sensitivity
 ```
@@ -53,6 +56,18 @@ backend/
 - **Proxy & Origin:** `TRUST_PROXY` sets Express `trust proxy` (`Number(process.env.TRUST_PROXY ?? (NODE_ENV === "production" ? 1 : 0))`). State-changing requests (`POST`, `PUT`, `PATCH`, `DELETE`) with an `Origin` header must match the request host or `ALLOWED_ORIGINS` (comma-separated).
 - **Audit immutability:** `audit_log` has `BEFORE UPDATE`, `BEFORE DELETE`, and `BEFORE TRUNCATE` triggers. In production, the app database role **must have no `UPDATE`, `DELETE`, or `TRUNCATE` privileges on `audit_log`**.
 - **Forward-only migrations:** Never edit an applied migration; add a new numbered `.sql` file under `backend/db/migrations/`.
+
+## Mailer
+
+- `backend/src/mailer.js` exposes a pluggable transport (`send({ to, subject, text })`).
+- Default transport in dev/test captures messages in memory (`capturedEmails`) for tests and logs a console line with query token values masked (`?token=***`).
+- Invite and reset flows generate the link in memory, store the `email_outbox` row with `body` containing `"[link sent, not stored]"` and `status = 'queued'`, commit the transaction, and then call `mailer.send(...)` with the real link.
+- Delivery updates `email_outbox.status` to `'sent'` (with `sent_at`) or `'failed'`; on failure, an Admin re-issues (generating a new token and invalidating the previous one).
+
+## Test Isolation
+
+- `backend/db/pool.js` accepts an optional `schema` name validated against `^[a-z0-9_]+$`. When combined with `connectionString` (`DATABASE_URL`), it runs `CREATE SCHEMA IF NOT EXISTS "<schema>"` and configures the `pg.Pool` with `options: "-c search_path=<schema>"`.
+- `backend/tests/helpers/db.js` (`createTestDb`) creates a unique schema `test_<pid>_<random>` per test DB when `DATABASE_URL` is set, runs migrations inside it, and runs `DROP SCHEMA IF EXISTS "<schema>" CASCADE` on `close()`. Without `DATABASE_URL`, it uses isolated in-memory PGlite instances.
 
 ## Response & Error Format
 

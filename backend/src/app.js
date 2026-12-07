@@ -74,6 +74,7 @@ export function createApp({
   allowedOrigins = process.env.ALLOWED_ORIGINS ?? "",
   rateLimit = { ipMaxAttempts: 20, emailMaxAttempts: 10, windowMs: 60_000 },
   verifyPasswordFn = undefined,
+  mailer = undefined,
   registerRoutes = null,
 } = {}) {
   const app = express();
@@ -245,6 +246,7 @@ export function createApp({
       actorId: req.auth.user.id,
       targetUserId: req.params.id,
       now: now(),
+      mailer,
     });
     if (!result.ok) {
       return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
@@ -257,6 +259,7 @@ export function createApp({
       actorId: req.auth.user.id,
       targetUserId: req.params.id,
       now: now(),
+      mailer,
     });
     if (!result.ok) {
       return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
