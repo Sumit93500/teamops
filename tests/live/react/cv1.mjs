@@ -23,6 +23,7 @@ const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, 
 const EDGE = path.join(HERE, "..", "edge");
 const { chromium } = createRequire(path.join(EDGE, "x.js"))("playwright-core");
 const { useLocalFonts } = await import(new URL("file:///" + path.join(EDGE, "lib", "local-fonts.mjs").replace(/\\/g, "/")).href);
+const { optionLabels, chosenLabel, pick } = await import(new URL("file:///" + path.join(EDGE, "lib", "listbox.mjs").replace(/\\/g, "/")).href);   // CI2: the pickers are listboxes
 const [DIST, ROOT, SHOTS] = process.argv.slice(2);
 const ONLY = process.env.ONLY ?? "ABCDEFGHJNYKWX";
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -86,9 +87,9 @@ const DASH = { admin: "dashboard/admin.html", hr: "dashboard/hr.html", fin: "das
 const dashOf = (who) => DASH[who] ?? "dashboard/employee.html";
 async function panelIn(n, who, { client = null, name = null } = {}) {
   await go(n, who, dashOf(who));
-  await n.t.selectOption("#checkin-from", "client");
-  if (client) await n.t.selectOption("#checkin-client", { label: client });
-  if (name) { await n.t.selectOption("#checkin-client", { label: "Another client…" }); await n.t.fill("#checkin-client-name", name); }
+  await pick(n.t, "checkin-from", "Client visit");
+  if (client) await pick(n.t, "checkin-client", client);
+  if (name) { await pick(n.t, "checkin-client", "Another client…"); await n.t.fill("#checkin-client-name", name); }
   await n.t.click("#check-in-btn"); await settle(n.t, 900);
 }
 
@@ -160,7 +161,7 @@ if (ONLY.includes("C")) {
   console.log("\n--- C. The dashboard's Check in: a visit (CI1) ---");
   const n = main;
   await go(n, "emp", "dashboard/employee.html");
-  const opts = await n.t.$$eval("#checkin-from option", (a) => a.map((o) => o.textContent.trim()));
+  const opts = (await optionLabels(n.t, "checkin-from")) ?? [];
   check("C1", "the Check in from list offers the person's office and Client visit", opts.includes("Head office") && opts.includes("Client visit"), j(opts));
   check("C2", "with an approved visit today the panel names it (Client visit is chosen) and hides the client list", /Today's visit: Acme Corp, Pune/.test(await text(n.t, "#checkin-visit") ?? "") && !(await visible(n.t, "#checkin-client")), await text(n.t, "#checkin-panel"));
   check("C3", "the notice says the location is read once, and nothing has been read yet", /read once/.test(await text(n.t, "#checkin-notice") ?? "") && (await visible(n.t, "#check-in-btn")) && !(await n.t.locator("#check-in-btn").isDisabled()));
@@ -173,7 +174,7 @@ if (ONLY.includes("C")) {
   check("C7", "after a reload Check out is still there (the visit check-in is still open)", await visible(n.t, "#check-out-btn"));
   await n.t.click("#check-out-btn"); await settle(n.t, 900);
   const v2 = (await stored(n.t, "officeos:visits")).visits.find((v) => v.personId === "EMP-1105");
-  check("C8", "checked out: the visit is completed and the panel says it is done", v2.status === "completed" && v2.days[TODAY].out.time === "18:45" && /Checked out at 6:45 PM/.test(await text(n.t, "#checkin-done") ?? ""), j(v2.days[TODAY]?.out));
+  check("C8", "checked out: the visit is completed and the panel says so (CI2: beside Check in again)", v2.status === "completed" && v2.days[TODAY].out.time === "18:45" && /Checked out at 6:45 PM/.test(await text(n.t, "#checkin-last") ?? ""), j(v2.days[TODAY]?.out));
   await n.ctx.clock.setFixedTime(new Date(NOW));
 }
 
@@ -214,9 +215,9 @@ if (ONLY.includes("E")) {
   console.log("\n--- E. A same-day visit: approval after ---");
   const n = await make("fin");
   await go(n, "fin", "dashboard/finance.html");
-  await n.t.selectOption("#checkin-from", "client"); await settle(n.t);
-  check("E1", "with no visit today, Client visit offers the client list and Another client", await visible(n.t, "#checkin-client") && (await n.t.$$eval("#checkin-client option", (a) => a.map((o) => o.textContent.trim()))).includes("Another client…"));
-  await n.t.selectOption("#checkin-client", { label: "Another client…" }); await n.t.fill("#checkin-client-name", "Gamma Ltd, Thane");
+  await pick(n.t, "checkin-from", "Client visit"); await settle(n.t);
+  check("E1", "with no visit today, Client visit offers the client list and Another client", await visible(n.t, "#checkin-client") && ((await optionLabels(n.t, "checkin-client")) ?? []).includes("Another client…"));
+  await pick(n.t, "checkin-client", "Another client…"); await n.t.fill("#checkin-client-name", "Gamma Ltd, Thane");
   await n.t.click("#check-in-btn"); await settle(n.t, 900);
   check("E2", "checked in at once: a toast saying the new client waits for review; the panel offers Check out at the new client", /Checked in/.test(await toast(n.t)) && /flagged for your manager or HR to review/.test(await toast(n.t)) && /at Gamma Ltd, Thane/.test(await text(n.t, "#checkin-since") ?? ""), await toast(n.t));
   const v = (await stored(n.t, "officeos:visits")).visits.find((x) => x.personId === "EMP-1008" && x.sameDay);
@@ -310,8 +311,8 @@ if (ONLY.includes("H")) {
   await n.t.keyboard.press("Escape"); await settle(n.t, 350);
   check("H2", "Esc closes it (nothing was typed)", !(await visible(n.t, "#request-visit-modal")) && await n.t.evaluate(() => document.activeElement?.id === "request-visit-btn"));
   await go(n, "emp", "dashboard/employee.html");
-  await n.t.focus("#checkin-from"); await n.t.keyboard.press("End"); await settle(n.t, 250);
-  check("H3", "the arrow / End keys move the Check in from list to Client visit (a plain select)", (await n.t.inputValue("#checkin-from")) === "client" && await visible(n.t, "#checkin-client") || await visible(n.t, "#checkin-visit"));
+  await n.t.focus("#checkin-from"); await n.t.keyboard.press("End"); await settle(n.t, 250); await n.t.keyboard.press("Enter"); await settle(n.t, 250);
+  check("H3", "the End key opens the Check in from list on its last option and Enter chooses Client visit (CI2: a listbox)", (await chosenLabel(n.t, "checkin-from")) === "Client visit" && await visible(n.t, "#checkin-client") || await visible(n.t, "#checkin-visit"));
   await n.ctx.close();
 }
 

@@ -38,6 +38,8 @@ import { shiftMonthFor } from "../../../assets/js/data/shift-days.js";
 import { latePolicy } from "../../../assets/js/data/shift-settings.js";
 import { correctionContext } from "../../../assets/js/data/night-fix.js";   // CV1
 import { ShiftLine, statusNodes, shiftCell, otCell } from "../ui/shifts.jsx";
+import { sessionChoices } from "../ui/sessionsList.js";   // CI2: which check-in a fix is for
+import { withSessions } from "../ui/sessionsList.js";   // CI2: a day's sessions in the Hours cell
 
 const PAGE = "attendance/my-attendance.html";
 const PAGE_SIZE = 10, MONTHS_BACK = 3;
@@ -117,14 +119,14 @@ function logRow(day, today, on, canFix, stamp) {
   const place = el("td");
   place.append(placeNode(stamp));
   tr.append(el("td", "", shortDate(day.date)), el("td", "", day.checkIn ? `${day.checkIn}${day.mode === "wfh" ? " (WFH)" : ""}` : "–"), place,
-    el("td", "", day.incomplete ? "Not recorded" : (day.checkOut ?? "–")), el("td", "table__num", day.minutesWorked === null ? "–" : hoursText(day.minutesWorked)), shiftCell(day), otCell(day), status, actions);
+    el("td", "", day.incomplete ? "Not recorded" : (day.checkOut ?? "–")), withSessions(el("td", "table__num", day.minutesWorked === null ? "–" : hoursText(day.minutesWorked)), day), shiftCell(day), otCell(day), status, actions);
   return tr;
 }
 
-const EMPTY_FORM = { date: "", issue: "", time: "", timeOut: "", reason: "" };
-const FIELD_ID = { date: "reg-date", issue: "reg-issue", time: "reg-time", timeOut: "reg-time-out", reason: "reg-reason" };
+const EMPTY_FORM = { date: "", issue: "", session: "0", time: "", timeOut: "", reason: "" };
+const FIELD_ID = { date: "reg-date", issue: "reg-issue", session: "reg-session", time: "reg-time", timeOut: "reg-time-out", reason: "reg-reason" };
 // AT1: the form's fields as a day fix, and the day fix's field names back to the form's
-const asDayFix = (m) => ({ date: m.date, kind: m.issue, checkIn: m.issue === "missed-check-out" ? "" : m.time, checkOut: m.issue === "missed-check-out" ? m.time : m.issue === "missed-both" ? m.timeOut : "", reason: m.reason });
+const asDayFix = (m) => ({ date: m.date, kind: m.issue, checkIn: m.issue === "missed-check-out" ? "" : m.time, checkOut: m.issue === "missed-check-out" ? m.time : m.issue === "missed-both" ? m.timeOut : "", reason: m.reason, session: m.session ?? "0" });
 const formField = (f, issue) => (f === "kind" ? "issue" : f === "checkIn" ? "time" : f === "checkOut" ? (issue === "missed-both" ? "timeOut" : "time") : f);
 
 export default function MyAttendance() {
@@ -319,6 +321,15 @@ export default function MyAttendance() {
                   </select>
                   {fieldError("issue")}
                 </div>
+                {modal.issue === "late-arrival" && modal.date && sessionChoices(userId, modal.date).length > 1 && (   /* CI2 */
+                  <div className="form-field">
+                    <label className="form-label form-label--required" htmlFor="reg-session">Which check-in?</label>
+                    <select className="select" id="reg-session" value={modal.session} onChange={set("session")} aria-describedby={error?.field === "session" ? "reg-session-error" : undefined}>
+                      {sessionChoices(userId, modal.date).map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                    </select>
+                    {fieldError("session")}
+                  </div>
+                )}
                 <div className="form-field">
                   <label className="form-label form-label--required" htmlFor="reg-time">{modal.issue === "missed-both" ? "Check-in time" : "Correct time"}</label>
                   <input className="input" id="reg-time" type="time" required value={modal.time} onChange={set("time")} aria-describedby={error?.field === "time" ? "reg-time-error" : undefined} />

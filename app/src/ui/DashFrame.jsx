@@ -91,7 +91,7 @@ function Hero({ actions, today, words, showPanel }) {
               <span className="dh-chip__dot" aria-hidden="true" />{words.text}{words.tick && <span className="dh-chip__tick" aria-hidden="true"> ✓</span>}
             </span></li>
           )}
-          <li className="dh-chips__shift"><ShiftLine userId={userId} id="dash-shift" compact /></li>
+          {!showPanel && <li className="dh-chips__shift"><ShiftLine userId={userId} id="dash-shift" compact /></li>}   {/* CI2: in the panel while it shows */}
         </ul>
       </div>
       <div className="dh-hero__actions dh-hello__actions">

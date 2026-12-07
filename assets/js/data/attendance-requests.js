@@ -27,6 +27,7 @@ import { shiftRulesApply } from "./shift-settings.js";
 import { visitOnDate } from "./visits-store.js";
 import { managerOf } from "./reporting.js";
 import { joinedOn } from "./employment-period.js";
+import { sessionsOf } from "./day-sessions.js";   // CI2
 import { hasPermission } from "../config/roles.js";
 import { logEvent } from "./audit-trail.js";
 import { ISSUE_LABEL } from "../ui/attendance-view.js";   // the three issues' words are written there only
@@ -59,12 +60,13 @@ export function timesText(r) {
 
 function fieldsOf(f) {
   const kind = String(f.kind ?? "").trim();
-  return { kind, date: String(f.date ?? "").trim(), checkIn: String(f.checkIn ?? "").trim(), checkOut: String(f.checkOut ?? "").trim(), reason: String(f.reason ?? "").trim() };
+  const session = kind === "late-arrival" && Number.isInteger(Number(f.session)) && Number(f.session) > 0 ? Number(f.session) : 0;   // CI2
+  return { kind, date: String(f.date ?? "").trim(), checkIn: String(f.checkIn ?? "").trim(), checkOut: String(f.checkOut ?? "").trim(), reason: String(f.reason ?? "").trim(), session };
 }
 // the request record's issue / times for a kind
 function shape(v) {
   if (v.kind === "missed-both") return { issue: "missed-check-in", time: v.checkIn, checkOutTime: v.checkOut };
-  return { issue: v.kind, time: v.kind === "missed-check-out" ? v.checkOut : v.checkIn };
+  return { issue: v.kind, time: v.kind === "missed-check-out" ? v.checkOut : v.checkIn, ...(v.session ? { session: v.session } : {}) };
 }
 const shiftDayOf = (userId, date) => (shiftRulesApply(date) ? shiftDayFor(userId, date) : null);
 
@@ -108,7 +110,11 @@ export function dayFixProblem(userId, fields = {}) {
   if (dp) return dp;
   const record = storedRecord(userId, v.date);
   const judged = shiftDayOf(userId, v.date) ?? dayFor(userId, v.date);
-  if (v.kind === "late-arrival") {
+  const later = v.session ? sessionsOf(record)[v.session] ?? null : null;   // CI2: a later check-in of the day
+  if (v.kind === "late-arrival" && v.session) {
+    if (!record?.checkIn || !later) return fail("That check-in isn't recorded that day.", "session");
+    if (toMinutes(v.checkIn) >= toMinutes(later.in)) return fail(`The corrected time must be earlier than the recorded check-in (${clockWords(later.in)}).`, "checkIn");
+  } else if (v.kind === "late-arrival") {
     if (!record?.checkIn) return fail("There's no check-in that day to fix: choose Missed check-in.", "kind");
     if (!(judged.minutesLate > 0)) return fail("You weren't marked late that day.", "kind");
     if (toMinutes(v.checkIn) >= toMinutes(record.checkIn)) return fail(`The corrected time must be earlier than the recorded check-in (${clockWords(record.checkIn)}).`, "checkIn");
@@ -131,9 +137,10 @@ export function requestDayFix(userId, fields = {}) {
   const managerId = managerOf(userId);
   const stage = managerId ? "manager" : "hr";
   const record = storedRecord(userId, v.date);
+  const later = v.session ? sessionsOf(record)[v.session] ?? null : null;   // CI2
   const s = shape(v);
   const added = addDayFix({
-    userId, date: v.date, ...s, recordedTime: v.kind === "late-arrival" ? record.checkIn : null, reason: v.reason,
+    userId, date: v.date, ...s, recordedTime: v.kind === "late-arrival" ? (later ?? record).in ?? record.checkIn : null, reason: v.reason,
     status: "pending", stage, managerId, appliedOn: localToday(), history: [{ stage, byUserId: userId, decision: "applied", at: new Date().toISOString(), note: "" }],
   });
   if (!added.ok) return added;

@@ -16,7 +16,21 @@ The detail of a finished round is in [DECISIONS.md](../DECISIONS.md); the way a 
 - [x] The shared BackLink in PageHeader, on child pages only, naming the real parent
 - [x] Every punch has a source (manual, mobile, biometric, integration); a missing source reads as manual
 
-## 2. MG1: managers
+## 2. CI2: several check-ins a day, saved places, location changes, the picker
+
+- [x] A day holds sessions (in, out, place type and ref, sources, a 3-decimal point, accuracy, distance, flags); first in / last out on the record; existing records untouched
+- [x] Hours are the sum of the sessions; late on the first check-in, early leave on the last check-out, through one adapter (`data/day-sessions.js`)
+- [x] Punch rules: no check-in while one is open, no check-out without one, a second press within 60 s ignored, at most 8 sessions a day (HR's setting)
+- [x] The hero: Check in / Check out, a Today timeline with the day's total, the shift card and late note inside the hero
+- [x] My attendance, Team attendance and the dashboards: first in, last out, the total and the sessions; corrections per session
+- [x] Five place types; offices = the person's own plus HR's extras; Home only when HR enables it; Temporary places asked, approved, expiring
+- [x] First capture at 50 m or better, saved at 5 decimals, reviewed by HR (reject voids it and flags the sessions)
+- [x] Outside the radius flagged by the metres; Record / Review / Block per type; no location never refused
+- [x] Location change requests: employee, manager, IT pins or arms a 7-day capture, HR's check; `places:request`, `places:approve`, `places:manage`
+- [x] The shared picker (`ui/Select.jsx`): keyboard, ARIA, icons, hints, a tick, dark mode, a bottom sheet at 412
+- [x] Docs: real permission and page counts in rbac.md, ARCHITECTURE.md and README.md
+
+## 3. MG1: managers
 
 - [ ] People-manager flag
 - [ ] Nearest flagged manager
@@ -24,7 +38,7 @@ The detail of a finished round is in [DECISIONS.md](../DECISIONS.md); the way a 
 - [ ] Delegation
 - [ ] SLA escalation
 
-## 3. TE1: travel and expenses
+## 4. TE1: travel and expenses
 
 - [ ] Travel requests
 - [ ] Advances
@@ -33,24 +47,25 @@ The detail of a finished round is in [DECISIONS.md](../DECISIONS.md); the way a 
 - [ ] Replenishment
 - [ ] Over-budget flag
 
-## 4. Core HR depth
+## 5. Core HR depth
 
 - [ ] Effective-dated employment history (promotion, transfer, increment, confirmation)
 - [ ] Data change requests with an old / new log
 - [ ] Letter templates to PDF
 - [ ] Reminder rules
 
-## 5. Regional shifts and overtime
+## 6. Regional shifts and overtime
 
 - [ ] India, UK and US packs
 - [ ] Time zones and clock changes
 - [ ] Week start and holidays
 - [ ] Shift templates and night shifts
+- [ ] A multi-session day follows the shift's day, not the calendar day (CI2 used the calendar day)
 - [ ] Rest and weekly-hours alerts
 - [ ] Overtime rules: daily, weekly, weekend, holiday, multipliers, exempt flag, pay or comp-off, approval, caps
 - [ ] Payroll feed
 
-## 6. Calendar, directory, org chart, search and the reports engine
+## 7. Calendar, directory, org chart, search and the reports engine
 
 - [ ] Calendar
 - [ ] Directory
@@ -59,7 +74,7 @@ The detail of a finished round is in [DECISIONS.md](../DECISIONS.md); the way a 
 - [ ] Reports engine: filters, column picker, CSV / Excel, drill-down, permission scoping
 - [ ] Reports for attendance, leave, approvals and expenses
 
-## 7. Onboarding and exit, documents, notifications
+## 8. Onboarding and exit, documents, notifications
 
 - [ ] Onboarding and pre-boarding
 - [ ] Resignation, no-dues, asset clearance
@@ -68,7 +83,7 @@ The detail of a finished round is in [DECISIONS.md](../DECISIONS.md); the way a 
 - [ ] Announcement archive with categories and search
 - [ ] Reports
 
-## 8. HR helpdesk and light L&D
+## 9. HR helpdesk and light L&D
 
 - [ ] HR helpdesk: categories, response targets
 - [ ] Mandatory training, auto-assigned
@@ -78,7 +93,7 @@ The detail of a finished round is in [DECISIONS.md](../DECISIONS.md); the way a 
 - [ ] Skill gaps
 - [ ] Reports
 
-## 9. PMS part 1
+## 10. PMS part 1
 
 - [ ] KRA templates by role
 - [ ] KPI types: number, percent, milestone, rating-only
@@ -86,7 +101,7 @@ The detail of a finished round is in [DECISIONS.md](../DECISIONS.md); the way a 
 - [ ] Behaviour ratings
 - [ ] Goal setting with the employee's acceptance
 
-## 10. PMS part 2
+## 11. PMS part 2
 
 - [ ] Mid-cycle check-in
 - [ ] Self and manager rating
@@ -95,32 +110,32 @@ The detail of a finished round is in [DECISIONS.md](../DECISIONS.md); the way a 
 - [ ] Outcome to increment, promotion or a PIP flag
 - [ ] Reports
 
-## 11. Engagement
+## 12. Engagement
 
 - [ ] Surveys
 - [ ] Recognition
 - [ ] Feedback
 - [ ] Celebrations card on every dashboard
 
-## 12. Admin restore 1
+## 13. Admin restore 1
 
 - [ ] Report catalog
 - [ ] Audit log
 
-## 13. Admin restore 2
+## 14. Admin restore 2
 
 - [ ] Approval workflow settings
 - [ ] Notifications page
 - [ ] Real Settings sections
 - [ ] Attendance Sources page: priority, device mapping, conflict rule, simulated feed
 
-## 14. Recruitment
+## 15. Recruitment
 
 - [ ] Recruitment
 - [ ] A hire creates the employee and their onboarding
 - [ ] Reports
 
-## 15. Payroll
+## 16. Payroll
 
 - [ ] Salary structure
 - [ ] PF, ESI, PT and TDS
@@ -132,11 +147,11 @@ The detail of a finished round is in [DECISIONS.md](../DECISIONS.md); the way a 
 - [ ] Overtime lines
 - [ ] Reports
 
-## 16. Master data
+## 17. Master data
 
 - [ ] Master data
 
-## 17. Restyle 1
+## 18. Restyle 1
 
 - [ ] Charts in area colours
 - [ ] HR analytics
@@ -145,7 +160,7 @@ The detail of a finished round is in [DECISIONS.md](../DECISIONS.md); the way a 
 - [ ] Dates in words
 - [ ] Accent palette and a custom colour
 
-## 18. Restyle 2
+## 19. Restyle 2
 
 - [ ] India map (image upload)
 - [ ] Boxy pages
@@ -159,7 +174,7 @@ The detail of a finished round is in [DECISIONS.md](../DECISIONS.md); the way a 
 - [ ] Wording pass
 - [ ] The screenshot tool waits for the count-up
 
-## 21. Cutover
+## 22. Cutover
 
 - [ ] DEMO_MODE off
 - [ ] Retire the old site

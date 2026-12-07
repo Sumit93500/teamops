@@ -24,6 +24,8 @@ import { deviceToken, peekDevice } from "./devices-store.js";
 import { shiftCheckIn, shiftCheckOut, shiftCheckInRefusal, shiftCheckOutRefusal } from "./shift-punch.js";
 import { shiftRulesApply } from "./shift-settings.js";
 import { officeNow, addDays } from "./shift-engine.js";
+import { openSessionOf } from "./day-sessions.js";   // CI2
+import { placeByRef } from "./saved-places.js";   // CI2
 
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
 const fail = (error, code) => ({ ok: false, error, code });
@@ -31,6 +33,8 @@ const fail = (error, code) => ({ ok: false, error, code });
 // The place a check-in names: the chosen one (it must be one of the person's), else their first place, else none.
 export function directPlaceFor(userId, placeId) {
   const places = placesFor(userId);
+  // CI2: the saved Home and an approved temporary place (data/saved-places.js; judgePunch has already checked them)
+  if (placeId === "home" || String(placeId ?? "").startsWith("temp:")) return { ok: true, place: { place: placeId, name: placeByRef(userId, placeId)?.name ?? "Home" } };
   if (placeId !== undefined && placeId !== null && placeId !== "") {
     const chosen = places.find((p) => p.place === placeId);
     return chosen ? { ok: true, place: chosen } : fail("That place isn't one you may check in from. Choose one of your places.", "not-allowed");
@@ -42,10 +46,13 @@ export function directPlaceFor(userId, placeId) {
 function openPlace(userId, now) {
   for (const date of [now.date, addDays(now.date, -1)]) {
     const r = storedRecord(userId, date);
-    if (r?.checkIn && !r.checkOut) return r.checkInPlace ?? null;
+    if (r?.checkIn && !r.checkOut) return openSessionOf(r)?.placeRef ?? r.checkInPlace ?? null;
   }
   return null;
 }
+
+// CI2: the extra's flags are added to the device's, not put in their place
+const merge = (stamp, extra) => Object.assign(stamp, extra, { flagReasons: [...new Set([...(stamp.flagReasons ?? []), ...(extra.flagReasons ?? [])])] });
 
 export function checkInDirect(userId, mode, placeId, token = deviceToken(), now = officeNow(), extra = null) {   // CI1: extra { source, location }
   if (!getUser(userId)) return fail(`No employee with id ${userId}.`, "no-employee");
@@ -54,12 +61,12 @@ export function checkInDirect(userId, mode, placeId, token = deviceToken(), now 
   const device = peekDevice(userId, token);
   if (!device.ok) return device;
   const shift = shiftRulesApply(now.date);
-  const refused = shift ? shiftCheckInRefusal(userId, mode, now) : checkInRefusal(userId, mode);
+  const refused = shift ? shiftCheckInRefusal(userId, mode, now, true) : checkInRefusal(userId, mode, true);   // CI2: another session may start
   if (refused) return refused;
   const stamp = punchStamp(userId, { place: where.place?.place ?? null, distanceM: null }, token);
   if (!stamp) return fail(SAVE_FAILED, "storage");
-  if (extra) Object.assign(stamp, extra);
-  return shift ? shiftCheckIn(userId, mode, stamp, now) : checkIn(userId, mode, stamp);
+  if (extra) merge(stamp, extra);
+  return shift ? shiftCheckIn(userId, mode, stamp, now, true) : checkIn(userId, mode, stamp, true);   // CI2
 }
 
 export function checkOutDirect(userId, token = deviceToken(), now = officeNow(), extra = null) {   // CI1: extra { source, location }
@@ -71,6 +78,6 @@ export function checkOutDirect(userId, token = deviceToken(), now = officeNow(),
   if (refused) return refused;
   const stamp = punchStamp(userId, { place: openPlace(userId, now), distanceM: null }, token);
   if (!stamp) return fail(SAVE_FAILED, "storage");
-  if (extra) Object.assign(stamp, extra);
+  if (extra) merge(stamp, extra);
   return shift ? shiftCheckOut(userId, stamp, now) : checkOut(userId, stamp);
 }

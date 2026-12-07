@@ -21,6 +21,8 @@ import { ALL_PERMISSIONS } from "../../../assets/js/config/permissions.js";
 import { approvalChainFor } from "../../../assets/js/data/leave-store.js";
 import { getOffices, officeIdOf, setEmployeeOffice } from "../../../assets/js/data/offices-store.js";
 import { isHomeEligible, setHomeEligible } from "../../../assets/js/data/locations-store.js";
+import { setExtraOffices } from "../../../assets/js/data/place-settings.js";   // CI2
+import { ExtraOffices, extraOfficesStart } from "../ui/places.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { tabTitle } from "../data/company.js";
@@ -110,7 +112,7 @@ function Form({ editing, editId, startAt }) {
     was: { bank: editing?.bankAccount ?? "", pan: editing?.pan ?? "", ifsc: onFile.ifsc, bankName: onFile.bankName, branch: onFile.branch, holder: onFile.holder, aadhaar: "" },
     manager: managerKey0, joining: toInputDate(editing?.dateOfJoining), empType: editing?.employmentType || "Full-time", location: editing?.location || (offices.find((o) => o.type === "head") ?? offices[0])?.name || "Remote",
     active: editing ? editing.status !== "inactive" : true,
-    office: editing ? officeIdOf(editing.id) : officeIdOf(null), home: editing ? isHomeEligible(editing.id) : false,
+    office: editing ? officeIdOf(editing.id) : officeIdOf(null), home: editing ? isHomeEligible(editing.id) : false, extras: extraOfficesStart(editing?.id),   // CI2
   }));
   const [f, setF] = useState(f0);
   const set = (k) => (v) => setF((s) => ({ ...s, [k]: v && v.target ? v.target.value : v }));
@@ -228,6 +230,7 @@ function Form({ editing, editId, startAt }) {
     if (Object.keys(recordChanges).length) { const rr = saveFields(userId, id, recordChanges); if (!rr.ok) toast(rr.error, "danger"); }
     if (canManageOffices && f.office && f.office !== officeIdOf(id)) setEmployeeOffice(userId, id, f.office);
     if (canEditPeople && f.home !== isHomeEligible(id)) setHomeEligible(userId, id, f.home);
+    if (canEditPeople) { const xr = setExtraOffices(userId, id, f.extras.filter((o) => o !== (f.office ?? officeIdOf(id)))); if (!xr.ok) toast(xr.error, "danger"); }   // CI2: unchanged ones write nothing
     bump();
     setSaving(true);
     toast("Employee saved.", "success");
@@ -342,6 +345,7 @@ function Form({ editing, editId, startAt }) {
               <Switch id="home-eligible" label="Can check in from home" checked={f.home} disabled={!canEditPeople} onChange={set("home")} describedBy="home-eligible-hint" />
               <span className="ds-field__helper" id="home-eligible-hint">{canEditPeople ? "They can then set a permanent and a temporary home once each; changes need an Admin's approval." : "Only HR or an Admin can change this."}</span>
             </div>
+            <ExtraOffices userId={editing?.id} ownOffice={f.office} value={f.extras} onChange={set("extras")} disabled={!canEditPeople} />
           </div>
         </>)}
         {sectionCard("pay", (

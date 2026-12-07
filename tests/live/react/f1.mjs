@@ -36,6 +36,7 @@ const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, 
 const EDGE = path.join(HERE, "..", "edge");
 const { chromium } = createRequire(path.join(EDGE, "x.js"))("playwright-core");
 const { useLocalFonts } = await import(new URL("file:///" + path.join(EDGE, "lib", "local-fonts.mjs").replace(/\\/g, "/")).href);
+const { optionLabels, pick } = await import(new URL("file:///" + path.join(EDGE, "lib", "listbox.mjs").replace(/\\/g, "/")).href);   // CI2: the check-in picker is a listbox
 const [DIST, , SHOTS] = process.argv.slice(2);
 const ONLY = process.env.ONLY ?? "BHCMPODKEWX";
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -396,7 +397,7 @@ if (ONLY.includes("M")) {
     const inN = await n.t.locator("#check-in-btn").count(), outN = await n.t.locator("#check-out-btn").count();
     const shown = inN + outN === 1 && (await n.t.locator("[id=dash-mark]").count()) === 0 && (await n.t.locator('#main a[href$="attendance/mark-attendance.html"]').count()) === 0;
     await n.t.click(inN ? "#check-in-btn" : "#check-out-btn"); await settle(n.t, 800);
-    const after = inN ? await n.t.locator("#check-out-btn").count() : await n.t.locator("#checkin-done").count();
+    const after = inN ? await n.t.locator("#check-out-btn").count() : await n.t.locator("#checkin-last").count();   // CI2: after a check-out, the last check-out beside Check in again
     check(`M1.${who}`, `${who}: the dashboard has one Check in / Check out button (CI1: no Mark attendance page), and a press works`, shown && after === 1, j([inN, outN, after]));
     await n.ctx.close();
   }
@@ -445,9 +446,9 @@ if (ONLY.includes("O")) {
   {
     // CI1: the dashboard's Check in from (it was Mark attendance's Check-In From)
     const n = await open("admin", "dashboard/admin.html", { now: MONDAY, offices: BRANCHES });
-    const opts = await options(n.t, "#checkin-from");
+    const opts = await optionLabels(n.t, "checkin-from");   // CI2: a listbox
     check("O1", "the Admin's Check in from: the head office and every active branch, not the inactive one, then Client visit", j(opts) === j(["Head office", "Pune branch", "Mumbai branch", "Client visit"]), j(opts));
-    await n.t.selectOption("#checkin-from", "place:office:OFF-2"); await settle(n.t, 150);
+    await pick(n.t, "checkin-from", "Pune branch"); await settle(n.t, 150);
     await n.t.click("#check-in-btn"); await settle(n.t, 800);
     const from = (await n.t.textContent("#checkin-since")).trim();
     check("O3", "checked in at Pune: the panel (and the record) name the branch, no distance", /from Pune branch/.test(from), from);
@@ -455,7 +456,7 @@ if (ONLY.includes("O")) {
   }
   for (const who of ["hr", "fin", "emp"]) {
     const n = await open(who, LANDING[who], { now: MONDAY, offices: BRANCHES });
-    const opts = await options(n.t, "#checkin-from");
+    const opts = await optionLabels(n.t, "checkin-from");
     check(`O5.${who}`, `${who}: only their own office, as before, then Client visit`, j(opts) === j(["Head office", "Client visit"]), j(opts));
     await n.ctx.close();
   }

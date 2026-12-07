@@ -22,6 +22,7 @@ export const TYPES = {
   "software-request": { label: "Software request" },
   offboarding:        { label: "Offboarding" },
   "it-issue":         { label: "IT issue" },
+  "place-change":     { label: "Location change" },   // CI2: opened when a manager approves one (data/saved-places.js)
 };
 export const TYPE_KEYS = Object.keys(TYPES);
 // Always sensitive; a password reset or an unlock is sensitive when the account holds Admin, HR or Finance.

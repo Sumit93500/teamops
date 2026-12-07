@@ -1,6 +1,8 @@
-/* CI1: the hero's Check in / Check out panel (ui/CheckInPanel.jsx). Its own surface, so the text reads the same in light and dark. */
-.ci-panel { display: flex; flex-direction: column; gap: var(--ds-space-2); min-width: min(100%, 280px); max-width: 360px; padding: var(--ds-space-3, 12px) 14px; background: var(--ds-surface-1); color: var(--ds-text); border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); }
-.ci-field { display: flex; flex-direction: column; gap: 4px; }
+/* CI1: the hero's Check in / Check out panel (ui/CheckInPanel.jsx). Its own surface, so the text reads the same in light and dark.
+   CI2: the shift card and late note, the place picker (ui/Select.jsx, design/select.css) and the Today timeline. */
+.ci-panel { display: flex; flex-direction: column; gap: var(--ds-space-3, 12px); min-width: min(100%, 300px); max-width: 380px; padding: 14px; background: var(--ds-surface-1); color: var(--ds-text);
+  border: 1px solid var(--ds-border); border-radius: var(--ds-radius-xl); box-shadow: var(--ds-shadow-2); }
+.ci-field { display: flex; flex-direction: column; gap: 6px; }
 .ci-label { font-size: var(--ds-text-xs); font-weight: 600; color: var(--ds-text-2); }
 .ci-line { margin: 0; font-size: var(--ds-text-xs); color: var(--ds-text-2); }
 .ci-line--strong { color: var(--ds-text); font-weight: 600; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
@@ -8,6 +10,39 @@
 .ci-time { font-weight: 700; font-variant-numeric: tabular-nums; }
 .ci-notice { margin: 0; font-size: var(--ds-text-xs); color: var(--ds-text-2); }
 .ci-button { width: 100%; justify-content: center; }
+
+/* the shift card and the late note */
+.ci-shift { display: grid; gap: 6px; padding: 8px 10px; border-radius: var(--ds-radius-lg); background: var(--dom-attendance-soft); color: var(--dom-attendance-ink); }
+.ci-shift .shift-line { padding: 0; border: 0; background: none; color: inherit; font-size: var(--ds-text-xs); line-height: 1.35; align-items: center; gap: 10px; }
+.ci-shift .shift-line__icon { width: 30px; height: 30px; border-radius: 10px; background: var(--ds-surface-1); color: var(--dom-attendance); }
+.ci-shift .shift-line__icon .icon { width: 17px; height: 17px; }
+.ci-shift .shift-line__text strong { font-size: var(--ds-text-sm); }
+.ci-shift .shift-line__sub { color: inherit; }
+.ci-late { margin: 0; padding: 5px 8px; border-radius: var(--ds-radius-md); font-size: var(--ds-text-xs); font-weight: 600; background: var(--dom-leave-soft); color: var(--dom-leave-ink); }
+
+/* Today: the sessions as a timeline */
+.ci-today { display: grid; gap: 6px; padding-top: 10px; border-top: 1px dashed var(--ds-border); }
+.ci-today__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.ci-today__title { margin: 0; font-size: var(--ds-text-sm); font-weight: 700; }
+.ci-today__total { font-size: var(--ds-text-sm); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--dom-attendance-ink); }
+.ci-sessions { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.ci-session { display: grid; grid-template-columns: 14px auto 1fr auto; align-items: center; gap: 8px; min-height: 46px; }
+.ci-session__rail { position: relative; align-self: stretch; display: grid; place-items: center; }
+.ci-session__rail::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: var(--ds-border); }
+.ci-session:first-child .ci-session__rail::before { top: 50%; }
+.ci-session:last-child .ci-session__rail::before { bottom: 50%; }
+.ci-session:only-child .ci-session__rail::before { display: none; }
+.ci-session__dot { position: relative; width: 10px; height: 10px; border-radius: 50%; background: var(--dom); box-shadow: 0 0 0 3px var(--ds-surface-1); }
+.ci-session__icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--dom-soft); color: var(--dom); }
+.ci-session__icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ci-session__text { display: grid; min-width: 0; line-height: 1.3; }
+.ci-session__place { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ds-text-sm); font-weight: 600; }
+.ci-session__time { font-size: var(--ds-text-xs); color: var(--ds-text-2); font-variant-numeric: tabular-nums; }
+.ci-session__flags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.ci-session__flags .dom-chip { padding: 1px 8px; font-size: 11px; }
+.ci-session__dur { font-size: var(--ds-text-xs); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ds-text); }
+.ci-session.is-open .ci-session__place::after { content: "Now"; margin-left: 6px; padding: 0 6px; border-radius: var(--ds-radius-pill); font-size: 11px; font-weight: 700; background: var(--dom-soft); color: var(--dom-ink); }
+
 @media (max-width: 560px) { .ci-panel { max-width: none; width: 100%; } }
 /* the page's own buttons beside the panel (Export on the HR dashboard) keep their size instead of being squeezed */
 .dh-hero__actions > :not(.ci-panel) { flex: none; align-self: flex-start; white-space: nowrap; }

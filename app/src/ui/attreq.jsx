@@ -20,22 +20,24 @@ import { useSession } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { useToast } from "./Toast.jsx";
 import { ICONS } from "../../../assets/js/ui/icons.js";
+import { sessionChoices } from "../ui/sessionsList.js";   // CI2: which check-in a fix is for
 
 const fieldError = (error, field, id) => (error?.field === field ? <span className="form-error" id={`${id}-error`}>{error.message}</span> : null);
 const described = (error, field, id) => (error?.field === field ? `${id}-error` : undefined);
 // who a request goes to, in words
 export const approverWords = (userId) => { const m = managerOf(userId); return m ? `${getUser(m)?.name ?? "Your manager"} (HR can decide too)` : "HR or an Admin"; };
 
-const FIX_IDS = { date: "fix-date", kind: "fix-kind", checkIn: "fix-in", checkOut: "fix-out", reason: "fix-reason" };
+const FIX_IDS = { date: "fix-date", kind: "fix-kind", session: "fix-session", checkIn: "fix-in", checkOut: "fix-out", reason: "fix-reason" };
 export function DayFixDialog({ open, onClose, initial = {} }) {
   const { userId } = useSession();
   const toast = useToast();
   const today = todayIso();
-  const [f, setF] = useState({ date: initial.date ?? "", kind: initial.kind ?? "", checkIn: "", checkOut: "", reason: "" });
+  const [f, setF] = useState({ date: initial.date ?? "", kind: initial.kind ?? "", session: "0", checkIn: "", checkOut: "", reason: "" });
   const [error, setError] = useState(null);
   const set = (k) => (e) => { setF((s) => ({ ...s, [k]: e.target.value })); setError(null); };
   const needIn = f.kind && f.kind !== "missed-check-out", needOut = f.kind === "missed-check-out" || f.kind === "missed-both";
   const ctx = f.date ? correctionContext(userId, f.date, f.checkOut) : null;
+  const which = f.kind === "late-arrival" && f.date ? sessionChoices(userId, f.date) : [];   // CI2: two or more check-ins that day
   const minDate = isoFromDayNumber(dayNumber(today) - ATTENDANCE_RULES.requestWindowDays);
   const submit = (e) => {
     e.preventDefault();
@@ -64,6 +66,15 @@ export function DayFixDialog({ open, onClose, initial = {} }) {
             </select>
             {fieldError(error, "kind", "fix-kind")}
           </div>
+          {which.length > 1 && (
+            <div className="form-field">
+              <label className="form-label form-label--required" htmlFor="fix-session">Which check-in?</label>
+              <select className="select" id="fix-session" value={f.session} onChange={set("session")} aria-describedby={described(error, "session", "fix-session")}>
+                {which.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+              </select>
+              {fieldError(error, "session", "fix-session")}
+            </div>
+          )}
           {needIn && (
             <div className="form-field">
               <label className="form-label form-label--required" htmlFor="fix-in">{f.kind === "late-arrival" ? "The right check-in time" : "Check-in time"}</label>

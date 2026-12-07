@@ -128,7 +128,7 @@ if (ONLY.includes("N")) {
       cards: [...document.querySelectorAll("main .ds-card__title")].map((h) => h.textContent) }));
     check(`N1.${who}`, `${who}: the office (head office, 150 m), "Home check-in isn't on for you", whom to ask by name (HR / Admin), no forms, no request or history cards`,
       j(s.office) === j(["Office: Head office", "Address: Sector 44, Gurugram, Haryana 122003", "Radius: 150 m"]) && /^Home check-in isn't on for you\. You check in from your office, Head office\. If you work from home, ask .*Priya Nair.* to turn on home check-in for you\./.test(s.off ?? "")
-      && s.forms === 0 && j(s.cards) === j(["Your office", "Home check-in"]), j(s));
+      && s.forms === 0 && j(s.cards) === j(["Your office", "Check-in places", "Home check-in"]) /* CI2 (behaviour; was without "Check-in places": everyone's check-in places card) */, j(s));
     await n.ctx.close();
   }
 }

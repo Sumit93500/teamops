@@ -149,7 +149,7 @@ section("D. Nothing else moved");
   const pages = [{ label: "Mark attendance", group: "My work", href: "attendance/mark-attendance.html" }, { label: "My attendance", group: "My work", href: "attendance/my-attendance.html" }];
   const said = NV.novaAnswer("Have I checked in?", { userId: ARJUN, now: NOW, pages, help: [], waiting: {} });
   check("D5", "Nova: \"You haven't checked in yet ... Check in with one press on the Mark attendance page.\", nothing about the location, Open Mark attendance linked",
-    said.intent === "attendance" && /Check in with one press on the Mark attendance page\.$/.test(said.text) && !/location/i.test(said.text) && said.links.some((l) => l.label === "Open Mark attendance"), j(said));
+    said.intent === "attendance" && /Check in with one press on the Mark attendance page\.$/.test(said.text) && !/location/i.test(said.text) && said.links.some((l) => l.label === "Check in on your dashboard") /* CI2 (behaviour; was "Open Mark attendance": CI1 ruling item 2) */, j(said));
   DP.checkInDirect(ARJUN, "office", "head", T("a"), clock("2026-12-10"));
   const after = NV.novaAnswer("Have I checked in?", { userId: ARJUN, now: NOW, pages, help: [], waiting: {} });
   check("D6", "Nova once checked in: \"You checked in at 14:00.\" (unchanged)", /^You checked in at 14:00\.$/.test(after.text), after.text);

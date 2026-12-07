@@ -92,7 +92,7 @@ export function shiftCell(day) {
 export const otCell = (day) => el("td", "table__num", otText(day.overtimeMinutes));
 
 // "Your shift: Night, 22:00 to 07:00" and the next check-in window.
-export function ShiftLine({ userId, id = "my-shift", compact = false }) {
+export function ShiftLine({ userId, id = "my-shift", compact = false, during = false }) {   // CI2: during = a day with sessions
   const info = useData(() => {
     const now = officeNow();
     const on = shiftOn(userId, now.date);
@@ -101,7 +101,9 @@ export function ShiftLine({ userId, id = "my-shift", compact = false }) {
   }, [userId]);
   if (!info.shift) return null;
   const { shift, next, now } = info;
-  const when = !next ? "No check-in is due in the next month." : next.openNow ? `Check-in is open now, until ${next.closes}${next.crossesMidnight ? " (next morning)" : ""}.`
+  const endMin = Number(shift.end.slice(0, 2)) * 60 + Number(shift.end.slice(3, 5));
+  const when = during && !next?.openNow ? `${shift.crossesMidnight || now.minutes < endMin ? "Today's shift ends at" : "Today's shift ended at"} ${shift.end}${shift.crossesMidnight ? " (next morning)" : ""}.`
+    : !next ? "No check-in is due in the next month." : next.openNow ? `Check-in is open now, until ${next.closes}${next.crossesMidnight ? " (next morning)" : ""}.`
     : `Next check-in: ${next.date === now.date ? "today" : next.date === addDays(now.date, 1) ? "tomorrow" : dayWords(next.date)}, opens at ${next.opens}.`;
   return (
     <div className={`shift-line${compact ? " shift-line--compact" : ""}`} id={id} role="note">

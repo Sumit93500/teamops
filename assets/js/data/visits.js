@@ -30,6 +30,7 @@ import { employmentPeriod } from "./employment-period.js";
 import { allRequests } from "./leave-store.js";
 import { shiftDayFor } from "./shift-days.js";
 import { storedRecord } from "./attendance-store.js";
+import { openSessionOf } from "./day-sessions.js";   // CI2
 import { officeNow, addDays, dayNo, toMin, hhmm } from "./shift-engine.js";
 import { logEvent } from "./audit-trail.js";
 import { readBox, writeBox, allVisits, getVisit, VISIT_KINDS, LIVE, COUNTING } from "./visits-store.js";
@@ -235,7 +236,10 @@ export function visitCheckIn(personId, reading, opts = {}, now = officeNow()) {
   }
   const day = row.days[now.date] ?? { in: null, out: null };
   if (day.in) return fail(`You already checked in for this visit at ${day.in.time}.`, null, "done");
-  if (storedRecord(personId, now.date)?.checkIn) return fail("You already checked in at the office today.", null, "office");
+  // CI2: a day may hold several sessions: the visit can start once the office or place session is closed
+  const office = storedRecord(personId, now.date);
+  const openOne = office?.checkIn ? openSessionOf(office) : null;
+  if (openOne && !String(openOne.placeRef ?? "").startsWith("visit:")) return fail("You already checked in at the office today.", null, "office");
   const made = readingPunch(reading, opts, hhmm(now.minutes));
   if (!made.ok) return made;
   row.days[now.date] = { in: made.punch, out: null };

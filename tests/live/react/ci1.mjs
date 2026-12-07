@@ -74,6 +74,7 @@ const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, 
 const EDGE = path.join(HERE, "..", "edge");
 const { chromium } = createRequire(path.join(EDGE, "x.js"))("playwright-core");
 const { useLocalFonts } = await import(new URL("file:///" + path.join(EDGE, "lib", "local-fonts.mjs").replace(/\\/g, "/")).href);
+const { optionLabels, chosenLabel, pick } = await import(new URL("file:///" + path.join(EDGE, "lib", "listbox.mjs").replace(/\\/g, "/")).href);   // CI2: the pickers are listboxes
 const [DIST, ROOT, SHOTS] = process.argv.slice(2);
 const ONLY = process.env.ONLY ?? "ABCDEFGHXZ";
 const PORT = process.env.PORT ?? "9962";
@@ -139,14 +140,13 @@ async function go(n, page, who) {
 }
 const DASH = "dashboard/employee.html";
 const rec = async (t, date = "2026-12-10", id = "EMP-1105") => ((await store(t, "attendance"))?.records ?? []).find((r) => r.userId === id && r.date === date) ?? null;
-const panel = (t) => t.evaluate(() => {
+const panel = async (t) => ({ ...(await t.evaluate(() => {
   const tx = (id) => { const e = document.getElementById(id); return e && !e.hidden ? e.innerText.replace(/\s+/g, " ").trim() : null; };
-  const sel = document.getElementById("checkin-from");
   const btn = document.getElementById("check-in-btn") ?? document.getElementById("check-out-btn");
-  return { state: document.getElementById("checkin-panel")?.dataset.state ?? null, options: sel ? [...sel.options].map((o) => o.textContent.trim()) : null, chosen: sel ? sel.selectedOptions[0]?.textContent.trim() : null,
-    button: btn ? [btn.id, btn.disabled, btn.innerText.replace(/\s+/g, " ").trim()] : null, notice: tx("checkin-notice"), since: tx("checkin-since"), sofar: tx("checkin-sofar"), done: tx("checkin-done"), missed: tx("checkin-missed"),
-    why: tx("checkin-why"), error: tx("checkin-error"), buttons: document.querySelectorAll("#checkin-panel button").length, asked: window.__geo };
-});
+  return { state: document.getElementById("checkin-panel")?.dataset.state ?? null,
+    button: btn ? [btn.id, btn.disabled, btn.innerText.replace(/\s+/g, " ").trim()] : null, notice: tx("checkin-notice"), since: tx("checkin-since"), sofar: tx("checkin-sofar"), done: tx("checkin-done"), last: tx("checkin-last"), missed: tx("checkin-missed"),
+    why: tx("checkin-why"), error: tx("checkin-error"), buttons: document.querySelectorAll("#checkin-panel button:not(.sel-button)").length, asked: window.__geo };
+})), options: await optionLabels(t, "checkin-from"), chosen: await chosenLabel(t, "checkin-from") });   // CI2: the picker is a listbox (tests/live/edge/lib/listbox.mjs)
 const NOTICE = "Your location is read once to record where you checked in.";
 
 // ---------- A ----------
@@ -173,8 +173,8 @@ if (ONLY.includes("A")) {
   await n.t.click("#check-out-btn"); await sleep(n.t, 900);
   r = await rec(n.t);
   s = await panel(n.t);
-  check("A7", "one press checks out at 17:05 (source manual, the place rounded again, one more ask); the panel is done and offers the fix flow for a wrong time",
-    r?.checkOut === "17:05" && r.checkOutSource === "manual" && r.checkOutLat === 28.459 && s.state === "done" && /^Checked out at 5:05 PM\. Wrong time\? Ask for a fix$/.test(s.done ?? ""), j([r, s.done]));
+  check("A7", "one press checks out at 17:05 (source manual, the place rounded again, one more ask); CI2: the panel offers Check in again (another session), says the check-out and offers the fix flow for a wrong time",
+    r?.checkOut === "17:05" && r.checkOutSource === "manual" && r.checkOutLat === 28.459 && s.state === "check-in" && j(s.button) === j(["check-in-btn", false, "Check in"]) && /^Checked out at 5:05 PM\. Wrong time\? Ask for a fix$/.test(s.last ?? ""), j([r, s.last]));
   check("A8", "the fix link opens Attendance requests", (await n.t.getAttribute("#checkin-fix", "href")) === "/pages/attendance/requests.html");
   await SHOT(n.t, "a-done-1280-light");
   await n.ctx.close();
@@ -238,20 +238,20 @@ if (ONLY.includes("C")) {
   let n = await make("emp", { scene: "home" });
   await go(n, DASH);
   let s = await panel(n.t);
-  check("C1", "HR approved working from home and a permanent home is set: Permanent home is offered (no Temporary home)", j(s.options) === j(["Head office", "Permanent home", "Client visit"]), j(s.options));
-  await n.t.selectOption("#checkin-from", { label: "Permanent home" });
+  check("C1", "HR approved working from home and a permanent home is set: Home is offered (CI2: one Home a person)", j(s.options) === j(["Head office", "Home", "Client visit"]), j(s.options));
+  await pick(n.t, "checkin-from", "Home");
   await n.t.click("#check-in-btn"); await sleep(n.t, 800);
   let r = await rec(n.t);
-  check("C2", "checking in from it: work from home, the home named", r?.mode === "wfh" && r.checkInPlace === "homePermanent", j(r));
+  check("C2", "checking in from it: work from home, the home named", r?.mode === "wfh" && r.checkInPlace === "home" && r.sessions?.[0]?.placeType === "home", j(r));
   await n.ctx.close();
 
   n = await make("emp");
   await go(n, DASH);
-  await n.t.selectOption("#checkin-from", { label: "Client visit" });
+  await pick(n.t, "checkin-from", "Client visit");
   s = await panel(n.t);
-  const clientOpts = await n.t.$$eval("#checkin-client option", (a) => a.map((o) => o.textContent.trim()));
+  const clientOpts = [await chosenLabel(n.t, "checkin-client"), ...(await optionLabels(n.t, "checkin-client"))];   // CI2: the placeholder, then the options
   check("C3", "Client visit: a client list (the existing clients) with Another client, Check in is off until one is chosen", j(clientOpts) === j(["Choose a client", "Northwind Traders", "Globex Logistics", "Initech Systems", "Umbrella Foods", "Stark Textiles", "Another client…"]) && s.button[1] === true, j([clientOpts, s.button]));
-  await n.t.selectOption("#checkin-client", { label: "Another client…" });
+  await pick(n.t, "checkin-client", "Another client…");
   check("C4", "Another client: a name field; still off while empty", (await n.t.isVisible("#checkin-client-name")) && (await panel(n.t)).button[1] === true);
   await n.t.fill("#checkin-client-name", "Acme Gadgets Ltd");
   check("C5", "...and on once a name is typed", (await panel(n.t)).button[1] === false);
@@ -262,14 +262,15 @@ if (ONLY.includes("C")) {
     visits[0]?.siteName === "Acme Gadgets Ltd" && visits[0].kind === "client" && visits[0].days["2026-12-10"].in.time === "10:00" && clients[0]?.name === "Acme Gadgets Ltd" && clients[0].status === "review" && s.state === "check-out" && /at Acme Gadgets Ltd/.test(s.since ?? ""), j([visits[0]?.siteName, clients[0], s.since]));
   check("C7", "the toast says the new client is flagged for review", /flagged for your manager or HR to review/.test(await toast(n.t) ?? ""));
   check("C8", "no office record was made for the visit day", (await rec(n.t)) === null);
+  await n.ctx.clock.setFixedTime(new Date("2026-12-10T13:00:00+05:30")); await go(n, DASH);   // CI2: a press within a minute of the last one is ignored
   await n.t.click("#check-out-btn"); await sleep(n.t, 900);
-  check("C9", "Check out ends the visit", ((await store(n.t, "visits"))?.visits ?? [])[0]?.status === "completed" && (await panel(n.t)).state === "done");
+  check("C9", "Check out ends the visit; CI2: Check in is offered again (another session)", ((await store(n.t, "visits"))?.visits ?? [])[0]?.status === "completed" && (await panel(n.t)).state === "check-in");
   await n.ctx.close();
 
   n = await make("emp", { geo: "granted" });
   await go(n, DASH);
-  await n.t.selectOption("#checkin-from", { label: "Client visit" });
-  await n.t.selectOption("#checkin-client", { label: "Northwind Traders" });
+  await pick(n.t, "checkin-from", "Client visit");
+  await pick(n.t, "checkin-client", "Northwind Traders");
   await n.t.click("#check-in-btn"); await sleep(n.t, 900);
   const p = ((await store(n.t, "visits"))?.visits ?? [])[0]?.days["2026-12-10"]?.in;
   check("C10", "a client from the list with a location: the visit punch is located, nothing provisional added", p?.source === "gps" && p.needsOk === false && !((await store(n.t, "clients"))?.clients ?? []).length, j(p));
@@ -427,7 +428,7 @@ if (ONLY.includes("X")) {
       const n = await make(who, { scene, width, theme });
       await go(n, who === "hr" ? "dashboard/hr.html" : DASH);
       if (prep === "in") { await n.t.click("#check-in-btn"); await sleep(n.t, 700); }
-      if (prep === "client") { await n.t.selectOption("#checkin-from", { label: "Client visit" }); await n.t.selectOption("#checkin-client", { label: "Another client…" }); await n.t.fill("#checkin-client-name", "Acme Gadgets Ltd"); }
+      if (prep === "client") { await pick(n.t, "checkin-from", "Client visit"); await pick(n.t, "checkin-client", "Another client…"); await n.t.fill("#checkin-client-name", "Acme Gadgets Ltd"); }
       await sleep(n.t, 400);
       await SHOT(n.t, `x-${name}-${width}-${theme}`);
       const sx = await n.t.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);

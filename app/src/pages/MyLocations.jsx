@@ -25,6 +25,8 @@ import { PageHeader, Card, Pill } from "../components/Layout.jsx";
 import { Field, Input, TextArea, Kv } from "../components/Form.jsx";
 import { ICON, Icon } from "../components/icons.jsx";
 import { PRIVACY, useDevicePosition } from "./Offices.jsx";
+import { MyPlacesCard } from "../ui/places.jsx";   // CI2
+import { homePlaceOf } from "../../../assets/js/data/saved-places.js";   // CI2
 
 const PIN = "M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5";
 const KIND_NAME = { permanent: "Permanent home", temporary: "Temporary home" };
@@ -176,6 +178,7 @@ function Content() {
   const [changing, setChanging] = useState(null);
   const pendingOf = (kind) => requests.find((r) => r.kind === kind && r.status === "pending") ?? null;
   const eligible = home.homeEligible;
+  const savedHome = useData(() => String(homePlaceOf(userId)?.id ?? "").startsWith("PL-"), [userId]);   // CI2: Home is a saved place
 
   const requestColumns = [
     { key: "id", label: "Request" },
@@ -205,9 +208,10 @@ function Content() {
           {office ? <Kv rows={[["Office", office.name], ["Address", office.address], ["Radius", `${office.radiusM} m`]]} />
             : <p className="ds-hint">No office is set for you. Ask an Admin.</p>}
         </Card>
+        <MyPlacesCard />
         {eligible ? (
           <div className="ds-cards ds-cards--wide">
-            {HOME_KINDS.map((kind) => <HomeCard key={kind} kind={kind} home={home} pending={pendingOf(kind)} onChange={setChanging} />)}
+            {HOME_KINDS.filter((kind) => !(kind === "permanent" && savedHome)).map((kind) => <HomeCard key={kind} kind={kind} home={home} pending={pendingOf(kind)} onChange={setChanging} />)}
           </div>
         ) : (
           <Card id="home-off" title="Home check-in">

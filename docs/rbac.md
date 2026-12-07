@@ -6,17 +6,17 @@
 
 | key | label | permissions | landing page | Data scope (as the pages word it) |
 |---|---|---|---|---|
-| admin | Admin | 127 of 130 (not the three `files` ones: FS1, a ruling item) | dashboard/admin.html | All records |
-| hr | HR Manager | 70 | dashboard/hr.html | All records |
-| fin | Finance Manager | 60 | dashboard/finance.html | All finance records |
-| emp | Employee | 34 (self-service) | dashboard/employee.html | Own records, plus your direct reports if you manage people |
-| it | IT | 45 (IT1: nobody seeded) | dashboard/employee.html | Own records, plus IT requests, licences and the asset register |
+| admin | Admin | 141 of 145 (not the three `files` ones nor `export:expenses`: FS1 and I2, held back with the expense files) | dashboard/admin.html | All records |
+| hr | HR Manager | 80 | dashboard/hr.html | All records |
+| fin | Finance Manager | 64 | dashboard/finance.html | All finance records |
+| emp | Employee | 36 (self-service) | dashboard/employee.html | Own records, plus your direct reports if you manage people |
+| it | IT | 51 (IT1: nobody seeded) | dashboard/employee.html | Own records, plus IT requests, licences and the asset register |
 
 Roles come from the configuration: they can't be created, edited or deleted in the app (the roles pages say so).
 
 ## Permissions
 
-- `module:action` strings, 50 modules, 141 in all (130 before I2, 126 before TD1, 122 before I1, 114 before IT1, 105 before AS1, 102 before FS1, 98 before CV1, 94 before SH1, 93 before E1b, 91 before E1, 90 before F1, 88 before P5, 86 before P4, 79 before L0). F1 (2026-11-14) added `attendance:any-office`: check in from any active office, not only your own (the Admin only, through every permission; not overridable), so Admin 91 and the others unchanged. P5 (2026-11-14) added the module `declarations`: `declarations:submit-own` (everyone, self-service: fill in and submit your own tax declaration) and `declarations:manage` (Finance and the Admin: edit anyone's, verify and lock, unlock, set the cutoff). Managers get neither for their team, so Admin 90, HR 49, Finance 42, Employee 24. P4 (2026-11-14) moved `payroll-rules:verify` (the Rates and rules page: verify a row, add a dated row) and `leave-policy:edit` (the Leave policy page: edit the numbers, close a leave year) here from their data modules: Admin only, not overridable, so Admin 88, HR 48, Finance 40, Employee 23.
+- `module:action` strings, 51 modules, 145 in all (142 before CI2, 141 before AT1, 130 before I2, 126 before TD1, 122 before I1, 114 before IT1, 105 before AS1, 102 before FS1, 98 before CV1, 94 before SH1, 93 before E1b, 91 before E1, 90 before F1, 88 before P5, 86 before P4, 79 before L0). F1 (2026-11-14) added `attendance:any-office`: check in from any active office, not only your own (the Admin only, through every permission; not overridable), so Admin 91 and the others unchanged. P5 (2026-11-14) added the module `declarations`: `declarations:submit-own` (everyone, self-service: fill in and submit your own tax declaration) and `declarations:manage` (Finance and the Admin: edit anyone's, verify and lock, unlock, set the cutoff). Managers get neither for their team, so Admin 90, HR 49, Finance 42, Employee 24. P4 (2026-11-14) moved `payroll-rules:verify` (the Rates and rules page: verify a row, add a dated row) and `leave-policy:edit` (the Leave policy page: edit the numbers, close a leave year) here from their data modules: Admin only, not overridable, so Admin 88, HR 48, Finance 40, Employee 23.
 - Examples: `payroll:create` (prepare a run), `payroll:approve`, `salary:view`, `dashboard:finance`, `users:delete` (Admin only), `pii:view` (bank account and PAN).
 - A page needs one permission (`config/routes.js`). A control on a page needs its own, through `data-permission="..."` on the static pages and `perm()` / `useCan()` in the React app.
 
@@ -60,13 +60,13 @@ I2 (2026-11-28) added eleven more in the same modules: `import:assets`, `import:
 
 AT1 (2026-11-29) added `attendance:bulk-mark` (HR and the Admin: mark many people present, absent or on leave for one date, after a preview and a confirm; see [attendance-requests.md](attendance-requests.md)). Not overridable. 141 -> 142 in 50 modules: Admin 138, HR 78, Finance 62, Employee 34, IT 48. Nothing else was added: a day fix is asked for with `attendance:regularize` and decided by the person's manager (the relation) or HR / an Admin (`attendance:approve`); a shift change or swap is asked for with `shifts:view` and decided by the manager or `shifts:assign`; the roster opens with `shifts:view` and shows everyone with `attendance:view-all`.
 
-## Attendance requests (AT1)
+## Check-in places (CI2)
 
-AT1 (2026-11-29) added `attendance:bulk-mark` (HR and the Admin: mark many people present, absent or on leave for one date, after a preview and a confirm; see [attendance-requests.md](attendance-requests.md)). Not overridable. 141 -> 142 in 50 modules: Admin 138, HR 78, Finance 62, Employee 34, IT 48. Nothing else was added: a day fix is asked for with `attendance:regularize` and decided by the person's manager (the relation) or HR / an Admin (`attendance:approve`); a shift change or swap is asked for with `shifts:view` and decided by the manager or `shifts:assign`; the roster opens with `shifts:view` and shows everyone with `attendance:view-all`.
-
-## Attendance requests (AT1)
-
-AT1 (2026-11-29) added `attendance:bulk-mark` (HR and the Admin: mark many people present, absent or on leave for one date, after a preview and a confirm; see [attendance-requests.md](attendance-requests.md)). Not overridable. 141 -> 142 in 50 modules: Admin 138, HR 78, Finance 62, Employee 34, IT 48. Nothing else was added: a day fix is asked for with `attendance:regularize` and decided by the person's manager (the relation) or HR / an Admin (`attendance:approve`); a shift change or swap is asked for with `shifts:view` and decided by the manager or `shifts:assign`; the roster opens with `shifts:view` and shows everyone with `attendance:view-all`.
+CI2 (2026-12-07) added the module `places` (see [check-in.md](check-in.md)): `places:request` (everyone: ask for a temporary place or a change
+to a saved location), `places:approve` (everyone, used through the manager relation as `visits:approve` is: a person's manager decides, HR
+or an Admin when nobody manages them) and `places:manage` (IT and the Admin: pin a new location or ask for a capture; HR may also name one
+department whose people may complete them). None is overridable. 142 -> 145 in 51 modules: Admin 141, HR 80, Finance 64, Employee 36, IT 51.
+Confirming or rejecting a newly saved location, HR's check-in settings and someone's extra offices use `users:edit` (HR, the Admin).
 
 ## Assets and stock (AS1)
 

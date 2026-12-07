@@ -5,7 +5,7 @@
 import { NAV, OTHER_PAGES } from "../../../assets/js/config/nav.js";
 import { canOpenPage } from "../../../assets/js/core/guard.js";
 import { can } from "../../../assets/js/core/rbac.js";
-import { OFFICES, MY_LOCATIONS, ABOUT, APPEARANCE, RATES_RULES, LEAVE_POLICY_PAGE, MAIL_OUTBOX, MY_VISITS, TEAM_VISITS, VISIT_PAGE } from "../routes.js";
+import { OFFICES, MY_LOCATIONS, ABOUT, APPEARANCE, RATES_RULES, LEAVE_POLICY_PAGE, MAIL_OUTBOX, MY_VISITS, TEAM_VISITS, VISIT_PAGE, PLACE_REQUEST } from "../routes.js";
 import { isManager } from "../../../assets/js/data/reporting.js";
 import { getCurrentUserId } from "../../../assets/js/core/auth.js";
 import { isPlaceholder } from "./placeholders.js";
@@ -65,7 +65,7 @@ export const UNPLACED = BASE_ITEMS.filter((i) => !SD1_GROUPS.some((g) => g.hrefs
 export const APP_OTHER_PAGES = [...OTHER_PAGES, { label: "My locations", group: "Attendance", href: MY_LOCATIONS }, { label: "Appearance", group: "My account", href: APPEARANCE },
   { label: "Rates and rules", group: "Payroll", href: RATES_RULES }, { label: "Leave policy", group: "Leave", href: LEAVE_POLICY_PAGE },
   { label: "Mail outbox", group: "System", href: MAIL_OUTBOX }, { label: "Visit", group: "Attendance", href: VISIT_PAGE }].filter((p) => !isPlaceholder(p.href));   // E1: found by search, linked from a profile's Account card; F2: no placeholder
-const APP_OWN = [OFFICES, MY_LOCATIONS, ABOUT, APPEARANCE, MY_VISITS, VISIT_PAGE, HELP];   // SD1: Help
+const APP_OWN = [OFFICES, MY_LOCATIONS, ABOUT, APPEARANCE, MY_VISITS, VISIT_PAGE, HELP, PLACE_REQUEST];   // SD1: Help; CI2: the place requests
 // Rates and rules: Finance and Admin; Leave policy: HR and Admin. They are searched for and linked, not in the sidebar.
 export const mayOpenRates = () => can("tax:view") || can("payroll-rules:verify");
 export const mayOpenLeavePolicy = () => can("leave:approve") || can("leave-policy:edit");

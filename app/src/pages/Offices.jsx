@@ -23,6 +23,7 @@ import { PageHeader, Card, Pill, KpiCard } from "../components/Layout.jsx";
 import { FilterBar, FilterSelect, FilterSearch } from "../components/Controls.jsx";
 import { Field, Input, Select, Person } from "../components/Form.jsx";
 import { ICON, Icon } from "../components/icons.jsx";
+import { PlaceSettingsCard } from "../ui/places.jsx";   // CI2: HR's check-in settings
 
 export const PRIVACY = "Your location is read only when you press Check in, Check out or Use my location, never in the background.";   // QF1; CI1: the check-in and check-out presses read it once
 const formatJoin = (iso) => `${Number(iso.slice(8))} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
@@ -167,6 +168,7 @@ function Content() {
         <Card id="offices-card" title="All offices" meta={plural(offices.length, "office", "offices")}>
           <Table bare columns={columns} rows={offices} empty="No offices yet." tableId="offices-table" />
         </Card>
+        <PlaceSettingsCard />
         <Card id="people-card" title="Who works where" meta={`${countText(shownPeople.length, everyone.length, ["person", "people"], { filtered: Boolean(officeF || q) })}${soon && !officeF && !q ? `, ${soon} joining soon` : ""}`}>
           <p className="ds-hint" id="people-note">{canManage ? "Change an office to move someone. " : "Only an Admin can move people. "}Active people, those on leave included; someone who has left isn't listed.</p>
           <FilterBar label="Filter the people" active={Boolean(officeF || q)} onClearAll={() => { setOfficeF(""); setQuery(""); }}>

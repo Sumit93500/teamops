@@ -55,19 +55,16 @@ tools/              run-tests.py, gen-docs.py, pack-archive.py
 _templates/         the page template the static pages were built from
 ```
 
-## Status (2026-11-12)
+## Status (2026-12-07, CI2)
 
-- **React app:** 46 of 55 pages ported (39 signed-in pages and the 7 sign-in and error pages).
-- **Not ported yet (9):**
-  - users list, user form, user profile and departments (round 15);
-  - items, stock movements, asset assignment, vendors and my assets (rounds 17–22, which come after new asset data rules).
+- **React app:** 45 of the old site's 55 pages ported (38 signed-in pages and the 7 sign-in and error pages); Mark attendance is retired (CI1:
+  its route opens the dashboard, where Check in / Check out is); plus the app's own pages (Offices, My locations, Check-in place requests, My
+  visits, Help, Appearance, About and others).
+- **Samples (9, marked on the page):** approval workflows, delegation, notifications, sessions, job openings, candidates, reports, audit log
+  and backup.
 - **Not built yet:**
   - a backend and real passwords;
-  - offices and locations (round 14);
-  - the asset register, depreciation and maintenance (rounds 17–20);
-  - the cutover of the live site to the React app (round 28).
-
-In the React app, ten pages are samples (marked on the page), and Settings is a sample apart from its theme choice: delegation, sessions, notifications, reports, audit log, backup, job openings, candidates, announcements and shifts.
+  - the cutover of the live site to the React app.
 
 Every decision so far is in [DECISIONS.md](DECISIONS.md). Notes for agent sessions are in [CLAUDE.md](CLAUDE.md).
 

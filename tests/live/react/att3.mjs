@@ -224,16 +224,19 @@ if (ONLY.includes("T")) {
   let n = await open("emp", DASHBOARD, { geo: north(HEAD, 40) });
   await n.t.click("#check-in-btn"); await settle(n.t, 800);
   check("T1", "checked in: the panel offers Check out at once, no flagged notice", (await n.t.locator("#check-out-btn").count()) === 1 && (await noDialog(n.t)));
+  const aMinuteLater = (c) => c.clock.setFixedTime(new Date("2026-09-28T09:21:00+05:30"));   // CI2: a press within a minute of the last punch is ignored (a double tap)
+  await aMinuteLater(n.ctx);
   await n.t.click("#check-out-btn"); await settle(n.t, 800);
   let rec = (await stored(n.t, "officeos:attendance")).records.find((r) => r.userId === "EMP-1105" && r.date === "2026-09-28");
-  check("T2", "checked out: \"Checked out.\", not flagged, the check-out place stamped (the check-in's), the panel says so", /^Checked out\./.test((await toast(n.t)) ?? "") && rec?.checkOutPlace === "head" && !rec.flagged && /Checked out at 9:20 AM/.test(await text(n.t, "#checkin-done") ?? ""), j(rec));
+  check("T2", "checked out: \"Checked out.\", not flagged, the check-out place stamped (the check-in's), the panel says so (CI2: beside Check in again)", /^Checked out\./.test((await toast(n.t)) ?? "") && rec?.checkOutPlace === "head" && !rec.flagged && /Checked out at 9:21 AM/.test(await text(n.t, "#checkin-last") ?? ""), j(rec));
   await n.ctx.close();
   n = await open("emp", DASHBOARD, { store: [HOMES({ "EMP-1105": person(true, HOME_A) })], geo: north(HEAD, 40) });
   await n.t.click("#check-in-btn"); await settle(n.t, 800);
   check("T3", "home-eligible, checked in at the office: Check out on, no flagged notice", (await n.t.locator("#check-out-btn").count()) === 1 && !(await n.t.locator("#check-out-btn").isDisabled()));
+  await aMinuteLater(n.ctx);
   await n.t.click("#check-out-btn"); await settle(n.t, 800);
   rec = (await stored(n.t, "officeos:attendance")).records.find((r) => r.userId === "EMP-1105" && r.date === "2026-09-28");
-  check("T4", "Check out doesn't ask; checked out at the office, not flagged", (await noDialog(n.t)) && rec?.checkOut === "09:20" && rec.checkOutPlace === "head" && !rec.flagged, j(rec));
+  check("T4", "Check out doesn't ask; checked out at the office, not flagged", (await noDialog(n.t)) && rec?.checkOut === "09:21" && rec.checkOutPlace === "head" && !rec.flagged, j(rec));
   // the flagged day H and X read: a check-out from another place, as L3 recorded it before QF1 (stored data is kept and still shown)
   await n.t.evaluate(() => {
     const box = JSON.parse(localStorage.getItem("officeos:attendance"));

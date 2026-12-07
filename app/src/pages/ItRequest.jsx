@@ -16,6 +16,7 @@ import { useData, useSession } from "../data/hooks.js";
 import { pageUrl, IT_REQUEST, IT_REQUESTS, IT_MINE } from "../routes.js";
 import { StatusChip, PriorityChip, DueCell, Timeline, SecretPanel, typeLabel, nameOf, stampYear } from "../ui/it.jsx";
 import { RequestActions, CommentBox, Checklist } from "../ui/itActions.jsx";
+import { PlaceChangePanel } from "../ui/places.jsx";   // CI2
 
 const NEXT = {
   open: "Waiting for IT to pick it up.", "in-progress": "IT is working on it.", "awaiting-approval": "Waiting for an Admin's decision.", approved: "Approved: IT carries it out next.",
@@ -66,6 +67,7 @@ function Content({ id }) {
           <Card id="request-details" className="it-d-details" title="Details"><Kv id="request-kv" rows={rows} /></Card>
           <Card id="actions-card" className="it-d-actions" title="Actions"><RequestActions request={r} onSecret={setSecret} /></Card>
           {r.type === "offboarding" && r.checklist && <Card id="offboarding-card" className="it-d-checklist" title="Offboarding checklist"><Checklist request={r} /></Card>}
+          {r.type === "place-change" && r.payload?.changeId && <div className="it-d-checklist"><PlaceChangePanel changeId={r.payload.changeId} /></div>}   {/* CI2: set the new location */}
           <Card id="request-timeline" className="it-d-timeline" title="Timeline" meta="Only ever added to"><Timeline entries={r.timeline} /></Card>
           <Card id="comment-card" className="it-d-comments" title="Comments"><CommentBox request={r} /></Card>
         </div>

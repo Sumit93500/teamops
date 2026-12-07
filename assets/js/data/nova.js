@@ -137,7 +137,7 @@ export function todayWords(d) {
 function attendanceToday(ctx) {
   const u = active(ctx.userId);
   const text = todayWords(shiftDayFor(u.id, day(ctx.now)));
-  const mark = hasPermission(u, "attendance:mark") ? link(ctx, P.mark, "Open Mark attendance") : [];
+  const mark = hasPermission(u, "attendance:mark") ? link(ctx, P.mark, "Check in on your dashboard") : [];
   return reply("attendance", `${text}${mark.length && /haven't checked in/.test(text) ? " Check in with one press on the Mark attendance page." : ""}`,
     { links: [...mark, ...link(ctx, P.myAttendance)], chips: ["My leave balance", "My tasks"] });
 }
@@ -177,7 +177,7 @@ function holidays(ctx) {
     { items: next.map((h) => `${h.name}: ${formatDay(h.date, true)}${h.kind === "optional" ? " (optional)" : ""}`), links: link(ctx, P.holidays), chips: ["Apply for leave", "My leave balance"] });
 }
 const WAIT_WORDS = { leave: "leave request", corrections: "attendance correction", expenses: "expense claim", salary: "salary change", locations: "home location change", profile: "profile change",
-  overtime: "overtime day", unlock: "locked account", visits: "visit", visitLocations: "visit check-in", itApprovals: "IT request" };
+  overtime: "overtime day", unlock: "locked account", visits: "visit", visitLocations: "visit check-in", itApprovals: "IT request", places: "check-in place request" };
 function approvals(ctx) {
   const w = ctx.waiting ?? {};
   const parts = Object.entries(w).filter(([, n]) => n > 0).map(([k, n]) => plural(n, WAIT_WORDS[k] ?? "request"));

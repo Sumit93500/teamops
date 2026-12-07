@@ -126,6 +126,7 @@ export function createRequest(actorId, fields = {}, now = Date.now()) {
   if (!Object.hasOwn(TYPES, type)) return fail("Choose a type of request.", "type");
   if (type === "new-account") return fail("A new-account request opens when HR adds the employee.", "type");
   if (type === "offboarding") return fail("Offboarding opens when someone is given a last working day (or HR or IT opens it).", "type");
+  if (type === "place-change") return fail("Ask for a location change on My locations: it comes here once your manager approves it.", "type");   // CI2
   let subject = null;
   if (PERSONAL.includes(type)) {
     subject = getUser(String(fields.subjectPersonId ?? actor.id));
@@ -178,6 +179,31 @@ export function openNewAccountRequest(actorId, personId, now = Date.now()) {
   const r = addRequest(b, actor, { type: "new-account", subject: person, title: `Sign-in for ${person.name}`, details: "", priority: "high", payload: {} }, now);
   if (!save(b)) return fail(SAVE_FAILED);
   logEvent(audit(actor.id, "it-request-created", r), now);
+  return { ok: true, record: copy(r) };
+}
+
+// ---------- CI2: location changes ----------
+// A change request a manager approved becomes an IT request (data/saved-places.js calls these two; it keeps the change itself).
+export function openPlaceChangeRequest(requesterId, changeId, title, details, now = Date.now()) {
+  const requester = active(requesterId);
+  if (!requester) return fail("That employee isn't active.");
+  const b = readItBox();
+  const r = addRequest(b, requester, { type: "place-change", subject: requester, title: String(title).slice(0, 120), details: String(details ?? ""), priority: "normal", payload: { changeId } }, now);
+  if (!save(b)) return fail(SAVE_FAILED);
+  logEvent(audit(requester.id, "it-request-created", r, changeId), now);
+  return { ok: true, record: copy(r) };
+}
+export function closePlaceChangeRequest(actorId, requestId, note, now = Date.now(), { cancel = false } = {}) {
+  const b = readItBox();
+  const r = findReq(b, requestId);
+  if (!r || r.type !== "place-change" || !OPEN_STATUSES.includes(r.status)) return fail("That request is already closed.");
+  if (!cancel && r.status === "open") move(b, r, "in-progress", actorId, "", now);
+  const refused = move(b, r, cancel ? "cancelled" : "done", actorId, note, now);
+  if (refused) return fail(refused);
+  r.closedNote = String(note ?? "");
+  if (!cancel) pushNotice(b, r.requesterId, r.id, "done", now);
+  if (!save(b)) return fail(SAVE_FAILED);
+  logEvent(audit(actorId, cancel ? "it-request-cancelled" : "it-request-executed", r, r.payload.changeId), now);
   return { ok: true, record: copy(r) };
 }
 
