@@ -18,6 +18,7 @@ const fail = (error, field = null, httpStatus = 400, code = null) => ({
   httpStatus,
   ...(code ? { code } : {}),
 });
+const runTx = (dbOrTx, fn) => (typeof dbOrTx?.transaction === "function" ? dbOrTx.transaction(fn) : fn(dbOrTx));
 
 function checkVersion(expected, actual) {
   if (expected === undefined || expected === null) return null;
@@ -553,7 +554,7 @@ export async function createItem(db, { actorId, fields = {}, now = Date.now() })
   const nowIso = new Date(now).toISOString();
 
   try {
-    return await db.transaction(async (tx) => {
+    return await runTx(db, async (tx) => {
       if (defaultLocationId) {
         const loc = (await tx.query("SELECT id FROM stock_locations WHERE id = $1", [defaultLocationId])).rows[0];
         if (!loc) return fail(`No stock location ${defaultLocationId}.`, "defaultLocationId");
@@ -784,7 +785,7 @@ export async function recordMovement(
   const nowIso = new Date(now).toISOString();
 
   try {
-    return await db.transaction(async (tx) => {
+    return await runTx(db, async (tx) => {
       // Lock the stock item row to serialize all ledger balance checks on this item.
       const item = (await tx.query("SELECT * FROM stock_items WHERE id = $1 FOR UPDATE", [itemId])).rows[0];
       if (!item) return fail("Stock item not found.", "itemId", 404);

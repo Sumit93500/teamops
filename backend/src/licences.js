@@ -15,6 +15,7 @@ const fail = (error, field = null, httpStatus = 400, code = null) => ({
   httpStatus,
   ...(code ? { code } : {}),
 });
+const runTx = (dbOrTx, fn) => (typeof dbOrTx?.transaction === "function" ? dbOrTx.transaction(fn) : fn(dbOrTx));
 
 function checkVersion(expected, actual) {
   if (expected === undefined || expected === null) return null;
@@ -319,7 +320,7 @@ export async function createLicence(db, { actorId, actorPerms, fields = {}, now 
   const includeCosts = can(actorPerms, "it:licences-view-costs");
 
   try {
-    return await db.transaction(async (tx) => {
+    return await runTx(db, async (tx) => {
       const seq = (await tx.query("SELECT nextval('licences_seq') AS n")).rows[0].n;
       const id = `LIC-${seq}`;
       await tx.query(
@@ -569,7 +570,7 @@ export async function assignSeat(
   const nowIso = new Date(now).toISOString();
 
   try {
-    return await db.transaction(async (tx) => {
+    return await runTx(db, async (tx) => {
       // Lock the parent licence row to serialize all seat allocations.
       const row = (await tx.query("SELECT * FROM licences WHERE id = $1 FOR UPDATE", [licenceId])).rows[0];
       if (!row) return fail("Licence not found.", "licenceId", 404);

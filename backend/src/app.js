@@ -215,6 +215,13 @@ import {
   listImportHistory,
   parseImportMultipart,
 } from "./imports.js";
+import {
+  commitOtherImport,
+  dryRunOtherImport,
+  generateOtherTemplate,
+  IMPORT_KIND_PERMS,
+} from "./imports-modules.js";
+import { EXPORT_KIND_PERMS, EXPORT_MAX_ROWS, exportModuleData } from "./exports.js";
 
 function parseCookies(header) {
   const out = {};
@@ -484,12 +491,26 @@ export const ROUTE_RULES = Object.freeze([
   { method: "GET", path: "/api/files/:id", access: "auth-only" },
   { method: "DELETE", path: "/api/files/:id", access: "auth-only" },
 
-  // Imports (two-phase dry-run + atomic commit + history)
+  // Imports (two-phase dry-run + atomic commit + history; each kind uses its exact import permission)
   { method: "POST", path: "/api/import/employees/dry-run", access: "permission", permission: "import:employees" },
   { method: "POST", path: "/api/import/employees/commit", access: "permission", permission: "import:employees" },
   { method: "GET", path: "/api/import/employees/template", access: "permission", permission: "import:employees" },
+  ...Object.entries(IMPORT_KIND_PERMS).flatMap(([kind, cfg]) => [
+    { method: "POST", path: `/api/import/${kind}/dry-run`, access: "permission", permission: cfg.permission },
+    { method: "POST", path: `/api/import/${kind}/commit`, access: "permission", permission: cfg.permission },
+    { method: "GET", path: `/api/import/${kind}/template`, access: "permission", permission: cfg.permission },
+  ]),
   { method: "GET", path: "/api/import/history", access: "permission", permission: "import:history-view" },
   { method: "GET", path: "/api/import/history/:id", access: "permission", permission: "import:history-view" },
+
+  // Exports (scoped, hidden fields enforced, paise->rupees 2dp, streamed, capped 50,000 rows, audited)
+  ...Object.entries(EXPORT_KIND_PERMS).map(([kind, cfg]) => ({
+    method: "GET",
+    path: `/api/export/${kind}`,
+    access: "permission",
+    permission: cfg.permission,
+    ...(cfg.extraPermissions ? { extraPermissions: cfg.extraPermissions } : {}),
+  })),
 ]);
 
 function validateRule(rule) {
@@ -515,6 +536,7 @@ export function createApp({
   accessDeniedWindowMs = 60_000,
   encryptionKey = undefined,
   storage = undefined,
+  exportMaxRows = EXPORT_MAX_ROWS,
   verifyPasswordFn = undefined,
   mailer = undefined,
   registerRoutes = null,
@@ -2999,6 +3021,91 @@ export function createApp({
         })
       );
     },
+
+    ...Object.fromEntries(
+      Object.keys(IMPORT_KIND_PERMS).flatMap((kind) => [
+        [
+          `POST /api/import/${kind}/dry-run`,
+          async (req, res) => {
+            const parsed = await parseImportMultipart(req);
+            if (!parsed.ok) return sendResult(res, parsed);
+            return sendResult(
+              res,
+              await dryRunOtherImport(db, kind, {
+                actorId: req.auth.user.id,
+                actorRole: req.auth.user.role,
+                actorPerms: req.auth.permissions,
+                originalName: parsed.originalName,
+                bytes: parsed.bytes,
+                now: now(),
+                encryptionKey,
+              })
+            );
+          },
+        ],
+        [
+          `POST /api/import/${kind}/commit`,
+          async (req, res) => {
+            const body = req.body ?? {};
+            return sendResult(
+              res,
+              await commitOtherImport(db, kind, {
+                actorId: req.auth.user.id,
+                actorRole: req.auth.user.role,
+                actorPerms: req.auth.permissions,
+                token: body.token,
+                fileSha256: body.fileSha256 ?? null,
+                now: now(),
+                encryptionKey,
+              })
+            );
+          },
+        ],
+        [
+          `GET /api/import/${kind}/template`,
+          async (req, res) => {
+            const out = await generateOtherTemplate(kind, {
+              actorPerms: req.auth.permissions,
+              format: req.query?.format ?? "csv",
+            });
+            if (!out.ok) return sendResult(res, out);
+            res.setHeader("Content-Type", out.mime);
+            res.setHeader("Content-Disposition", `attachment; filename="${out.name}"`);
+            res.setHeader("X-Content-Type-Options", "nosniff");
+            return res.send(out.bytes);
+          },
+        ],
+      ])
+    ),
+
+    ...Object.fromEntries(
+      Object.keys(EXPORT_KIND_PERMS).map((kind) => [
+        `GET /api/export/${kind}`,
+        async (req, res, next) => {
+          const filters = { ...req.query };
+          delete filters.format;
+          delete filters.includeSensitive;
+          const out = await exportModuleData(db, kind, {
+            viewerId: req.auth.user.id,
+            viewerPerms: req.auth.permissions,
+            format: req.query?.format ?? "csv",
+            includeSensitive: req.query?.includeSensitive === "true" || req.query?.includeSensitive === "1",
+            filters,
+            maxRows: exportMaxRows,
+            now: now(),
+            encryptionKey,
+          });
+          if (!out.ok) return sendResult(res, out);
+          res.setHeader("Content-Type", out.mime);
+          res.setHeader("Content-Disposition", `attachment; filename="${out.filename}"`);
+          res.setHeader("X-Content-Type-Options", "nosniff");
+          res.setHeader("Cache-Control", "no-store");
+          out.stream.on("error", next);
+          out.stream.pipe(res);
+          return undefined;
+        },
+      ])
+    ),
   };
 
   for (const rule of ROUTE_RULES) {

@@ -56,7 +56,9 @@ backend/
     files.js                    Streaming multipart upload (`busboy`), single-tx blob+row insert, magic-byte/active-PDF/double-ext guards, owner scoping, single-tx GC
     csv.js                      UTF-8 RFC 4180 CSV parser & formula-safe exporter
     xlsx.js                     Minimal .xlsx reader/writer via built-in `node:zlib` with zip-bomb caps and formula cell detection
-    imports.js                  Two-phase import engine (dry run + 30-min single-use token + atomic commit, cycle check, injection flagging, batched 500-row inserts)
+    imports.js                  Two-phase employee import engine (dry run + 30-min single-use token + atomic commit, cycle check, injection flagging, batched 500-row inserts)
+    imports-modules.js          Attendance, leave balances, assets, licences & stock-opening import forms on the two-phase engine
+    exports.js                  Scoped streaming CSV/XLSX module exports (`export:employees`, `export:employees-pay`, `export:leave`, `export:attendance`, `export:expenses`, `export:tasks`, `assets`, `licences`, `stock`), paise->rupees 2dp, field hiding, 50,000-row cap
     assets.js                   Fixed asset register, single open assignment constraint, maintenance, disposal, BigInt paise depreciation, request chain
     stock.js                    Stock locations, consumables & access cards, append-only ledger with FOR UPDATE issue cap, leaver returns
     licences.js                 Software licences, seat capacity locking, integer-paise cost hiding, expiry/renewal, leaver reclaim list
@@ -87,6 +89,7 @@ backend/
     step9_it_desk.test.js       Step 9 tests (withTxRetry 20-100ms jitter, IT tickets/SLA/staging/activity, 10-way place-change link & symmetric close, leaver offboarding checklist & live holdings, unlock-request lockout clear)
     step10_files_unlock.test.js Step 10 tests (public unlock 202 zero-leak + email/IP limiter, streaming multipart upload/validation/headers, owner access 404, sha256 dedupe, soft delete + GC cleanup, 10-way parallel upload race)
     step11_blobs_import.test.js Step 11 tests (Postgres file_blobs atomic tx/FK/20x cleanup race, import-disk-files, two-phase employee import CSV+XLSX, cycles, CSV injection, 500-row perf, history/permissions)
+    step12_imports_exports.test.js Step 12 tests (attendance/leave/assets/licences/stock imports, overlap/cap/opening refusals, stale rollback, CSV+XLSX exports, role scoping, hidden fields, injection neutralization, 50k cap)
     mutations.test.js           Mutation checks verifying test sensitivity
 ```
 
@@ -281,12 +284,19 @@ backend/
 - **Ownership & Security:** Each `files` row binds to one owner record (`expense`, `expense-line`, `employee-document`, or `profile-photo`) and updates `expense_claims.receipt_meta` or `employee_profiles.documents_enc` / `photo` with `{ fileId, sha256 }` (preserving legacy SHA-256 metadata support). `GET /api/files/:id` enforces owner read scoping (`404` for outsiders, same as Step 4) and sends `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, and the stored MIME type.
 - **Soft Delete & GC Cleanup:** `DELETE /api/files/:id` sets `deleted_at` and unlinks/audits while retaining shared blobs; `cleanupUnreferencedFiles` / `POST /api/files/cleanup` (`settings:edit`) locks unreferenced candidates `FOR UPDATE`, clears `sha256` on unreferenced soft-deleted rows, and deletes blobs atomically in one transaction. Existing local disk files (if any) can be imported once via `npm run import-disk-files`.
 
-## Imports (`src/imports.js`, `017_imports.sql`)
+## Imports (`src/imports.js`, `src/imports-modules.js`, `017_imports.sql`)
 
-- **Two-Phase Employee Import (`import:employees`):**
-  - `POST /api/import/employees/dry-run` accepts CSV (`UTF-8`, RFC 4180) or `.xlsx` (`2 MB` / `1,000` rows max, zipped via `node:zlib` with zip-bomb caps and formula rejection), validates all employee/manager/department/office/date/encrypted-PII rules, detects reporting cycles inside the file, treats cells starting `= + - @` as text and flags them (`csv-injection`), writes zero employee/IT rows, and issues a single-use `30`-minute token bound to `(actorId, fileSha256)`.
-  - `POST /api/import/employees/commit` re-checks live DB constraints inside one locked transaction and applies all checked ready rows in topological manager waves (creating `users`, encrypted `employee_profiles`, `employment_periods`, and `new-account` `it_requests` — never credentials), rolling back everything (`409`) if DB state changed between dry run and commit.
-  - `GET /api/import/employees/template?format=csv|xlsx` serves live templates (`import:employees`); `GET /api/import/history` and `GET /api/import/history/:id` (`import:history-view`) expose run counts and non-PII row outcomes.
+- **Two-Phase Imports:** Every import exposes `POST /api/import/<kind>/dry-run`, `POST /api/import/<kind>/commit`, and `GET /api/import/<kind>/template?format=csv|xlsx` guarded by its `generated/permissions.json` permission (`import:employees`, `import:attendance-corrections` for `attendance`/`attendance-corrections`, `import:leave-balances` for `leave`/`leave-balances`, `import:assets` for `assets`, `import:licences` for `licences`, `import:stock-opening` for `stock-opening`/`stock`), with unified history (`GET /api/import/history`, `GET /api/import/history/:id` under `import:history-view`).
+  - **Attendance (`attendance`):** Converts rows into sessions under CI2 rules (`maxSessions`, joining/leaving employment bounds, no overlap with existing sessions or pending corrections, recomputed day summaries; never silently overwrites existing closed sessions).
+  - **Leave balances (`leave`):** Imports `leave_openings` strictly once per person/type/calendar year, enforcing band accrual eligibility and employment dates.
+  - **Assets (`assets`):** Validates Step 6 asset categories (refuses access cards), case-insensitive unique tag/serial, paise values, warranty/purchase dates, active offices, and optional active current assignee.
+  - **Licences (`licences`):** Validates seats (`1..100,000`), annual costs in paise, future/today renewal date, unique active software name, and optional seat assignees bounded `<= seats`.
+  - **Stock opening (`stock-opening`):** Enforces one opening balance per `(item, location)` written into the append-only `stock_ledger`.
+
+## Exports (`src/exports.js`)
+
+- **Endpoints:** `GET /api/export/<kind>?format=csv|xlsx` (`employees`, `employees-pay`, `leave`, `attendance`, `expenses`, `tasks`, `assets`, `licences`, `stock`) guarded by each kind's permission in `ROUTE_RULES`.
+- **Scoping, Security & Streaming:** Matches each module's list filters and row visibility (e.g., managers see only self + direct reports; `tasks` excludes personal tasks), formats paise monetary columns as rupees with 2 decimals, hides restricted fields (`assets:view-values`, `it:licences-view-costs`, `pii:view` + `includeSensitive`), escapes formula cells (`protectCell`), streams UTF-8 CSV or `writeXlsx` bytes with `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`, writes an audit row per export, and caps each export at `50,000` rows.
 
 ## Mailer
 

@@ -38,6 +38,7 @@ const fail = (error, field = null, httpStatus = 400, code = null) => ({
   httpStatus,
   ...(code ? { code } : {}),
 });
+const runTx = (dbOrTx, fn) => (typeof dbOrTx?.transaction === "function" ? dbOrTx.transaction(fn) : fn(dbOrTx));
 
 function checkVersion(expected, actual) {
   if (expected === undefined || expected === null) return null;
@@ -567,7 +568,7 @@ export async function createAsset(db, { actorId, actorPerms, fields = {}, now = 
   }
 
   try {
-    return await db.transaction(async (tx) => {
+    return await runTx(db, async (tx) => {
       if (locationId) {
         const off = (await tx.query("SELECT id FROM offices WHERE id = $1", [locationId])).rows[0];
         if (!off) return fail(`No office with id ${locationId}.`, "locationId");
@@ -706,7 +707,7 @@ export async function assignAsset(
   const nowIso = new Date(now).toISOString();
 
   try {
-    return await db.transaction(async (tx) => {
+    return await runTx(db, async (tx) => {
       const row = (await tx.query("SELECT * FROM assets WHERE id = $1 OR LOWER(tag) = LOWER($1) FOR UPDATE", [assetId])).rows[0];
       if (!row) return fail("Asset not found.", null, 404);
       const vErr = checkVersion(expectedVersion, row.version);

@@ -33,6 +33,7 @@ const fail = (error, field = null, httpStatus = 400, code = null, extra = {}) =>
   ...(code ? { code } : {}),
   ...extra,
 });
+const runTx = (dbOrTx, fn) => (typeof dbOrTx?.transaction === "function" ? dbOrTx.transaction(fn) : fn(dbOrTx));
 
 const halfDown = (x) => Math.floor(x * 2 + 1e-9) / 2;
 
@@ -477,7 +478,7 @@ export async function setLeaveOpening(db, { actorId, userId, type, year, asOf, a
   }
   const nowIso = new Date(now).toISOString();
 
-  return db.transaction(async (tx) => {
+  return runTx(db, async (tx) => {
     const user = (await tx.query("SELECT id FROM users WHERE id = $1", [userId])).rows[0];
     if (!user) return fail(`No employee with id ${userId}.`, "userId", 404);
 
