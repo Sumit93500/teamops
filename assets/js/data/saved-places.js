@@ -18,6 +18,7 @@ import { getUser } from "./store.js";
 import { hasPermission } from "../config/roles.js";
 import { managerOf } from "./reporting.js";
 import { createChain } from "./approval-chain.js";
+import { approverFor, noteEscalatedDecision, localDay } from "./approvers.js";   // MG1
 import { homeOf, isHomeEligible, placesFor } from "./locations-store.js";
 import { placeSettings, mayManagePlaces } from "./place-settings.js";
 import { flagSessions } from "./attendance-store.js";
@@ -43,8 +44,9 @@ const clean = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
 const round5 = (n) => Math.round(Number(n) * 10 ** SAVE_DECIMALS) / 10 ** SAVE_DECIMALS;
 const pointWords = (p) => (p && p.lat !== null && p.lat !== undefined ? `${p.lat}, ${p.lng}` : "none");
 const note = (row, by, action, text = "", extra = {}) => { row.history.push({ at: iso(), byUserId: by, action, note: text, ...extra }); };
-const chain = createChain("users:edit");   // the manager, else HR / an Admin (data/approval-chain.js)
-const asRequest = (row) => ({ userId: row.userId, managerId: row.managerId });
+const chain = createChain("users:edit", "places");   // the manager (MG1: the live route, data/approvers.js), else HR / an Admin
+const asRequest = (row) => ({ userId: row.userId, managerId: row.managerId, sentOn: localDay(row.requestedAt ?? row.createdAt ?? null) });
+export const placeRoute = (row) => chain.routeOf(asRequest(row));   // MG1
 
 // ---------- reading places ----------
 export const allSavedPlaces = () => copy(store.read().places);
@@ -263,7 +265,7 @@ export function requestTemporaryPlace(userId, fields = {}, today = officeNow().d
   const clash = box.places.find((p) => p.userId === userId && p.type === "temporary" && ["pending", "approved", "saved", "voided"].includes(p.state) && p.name.toLowerCase() === name.toLowerCase() && p.from <= to && from <= p.to);
   if (clash) return fail(clash.state === "pending" ? "You already asked for this place for those days." : "You already have this place for those days.", "name");
   const managerId = managerOf(userId);
-  const row = { id: `PL-${box.nextPlace}`, userId, type: "temporary", name, lat: null, lng: null, accuracyM: null, state: "pending", from, to, reason, managerId, stage: managerId ? "manager" : "hr", capturedAt: null, review: null, requestedAt: iso(), history: [] };
+  const row = { id: `PL-${box.nextPlace}`, userId, type: "temporary", name, lat: null, lng: null, accuracyM: null, state: "pending", from, to, reason, managerId, stage: managerId || approverFor(userId, "places").approverId ? "manager" : "hr", capturedAt: null, review: null, requestedAt: iso(), history: [] };
   note(row, userId, "requested", reason);
   box.nextPlace += 1;
   box.places.push(row);
@@ -280,6 +282,7 @@ export function decideTemporaryPlace(viewerId, placeId, decision, text = "") {
   if (!row) return fail("That request doesn't exist.");
   if (row.state !== "pending") return fail("That request is already decided.");
   if (!mayDecideRow(active(viewerId), row)) return fail("You can't decide this request.");
+  const route = row.stage === "manager" ? placeRoute(row) : null;   // MG1
   const why = clean(text);
   if (decision !== "approve" && decision !== "reject") return fail("Approve or reject.");
   if (decision === "reject" && (why.length < 3 || why.length > 200)) return fail("Give a reason of 3 to 200 characters.", "note");
@@ -287,6 +290,7 @@ export function decideTemporaryPlace(viewerId, placeId, decision, text = "") {
   note(row, viewerId, decision === "approve" ? "approved" : "declined", why);
   if (!store.write(box)) return fail(SAVE_FAILED);
   logEvent({ actorId: viewerId, userId: row.userId, kind: decision === "approve" ? "place-approved" : "place-declined", detail: `${row.id} ${row.name}, ${row.from} to ${row.to}${why ? `: ${why}` : ""}` });
+  noteEscalatedDecision(route, viewerId, row.userId, `Temporary place ${row.id}`);   // MG1
   return { ok: true, record: copy(row) };
 }
 
@@ -312,7 +316,7 @@ export function requestPlaceChange(userId, placeId, reasonText) {
   if (openChangeFor(userId, place.id)) return fail("A change for this place is already waiting.", "placeId");
   const box = store.read();
   const managerId = managerOf(userId);
-  const row = { id: `PC-${box.nextChange}`, userId, placeId: place.id, placeType: place.type, placeName: place.name, reason, status: "waiting-manager", managerId, stage: managerId ? "manager" : "hr", itRequestId: null, armedUntil: null,
+  const row = { id: `PC-${box.nextChange}`, userId, placeId: place.id, placeType: place.type, placeName: place.name, reason, status: "waiting-manager", managerId, stage: managerId || approverFor(userId, "places").approverId ? "manager" : "hr", itRequestId: null, armedUntil: null,
     from: place.lat === null ? null : { lat: place.lat, lng: place.lng }, to: null, note: "", createdAt: iso(), history: [] };
   note(row, userId, "requested", reason);
   box.nextChange += 1;
@@ -328,6 +332,7 @@ export function decidePlaceChange(viewerId, changeId, decision, text = "") {
   if (!row) return fail("That request doesn't exist.");
   if (row.status !== "waiting-manager") return fail("That request is already decided.");
   if (!mayDecideRow(active(viewerId), row)) return fail("You can't decide this request.");
+  const route = row.stage === "manager" ? placeRoute(row) : null;   // MG1
   const why = clean(text);
   if (decision !== "approve" && decision !== "reject") return fail("Approve or reject.");
   if (decision === "reject" && (why.length < 3 || why.length > 200)) return fail("Give a reason of 3 to 200 characters.", "note");
@@ -339,6 +344,7 @@ export function decidePlaceChange(viewerId, changeId, decision, text = "") {
   note(row, viewerId, decision === "approve" ? "approved" : "rejected", why);
   if (!store.write(box)) return fail(SAVE_FAILED);
   logEvent({ actorId: viewerId, userId: row.userId, kind: decision === "approve" ? "place-change-approved" : "place-change-rejected", detail: `${row.id}: ${row.placeName}, from ${pointWords(row.from)}${why ? `: ${why}` : `: ${row.reason}`}` });
+  noteEscalatedDecision(route, viewerId, row.userId, `Location change ${row.id}`);   // MG1
   return { ok: true, record: copy(row) };
 }
 

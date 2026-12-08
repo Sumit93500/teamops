@@ -5,7 +5,9 @@
 
 export const PERMISSIONS = {
   dashboard:     ["view", "finance"],   // finance: open the finance dashboard (dashboard/finance.html), Finance's landing (Manager scoping part 1)
-  approvals:     ["view", "decide"],
+  approvals:     ["view", "decide", "delegate", "settings"],   // MG1: delegate: hand on your own approvals while away (everyone holds it; only a people
+  // manager can use it: data/approvers.js); settings: the approval rules, and a delegation for anyone (HR, Admin). Not overridable.
+  // 145 -> 147 in 51 modules; Admin 143, HR 82, Finance 65, Employee 37, IT 52.
   users:         ["view", "create", "edit", "reset-password", "deactivate", "delete"],   // delete: Admin only (round 11N)
   pii:           ["view"],                       // bank account, PAN (personal identity data)
   departments:   ["create", "edit"],

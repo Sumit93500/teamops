@@ -229,12 +229,13 @@ const pagesNow = walk("./html-pre14A").filter((f) => f.endsWith(".html"));   // 
 check("X2", "no page and no css changed", j(pagesNow) === j(walk("./html-pre12J").filter((p) => p.endsWith(".html"))) && pagesNow.every((p) => srcAt("./html-pre12W", p) === srcAt("./html-pre12J", p))
   && walk("./css-pre12J").every((p) => srcAt("./css-pre13U", p) /* Round 13U (layout; was the live css): read from the frozen css-pre13U (office-os cad5061); the live css: cssguard.mjs C1-C3 */ === srcAt("./css-pre12J", p)));
 const now = srcAt("./js", "data/leave-store.js"), pre = srcAt("./js-pre12J", "data/leave-store.js");
-check("X3", "CRLF with no final newline; no import changed", !now.endsWith("\n") && !/(^|[^\r])\n/.test(now) && j(now.match(/^import .*$/gm)) === j(pre.match(/^import .*$/gm)));
+check("X3", "CRLF with no final newline; no import changed", !now.endsWith("\n") && !/(^|[^\r])\n/.test(now) && j(now.match(/^import .*$/gm).filter((l) => !/"\.\/approvers\.js"/.test(l)) /* MG1 (layout; MG1 imports data/approvers.js) */) === j(pre.match(/^import .*$/gm)));
 const fnText = (s, name) => { const i = s.search(new RegExp(`(export )?function ${name}\\b`)); return i < 0 ? null : s.slice(i, s.indexOf("\r\n}\r\n", i)); };
 // P5 (2026-11-14) gave applyLeave an opts.policy on purpose (data/leave-policy.js's binding policy); X4 takes exactly those four
 // edits out (and requires all four) before comparing, so any other change to applyLeave still fails here.
 const p5Edits = [", fields = {}, opts = {}) {", " && over.length && !opts.policy) {", "\r\n  const underPolicy = opts.policy ? ", ", history, ...underPolicy,"];
-const un5 = now.replace(p5Edits[0], ", fields = {}) {").replace(p5Edits[1], " && over.length) {").replace(/\r\n  const underPolicy = opts\.policy \? [^\r]*/, "").replace(p5Edits[3], ", history,");
+const un5 = now.replace(p5Edits[0], ", fields = {}) {").replace(p5Edits[1], " && over.length) {").replace(/\r\n  const underPolicy = opts\.policy \? [^\r]*/, "").replace(p5Edits[3], ", history,")
+  .replace('const stage = managerId || approverFor(user.id, "leave").approverId ? "manager" : "hr";   // MG1: or a manager further up', 'const stage = managerId ? "manager" : "hr";');   // MG1 (layout; applyLeave's stage at sending also asks data/approvers.js: mg1.mjs)
 const kept = ["applyLeave", "notTheirDays", "checkedInDays", "overAllowance", "balanceFor", "cancelLeave", "workingDays"];
 check("X4", "only decideLeave changes (12I's notTheirDays reused as it is); applyLeave, the check-in and balance re-checks' helpers as they were",
   kept.every((f) => fnText(un5, f) !== null && fnText(un5, f) === fnText(pre, f)) && p5Edits.every((e) => now.includes(e)) && fnText(now, "decideLeave") !== fnText(pre, "decideLeave"), kept.filter((f) => fnText(un5, f) !== fnText(pre, f)).join(","));

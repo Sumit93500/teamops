@@ -13,6 +13,8 @@ import { placesToReview, decideReview, decidePlaceItem, placeChangeFor, complete
 import { placeSettings, savePlaceSettings, mayEditPlaceSettings, MODES_OF_PLACE, MODE_LABEL, SESSIONS_MIN, SESSIONS_MAX, RADIUS_MIN, RADIUS_MAX,
   extraOfficesOf } from "../../../assets/js/data/place-settings.js";
 import { isHomeEligible } from "../../../assets/js/data/locations-store.js";
+import { placeRoute } from "../../../assets/js/data/saved-places.js";   // MG1
+import { routeWords } from "../../../assets/js/data/approvers.js";
 import { getOffices, officeIdOf } from "../../../assets/js/data/offices-store.js";
 import { departmentChoices, getUser } from "../../../assets/js/data/store.js";
 import { officeNow } from "../../../assets/js/data/shift-engine.js";
@@ -20,7 +22,7 @@ import { formatDay, nameOf } from "../../../assets/js/ui/leave-view.js";
 import { Card } from "../components/Layout.jsx";
 import { Kv } from "../components/Form.jsx";
 import { useDecision, DecisionButtons } from "../components/Decision.jsx";
-import { useData, useSession } from "../data/hooks.js";
+import { useData, useSession, useCan } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { pageUrl, PLACE_REQUEST, IT_REQUEST } from "../routes.js";
 import { useToast } from "./Toast.jsx";
@@ -183,6 +185,8 @@ export function ExtraOffices({ userId, ownOffice, value, onChange, disabled }) {
 export const extraOfficesStart = (userId) => (userId ? extraOfficesOf(userId) : []);
 
 // ---------- My locations ----------
+// MG1: a pending request names who it waits for when that isn't simply the manager (a manager further up, a delegate, HR)
+export const tempWaitWords = (p) => { if (p.state !== "pending") return null; const r = placeRoute(p); return r.approverId && r.via === "manager" && !r.escalated ? "Waiting for your manager" : `Waiting for ${routeWords(r, "HR")}`; };
 const TEMP_WORDS = { pending: "Waiting for your manager", approved: "Approved: saved at your first check-in there", saved: "Saved", voided: "Location rejected: ask for a change", declined: "Not approved", cancelled: "Cancelled" };
 export function MyPlacesCard() {
   const { userId } = useSession();
@@ -192,6 +196,7 @@ export function MyPlacesCard() {
       choices: savedChoices(userId, today), today };
   }, [userId]);
   const homeHint = d.choices.find((c) => c.ref === "home")?.hint;
+  const canAsk = useCan("places:request");   // MG1
   return (
     <Card id="my-places" title="Check-in places" meta="Home and temporary places" actions={<Link className="btn btn--sm" id="my-places-request" to={pageUrl(PLACE_REQUEST)}>Ask for a place or a change</Link>}>
       <ul className="pl-list">
@@ -203,10 +208,16 @@ export function MyPlacesCard() {
         {d.temps.map((p) => (
           <li className="pl-list__item" key={p.id} data-dom={lookOf("temporary").dom} data-temp-place={p.id}>
             <span className="pl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={lookOf("temporary").icon} /></svg></span>
-            <span className="pl-list__text"><strong>{p.name}</strong><small>{`${datesOf(p)}. ${TEMP_WORDS[p.state] ?? p.state}`}</small></span>
+            <span className="pl-list__text"><strong>{p.name}</strong><small>{`${datesOf(p)}. ${tempWaitWords(p) ?? TEMP_WORDS[p.state] ?? p.state}`}</small></span>
           </li>
         ))}
       </ul>
+      {canAsk && (
+        <div className="pl-ask" id="my-places-ask">
+          <p className="pl-ask__how">Working somewhere else for a while? Ask for a temporary place: your manager approves it, then it shows in Check in from on its days.</p>
+          <Link className="ds-btn ds-btn--primary" id="ask-temporary-place" to={pageUrl(PLACE_REQUEST)}>Ask for a temporary place</Link>
+        </div>
+      )}
       {d.changes.length > 0 && (
         <>
           <h3 className="pl-sub">Location changes you asked for</h3>

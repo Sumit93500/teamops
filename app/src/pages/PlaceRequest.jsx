@@ -16,7 +16,7 @@ import { useData, useSession } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { pageUrl, PLACE_REQUEST } from "../routes.js";
 import { useToast } from "../ui/Toast.jsx";
-import { PlaceChangePanel } from "../ui/places.jsx";
+import { PlaceChangePanel, tempWaitWords } from "../ui/places.jsx";   // MG1: tempWaitWords
 import { Link } from "react-router-dom";
 import "../design/places.css";
 
@@ -110,7 +110,7 @@ function Requests() {
         <tbody>
           {d.temps.map((p) => (
             <tr key={p.id} data-temp-request={p.id}>
-              <td>{`${p.id}: temporary place`}<small>{dates(p)}</small></td><td>{p.name}</td><td>{TEMP_WORDS[p.state] ?? p.state}</td>
+              <td>{`${p.id}: temporary place`}<small>{dates(p)}</small></td><td>{p.name}</td><td>{tempWaitWords(p) ?? TEMP_WORDS[p.state] ?? p.state}</td>
               <td>{p.state === "pending" && <button className="btn btn--sm" type="button" onClick={() => cancel(p.id)}>Cancel</button>}</td>
             </tr>
           ))}

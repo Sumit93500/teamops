@@ -11,7 +11,9 @@ import { shiftIdOn } from "../../../assets/js/data/shift-assignments.js";
 import { shiftRulesFrom } from "../../../assets/js/data/shift-settings.js";
 import { ATTENDANCE_RULES } from "../../../assets/js/data/attendance-store.js";
 import { correctionContext } from "../../../assets/js/data/night-fix.js";
-import { managerOf } from "../../../assets/js/data/reporting.js";
+import { fixRoute } from "../../../assets/js/data/attendance-requests.js";   // MG1
+import { shiftRoute } from "../../../assets/js/data/shift-requests.js";
+import { routeWords, approverFor } from "../../../assets/js/data/approvers.js";
 import { getUser } from "../../../assets/js/data/store.js";
 import { dayNumber, isoFromDayNumber } from "../../../assets/js/data/holidays.js";
 import { formatDay, todayIso, nameOf } from "../../../assets/js/ui/leave-view.js";
@@ -25,7 +27,7 @@ import { sessionChoices } from "../ui/sessionsList.js";   // CI2: which check-in
 const fieldError = (error, field, id) => (error?.field === field ? <span className="form-error" id={`${id}-error`}>{error.message}</span> : null);
 const described = (error, field, id) => (error?.field === field ? `${id}-error` : undefined);
 // who a request goes to, in words
-export const approverWords = (userId) => { const m = managerOf(userId); return m ? `${getUser(m)?.name ?? "Your manager"} (HR can decide too)` : "HR or an Admin"; };
+export const approverWords = (userId) => { const r = approverFor(userId, "attendance"); return r.approverId ? `${routeWords(r)} (HR can decide too)` : "HR or an Admin"; };   // MG1: the live route
 
 const FIX_IDS = { date: "fix-date", kind: "fix-kind", session: "fix-session", checkIn: "fix-in", checkOut: "fix-out", reason: "fix-reason" };
 export function DayFixDialog({ open, onClose, initial = {} }) {
@@ -172,12 +174,13 @@ export function ShiftChangeDialog({ open, onClose }) {
 const SHIFT_TONE = { consent: "waiting", pending: "waiting", approved: "done", rejected: "no", declined: "no", cancelled: "off" };
 const FIX_TONE = { pending: "waiting", approved: "done", rejected: "no", cancelled: "off" };
 const lastNote = (r, decision) => [...r.history].reverse().find((h) => (h.decision ?? h.action) === decision)?.note ?? "";
-const waitingFor = (userId, viewerId) => { const m = managerOf(userId); return m ? (m === viewerId ? "you" : getUser(m)?.name ?? "their manager") : "HR"; };   // to the manager: "you"
+// MG1: who it waits for now, on the live route (data/approvers.js); to the approver: "you"
+const waitingFor = (route, viewerId) => (route.approverId ? (route.approverId === viewerId ? "you" : routeWords(route)) : "HR");
 
 // A day fix: { key, tone, title, sub, status } (for the person who asked, or for a decider: who = their name)
 export function fixView(r, viewerId) {
   const own = r.userId === viewerId;
-  const status = r.status === "pending" ? `Waiting for ${waitingFor(r.userId, viewerId)}` : r.status === "rejected" ? `Rejected${lastNote(r, "rejected") ? `: ${lastNote(r, "rejected")}` : ""}`
+  const status = r.status === "pending" ? `Waiting for ${waitingFor(fixRoute(r), viewerId)}` : r.status === "rejected" ? `Rejected${lastNote(r, "rejected") ? `: ${lastNote(r, "rejected")}` : ""}`
     : r.status === "approved" ? `Approved${r.history.some((h) => h.override) ? " by HR" : ""}` : "Cancelled";
   return { key: r.id, kind: "fix", tone: FIX_TONE[r.status] ?? "off", title: `${own ? "" : `${nameOf(r.userId)}: `}${kindLabel(r)}, ${formatDay(r.date, true)}`,
     sub: `${timesText(r).replace(/^./, (c) => c.toUpperCase())}${r.recordedTime ? ` (recorded ${clockWords(r.recordedTime)})` : ""}. ${r.reason}`, status, record: r };
@@ -187,7 +190,7 @@ export function shiftView(r, viewerId) {
   const own = r.userId === viewerId;
   const what = r.type === "swap" ? `Swap with ${r.colleagueId === viewerId ? "you" : nameOf(r.colleagueId)}` : `${getShift(r.shiftId)?.name ?? "Another shift"} instead of ${getShift(r.fromShiftId)?.name ?? "your shift"}`;
   const status = r.status === "consent" ? (r.colleagueId === viewerId ? "Waiting for you to agree" : `Waiting for ${nameOf(r.colleagueId)} to agree`)
-    : r.status === "pending" ? `Waiting for ${waitingFor(r.userId, viewerId)}` : r.status === "declined" ? `Declined by ${nameOf(r.colleagueId)}` : r.status === "rejected" ? `Rejected${lastNote(r, "rejected") ? `: ${lastNote(r, "rejected")}` : ""}`
+    : r.status === "pending" ? `Waiting for ${waitingFor(shiftRoute(r), viewerId)}` : r.status === "declined" ? `Declined by ${nameOf(r.colleagueId)}` : r.status === "rejected" ? `Rejected${lastNote(r, "rejected") ? `: ${lastNote(r, "rejected")}` : ""}`
       : r.status === "approved" ? `Approved${r.history.some((h) => h.override) ? " by HR" : ""}` : STATUS_WORDS[r.status] ?? r.status;
   return { key: r.id, kind: "shift", tone: SHIFT_TONE[r.status] ?? "off", title: `${own ? "" : `${nameOf(r.userId)}: `}${what}, ${formatDay(r.date, true)}`, sub: r.reason, status, record: r };
 }

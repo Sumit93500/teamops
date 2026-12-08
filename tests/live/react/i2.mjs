@@ -130,7 +130,7 @@ if (ONLY.includes("A")) {
   check("A5", "the Admin gets no expenses card (the expense files are Finance's)", !(await n.t.evaluate(() => Boolean(document.querySelector("#export-expenses")))) && (await n.t.evaluate(() => document.querySelectorAll("#export-cards .ds-card").length)) === 5);
   await go(n, "access/roles-list.html", "admin");
   const counts = await n.t.evaluate(() => Object.fromEntries([...document.querySelectorAll("[data-cell='permissions']")].map((c) => [c.closest("tr").innerText.split("\n")[0].trim(), c.innerText.trim()])));
-  check("A6", "the roles list counts (I2): Admin 137 / 141, HR Manager 77 / 141, Finance Manager 62 / 141, Employee 34 / 141", j(counts) === j({ Admin: "141 / 145", "HR Manager": "80 / 145", "Finance Manager": "64 / 145", Employee: "36 / 145" }) /* CI2 (behaviour; was 138 / 78 / 62 / 34 of 142: places:request, places:approve, places:manage) */ /* AT1 (behaviour; were 137 / 77 / 62 / 34 of 141: attendance:bulk-mark) */, j(counts));
+  check("A6", "the roles list counts (I2): Admin 137 / 141, HR Manager 77 / 141, Finance Manager 62 / 141, Employee 34 / 141", j(counts) === j({ Admin: "143 / 147" /* MG1 (behaviour; was 141 / 145: approvals:delegate, approvals:settings) */, "HR Manager": "82 / 147" /* MG1 (behaviour; was 80 / 145: approvals:delegate, approvals:settings) */, "Finance Manager": "65 / 147" /* MG1 (behaviour; was 64 / 145: approvals:delegate, approvals:settings) */, Employee: "37 / 147" /* MG1 (behaviour; was 36 / 145: approvals:delegate, approvals:settings) */ }) /* CI2 (behaviour; was 138 / 78 / 62 / 34 of 142: places:request, places:approve, places:manage) */ /* AT1 (behaviour; were 137 / 77 / 62 / 34 of 141: attendance:bulk-mark) */, j(counts));
   await n.ctx.close();
 }
 

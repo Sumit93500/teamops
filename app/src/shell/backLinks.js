@@ -16,7 +16,6 @@ export const BACK_LINKS = {
   "users/user-profile.html": () => ({ page: PAGES.users, label: "Users" }),
   "access/role-editor.html": () => ({ page: PAGES.roles, label: "Roles & permissions" }),
   "account/change-password.html": () => ({ page: PAGES.profile, label: "My profile" }),
-  [MY_LOCATIONS]: () => ({ page: PAGES.profile, label: "My profile" }),
   [PLACE_REQUEST]: () => ({ page: MY_LOCATIONS, label: "My locations" }),   // CI2
   [VISIT_PAGE]: ({ userId, search }) => {
     const v = getVisit(search.get("id") ?? "");

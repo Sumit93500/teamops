@@ -44,6 +44,7 @@ import { managerFor } from "./leave-store.js";
 import { isManager } from "./reporting.js";
 import { EXPENSE_POLICY, CATEGORIES, CATEGORY_KEYS, chainFor, nextStage, firstStage, needsReceipt } from "./expenses.js";
 import { permissionsOf } from "../config/roles.js";
+import { routeFor, decidesRoute, noteEscalatedDecision } from "./approvers.js";   // MG1
 
 // ---------- seed ----------
 
@@ -111,9 +112,10 @@ const isActive = (user) => Boolean(user) && user.status !== "inactive";
 // Can the claim's manager still decide it? Active, and not the claimant
 // (approval-chain.js's managerCanDecide()).
 function managerCanDecide(claim) {
-  const manager = claim.managerId ? getUser(claim.managerId) : null;
-  return isActive(manager) && manager.id !== claim.userId;
+  return Boolean(routeOf(claim).approverId);   // MG1: anyone on the live route (data/approvers.js)
 }
+// MG1: the live route of the manager stage, from the day the claim was sent
+const routeOf = (claim) => routeFor({ userId: claim.userId, kind: "expenses", sentOn: claim.appliedOn ?? null });
 
 // May this user (a stored user record) decide the claim at its current stage?
 // Never their own claim; otherwise the stage's rule above. If the manager can
@@ -123,9 +125,11 @@ function managerCanDecide(claim) {
 // different: that stage was skipped when the claim was sent.
 function holdsStage(claim, stage, user) {
   if (!isActive(user) || user.id === claim.userId) return false;
-  if (stage === "manager") {
-    if (!claim.managerId) return false;
-    return managerCanDecide(claim) ? user.id === claim.managerId : holdsStage(claim, "finance", user);
+  if (stage === "manager") {   // MG1: the route's approver (and the previous one after an escalation); nobody on it: Finance, as before
+    const route = routeOf(claim);
+    if (route.approverId) return decidesRoute(route, user.id);
+    if (!claim.managerId && !route.previousId) return false;
+    return decidesRoute(route, user.id) || holdsStage(claim, "finance", user);
   }
   return user.role === STAGE_ROLE[stage] && userCan(user, "expenses:approve");
 }
@@ -238,18 +242,21 @@ export function decideExpense(claimId, deciderUserId, deciderRole, decision, not
   if (decision !== "approve" && decision !== "reject") return fail('Decision must be "approve" or "reject".');
   const text = String(note ?? "").trim();
   if (decision === "reject" && !text) return fail("Add a note saying why the claim is rejected.", "note");
+  // MG1: an escalated item decided by the new approver is recorded (approval-escalated)
+  const route = claim.stage === "manager" ? routeOf(claim) : null;
+  const logged = (res) => { if (res.ok) noteEscalatedDecision(route, deciderUserId, claim.userId, `Expense claim ${claim.id}`); return res; };
 
   const now = new Date().toISOString();
   const entry = { stage: claim.stage, byUserId: deciderUserId, decision: decision === "approve" ? "approved" : "rejected", at: now, note: text };
   if (decision === "reject") {
-    return expenses.update(claimId, { status: "rejected", stage: "done", history: [...claim.history, entry] });
+    return logged(expenses.update(claimId, { status: "rejected", stage: "done", history: [...claim.history, entry] }));
   }
   const next = nextStage(chainFor(claim.amount), claim.stage, isHeldFor(claim));
-  return expenses.update(claimId, {
+  return logged(expenses.update(claimId, {
     status: next.stage ? "pending" : "approved",
     stage: next.stage ?? "payment",
     history: [...claim.history, entry, ...skipEntries(next.skipped, now)],
-  });
+  }));
 }
 
 // Marks an approved claim paid. Only someone with expenses:pay, never on their

@@ -33,6 +33,7 @@ import { storedRecord } from "./attendance-store.js";
 import { openSessionOf } from "./day-sessions.js";   // CI2
 import { officeNow, addDays, dayNo, toMin, hhmm } from "./shift-engine.js";
 import { logEvent } from "./audit-trail.js";
+import { approverFor, routeFor, decidesRoute, noteEscalatedDecision, localDay } from "./approvers.js";   // MG1
 import { readBox, writeBox, allVisits, getVisit, VISIT_KINDS, LIVE, COUNTING } from "./visits-store.js";
 
 export const MAX_DAYS = 31;
@@ -48,11 +49,14 @@ const stamp = () => new Date().toISOString();
 
 // ---------- who ----------
 
-export function mayDecideVisit(deciderId, personId) {
+// MG1: the manager is the live route (data/approvers.js); a visit waiting for its approval (pass it) escalates after the SLA
+export const visitRoute = (personId, visit = null) => (visit && (visit.status === "pending" || visit.approvalPending)
+  ? routeFor({ userId: personId, kind: "visits", sentOn: localDay(visit.createdAt ?? null) }) : { ...approverFor(personId, "visits"), escalated: null, previousId: null });
+export function mayDecideVisit(deciderId, personId, visit = null) {
   const d = active(deciderId);
   if (!d || d.id === personId || !hasPermission(d, "visits:approve")) return false;
-  const mgr = managerOf(personId);
-  return mgr ? mgr === d.id : hasPermission(d, "attendance:view-all");
+  const route = visitRoute(personId, visit);
+  return route.approverId ? decidesRoute(route, d.id) : hasPermission(d, "attendance:view-all") || decidesRoute(route, d.id);
 }
 export function mayAssignFor(assignerId, personId) {
   const a = active(assignerId);
@@ -69,7 +73,7 @@ export function mayCancelVisit(actorId, visit) {
 export function mayViewVisit(viewerId, visit) {
   const v = active(viewerId);
   if (!v || !visit) return false;
-  return visit.personId === v.id || hasPermission(v, "visits:view-all") || managerOf(visit.personId) === v.id;
+  return visit.personId === v.id || hasPermission(v, "visits:view-all") || managerOf(visit.personId) === v.id || mayDecideVisit(v.id, visit.personId, visit);   // MG1
 }
 export function visitsVisibleTo(viewerId) {
   return allVisits().filter((x) => mayViewVisit(viewerId, x)).sort((a, b) => b.fromDate.localeCompare(a.fromDate) || b.id.localeCompare(a.id, undefined, { numeric: true }));
@@ -177,7 +181,8 @@ export function decideVisit(deciderId, visitId, decision, noteText = "", now = o
   const row = box.visits.find((v) => v.id === visitId);
   if (!row) return fail("That visit doesn't exist.");
   if (deciderId === row.personId) return fail("You can't decide your own visit.");
-  if (!mayDecideVisit(deciderId, row.personId)) return fail("You can't decide this visit.");
+  if (!mayDecideVisit(deciderId, row.personId, row)) return fail("You can't decide this visit.");
+  const route = visitRoute(row.personId, row);   // MG1
   const waiting = row.status === "pending" || (row.status === "in-progress" && row.approvalPending);
   if (!waiting) return fail(`This visit is already ${row.status}.`);
   const why = text(noteText);
@@ -188,6 +193,7 @@ export function decideVisit(deciderId, visitId, decision, noteText = "", now = o
   note(row, deciderId, decision, why);
   if (!writeBox(box)) return fail(SAVE_FAILED);
   logEvent({ actorId: deciderId, userId: row.personId, kind: decision === "approved" ? "visit-approved" : "visit-rejected", detail: `${row.id}: ${row.siteName}${why ? ` (${why})` : ""}` });
+  noteEscalatedDecision(route, deciderId, row.personId, `Visit ${row.id}`);   // MG1
   return { ok: true, record: copy(row) };
 }
 
@@ -359,10 +365,9 @@ export function pendingVisitItems(deciderId) {
   if (!d || !hasPermission(d, "visits:approve")) return [];
   const out = [];
   for (const v of readBox().visits) {
-    if (!mayDecideVisit(d.id, v.personId)) continue;
     const name = getUser(v.personId)?.name ?? v.personId;
-    if (v.status === "pending" || (v.status === "in-progress" && v.approvalPending)) out.push({ id: v.id, kind: "visit", visitId: v.id, personId: v.personId, userId: v.personId, reason: v.purpose, name, siteName: v.siteName, date: v.fromDate, toDate: v.toDate, sameDay: v.sameDay, requestedAt: v.createdAt });
-    if (COUNTING.includes(v.status)) for (const [date, day] of Object.entries(v.days)) for (const side of ["in", "out"]) {
+    if ((v.status === "pending" || (v.status === "in-progress" && v.approvalPending)) && mayDecideVisit(d.id, v.personId, v)) out.push({ id: v.id, kind: "visit", visitId: v.id, personId: v.personId, userId: v.personId, reason: v.purpose, name, siteName: v.siteName, date: v.fromDate, toDate: v.toDate, sameDay: v.sameDay, requestedAt: v.createdAt });
+    if (COUNTING.includes(v.status) && mayDecideVisit(d.id, v.personId)) for (const [date, day] of Object.entries(v.days)) for (const side of ["in", "out"]) {
       if (day[side]?.needsOk && !day[side].okBy) out.push({ id: `${v.id}:${date}:${side}`, kind: "location", visitId: v.id, personId: v.personId, userId: v.personId, name, siteName: v.siteName, date, side, reason: day[side].reason, requestedAt: v.createdAt });
     }
   }

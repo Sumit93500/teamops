@@ -91,7 +91,25 @@ one page, or only by search).
 ## Checks
 
 `tests/live/ci1.mjs` (the data layer, three time zones) and `tests/live/react/ci1.mjs` (the screens). CI2: `tests/live/ci2.mjs` and
-`tests/live/react/ci2.mjs`.
+`tests/live/react/ci2.mjs`. MG1's rulings on CI2: `tests/live/mg1.mjs` (section F) and `tests/live/react/mg1.mjs` (zones D and E).
+
+## MG1: the CI2 rulings
+
+Ruled after CI2 and built in MG1 (2026-12-08):
+
+1. **My locations** has no Temporary home card. A temporary place is asked for instead (below); the permanent Home card shows only
+   while no Home is saved. Requests and history stay readable on the page.
+2. **IT** has no generic close (Cancel) on a location-change request: it ends by pinning the new point or asking for a capture, or is
+   cancelled on its own page (`data/it-desk.js` refuses the generic close too).
+3. **Nova** says "Check in on your dashboard." when someone hasn't checked in.
+4. **Asking for a temporary place:** the check-in picker has a footer, "Need another place? Ask for a temporary place" (`places:request`),
+   that opens the request page (`ui/Select.jsx` takes a `footer`: Tab moves into it, Esc closes the list; in the 412 sheet it follows the
+   list). My locations has an "Ask for a temporary place" button with a line on how it works.
+5. **My locations** is in the sidebar under Time & Attendance, after Attendance requests. It left the app's other pages and lost its back
+   link; Find a page finds it once; the sidebar keeps its scroll. The request page keeps its back link (to My locations).
+
+The other 13 choices in CI2's parking section stay as chosen. Who approves a temporary place or a location change is now the MG1 route
+([approvals.md](approvals.md)).
 
 ## CI2: several check-ins a day and saved places
 

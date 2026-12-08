@@ -38,6 +38,7 @@ import { Field, Input, Kv, initialsOf } from "../components/Form.jsx";
 import { Avatar } from "../ui/avatar.jsx";   // FS1
 import { STATUS } from "./UsersList.jsx";
 import { leavePolicyOn, bandText } from "../ui/leaveband.jsx";
+import { approverFor, isPeopleManager, VIA_WORDS } from "../../../assets/js/data/approvers.js";   // MG1
 import { relationOf } from "../../../assets/js/data/employee-record.js";
 import { PROFILE_SECTIONS } from "../../../assets/js/config/employee-fields.js";
 import { ProfileRecord, ChangeRequests, Completeness, History, AccountCard } from "../ui/profile.jsx";
@@ -214,8 +215,11 @@ function Profile({ initial }) {
     );
   }
   const leaver = leavingDate(user);
+  // MG1: who their requests go to now (data/approvers.js), with the reason in a word
+  const approverRow = (id) => { const r = approverFor(id, "leave"); return ["Approver", r.approverId ? `${getUser(r.approverId)?.name ?? r.approverId} (via ${VIA_WORDS[r.via]})` : "HR or an Admin (no people manager above)"]; };
   const service = [["Tenure", tenure ? (away ? `${tenure} (${plural(away, "day", "days")} away)` : tenure) : "—", { muted: !tenure }],
-    leaver ? ["Last working day", formatDay(leaver, true)] : null, leavePolicyOn() ? ["Leave band", bandText(user.id)] : null];
+    leaver ? ["Last working day", formatDay(leaver, true)] : null, leavePolicyOn() ? ["Leave band", bandText(user.id)] : null,
+    approverRow(user.id), ["People manager", isPeopleManager(user.id) ? "Yes" : "No"]];   // MG1
   return (
     <>
       <PageHeader title="Employee profile" breadcrumb={[{ label: "Users", to: LIST }, { label: user.name }]}

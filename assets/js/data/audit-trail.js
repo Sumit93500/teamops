@@ -35,8 +35,12 @@ export const AUDIT_KINDS = [
   "place-home-enabled", "place-office-added", "place-settings-changed", "place-captured", "place-confirmed", "place-rejected",
   "place-requested", "place-approved", "place-declined", "place-change-requested", "place-change-approved", "place-change-rejected",
   "place-change-armed", "place-changed", "place-change-cancelled",
+  // MG1: data/approvers.js (who, the dates and the kinds, the note) and the stores that record an escalated decision
+  "people-manager-set", "delegation-set", "delegation-ended", "approval-escalated", "approval-rules-changed",
 ];
 export const AUDIT_LABEL = {
+  "people-manager-set": "People manager changed", "delegation-set": "Approvals handed on", "delegation-ended": "Delegation ended",
+  "approval-escalated": "Escalated approval decided", "approval-rules-changed": "Approval rules changed",
   "place-home-enabled": "Home check-in", "place-office-added": "Extra offices", "place-settings-changed": "Check-in settings", "place-captured": "Location saved",
   "place-confirmed": "Location confirmed", "place-rejected": "Location rejected", "place-requested": "Temporary place requested", "place-approved": "Temporary place approved",
   "place-declined": "Temporary place refused", "place-change-requested": "Location change requested", "place-change-approved": "Location change approved",

@@ -49,6 +49,8 @@ import { PRIORITY_LABEL } from "./it.jsx";
 import { PLACE_FLOW, placeRows } from "./places.jsx";   // CI2
 import { placeItem } from "../../../assets/js/data/saved-places.js";
 import { bump } from "../data/bus.js";
+import { itemFlags, movedUpNotices } from "../data/approvalRoutes.js";   // MG1
+import { markNoticeRead as markMovedRead } from "../../../assets/js/data/approvers.js";
 import { pageUrl, IT_REQUEST, MY_TODO, ANNOUNCEMENTS } from "../routes.js";
 
 const INBOX = pageUrl("requests/approvals-inbox.html");
@@ -238,6 +240,13 @@ function waitingList() {
   }
 }
 
+// MG1: an item that moved up to this person, or that they cover for someone, says so first
+function bellWhat(kind, r) {
+  const me = getCurrentUserId(), w = WHAT[kind](r), f = itemFlags(kind, r, me);
+  if (f?.escalated && f.route.previousId !== me) return <><span className="bell-panel__flag">Moved up to you: </span>{w}</>;
+  return f?.delegated ? `Covering for ${nameOf(f.route.delegatorId)}: ${w}` : w;
+}
+
 function BellPanel({ onClose }) {
   const ref = useRef(null);
   const d = useData(waitingList, []);
@@ -245,6 +254,7 @@ function BellPanel({ onClose }) {
   const taskUpdates = useData(() => taskNoticesFor(getCurrentUserId(), { unreadOnly: true }), []);   // TD1: drawn only for the person they are for
   useEffect(() => { if (syncTaskNotices(Date.now())) bump(); }, []);   // TD1: when the bell opens
   const posts = useData(() => announcementNoticesFor(getCurrentUserId(), { unreadOnly: true }), []);   // SD1: new announcements meant for the person
+  const moved = useData(() => movedUpNotices(getCurrentUserId(), { unreadOnly: true }), []);   // MG1: their own requests that moved up a step
   useEffect(() => { if (syncAnnouncementNotices(getCurrentUserId(), Date.now())) bump(); }, []);   // SD1: made lazily, once per person and post
   const [pos] = useState(() => {
     const box = currentBell()?.getBoundingClientRect();
@@ -264,7 +274,7 @@ function BellPanel({ onClose }) {
               <li key={`${kind}-${r.id}`}>
                 <button className="bell-panel__item" type="button" aria-haspopup="dialog" data-card={kind} onClick={() => openApprovalCard(kind, r.id, { opener: currentBell() })}>
                   <span className={`${avatarClass(r.userId)} avatar--sm`}>{initials(nameOf(r.userId))}</span>
-                  <span className="bell-panel__text"><span className="bell-panel__name">{nameOf(r.userId)}</span><span className="bell-panel__what">{WHAT[kind](r)}</span></span>
+                  <span className="bell-panel__text"><span className="bell-panel__name">{nameOf(r.userId)}</span><span className="bell-panel__what">{bellWhat(kind, r)}</span></span>
                   <span className="bell-panel__when">{waitingSince(SINCE[kind](r))}</span>
                 </button>
               </li>
@@ -307,6 +317,20 @@ function BellPanel({ onClose }) {
                 <li key={n.id} data-post-notice={n.postId}>
                   <a className="bell-panel__item" href={pageUrl(ANNOUNCEMENTS)} onClick={() => { markAnnouncementRead(getCurrentUserId(), n.postId); bump(); }}>
                     <span className="bell-panel__text"><span className="bell-panel__name">New announcement</span><span className="bell-panel__what">{n.text.replace(/^New announcement: /, "")}</span></span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {moved.length > 0 && (
+          <>
+            <div className="bell-panel__header"><h3 className="bell-panel__title" id="bell-moved-title">Your requests</h3></div>
+            <ul className="bell-panel__list" id="bell-moved-updates" aria-labelledby="bell-moved-title">
+              {moved.slice(0, BELL_SHOWN).map((n) => (
+                <li key={n.key} data-moved-notice={n.key}>
+                  <a className="bell-panel__item" href={n.page} onClick={() => { markMovedRead(getCurrentUserId(), n.key); bump(); }}>
+                    <span className="bell-panel__text"><span className="bell-panel__name">Moved up</span><span className="bell-panel__what">{n.text}</span></span>
                   </a>
                 </li>
               ))}

@@ -32,6 +32,8 @@ const SELF_SERVICE = [
   "tasks:own", "tasks:assign", "tasks:view-team",
   // CI2: ask for a temporary place or a location change; decide them for direct reports (a relationship, as visits)
   "places:request", "places:approve",
+  // MG1: hand on your own approvals for a while (only a people manager can: data/approvers.js)
+  "approvals:delegate",
 ];
 
 // FS1 (2026-11-22): the stored-file permissions the Admin role does NOT hold by default: seeing other people's expense files and employee
@@ -58,6 +60,7 @@ export const ROLES = {
     permissions: [
       ...SELF_SERVICE,
       "approvals:view", "approvals:decide",
+      "approvals:settings",   // MG1: the approval rules (SLA days, longest delegation) and a delegation for anyone
       "users:view", "users:create", "users:edit", "users:reset-password", "users:deactivate",
       "pii:view",
       "departments:create", "departments:edit",

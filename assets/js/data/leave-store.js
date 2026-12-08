@@ -11,6 +11,7 @@ import { getUser, getAllUsers, joiningDate, awayOn } from "./store.js";
 import { dayNumber, isoFromDayNumber, dayOffChecker, isWeekend, resetHolidays } from "./holidays.js";
 import { createChain, skippedEntry, CHAIN_STAGES } from "./approval-chain.js";
 import { joinedOn } from "./employment-period.js";   // F2b
+import { approverFor, noteEscalatedDecision } from "./approvers.js";   // MG1: used only inside functions (it reads this file back)
 
 // allowance: days per period; null = no limit.
 export const LEAVE_POLICY = {
@@ -152,7 +153,7 @@ function clash(a, b) {
 }
 
 // Who may decide which stage: the two-step chain shared with attendance corrections (data/approval-chain.js).
-const chain = createChain("leave:approve");
+const chain = createChain("leave:approve", "leave");   // MG1: the manager stage through data/approvers.js
 
 // The requester's manager is kept by id (reportingManagerId, store.js). It counts
 // only if that person is active (not on leave or inactive) and isn't the requester.
@@ -316,7 +317,7 @@ export function applyLeave(userId, fields = {}, opts = {}) {
   }
 
   const managerId = resolveManager(user);
-  const stage = managerId ? "manager" : "hr";
+  const stage = managerId || approverFor(user.id, "leave").approverId ? "manager" : "hr";   // MG1: or a manager further up
   const now = new Date().toISOString();
   const history = [{ stage, byUserId: userId, decision: "applied", at: now, note: "" }];
   let status = "pending";
@@ -372,10 +373,13 @@ export function decideLeave(requestId, deciderUserId, deciderRole, decision, not
   if (decision !== "approve" && decision !== "reject") return fail('Decision must be "approve" or "reject".');
   const text = String(note ?? "").trim();
   if (decision === "reject" && !text) return fail("Add a note saying why the request is rejected.", "note");
+  // MG1: an escalated item decided by the new approver is recorded (approval-escalated)
+  const route = request.stage === "manager" ? chain.routeOf(request) : null;
+  const logged = (res) => { if (res.ok) noteEscalatedDecision(route, deciderUserId, request.userId, `Leave request ${request.id}`); return res; };
 
   const now = new Date().toISOString();
   const entry = { stage: request.stage, byUserId: deciderUserId, decision: decision === "approve" ? "approved" : "rejected", at: now, note: text };
-  if (decision === "reject") return leave.update(requestId, { status: "rejected", stage: "done", history: [...request.history, entry] });
+  if (decision === "reject") return logged(leave.update(requestId, { status: "rejected", stage: "done", history: [...request.history, entry] }));
   const next = chain.nextStage(request, request.stage);
   // The final approval checks the days again: they may have stopped being the
   // person's to work since the request was sent (round 12J; round-12i-notes.md
@@ -401,11 +405,11 @@ export function decideLeave(requestId, deciderUserId, deciderRole, decision, not
   // checked when it's approved. Nothing is decided, as above.
   const over = !next.stage && CAPPED_TYPES.includes(request.type) && !request.underPolicy ? overAllowance(request) : null;   // P5: a policy request was checked against its band
   if (over) return fail(over);
-  return leave.update(requestId, {
+  return logged(leave.update(requestId, {
     status: next.stage ? "pending" : "approved",
     stage: next.stage ?? "done",
     history: [...request.history, entry, ...next.skipped.map((s) => skippedEntry(s, now))],
-  });
+  }));
 }
 
 // Only the person who asked, only while it's pending.
@@ -482,7 +486,7 @@ export function managerFor(userId) {
 // Admin decides that stage instead). "" once decided.
 export function currentApproverName(request) {
   if (!request || request.status !== "pending") return "";
-  if (request.stage === "manager" && chain.managerCanDecide(request)) return getUser(request.managerId).name;
+  if (request.stage === "manager") return chain.approverName(request) ?? "HR";   // MG1: the live route (data/approvers.js)
   return "HR";
 }
 

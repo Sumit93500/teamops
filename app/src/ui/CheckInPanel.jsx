@@ -17,9 +17,9 @@ import { shiftDayFor } from "../../../assets/js/data/shift-days.js";
 import { checkInChoices, checkInFrom, checkOutNow, choiceRefusal, punchStatus, todaySessions, soFar, NOTICE } from "../../../assets/js/data/check-in.js";
 import { clientsList } from "../../../assets/js/data/clients.js";
 import { formatDay } from "../../../assets/js/ui/leave-view.js";
-import { useData } from "../data/hooks.js";
+import { useData, useCan } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
-import { pageUrl, ATT_REQUESTS } from "../routes.js";
+import { pageUrl, ATT_REQUESTS, PLACE_REQUEST } from "../routes.js";
 import { useToast } from "./Toast.jsx";
 import { readLocationOnce } from "./readLocation.js";
 import Select from "./Select.jsx";
@@ -89,6 +89,7 @@ function Timeline({ today }) {
 
 export default function CheckInPanel({ userId }) {
   const toast = useToast();
+  const askPlace = useCan("places:request");   // MG1: the picker's footer link
   const tick = useMinute();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -148,6 +149,7 @@ export default function CheckInPanel({ userId }) {
             <>
               {status.lastOut && <p className="ci-line" id="checkin-last">{`Checked out at ${twelve(status.lastOut)}. Wrong time? `}<Link className="link" to={pageUrl(ATT_REQUESTS)} id="checkin-fix">Ask for a fix</Link></p>}
               <Select id="checkin-from" label="Check in from" value={key ?? ""} options={pickOptions} disabled={busy || !choices.length} placeholder="No place set"
+                footer={askPlace ? <Link className="link" id="checkin-ask-place" to={pageUrl(PLACE_REQUEST)}>Need another place? Ask for a temporary place</Link> : null}
                 onChange={(v) => { setPicked(v); setError(""); }} />
               {asClient && !visitToday && (
                 <div className="ci-field">

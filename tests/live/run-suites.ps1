@@ -224,6 +224,8 @@ foreach ($tz in "Asia/Kolkata", "UTC", "America/Los_Angeles") {
   if (Test-Path "qf1.mjs") { Run "qf1-$t" @("qf1.mjs") }
   if (Test-Path "ci1.mjs") { Run "ci1-$t" @("ci1.mjs") }
   if (Test-Path "ci2.mjs") { Run "ci2-$t" @("ci2.mjs") }
+  # MG1: who approves (data/approvers.js): the people-manager flag, the resolver, delegation, escalation, the rules
+  if (Test-Path "mg1.mjs") { Run "mg1-$t" @("mg1.mjs") }
   # P3: leave by tenure (data/leave-policy.js)
   if (Test-Path "leavebands.mjs") { Run "leavebands-$t" @("leavebands.mjs") }
   Run "leave-$t" @("leave.mjs")

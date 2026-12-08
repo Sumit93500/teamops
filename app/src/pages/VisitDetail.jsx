@@ -54,7 +54,7 @@ function Content({ id }) {
   const flow = useDecision(VISIT_FLOW);
   const locFlow = useDecision(VISIT_LOCATION_FLOW);
   const [completing, setCompleting] = useState(null);
-  const d = useData(() => { const v = getVisit(id); return v ? { v, can: mayViewVisit(userId, v), decide: mayDecideVisit(userId, v.personId), cancel: mayCancelVisit(userId, v), complete: mayCompleteVisitDay(userId, v) } : null; }, [id, userId]);
+  const d = useData(() => { const v = getVisit(id); return v ? { v, can: mayViewVisit(userId, v), decide: mayDecideVisit(userId, v.personId, v), cancel: mayCancelVisit(userId, v), complete: mayCompleteVisitDay(userId, v) } : null; }, [id, userId]);
   if (!d) return <><PageHeader title="Visit" /><EmptyState title="That visit doesn't exist" text="It may have been removed, or the link is wrong." to={pageUrl(MY_VISITS)} linkText="My visits" /></>;
   if (!d.can) return <><PageHeader title="Visit" /><EmptyState title="You can't open this visit" text="Only the person, their manager, HR and an Admin can see a visit." to={pageUrl(MY_VISITS)} linkText="My visits" /></>;
   const { v } = d;

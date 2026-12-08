@@ -32,11 +32,14 @@ The detail of a finished round is in [DECISIONS.md](../DECISIONS.md); the way a 
 
 ## 3. MG1: managers
 
-- [ ] People-manager flag
-- [ ] Nearest flagged manager
-- [ ] HR fallback
-- [ ] Delegation
-- [ ] SLA escalation
+- [x] People-manager flag (default from reports, a stored flag wins, `users:edit`, audited; data/users.js untouched)
+- [x] Nearest flagged manager: one resolver for leave, attendance, expenses, shifts, visits and places; skips the unflagged, inactive, the requester and the away
+- [x] HR fallback (Finance for an expense claim, as before)
+- [x] Delegation: flagged to flagged, up to 60 days (HR's setting), all or chosen kinds, read-only for the delegator, no re-delegation, HR / Admin for someone
+- [x] SLA escalation: working days per kind, one step up then HR, both may decide, the bell tells both sides; computed at read time
+- [x] CI2 rulings: no Temporary home card, no IT Done on a place change, Nova's words, the picker's footer, My locations in the sidebar
+
+Detail: [approvals.md](approvals.md).
 
 ## 4. TE1: travel and expenses
 

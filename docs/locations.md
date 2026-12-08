@@ -48,6 +48,8 @@ The React app's shared name `COMPANY.name` (`app/src/data/company.js`) now reads
 
 - **Who:** only people HR marked home-eligible. `setHomeEligible(actorUserId, userId, true)` needs `users:edit`; the default is false.
 - **Setting a home:** a permanent and a temporary home `{ address, lat, lng }` can each be set once by the employee (`setOwnHome`).
+  Since MG1 (CI2 ruling 1) My locations offers only the permanent home; a temporary place is asked for instead (docs/check-in.md).
+  A temporary home already stored still counts and still shows on the profiles.
 - **Changing a home** is a request:
   1. The employee sends it: `requestLocationChange(actorUserId, kind, place, reason)`, with a reason of 3-300 characters. Only one can be pending per kind.
   2. An Admin decides it (`locations:review`): `decideLocationChange(id, adminId, "approved" | "rejected", note)`. Nobody decides their own.

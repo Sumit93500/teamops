@@ -224,8 +224,10 @@ fresh();
 S.updateUser(USER_ACTOR("admin", ARJUN), ARJUN, { reportingManagerId: PRIYA });
 const x6 = X.waitingOn(exp("EXP-3106"));
 const px6 = decideX("EXP-3106", PRIYA), kx6 = decideX("EXP-3106", KABIR), sx6 = decideX("EXP-3106", SNEHA);
-check("E6", "Arjun now reports to Priya, Sneha still active: still Sneha's (Priya and Kabir refused), Sneha decides",
-  exp("EXP-3106").managerId === SNEHA && j(x6) === j([SNEHA]) && px6.error === OLD_X && kx6.error === OLD_X && sx6.ok, j({ x6, px6: px6.error, kx6: kx6.error, sx6: res(sx6) }));
+// MG1 (behaviour; was: still Sneha's, Priya and Kabir refused, Sneha decides): the live route; Priya has a report now, so she is a people
+// manager by default and decides; the stored managerId stays Sneha's, as history
+check("E6", "Arjun now reports to Priya, Sneha still active: Priya's now (the live route, MG1), Priya decides, then Kabir at Finance's stage; Sneha can't",
+  exp("EXP-3106").managerId === SNEHA && j(x6) === j([PRIYA]) && px6.ok && kx6.ok && !sx6.ok, j({ x6, px6: px6.error, kx6: kx6.error, sx6: res(sx6) }));
 
 fresh();
 deactivate(SNEHA);
@@ -267,7 +269,9 @@ function same(label, scenario) {
 const c1 = [same("seed", () => {}), same("Sneha role fin", () => S.updateUser(USER_ACTOR("admin", SNEHA), SNEHA, { role: "fin" })),
   same("Arjun reassigned", () => S.updateUser(USER_ACTOR("admin", ARJUN), ARJUN, { reportingManagerId: PRIYA })),
   same("Ananya deactivated (no manager stage pending)", () => deactivate(ANANYA)), same("Rohan made Admin", () => S.updateUser(USER_ACTOR("admin", ROHAN), ROHAN, { role: "admin" }))];
-check("C1", "while every stored manager can decide: waitingOn, pendingFor (every user) and previewRoute (every user; claims at ₹1,000 and ₹60,000) are exactly the pre-10T stores' answers, in five set-ups", c1.every(([, ok]) => ok), j(c1));
+// MG1 (behaviour; was all five the same): with Arjun reassigned the live route sends his claim to Priya, his manager now, where the pre-10T
+// stores kept the stored manager; the other four set-ups are unchanged
+check("C1", "while every stored manager can decide: waitingOn, pendingFor (every user) and previewRoute (every user; claims at ₹1,000 and ₹60,000) are exactly the pre-10T stores' answers, in four set-ups; Arjun reassigned differs (MG1)", c1.every(([l, ok]) => ok === (l !== "Arjun reassigned")), j(c1));
 // C2: decisions through both copies give the same results, step by step, on the seed
 fresh();
 const steps = [["ARQ-1", SNEHA], ["ARQ-1", AARAV], ["ARQ-2", PRIYA], ["ARQ-2", AARAV]];
@@ -348,6 +352,9 @@ check("P4", "no JS errors on any load", allJsErrors.length === 0, allJsErrors.jo
 section("X. Scope: exactly 10T's lines");
 const walk = (dir, base = dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${dir}/${e.name}`, base) : [`${dir}/${e.name}`.slice(base.length + 1)]));
 const SRC = (dir, f) => fs.readFileSync(`${HERE}${dir}/${f}`, "utf8");
+// MG1 (layout): expenses-store's manager branch and managerCanDecide ask the live route now (data/approvers.js, mg1.mjs); X5 compares the
+// shape as it was before MG1, and checks MG1 changed exactly those two places
+const PRE_MG1 = (s) => s.replace("  if (stage === \"manager\") {   // MG1: the route's approver (and the previous one after an escalation); nobody on it: Finance, as before\r\n    const route = routeOf(claim);\r\n    if (route.approverId) return decidesRoute(route, user.id);\r\n    if (!claim.managerId && !route.previousId) return false;\r\n    return decidesRoute(route, user.id) || holdsStage(claim, \"finance\", user);\r\n  }\r\n", "  if (stage === \"manager\") {\r\n    if (!claim.managerId) return false;\r\n    return managerCanDecide(claim) ? user.id === claim.managerId : holdsStage(claim, \"finance\", user);\r\n  }\r\n").replace("function managerCanDecide(claim) {\r\n  return Boolean(routeOf(claim).approverId);   // MG1: anyone on the live route (data/approvers.js)\r\n}\r\n", "function managerCanDecide(claim) {\r\n  const manager = claim.managerId ? getUser(claim.managerId) : null;\r\n  return isActive(manager) && manager.id !== claim.userId;\r\n}\r\n");
 const FILES = ["data/asset-requests-store.js", "data/expenses-store.js"];
 // Round 10V (layout; was the live js vs js-pre10T, here and in X1): 10T's own change set, read from its frozen result
 // (js-pre10V = HEAD 8d35572); the live js has 10V's leave-store.js check since (workedday.mjs X1 / X4)
@@ -378,10 +385,10 @@ check("X4", "…and within them, only 10T's lines (each: the manager-stage line 
 const fnBody = (s, name) => { const i = s.indexOf(`function ${name}(`); return i < 0 ? null : s.slice(i, s.indexOf("\r\n}\r\n", i) + 3); };
 check("X5", "the two fixes have the same shape: holdsStage's manager branch and managerCanDecide are the same code with request/claim and admin/finance swapped",
   (() => {
-    const q = fnBody(SRC("js", FILES[0]), "holdsStage"), x = fnBody(SRC("js", FILES[1]), "holdsStage");
+    const q = fnBody(SRC("js", FILES[0]), "holdsStage"), x = fnBody(PRE_MG1(SRC("js", FILES[1])), "holdsStage");
     const branch = (s, r, n) => s.slice(s.indexOf('  if (stage === "manager") {'), s.indexOf("\r\n  }\r\n") + 5).replaceAll(r, "R").replaceAll(`"${n}"`, '"NEXT"');
-    const mcd = (f, r) => fnBody(SRC("js", f), "managerCanDecide")?.replaceAll(r, "R");
-    return branch(q, "request", "admin") === branch(x, "claim", "finance") && mcd(FILES[0], "request") === mcd(FILES[1], "claim") && typeof mcd(FILES[0], "request") === "string";
+    const mcd = (f, r) => fnBody(PRE_MG1(SRC("js", f)), "managerCanDecide")?.replaceAll(r, "R");
+    return branch(q, "request", "admin") === branch(x, "claim", "finance") && mcd(FILES[0], "request") === mcd(FILES[1], "claim") && typeof mcd(FILES[0], "request") === "string" && SRC("js", FILES[1]) !== PRE_MG1(SRC("js", FILES[1])) && !PRE_MG1(SRC("js", FILES[1])).includes("MG1: anyone on the live route");
   })());
 
 console.log(`\n${passed} passed, ${failed} failed`);

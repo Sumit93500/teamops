@@ -357,8 +357,10 @@ check("F5", "a manager who has since been made inactive can't decide (Finance ma
 fresh();
 S.updateUser(USER_ACTOR("admin", ARJUN), ARJUN, { reportingManager: "Rohan Gupta" });   // a new manager after the claim was sent
 const oldMgr = decide("EXP-3106", SNEHA, "approve"), newMgr = E.decideExpense("EXP-3106", ROHAN, "emp", "approve");
-check("F6", "the manager is the one resolved when the claim was sent: after Arjun's manager changes, Sneha still decides, Rohan can't",
-  newMgr.ok === false && ok(oldMgr) && oldMgr.record.stage === "finance");
+// MG1 (behaviour; was: the manager resolved when the claim was sent decides, Sneha yes, Rohan no): the live route decides; Rohan now has
+// a report, so he is a people manager by default; the stored managerId stays Sneha's, as history
+check("F6", "after Arjun's manager changes to Rohan, Rohan decides (the live route, MG1); Sneha can't; the stored manager is kept",
+  ok(newMgr) && newMgr.record.stage === "finance" && oldMgr.ok === false && E.getExpense("EXP-3106").managerId === SNEHA, j([oldMgr.error, newMgr.error]));
 fresh();
 const badDecision = decide("EXP-3104", KABIR, "maybe"), unknown = decide("EXP-9999", KABIR, "approve");
 check("F7", "decision must be approve or reject; an unknown claim id is refused", badDecision.ok === false && /approve" or "reject/.test(badDecision.error) && /No expense claim/.test(unknown.error) && unchangedSeed("EXP-3104"));

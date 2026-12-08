@@ -316,14 +316,13 @@ react-ci1.G1#2,react-ci1,"users/user-form.html (admin): one link, ""Back to User
 react-ci1.G1#3,react-ci1,"users/user-profile.html (admin): one link, ""Back to Users"", going to its parent",x1
 react-ci1.G1#4,react-ci1,"access/role-editor.html (admin): one link, ""Back to Roles & permissions"", going to its parent",x1
 react-ci1.G1#5,react-ci1,"account/change-password.html (emp): one link, ""Back to My profile"", going to its parent",x1
-react-ci1.G1#6,react-ci1,"account/my-locations.html (emp): one link, ""Back to My profile"", going to its parent",x1
-react-ci1.G1#7,react-ci1,"visits/visit.html (emp): one link, ""Back to My visits"", going to its parent",x1
-react-ci1.G1#8,react-ci1,"visits/visit.html (admin): one link, ""Back to Team visits"", going to its parent",x1
-react-ci1.G1#9,react-ci1,"it/request.html (emp): one link, ""Back to My IT requests"", going to its parent",x1
-react-ci1.G1#10,react-ci1,"it/request.html (admin): one link, ""Back to IT requests"", going to its parent",x1
+react-ci1.G1#6,react-ci1,"visits/visit.html (emp): one link, ""Back to My visits"", going to its parent",x1
+react-ci1.G1#7,react-ci1,"visits/visit.html (admin): one link, ""Back to Team visits"", going to its parent",x1
+react-ci1.G1#8,react-ci1,"it/request.html (emp): one link, ""Back to My IT requests"", going to its parent",x1
+react-ci1.G1#9,react-ci1,"it/request.html (admin): one link, ""Back to IT requests"", going to its parent",x1
 react-ci1.G2,react-ci1,the link goes to the parent page,x1
-react-ci1.G4,react-ci1,none of the 9 pages that are neither in the sidebar nor a child page shows one,x1
-react-ci1.G3,react-ci1,none of the 52 sidebar pages shows a back link,x5 (5 roles)
+react-ci1.G4,react-ci1,none of the 10 pages that are neither in the sidebar nor a child page shows one,x1
+react-ci1.G3,react-ci1,none of the 53 sidebar pages shows a back link,x5 (5 roles)
 react-ci1.H1,react-ci1,"a third device: the check-in is refused in words (the limit, ask an Admin), the button is still there, nothing is written",x1
 react-ci1.X1,react-ci1,checkin at 1280 light: no sideways scroll; the panel inside the window,x1
 react-ci1.X2,react-ci1,checkout at 1280 light: no sideways scroll; the panel inside the window,x1
@@ -359,13 +358,11 @@ react-ci1.X31,react-ci1,"role-editor at 1280: the back link is drawn above the t
 react-ci1.X32,react-ci1,"role-editor at 412: the back link is drawn above the title, no sideways scroll",x1
 react-ci1.X33,react-ci1,"change-password at 1280: the back link is drawn above the title, no sideways scroll",x1
 react-ci1.X34,react-ci1,"change-password at 412: the back link is drawn above the title, no sideways scroll",x1
-react-ci1.X35,react-ci1,"my-locations at 1280: the back link is drawn above the title, no sideways scroll",x1
-react-ci1.X36,react-ci1,"my-locations at 412: the back link is drawn above the title, no sideways scroll",x1
-react-ci1.X37,react-ci1,"visit at 1280: the back link is drawn above the title, no sideways scroll",x1
-react-ci1.X38,react-ci1,"visit at 412: the back link is drawn above the title, no sideways scroll",x1
-react-ci1.X39,react-ci1,"it-request at 1280: the back link is drawn above the title, no sideways scroll",x1
-react-ci1.X40,react-ci1,"it-request at 412: the back link is drawn above the title, no sideways scroll",x1
-react-ci1.X41,react-ci1,"the sidebar scrolled (Admin, a short window)",x1
+react-ci1.X35,react-ci1,"visit at 1280: the back link is drawn above the title, no sideways scroll",x1
+react-ci1.X36,react-ci1,"visit at 412: the back link is drawn above the title, no sideways scroll",x1
+react-ci1.X37,react-ci1,"it-request at 1280: the back link is drawn above the title, no sideways scroll",x1
+react-ci1.X38,react-ci1,"it-request at 412: the back link is drawn above the title, no sideways scroll",x1
+react-ci1.X39,react-ci1,"the sidebar scrolled (Admin, a short window)",x1
 react-ci1.Z1.light.1280,react-ci1,the panel's text (on a plain background) reads at 4.5:1 in light at 1280,x1
 react-ci1.Z1.light.412,react-ci1,the panel's text (on a plain background) reads at 4.5:1 in light at 412,x1
 react-ci1.Z1.dark.1280,react-ci1,the panel's text (on a plain background) reads at 4.5:1 in dark at 1280,x1
@@ -1487,15 +1484,15 @@ react-leave4.E1,react-leave4,no page errors,x1
 react-locs.R1,react-locs,"admin: opens My locations (heading, tab title, privacy line); Offices last in the sidebar's Time & Attendance group (SD1)",x5 (5 roles)
 react-locs.R2,react-locs,the topbar search finds My locations (under Attendance),x1
 react-locs.N1,react-locs,"emp: the office (head office, 150 m), ""Home check-in isn't on for you"", whom to ask by name (HR / Admin), no forms, no request or history cards",x2 (2 roles)
-react-locs.S1,react-locs,"eligible: both homes ""Not set"" with a form each; empty requests and history say what comes next",x1
+react-locs.S1,react-locs,"eligible: the permanent home ""Not set"" with its form, no Temporary home card (MG1); empty requests and history say what comes next",x1
 react-locs.S2,react-locs,saving with no address: refused at the address in the store's words,x1
 react-locs.S3,react-locs,Use my current location fills the position and says how accurate,x1
 react-locs.S4,react-locs,"saved: toast, ""Set"" chip, the address / position / radius / day, a history line (Set: permanent home, by You)",x1
-react-locs.S5,react-locs,a typed latitude that isn't a number: refused at the latitude,x1
 react-locs.S6,react-locs,Request change: the dialog names the home; a one-letter reason is refused at the reason,x1
 react-locs.S7,react-locs,"sent: toast, ""Change waiting"" chip, the waiting note, the request row ""Waiting for an Admin"", no second Request change",x1
 react-locs.S8,react-locs,"Cancel request asks first; then cancelled (toast, ""Set"" chip again, status Cancelled)",x1
 react-locs.S9,react-locs,location permission denied: says what to do instead (type the position),x1
+react-locs.S5,react-locs,"a typed latitude that isn't a number: refused at the latitude (the permanent home's form, MG1)",x1
 react-locs.C1,react-locs,admin: a waiting location change adds 1 to the bell and the sidebar's Approvals count,x3 (3 roles)
 react-locs.A1,react-locs,"the inbox lists it: title, Location badge, who, the new address, waiting time, Reject / Approve",x1
 react-locs.A2,react-locs,"the type filter has Location (1 row); Who approves what: Home location changes, An Admin",x1
@@ -1544,6 +1541,106 @@ react-locs.W.inbox.1280.dark,react-locs,"requests/approvals-inbox.html (inbox) a
 react-locs.W.inbox.412.light,react-locs,"requests/approvals-inbox.html (inbox) at 412, light: no sideways scroll",x1
 react-locs.W.inbox.412.dark,react-locs,"requests/approvals-inbox.html (inbox) at 412, dark: no sideways scroll",x1
 react-locs.E,react-locs,no page or console errors,x1
+react-mg1.A1,react-mg1,Meera's profile: Approver Kabir Shah (via manager),x1
+react-mg1.A2,react-mg1,Kabir's profile: People manager Yes; his own approver is Aarav,x1
+react-mg1.A3,react-mg1,"the employee form (HR): a People manager switch after Reporting manager, on for Kabir (he has reports)",x1
+react-mg1.A4,react-mg1,the review lists it: People manager No,x1
+react-mg1.A5,react-mg1,"saved in its own box (by Priya), audited people-manager-set; the user record has no flag field",x1
+react-mg1.A6,react-mg1,off re-routes at once: Meera's approver is Aarav Mehta (via next manager up),x1
+react-mg1.A7,react-mg1,Sneha (no users:edit) can't open the form to change it,x1
+react-mg1.B1,react-mg1,Sneha's inbox: a 'Delegate my approvals' card with its form,x1
+react-mg1.B2,react-mg1,"the covering list offers only people managers (Aarav, Kabir)",x1
+react-mg1.B3,react-mg1,"sent empty: the error says who covers, nothing saved",x1
+react-mg1.B4,react-mg1,"more than 60 days is refused, on the last day's field",x1
+react-mg1.B5,react-mg1,"handed on: saved (Sneha to Kabir, 10 to 18 Dec, all), a toast, the row Active with End",x1
+react-mg1.B6,react-mg1,audited delegation-set,x1
+react-mg1.B7,react-mg1,"Sneha sees Rohan's leave read-only: 'Delegated to Kabir Shah', and it left her pending list",x1
+react-mg1.B8,react-mg1,Rohan's dashboard: 'Waiting for Kabir Shah (covering for Sneha Rao)',x1
+react-mg1.B9,react-mg1,"Kabir's inbox: Rohan's leave, marked 'Delegated by Sneha Rao'",x1
+react-mg1.B10,react-mg1,"the chips: All, Delegated to you N (the marked rows), Escalated 0; All pressed",x1
+react-mg1.B11,react-mg1,'Delegated to you' shows only the delegated rows,x1
+react-mg1.B12,react-mg1,"HR's card is 'Delegations': Sneha Rao to Kabir Shah, with End and the form for anyone",x1
+react-mg1.B13,react-mg1,setting one for someone needs a note,x1
+react-mg1.B14,react-mg1,"with a note it is saved, set by Priya",x1
+react-mg1.B15,react-mg1,"HR ends Sneha's: ended by Priya, audited delegation-ended, the row says Ended",x1
+react-mg1.B16,react-mg1,"back with Sneha: no read-only card, Rohan's leave is hers again",x1
+react-mg1.B17,react-mg1,"after its last day it ends by itself: Sneha decides again, nothing written",x1
+react-mg1.B18,react-mg1,Rohan (not a people manager) has no delegation card,x1
+react-mg1.C1,react-mg1,"on the 14th Rohan's leave reached Aarav: marked Escalated, the details say from whom and after how long",x1
+react-mg1.C2,react-mg1,the chips count the marked rows: Escalated N,x1
+react-mg1.C3,react-mg1,"'Escalated' shows only escalated rows, ours among them",x1
+react-mg1.C4,react-mg1,Aarav's bell: 'Moved up to you',x1
+react-mg1.C5,react-mg1,"Sneha still sees it, marked Escalated",x1
+react-mg1.C6,react-mg1,Rohan's bell counts his requests that moved up (ours and the seed's September one),x1
+react-mg1.C7,react-mg1,the bell says it: 'Your leave request ... moved up to Aarav Mehta',x1
+react-mg1.C8,react-mg1,opening one marks it read (only then); the bell counts one fewer,x1
+react-mg1.C9,react-mg1,Rohan's dashboard: 'Waiting for Aarav Mehta',x1
+react-mg1.C10,react-mg1,on the 11th (2 working days) it hasn't moved: not in Aarav's list,x1
+react-mg1.C11,react-mg1,"HR's Approval rules card: leave 2, attendance 2, expenses 3, visits 1, shifts 2, places 2; delegation up to 60",x1
+react-mg1.C12,react-mg1,0 is refused on its field,x1
+react-mg1.C13,react-mg1,"3 is saved, audited approval-rules-changed",x1
+react-mg1.C14,react-mg1,a manager (Kabir) has no rules card,x1
+react-mg1.D1.1280,react-mg1,My locations: no Temporary home card (the permanent one only while no Home is saved),x1
+react-mg1.D2.1280,react-mg1,"a way to ask for a temporary place, with how it works",x1
+react-mg1.D3.1280,react-mg1,"the picker's footer: 'Need another place? Ask for a temporary place', after the list",x1
+react-mg1.D4,react-mg1,Tab moves from the list into the footer link,x1
+react-mg1.D5,react-mg1,Esc closes the picker,x1
+react-mg1.D6.1280,react-mg1,the link opens the request page,x1
+react-mg1.D1.412,react-mg1,My locations: no Temporary home card (the permanent one only while no Home is saved),x1
+react-mg1.D2.412,react-mg1,"a way to ask for a temporary place, with how it works",x1
+react-mg1.D3.412,react-mg1,"the picker's footer: 'Need another place? Ask for a temporary place', after the list",x1
+react-mg1.D6.412,react-mg1,the link opens the request page,x1
+react-mg1.E1,react-mg1,"My locations sits in Time & Attendance, right after Attendance requests",x1
+react-mg1.E2,react-mg1,it is highlighted on its own page,x1
+react-mg1.E3,react-mg1,and the page has no back link now,x1
+react-mg1.E4,react-mg1,it is in the sidebar once,x1
+react-mg1.E5,react-mg1,Find a page finds it once,x1
+react-mg1.E6,react-mg1,the sidebar keeps its scroll when My locations is opened from it,x1
+react-mg1.E7,react-mg1,the request page keeps its back link (to My locations),x1
+react-mg1.E8,react-mg1,at 412 the drawer lists it under Time & Attendance too,x1
+react-mg1.X1,react-mg1,inbox-delegate at 1280 light: no sideways scroll,x1
+react-mg1.X2,react-mg1,inbox-delegate at 1280 dark: no sideways scroll,x1
+react-mg1.X3,react-mg1,inbox-delegate at 412 light: no sideways scroll,x1
+react-mg1.X4,react-mg1,inbox-delegate at 412 dark: no sideways scroll,x1
+react-mg1.X5,react-mg1,inbox-escalated at 1280 light: no sideways scroll,x1
+react-mg1.X6,react-mg1,inbox-escalated at 1280 dark: no sideways scroll,x1
+react-mg1.X7,react-mg1,inbox-escalated at 412 light: no sideways scroll,x1
+react-mg1.X8,react-mg1,inbox-escalated at 412 dark: no sideways scroll,x1
+react-mg1.X9,react-mg1,inbox-hr at 1280 light: no sideways scroll,x1
+react-mg1.X10,react-mg1,inbox-hr at 1280 dark: no sideways scroll,x1
+react-mg1.X11,react-mg1,inbox-hr at 412 light: no sideways scroll,x1
+react-mg1.X12,react-mg1,inbox-hr at 412 dark: no sideways scroll,x1
+react-mg1.X13,react-mg1,handed-on at 1280 light: no sideways scroll,x1
+react-mg1.X14,react-mg1,handed-on at 1280 dark: no sideways scroll,x1
+react-mg1.X15,react-mg1,handed-on at 412 light: no sideways scroll,x1
+react-mg1.X16,react-mg1,handed-on at 412 dark: no sideways scroll,x1
+react-mg1.X17,react-mg1,profile at 1280 light: no sideways scroll,x1
+react-mg1.X18,react-mg1,profile at 1280 dark: no sideways scroll,x1
+react-mg1.X19,react-mg1,profile at 412 light: no sideways scroll,x1
+react-mg1.X20,react-mg1,profile at 412 dark: no sideways scroll,x1
+react-mg1.X21,react-mg1,my-locations at 1280 light: no sideways scroll,x1
+react-mg1.X22,react-mg1,my-locations at 1280 dark: no sideways scroll,x1
+react-mg1.X23,react-mg1,my-locations at 412 light: no sideways scroll,x1
+react-mg1.X24,react-mg1,my-locations at 412 dark: no sideways scroll,x1
+react-mg1.X25,react-mg1,user-form at 1280 light: no sideways scroll,x1
+react-mg1.X26,react-mg1,user-form at 1280 dark: no sideways scroll,x1
+react-mg1.X27,react-mg1,user-form at 412 light: no sideways scroll,x1
+react-mg1.X28,react-mg1,user-form at 412 dark: no sideways scroll,x1
+react-mg1.Z1.light.kabir.deleg,react-mg1,"the new pieces' text reads at 4.5:1 in light (kabir, deleg)",x1
+react-mg1.Z1.light.deleg,react-mg1,"the new pieces' text reads at 4.5:1 in light (mgr, deleg)",x1
+react-mg1.Z1.light.esc.bell,react-mg1,"the new pieces' text reads at 4.5:1 in light (admin, esc)",x1
+react-mg1.Z1.light.base,react-mg1,"the new pieces' text reads at 4.5:1 in light (hr, base)",x1
+react-mg1.Z1.light.places,react-mg1,"the new pieces' text reads at 4.5:1 in light (emp, places)",x1
+react-mg1.Z1.light.places.open,react-mg1,"the new pieces' text reads at 4.5:1 in light (emp, places)",x1
+react-mg1.Z1.light.rohan.esc.bell,react-mg1,"the new pieces' text reads at 4.5:1 in light (rohan, esc)",x1
+react-mg1.Z1.dark.kabir.deleg,react-mg1,"the new pieces' text reads at 4.5:1 in dark (kabir, deleg)",x1
+react-mg1.Z1.dark.deleg,react-mg1,"the new pieces' text reads at 4.5:1 in dark (mgr, deleg)",x1
+react-mg1.Z1.dark.esc.bell,react-mg1,"the new pieces' text reads at 4.5:1 in dark (admin, esc)",x1
+react-mg1.Z1.dark.base,react-mg1,"the new pieces' text reads at 4.5:1 in dark (hr, base)",x1
+react-mg1.Z1.dark.places,react-mg1,"the new pieces' text reads at 4.5:1 in dark (emp, places)",x1
+react-mg1.Z1.dark.places.open,react-mg1,"the new pieces' text reads at 4.5:1 in dark (emp, places)",x1
+react-mg1.Z1.dark.rohan.esc.bell,react-mg1,"the new pieces' text reads at 4.5:1 in dark (rohan, esc)",x1
+react-mg1.Z2,react-mg1,no page or console errors in any scene,x1
 react-p5.R1,react-p5,November (approved): 'Final: frozen when the run was approved'; the totals card says Final,x1
 react-p5.R2,react-p5,"Arjun's November row is the snapshot's: gross, PF, LWF, TDS, net and employer cost",x1
 react-p5.R3,react-p5,no 'shown live' wording is left where the snapshot rules,x1
@@ -2021,7 +2118,7 @@ react-side.A2,react-side,"collapsed: the label shows as a chip on hover (""Atten
 react-side.A3,react-side,"collapsed: the active item is marked (aria-current, its own background)",x1
 react-side.A4,react-side,collapsed: no group headings; the brand is its mark only; the count is a small number on the icon; the person's avatar stays in the header,x1
 react-side.A5,react-side,expanded: every item shows its icon and label; the group headings; no section buttons; the brand's name; the avatar and name; the count; Dashboard current,x1
-react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (52), the same links as collapsed",x5 (5 roles)
+react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (53), the same links as collapsed",x5 (5 roles)
 react-side.K1.expanded,react-side,"expanded: Tab goes brand, the toggle, then Find a page (expanded) or the Main group (collapsed) (SD1)",x1
 react-side.K2.expanded,react-side,"expanded: Enter toggles, Space toggles back, focus stays on the toggle",x1
 react-side.K1.collapsed,react-side,"collapsed: Tab goes brand, the toggle, then Find a page (expanded) or the Main group (collapsed) (SD1)",x1
