@@ -3,6 +3,32 @@ import pg from "pg";
 
 const { Pool } = pg;
 const SCHEMA_RE = /^[a-z0-9_]+$/;
+const RETRYABLE_TX_CODES = new Set(["40P01", "40001"]);
+
+export class TransactionConflictError extends Error {
+  constructor(message = "Please try again.", causeCode = "tx-conflict") {
+    super(message);
+    this.name = "TransactionConflictError";
+    this.httpStatus = 409;
+    this.field = null;
+    this.code = causeCode;
+  }
+}
+
+// Retries transient deadlock (40P01) and serialization (40001) errors up to maxRetries times.
+export async function withTxRetry(runAttempt, maxRetries = 3) {
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    try {
+      return await runAttempt();
+    } catch (err) {
+      const code = err?.code;
+      if (!RETRYABLE_TX_CODES.has(code)) throw err;
+      if (attempt === maxRetries) {
+        throw new TransactionConflictError("Please try again.", code);
+      }
+    }
+  }
+}
 
 export function assertValidSchemaName(schema) {
   if (typeof schema !== "string" || !SCHEMA_RE.test(schema)) {
@@ -35,27 +61,28 @@ export async function createDb(
     });
     const query = (sql, params = []) => pool.query(sql, params);
     const exec = (sql) => pool.query(sql);
-    const transaction = async (fn) => {
-      const client = await pool.connect();
-      try {
-        await client.query("BEGIN");
-        const result = await fn({
-          query: (sql, params = []) => client.query(sql, params),
-          exec: (sql) => client.query(sql),
-        });
-        await client.query("COMMIT");
-        return result;
-      } catch (err) {
+    const transaction = (fn) =>
+      withTxRetry(async () => {
+        const client = await pool.connect();
         try {
-          await client.query("ROLLBACK");
-        } catch {
-          // ignore rollback error after failed query
+          await client.query("BEGIN");
+          const result = await fn({
+            query: (sql, params = []) => client.query(sql, params),
+            exec: (sql) => client.query(sql),
+          });
+          await client.query("COMMIT");
+          return result;
+        } catch (err) {
+          try {
+            await client.query("ROLLBACK");
+          } catch {
+            // ignore rollback error after failed query
+          }
+          throw err;
+        } finally {
+          client.release();
         }
-        throw err;
-      } finally {
-        client.release();
-      }
-    };
+      });
     const close = () => pool.end();
     return { query, exec, transaction, close, dialect: "pg", schema: schema ?? null };
   }
@@ -68,21 +95,22 @@ export async function createDb(
 
   let txQueue = Promise.resolve();
   const transaction = (fn) => {
-    const run = async () => {
-      await client.query("BEGIN");
-      try {
-        const result = await fn({ query, exec });
-        await client.query("COMMIT");
-        return result;
-      } catch (err) {
+    const run = () =>
+      withTxRetry(async () => {
+        await client.query("BEGIN");
         try {
-          await client.query("ROLLBACK");
-        } catch {
-          // ignore rollback error after failed query
+          const result = await fn({ query, exec });
+          await client.query("COMMIT");
+          return result;
+        } catch (err) {
+          try {
+            await client.query("ROLLBACK");
+          } catch {
+            // ignore rollback error after failed query
+          }
+          throw err;
         }
-        throw err;
-      }
-    };
+      });
     const next = txQueue.then(run, run);
     txQueue = next.catch(() => {});
     return next;

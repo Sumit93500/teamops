@@ -150,6 +150,28 @@ import {
   revokeSeat,
   updateLicence,
 } from "./licences.js";
+import {
+  addWorkComment,
+  cancelWorkTask,
+  createTask,
+  deletePersonalTask,
+  getTask,
+  listTasks,
+  reassignWorkTask,
+  reopenWorkTask,
+  setWorkTaskStatus,
+  updateTask,
+} from "./tasks.js";
+import {
+  createAnnouncement,
+  endAnnouncement,
+  getAnnouncement,
+  listAnnouncements,
+  markAnnouncementRead,
+  publishAnnouncement,
+  updateAnnouncement,
+} from "./announcements.js";
+import { getRequestsInbox } from "./inbox.js";
 
 function parseCookies(header) {
   const out = {};
@@ -359,6 +381,32 @@ export const ROUTE_RULES = Object.freeze([
   { method: "PUT", path: "/api/licences/:id", access: "permission", permission: "it:licences-manage" },
   { method: "POST", path: "/api/licences/:id/renew", access: "permission", permission: "it:licences-manage" },
   { method: "POST", path: "/api/licences/:id/assign", access: "permission", permission: "it:licences-manage" },
+
+  // Tasks
+  { method: "GET", path: "/api/tasks", access: "permission", permission: "tasks:own" },
+  { method: "GET", path: "/api/tasks/:id", access: "permission", permission: "tasks:own" },
+  { method: "POST", path: "/api/tasks", access: "permission", permission: "tasks:own" },
+  { method: "PUT", path: "/api/tasks/:id", access: "permission", permission: "tasks:own" },
+  { method: "DELETE", path: "/api/tasks/:id", access: "permission", permission: "tasks:own" },
+  { method: "POST", path: "/api/tasks/:id/status", access: "permission", permission: "tasks:own" },
+  { method: "POST", path: "/api/tasks/:id/reassign", access: "permission", permission: "tasks:own" },
+  { method: "POST", path: "/api/tasks/:id/cancel", access: "permission", permission: "tasks:own" },
+  { method: "POST", path: "/api/tasks/:id/reopen", access: "permission", permission: "tasks:own" },
+  { method: "POST", path: "/api/tasks/:id/comments", access: "permission", permission: "tasks:own" },
+
+  // Announcements (static paths before :id)
+  { method: "GET", path: "/api/announcements/all", access: "permission", permission: "announcements:create" },
+  { method: "GET", path: "/api/announcements", access: "permission", permission: "announcements:view" },
+  { method: "GET", path: "/api/announcements/:id", access: "permission", permission: "announcements:view" },
+  { method: "POST", path: "/api/announcements", access: "permission", permission: "announcements:create" },
+  { method: "PUT", path: "/api/announcements/:id", access: "permission", permission: "announcements:create" },
+  { method: "POST", path: "/api/announcements/:id/pin", access: "permission", permission: "announcements:create" },
+  { method: "POST", path: "/api/announcements/:id/publish", access: "permission", permission: "announcements:create" },
+  { method: "POST", path: "/api/announcements/:id/end", access: "permission", permission: "announcements:create" },
+  { method: "POST", path: "/api/announcements/:id/read", access: "permission", permission: "announcements:view" },
+
+  // Requests inbox
+  { method: "GET", path: "/api/inbox", access: "permission", permission: "requests:view-own" },
 ]);
 
 function validateRule(rule) {
@@ -2117,6 +2165,273 @@ export function createApp({
         })
       );
     },
+
+    "GET /api/tasks": async (req, res) => {
+      return sendResult(
+        res,
+        await listTasks(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          kind: req.query?.kind || null,
+          scope: req.query?.scope || "mine",
+          status: req.query?.status || null,
+          priority: req.query?.priority || null,
+          personId: req.query?.personId || null,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/tasks/:id": async (req, res) => {
+      return sendResult(
+        res,
+        await getTask(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          taskId: req.params.id,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/tasks": async (req, res) => {
+      return sendResult(
+        res,
+        await createTask(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          fields: req.body ?? {},
+          now: now(),
+        })
+      );
+    },
+
+    "PUT /api/tasks/:id": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await updateTask(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          taskId: req.params.id,
+          changes: body,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "DELETE /api/tasks/:id": async (req, res) => {
+      return sendResult(
+        res,
+        await deletePersonalTask(db, {
+          actorId: req.auth.user.id,
+          taskId: req.params.id,
+        })
+      );
+    },
+
+    "POST /api/tasks/:id/status": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await setWorkTaskStatus(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          taskId: req.params.id,
+          status: body.status,
+          note: body.note ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/tasks/:id/reassign": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await reassignWorkTask(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          taskId: req.params.id,
+          assigneeId: body.assigneeId,
+          note: body.note ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/tasks/:id/cancel": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await cancelWorkTask(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          taskId: req.params.id,
+          reason: body.reason ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/tasks/:id/reopen": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await reopenWorkTask(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          taskId: req.params.id,
+          reason: body.reason,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/tasks/:id/comments": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await addWorkComment(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          taskId: req.params.id,
+          note: body.note ?? body.body,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/announcements/all": async (req, res) => {
+      return sendResult(
+        res,
+        await listAnnouncements(db, {
+          viewerUser: req.auth.user,
+          viewerPerms: req.auth.permissions,
+          includeAll: true,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/announcements": async (req, res) => {
+      return sendResult(
+        res,
+        await listAnnouncements(db, {
+          viewerUser: req.auth.user,
+          viewerPerms: req.auth.permissions,
+          includeAll: req.query?.all === "true" || req.query?.all === "1",
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/announcements/:id": async (req, res) => {
+      return sendResult(
+        res,
+        await getAnnouncement(db, {
+          viewerUser: req.auth.user,
+          viewerPerms: req.auth.permissions,
+          announcementId: req.params.id,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/announcements": async (req, res) => {
+      return sendResult(
+        res,
+        await createAnnouncement(db, {
+          actorId: req.auth.user.id,
+          fields: req.body ?? {},
+          now: now(),
+        })
+      );
+    },
+
+    "PUT /api/announcements/:id": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await updateAnnouncement(db, {
+          actorId: req.auth.user.id,
+          announcementId: req.params.id,
+          changes: body,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/announcements/:id/pin": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await updateAnnouncement(db, {
+          actorId: req.auth.user.id,
+          announcementId: req.params.id,
+          changes: { pinned: body.pinned === undefined ? true : Boolean(body.pinned) },
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/announcements/:id/publish": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await publishAnnouncement(db, {
+          actorId: req.auth.user.id,
+          announcementId: req.params.id,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/announcements/:id/end": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await endAnnouncement(db, {
+          actorId: req.auth.user.id,
+          announcementId: req.params.id,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/announcements/:id/read": async (req, res) => {
+      return sendResult(
+        res,
+        await markAnnouncementRead(db, {
+          viewerUser: req.auth.user,
+          announcementId: req.params.id,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/inbox": async (req, res) => {
+      return sendResult(
+        res,
+        await getRequestsInbox(db, {
+          viewerUser: req.auth.user,
+          viewerPerms: req.auth.permissions,
+          scope: req.query?.scope ?? "all",
+          type: req.query?.type ?? null,
+          limit: req.query?.limit !== undefined ? Number(req.query.limit) : 50,
+          offset: req.query?.offset !== undefined ? Number(req.query.offset) : 0,
+        })
+      );
+    },
   };
 
   for (const rule of ROUTE_RULES) {
@@ -2136,6 +2451,13 @@ export function createApp({
   }
 
   app.use((err, req, res, _next) => {
+    if (err?.httpStatus === 409 || err?.status === 409) {
+      return res.status(409).json({
+        ok: false,
+        error: err.message || "Please try again.",
+        field: err.field ?? null,
+      });
+    }
     console.error(err);
     res.status(500).json({ ok: false, error: "Internal server error.", field: null });
   });

@@ -28,6 +28,7 @@ backend/
       010_asset_history_restrict.sql Changes asset history FKs (assignments, maintenance, disposals, events, requests) to ON DELETE RESTRICT
       011_stock.sql             stock_locations, stock_items, stock_ledger (append-only triggers, unique opening per item/location)
       012_licences.sql          licences, licence_assignments (one active seat per person/licence, no-delete trigger)
+      013_tasks_announcements.sql tasks, task_comments, announcements, announcement_reads (Step 8)
     migrate.js                  Forward-only migration runner (schema_migrations)
     seed-demo.js                Explicit demo seed (company, departments, head office; refused when NODE_ENV=production)
     pool.js                     DB adapter (pg Pool via DATABASE_URL with optional schema isolation, or PGlite)
@@ -50,6 +51,9 @@ backend/
     assets.js                   Fixed asset register, single open assignment constraint, maintenance, disposal, BigInt paise depreciation, request chain
     stock.js                    Stock locations, consumables & access cards, append-only ledger with FOR UPDATE issue cap, leaver returns
     licences.js                 Software licences, seat capacity locking, integer-paise cost hiding, expiry/renewal, leaver reclaim list
+    tasks.js                    Personal (private) & work tasks, due/overdue flags, status/reassign/cancel/reopen, append-only comments
+    announcements.js            Broadcast & audience-targeted announcements (all/department/role), draft/publish/pin/expire/end, idempotent read receipts
+    inbox.js                    Unified requests inbox built dynamically from live leave, corrections, expenses, assets, places & place-changes tables
     rbac.js                     Permission sync, effective permissions, override management, middleware
     auth.js                     Atomic lockout login, logout, session check, change/set password, invite/reset/account control
     rate-limit.js               Sliding-window limiter (per IP & per email, 1 audit row per key per window)
@@ -68,6 +72,7 @@ backend/
     step5_expenses_security.test.js Step 5 tests (encryption key guards & rotation, seed isolation, paise totals, expense chain/limits/receipts/payout, 10-way pay race)
     step6_assets.test.js        Step 6 tests (NODE_ENV=test setup, failing-test schema cleanup, asset lifecycle, 10-way assign race, value hiding, depreciation parity, request chain)
     step7_stock_licences.test.js Step 7 tests (migration 010 RESTRICT FKs, append-only stock ledger, 10-way issue race on last 3 units, opening once, 10-way licence seat race, cost hiding, leavers)
+    step8_tasks_announcements_inbox.test.js Step 8 tests (tx retry & 20x mutual Admin lock-order race, task privacy/scoping/reassign, announcements audience & 10-way read receipts, unified inbox scoping)
     mutations.test.js           Mutation checks verifying test sensitivity
 ```
 
@@ -230,6 +235,25 @@ backend/
 - `GET /api/licences`, `GET /api/licences/:id`, `GET /api/licences/expiring`, `GET /api/licences/under-used`, `GET /api/licences/not-returned` (`it:licences-view-costs` or `it:licences-manage`)
 - `GET /api/licences/costs` (`it:licences-view-costs`)
 - `POST /api/licences`, `PUT /api/licences/:id`, `POST /api/licences/:id/renew`, `POST /api/licences/:id/assign`, `POST /api/licences/seats/:id/revoke` (`it:licences-manage`; `version`)
+
+## Deadlock Safety & Transaction Retries
+
+- **Admin lock ordering (`backend/src/employees.js`):** Every mutation that may remove or deactivate an Admin (`deactivateEmployee`, `deleteEmployee`, and `updateEmployee` when `role` changes) acquires the `SELECT id, status FROM users WHERE role = 'admin' ORDER BY id FOR UPDATE` lock set *before* locking the target `user` row, eliminating mutually-reversed lock cycles between two concurrent Admins.
+- **Transient conflict retries (`backend/db/pool.js`):** `withTxRetry` wraps transactions (`pg` Pool and `PGlite`) to retry up to 3 times on `40P01` (deadlock) and `40001` (serialization failure), then raises `TransactionConflictError` (`409` `"Please try again."`), which Express renders cleanly as HTTP `409` instead of `500`.
+
+## Tasks, Announcements & Requests Inbox
+
+- **Tasks (`tasks.js`):** Supports private personal tasks (`PT-n`, visible and editable strictly by `owner_id`, returning `404` to managers/HR/Admin and auditing without text words) and work tasks (`WT-n`, with `pending | in-progress | done | cancelled`, due dates, IST `overdue`/`dueSoon`, append-only `task_comments`, open cap 500, and optimistic `version` `409`). Only the assignee moves status (`pending <-> in-progress -> done`); only the assigner edits fields, reassigns (within self / direct reports / `tasks:view-all`), cancels, or reopens (`done`/`cancelled` -> `pending` with reason); comments are allowed for assignee, assigner, and `reportTo`.
+- **Announcements (`announcements.js`):** Supports `draft | published | ended`, audience scoping (`all`, `department`, `role`), `pinned`, optional `expiresOn` (office day), and idempotent per-person `announcement_reads` (`ON CONFLICT (announcement_id, user_id) DO NOTHING`).
+- **Requests Inbox (`GET /api/inbox`, `requests:view-own`):** Queries the six live tables (`leave_requests`, `attendance_corrections`, `expense_claims`, `asset_requests`, `saved_places`, `place_change_requests`) with zero duplicated rows, separating caller-pending decisions (`toDecide`, matching each module's stage/manager/fallback authority and excluding self) from caller's own open requests (`myOpen`), with per-type counts and pagination (`scope`, `type`, `limit`, `offset`).
+
+### Tasks, Announcements & Inbox Routes
+
+- `GET /api/tasks`, `GET /api/tasks/:id`, `POST /api/tasks`, `PUT /api/tasks/:id`, `DELETE /api/tasks/:id` (`tasks:own`; `version`)
+- `POST /api/tasks/:id/status`, `POST /api/tasks/:id/reassign`, `POST /api/tasks/:id/cancel`, `POST /api/tasks/:id/reopen`, `POST /api/tasks/:id/comments` (`tasks:own`; `version`)
+- `GET /api/announcements`, `GET /api/announcements/:id`, `POST /api/announcements/:id/read` (`announcements:view`)
+- `GET /api/announcements/all`, `POST /api/announcements`, `PUT /api/announcements/:id`, `POST /api/announcements/:id/pin`, `POST /api/announcements/:id/publish`, `POST /api/announcements/:id/end` (`announcements:create`; `version`)
+- `GET /api/inbox` (`requests:view-own`; `?scope=all|decide|own&type=...&limit=...&offset=...`)
 
 ## Mailer
 

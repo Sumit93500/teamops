@@ -279,11 +279,13 @@ async function validateReportingManager(tx, targetId, managerId) {
   return null;
 }
 
-// Locks all admin rows in id order so parallel demotions/deactivations never leave 0 active Admins.
-async function ensureAnotherActiveAdminExists(tx, targetId) {
-  const admins = (
-    await tx.query("SELECT id, status FROM users WHERE role = 'admin' ORDER BY id FOR UPDATE")
-  ).rows;
+// Locks all admin rows in id order BEFORE target row so parallel demotions/deactivations never deadlock.
+async function lockAdminSet(tx) {
+  return (await tx.query("SELECT id, status FROM users WHERE role = 'admin' ORDER BY id FOR UPDATE")).rows;
+}
+
+async function ensureAnotherActiveAdminExists(tx, targetId, prelockedAdmins = null) {
+  const admins = prelockedAdmins ?? (await lockAdminSet(tx));
   const remaining = admins.filter((a) => a.id !== targetId && a.status !== "inactive");
   if (remaining.length === 0) {
     return fail("There must always be at least one active Admin.", "status");
@@ -493,6 +495,7 @@ export async function updateEmployee(
   const nowIso = new Date(now).toISOString();
 
   return db.transaction(async (tx) => {
+    const prelockedAdmins = "role" in rest ? await lockAdminSet(tx) : null;
     const userRow = (await tx.query("SELECT * FROM users WHERE id = $1 FOR UPDATE", [targetId])).rows[0];
     if (!userRow) return fail("Not found.", null, 404);
     const rel = relationOf(actorId, actorPerms, userRow);
@@ -522,7 +525,7 @@ export async function updateEmployee(
         return fail("Only an Admin can grant or remove the Admin role.", "role", 403);
       }
       if (userRow.role === "admin" && cleaned.role !== "admin") {
-        const lastErr = await ensureAnotherActiveAdminExists(tx, targetId);
+        const lastErr = await ensureAnotherActiveAdminExists(tx, targetId, prelockedAdmins);
         if (lastErr) return lastErr;
       }
       const rRow = (await tx.query("SELECT key FROM roles WHERE key = $1", [cleaned.role])).rows[0];
@@ -737,6 +740,7 @@ export async function deactivateEmployee(
   const leaveIso = new Date(Date.parse(`${cleanDate}T00:00:00Z`) + (leaveMins - OFFICE_OFFSET_MIN) * 60_000).toISOString();
 
   return db.transaction(async (tx) => {
+    const prelockedAdmins = await lockAdminSet(tx);
     const userRow = (await tx.query("SELECT * FROM users WHERE id = $1 FOR UPDATE", [targetId])).rows[0];
     if (!userRow) return fail("Employee not found.", null, 404);
     const vErr = checkVersion(expectedVersion, userRow.version);
@@ -745,7 +749,7 @@ export async function deactivateEmployee(
 
     if (userRow.role === "admin") {
       if (actorRole !== "admin") return fail("Only an Admin can deactivate another Admin.", null, 403);
-      const lastErr = await ensureAnotherActiveAdminExists(tx, targetId);
+      const lastErr = await ensureAnotherActiveAdminExists(tx, targetId, prelockedAdmins);
       if (lastErr) return lastErr;
     }
 
@@ -873,11 +877,12 @@ export async function deleteEmployee(db, { actorId, actorRole, targetId, now = D
   if (actorId === targetId) return fail("You can't delete your own account.", null, 403);
 
   return db.transaction(async (tx) => {
+    const prelockedAdmins = await lockAdminSet(tx);
     const userRow = (await tx.query("SELECT * FROM users WHERE id = $1 FOR UPDATE", [targetId])).rows[0];
     if (!userRow) return fail("Employee not found.", null, 404);
     if (userRow.role === "admin") {
       if (actorRole !== "admin") return fail("Only an Admin can remove another Admin.", null, 403);
-      const lastErr = await ensureAnotherActiveAdminExists(tx, targetId);
+      const lastErr = await ensureAnotherActiveAdminExists(tx, targetId, prelockedAdmins);
       if (lastErr) return lastErr;
     }
 
