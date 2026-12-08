@@ -95,8 +95,29 @@ test("punch rules: open-session guard, 60s repeat debounce, max sessions, device
     assert.equal(setRes.status, 200);
     assert.equal(setRes.json.record.maxSessions, 2);
 
+    // Punch without deviceToken is refused (400, field deviceToken)
+    const missingTokenIn = await httpJson(`${env.baseUrl}/api/attendance/check-in`, {
+      method: "POST",
+      cookie: arjunCookie,
+      body: { placeRef: "head" },
+    });
+    assert.equal(missingTokenIn.status, 400);
+    assert.equal(missingTokenIn.json.field, "deviceToken");
+
+    const missingTokenOut = await httpJson(`${env.baseUrl}/api/attendance/check-out`, {
+      method: "POST",
+      cookie: arjunCookie,
+      body: {},
+    });
+    assert.equal(missingTokenOut.status, 400);
+    assert.equal(missingTokenOut.json.field, "deviceToken");
+
     // Check-out without an open session fails
-    const noOut = await httpJson(`${env.baseUrl}/api/attendance/check-out`, { method: "POST", cookie: arjunCookie, body: {} });
+    const noOut = await httpJson(`${env.baseUrl}/api/attendance/check-out`, {
+      method: "POST",
+      cookie: arjunCookie,
+      body: { deviceToken: "dev-token-1" },
+    });
     assert.equal(noOut.status, 400);
 
     // Check-in session 1 on device 1
@@ -108,16 +129,19 @@ test("punch rules: open-session guard, 60s repeat debounce, max sessions, device
     assert.equal(in1.status, 200);
     assert.equal(in1.json.record.day.sessions.length, 1);
 
-    // Second check-in while open -> 409
-    const dupIn = await httpJson(`${env.baseUrl}/api/attendance/check-in`, {
+    // Double-tapped check-in within 60s -> 200 "already recorded" (NOT 409) and stays at 1 session
+    env.advanceMs(15_000);
+    const doubleTapIn = await httpJson(`${env.baseUrl}/api/attendance/check-in`, {
       method: "POST",
       cookie: arjunCookie,
       body: { placeRef: "head", deviceToken: "dev-token-1" },
     });
-    assert.equal(dupIn.status, 409);
+    assert.equal(doubleTapIn.status, 200);
+    assert.equal(doubleTapIn.json.record.alreadyRecorded, true);
+    assert.equal(doubleTapIn.json.record.day.sessions.length, 1);
 
-    // Check-out within 60s -> 200 "already recorded" and changes nothing
-    env.advanceMs(20_000);
+    // Check-out within 60s of check-in -> 200 "already recorded" and changes nothing
+    env.advanceMs(10_000);
     const soonOut = await httpJson(`${env.baseUrl}/api/attendance/check-out`, {
       method: "POST",
       cookie: arjunCookie,
@@ -127,6 +151,15 @@ test("punch rules: open-session guard, 60s repeat debounce, max sessions, device
     assert.equal(soonOut.json.record.alreadyRecorded, true);
     assert.match(soonOut.json.record.message, /already recorded/i);
     assert.equal(soonOut.json.record.day.sessions[0].out, null);
+
+    // After 60s, second check-in while open -> 409 open-session
+    env.advanceMs(60_000);
+    const dupIn = await httpJson(`${env.baseUrl}/api/attendance/check-in`, {
+      method: "POST",
+      cookie: arjunCookie,
+      body: { placeRef: "head", deviceToken: "dev-token-1" },
+    });
+    assert.equal(dupIn.status, 409);
 
     // Advance 90m and check out with a DIFFERENT device (dev-token-2): flags device-changed
     env.advanceMs(90 * 60_000);
@@ -138,7 +171,18 @@ test("punch rules: open-session guard, 60s repeat debounce, max sessions, device
     assert.equal(out1.status, 200);
     assert.ok(out1.json.record.session.flags.includes("device-changed"));
 
-    // Immediate re-check-in within 60s -> 200 "already recorded" and stays at 1 session
+    // Double-tapped check-out within 60s (now no open session) -> 200 "already recorded" (NOT 400)
+    env.advanceMs(15_000);
+    const doubleTapOut = await httpJson(`${env.baseUrl}/api/attendance/check-out`, {
+      method: "POST",
+      cookie: arjunCookie,
+      body: { deviceToken: "dev-token-2" },
+    });
+    assert.equal(doubleTapOut.status, 200);
+    assert.equal(doubleTapOut.json.record.alreadyRecorded, true);
+    assert.equal(doubleTapOut.json.record.day.sessions.length, 1);
+
+    // Immediate re-check-in within 60s of check-out -> 200 "already recorded" and stays at 1 session
     env.advanceMs(15_000);
     const soonIn2 = await httpJson(`${env.baseUrl}/api/attendance/check-in`, {
       method: "POST",
@@ -199,7 +243,7 @@ test("punch rules: open-session guard, 60s repeat debounce, max sessions, device
     const deniedPunch = await httpJson(`${env.baseUrl}/api/attendance/check-in`, {
       method: "POST",
       cookie: kabirCookie,
-      body: { placeRef: "head" },
+      body: { placeRef: "head", deviceToken: "dev-kabir-1" },
     });
     assert.equal(deniedPunch.status, 403);
   } finally {
@@ -270,7 +314,7 @@ test("location 3-dp rounding, no-location flag, outside-radius flag (review) and
     const revIn = await httpJson(`${env.baseUrl}/api/attendance/check-in`, {
       method: "POST",
       cookie: arjunCookie,
-      body: { placeRef: "head", lat: farLat, lng: farLng, accuracyM: 24 },
+      body: { placeRef: "head", lat: farLat, lng: farLng, accuracyM: 24, deviceToken: "dev-token-1" },
     });
     assert.equal(revIn.status, 200);
     const sess = revIn.json.record.session;
@@ -287,7 +331,7 @@ test("location 3-dp rounding, no-location flag, outside-radius flag (review) and
     const noLocOut = await httpJson(`${env.baseUrl}/api/attendance/check-out`, {
       method: "POST",
       cookie: arjunCookie,
-      body: {},
+      body: { deviceToken: "dev-token-1" },
     });
     assert.equal(noLocOut.status, 200);
     assert.ok(noLocOut.json.record.session.flags.includes("no-location"));
@@ -302,7 +346,7 @@ test("location 3-dp rounding, no-location flag, outside-radius flag (review) and
     const blocked = await httpJson(`${env.baseUrl}/api/attendance/check-in`, {
       method: "POST",
       cookie: arjunCookie,
-      body: { placeRef: "head", lat: farLat, lng: farLng, accuracyM: 15 },
+      body: { placeRef: "head", lat: farLat, lng: farLng, accuracyM: 15, deviceToken: "dev-token-1" },
     });
     assert.equal(blocked.status, 403);
     assert.match(blocked.json.error, /outside/i);
@@ -326,7 +370,7 @@ test("home first-capture accuracy, HR reject voids place & flags sessions, and t
     const homeBlocked = await httpJson(`${env.baseUrl}/api/attendance/check-in`, {
       method: "POST",
       cookie: arjunCookie,
-      body: { placeRef: "home", lat: 28.5, lng: 77.1, accuracyM: 15 },
+      body: { placeRef: "home", lat: 28.5, lng: 77.1, accuracyM: 15, deviceToken: "dev-token-1" },
     });
     assert.equal(homeBlocked.status, 403);
 
@@ -340,7 +384,7 @@ test("home first-capture accuracy, HR reject voids place & flags sessions, and t
     const badAcc = await httpJson(`${env.baseUrl}/api/attendance/check-in`, {
       method: "POST",
       cookie: arjunCookie,
-      body: { placeRef: "home", lat: 28.500012, lng: 77.100012, accuracyM: 80 },
+      body: { placeRef: "home", lat: 28.500012, lng: 77.100012, accuracyM: 80, deviceToken: "dev-token-1" },
     });
     assert.equal(badAcc.status, 400);
 
@@ -348,7 +392,7 @@ test("home first-capture accuracy, HR reject voids place & flags sessions, and t
     const goodHome = await httpJson(`${env.baseUrl}/api/attendance/check-in`, {
       method: "POST",
       cookie: arjunCookie,
-      body: { placeRef: "home", lat: 28.500014, lng: 77.100014, accuracyM: 25 },
+      body: { placeRef: "home", lat: 28.500014, lng: 77.100014, accuracyM: 25, deviceToken: "dev-token-1" },
     });
     assert.equal(goodHome.status, 200);
     const savedHome = goodHome.json.record.capturedPlace;
@@ -360,7 +404,7 @@ test("home first-capture accuracy, HR reject voids place & flags sessions, and t
     await httpJson(`${env.baseUrl}/api/attendance/check-out`, {
       method: "POST",
       cookie: arjunCookie,
-      body: { lat: 28.500014, lng: 77.100014, accuracyM: 25 },
+      body: { lat: 28.500014, lng: 77.100014, accuracyM: 25, deviceToken: "dev-token-1" },
     });
 
     // HR rejects home capture -> voids place and flags session
@@ -381,7 +425,7 @@ test("home first-capture accuracy, HR reject voids place & flags sessions, and t
     const voidedPunch = await httpJson(`${env.baseUrl}/api/attendance/check-in`, {
       method: "POST",
       cookie: arjunCookie,
-      body: { placeRef: "home", lat: 28.500014, lng: 77.100014, accuracyM: 25 },
+      body: { placeRef: "home", lat: 28.500014, lng: 77.100014, accuracyM: 25, deviceToken: "dev-token-1" },
     });
     assert.equal(voidedPunch.status, 403);
 
@@ -413,7 +457,7 @@ test("home first-capture accuracy, HR reject voids place & flags sessions, and t
     const earlyTemp = await httpJson(`${env.baseUrl}/api/attendance/check-in`, {
       method: "POST",
       cookie: arjunCookie,
-      body: { placeRef: `temp:${tempId}`, lat: 28.6, lng: 77.2, accuracyM: 20 },
+      body: { placeRef: `temp:${tempId}`, lat: 28.6, lng: 77.2, accuracyM: 20, deviceToken: "dev-token-1" },
     });
     assert.equal(earlyTemp.status, 403);
 
@@ -423,7 +467,7 @@ test("home first-capture accuracy, HR reject voids place & flags sessions, and t
     const onWindow = await httpJson(`${env.baseUrl}/api/attendance/check-in`, {
       method: "POST",
       cookie: arjunDay2,
-      body: { placeRef: `temp:${tempId}`, lat: 28.6, lng: 77.2, accuracyM: 20 },
+      body: { placeRef: `temp:${tempId}`, lat: 28.6, lng: 77.2, accuracyM: 20, deviceToken: "dev-token-1" },
     });
     assert.equal(onWindow.status, 200);
   } finally {
@@ -456,14 +500,14 @@ test("change-request chain (employee -> manager -> IT armed -> expiry), one-open
     const firstIn = await httpJson(`${env.baseUrl}/api/attendance/check-in`, {
       method: "POST",
       cookie: arjunCookie,
-      body: { placeRef: "home", lat: 28.5, lng: 77.1, accuracyM: 20 },
+      body: { placeRef: "home", lat: 28.5, lng: 77.1, accuracyM: 20, deviceToken: "dev-token-1" },
     });
     const place = firstIn.json.record.capturedPlace;
     env.advanceMs(30 * 60_000);
     await httpJson(`${env.baseUrl}/api/attendance/check-out`, {
       method: "POST",
       cookie: arjunCookie,
-      body: { lat: 28.5, lng: 77.1, accuracyM: 20 },
+      body: { lat: 28.5, lng: 77.1, accuracyM: 20, deviceToken: "dev-token-1" },
     });
 
     // Employee requests change
@@ -558,14 +602,15 @@ test("10 parallel check-ins produce exactly one open session (PGlite + real Post
           userId: "EMP-1105",
           userPerms: ["attendance:mark"],
           placeRef: "head",
+          deviceToken: "dev-token-1",
           now: env.getNow(),
         })
       )
     );
-    const successes = results.filter((r) => r.ok);
-    const refusals = results.filter((r) => !r.ok);
-    assert.equal(successes.length, 1);
-    assert.equal(refusals.length, 9);
+    const created = results.filter((r) => r.ok && !r.record.alreadyRecorded);
+    const ignored = results.filter((r) => r.ok && r.record.alreadyRecorded);
+    assert.equal(created.length, 1);
+    assert.equal(ignored.length, 9);
 
     const openRows = await env.db.query(
       "SELECT id FROM attendance_sessions WHERE user_id = 'EMP-1105' AND out_at IS NULL"

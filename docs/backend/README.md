@@ -1,6 +1,6 @@
 # OfficeOS Backend
 
-Step 1 & Step 2a backend service for OfficeOS (authentication, RBAC, append-only audit logging, multi-session attendance, and saved places), built to match the client data layer contracts in `assets/js/`.
+Step 1, 2a & 2b backend service for OfficeOS (authentication, RBAC, append-only audit logging, multi-session attendance, saved places, leave, and attendance corrections), built to match the client data layer contracts in `assets/js/`.
 
 ## Stack
 
@@ -20,6 +20,7 @@ backend/
       002_step1b.sql            BEFORE TRUNCATE audit trigger + email_outbox table
       003_email_outbox_status.sql  email_outbox status/sent_at columns + legacy token scrubbing
       004_attendance_places.sql attendance_days, attendance_sessions, saved_places, place_change_requests, place_settings, offices, devices
+      005_leave_corrections.sql leave_policy, leave_policy_meta, leave_openings, leave_year_closes, holidays, leave_requests, attendance_corrections
     migrate.js                  Forward-only migration runner (schema_migrations)
     pool.js                     DB adapter (pg Pool via DATABASE_URL with optional schema isolation, or PGlite)
   generated/
@@ -32,7 +33,9 @@ backend/
     mailer.js                   Pluggable email transport (dev/test in-memory capture + token-masked console log)
     geo.js                      IST office clock, Haversine distance, 3-dp / 5-dp rounding
     places.js                   Saved places, first-capture & HR review, temporary places, location change requests, settings
-    attendance.js               Multi-session check-in/out, 60s repeat guard, device limit, break/gap/late/early summary
+    attendance.js               Multi-session check-in/out, 60s repeat guard, required deviceToken, break/gap/late/early summary
+    leave.js                    Tenure leave policies, live holiday/weekend balances, openings/carry, apply/cancel/approve/reject
+    corrections.js              Session-level attendance corrections, atomic session rewrite + day recompute, audit trail
     rbac.js                     Permission sync, effective permissions, override management, middleware
     auth.js                     Atomic lockout login, logout, session check, change/set password, invite/reset/account control
     rate-limit.js               Sliding-window limiter (per IP & per email, 1 audit row per key per window)
@@ -42,7 +45,8 @@ backend/
   tests/
     helpers/db.js               Per-test isolated DB helper (unique Postgres schema when DATABASE_URL is set, else PGlite)
     backend.test.js             Step 1 integration tests (migrations, auth, RBAC, hardening, invite/reset, audit, bootstrap)
-    attendance_places.test.js   Step 2a tests (sessions, gaps/break, geo/modes, saved places, change requests, 10-way race)
+    attendance_places.test.js   Step 2a tests (sessions, double-taps, deviceToken, gaps/break, geo/modes, saved places, change requests, 10-way race)
+    leave_corrections.test.js   Step 2b tests (leave balances, half-days, holidays, overlap, cancel, corrections, idempotent approvals, 10-way race)
     mutations.test.js           Mutation checks verifying test sensitivity
 ```
 
@@ -65,7 +69,7 @@ backend/
 ## Attendance & Saved Places
 
 - **Server clock:** All timestamps and office dates (`Asia/Kolkata`, UTC+05:30) are computed server-side. Client clocks are never trusted.
-- **Multi-session punches:** `attendance_sessions` supports multiple sessions per day (capped by `place_settings.max_sessions`, default 8) with a partial unique index enforcing at most one open session (`out_at IS NULL`) per user. Re-taps within 60 s return HTTP 200 with an `"Already recorded..."` message and write nothing.
+- **Multi-session punches:** `attendance_sessions` supports multiple sessions per day (capped by `place_settings.max_sessions`, default 8) with a partial unique index enforcing at most one open session (`out_at IS NULL`) per user. Both check-in and check-out require a non-empty `deviceToken` (`400`, `field: "deviceToken"`), and double-taps within 60 s (`TAP_GAP_MS`, same office date, minute step 0 or 1) are checked first and return HTTP 200 with `{ alreadyRecorded: true, message }` without modifying state.
 - **Day summary:** `first_in`, `last_out`, `worked_minutes` (sum of sessions; gaps taken count toward the shift break without double deduction), `late_minutes` (first in), and `early_minutes` (last out) are recomputed inside the same transaction. Days with no session rows synthesize one session from `first_in` / `last_out`.
 - **Location & modes:** Clients submit full-precision readings; the server computes `distance_m` / `outside_by_m`, persists only 3-dp coordinates (`lat3`/`lng3`) on sessions, and discards raw coordinates. Missing location is allowed and flagged (`no-location`); outside-radius follows per-type mode (`record`, `review`, or `block` -> 403).
 - **Saved places & change requests:** Home (only when HR-enabled via `users:edit`) and Temporary places (up to 180 days, manager-approved) capture a 5-dp point on first check-in (accuracy <= 50 m) and queue for HR review (rejection voids the place and flags its sessions). Location change requests follow employee -> manager -> IT (pin or 7-day armed capture) -> HR check, with partial unique index enforcing one open request per place and `version` optimistic locking (`409` on conflict).
@@ -91,6 +95,34 @@ backend/
 - `POST /api/places/change-requests/:id/decide` (`places:approve` + manager relation/HR fallback; `version`)
 - `POST /api/places/change-requests/:id/complete` (`places:manage` or `manage_department`; `version`)
 - `POST /api/places/change-requests/:id/cancel` (`places:request`; `version`)
+
+## Leave & Attendance Corrections
+
+- **Leave rules & balances:** Live balances are computed from requests, `leave_openings`, `leave_year_closes`, holidays (`national`/`company` holidays and weekends excluded; `optional` holidays count as working days), and tenure bands (`intern`, `under1`, `over1`), preserving `opening + carriedIn + usable - approved - pending`. Half days (`first-half` + `second-half`) are supported on single dates (0.5 day each). Applying checks overlaps (`409`), 7-day past window, checked-in days, and balance (`400`, unless `acceptLossOfPay: true`). Owners can cancel `pending` requests or `approved` requests starting strictly in the future (`from > today`).
+- **Leave approvals:** Two-step chain (active reporting manager, then HR/Admin `leave:approve`), falling back directly to HR/Admin when nobody manages the requester; never self.
+- **Attendance corrections:** Single-step per-session fixes (`late-arrival`, `wrong-in`, `wrong-out`, `missed-check-in`, `missed-check-out`, `missed-both`) requested via `attendance:regularize` within the 7-day window. Approved by active reporting manager or HR/Admin (`attendance:approve`, with required note when overriding an active manager); never self. Approval rewrites the target `attendance_sessions` row, recomputes `attendance_days` (`first_in`, `last_out`, `worked_minutes`, `late_minutes`, `early_minutes`) in one transaction, preserves old times in `old_in`/`old_out` and `history`, and audits the change.
+- **Idempotency & optimistic locking:** All approval endpoints (leave, corrections, temporary places, place reviews, place changes) lock rows `FOR UPDATE`, return `409` on stale `version`, return `200` with current state when retrying on an already-decided request with matching `version`, and write `audit_log` entries inside the same transaction.
+
+### Leave & Corrections Routes
+
+- `GET /api/leave/holidays` (`leave:view-own`)
+- `POST /api/leave/holidays` (`holidays:manage`)
+- `DELETE /api/leave/holidays/:id` (`holidays:manage`)
+- `GET /api/leave/policy` (`leave:view-own`)
+- `PUT /api/leave/policy` (`leave-policy:edit`; `version`)
+- `POST /api/leave/years/:year/close` (`leave-policy:edit`)
+- `POST /api/leave/openings` (`import:leave-balances`)
+- `GET /api/leave/balances` (`leave:view-own`)
+- `GET /api/leave/requests` (`leave:view-own`)
+- `GET /api/leave/requests/:id` (`leave:view-own`)
+- `POST /api/leave/requests` (`leave:create`)
+- `POST /api/leave/requests/:id/cancel` (`leave:cancel`)
+- `POST /api/leave/requests/:id/decide` (manager relation or `leave:approve`; `version`)
+- `GET /api/attendance/corrections` (`attendance:view-own`)
+- `GET /api/attendance/corrections/:id` (`attendance:view-own`)
+- `POST /api/attendance/corrections` (`attendance:regularize`)
+- `POST /api/attendance/corrections/:id/cancel` (`attendance:regularize`)
+- `POST /api/attendance/corrections/:id/decide` (manager relation or `attendance:approve`; `version`)
 
 ## Mailer
 

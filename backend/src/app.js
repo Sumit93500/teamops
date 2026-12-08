@@ -19,6 +19,28 @@ import { can, requireAuth, requirePermission, setPermissionOverrides } from "./r
 import { checkIn, checkOut, getAttendanceDay } from "./attendance.js";
 import { dayNo, officeNow } from "./geo.js";
 import {
+  addHoliday,
+  applyLeave,
+  cancelLeave,
+  closeLeaveYear,
+  decideLeave,
+  getLeaveBalances,
+  getLeavePolicy,
+  getLeaveRequest,
+  listHolidays,
+  listLeaveRequests,
+  removeHoliday,
+  setLeaveOpening,
+  updateLeavePolicy,
+} from "./leave.js";
+import {
+  cancelCorrection,
+  decideCorrection,
+  getCorrection,
+  listCorrections,
+  requestCorrection,
+} from "./corrections.js";
+import {
   cancelPlaceChange,
   completePlaceChange,
   decidePlaceChange,
@@ -650,6 +672,245 @@ export function createApp({
       return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
     }
     return res.json({ ok: true, record: result.record });
+  });
+
+  const sendResult = (res, result) => {
+    if (!result.ok) {
+      return res.status(result.httpStatus ?? 400).json({
+        ok: false,
+        error: result.error,
+        field: result.field ?? null,
+      });
+    }
+    return res.json({ ok: true, record: result.record });
+  };
+
+  // ---------- leave (L1/P3/P5) ----------
+  app.get("/api/leave/holidays", requirePermission("leave:view-own"), async (req, res) => {
+    return sendResult(res, await listHolidays(db));
+  });
+
+  app.post("/api/leave/holidays", requirePermission("holidays:manage"), async (req, res) => {
+    const body = req.body ?? {};
+    return sendResult(
+      res,
+      await addHoliday(db, {
+        actorId: req.auth.user.id,
+        date: body.date,
+        name: body.name,
+        kind: body.kind ?? "company",
+        now: now(),
+      })
+    );
+  });
+
+  app.delete("/api/leave/holidays/:id", requirePermission("holidays:manage"), async (req, res) => {
+    return sendResult(
+      res,
+      await removeHoliday(db, {
+        actorId: req.auth.user.id,
+        holidayId: req.params.id,
+        now: now(),
+      })
+    );
+  });
+
+  app.get("/api/leave/policy", requirePermission("leave:view-own"), async (req, res) => {
+    return sendResult(res, await getLeavePolicy(db));
+  });
+
+  app.put("/api/leave/policy", requirePermission("leave-policy:edit"), async (req, res) => {
+    const body = req.body ?? {};
+    return sendResult(
+      res,
+      await updateLeavePolicy(db, {
+        actorId: req.auth.user.id,
+        band: body.band,
+        type: body.type,
+        changes: body.changes ?? {},
+        expectedVersion: body.version,
+        now: now(),
+      })
+    );
+  });
+
+  app.post("/api/leave/years/:year/close", requirePermission("leave-policy:edit"), async (req, res) => {
+    return sendResult(
+      res,
+      await closeLeaveYear(db, {
+        actorId: req.auth.user.id,
+        year: Number(req.params.year),
+        now: now(),
+      })
+    );
+  });
+
+  app.post("/api/leave/openings", requirePermission("import:leave-balances"), async (req, res) => {
+    const body = req.body ?? {};
+    return sendResult(
+      res,
+      await setLeaveOpening(db, {
+        actorId: req.auth.user.id,
+        userId: body.userId,
+        type: body.type,
+        year: body.year,
+        asOf: body.asOf,
+        adjust: body.adjust ?? 0,
+        carriedIn: body.carriedIn ?? 0,
+        now: now(),
+      })
+    );
+  });
+
+  app.get("/api/leave/balances", requirePermission("leave:view-own"), async (req, res) => {
+    const targetId = req.query.userId ? String(req.query.userId) : req.auth.user.id;
+    if (targetId !== req.auth.user.id && !can(req.auth.permissions, "leave:approve") && !can(req.auth.permissions, "users:view")) {
+      const targetRow = (await db.query("SELECT reporting_manager_id FROM users WHERE id = $1", [targetId])).rows[0];
+      if (!targetRow || targetRow.reporting_manager_id !== req.auth.user.id) {
+        return res.status(403).json({ ok: false, error: "You don't have permission to view these leave balances.", field: null });
+      }
+    }
+    const today = officeNow(now()).date;
+    const date = req.query.date ? String(req.query.date) : today;
+    const year = req.query.year !== undefined ? Number(req.query.year) : null;
+    const month = req.query.month !== undefined ? Number(req.query.month) : null;
+    return sendResult(res, await getLeaveBalances(db, { userId: targetId, date, year, month }));
+  });
+
+  app.get("/api/leave/requests", requirePermission("leave:view-own"), async (req, res) => {
+    return sendResult(
+      res,
+      await listLeaveRequests(db, {
+        viewerId: req.auth.user.id,
+        viewerPerms: req.auth.permissions,
+        status: req.query.status ? String(req.query.status) : null,
+        userId: req.query.userId ? String(req.query.userId) : null,
+      })
+    );
+  });
+
+  app.get("/api/leave/requests/:id", requirePermission("leave:view-own"), async (req, res) => {
+    return sendResult(
+      res,
+      await getLeaveRequest(db, {
+        viewerId: req.auth.user.id,
+        viewerPerms: req.auth.permissions,
+        requestId: req.params.id,
+      })
+    );
+  });
+
+  app.post("/api/leave/requests", requirePermission("leave:create"), async (req, res) => {
+    const body = req.body ?? {};
+    return sendResult(
+      res,
+      await applyLeave(db, {
+        userId: req.auth.user.id,
+        type: body.type,
+        from: body.from,
+        to: body.to,
+        duration: body.duration ?? "full",
+        reason: body.reason ?? "",
+        contactPhone: body.contactPhone ?? "",
+        acceptLossOfPay: body.acceptLossOfPay === true,
+        now: now(),
+      })
+    );
+  });
+
+  app.post("/api/leave/requests/:id/cancel", requirePermission("leave:cancel"), async (req, res) => {
+    return sendResult(
+      res,
+      await cancelLeave(db, {
+        actorId: req.auth.user.id,
+        requestId: req.params.id,
+        now: now(),
+      })
+    );
+  });
+
+  app.post("/api/leave/requests/:id/decide", requireAuth(), async (req, res) => {
+    const body = req.body ?? {};
+    return sendResult(
+      res,
+      await decideLeave(db, {
+        actorId: req.auth.user.id,
+        actorPerms: req.auth.permissions,
+        requestId: req.params.id,
+        decision: body.decision,
+        note: body.note ?? "",
+        expectedVersion: body.version,
+        now: now(),
+      })
+    );
+  });
+
+  // ---------- attendance corrections (AT1) ----------
+  app.get("/api/attendance/corrections", requirePermission("attendance:view-own"), async (req, res) => {
+    return sendResult(
+      res,
+      await listCorrections(db, {
+        viewerId: req.auth.user.id,
+        viewerPerms: req.auth.permissions,
+        status: req.query.status ? String(req.query.status) : null,
+        date: req.query.date ? String(req.query.date) : null,
+      })
+    );
+  });
+
+  app.get("/api/attendance/corrections/:id", requirePermission("attendance:view-own"), async (req, res) => {
+    return sendResult(
+      res,
+      await getCorrection(db, {
+        viewerId: req.auth.user.id,
+        viewerPerms: req.auth.permissions,
+        correctionId: req.params.id,
+      })
+    );
+  });
+
+  app.post("/api/attendance/corrections", requirePermission("attendance:regularize"), async (req, res) => {
+    const body = req.body ?? {};
+    return sendResult(
+      res,
+      await requestCorrection(db, {
+        userId: req.auth.user.id,
+        date: body.date,
+        kind: body.kind,
+        sessionSeq: body.sessionSeq ?? body.session ?? 1,
+        checkIn: body.checkIn ?? null,
+        checkOut: body.checkOut ?? null,
+        reason: body.reason ?? "",
+        now: now(),
+      })
+    );
+  });
+
+  app.post("/api/attendance/corrections/:id/cancel", requirePermission("attendance:regularize"), async (req, res) => {
+    return sendResult(
+      res,
+      await cancelCorrection(db, {
+        actorId: req.auth.user.id,
+        correctionId: req.params.id,
+        now: now(),
+      })
+    );
+  });
+
+  app.post("/api/attendance/corrections/:id/decide", requireAuth(), async (req, res) => {
+    const body = req.body ?? {};
+    return sendResult(
+      res,
+      await decideCorrection(db, {
+        actorId: req.auth.user.id,
+        actorPerms: req.auth.permissions,
+        correctionId: req.params.id,
+        decision: body.decision,
+        note: body.note ?? "",
+        expectedVersion: body.version,
+        now: now(),
+      })
+    );
   });
 
   if (typeof registerRoutes === "function") {

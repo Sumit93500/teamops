@@ -150,8 +150,11 @@ function formatDayRecord(dayRow, sessionRows) {
 }
 
 async function resolveDevice(tx, { userId, deviceToken, deviceLabel = "", nowIso }) {
-  if (!deviceToken) return { ok: true, deviceId: null, shared: false };
-  const tokenHash = sha256hex(String(deviceToken));
+  const cleanToken = typeof deviceToken === "string" ? deviceToken.trim() : "";
+  if (!cleanToken) {
+    return fail("Device token is required.", "deviceToken", 400, "no-token");
+  }
+  const tokenHash = sha256hex(cleanToken);
 
   const existing = (
     await tx.query("SELECT id FROM user_devices WHERE user_id = $1 AND token_hash = $2 FOR UPDATE", [userId, tokenHash])
@@ -182,7 +185,7 @@ async function resolveDevice(tx, { userId, deviceToken, deviceLabel = "", nowIso
   return { ok: true, deviceId, shared };
 }
 
-async function recomputeDay(tx, dayId, nowIso) {
+export async function recomputeDay(tx, dayId, nowIso) {
   const day = (await tx.query("SELECT * FROM attendance_days WHERE id = $1 FOR UPDATE", [dayId])).rows[0];
   const sessions = (await tx.query("SELECT * FROM attendance_sessions WHERE day_id = $1 ORDER BY seq ASC", [dayId])).rows;
   const summary = computeDaySummary(sessions, {
@@ -229,12 +232,26 @@ async function latestPunchMsToday(tx, dayId) {
   return v !== null && v !== undefined ? Number(v) : null;
 }
 
+function isTooSoon(nowMs, lastMs, office) {
+  if (lastMs === null || lastMs === undefined) return false;
+  const gap = nowMs - lastMs;
+  if (gap < 0 || gap >= TAP_GAP_MS) return false;
+  const lastOffice = officeNow(lastMs);
+  if (lastOffice.date !== office.date) return false;
+  const step = office.minutes - lastOffice.minutes;
+  return step === 0 || step === 1;
+}
+
 export async function checkIn(
   db,
   { userId, userPerms, placeRef = null, reading = null, source = "manual", deviceToken = null, deviceLabel = "", now = Date.now(), shift = null }
 ) {
   if (!PUNCH_SOURCES.includes(source)) {
     return fail("Invalid punch source.", "source", 400);
+  }
+  const cleanToken = typeof deviceToken === "string" ? deviceToken.trim() : "";
+  if (!cleanToken) {
+    return fail("Device token is required.", "deviceToken", 400, "no-token");
   }
   const office = officeNow(now);
   const workDate = office.date;
@@ -262,15 +279,9 @@ export async function checkIn(
         await tx.query("SELECT * FROM attendance_days WHERE user_id = $1 AND work_date = $2 FOR UPDATE", [userId, workDate])
       ).rows[0];
 
-      const openSession = (
-        await tx.query("SELECT id, in_hhmm FROM attendance_sessions WHERE user_id = $1 AND out_at IS NULL FOR UPDATE", [userId])
-      ).rows[0];
-      if (openSession) {
-        return fail(`You already checked in at ${openSession.in_hhmm}: check out first.`, null, 409, "open-session");
-      }
-
+      // 60s double-tap check BEFORE open-session check: ignores accidental second tap on either side.
       const lastMs = await latestPunchMsToday(tx, dayRow.id);
-      if (lastMs !== null && now - lastMs >= 0 && now - lastMs < TAP_GAP_MS) {
+      if (isTooSoon(now, lastMs, office)) {
         const existingSessions = (await tx.query("SELECT * FROM attendance_sessions WHERE day_id = $1 ORDER BY seq ASC", [dayRow.id])).rows;
         return {
           ok: true,
@@ -280,6 +291,13 @@ export async function checkIn(
             day: formatDayRecord(dayRow, existingSessions),
           },
         };
+      }
+
+      const openSession = (
+        await tx.query("SELECT id, in_hhmm FROM attendance_sessions WHERE user_id = $1 AND out_at IS NULL FOR UPDATE", [userId])
+      ).rows[0];
+      if (openSession) {
+        return fail(`You already checked in at ${openSession.in_hhmm}: check out first.`, null, 409, "open-session");
       }
 
       const settings = await getPlaceSettings(tx);
@@ -370,11 +388,34 @@ export async function checkOut(
   if (!PUNCH_SOURCES.includes(source)) {
     return fail("Invalid punch source.", "source", 400);
   }
+  const cleanToken = typeof deviceToken === "string" ? deviceToken.trim() : "";
+  if (!cleanToken) {
+    return fail("Device token is required.", "deviceToken", 400, "no-token");
+  }
   const office = officeNow(now);
   const hhmm = formatHhmm(office.minutes);
   const nowIso = new Date(now).toISOString();
 
   return db.transaction(async (tx) => {
+    // 60s double-tap check BEFORE no-check-in check: ignores accidental second tap on either side.
+    const todayRow = (
+      await tx.query("SELECT * FROM attendance_days WHERE user_id = $1 AND work_date = $2 FOR UPDATE", [userId, office.date])
+    ).rows[0];
+    if (todayRow) {
+      const lastMs = await latestPunchMsToday(tx, todayRow.id);
+      if (isTooSoon(now, lastMs, office)) {
+        const existingSessions = (await tx.query("SELECT * FROM attendance_sessions WHERE day_id = $1 ORDER BY seq ASC", [todayRow.id])).rows;
+        return {
+          ok: true,
+          record: {
+            alreadyRecorded: true,
+            message: "Already recorded less than a minute ago.",
+            day: formatDayRecord(todayRow, existingSessions),
+          },
+        };
+      }
+    }
+
     const openSession = (
       await tx.query("SELECT * FROM attendance_sessions WHERE user_id = $1 AND out_at IS NULL FOR UPDATE", [userId])
     ).rows[0];
@@ -382,19 +423,9 @@ export async function checkOut(
       return fail("There is no check-in to check out of.", null, 400, "no-check-in");
     }
 
-    const dayRow = (await tx.query("SELECT * FROM attendance_days WHERE id = $1 FOR UPDATE", [openSession.day_id])).rows[0];
-    const inMs = new Date(openSession.in_at).getTime();
-    if (now - inMs >= 0 && now - inMs < TAP_GAP_MS) {
-      const existingSessions = (await tx.query("SELECT * FROM attendance_sessions WHERE day_id = $1 ORDER BY seq ASC", [dayRow.id])).rows;
-      return {
-        ok: true,
-        record: {
-          alreadyRecorded: true,
-          message: "Already recorded less than a minute ago.",
-          day: formatDayRecord(dayRow, existingSessions),
-        },
-      };
-    }
+    const dayRow = todayRow && todayRow.id === openSession.day_id
+      ? todayRow
+      : (await tx.query("SELECT * FROM attendance_days WHERE id = $1 FOR UPDATE", [openSession.day_id])).rows[0];
 
     const dev = await resolveDevice(tx, { userId, deviceToken, deviceLabel, nowIso });
     if (!dev.ok) return dev;

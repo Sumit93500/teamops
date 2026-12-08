@@ -609,11 +609,16 @@ export async function decideTemporaryPlace(db, { actorId, actorPerms, placeId, d
   return db.transaction(async (tx) => {
     const row = (await tx.query("SELECT * FROM saved_places WHERE id = $1 AND type = 'temporary' FOR UPDATE", [placeId])).rows[0];
     if (!row) return fail("That request doesn't exist.", null, 404);
-    const vErr = checkVersion(expectedVersion, row.version);
-    if (vErr) return vErr;
-    if (row.state !== "pending") return fail("That request is already decided.", null, 400);
     if (!(await canDecideApproval(tx, { actorId, actorPerms, subjectUserId: row.user_id }))) {
       return fail("You can't decide this request.", null, 403);
+    }
+    const vErr = checkVersion(expectedVersion, row.version);
+    if (vErr) return vErr;
+    if (row.state !== "pending") {
+      if (decision === "approve" || row.state === "declined") {
+        return { ok: true, record: formatPlaceRow(row) };
+      }
+      return fail("That request is already decided.", null, 400);
     }
 
     const nextState = decision === "approve" ? "approved" : "declined";
@@ -664,12 +669,19 @@ export async function decidePlaceReview(db, { actorId, placeId, decision, note =
 
   return db.transaction(async (tx) => {
     const row = (await tx.query("SELECT * FROM saved_places WHERE id = $1 FOR UPDATE", [placeId])).rows[0];
-    if (!row || row.review?.status !== "waiting") {
-      return fail("That place isn't waiting for a check.", null, row ? 400 : 404);
-    }
+    if (!row) return fail("That place doesn't exist.", null, 404);
     if (row.user_id === actorId) return fail("You can't decide your own saved location.", null, 403);
     const vErr = checkVersion(expectedVersion, row.version);
     if (vErr) return vErr;
+    if (!row.review?.status) {
+      return fail("That place isn't waiting for a check.", null, 400);
+    }
+    if (row.review.status !== "waiting") {
+      if (decision === "confirm" || row.review.status === "rejected") {
+        return { ok: true, record: { ...formatPlaceRow(row), flaggedSessions: 0 } };
+      }
+      return fail("That place isn't waiting for a check.", null, 400);
+    }
 
     const nextReview = {
       ...row.review,
@@ -881,11 +893,16 @@ export async function decidePlaceChange(db, { actorId, actorPerms, changeId, dec
   return db.transaction(async (tx) => {
     const row = (await tx.query("SELECT * FROM place_change_requests WHERE id = $1 FOR UPDATE", [changeId])).rows[0];
     if (!row) return fail("That request doesn't exist.", null, 404);
-    const vErr = checkVersion(expectedVersion, row.version);
-    if (vErr) return vErr;
-    if (row.status !== "waiting-manager") return fail("That request is already decided.", null, 400);
     if (!(await canDecideApproval(tx, { actorId, actorPerms, subjectUserId: row.user_id }))) {
       return fail("You can't decide this request.", null, 403);
+    }
+    const vErr = checkVersion(expectedVersion, row.version);
+    if (vErr) return vErr;
+    if (row.status !== "waiting-manager") {
+      if (decision === "approve" || row.status === "rejected") {
+        return { ok: true, record: formatChangeRow(row, today) };
+      }
+      return fail("That request is already decided.", null, 400);
     }
 
     const nextStatus = decision === "approve" ? "waiting-it" : "rejected";
