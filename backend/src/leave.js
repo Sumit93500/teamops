@@ -1,4 +1,5 @@
 import { writeAudit } from "./audit.js";
+import { getEmploymentState } from "./employees.js";
 import { dayNo, isoOfDay, officeNow } from "./geo.js";
 import { can } from "./rbac.js";
 
@@ -608,8 +609,16 @@ export async function applyLeave(
       return fail("Those dates are all weekends or holidays, so there's nothing to take.", "to");
     }
 
-    if (user.joining_date && cleanFrom < user.joining_date) {
-      return fail("Leave cannot cover days before your joining date.", "from");
+    for (let n = dayNo(cleanFrom); n <= dayNo(cleanTo); n += 1) {
+      const iso = isoOfDay(n);
+      if (isWeekend(iso) || closedHolidays.has(iso)) continue;
+      const empState = await getEmploymentState(tx, userId, iso);
+      if (empState === "before") {
+        return fail("Leave cannot cover days before your joining date.", "from");
+      }
+      if (empState === "after") {
+        return fail("Leave cannot cover days after your leaving date.", "to");
+      }
     }
 
     // Non-WFH leave cannot cover days where attendance check-in is already recorded.
@@ -949,6 +958,16 @@ export async function decideLeave(
     }
 
     const closedHolidays = await getClosedHolidaySet(tx);
+    if (nextStatus === "approved") {
+      for (let n = dayNo(row.from_date); n <= dayNo(row.to_date); n += 1) {
+        const iso = isoOfDay(n);
+        if (isWeekend(iso) || closedHolidays.has(iso)) continue;
+        const empState = await getEmploymentState(tx, row.user_id, iso);
+        if (empState !== "during") {
+          return fail("This request no longer matches the employee's employment period.", "from", 400);
+        }
+      }
+    }
     const liveDays = workingDaysWithOff(row.from_date, row.to_date, row.duration, closedHolidays);
 
     const history = [...(row.history ?? []), entry, ...extraEntries];
@@ -998,6 +1017,6 @@ export async function getLeaveRequest(db, { viewerId, viewerPerms, requestId }) 
     subject?.reporting_manager_id === viewerId ||
     can(viewerPerms, "leave:approve") ||
     can(viewerPerms, "users:view");
-  if (!allowed) return fail("You don't have permission to view this leave request.", null, 403);
+  if (!allowed) return fail("Not found.", null, 404);
   return { ok: true, record: formatLeaveRow(row) };
 }

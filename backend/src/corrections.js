@@ -1,5 +1,6 @@
 import { recomputeDay } from "./attendance.js";
 import { writeAudit } from "./audit.js";
+import { getEmploymentState } from "./employees.js";
 import { DAY_MINUTES, dayNo, OFFICE_OFFSET_MIN, officeNow, toMin } from "./geo.js";
 import { isWeekend, PAST_DAY_WINDOW } from "./leave.js";
 import { can } from "./rbac.js";
@@ -138,9 +139,12 @@ export async function requestCorrection(
     return await db.transaction(async (tx) => {
       const user = (await tx.query("SELECT * FROM users WHERE id = $1 FOR UPDATE", [userId])).rows[0];
       if (!user) return fail(`No employee with id ${userId}.`, null, 404);
-      if (user.status === "inactive") return fail(`${user.name} is inactive.`, null, 403);
-      if (user.joining_date && cleanDate < user.joining_date) {
-        return fail(`You can't fix a day before your joining date (${user.joining_date}).`, "date");
+      const empState = await getEmploymentState(tx, userId, cleanDate);
+      if (empState === "before") {
+        return fail("You can't fix a day before your joining date.", "date");
+      }
+      if (empState === "after") {
+        return fail("You can't fix a day after your leaving date.", "date");
       }
 
       // Check for an already-open request for this (user, date, sessionSeq).
@@ -384,6 +388,14 @@ export async function decideCorrection(
     let nextSnapshot = { in: row.requested_in ?? row.old_in ?? null, out: row.requested_out ?? row.old_out ?? null };
 
     if (decision === "approve") {
+      const empState = await getEmploymentState(tx, row.user_id, row.work_date);
+      if (empState === "before") {
+        return fail("You can't approve a fix for a day before the joining date.", "date");
+      }
+      if (empState === "after") {
+        return fail("You can't approve a fix for a day after the leaving date.", "date");
+      }
+
       await tx.query(
         `INSERT INTO attendance_days (user_id, work_date, shift_start, shift_end, grace_minutes, break_minutes, created_at, updated_at)
          VALUES ($1, $2, '09:30', '18:30', 15, 0, $3, $3)
@@ -541,6 +553,6 @@ export async function getCorrection(db, { viewerId, viewerPerms, correctionId })
     subject?.reporting_manager_id === viewerId ||
     can(viewerPerms, "attendance:view-all") ||
     can(viewerPerms, "attendance:approve");
-  if (!allowed) return fail("You don't have permission to view this correction.", null, 403);
+  if (!allowed) return fail("Not found.", null, 404);
   return { ok: true, record: formatCorrectionRow(row) };
 }

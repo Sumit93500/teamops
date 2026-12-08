@@ -1,5 +1,6 @@
 import { writeAudit } from "./audit.js";
 import { sha256hex } from "./crypto.js";
+import { getEmploymentState } from "./employees.js";
 import { DAY_MINUTES, formatHhmm, officeNow, toMin } from "./geo.js";
 import { getPlaceSettings, judgeAndPreparePunch, saveFirstCapture } from "./places.js";
 
@@ -260,6 +261,14 @@ export async function checkIn(
 
   try {
     return await db.transaction(async (tx) => {
+      const empState = await getEmploymentState(tx, userId, workDate);
+      if (empState === "before") {
+        return fail("You can't check in before your joining date.", "date", 403, "not-joined");
+      }
+      if (empState === "after") {
+        return fail("You can't check in after your leaving date.", "date", 403, "left");
+      }
+
       // Ensure day row exists and lock it for serialization of today's punches.
       await tx.query(
         `INSERT INTO attendance_days (user_id, work_date, shift_start, shift_end, grace_minutes, break_minutes, created_at, updated_at)
@@ -397,6 +406,14 @@ export async function checkOut(
   const nowIso = new Date(now).toISOString();
 
   return db.transaction(async (tx) => {
+    const empState = await getEmploymentState(tx, userId, office.date);
+    if (empState === "before") {
+      return fail("You can't check out before your joining date.", "date", 403, "not-joined");
+    }
+    if (empState === "after") {
+      return fail("You can't check out after your leaving date.", "date", 403, "left");
+    }
+
     // 60s double-tap check BEFORE no-check-in check: ignores accidental second tap on either side.
     const todayRow = (
       await tx.query("SELECT * FROM attendance_days WHERE user_id = $1 AND work_date = $2 FOR UPDATE", [userId, office.date])

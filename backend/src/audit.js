@@ -30,6 +30,46 @@ export async function writeAudit(
   );
 }
 
+// Throttles access-denied audit inserts to at most 1 per (actor, method, routePattern) per minute.
+// Repeats inside the minute are counted in memory (never UPDATE audit_log) and attached to the next row after the window.
+export function createAccessDeniedRecorder({ windowMs = 60_000 } = {}) {
+  const buckets = new Map();
+
+  return async function recordAccessDenied(
+    dbOrTx,
+    { actorId = null, userId = null, permission = null, method = "", routePattern = "", path = "", detail = "", now = Date.now() }
+  ) {
+    const nowMs = now instanceof Date ? now.getTime() : Number(now);
+    const key = `${actorId ?? "anon"}|${String(method).toUpperCase()}|${routePattern || path}`;
+    const existing = buckets.get(key);
+
+    if (existing && nowMs - existing.startedAt < windowMs) {
+      existing.suppressedCount += 1;
+      return { recorded: false, suppressedCount: existing.suppressedCount };
+    }
+
+    const previousSuppressed = existing ? existing.suppressedCount : 0;
+    buckets.set(key, { startedAt: nowMs, suppressedCount: 0 });
+
+    await writeAudit(dbOrTx, {
+      actorId,
+      userId: userId ?? actorId,
+      kind: "access-denied",
+      detail: detail || `Denied permission: ${permission ?? routePattern}`,
+      meta: {
+        ...(permission ? { permission } : {}),
+        method: String(method).toUpperCase(),
+        routePattern: routePattern || path,
+        path,
+        ...(previousSuppressed > 0 ? { suppressedCount: previousSuppressed } : {}),
+      },
+      now: new Date(nowMs),
+    });
+
+    return { recorded: true, suppressedCount: previousSuppressed };
+  };
+}
+
 // Neutralizes leading CSV formula characters (=, +, -, @) and applies RFC 4180 quoting.
 export function escapeCsvCell(value) {
   if (value === null || value === undefined) return "";

@@ -13,7 +13,13 @@ import {
   setPasswordWithToken,
   unlockAccount,
 } from "./auth.js";
-import { capEmail, listAuditEntries, streamAuditCsv, writeAudit } from "./audit.js";
+import {
+  capEmail,
+  createAccessDeniedRecorder,
+  listAuditEntries,
+  streamAuditCsv,
+  writeAudit,
+} from "./audit.js";
 import { createRateLimiter } from "./rate-limit.js";
 import { can, requireAuth, requirePermission, setPermissionOverrides } from "./rbac.js";
 import { checkIn, checkOut, getAttendanceDay } from "./attendance.js";
@@ -40,6 +46,29 @@ import {
   listCorrections,
   requestCorrection,
 } from "./corrections.js";
+import {
+  createEmployee,
+  deactivateEmployee,
+  deleteEmployee,
+  getEmployee,
+  listEmployees,
+  reactivateEmployee,
+  revealEmployeeField,
+  updateEmployee,
+} from "./employees.js";
+import {
+  assignEmployeeOffice,
+  createDepartment,
+  createOffice,
+  getCompany,
+  getOffice,
+  listDepartments,
+  listOffices,
+  setOfficeActive,
+  updateCompany,
+  updateDepartment,
+  updateOffice,
+} from "./org.js";
 import {
   cancelPlaceChange,
   completePlaceChange,
@@ -172,6 +201,34 @@ export const ROUTE_RULES = Object.freeze([
   { method: "POST", path: "/api/attendance/corrections", access: "permission", permission: "attendance:regularize" },
   { method: "POST", path: "/api/attendance/corrections/:id/cancel", access: "permission", permission: "attendance:regularize" },
   { method: "POST", path: "/api/attendance/corrections/:id/decide", access: "permission", permission: "attendance:approve", managerFallback: true },
+
+  // Employees & profiles
+  { method: "GET", path: "/api/employees", access: "permission", permission: "dashboard:view" },
+  { method: "GET", path: "/api/employees/:id", access: "permission", permission: "dashboard:view" },
+  { method: "POST", path: "/api/employees", access: "permission", permission: "users:create" },
+  { method: "PATCH", path: "/api/employees/:id", access: "permission", permission: "profile:edit-own", extraPermissions: ["users:edit", "salary:edit"] },
+  { method: "POST", path: "/api/employees/:id/reveal", access: "permission", permission: "dashboard:view" },
+  { method: "POST", path: "/api/employees/:id/deactivate", access: "permission", permission: "users:deactivate" },
+  { method: "POST", path: "/api/employees/:id/reactivate", access: "permission", permission: "users:deactivate" },
+  { method: "DELETE", path: "/api/employees/:id", access: "permission", permission: "users:delete" },
+
+  // Departments
+  { method: "GET", path: "/api/departments", access: "permission", permission: "dashboard:view" },
+  { method: "POST", path: "/api/departments", access: "permission", permission: "departments:create" },
+  { method: "PUT", path: "/api/departments/:code", access: "permission", permission: "departments:edit" },
+
+  // Offices
+  { method: "GET", path: "/api/offices", access: "permission", permission: "offices:view" },
+  { method: "GET", path: "/api/offices/:id", access: "permission", permission: "offices:view" },
+  { method: "POST", path: "/api/offices", access: "permission", permission: "offices:manage" },
+  { method: "PUT", path: "/api/offices/:id", access: "permission", permission: "offices:manage" },
+  { method: "POST", path: "/api/offices/:id/deactivate", access: "permission", permission: "offices:manage" },
+  { method: "POST", path: "/api/offices/:id/reactivate", access: "permission", permission: "offices:manage" },
+  { method: "PUT", path: "/api/offices/assign/:userId", access: "permission", permission: "offices:manage" },
+
+  // Company profile
+  { method: "GET", path: "/api/company", access: "permission", permission: "dashboard:view" },
+  { method: "PUT", path: "/api/company", access: "permission", permission: "company:edit" },
 ]);
 
 function validateRule(rule) {
@@ -194,6 +251,8 @@ export function createApp({
   trustProxy = Number(process.env.TRUST_PROXY ?? (process.env.NODE_ENV === "production" ? 1 : 0)),
   allowedOrigins = process.env.ALLOWED_ORIGINS ?? "",
   rateLimit = { ipMaxAttempts: 20, emailMaxAttempts: 10, windowMs: 60_000 },
+  accessDeniedWindowMs = 60_000,
+  encryptionKey = undefined,
   verifyPasswordFn = undefined,
   mailer = undefined,
   registerRoutes = null,
@@ -229,10 +288,12 @@ export function createApp({
 
   const ipLimiter = createRateLimiter({ maxAttempts: ipMax, windowMs, now });
   const emailLimiter = createRateLimiter({ maxAttempts: emailMax, windowMs, now });
+  const recordAccessDenied = createAccessDeniedRecorder({ windowMs: accessDeniedWindowMs });
 
   app.use(async (req, res, next) => {
     req.db = db;
     req.now = now;
+    req.recordAccessDenied = recordAccessDenied;
     const cookies = parseCookies(req.headers.cookie);
     req.sessionToken = cookies[SESSION_COOKIE_NAME] ?? null;
     req.auth = await authenticateSessionToken(db, req.sessionToken, now());
@@ -282,17 +343,15 @@ export function createApp({
         }
 
         if (!allowed) {
-          await writeAudit(db, {
+          await recordAccessDenied(db, {
             actorId: req.auth.user.id,
             userId: req.auth.user.id,
-            kind: "access-denied",
+            permission: rule.permission,
+            method: req.method,
+            routePattern: rule.path,
+            path: req.originalUrl || req.path,
             detail: `Denied permission: ${rule.permission}`,
-            meta: {
-              permission: rule.permission,
-              method: req.method,
-              path: req.originalUrl || req.path,
-            },
-            now: new Date(now()),
+            now: now(),
           });
           return res.status(403).json({
             ok: false,
@@ -694,17 +753,8 @@ export function createApp({
         changeId: req.params.id,
         now: now(),
       });
-      if (result === null) return res.status(404).json({ ok: false, error: "Not found.", field: null });
-      if (result === false) {
-        await writeAudit(db, {
-          actorId: req.auth.user.id,
-          userId: req.auth.user.id,
-          kind: "access-denied",
-          detail: "Denied place change request read",
-          meta: { changeId: req.params.id, method: req.method, path: req.originalUrl || req.path },
-          now: new Date(now()),
-        });
-        return res.status(403).json({ ok: false, error: "You don't have permission to do that.", field: null });
+      if (result === null || result === false) {
+        return res.status(404).json({ ok: false, error: "Not found.", field: null });
       }
       return res.json({ ok: true, record: result });
     },
@@ -975,6 +1025,244 @@ export function createApp({
           correctionId: req.params.id,
           decision: body.decision,
           note: body.note ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/employees": async (req, res) => {
+      return sendResult(
+        res,
+        await listEmployees(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          now: now(),
+          encryptionKey,
+        })
+      );
+    },
+
+    "GET /api/employees/:id": async (req, res) => {
+      return sendResult(
+        res,
+        await getEmployee(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          targetId: req.params.id,
+          now: now(),
+          encryptionKey,
+        })
+      );
+    },
+
+    "POST /api/employees": async (req, res) => {
+      return sendResult(
+        res,
+        await createEmployee(db, {
+          actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
+          fields: req.body ?? {},
+          now: now(),
+          encryptionKey,
+        })
+      );
+    },
+
+    "PATCH /api/employees/:id": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await updateEmployee(db, {
+          actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
+          actorPerms: req.auth.permissions,
+          targetId: req.params.id,
+          changes: body,
+          expectedVersion: body.version,
+          now: now(),
+          encryptionKey,
+        })
+      );
+    },
+
+    "POST /api/employees/:id/reveal": async (req, res) => {
+      return sendResult(
+        res,
+        await revealEmployeeField(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          targetId: req.params.id,
+          field: req.body?.field,
+          now: now(),
+          encryptionKey,
+        })
+      );
+    },
+
+    "POST /api/employees/:id/deactivate": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await deactivateEmployee(db, {
+          actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
+          targetId: req.params.id,
+          dateOfLeaving: body.dateOfLeaving,
+          leavingTime: body.leavingTime ?? null,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/employees/:id/reactivate": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await reactivateEmployee(db, {
+          actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
+          targetId: req.params.id,
+          rejoinDate: body.rejoinDate ?? null,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "DELETE /api/employees/:id": async (req, res) => {
+      return sendResult(
+        res,
+        await deleteEmployee(db, {
+          actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
+          targetId: req.params.id,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/departments": async (req, res) => {
+      return sendResult(
+        res,
+        await listDepartments(db, { includeInactive: req.query.includeInactive === "true" })
+      );
+    },
+
+    "POST /api/departments": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await createDepartment(db, {
+          actorId: req.auth.user.id,
+          code: body.code,
+          name: body.name,
+          head: body.head ?? "",
+          now: now(),
+        })
+      );
+    },
+
+    "PUT /api/departments/:code": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await updateDepartment(db, {
+          actorId: req.auth.user.id,
+          code: req.params.code,
+          changes: body,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/offices": async (req, res) => {
+      return sendResult(
+        res,
+        await listOffices(db, { includeInactive: req.query.includeInactive === "true" })
+      );
+    },
+
+    "GET /api/offices/:id": async (req, res) => {
+      return sendResult(res, await getOffice(db, req.params.id));
+    },
+
+    "POST /api/offices": async (req, res) => {
+      return sendResult(
+        res,
+        await createOffice(db, {
+          actorId: req.auth.user.id,
+          fields: req.body ?? {},
+          now: now(),
+        })
+      );
+    },
+
+    "PUT /api/offices/:id": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await updateOffice(db, {
+          actorId: req.auth.user.id,
+          officeId: req.params.id,
+          changes: body,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/offices/:id/deactivate": async (req, res) => {
+      return sendResult(
+        res,
+        await setOfficeActive(db, {
+          actorId: req.auth.user.id,
+          officeId: req.params.id,
+          active: false,
+          expectedVersion: req.body?.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/offices/:id/reactivate": async (req, res) => {
+      return sendResult(
+        res,
+        await setOfficeActive(db, {
+          actorId: req.auth.user.id,
+          officeId: req.params.id,
+          active: true,
+          expectedVersion: req.body?.version,
+          now: now(),
+        })
+      );
+    },
+
+    "PUT /api/offices/assign/:userId": async (req, res) => {
+      return sendResult(
+        res,
+        await assignEmployeeOffice(db, {
+          actorId: req.auth.user.id,
+          targetUserId: req.params.userId,
+          officeId: req.body?.officeId,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/company": async (_req, res) => {
+      return sendResult(res, await getCompany(db));
+    },
+
+    "PUT /api/company": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await updateCompany(db, {
+          actorId: req.auth.user.id,
+          changes: body,
           expectedVersion: body.version,
           now: now(),
         })

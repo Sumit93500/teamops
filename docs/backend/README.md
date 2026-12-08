@@ -21,6 +21,7 @@ backend/
       003_email_outbox_status.sql  email_outbox status/sent_at columns + legacy token scrubbing
       004_attendance_places.sql attendance_days, attendance_sessions, saved_places, place_change_requests, place_settings, offices, devices
       005_leave_corrections.sql leave_policy, leave_policy_meta, leave_openings, leave_year_closes, holidays, leave_requests, attendance_corrections
+      006_employees_org.sql     departments, employee_profiles (encrypted PII), employment_periods, company_settings, offices extensions
     migrate.js                  Forward-only migration runner (schema_migrations)
     pool.js                     DB adapter (pg Pool via DATABASE_URL with optional schema isolation, or PGlite)
   generated/
@@ -36,6 +37,8 @@ backend/
     attendance.js               Multi-session check-in/out, 60s repeat guard, required deviceToken, break/gap/late/early summary
     leave.js                    Tenure leave policies, live holiday/weekend balances, openings/carry, apply/cancel/approve/reject
     corrections.js              Session-level attendance corrections, atomic session rewrite + day recompute, audit trail
+    employees.js                Employees, encrypted profiles, field scoping/reveal, employment periods, last-admin & manager-cycle guards
+    org.js                      Departments, offices, and company settings management with optimistic locking
     rbac.js                     Permission sync, effective permissions, override management, middleware
     auth.js                     Atomic lockout login, logout, session check, change/set password, invite/reset/account control
     rate-limit.js               Sliding-window limiter (per IP & per email, 1 audit row per key per window)
@@ -48,6 +51,7 @@ backend/
     attendance_places.test.js   Step 2a tests (sessions, double-taps, deviceToken, gaps/break, geo/modes, saved places, change requests, 10-way race)
     leave_corrections.test.js   Step 2b tests (leave balances, half-days, holidays, overlap, cancel, corrections, idempotent approvals, 10-way race)
     step3_guards_audit.test.js  Step 3 tests (correction overlap & future time guards, route table 401/403 enforcement, audit filter/paging/CSV export)
+    step4_employees_org.test.js Step 4 tests (access-denied 1/min throttle, 404 scoping, admin/cycle guards, PII encryption/reveal, joiner/leaver rules, 10-way last-admin race)
     mutations.test.js           Mutation checks verifying test sensitivity
 ```
 
@@ -127,9 +131,31 @@ backend/
 
 ## Declarative Route Table & Audit API
 
-- **Route table (`ROUTE_RULES` in `backend/src/app.js`):** Every HTTP route (50 routes total: 3 `public`, 3 `auth-only`, and 44 `permission`) is declared in `ROUTE_RULES` with `{ method, path, access, permission }` and mounted solely by iterating over `ROUTE_RULES`. Unauthenticated requests to non-public routes return `401`; unauthorized permissioned requests return `403` and log an `access-denied` audit row. No `/api/*` or `/admin/*` route may be `public`.
+- **Route table (`ROUTE_RULES` in `backend/src/app.js`):** Every HTTP route is declared in `ROUTE_RULES` with `{ method, path, access, permission }` and mounted solely by iterating over `ROUTE_RULES`. Unauthenticated requests to non-public routes return `401`; unauthorized permissioned requests return `403` and record an `access-denied` audit row throttled to at most one row per `(actor, method, routePattern)` per minute (suppressed repeat counts are carried in `meta.suppressedCount` on the next window's row without ever updating `audit_log`). No `/api/*` or `/admin/*` route may be `public`. By-id reads with viewer checks (`GET /api/places/change-requests/:id`, `GET /api/leave/requests/:id`, `GET /api/attendance/corrections/:id`, `GET /api/employees/:id`) answer `404` for both missing and unauthorized records.
 - **`GET /api/audit` (`audit:view`):** Filters by `user` (`user_id` or `actor_id`), `userId`, `actorId`, `kind`, and IST date/timestamp range (`from`, `to`). Uses keyset pagination on `id DESC` (`cursor`/`beforeId`, `limit` max 200, default 50) returning `{ entries, nextCursor, hasMore }`.
 - **`GET /api/audit/export` (`audit:export`):** Streams filtered rows as RFC 4180 CSV (`text/csv`) in keyset batches, neutralizes cells starting with `=`, `+`, `-`, `@` (plus tab/CR) by prefixing `'`, and records an `audit-exported` row in `audit_log`. No route updates or deletes `audit_log` rows (triggers stay active).
+
+## Employees, Organisation & PII Encryption
+
+- **Encryption key (`APP_ENCRYPTION_KEY`):** Sensitive bank and ID fields (`bankAccount`, `pan`, `aadhaar`, `uan`, `esi`, `documents`) are encrypted at rest in `employee_profiles` using AES-256-GCM (`enc:v1:...`) with `APP_ENCRYPTION_KEY` (required in production; falls back to an in-process dev/test key when `NODE_ENV !== "production"`). Plaintext values are returned only via `POST /api/employees/:id/reveal` for `self` or `pii:view` holders (logged as `field-revealed` without storing the secret). Audit entries on updates record changed field names only.
+- **Organisation & employee lifecycle:** Active reporting managers cannot create cycles or be inactive; at least one active Admin must always remain (`FOR UPDATE` across all Admins); only an Admin may grant, remove, deactivate, or delete an Admin; attendance punches, leave requests, and corrections are blocked before `joined_on` and after `left_on` via `employment_periods` (at most one open period per user); deactivating an employee closes any open attendance session at the leaving time and revokes sessions.
+
+### Employees & Organisation Routes
+
+- `GET /api/employees` (`dashboard:view`; relation-scoped fields)
+- `GET /api/employees/:id` (`dashboard:view`; `404` when missing or unrelated)
+- `POST /api/employees` (`users:create`; Admin-only when `role = 'admin'`)
+- `PATCH /api/employees/:id` (`profile:edit-own` / `users:edit` / `salary:edit`; field-scoped; `version`)
+- `POST /api/employees/:id/reveal` (`dashboard:view` + `self` or `pii:view`)
+- `POST /api/employees/:id/deactivate` (`users:deactivate`; Admin-only for Admins; `version`)
+- `POST /api/employees/:id/reactivate` (`users:deactivate`; `version`)
+- `DELETE /api/employees/:id` (`users:delete`, Admin-only)
+- `GET /api/departments` (`dashboard:view`)
+- `POST /api/departments` (`departments:create`)
+- `PUT /api/departments/:code` (`departments:edit`; `version`)
+- `GET /api/offices`, `GET /api/offices/:id` (`offices:view`)
+- `POST /api/offices`, `PUT /api/offices/:id`, `POST /api/offices/:id/deactivate`, `POST /api/offices/:id/reactivate`, `PUT /api/offices/assign/:userId` (`offices:manage`; `version`)
+- `GET /api/company` (`dashboard:view`), `PUT /api/company` (`company:edit`; `version`)
 
 ## Mailer
 

@@ -186,20 +186,42 @@ export async function setPermissionOverrides(
   });
 }
 
+async function emitDenied(req, meta, detail) {
+  const recorder = req.recordAccessDenied;
+  if (typeof recorder === "function") {
+    await recorder(req.db, {
+      actorId: req.auth.user.id,
+      userId: req.auth.user.id,
+      permission: meta.permission ?? null,
+      method: req.method,
+      routePattern: req.route?.path ?? req.path,
+      path: req.originalUrl || req.path,
+      detail,
+      now: req.now(),
+    });
+  } else {
+    await writeAudit(req.db, {
+      actorId: req.auth.user.id,
+      userId: req.auth.user.id,
+      kind: "access-denied",
+      detail,
+      meta: { ...meta, method: req.method, path: req.originalUrl || req.path },
+      now: new Date(req.now()),
+    });
+  }
+}
+
 export function requireAuth({ allowMustChange = false } = {}) {
   return async (req, res, next) => {
     if (!req.auth) {
       return res.status(401).json({ ok: false, error: "Sign in required.", field: null });
     }
     if (!allowMustChange && req.auth.mustChange) {
-      await writeAudit(req.db, {
-        actorId: req.auth.user.id,
-        userId: req.auth.user.id,
-        kind: "access-denied",
-        detail: "Password change required before accessing this endpoint.",
-        meta: { reason: "must-change", method: req.method, path: req.originalUrl || req.path },
-        now: new Date(req.now()),
-      });
+      await emitDenied(
+        req,
+        { reason: "must-change" },
+        "Password change required before accessing this endpoint."
+      );
       return res.status(403).json({
         ok: false,
         error: "You must change your password before continuing.",
@@ -216,14 +238,11 @@ export function requirePermission(permission) {
       return res.status(401).json({ ok: false, error: "Sign in required.", field: null });
     }
     if (req.auth.mustChange) {
-      await writeAudit(req.db, {
-        actorId: req.auth.user.id,
-        userId: req.auth.user.id,
-        kind: "access-denied",
-        detail: "Password change required before accessing this endpoint.",
-        meta: { reason: "must-change", permission, method: req.method, path: req.originalUrl || req.path },
-        now: new Date(req.now()),
-      });
+      await emitDenied(
+        req,
+        { reason: "must-change", permission },
+        "Password change required before accessing this endpoint."
+      );
       return res.status(403).json({
         ok: false,
         error: "You must change your password before continuing.",
@@ -231,14 +250,7 @@ export function requirePermission(permission) {
       });
     }
     if (!can(req.auth.permissions, permission)) {
-      await writeAudit(req.db, {
-        actorId: req.auth.user.id,
-        userId: req.auth.user.id,
-        kind: "access-denied",
-        detail: `Denied permission: ${permission}`,
-        meta: { permission, method: req.method, path: req.originalUrl || req.path },
-        now: new Date(req.now()),
-      });
+      await emitDenied(req, { permission }, `Denied permission: ${permission}`);
       return res.status(403).json({
         ok: false,
         error: "You don't have permission to do that.",
