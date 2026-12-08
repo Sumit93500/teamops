@@ -53,7 +53,8 @@
     "it",
     "import",
     "export",
-    "tasks"
+    "tasks",
+    "places"
   ],
   "permissions": [
     {
@@ -907,6 +908,24 @@
       "module": "tasks",
       "action": "view-all",
       "overridable": false
+    },
+    {
+      "id": "places:request",
+      "module": "places",
+      "action": "request",
+      "overridable": false
+    },
+    {
+      "id": "places:approve",
+      "module": "places",
+      "action": "approve",
+      "overridable": false
+    },
+    {
+      "id": "places:manage",
+      "module": "places",
+      "action": "manage",
+      "overridable": false
     }
   ],
   "allPermissions": [
@@ -1051,7 +1070,10 @@
     "tasks:own",
     "tasks:assign",
     "tasks:view-team",
-    "tasks:view-all"
+    "tasks:view-all",
+    "places:request",
+    "places:approve",
+    "places:manage"
   ],
   "overridable": [
     "departments:create",
@@ -1231,7 +1253,10 @@
         "tasks:own",
         "tasks:assign",
         "tasks:view-team",
-        "tasks:view-all"
+        "tasks:view-all",
+        "places:request",
+        "places:approve",
+        "places:manage"
       ]
     },
     "hr": {
@@ -1275,6 +1300,8 @@
         "tasks:own",
         "tasks:assign",
         "tasks:view-team",
+        "places:request",
+        "places:approve",
         "approvals:view",
         "approvals:decide",
         "users:view",
@@ -1362,6 +1389,8 @@
         "tasks:own",
         "tasks:assign",
         "tasks:view-team",
+        "places:request",
+        "places:approve",
         "dashboard:finance",
         "approvals:view",
         "approvals:decide",
@@ -1432,7 +1461,9 @@
         "it:requests-create",
         "tasks:own",
         "tasks:assign",
-        "tasks:view-team"
+        "tasks:view-team",
+        "places:request",
+        "places:approve"
       ]
     },
     "it": {
@@ -1476,6 +1507,8 @@
         "tasks:own",
         "tasks:assign",
         "tasks:view-team",
+        "places:request",
+        "places:approve",
         "it:requests-handle",
         "it:licences-manage",
         "it:account-prepare",
@@ -1489,20 +1522,21 @@
         "stock:view",
         "import:assets",
         "import:stock-opening",
-        "import:licences"
+        "import:licences",
+        "places:manage"
       ]
     }
   },
   "counts": {
-    "modules": 50,
-    "permissions": 142,
+    "modules": 51,
+    "permissions": 145,
     "overridable": 25,
     "roles": {
-      "admin": 138,
-      "hr": 78,
-      "fin": 62,
-      "emp": 34,
-      "it": 48
+      "admin": 141,
+      "hr": 80,
+      "fin": 64,
+      "emp": 36,
+      "it": 51
     }
   }
 }

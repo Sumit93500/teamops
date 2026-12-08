@@ -137,7 +137,7 @@ test("migrations apply cleanly, are twice-safe, validate schema names, and migra
   }
 
   // Verify migration 003 scrubs any legacy email_outbox row containing a token query value
-  const legacyDb = await createDb();
+  const legacyDb = await createTestDb({ migrate: false });
   try {
     const migDir = path.resolve(__dirname, "../db/migrations");
     await legacyDb.exec(fs.readFileSync(path.join(migDir, "001_init.sql"), "utf8"));
@@ -184,13 +184,15 @@ test("permission counts and exported snapshot match source config files dynamica
   const src = await loadSourceModules();
   const outPath = path.resolve(__dirname, "../generated/permissions.json");
   const snapshot = await exportPermissions(outPath, REPO_ROOT);
+  const saved = JSON.parse(fs.readFileSync(outPath, "utf8"));
 
-  assert.equal(snapshot.counts.modules, Object.keys(src.PERMISSIONS).length);
-  assert.equal(snapshot.counts.permissions, src.ALL_PERMISSIONS.length);
-  assert.equal(snapshot.counts.overridable, src.OVERRIDABLE.length);
+  assert.equal(saved.counts.modules, Object.keys(src.PERMISSIONS).length);
+  assert.equal(saved.counts.permissions, src.ALL_PERMISSIONS.length);
+  assert.equal(saved.counts.overridable, src.OVERRIDABLE.length);
   for (const roleKey of src.ROLE_KEYS) {
+    assert.equal(saved.counts.roles[roleKey], src.ROLES[roleKey].permissions.length);
     assert.equal(snapshot.counts.roles[roleKey], src.ROLES[roleKey].permissions.length);
-    assert.deepEqual(snapshot.roles[roleKey].permissions, src.ROLES[roleKey].permissions);
+    assert.deepEqual(saved.roles[roleKey].permissions, src.ROLES[roleKey].permissions);
   }
 });
 

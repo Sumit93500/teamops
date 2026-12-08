@@ -15,7 +15,26 @@ import {
 } from "./auth.js";
 import { capEmail, writeAudit } from "./audit.js";
 import { createRateLimiter } from "./rate-limit.js";
-import { requireAuth, requirePermission, setPermissionOverrides } from "./rbac.js";
+import { can, requireAuth, requirePermission, setPermissionOverrides } from "./rbac.js";
+import { checkIn, checkOut, getAttendanceDay } from "./attendance.js";
+import { dayNo, officeNow } from "./geo.js";
+import {
+  cancelPlaceChange,
+  completePlaceChange,
+  decidePlaceChange,
+  decidePlaceReview,
+  decideTemporaryPlace,
+  getPlaceChange,
+  getPlaceChoices,
+  getPlaceSettings,
+  listPlacesToReview,
+  pinPlace,
+  requestPlaceChange,
+  requestTemporaryPlace,
+  savePlaceSettings,
+  setExtraOffices,
+  setHomeEligible,
+} from "./places.js";
 
 function parseCookies(header) {
   const out = {};
@@ -329,6 +348,308 @@ export function createApp({
       "SELECT id, at, actor_id, user_id, kind, detail, meta FROM audit_log ORDER BY id DESC LIMIT 100"
     );
     return res.json({ ok: true, record: { entries: rows.rows } });
+  });
+
+  // ---------- attendance (CI2) ----------
+  app.post("/api/attendance/check-in", requirePermission("attendance:mark"), async (req, res) => {
+    const body = req.body ?? {};
+    const reading = body.lat !== undefined && body.lng !== undefined
+      ? { lat: body.lat, lng: body.lng, accuracyM: body.accuracyM ?? body.accuracy }
+      : body.reading ?? null;
+    const result = await checkIn(db, {
+      userId: req.auth.user.id,
+      userPerms: req.auth.permissions,
+      placeRef: body.placeRef ?? body.place ?? null,
+      reading,
+      source: body.source ?? "manual",
+      deviceToken: body.deviceToken ?? req.headers["x-device-token"] ?? null,
+      deviceLabel: body.deviceLabel ?? req.headers["user-agent"] ?? "",
+      now: now(),
+    });
+    if (!result.ok) {
+      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
+    }
+    return res.json({ ok: true, record: result.record });
+  });
+
+  app.post("/api/attendance/check-out", requirePermission("attendance:mark"), async (req, res) => {
+    const body = req.body ?? {};
+    const reading = body.lat !== undefined && body.lng !== undefined
+      ? { lat: body.lat, lng: body.lng, accuracyM: body.accuracyM ?? body.accuracy }
+      : body.reading ?? null;
+    const result = await checkOut(db, {
+      userId: req.auth.user.id,
+      userPerms: req.auth.permissions,
+      reading,
+      source: body.source ?? "manual",
+      deviceToken: body.deviceToken ?? req.headers["x-device-token"] ?? null,
+      deviceLabel: body.deviceLabel ?? req.headers["user-agent"] ?? "",
+      now: now(),
+    });
+    if (!result.ok) {
+      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
+    }
+    return res.json({ ok: true, record: result.record });
+  });
+
+  app.get("/api/attendance/today", requirePermission("attendance:view-own"), async (req, res) => {
+    const today = officeNow(now()).date;
+    const record = await getAttendanceDay(db, { userId: req.auth.user.id, date: today });
+    return res.json({ ok: true, record });
+  });
+
+  app.get("/api/attendance/days/:date", requirePermission("attendance:view-own"), async (req, res) => {
+    if (dayNo(req.params.date) === null) {
+      return res.status(400).json({ ok: false, error: "Invalid date format (YYYY-MM-DD).", field: "date" });
+    }
+    const record = await getAttendanceDay(db, { userId: req.auth.user.id, date: req.params.date });
+    return res.json({ ok: true, record });
+  });
+
+  // ---------- places & check-in settings (CI2) ----------
+  app.get("/api/places/choices", requirePermission("attendance:mark"), async (req, res) => {
+    const choices = await getPlaceChoices(db, {
+      userId: req.auth.user.id,
+      userPerms: req.auth.permissions,
+      date: officeNow(now()).date,
+    });
+    return res.json({ ok: true, record: { choices } });
+  });
+
+  app.get("/api/places/settings", requireAuth(), async (req, res) => {
+    if (!can(req.auth.permissions, "users:edit") && !can(req.auth.permissions, "offices:view")) {
+      await writeAudit(db, {
+        actorId: req.auth.user.id,
+        userId: req.auth.user.id,
+        kind: "access-denied",
+        detail: "Denied place settings read",
+        meta: { permission: "offices:view", method: req.method, path: req.originalUrl || req.path },
+        now: new Date(now()),
+      });
+      return res.status(403).json({ ok: false, error: "You don't have permission to do that.", field: null });
+    }
+    const settings = await getPlaceSettings(db);
+    return res.json({ ok: true, record: settings });
+  });
+
+  app.put("/api/places/settings", requirePermission("users:edit"), async (req, res) => {
+    const result = await savePlaceSettings(db, {
+      actorId: req.auth.user.id,
+      changes: req.body ?? {},
+      now: now(),
+    });
+    if (!result.ok) {
+      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
+    }
+    return res.json({ ok: true, record: result.record });
+  });
+
+  app.put("/api/places/users/:userId/home-eligible", requirePermission("users:edit"), async (req, res) => {
+    const result = await setHomeEligible(db, {
+      actorId: req.auth.user.id,
+      targetUserId: req.params.userId,
+      eligible: req.body?.homeEligible ?? req.body?.eligible,
+      now: now(),
+    });
+    if (!result.ok) {
+      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
+    }
+    return res.json({ ok: true, record: result.record });
+  });
+
+  app.put("/api/places/users/:userId/extra-offices", requirePermission("users:edit"), async (req, res) => {
+    const result = await setExtraOffices(db, {
+      actorId: req.auth.user.id,
+      targetUserId: req.params.userId,
+      officeIds: req.body?.officeIds,
+      now: now(),
+    });
+    if (!result.ok) {
+      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
+    }
+    return res.json({ ok: true, record: result.record });
+  });
+
+  app.post("/api/places/temporary", requirePermission("places:request"), async (req, res) => {
+    const body = req.body ?? {};
+    const result = await requestTemporaryPlace(db, {
+      userId: req.auth.user.id,
+      name: body.name,
+      from: body.from,
+      to: body.to,
+      reason: body.reason,
+      now: now(),
+    });
+    if (!result.ok) {
+      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
+    }
+    return res.json({ ok: true, record: result.record });
+  });
+
+  app.post("/api/places/temporary/:id/decide", requirePermission("places:approve"), async (req, res) => {
+    const body = req.body ?? {};
+    const result = await decideTemporaryPlace(db, {
+      actorId: req.auth.user.id,
+      actorPerms: req.auth.permissions,
+      placeId: req.params.id,
+      decision: body.decision,
+      note: body.note ?? "",
+      expectedVersion: body.version,
+      now: now(),
+    });
+    if (!result.ok) {
+      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
+    }
+    return res.json({ ok: true, record: result.record });
+  });
+
+  app.get("/api/places/review", requireAuth(), async (req, res) => {
+    if (!can(req.auth.permissions, "users:edit") && !can(req.auth.permissions, "places:approve")) {
+      await writeAudit(db, {
+        actorId: req.auth.user.id,
+        userId: req.auth.user.id,
+        kind: "access-denied",
+        detail: "Denied places review list",
+        meta: { permission: "users:edit", method: req.method, path: req.originalUrl || req.path },
+        now: new Date(now()),
+      });
+      return res.status(403).json({ ok: false, error: "You don't have permission to do that.", field: null });
+    }
+    const places = await listPlacesToReview(db, { viewerId: req.auth.user.id, viewerPerms: req.auth.permissions });
+    return res.json({ ok: true, record: { places } });
+  });
+
+  app.post("/api/places/:id/review", requirePermission("users:edit"), async (req, res) => {
+    const body = req.body ?? {};
+    const result = await decidePlaceReview(db, {
+      actorId: req.auth.user.id,
+      placeId: req.params.id,
+      decision: body.decision,
+      note: body.note ?? "",
+      expectedVersion: body.version,
+      now: now(),
+    });
+    if (!result.ok) {
+      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
+    }
+    return res.json({ ok: true, record: result.record });
+  });
+
+  app.post("/api/places/:id/pin", requirePermission("places:manage"), async (req, res) => {
+    const body = req.body ?? {};
+    const result = await pinPlace(db, {
+      actorId: req.auth.user.id,
+      actorPerms: req.auth.permissions,
+      placeId: req.params.id,
+      lat: body.lat,
+      lng: body.lng,
+      note: body.note ?? "",
+      expectedVersion: body.version,
+      now: now(),
+    });
+    if (!result.ok) {
+      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
+    }
+    return res.json({ ok: true, record: result.record });
+  });
+
+  app.post("/api/places/:id/change-requests", requirePermission("places:request"), async (req, res) => {
+    const result = await requestPlaceChange(db, {
+      userId: req.auth.user.id,
+      placeId: req.params.id,
+      reason: req.body?.reason ?? "",
+      now: now(),
+    });
+    if (!result.ok) {
+      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
+    }
+    return res.json({ ok: true, record: result.record });
+  });
+
+  app.get("/api/places/change-requests/:id", requireAuth(), async (req, res) => {
+    const result = await getPlaceChange(db, {
+      viewerId: req.auth.user.id,
+      viewerPerms: req.auth.permissions,
+      changeId: req.params.id,
+      now: now(),
+    });
+    if (result === null) return res.status(404).json({ ok: false, error: "Not found.", field: null });
+    if (result === false) {
+      await writeAudit(db, {
+        actorId: req.auth.user.id,
+        userId: req.auth.user.id,
+        kind: "access-denied",
+        detail: "Denied place change request read",
+        meta: { changeId: req.params.id, method: req.method, path: req.originalUrl || req.path },
+        now: new Date(now()),
+      });
+      return res.status(403).json({ ok: false, error: "You don't have permission to do that.", field: null });
+    }
+    return res.json({ ok: true, record: result });
+  });
+
+  app.post("/api/places/change-requests/:id/decide", requirePermission("places:approve"), async (req, res) => {
+    const body = req.body ?? {};
+    const result = await decidePlaceChange(db, {
+      actorId: req.auth.user.id,
+      actorPerms: req.auth.permissions,
+      changeId: req.params.id,
+      decision: body.decision,
+      note: body.note ?? "",
+      expectedVersion: body.version,
+      now: now(),
+    });
+    if (!result.ok) {
+      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
+    }
+    return res.json({ ok: true, record: result.record });
+  });
+
+  app.post("/api/places/change-requests/:id/complete", requireAuth(), async (req, res) => {
+    const settings = await getPlaceSettings(db);
+    const allowed =
+      can(req.auth.permissions, "places:manage") ||
+      Boolean(settings.manageDepartment && req.auth.user.department === settings.manageDepartment);
+    if (!allowed) {
+      await writeAudit(db, {
+        actorId: req.auth.user.id,
+        userId: req.auth.user.id,
+        kind: "access-denied",
+        detail: "Denied permission: places:manage",
+        meta: { permission: "places:manage", method: req.method, path: req.originalUrl || req.path },
+        now: new Date(now()),
+      });
+      return res.status(403).json({ ok: false, error: "You don't have permission to do that.", field: null });
+    }
+    const body = req.body ?? {};
+    const result = await completePlaceChange(db, {
+      actorId: req.auth.user.id,
+      actorPerms: req.auth.permissions,
+      changeId: req.params.id,
+      how: body.how,
+      lat: body.lat,
+      lng: body.lng,
+      note: body.note ?? "",
+      expectedVersion: body.version,
+      now: now(),
+    });
+    if (!result.ok) {
+      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
+    }
+    return res.json({ ok: true, record: result.record });
+  });
+
+  app.post("/api/places/change-requests/:id/cancel", requirePermission("places:request"), async (req, res) => {
+    const result = await cancelPlaceChange(db, {
+      userId: req.auth.user.id,
+      changeId: req.params.id,
+      expectedVersion: req.body?.version,
+      now: now(),
+    });
+    if (!result.ok) {
+      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
+    }
+    return res.json({ ok: true, record: result.record });
   });
 
   if (typeof registerRoutes === "function") {
