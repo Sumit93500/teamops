@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { createTestDb } from "./helpers/db.js";
+import { seedDemo } from "../db/seed-demo.js";
 import { exportPermissions } from "../tools/export-permissions.js";
 import { hashPassword } from "../src/crypto.js";
 import { createApp, ROUTE_RULES } from "../src/app.js";
@@ -18,6 +19,7 @@ const REPO_ROOT = path.resolve(__dirname, "../..");
 async function setupEnv(initialNowMs = Date.UTC(2026, 11, 8, 9, 30, 0)) {
   // 2026-12-08 15:00 IST
   const db = await createTestDb();
+  await seedDemo(db, { nodeEnv: "test" });
   const tmpOut = path.join(os.tmpdir(), `perms-${Date.now()}-${Math.random().toString(16).slice(2)}.json`);
   const snapshot = await exportPermissions(tmpOut, REPO_ROOT);
   fs.rmSync(tmpOut, { force: true });

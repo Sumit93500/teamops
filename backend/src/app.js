@@ -56,6 +56,16 @@ import {
   revealEmployeeField,
   updateEmployee,
 } from "./employees.js";
+import { resolveEncryptionKey } from "./crypto.js";
+import {
+  cancelExpense,
+  decideExpense,
+  getExpense,
+  listExpenses,
+  payExpense,
+  resubmitExpense,
+  submitExpense,
+} from "./expenses.js";
 import {
   assignEmployeeOffice,
   createDepartment,
@@ -229,6 +239,15 @@ export const ROUTE_RULES = Object.freeze([
   // Company profile
   { method: "GET", path: "/api/company", access: "permission", permission: "dashboard:view" },
   { method: "PUT", path: "/api/company", access: "permission", permission: "company:edit" },
+
+  // Expenses
+  { method: "GET", path: "/api/expenses", access: "permission", permission: "expenses:create", extraPermissions: ["expenses:view", "expenses:approve", "expenses:pay"] },
+  { method: "GET", path: "/api/expenses/:id", access: "permission", permission: "expenses:create", extraPermissions: ["expenses:view", "expenses:approve", "expenses:pay"] },
+  { method: "POST", path: "/api/expenses", access: "permission", permission: "expenses:create" },
+  { method: "POST", path: "/api/expenses/:id/cancel", access: "permission", permission: "expenses:create" },
+  { method: "POST", path: "/api/expenses/:id/resubmit", access: "permission", permission: "expenses:create" },
+  { method: "POST", path: "/api/expenses/:id/decide", access: "permission", permission: "expenses:approve", managerFallback: true },
+  { method: "POST", path: "/api/expenses/:id/pay", access: "permission", permission: "expenses:pay" },
 ]);
 
 function validateRule(rule) {
@@ -257,6 +276,7 @@ export function createApp({
   mailer = undefined,
   registerRoutes = null,
 } = {}) {
+  resolveEncryptionKey(encryptionKey);
   const app = express();
   app.set("trust proxy", trustProxy);
   app.use(express.json());
@@ -1263,6 +1283,105 @@ export function createApp({
         await updateCompany(db, {
           actorId: req.auth.user.id,
           changes: body,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/expenses": async (req, res) => {
+      return sendResult(
+        res,
+        await listExpenses(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          status: req.query.status ? String(req.query.status) : null,
+          userId: req.query.userId ? String(req.query.userId) : null,
+        })
+      );
+    },
+
+    "GET /api/expenses/:id": async (req, res) => {
+      return sendResult(
+        res,
+        await getExpense(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          claimId: req.params.id,
+        })
+      );
+    },
+
+    "POST /api/expenses": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await submitExpense(db, {
+          userId: req.auth.user.id,
+          category: body.category,
+          date: body.date,
+          reason: body.reason ?? "",
+          receipt: body.receipt ?? null,
+          lines: body.lines ?? null,
+          amountPaise: body.amountPaise,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/expenses/:id/cancel": async (req, res) => {
+      return sendResult(
+        res,
+        await cancelExpense(db, {
+          actorId: req.auth.user.id,
+          claimId: req.params.id,
+          expectedVersion: req.body?.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/expenses/:id/resubmit": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await resubmitExpense(db, {
+          actorId: req.auth.user.id,
+          claimId: req.params.id,
+          expectedVersion: body.version,
+          fields: body,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/expenses/:id/decide": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await decideExpense(db, {
+          actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
+          actorPerms: req.auth.permissions,
+          claimId: req.params.id,
+          decision: body.decision,
+          note: body.note ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/expenses/:id/pay": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await payExpense(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          claimId: req.params.id,
+          reference: body.reference ?? "",
+          note: body.note ?? "",
           expectedVersion: body.version,
           now: now(),
         })

@@ -22,7 +22,10 @@ backend/
       004_attendance_places.sql attendance_days, attendance_sessions, saved_places, place_change_requests, place_settings, offices, devices
       005_leave_corrections.sql leave_policy, leave_policy_meta, leave_openings, leave_year_closes, holidays, leave_requests, attendance_corrections
       006_employees_org.sql     departments, employee_profiles (encrypted PII), employment_periods, company_settings, offices extensions
+      007_remove_demo_seeds.sql Leaves existing data alone; ensures fresh DB starts without demo company/department/office rows
+      008_expenses.sql          expense_claims, expense_lines, expense_approvals, expense_payments
     migrate.js                  Forward-only migration runner (schema_migrations)
+    seed-demo.js                Explicit demo seed (company, departments, head office; refused when NODE_ENV=production)
     pool.js                     DB adapter (pg Pool via DATABASE_URL with optional schema isolation, or PGlite)
   generated/
     permissions.json            Exported snapshot from assets/js/config/{permissions,roles}.js
@@ -39,6 +42,7 @@ backend/
     corrections.js              Session-level attendance corrections, atomic session rewrite + day recompute, audit trail
     employees.js                Employees, encrypted profiles, field scoping/reveal, employment periods, last-admin & manager-cycle guards
     org.js                      Departments, offices, and company settings management with optimistic locking
+    expenses.js                 Integer-paise expense claims, lines, category limits, receipt validation, approval chain, idempotent payout
     rbac.js                     Permission sync, effective permissions, override management, middleware
     auth.js                     Atomic lockout login, logout, session check, change/set password, invite/reset/account control
     rate-limit.js               Sliding-window limiter (per IP & per email, 1 audit row per key per window)
@@ -52,6 +56,7 @@ backend/
     leave_corrections.test.js   Step 2b tests (leave balances, half-days, holidays, overlap, cancel, corrections, idempotent approvals, 10-way race)
     step3_guards_audit.test.js  Step 3 tests (correction overlap & future time guards, route table 401/403 enforcement, audit filter/paging/CSV export)
     step4_employees_org.test.js Step 4 tests (access-denied 1/min throttle, 404 scoping, admin/cycle guards, PII encryption/reveal, joiner/leaver rules, 10-way last-admin race)
+    step5_expenses_security.test.js Step 5 tests (encryption key guards & rotation, seed isolation, paise totals, expense chain/limits/receipts/payout, 10-way pay race)
     mutations.test.js           Mutation checks verifying test sensitivity
 ```
 
@@ -137,7 +142,8 @@ backend/
 
 ## Employees, Organisation & PII Encryption
 
-- **Encryption key (`APP_ENCRYPTION_KEY`):** Sensitive bank and ID fields (`bankAccount`, `pan`, `aadhaar`, `uan`, `esi`, `documents`) are encrypted at rest in `employee_profiles` using AES-256-GCM (`enc:v1:...`) with `APP_ENCRYPTION_KEY` (required in production; falls back to an in-process dev/test key when `NODE_ENV !== "production"`). Plaintext values are returned only via `POST /api/employees/:id/reveal` for `self` or `pii:view` holders (logged as `field-revealed` without storing the secret). Audit entries on updates record changed field names only.
+- **Encryption key (`APP_ENCRYPTION_KEY`):** Sensitive bank and ID fields (`bankAccount`, `pan`, `aadhaar`, `uan`, `esi`, `documents`) are encrypted at rest in `employee_profiles` using AES-256-GCM (`enc:v1:<kid>:<iv>:<tag>:<ct>`, defaulting `<kid>` to `APP_ENCRYPTION_KEY_ID` or `"k1"`; `decryptSecret` still reads legacy 3-part `enc:v1:...` rows). When supplied in env, `APP_ENCRYPTION_KEY` must be **exactly 64 hex characters (32 bytes)** (no passphrase hashing). Dev fallback is allowed **only** when `DATABASE_URL` is unset (PGlite) or `NODE_ENV=test`; otherwise missing or invalid keys stop server startup immediately. Plaintext values are returned only via `POST /api/employees/:id/reveal` for `self` or `pii:view` holders (logged as `field-revealed` without storing the secret). Audit entries on updates record changed field names only.
+- **Fresh DB & First-Admin Setup vs Demo Seed (`npm run seed-demo`):** Forward-only migration `007` removes untouched demo defaults so a fresh real database starts with **no** `company_settings`, `departments`, or `offices` rows. On first setup, the bootstrapped Admin calls `PUT /api/company` (`company:edit`), `POST /api/offices` (`offices:manage`, creating a head office first), and `POST /api/departments` (`departments:create`). For local development, `npm run seed-demo` (`backend/db/seed-demo.js`) inserts the sample company, departments, and head office (refused when `NODE_ENV=production`).
 - **Organisation & employee lifecycle:** Active reporting managers cannot create cycles or be inactive; at least one active Admin must always remain (`FOR UPDATE` across all Admins); only an Admin may grant, remove, deactivate, or delete an Admin; attendance punches, leave requests, and corrections are blocked before `joined_on` and after `left_on` via `employment_periods` (at most one open period per user); deactivating an employee closes any open attendance session at the leaving time and revokes sessions.
 
 ### Employees & Organisation Routes
@@ -156,6 +162,22 @@ backend/
 - `GET /api/offices`, `GET /api/offices/:id` (`offices:view`)
 - `POST /api/offices`, `PUT /api/offices/:id`, `POST /api/offices/:id/deactivate`, `POST /api/offices/:id/reactivate`, `PUT /api/offices/assign/:userId` (`offices:manage`; `version`)
 - `GET /api/company` (`dashboard:view`), `PUT /api/company` (`company:edit`; `version`)
+
+## Expenses
+
+- **Integer paise & server totals:** Claim lines store exact `amount_paise` (`BIGINT`), rejecting >2 decimals; `expense_claims.total_paise` is summed strictly on the server in integer paise. Categories (`travel`, `meals`, `fuel`, `software`, `other`) enforce per-claim caps and 30-day spending window; employment period rules (`before`/`after` joining/leaving dates) apply per line date.
+- **Receipts:** Metadata and 64-hex `sha256` only (`pdf`, `jpg`, `png`, <=5 MB, no double extensions, optional magic-byte/active-PDF scan without storing file bytes). Advisory emitted above ₹500 when no receipt is attached.
+- **Approval chain & idempotent payment:** Stages follow `manager` (relation, or Finance fallback if inactive) -> `finance` (`fin` + `expenses:approve`) -> `admin` (strictly > ₹50,000 / `5_000_000` paise). Every decision writes to `expense_approvals` and `audit_log`. Self-approval is refused (`403`). Rejected claims require a note and can be resubmitted (`POST /api/expenses/:id/resubmit`). Payout (`POST /api/expenses/:id/pay`, `expenses:pay`) requires `status = 'approved'`, separates payer from final approver when another payer exists, returns `409` on stale `version`, returns `200` with existing payment on matching-version retry, and enforces `UNIQUE(claim_id)` in `expense_payments`.
+
+### Expense Routes
+
+- `GET /api/expenses` (`expenses:create` / `expenses:view` / `expenses:approve` / `expenses:pay`)
+- `GET /api/expenses/:id` (`404` when missing or unauthorized)
+- `POST /api/expenses` (`expenses:create`)
+- `POST /api/expenses/:id/cancel` (`expenses:create`; `version`)
+- `POST /api/expenses/:id/resubmit` (`expenses:create`; `version`)
+- `POST /api/expenses/:id/decide` (`expenses:approve` + manager relation/fallback; `version`)
+- `POST /api/expenses/:id/pay` (`expenses:pay`; `version`)
 
 ## Mailer
 

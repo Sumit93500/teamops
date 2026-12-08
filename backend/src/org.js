@@ -371,7 +371,21 @@ export async function assignEmployeeOffice(db, { actorId, targetUserId, officeId
 
 export async function getCompany(db) {
   const row = (await db.query("SELECT * FROM company_settings WHERE id = 1")).rows[0];
-  return { ok: true, record: formatCompany(row) };
+  if (!row) {
+    return {
+      ok: true,
+      record: {
+        configured: false,
+        name: null,
+        overview: "",
+        mission: "",
+        version: 0,
+        updatedBy: null,
+        updatedAt: null,
+      },
+    };
+  }
+  return { ok: true, record: { configured: true, ...formatCompany(row) } };
 }
 
 function companyFieldProblem(field, value) {
@@ -404,6 +418,28 @@ export async function updateCompany(db, { actorId, changes = {}, expectedVersion
 
   return db.transaction(async (tx) => {
     const row = (await tx.query("SELECT * FROM company_settings WHERE id = 1 FOR UPDATE")).rows[0];
+    if (!row) {
+      if (expectedVersion !== undefined && expectedVersion !== null && Number(expectedVersion) !== 0) {
+        return fail("This record changed since you loaded it. Refresh and try again.", "version", 409, "stale-version");
+      }
+      if (!("name" in rest)) return fail("Enter the company name.", "name");
+      await tx.query(
+        `INSERT INTO company_settings (id, name, overview, mission, version, updated_by, updated_at)
+         VALUES (1, $1, $2, $3, 1, $4, $5)`,
+        [rest.name.trim(), (rest.overview ?? "").trim(), (rest.mission ?? "").trim(), actorId, nowIso]
+      );
+      await writeAudit(tx, {
+        actorId,
+        userId: null,
+        kind: "company-updated",
+        detail: `Configured company profile: ${keys.join(", ")}`,
+        meta: { changedFields: keys },
+        now,
+      });
+      const created = (await tx.query("SELECT * FROM company_settings WHERE id = 1")).rows[0];
+      return { ok: true, record: { configured: true, ...formatCompany(created) } };
+    }
+
     const vErr = checkVersion(expectedVersion, row.version);
     if (vErr) return vErr;
 
@@ -427,6 +463,7 @@ export async function updateCompany(db, { actorId, changes = {}, expectedVersion
       meta: { changedFields: keys },
       now,
     });
-    return { ok: true, record: formatCompany((await tx.query("SELECT * FROM company_settings WHERE id = 1")).rows[0]) };
+    const updated = (await tx.query("SELECT * FROM company_settings WHERE id = 1")).rows[0];
+    return { ok: true, record: { configured: true, ...formatCompany(updated) } };
   });
 }

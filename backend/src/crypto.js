@@ -61,42 +61,104 @@ export function generateSessionToken() {
 }
 
 export const ENCRYPTION_KEY_ENV = "APP_ENCRYPTION_KEY";
-const DEV_FALLBACK_KEY_MATERIAL = "officeos-dev-test-encryption-key-not-for-prod";
+export const ENCRYPTION_KEY_ID_ENV = "APP_ENCRYPTION_KEY_ID";
+export const DEFAULT_KEY_ID = "k1";
+const DEV_FALLBACK_KEY = Buffer.from(
+  "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+  "hex"
+);
 const ENC_PREFIX = "enc:v1:";
 
-export function resolveEncryptionKey(explicitKey = null) {
-  const raw = explicitKey ?? process.env[ENCRYPTION_KEY_ENV] ?? null;
-  if (!raw || !String(raw).trim()) {
-    if (process.env.NODE_ENV === "production") {
-      throw new Error(`${ENCRYPTION_KEY_ENV} must be configured in production.`);
-    }
-    return crypto.createHash("sha256").update(DEV_FALLBACK_KEY_MATERIAL).digest();
-  }
+function validateHexKey(raw, label = ENCRYPTION_KEY_ENV) {
   const clean = String(raw).trim();
-  if (/^[0-9a-fA-F]{64}$/.test(clean)) {
-    return Buffer.from(clean, "hex");
+  if (!/^[0-9a-fA-F]{64}$/.test(clean)) {
+    throw new Error(`${label} must be exactly 64 hexadecimal characters (32 bytes).`);
   }
-  return crypto.createHash("sha256").update(clean).digest();
+  return Buffer.from(clean, "hex");
 }
 
-export function encryptSecret(plaintext, keyMaterial = null) {
+function validateKeyId(kid) {
+  const clean = String(kid ?? DEFAULT_KEY_ID).trim() || DEFAULT_KEY_ID;
+  if (!/^[a-zA-Z0-9_-]{1,24}$/.test(clean)) {
+    throw new Error(`${ENCRYPTION_KEY_ID_ENV} must be 1-24 characters of [a-zA-Z0-9_-].`);
+  }
+  return clean;
+}
+
+// Dev fallback is allowed ONLY when DATABASE_URL is unset (PGlite) or NODE_ENV === "test".
+// When a key is supplied via env/argument, it must be strictly 64 hex chars (no passphrase hashing).
+export function resolveEncryptionKey(explicitKey = null, env = process.env) {
+  const provided = explicitKey !== null && explicitKey !== undefined
+    ? String(explicitKey)
+    : env?.[ENCRYPTION_KEY_ENV];
+
+  if (provided !== undefined && provided !== null && String(provided).trim() !== "") {
+    return validateHexKey(provided, ENCRYPTION_KEY_ENV);
+  }
+
+  const isPglite = !env?.DATABASE_URL || String(env.DATABASE_URL).trim() === "";
+  const isTest = env?.NODE_ENV === "test";
+  if (isPglite || isTest) {
+    return DEV_FALLBACK_KEY;
+  }
+
+  throw new Error(
+    `${ENCRYPTION_KEY_ENV} is required when DATABASE_URL is set outside NODE_ENV=test.`
+  );
+}
+
+export function resolveEncryptionConfig(explicitConfig = null, env = process.env) {
+  if (explicitConfig && typeof explicitConfig === "object" && !Buffer.isBuffer(explicitConfig)) {
+    const activeKid = validateKeyId(explicitConfig.kid ?? env?.[ENCRYPTION_KEY_ID_ENV] ?? DEFAULT_KEY_ID);
+    const activeHex = explicitConfig.keys?.[activeKid] ?? explicitConfig.key ?? null;
+    const activeKey = resolveEncryptionKey(activeHex, env);
+    const keysById = new Map([[activeKid, activeKey]]);
+    for (const [k, hex] of Object.entries(explicitConfig.keys ?? {})) {
+      keysById.set(validateKeyId(k), validateHexKey(hex, `key[${k}]`));
+    }
+    return { kid: activeKid, key: activeKey, keysById };
+  }
+
+  const kid = validateKeyId(env?.[ENCRYPTION_KEY_ID_ENV] ?? DEFAULT_KEY_ID);
+  const key = Buffer.isBuffer(explicitConfig)
+    ? explicitConfig
+    : resolveEncryptionKey(explicitConfig, env);
+  return { kid, key, keysById: new Map([[kid, key]]) };
+}
+
+export function encryptSecret(plaintext, keyMaterial = null, env = process.env) {
   if (plaintext === null || plaintext === undefined || plaintext === "") return null;
-  const key = resolveEncryptionKey(keyMaterial);
+  const { kid, key } = resolveEncryptionConfig(keyMaterial, env);
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
   const encrypted = Buffer.concat([cipher.update(String(plaintext), "utf8"), cipher.final()]);
   const tag = cipher.getAuthTag();
-  return `${ENC_PREFIX}${iv.toString("base64")}:${tag.toString("base64")}:${encrypted.toString("base64")}`;
+  return `${ENC_PREFIX}${kid}:${iv.toString("base64")}:${tag.toString("base64")}:${encrypted.toString("base64")}`;
 }
 
-export function decryptSecret(stored, keyMaterial = null) {
+export function decryptSecret(stored, keyMaterial = null, env = process.env) {
   if (stored === null || stored === undefined || stored === "") return null;
   const str = String(stored);
   if (!str.startsWith(ENC_PREFIX)) return str;
   const parts = str.slice(ENC_PREFIX.length).split(":");
-  if (parts.length !== 3) throw new Error("Malformed encrypted value.");
-  const [ivB64, tagB64, ctB64] = parts;
-  const key = resolveEncryptionKey(keyMaterial);
+  const cfg = resolveEncryptionConfig(keyMaterial, env);
+
+  let key;
+  let ivB64;
+  let tagB64;
+  let ctB64;
+  if (parts.length === 4) {
+    const [kid, ...rest] = parts;
+    [ivB64, tagB64, ctB64] = rest;
+    key = cfg.keysById.get(kid) ?? cfg.key;
+  } else if (parts.length === 3) {
+    // Backwards-compatible read of Step 4 enc:v1:<iv>:<tag>:<ct> rows without kid.
+    [ivB64, tagB64, ctB64] = parts;
+    key = cfg.key;
+  } else {
+    throw new Error("Malformed encrypted value.");
+  }
+
   const decipher = crypto.createDecipheriv("aes-256-gcm", key, Buffer.from(ivB64, "base64"));
   decipher.setAuthTag(Buffer.from(tagB64, "base64"));
   return Buffer.concat([decipher.update(Buffer.from(ctB64, "base64")), decipher.final()]).toString("utf8");
