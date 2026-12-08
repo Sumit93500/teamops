@@ -27,6 +27,16 @@ import { toMin, dayNo, DAY } from "./shift-engine.js";
 export const VISIT_STATUSES = ["on-site", "visit-planned"];
 
 const valid = (p) => Boolean(p) && (!p.needsOk || Boolean(p.okBy));
+// CI2: a day whose record also holds office or place sessions keeps the visit as one of its sessions (data/check-in.js): its hours are the
+// sum of every session, the visit counting fully. Such a day is a full day whatever the hours (as a visit day), and never late when the
+// visit came first. Only a record with sessions can be such a day, so every older day reads as before.
+const mixed = (day, v) => Array.isArray(day.sessions) && day.sessions.some((s) => s.placeRef === `visit:${v.id}`);
+function mixedDay(day, v, info, full) {
+  const visitFirst = day.sessions[0]?.placeRef === `visit:${v.id}`;
+  const short = ["absent", "half-day", "short-leave"].includes(day.status);
+  const status = short ? full : visitFirst && day.status === "late" ? "present" : day.status;
+  return { ...day, status, expected: true, onSite: true, visit: info, overdue: false, ...(visitFirst ? { minutesLate: 0 } : {}) };
+}
 
 export function overlayVisit(day, rules, now) {
   if (!day || day.status === "left" || day.status === "not-joined") return day;
@@ -34,6 +44,7 @@ export function overlayVisit(day, rules, now) {
   if (!v) return day;
   const { in: pin, out: pout } = v.day;
   const ended = now.date > day.date;
+  if (mixed(day, v)) return mixedDay(day, v, { id: v.id, kind: v.kind, siteName: v.siteName, address: v.address, purpose: v.purpose, status: v.status, sameDay: v.sameDay, approvalPending: v.approvalPending, source: v.source, lowAccuracy: false, awaitingOk: false, decision: null }, "on-site");   // CI2
   const nowMin = (dayNo(now.date) - dayNo(day.date)) * DAY + now.minutes;
   const info = { id: v.id, kind: v.kind, siteName: v.siteName, address: v.address, purpose: v.purpose, status: v.status, sameDay: v.sameDay, approvalPending: v.approvalPending, source: v.source,
     lowAccuracy: Boolean((pin && pin.lowAccuracy) || (pout && pout.lowAccuracy)), awaitingOk: Boolean((pin && !valid(pin)) || (pout && !valid(pout))) };
@@ -63,6 +74,7 @@ export function oldDayWithVisit(day, today, nowMinutes) {
   if (!v) return day;
   const { in: pin, out: pout } = v.day;
   const dec = v.day.decision ?? null;
+  if (mixed(day, v)) return mixedDay(day, v, { id: v.id, kind: v.kind, siteName: v.siteName, address: v.address, purpose: v.purpose, status: v.status, sameDay: v.sameDay, approvalPending: v.approvalPending, source: v.source, lowAccuracy: false, awaitingOk: false, decision: null }, "present");   // CI2
   if (!pin && dec) {   // CV1c: HR completed a day nobody checked in on: present (or half), no punches
     const info = { id: v.id, kind: v.kind, siteName: v.siteName, address: v.address, purpose: v.purpose, status: v.status, sameDay: v.sameDay, approvalPending: v.approvalPending, source: v.source,
       lowAccuracy: false, awaitingOk: false, decision: { outcome: dec.outcome, by: dec.by, reason: dec.reason } };

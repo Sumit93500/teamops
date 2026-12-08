@@ -113,6 +113,7 @@ export function workedStatus(rules, worked, late, halfLeave) {
 // ---------- one day ----------
 
 // input:
+//   sessions        CI2, optional: the day's sessions [{ in, out }]; the time between them isn't worked (nor overtime)
 //   date            the shift's date (the day it starts on)
 //   rules           the shift's rules on that date
 //   checkIn, checkOut   "HH:MM" from the record (null when none)
@@ -124,7 +125,20 @@ export function workedStatus(rules, worked, late, halfLeave) {
 // -> { status, expected, minutesLate, minutesWorked, hours, overtimeMinutes, inProgress, overdue, incomplete,
 //      crossesMidnight, window: { opens, closes } (minutes from the date's midnight) }
 // status: present, late, half-day, short-leave, absent, on-leave, holiday, weekly-off, not-yet, no-data
-export function classifyDay({ date, rules, checkIn = null, checkOut = null, holiday = false, leaveFull = false, halfDayLeave = null, noData = false, now }) {
+// CI2: the minutes between a day's sessions, and the part of them after `from` (which is no overtime either).
+function gapsOf(shape, sessions, inAt, from) {
+  let all = 0, late = 0;
+  for (let i = 1; i < (sessions?.length ?? 0); i++) {
+    const out = toMin(sessions[i - 1].out), back = toMin(sessions[i].in);
+    if (out === null || back === null) continue;
+    const a = outMinute(shape, out, inAt), b = outMinute(shape, back, a);
+    all += Math.max(0, b - a);
+    late += Math.max(0, b - Math.max(a, from));
+  }
+  return { all, late };
+}
+
+export function classifyDay({ date, rules, checkIn = null, checkOut = null, holiday = false, leaveFull = false, halfDayLeave = null, noData = false, now, sessions = null }) {
   const shape = shiftShape(rules);
   let start = shape.start, end = shape.end;
   if (halfDayLeave === "first-half") start = shape.split;
@@ -141,18 +155,19 @@ export function classifyDay({ date, rules, checkIn = null, checkOut = null, holi
     const late = inAt > start + rules.graceMin;
     out.expected = true;
     out.minutesLate = late ? inAt - start : 0;
+    const gap = gapsOf(shape, sessions, inAt, shape.end + (rules.overtimeAfterMin ?? 0));   // CI2
     if (checkOut !== null && toMin(checkOut) !== null) {
       const outAt = outMinute(shape, toMin(checkOut), inAt);
-      const span = Math.max(0, outAt - inAt);
-      out.minutesWorked = halfDayLeave ? span : Math.max(0, span - (rules.breakMin ?? 0));
+      const span = Math.max(0, outAt - inAt - gap.all);
+      out.minutesWorked = halfDayLeave ? span : Math.max(0, span - Math.max(0, (rules.breakMin ?? 0) - gap.all));   // CI2: a gap already taken is the break
       out.status = workedStatus(rules, out.minutesWorked, late, halfDayLeave);
-      if (!halfDayLeave && (out.status === "present" || out.status === "late")) out.overtimeMinutes = overtimeOf(rules, outAt, shape.end);
+      if (!halfDayLeave && (out.status === "present" || out.status === "late")) out.overtimeMinutes = overtimeOf(rules, outAt - gap.late, shape.end);
     } else {
       // still open: the rest of the start date, or a night shift's until 4 h after its end; after that, incomplete
       const open = shape.crossesMidnight ? shape.end + 240 : DAY;
       if (nowRel >= 0 && nowRel < open) {
         out.inProgress = true;
-        out.minutesWorked = Math.max(0, nowRel - inAt);
+        out.minutesWorked = Math.max(0, nowRel - inAt - gap.all);
       } else if (nowRel >= open) out.incomplete = true;
       out.status = late ? "late" : "present";
     }

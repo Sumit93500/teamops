@@ -1,0 +1,14 @@
+/* CI2: a day's sessions in an attendance table's Hours cell (ui/sessionsList.js) */
+.att-sessions { margin-top: 4px; text-align: left; font-size: var(--ds-text-xs); }
+.att-sessions__sum { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: var(--ds-radius-pill); cursor: pointer; list-style: none;
+  font-weight: 600; color: var(--dom-attendance-ink); background: var(--dom-attendance-soft); white-space: nowrap; }
+.att-sessions__sum::-webkit-details-marker { display: none; }
+.att-sessions__sum::after { content: "▾"; font-size: 10px; transition: transform var(--dur-fast) var(--ease-out); }
+.att-sessions[open] .att-sessions__sum::after { transform: rotate(180deg); }
+.att-sessions__sum:focus-visible { outline: 2px solid var(--ds-focus, var(--dom-attendance)); outline-offset: 2px; }
+.att-sessions__list { display: grid; gap: 3px; margin: 6px 0 0; padding: 0; list-style: none; animation: m-fade var(--dur-fast) var(--ease-out) both; }
+.att-sessions__item { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: baseline; padding: 3px 8px; border-left: 3px solid var(--dom);
+  border-radius: 0 var(--ds-radius-md) var(--ds-radius-md) 0; background: var(--dom-soft); color: var(--ds-text); }
+.att-sessions__time, .att-sessions__dur { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.att-sessions__place { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.att-sessions__dur { font-weight: 600; }

@@ -19,7 +19,8 @@
 //   nextCheckIn(userId, now?)                 the next check-in window: { date, shift, opens, closes, openNow }
 //   completeShiftDay(actorUserId, userId, date, time, note, now?)   HR / Admin add a missing check-out
 
-import { storedRecord, writeShiftCheckIn, writeShiftCheckOut, writeCompletedDay, MODES } from "./attendance-store.js";
+import { storedRecord, writeShiftCheckIn, writeShiftCheckOut, writeCompletedDay, anotherSessionProblem, MODES } from "./attendance-store.js";
+import { openSessionOf } from "./day-sessions.js";   // CI2
 import { getUser, joiningDate } from "./store.js";
 import { joinedOn } from "./employment-period.js";   // F2b
 import { hasPermission } from "../config/roles.js";
@@ -52,12 +53,18 @@ function yesterdayNight(user, now) {
   return { date: y, day, shape, rel };
 }
 
-function inPlan(userId, mode, now) {
+function inPlan(userId, mode, now, more = false) {   // CI2: more = another session (the app's punch)
   const u = userCheck(userId);
   if (u.refusal) return u.refusal;
   const { user } = u;
   const yn = yesterdayNight(user, now);
   if (yn && yn.day.checkIn && !yn.day.checkOut && yn.rel < yn.shape.end + OPEN_AFTER_END) return fail(`You're checked in for ${weekdayName(yn.date)}'s ${yn.day.shiftName} shift: check out first.`, "open-shift");
+  // CI2: back after a break during yesterday's night shift: one more session on that shift's day, until the shift ends
+  const yStored = more && yn?.day.checkIn && yn.day.checkOut && yn.rel < yn.shape.end ? storedRecord(user.id, yn.date) : null;
+  if (yStored) {
+    const again = anotherSessionProblem(user.id, yn.date, yStored, yn.day.checkIn);
+    return again ? { ...again, code: "done" } : { ok: true, user, date: yn.date, time: hhmm(now.minutes), mode: mode ?? yn.day.suggestedMode, day: yn.day };
+  }
   if (yn && !yn.day.checkIn && yn.day.expected && yn.rel < yn.shape.end) {
     const chosen = mode ?? yn.day.suggestedMode;
     if (!MODES.includes(chosen)) return fail("Choose Office or Work from home.", "mode");
@@ -66,7 +73,12 @@ function inPlan(userId, mode, now) {
   const day = shiftDayFor(user.id, now.date, now);
   const chosen = mode ?? day.suggestedMode;
   if (!MODES.includes(chosen)) return fail("Choose Office or Work from home.", "mode");
-  if (day.checkIn) return fail(`You already checked in today at ${day.checkIn}.`, "done");
+  if (day.checkIn && !more) return fail(`You already checked in today at ${day.checkIn}.`, "done");
+  if (day.checkIn) {
+    // CI2: one more session once the last is closed (the check-in window is the first one's)
+    const again = anotherSessionProblem(user.id, now.date, storedRecord(user.id, now.date), day.checkIn);
+    return again ? { ...again, code: "done" } : { ok: true, user, date: now.date, time: hhmm(now.minutes), mode: chosen, day };
+  }
   const joined = joinedOn(user);
   if (joined && now.date < joined) return fail(`You can't check in before your joining date (${joined}).`, "not-joined");
   if (day.status === "holiday") return fail("Today is a holiday, so no attendance is needed.", "off");
@@ -84,7 +96,7 @@ function outPlan(userId, now) {
   const today = storedRecord(user.id, now.date);
   if (today?.checkIn && !today.checkOut) {
     const day = shiftDayFor(user.id, now.date, now);
-    if (!day.crossesMidnight && now.minutes < toMin(today.checkIn)) return fail("Check-out can't be earlier than your check-in.");
+    if (!day.crossesMidnight && now.minutes < toMin(openSessionOf(today)?.in ?? today.checkIn)) return fail("Check-out can't be earlier than your check-in.");
     return { ok: true, user, date: now.date, time: hhmm(now.minutes), day };
   }
   const yn = yesterdayNight(user, now);
@@ -94,14 +106,14 @@ function outPlan(userId, now) {
   return fail("Check in first.", "not-in");
 }
 
-export function shiftCheckInRefusal(userId, mode, now = officeNow()) {
-  const p = inPlan(userId, mode, now);
+export function shiftCheckInRefusal(userId, mode, now = officeNow(), more = false) {   // CI2: more
+  const p = inPlan(userId, mode, now, more);
   return p.ok ? null : p;
 }
-export function shiftCheckIn(userId, mode, stamp, now = officeNow()) {
-  const p = inPlan(userId, mode, now);
+export function shiftCheckIn(userId, mode, stamp, now = officeNow(), more = false) {   // CI2: more
+  const p = inPlan(userId, mode, now, more);
   if (!p.ok) return p;
-  const res = writeShiftCheckIn(p.user.id, p.date, p.time, p.mode, stamp);
+  const res = writeShiftCheckIn(p.user.id, p.date, p.time, p.mode, stamp, more);
   return res.ok ? { ...res, date: p.date, day: shiftDayFor(p.user.id, p.date, now) } : res;
 }
 export function shiftCheckOutRefusal(userId, now = officeNow()) {
@@ -165,7 +177,7 @@ export function punchState(userId, now = officeNow()) {
   const inn = inRefused ? null : inPlan(userId, undefined, now);
   const day = out?.day ?? inn?.day ?? shiftDayFor(userId, now.date, now);
   const shift = { id: day.shiftId, name: day.shiftName, start: day.shiftStart, end: day.shiftEnd, crossesMidnight: day.crossesMidnight };
-  const action = out ? "check-out" : inn ? "check-in" : inRefused?.code === "done" || outRefused?.code === "done" ? "done" : "closed";
+  const action = out ? "check-out" : inn && !inn.day.checkIn ? "check-in" : inn || inRefused?.code === "done" || outRefused?.code === "done" ? "done" : "closed";
   return { shift, date: day.date, day, action, message: action === "closed" ? inRefused?.error ?? "" : "", next: nextCheckIn(userId, now) };
 }
 

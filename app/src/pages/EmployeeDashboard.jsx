@@ -30,6 +30,7 @@ import { VisitsToday } from "../ui/visits.jsx";   // CV1
 import { ColumnChart } from "../components/Charts.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { pageUrl } from "../routes.js";
+import { withSessions } from "../ui/sessionsList.js";   // CI2: a day's sessions in the Hours cell
 
 const PAGE = "dashboard/employee.html";
 const CHART_DAYS = 14, RECENT_DAYS = 5, LOOK_BACK = 31, SHOWN_DECISIONS = 3, MARKER = 6;
@@ -85,7 +86,7 @@ function recentRow(day) {
   showReason(badge, badge.title);
   if (day.regularized) status.append(" ", el("span", "badge badge--success badge--square", "Regularized"));
   tr.append(el("td", "", shortDate(day.date)), el("td", "", day.checkIn ? `${day.checkIn}${day.mode === "wfh" ? " (WFH)" : ""}` : "–"), el("td", "", outText),
-    el("td", "table__num", day.minutesWorked === null ? "–" : hoursText(day.minutesWorked)), status);
+    withSessions(el("td", "table__num", day.minutesWorked === null ? "–" : hoursText(day.minutesWorked)), day), status);
   return tr;
 }
 function recentRows(days) {

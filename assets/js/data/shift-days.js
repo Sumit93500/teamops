@@ -62,7 +62,7 @@ function baseDay(old, ctx) {
     date: old.date, rules, checkIn: times.checkIn, checkOut: times.checkOut,
     holiday: Boolean(old.holiday && old.holiday.kind !== "optional"),
     leaveFull: Boolean(old.leave && old.leave.type !== "wfh" && !old.halfDayLeave),
-    halfDayLeave: old.halfDayLeave, noData: old.date < ctx.trackingStart, now: ctx.now,
+    halfDayLeave: old.halfDayLeave, noData: old.date < ctx.trackingStart, now: ctx.now, sessions: old.sessions ?? null,   // CI2
   });
   return named({ ...old, lateAfter: hhmm(shiftShape(rules).start + rules.graceMin), checkIn: times.checkIn, checkOut: times.checkOut, status: c.status, expected: c.expected, minutesLate: c.minutesLate, minutesWorked: c.minutesWorked, hours: c.hours,
     inProgress: c.inProgress, overdue: c.overdue, incomplete: c.incomplete }, rules, a.source, { rules: "shift", overtimeMinutes: c.overtimeMinutes, window: c.window, ...swap });

@@ -193,7 +193,7 @@ react-at1.G6,react-at1,one audit entry for the batch,x1
 react-at1.G7,react-at1,Absent explains itself: a recorded check-in is never removed,x1
 react-at1.H1.base,react-at1,"base: Mark attendance once, in the hero; the chip says ""Not checked in yet""",x1
 react-at1.H1.sunday,react-at1,"sunday: Mark attendance not shown; the chip says ""Weekly off""",x1
-react-at1.H1,react-at1,"out: Mark attendance not shown; the chip says ""Checked out 6:10 PM""",x1
+react-at1.H1,react-at1,"out: Mark attendance once, in the hero; the chip says ""Checked out 6:10 PM""",x1
 react-at1.H1.leave,react-at1,"leave: Mark attendance not shown; the chip says ""On leave""",x1
 react-at1.H2,react-at1,Aarav Mehta's dashboard on a working day: Mark attendance exactly one Check in / Check out button (the hero),x4 (5 roles)
 react-at1.X.412.light,react-at1,"the 12 new screen states at 412, light: no sideways scroll, no ISO date, no record id in the page",x1
@@ -207,7 +207,7 @@ react-at1.Z1.dark,react-at1,"dark: every text of the new pieces 4.5:1 or more, t
 react-at1.Z2,react-at1,no page or console errors,x1
 react-att.X1,react-att,shots written,x1
 react-att3.T1,react-att3,"checked in: the panel offers Check out at once, no flagged notice",x1
-react-att3.T2,react-att3,"checked out: ""Checked out."", not flagged, the check-out place stamped (the check-in's), the panel says so",x1
+react-att3.T2,react-att3,"checked out: ""Checked out."", not flagged, the check-out place stamped (the check-in's), the panel says so (CI2: beside Check in again)",x1
 react-att3.T3,react-att3,"home-eligible, checked in at the office: Check out on, no flagged notice",x1
 react-att3.T4,react-att3,"Check out doesn't ask; checked out at the office, not flagged",x1
 react-att3.T5,react-att3,"a day stored before QF1 (checked out at home after an office check-in, flagged place-changed) is kept as it is",x1
@@ -273,7 +273,7 @@ react-ci1.A3,react-ci1,"one press: checked in at 10:00 from Head office, source 
 react-ci1.A4,react-ci1,the exact position isn't stored anywhere,x1
 react-ci1.A5,react-ci1,"now Check out, with the working time so far and where it started; the list is gone",x1
 react-ci1.A6,react-ci1,at 17:05 it says 7h 05m so far,x1
-react-ci1.A7,react-ci1,"one press checks out at 17:05 (source manual, the place rounded again, one more ask); the panel is done and offers the fix flow for a wrong time",x1
+react-ci1.A7,react-ci1,"one press checks out at 17:05 (source manual, the place rounded again, one more ask); CI2: the panel offers Check in again (another session), says the check-out and offers the fix flow for a wrong time",x1
 react-ci1.A8,react-ci1,the fix link opens Attendance requests,x1
 react-ci1.A9,react-ci1,"location denied (no permission): the punch goes ahead, stored as location not captured, no numbers; asked once",x1
 react-ci1.A10,react-ci1,...and the toast says the location wasn't captured,x1
@@ -286,7 +286,7 @@ react-ci1.B3,react-ci1,none in the menu search,x3 (3 roles)
 react-ci1.B4,react-ci1,no link anywhere on the dashboard to it,x3 (3 roles)
 react-ci1.B5,react-ci1,My attendance has no Mark attendance button,x1
 react-ci1.B6,react-ci1,"Help says where to check in (the dashboard), not the removed page",x1
-react-ci1.C1,react-ci1,HR approved working from home and a permanent home is set: Permanent home is offered (no Temporary home),x1
+react-ci1.C1,react-ci1,HR approved working from home and a permanent home is set: Home is offered (CI2: one Home a person),x1
 react-ci1.C2,react-ci1,"checking in from it: work from home, the home named",x1
 react-ci1.C3,react-ci1,"Client visit: a client list (the existing clients) with Another client, Check in is off until one is chosen",x1
 react-ci1.C4,react-ci1,Another client: a name field; still off while empty,x1
@@ -294,7 +294,7 @@ react-ci1.C5,react-ci1,...and on once a name is typed,x1
 react-ci1.C6,react-ci1,checked in to a visit for the typed client; saved as a provisional client flagged for review; today's check-out is the visit's (with the site),x1
 react-ci1.C7,react-ci1,the toast says the new client is flagged for review,x1
 react-ci1.C8,react-ci1,no office record was made for the visit day,x1
-react-ci1.C9,react-ci1,Check out ends the visit,x1
+react-ci1.C9,react-ci1,Check out ends the visit; CI2: Check in is offered again (another session),x1
 react-ci1.C10,react-ci1,"a client from the list with a location: the visit punch is located, nothing provisional added",x1
 react-ci1.C11,react-ci1,"HR sees the typed client under New clients to review, with who added it",x1
 react-ci1.C12,react-ci1,"Confirm makes it a client on the list: the card goes, the client is no longer provisional",x1
@@ -371,6 +371,109 @@ react-ci1.Z1.light.412,react-ci1,the panel's text (on a plain background) reads 
 react-ci1.Z1.dark.1280,react-ci1,the panel's text (on a plain background) reads at 4.5:1 in dark at 1280,x1
 react-ci1.Z1.dark.412,react-ci1,the panel's text (on a plain background) reads at 4.5:1 in dark at 412,x1
 react-ci1.Z2,react-ci1,no page or console errors in any scene,x1
+react-ci2.A1,react-ci2,the panel offers Check out for the open session: 'Checked in at 3:30 PM from Head office',x1
+react-ci2.A2,react-ci2,"Today: three sessions in order (Head office, the client, Head office), with times and lengths; gaps are not sessions",x1
+react-ci2.A3,react-ci2,"the open session is the only live one (pulsing dot); each session carries its place's area colour (office, client)",x1
+react-ci2.A4,react-ci2,"the day's total is the sum of the sessions (2h 40m + 2h + 30 min), the gaps not counted: 5h 10m worked",x1
+react-ci2.A5,react-ci2,"the shift card is inside the panel (the hero's own shift line steps aside: one on the page), and there's no late note: late is judged on the first check-in (09:20), not the last (15:30)",x1
+react-ci2.A6,react-ci2,the action is in one place: one Check out button on the page,x1
+react-ci2.A7,react-ci2,"Check out at 17:00 closes the open session; the panel offers Check in again and says the last check-out, with the fix link",x1
+react-ci2.A8,react-ci2,"the stored day: first in 09:20 and last out 17:00 at the top; three sessions (head, client, head), each with in, out, place type and source",x1
+react-ci2.A9,react-ci2,"a second press within a minute is ignored, in plain words, and nothing is written",x1
+react-ci2.A10,react-ci2,"five minutes later Check in works again: a fourth session, open; the top check-out is empty while it is open",x1
+react-ci2.A11,react-ci2,"My attendance: first in 09:20, last out 17:00, the total 6h 10m and '3 sessions' that opens the list",x1
+react-ci2.A12,react-ci2,the sessions list opens by the keyboard-reachable summary (a details element),x1
+react-ci2.A13,react-ci2,"Team attendance (Sneha): Arjun's check-in cell shows the first in and the last out (the CSV keeps the first in), the hours cell the total and the sessions",x1
+react-ci2.B1,react-ci2,"the picker is a select-only combobox: role combobox, aria-haspopup listbox, collapsed, labelled 'Check in from'",x1
+react-ci2.B2,react-ci2,"the options: Head office, the extra office HR added (Pune branch: not Mumbai), Client visit; each with a hint line",x1
+react-ci2.B3,react-ci2,"Down opens it: expanded, a listbox, the active option is the chosen one (aria-activedescendant), focus stays on the button; each option has its icon",x1
+react-ci2.B4,react-ci2,Down moves the active option,x1
+react-ci2.B5,react-ci2,Enter chooses it and closes the list; focus back on the button,x1
+react-ci2.B6,react-ci2,Esc closes it without choosing,x1
+react-ci2.B7,react-ci2,type-ahead while closed: 'c' chooses Client visit (and the client picker appears),x1
+react-ci2.B8,react-ci2,...'h' goes to Head office,x1
+react-ci2.B9,react-ci2,"the chosen option carries the tick, the others don't",x1
+react-ci2.B10,react-ci2,a click outside closes it,x1
+react-ci2.B11,react-ci2,checking in from the extra office: the session names it (a branch office),x1
+react-ci2.B12,react-ci2,"at 412 it opens as a bottom sheet (titled, at the bottom of the screen)",x1
+react-ci2.B13,react-ci2,the backdrop closes it,x1
+react-ci2.C1,react-ci2,"HR turned on Home: it is offered, 'Not saved yet, will be captured'",x1
+react-ci2.C2,react-ci2,"a reading only good to 80 m can't save it: retry in plain words, nothing written",x1
+react-ci2.C3,react-ci2,"at 23 m it saves Home at 5 decimals, marked first capture and waiting for HR's check; the check-in goes through",x1
+react-ci2.C4,react-ci2,the session keeps only the 3-decimal point; the toast says HR checks the location,x1
+react-ci2.C5,react-ci2,"HR's Team attendance: 'New locations to check' has Arjun's Home (first check-in there, the point), with Reject and Confirm",x1
+react-ci2.C6,react-ci2,"Confirm: the card goes, the location is confirmed (by HR)",x1
+react-ci2.C7,react-ci2,the audit trail has the capture and the confirmation,x1
+react-ci2.C8,react-ci2,"Sneha (the manager) sees her report's new location, read only: 'HR checks it'",x1
+react-ci2.D1,react-ci2,"far from the saved Home (review mode): the check-in is allowed, the session flagged outside-place with the distance (from the full reading)",x1
+react-ci2.D2,react-ci2,the timeline says it: 'Outside the place by N m',x1
+react-ci2.D3,react-ci2,the toast tells the person their manager sees a flag,x1
+react-ci2.E1,react-ci2,"My locations has the Check-in places card: Home saved, and the way to ask",x1
+react-ci2.E2,react-ci2,the request page has a back link to My locations,x1
+react-ci2.E3,react-ci2,a reason is needed (said at the field),x1
+react-ci2.E4,react-ci2,sent: 'Waiting for your manager' in Your requests,x1
+react-ci2.E5,react-ci2,a second request for the same place is refused while one is open,x1
+react-ci2.E6,react-ci2,"Sneha's inbox: 'Location change: Arjun Kapoor', the place and the reason, Reject and Approve",x1
+react-ci2.E7,react-ci2,"approved: the change waits for IT, on the IT desk (one request, type Location change)",x1
+react-ci2.E8,react-ci2,Arjun reads where it stands in plain words,x1
+react-ci2.E9,react-ci2,"Isha (IT) sees the change on the IT request, with Set the new location",x1
+react-ci2.E10,react-ci2,"pinned: the Home has the new point (5 decimals), waiting for HR's check; the change is done; the IT request is done",x1
+react-ci2.E11,react-ci2,Arjun: 'Done: the new location is set',x1
+react-ci2.E12,react-ci2,HR's review card has it: 'Set by IT',x1
+react-ci2.E13,react-ci2,"every step is in the audit trail: requested, approved, changed",x1
+react-ci2.F1,react-ci2,asked: waiting for the manager; not offered at check-in yet,x1
+react-ci2.F2,react-ci2,...the picker doesn't offer it before approval,x1
+react-ci2.F3,react-ci2,Sneha's inbox has 'Temporary place: Arjun Kapoor' with its dates,x1
+react-ci2.F4,react-ci2,"approved: offered today, 'Not saved yet, will be captured'",x1
+react-ci2.F5,react-ci2,after its last day it is gone from the picker,x1
+react-ci2.G1,react-ci2,"HR sees the Check-in settings on Offices: most check-ins a day 8, Home and Temporary 100 m, Review",x1
+react-ci2.G2,react-ci2,a wrong number is refused at the field,x1
+react-ci2.G3,react-ci2,"saved: 3 a day, Home 150 m, Temporary Block",x1
+react-ci2.G4,react-ci2,the user form offers the other offices as 'Also checks in at' (not their own),x1
+react-ci2.G5,react-ci2,saved: Arjun's extra office is stored,x1
+react-ci2.G6,react-ci2,Arjun's picker now offers Pune branch,x1
+react-ci2.G7,react-ci2,an employee doesn't see the settings,x1
+react-ci2.X1,react-ci2,day-open at 1280 light: no sideways scroll,x1
+react-ci2.X2,react-ci2,day-closed at 1280 light: no sideways scroll,x1
+react-ci2.X3,react-ci2,picker at 1280 light: no sideways scroll,x1
+react-ci2.X4,react-ci2,request at 1280 light: no sideways scroll,x1
+react-ci2.X5,react-ci2,review at 1280 light: no sideways scroll,x1
+react-ci2.X6,react-ci2,settings at 1280 light: no sideways scroll,x1
+react-ci2.X7,react-ci2,my-locations at 1280 light: no sideways scroll,x1
+react-ci2.X8,react-ci2,day-open at 1280 dark: no sideways scroll,x1
+react-ci2.X9,react-ci2,day-closed at 1280 dark: no sideways scroll,x1
+react-ci2.X10,react-ci2,picker at 1280 dark: no sideways scroll,x1
+react-ci2.X11,react-ci2,request at 1280 dark: no sideways scroll,x1
+react-ci2.X12,react-ci2,review at 1280 dark: no sideways scroll,x1
+react-ci2.X13,react-ci2,settings at 1280 dark: no sideways scroll,x1
+react-ci2.X14,react-ci2,my-locations at 1280 dark: no sideways scroll,x1
+react-ci2.X15,react-ci2,day-open at 412 light: no sideways scroll,x1
+react-ci2.X16,react-ci2,day-closed at 412 light: no sideways scroll,x1
+react-ci2.X17,react-ci2,picker at 412 light: no sideways scroll,x1
+react-ci2.X18,react-ci2,request at 412 light: no sideways scroll,x1
+react-ci2.X19,react-ci2,review at 412 light: no sideways scroll,x1
+react-ci2.X20,react-ci2,settings at 412 light: no sideways scroll,x1
+react-ci2.X21,react-ci2,my-locations at 412 light: no sideways scroll,x1
+react-ci2.X22,react-ci2,day-open at 412 dark: no sideways scroll,x1
+react-ci2.X23,react-ci2,day-closed at 412 dark: no sideways scroll,x1
+react-ci2.X24,react-ci2,picker at 412 dark: no sideways scroll,x1
+react-ci2.X25,react-ci2,request at 412 dark: no sideways scroll,x1
+react-ci2.X26,react-ci2,review at 412 dark: no sideways scroll,x1
+react-ci2.X27,react-ci2,settings at 412 dark: no sideways scroll,x1
+react-ci2.X28,react-ci2,my-locations at 412 dark: no sideways scroll,x1
+react-ci2.Z1.light.day,react-ci2,the new pieces' text reads at 4.5:1 in light (day),x1
+react-ci2.Z1.light.branch,react-ci2,the new pieces' text reads at 4.5:1 in light (branch),x1
+react-ci2.Z1.light.homesaved,react-ci2,the new pieces' text reads at 4.5:1 in light (homesaved),x1
+react-ci2.Z1.light.offices,react-ci2,the new pieces' text reads at 4.5:1 in light (offices),x1
+react-ci2.Z1.light.far,react-ci2,the new pieces' text reads at 4.5:1 in light (far),x1
+react-ci2.Z1.light.dayout,react-ci2,the new pieces' text reads at 4.5:1 in light (dayout),x1
+react-ci2.Z1.dark.day,react-ci2,the new pieces' text reads at 4.5:1 in dark (day),x1
+react-ci2.Z1.dark.branch,react-ci2,the new pieces' text reads at 4.5:1 in dark (branch),x1
+react-ci2.Z1.dark.homesaved,react-ci2,the new pieces' text reads at 4.5:1 in dark (homesaved),x1
+react-ci2.Z1.dark.offices,react-ci2,the new pieces' text reads at 4.5:1 in dark (offices),x1
+react-ci2.Z1.dark.far,react-ci2,the new pieces' text reads at 4.5:1 in dark (far),x1
+react-ci2.Z1.dark.dayout,react-ci2,the new pieces' text reads at 4.5:1 in dark (dayout),x1
+react-ci2.Z2,react-ci2,no page or console errors in any scene,x1
 react-cv1.A1,react-cv1,"an empty list says so, with a Request a visit button",x1
 react-cv1.A2,react-cv1,sending it empty names the first missing field under it (the place),x1
 react-cv1.A3,react-cv1,a purpose that is too short is refused under its field,x1
@@ -393,7 +496,7 @@ react-cv1.C3,react-cv1,"the notice says the location is read once, and nothing h
 react-cv1.C5,react-cv1,"checked in: the punch has the time, the ROUNDED coordinates and the accuracy; the visit is in progress",x1
 react-cv1.C6,react-cv1,"the panel now offers Check out, naming the visit",x1
 react-cv1.C7,react-cv1,after a reload Check out is still there (the visit check-in is still open),x1
-react-cv1.C8,react-cv1,checked out: the visit is completed and the panel says it is done,x1
+react-cv1.C8,react-cv1,checked out: the visit is completed and the panel says so (CI2: beside Check in again),x1
 react-cv1.D1,react-cv1,"My attendance: today's cell says On-site with the place, and the legend has On-site",x1
 react-cv1.D2,react-cv1,"the daily log row has the chip 'On-site / Client visit' and the place, no Request fix",x1
 react-cv1.D3,react-cv1,Team attendance (HR) has an 'On a visit' tab counting Arjun,x1
@@ -431,7 +534,7 @@ react-cv1.G6,react-cv1,a visit that doesn't exist says so,x1
 react-cv1.G7,react-cv1,Team visits is not for someone who manages nobody (the 403 page),x1
 react-cv1.H1,react-cv1,Enter on Request a visit opens the dialog with focus inside it,x1
 react-cv1.H2,react-cv1,Esc closes it (nothing was typed),x1
-react-cv1.H3,react-cv1,the arrow / End keys move the Check in from list to Client visit (a plain select),x1
+react-cv1.H3,react-cv1,the End key opens the Check in from list on its last option and Enter chooses Client visit (CI2: a listbox),x1
 react-cv1.J1,react-cv1,the next day Sneha (a manager) sees the day flagged Incomplete and has no Complete day button,x1
 react-cv1.J2,react-cv1,"Team attendance (HR) shows 21 Dec as On-site, Incomplete, with a 'Complete visit day' link",x1
 react-cv1.J3,react-cv1,the link opens the visit page,x1
@@ -673,11 +776,11 @@ react-f1.H2.r,react-f1,"HR (after a reload): bars drawn (3 with a value), no emp
 react-f1.H3,react-f1,"HR in June 2028 (no request in the 6 months): ""No data in this range.""",x1
 react-f1.H4.f,react-f1,"Finance (first load): monthly payroll cost, Jun to Nov 2026, every month a rupee value; November equals the Payroll stat",x1
 react-f1.H5.f,react-f1,"Finance (first load): 6 month bars drawn, no empty message",x1
-react-f1.H6.f,react-f1,"Finance (first load): gross by department matches the run's rows (Engineering Γé╣4,58,000)",x1
+react-f1.H6.f,react-f1,"Finance (first load): gross by department matches the run's rows (Engineering ₹4,58,000)",x1
 react-f1.H7.f,react-f1,Finance (first load): department bars drawn,x1
 react-f1.H4.r,react-f1,"Finance (after a reload): monthly payroll cost, Jun to Nov 2026, every month a rupee value; November equals the Payroll stat",x1
 react-f1.H5.r,react-f1,"Finance (after a reload): 6 month bars drawn, no empty message",x1
-react-f1.H6.r,react-f1,"Finance (after a reload): gross by department matches the run's rows (Engineering Γé╣4,58,000)",x1
+react-f1.H6.r,react-f1,"Finance (after a reload): gross by department matches the run's rows (Engineering ₹4,58,000)",x1
 react-f1.H7.r,react-f1,Finance (after a reload): department bars drawn,x1
 react-f1.H8,react-f1,the Admin's headcount and attendance-rate charts still draw,x1
 react-f1.H9,react-f1,the Employee's working hours chart still draws,x1

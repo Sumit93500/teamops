@@ -53,6 +53,7 @@ import Departments from "./pages/Departments.jsx";
 import MyVisits from "./pages/MyVisits.jsx";   // CV1
 import TeamVisits from "./pages/TeamVisits.jsx";
 import VisitDetail from "./pages/VisitDetail.jsx";
+import PlaceRequest from "./pages/PlaceRequest.jsx";   // CI2
 import Rebuilding from "./pages/Rebuilding.jsx";   // F2
 import Announcements from "./pages/Announcements.jsx";   // SD1
 import Help from "./pages/Help.jsx";   // SD1
@@ -87,7 +88,7 @@ import MailOutbox, { MAIL_OUTBOX } from "./pages/MailOutbox.jsx";
 import { sessionAllowed, mustChangePassword } from "../../assets/js/data/credentials.js";
 import { IT_DASHBOARD, IT_REQUESTS, IT_REQUEST, IT_NEW, IT_MINE, IT_LICENCES, IT_OFFBOARDING, IT_REVIEW, COMPLETE_DETAILS, IMPORT_EMPLOYEES, IMPORT_HISTORY, EXPORT_PAY, MY_TODO, TEAM_TASKS } from "./routes.js";
 import { IMPORT_ASSETS, IMPORT_STOCK, IMPORT_LICENCES, IMPORT_LEAVE, IMPORT_ATTENDANCE, EXPORT_DATA, HELP } from "./routes.js";   // I2, SD1
-import { ALL_PAGES, PUBLIC_PAGES, pageUrl, ABOUT, OFFICES, MY_LOCATIONS, APPEARANCE, RATES_RULES, LEAVE_POLICY_PAGE, MY_VISITS, TEAM_VISITS, VISIT_PAGE } from "./routes.js";
+import { ALL_PAGES, PUBLIC_PAGES, pageUrl, ABOUT, OFFICES, MY_LOCATIONS, APPEARANCE, RATES_RULES, LEAVE_POLICY_PAGE, MY_VISITS, TEAM_VISITS, VISIT_PAGE, PLACE_REQUEST } from "./routes.js";
 import { useSession, signOutNow } from "./data/hooks.js";
 
 const PORTED = {
@@ -181,6 +182,7 @@ export const router = createBrowserRouter([{ element: <AccountGate />, children:
   { path: pageUrl(MY_VISITS), element: <MyVisits /> },   // CV1: your client / official visits, for anyone signed in
   { path: pageUrl(TEAM_VISITS), element: <TeamVisits /> },   // CV1: the team's visits (a manager, HR, Admin)
   { path: pageUrl(VISIT_PAGE), element: <VisitDetail /> },   // CV1: one visit and its punch trail
+  { path: pageUrl(PLACE_REQUEST), element: <PlaceRequest /> },   // CI2: temporary places and location changes, for anyone signed in
   { path: pageUrl(RATES_RULES), element: <RatesRules /> },   // P4a: the statutory rates and rules (Finance reads, Admin verifies)
   { path: pageUrl(LEAVE_POLICY_PAGE), element: <LeavePolicy /> },   // P4b: the tenure leave policy (HR reads, Admin edits)
   { path: pageUrl(IT_DASHBOARD), element: <ItDashboard /> },   // IT2: the IT desk (each page carries its own guard: ui/OwnPage.jsx)

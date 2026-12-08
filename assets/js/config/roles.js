@@ -30,6 +30,8 @@ const SELF_SERVICE = [
   "it:requests-create",
   // TD1: your own tasks; give work tasks to, and read the tasks of, your direct reports (a relationship, as visits)
   "tasks:own", "tasks:assign", "tasks:view-team",
+  // CI2: ask for a temporary place or a location change; decide them for direct reports (a relationship, as visits)
+  "places:request", "places:approve",
 ];
 
 // FS1 (2026-11-22): the stored-file permissions the Admin role does NOT hold by default: seeing other people's expense files and employee
@@ -131,6 +133,7 @@ export const ROLES = {
       "assets:manage", "assets:issue", "assets:maintain", "vendors:manage", "stock:move",
       "assets:view-all", "stock:view",   // to see what it issues and keeps (no values: not assets:view-values)
       "import:assets", "import:stock-opening", "import:licences",   // I2: the asset register, stock opening balances and licences from a file
+      "places:manage",   // CI2: set the new location of an approved location change
     ],
   },
 };

@@ -43,6 +43,8 @@ import { officeOf, getOffices, resetOffices } from "./offices-store.js";
 import { checkIn, checkOut, checkInRefusal, checkOutRefusal } from "./attendance-store.js";
 import { deviceToken, deviceLabel, peekDevice, useDevice, sharedWith, resetAllDevices } from "./devices-store.js";
 import { resetCompanyProfile } from "./company-store.js";
+import { extraOfficesOf, resetPlaceSettings } from "./place-settings.js";   // CI2
+import { logEvent } from "./audit-trail.js";   // CI2
 
 export const HOME_KINDS = ["permanent", "temporary"];
 export const HOME_RADIUS_M = 150;
@@ -93,7 +95,9 @@ export function setHomeEligible(actorUserId, userId, eligible) {
   person.homeEligible = eligible;
   person.history.push({ at: now(), byUserId: actor.id, action: eligible ? "eligible" : "not-eligible", kind: null, from: null, to: null, requestId: null });
   box.people[userId] = person;
-  return homes.write(box) ? { ok: true, record: copy(person) } : fail(SAVE_FAILED);
+  if (!homes.write(box)) return fail(SAVE_FAILED);
+  logEvent({ actorId: actor.id, userId, kind: "place-home-enabled", detail: eligible ? "Check-in from home turned on" : "Check-in from home turned off" });   // CI2
+  return { ok: true, record: copy(person) };
 }
 
 // ---------- the employee: set once ----------
@@ -197,12 +201,15 @@ export function placesFor(employee) {
   const list = [];
   const office = officeOf(id);
   if (office) list.push({ place: office.type, name: office.name, lat: office.lat, lng: office.lng, radiusM: office.radiusM });
+  // CI2: the extra offices HR added for this person, each as "office:<office id>"
+  const extras = extraOfficesOf(id);
+  for (const o of getOffices()) if (extras.includes(o.id) && o.id !== office?.id) list.push({ place: `office:${o.id}`, name: o.name, lat: o.lat, lng: o.lng, radiusM: o.radiusM });
   // F1: someone holding attendance:any-office (the Admin) may also check in from every other active office, each by its
   // own place id "office:<office id>" (several branches can't share "branch"), after their own office. Nobody else's
   // list changes.
   if (hasPermission(getUser(id), "attendance:any-office")) {
     for (const o of getOffices()) {
-      if (o.id !== office?.id) list.push({ place: `office:${o.id}`, name: o.name, lat: o.lat, lng: o.lng, radiusM: o.radiusM });
+      if (o.id !== office?.id && !extras.includes(o.id)) list.push({ place: `office:${o.id}`, name: o.name, lat: o.lat, lng: o.lng, radiusM: o.radiusM });
     }
   }
   const person = homes.read().people[id];
@@ -292,6 +299,7 @@ export function resetLocationData() {
   resetOffices();
   resetLocations();
   resetAllDevices();
+  resetPlaceSettings();   // CI2
 }
 
 // SH1 (2026-11-15): the place and device checks of checkInAt / checkOutAt, for data/shift-punch.js's shift path (the

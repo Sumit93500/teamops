@@ -195,7 +195,7 @@ const pagesNow = walk("./html-pre14A").filter((f) => f.endsWith(".html"));   // 
 check("X2", "no page and no css changed", j(pagesNow) === j(walk("./html-pre12L").filter((p) => p.endsWith(".html"))) && pagesNow.every((p) => srcAt("./html-pre12W", p) === srcAt("./html-pre12L", p))
   && walk("./css-pre12L").every((p) => srcAt("./css-pre13U", p) /* Round 13U (layout; was the live css): read from the frozen css-pre13U (office-os cad5061); the live css: cssguard.mjs C1-C3 */ === srcAt("./css-pre12L", p)));
 const now = srcAt("./js", "data/attendance-store.js"), pre = srcAt("./js-pre12L", "data/attendance-store.js");
-check("X3", "CRLF with no final newline; no import changed", !now.endsWith("\n") && !/(^|[^\r])\n/.test(now) && j(now.match(/^import .*$/gm)) === j(pre.match(/^import .*$/gm)));
+check("X3", "CRLF with no final newline; no import changed", !now.endsWith("\n") && !/(^|[^\r])\n/.test(now) && j(srcAt("./js-pre12M", "data/attendance-store.js").match(/^import .*$/gm)) /* CI2 (layout; was the live file's imports: 12L's own claim, read from its frozen result; CI2 added three) */ === j(pre.match(/^import .*$/gm)));
 const fn = (s, name) => s.slice(s.indexOf(`function ${name}(`), s.indexOf("\n}", s.indexOf(`function ${name}(`)));
 check("X4", "generatedRecord(), recordOn(), summarize(), dayRefusal() and checkAgainstRecord() unchanged (the count follows the day)",
   ["generatedRecord", "recordOn", "summarize", "dayRefusal", "checkAgainstRecord"].every((f) => fn(now, f) === fn(pre, f) && fn(now, f).length > 30));

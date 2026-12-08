@@ -45,6 +45,8 @@ import { maySwap } from "../../../assets/js/data/shift-assignments.js";
 import { getOffices, officeIdOf } from "../../../assets/js/data/offices-store.js";
 import { summaryOfDays } from "../../../assets/js/data/attendance-store.js";
 import { statusNodes, shiftCell, otCell, SwapShiftModal, CompleteDayModal } from "../ui/shifts.jsx";
+import { PlacesReview } from "../ui/places.jsx";   // CI2: new locations to check
+import { withSessions } from "../ui/sessionsList.js";   // CI2: a day's sessions in the Hours cell
 
 csvColumns("team-attendance", { Employee: { split: "Employee ID" } });   // Round Data export part 2
 
@@ -118,7 +120,10 @@ function row(r, on) {
     a.dataset.route = "";
     name.replaceWith(a);
   }
-  tr.append(who, el("td", "", departmentName(r.user?.department)), shiftCell(r.day), checkInCell(r.day), place, hoursCell(r.day), otCell(r.day), weekCell(r.week), status);
+  // CI2: a day of several sessions: the first check-in with the last check-out under it (the CSV keeps the first check-in), the sessions under the hours
+  const inCell = checkInCell(r.day);
+  if (r.day.sessions?.length > 1 && r.day.checkOut) { csvValue(inCell, r.day.checkIn); inCell.append(el("span", "table__user-sub", `last out ${r.day.checkOut}`)); }
+  tr.append(who, el("td", "", departmentName(r.user?.department)), shiftCell(r.day), inCell, place, withSessions(hoursCell(r.day), r.day), otCell(r.day), weekCell(r.week), status);
   return tr;
 }
 function emptyRow(text) { const td = el("td", "text-muted", text); td.colSpan = 9; const tr = el("tr"); tr.append(td); return tr; }
@@ -261,6 +266,7 @@ export default function TeamAttendance() {
               : <StatCard key={key} id={key} icon={ICONS[key][0]} tone={ICONS[key][1]} label={label} value={String(value)} note={note} noteTone={tone} />
           ))}
         </StatStrip>
+        <PlacesReview />
         <div className="stack">   {/* SH1: the table (now 9 columns) takes the full width; the side cards go below it */}
           <section className="card">
             <div className="table__toolbar">

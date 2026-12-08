@@ -39,6 +39,9 @@ export const MY_VISITS = "visits/my-visits.html";
 export const TEAM_VISITS = "visits/team-visits.html";
 export const VISIT_PAGE = "visits/visit.html";
 
+// Check-in place requests (CI2): the app's own page, for anyone signed in; a child of My locations. ?id=PC-n opens one location change.
+export const PLACE_REQUEST = "account/place-request.html";
+
 // The IT desk (IT2): the app's own pages. The dashboard, the requests list and the licences: IT and the Admin (it:requests-handle or it:approve;
 // licences it:licences-manage or it:licences-view-costs); one request: whoever may see it; raising a request and My IT requests: everyone;
 // Offboarding: it:offboard or the Admin; the review trail: it:activity-review (the Admin). Complete details: assets:manage.

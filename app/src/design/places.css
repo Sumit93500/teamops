@@ -1,0 +1,47 @@
+/* CI2: saved check-in places (ui/places.jsx, pages/PlaceRequest.jsx): the review card, HR's settings, the user form's extra offices, My locations'
+   card and one location change. The area colours come from design/surface.css (data-dom), so they read the same in light and dark. */
+.pl-icon { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: var(--dom-soft); color: var(--dom); }
+.pl-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.pl-review, .pl-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.pl-review__item, .pl-list__item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); background: var(--ds-surface-1); }
+.pl-review__text, .pl-list__text { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.pl-review__text small, .pl-list__text small { color: var(--ds-text-2); font-size: var(--ds-text-xs); }
+.pl-review__who { font-size: var(--ds-text-xs); color: var(--ds-text-2); white-space: nowrap; }
+.pl-list__meta { font-size: var(--ds-text-xs); color: var(--ds-text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pl-list--plain .pl-list__item { padding: 8px 12px; }
+.pl-sub { margin: 16px 0 8px; font-size: var(--ds-text-sm); font-weight: 700; }
+
+.pl-settings { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.pl-settings__table { width: 100%; }
+.pl-settings__table th[scope="row"] { font-weight: 600; text-align: left; }
+.pl-settings__table th[scope="row"] small { display: block; font-weight: 400; color: var(--ds-text-2); font-size: var(--ds-text-xs); }
+.pl-settings__table .input--sm, .pl-settings__table .select--sm { width: 100%; min-width: 72px; max-width: 180px; }
+/* a phone: each kind of place is a block, its two fields side by side under their own labels */
+@media (max-width: 560px) {
+  .pl-settings__table, .pl-settings__table tbody { display: block; }
+  .pl-settings__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .pl-settings__table tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--ds-border); }
+  .pl-settings__table th[scope="row"], .pl-settings__table td { display: block; padding: 0; border: 0; background: none; }
+  .pl-settings__table th[scope="row"] { grid-column: 1 / -1; }
+  .pl-settings__table td::before { content: attr(data-label); display: block; margin-bottom: 4px; font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+  .pl-settings__table .input--sm, .pl-settings__table .select--sm { max-width: none; }
+}
+
+.pl-extra { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.pl-extra__list { display: flex; flex-wrap: wrap; gap: 8px; }
+.pl-extra__chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--ds-border-control); border-radius: var(--ds-radius-pill); cursor: pointer; background: var(--ds-surface-1); font-size: var(--ds-text-sm); }
+.pl-extra__chip:has(input:checked) { border-color: var(--dom); background: var(--dom-soft); color: var(--dom-ink); font-weight: 600; }
+.pl-extra__chip input { accent-color: var(--dom); }
+.pl-extra:disabled .pl-extra__chip { cursor: not-allowed; opacity: 0.7; }
+
+.pl-status { margin: 0 0 12px; padding: 8px 12px; border-radius: var(--ds-radius-md); background: var(--dom-approvals-soft); color: var(--dom-approvals-ink); font-weight: 600; font-size: var(--ds-text-sm); }
+.pl-status[data-status="done"] { background: var(--dom-attendance-soft); color: var(--dom-attendance-ink); }
+.pl-status[data-status="rejected"], .pl-status[data-status="expired"], .pl-status[data-status="cancelled"] { background: var(--ds-surface-2); color: var(--ds-text); }
+.pl-actions { margin-top: 12px; }
+.pl-complete { display: grid; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--ds-border); }
+.pl-complete__how { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; }
+.pl-radio { display: flex; align-items: center; gap: 8px; font-size: var(--ds-text-sm); }
+
+.pl-forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--ds-space-4, 16px); align-items: start; }
+.pl-requests td small { display: block; color: var(--ds-text-2); }

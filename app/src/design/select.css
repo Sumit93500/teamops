@@ -1,0 +1,53 @@
+/* CI2: ui/Select.jsx, the design system's listbox. Its own surface and the area colours (surface.css data-dom), so it reads the same in light
+   and dark. The animations are design/motion.css's keyframes (transform and opacity only); reduced motion turns them off there. */
+.sel { position: relative; display: grid; gap: 4px; min-width: 0; }
+.sel-label { font-size: var(--ds-text-xs); font-weight: 600; color: var(--ds-text-2); }
+
+.sel-button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 7px 12px 7px 8px; text-align: left; font: inherit; color: var(--ds-text);
+  background: var(--ds-surface-1); border: 1px solid var(--ds-border-control); border-radius: var(--ds-radius-lg); cursor: pointer;
+  box-shadow: var(--ds-shadow-1); transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
+.sel-button:hover:not(:disabled) { border-color: color-mix(in srgb, var(--dom) 45%, var(--ds-border-control)); }
+.sel.is-open .sel-button { border-color: var(--dom); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dom) 18%, transparent); }
+.sel-button:disabled { cursor: not-allowed; color: var(--ds-text-2); background: var(--ds-surface-2); box-shadow: none; }
+.sel-button__value { font-weight: 600; }
+.sel-button__chevron { flex: none; width: 18px; height: 18px; margin-left: auto; fill: none; stroke: var(--ds-text-2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  transition: transform var(--dur-fast) var(--ease-out); }
+.sel.is-open .sel-button__chevron { transform: rotate(180deg); }
+
+/* an option and the button share the same parts: the area icon, the label, the hint line */
+.sel-opt__icon { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: var(--dom-soft); color: var(--dom); }
+.sel-opt__icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sel-opt__text { display: grid; min-width: 0; gap: 1px; }
+.sel-opt__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ds-text-sm); color: var(--ds-text); }
+.sel-opt__hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+/* in the open list a hint wraps (the button keeps one line) */
+.sel-list .sel-opt__hint { white-space: normal; overflow: visible; }
+
+/* the popover: on document.body, fixed to the button (Select.jsx sets left, width, top or bottom, max-height) */
+.sel-list { position: fixed; z-index: 90; min-width: 220px; max-height: min(340px, 60vh); margin: 0; padding: 6px; overflow-y: auto; list-style: none;
+  font-family: var(--ds-font, inherit); background: var(--ds-surface-1); border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); box-shadow: var(--ds-shadow-float);
+  transform-origin: top center; animation: m-drop var(--dur-fast) var(--ease-out) both; }
+.sel-list--up { transform-origin: bottom center; }
+.sel-list.is-closing { animation: m-drop-out var(--dur-fast) var(--ease-in-out) both; }
+.sel-list:focus { outline: none; }
+.sel-opt { position: relative; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 7px 10px 7px 7px; border-radius: 11px; cursor: pointer; }
+.sel-opt.is-active { background: color-mix(in srgb, var(--dom) 10%, var(--ds-surface-1)); }
+.sel-opt.is-active::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--dom); }
+.sel-opt[aria-selected="true"] .sel-opt__label { font-weight: 700; }
+.sel-opt__tick { flex: none; width: 18px; height: 18px; margin-left: auto; fill: none; stroke: var(--dom); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.sel-opt[aria-selected="true"] .sel-opt__tick { opacity: 1; }
+.sel-opt.is-disabled { cursor: not-allowed; }
+.sel-opt.is-disabled .sel-opt__icon { background: var(--ds-surface-3); color: var(--ds-text-2); }
+.sel-opt.is-disabled .sel-opt__label { color: var(--ds-text-2); }
+
+/* the phone: a bottom sheet */
+.sel-sheet { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; justify-content: flex-end; }
+.sel-sheet__backdrop { position: absolute; inset: 0; background: var(--overlay, rgb(15 23 42 / 0.4)); animation: m-fade var(--dur-fast) var(--ease-out) both; }
+.sel-sheet__panel { position: relative; max-height: 75vh; display: flex; flex-direction: column; padding: 8px 12px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: var(--ds-surface-1); border-radius: var(--ds-radius-xl) var(--ds-radius-xl) 0 0; box-shadow: var(--ds-shadow-float); animation: m-rise var(--dur) var(--ease-out) both; }
+.sel-sheet.is-closing .sel-sheet__backdrop { animation: m-fade-out var(--dur-fast) var(--ease-in-out) both; }
+.sel-sheet.is-closing .sel-sheet__panel { animation: m-pop-out var(--dur-fast) var(--ease-in-out) both; }
+.sel-sheet__handle { align-self: center; width: 40px; height: 4px; margin: 2px 0 10px; border-radius: 4px; background: var(--ds-border-control); }
+.sel-sheet__title { margin: 0 4px 8px; font-size: var(--ds-text-sm); font-weight: 700; color: var(--ds-text); }
+.sel-list--sheet { position: static; max-height: none; padding: 0; border: 0; box-shadow: none; animation: none; overflow-y: auto; }
+.sel-list--sheet .sel-opt { min-height: 56px; }

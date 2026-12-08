@@ -100,6 +100,11 @@ export const PERMISSIONS = {
   // assigning to anyone (HR, Admin). Personal tasks are private to the owner and no permission reaches them. Not overridable.
   // 126 -> 130 in 50 modules; Admin 127, HR 70, Finance 60, Employee 34, IT 45.
   tasks:         ["own", "assign", "view-team", "view-all"],
+  // CI2 (2026-12-07): saved check-in places (data/saved-places.js). request: ask for a temporary place or a change of a saved location
+  // (everyone); approve: decide them (everyone holds it: a manager decides their direct reports', HR and the Admin those of people nobody
+  // manages, as visits); manage: set a new location for an approved change, or ask for a capture at the next check-in (IT; the Admin; HR may
+  // name another department in the check-in settings). Not overridable. 142 -> 145 in 51 modules; Admin 141, HR 80, Finance 64, Employee 36, IT 51.
+  places:        ["request", "approve", "manage"],
 };
 
 // Flatten it into one list like dashboard:view, approvals:view, and so on.

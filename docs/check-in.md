@@ -1,16 +1,20 @@
-# Check in and Check out (CI1)
+# Check in and Check out (CI1, CI2)
 
 Built in CI1 (2026-12-07). One **Check in / Check out** button on the dashboard hero replaces the Mark attendance page. Additive on the
 data side: `data/direct-punch.js` (QF1) and the visits (CV1) still write; `data/check-in.js` chooses between them and adds the punch's
 source and the optional location. Nothing stored before CI1 changes.
 
+CI2 (2026-12-07) lets a day hold **several check-ins** (sessions), adds **saved places** (Home and Temporary places, captured at the first
+check-in there and checked by HR), **location change requests**, HR's **check-in settings** and **extra offices**, and the shared picker
+(`ui/Select.jsx`). See [CI2](#ci2-several-check-ins-a-day-and-saved-places) below.
+
 ## What the person sees
 
 - **Where:** the hero of the person's own home dashboard (every role). One button, in one place: Do next doesn't repeat it, and there is no
   Mark attendance item in the sidebar, the menu search or Help.
-- **Check in from** (a list): the person's places (`placesFor`: their Head or Branch office; the Admin, who holds `attendance:any-office`, every
-  active office), **Permanent home** and **Temporary home** only when HR has turned on working from home for them (`users:edit`
-  through Users) and they have set that home (My locations), and **Client visit**.
+- **Check in from** (a list): the person's places (`placesFor`: their Head or Branch office, then the extra offices HR added (CI2); the Admin,
+  who holds `attendance:any-office`, every active office), **Home** only when HR has turned on working from home for them, today's approved
+  **Temporary places** (CI2), and **Client visit**.
 - **Client visit:** a client from the list (`data/clients.js` `CLIENTS`: five demo clients, not part of `data/users.js`), or **Another client**
   with a typed name. A typed name is saved as a **provisional** client (`status: "review"`) and flagged: the person's manager and HR / the Admin
   (`visits:view-all`) see it through `clientsToReview()` and settle it with `confirmClient()`. If today already has a visit of the person's, that
@@ -54,7 +58,7 @@ time and writes nothing, so a dump of the existing records is byte-identical.
 ## The old route
 
 `/pages/attendance/mark-attendance.html` opens the person's own dashboard. `attendance:mark` is kept: it is what lets a person check in at
-all (the hero's panel, the old site's page and its route use it), so the permission count stays 142.
+all (the hero's panel, the old site's page and its route use it). CI1 left the count at 142; CI2 made it 145 (`places:*`, below).
 
 ## The sidebar
 
@@ -86,4 +90,129 @@ one page, or only by search).
 
 ## Checks
 
-`tests/live/ci1.mjs` (the data layer, three time zones) and `tests/live/react/ci1.mjs` (the screens).
+`tests/live/ci1.mjs` (the data layer, three time zones) and `tests/live/react/ci1.mjs` (the screens). CI2: `tests/live/ci2.mjs` and
+`tests/live/react/ci2.mjs`.
+
+## CI2: several check-ins a day and saved places
+
+Built in CI2 (2026-12-07). Additive on the data side: records made before CI2 are never rewritten, and the dump of the existing reads is
+byte-identical in India time, UTC and Los Angeles.
+
+### Sessions
+
+A day record may carry `sessions[]`, oldest first:
+
+| field | what |
+|---|---|
+| `in`, `out` | "HH:MM"; `out` is null while the session is open |
+| `placeType` | `head`, `branch`, `client`, `home` or `temporary` |
+| `placeRef`, `placeName` | `head`, `branch`, `office:<id>`, `home`, `temp:PL-n` or `visit:V-n`; the name as it read at the punch |
+| `checkInSource`, `checkOutSource` | `manual`, `mobile`, `biometric`, `integration` |
+| `lat`, `lng`, `outLat`, `outLng` | the reading rounded to 3 decimals (about 110 m); null when none |
+| `accuracyM`, `outAccuracyM` | to the nearest 10 m |
+| `distanceM`, `outDistanceM` | metres from the place, worked out from the **full-precision** reading, which is never stored |
+| `radiusM`, `outsideByM` | the place's radius, and how far outside it (only when the mode flags it) |
+| `deviceId`, `flags` | the device; `outside-place`, `no-location`, `place-rejected` and the device flags |
+
+The record's own `checkIn` is the **first** in and `checkOut` the **last** out (null while a session is open), so every older reader keeps
+working. A record with no `sessions` (every record made before CI2, and a stamp-less first check-in from the old site) reads as one session.
+A client visit's own punches are mirrored as a session only on a day that already has a record (a visit-only day stays as it was).
+
+### The adapter: hours, late and early leave
+
+`data/day-sessions.js` (pure: no storage, no clock): `sessionsOf`, `openSessionOf`, `gapMinutes`, `sessionMinutes`, `daySummary`.
+
+- **Worked** = the sum of the sessions; the gaps between them are not worked (nor overtime).
+- **Late** is judged on the **first** check-in; **early leave** on the **last** check-out.
+
+The consumers of hours, late and early leave, each through that rule:
+
+| consumer | how |
+|---|---|
+| `data/attendance-store.js` (the old rules' day: `dayFor`, `monthFor`, the tables, payroll's attendance) | `minutesWorked` = first in to last out less `gapMinutes(record)`; late on `record.checkIn` (the first in); `day.sessions` from `daySummary` for a record that has them |
+| `data/shift-engine.js` `classifyDay` (the shift rules' day, through `data/shift-days.js`, which passes `sessions`) | the gaps (shift-aware over midnight) are not worked; a gap already taken counts as the break; overtime excludes gaps after the shift's end; late on the first in, early on `checkOut` (the last out) |
+| `data/check-in.js` `todaySessions` (the hero's Today timeline and total), `punchStatus` (the open session's own check-in), `missedCheckOut` (per session) | `daySummary`, `openSessionOf` |
+| `data/attendance-requests.js` (a late-arrival fix per session), `app/src/ui/sessionsList.js` (the tables' sessions list) | `sessionsOf` |
+| `data/night-fix.js` | unchanged: it reads `checkIn` / `checkOut`, which stay the first in and the last out |
+
+### Punch rules
+
+- No check-in while a session is open; no check-out without one.
+- A second press within **60 s** of the last punch (same or next minute) is ignored, said in plain words; a visit punch the manager rejected
+  doesn't count.
+- At most **8 sessions** a day: HR's setting (1 to 20).
+- The device limit and `attendance:mark` still apply to every session.
+- A forgotten check-out uses the correction flow, per session (Attendance requests: "Which check-in?").
+- The day is the calendar day (the Regional shifts round revisits it).
+
+### Places
+
+| type | offered when | radius | mode (default) |
+|---|---|---|---|
+| Head office, Branch office | the person's own office, plus the extra offices HR adds (Users, the user form) | each office's own, or HR's | Record |
+| Client visit | `visits:request` (CV1's rules, unchanged) | none | none |
+| Home (one per person) | HR turned it on for them (audited) | 100 m | Review |
+| Temporary place | asked by the employee, approved by the manager; only from its first to its last day | 100 m | Review |
+
+- **Record** keeps the distance only; **Review** flags the session ("Outside the place by X m"); **Block** refuses a check-in outside the
+  radius. A check-in with **no location** is never refused (flagged `no-location` under Review and Block).
+- **The first check-in** at Home or a Temporary place saves its point: the reading must be good to **50 m** or better; the point is kept at
+  **5 decimals**, marked a first capture, and waits for HR's check.
+- **HR's check** (Team attendance, "New locations to check"): HR or an Admin confirms or rejects (with a reason); the manager sees their
+  reports' read only. A rejection voids the place (its point is cleared; it is shown but can't be used) and flags every session that used it.
+- **Nobody edits a saved place directly.** A point is written only by the first capture, by completing an approved change, or by IT / an Admin
+  (`places:manage`), never for themselves; each waits for HR's check.
+
+### Location change requests
+
+The employee asks (Check-in place requests, `account/place-request.html`, a child of My locations) -> the manager approves in the Approvals
+inbox (HR or an Admin for someone nobody manages) -> an IT desk request (`place-change`) opens -> IT pins the new point, or arms a capture at
+the next check-in there for **7 days** (it then lapses: "ask again") -> the new point waits for HR's check. One open request per place. Each
+step is in the audit trail (`place-change-requested`, `-approved`, `-rejected`, `place-changed`, `place-change-armed`, `place-captured`,
+`place-confirmed`, `place-rejected`). HR may name one department whose people may also complete changes (from the request's own page).
+
+### HR's settings
+
+Offices page, "Check-in settings" (`users:edit`): the most sessions a day, the radius and mode per type, who completes location changes.
+Saved and audited (`place-settings-changed`).
+
+### The picker
+
+`app/src/ui/Select.jsx`: a listbox button with arrows, Home / End, Page Up / Down, Enter, Esc and type-ahead (timed by the key event);
+`aria-activedescendant`; each option's icon in its area colour, a hint line and a tick on the chosen one; `motion.css` entry; dark mode; a
+bottom sheet at 412 px. The list is drawn on `document.body` (fixed, flipping up near the bottom), so a card can't clip it. Used by the
+check-in picker; the other native selects are listed in the parking lot.
+
+### Permissions
+
+`places:request` and `places:approve` (everyone; approve works through the manager relation), `places:manage` (IT, the Admin): 142 -> 145
+in 51 modules. See [rbac.md](rbac.md).
+
+### Files (CI2)
+
+| file | what |
+|---|---|
+| `assets/js/data/day-sessions.js` | the adapter (above) |
+| `assets/js/data/saved-places.js` | Home and Temporary places, `judgePunch`, `saveCapture`, the review, `editPlace`, temporary places, change requests, the inbox's items |
+| `assets/js/data/place-settings.js` | HR's settings, extra offices, `mayManagePlaces` |
+| `assets/js/data/check-in.js` | the picker's choices with types and hints, sessions in `punchStatus` / `todaySessions`, the 60 s rule |
+| `assets/js/data/attendance-store.js`, `shift-punch.js`, `direct-punch.js`, `shift-engine.js`, `shift-days.js` (additive) | sessions on write; the gaps in the hours |
+| `assets/js/data/locations-store.js`, `it-desk.js`, `it-rules.js`, `audit-trail.js`, `attendance-requests.js`, `nova.js` (additive) | extra offices in `placesFor`; the `place-change` IT request; the audit kinds; a fix per session; Nova's wording |
+| `app/src/ui/CheckInPanel.jsx`, `ui/Select.jsx`, `ui/places.jsx`, `ui/sessionsList.js`, `pages/PlaceRequest.jsx` | the hero, the picker, the review card, settings, extra offices, My places, the change panel, the request page |
+
+### CI2 data shape (for a backend)
+
+```
+attendance record   { ..., checkIn (first in), checkOut (last out | null), sessions?: [session] }
+session             { in, out|null, placeType, placeRef, placeName, checkInSource, checkOutSource, lat, lng, accuracyM, distanceM,
+                      outLat, outLng, outAccuracyM, outDistanceM, radiusM, outsideByM, deviceId, flags[] }
+"officeos:saved-places"   { version 1, nextPlace, nextChange, places: [place], changes: [change] }
+place               { id "PL-n", userId, type "home"|"temporary", name, lat, lng (5 dp | null), accuracyM, state "pending"|"approved"|"saved"|
+                      "voided"|"declined"|"cancelled", from, to, reason, managerId, stage, capturedAt,
+                      review null | { how "first-capture"|"pinned", status "waiting"|"confirmed"|"rejected", at, by, note }, history[] }
+change              { id "PC-n", userId, placeId, placeType, placeName, reason, status "waiting-manager"|"waiting-it"|"armed"|"done"|"rejected"|
+                      "cancelled" (read as "expired" once armedUntil has passed), managerId, stage, itRequestId, armedUntil,
+                      from {lat,lng}|null, to {lat,lng}|null, note, createdAt, history[] }
+"officeos:place-settings" { version 1, maxSessions 8, radius { office null, home 100, temporary 100 }, mode { office "record", home "review",
+                      temporary "review" }, manageDepartment null, extras { "<userId>": [officeId] } }
+```

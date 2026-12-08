@@ -31,8 +31,16 @@ export const AUDIT_KINDS = [
   "day-fix-requested", "day-fix-approved", "day-fix-rejected", "day-fix-cancelled",
   "shift-change-requested", "shift-swap-agreed", "shift-swap-declined", "shift-change-approved", "shift-change-rejected", "shift-change-cancelled",
   "attendance-bulk-marked",
+  // CI2: data/saved-places.js, data/place-settings.js, data/locations-store.js (place ids, points, request ids and reasons)
+  "place-home-enabled", "place-office-added", "place-settings-changed", "place-captured", "place-confirmed", "place-rejected",
+  "place-requested", "place-approved", "place-declined", "place-change-requested", "place-change-approved", "place-change-rejected",
+  "place-change-armed", "place-changed", "place-change-cancelled",
 ];
 export const AUDIT_LABEL = {
+  "place-home-enabled": "Home check-in", "place-office-added": "Extra offices", "place-settings-changed": "Check-in settings", "place-captured": "Location saved",
+  "place-confirmed": "Location confirmed", "place-rejected": "Location rejected", "place-requested": "Temporary place requested", "place-approved": "Temporary place approved",
+  "place-declined": "Temporary place refused", "place-change-requested": "Location change requested", "place-change-approved": "Location change approved",
+  "place-change-rejected": "Location change refused", "place-change-armed": "New capture asked for", "place-changed": "Location changed", "place-change-cancelled": "Location change cancelled",
   "account-created": "Account created", "link-used": "Set-password link used", "password-set": "Password set",
   "password-changed": "Password changed", "reset-requested": "Reset requested", "reset-issued": "Reset link issued",
   "reset-used": "Reset link used", "temp-issued": "Temporary password issued", "signin-failed": "Failed sign-ins",

@@ -28,6 +28,9 @@ import { joinedOn } from "./employment-period.js";   // F2b
 import { createChain, skippedEntry, CHAIN_STAGES } from "./approval-chain.js";
 import { nightCheckOutJudge } from "./night-fix.js";   // CV1
 import { oldDayWithVisit } from "./visit-days.js";   // CV1b
+import { sessionsOf, openSessionOf, gapMinutes, daySummary, newSession, closeSession } from "./day-sessions.js";   // CI2
+import { maxSessions } from "./place-settings.js";   // CI2
+import { visitOnDate } from "./visits-store.js";   // CI2
 
 // The General shift, the only one for now.
 export const ATTENDANCE_RULES = {
@@ -395,14 +398,14 @@ function deriveDay(ctx, user, date) {
     day.conflict = cover.full;
     day.minutesLate = late ? inAt - start : 0;
     if (record.checkOut) {
-      day.minutesWorked = Math.max(0, toMinutes(record.checkOut) - inAt);
+      day.minutesWorked = Math.max(0, toMinutes(record.checkOut) - inAt - gapMinutes(record));   // CI2: the sum of the sessions
       if (day.minutesWorked < R.halfDayMinutes) day.status = "absent";
       else if (day.minutesWorked < needed) day.status = "half-day";
       else day.status = late ? "late" : "present";
     } else {
       if (date === ctx.today) {
         day.inProgress = true;
-        day.minutesWorked = Math.max(0, ctx.now - inAt);
+        day.minutesWorked = Math.max(0, ctx.now - inAt - gapMinutes(record));   // CI2
       } else {
         day.incomplete = true;
       }
@@ -425,6 +428,7 @@ function deriveDay(ctx, user, date) {
   }
 
   if (day.minutesWorked !== null) day.hours = Math.round(day.minutesWorked / 6) / 10;   // one decimal
+  if (record?.sessions) day.sessions = daySummary(record, { nowMin: date === ctx.today ? ctx.now : null }).sessions;   // CI2: only a record that has them
   return oldDayWithVisit(day, ctx.today, ctx.now);   // CV1b: a day with an approved visit and a check-in reads present; any other day comes back as it is
 }
 
@@ -638,10 +642,48 @@ function stampFields(side, stamp, record = null) {
   return { [`${side}Place`]: stamp.place ?? null, [`${side}DistanceM`]: stamp.distanceM ?? null, [`${side}DeviceId`]: stamp.deviceId ?? null, flagged: flagReasons.length > 0, flagReasons, ...more };
 }
 
+// ---------- CI2: sessions ----------
+// A punch made with a stamp (the app) keeps sessions[]; a stamp-less first check-in (the old site) writes what it always did and
+// reads as one session. The record's checkIn stays the first in, its checkOut the last out (null while one is open).
+// A second check-in of a day: null when another session may start, else why not. shownIn: the day's check-in as it reads.
+export function anotherSessionProblem(userId, date, stored, shownIn) {
+  const visit = visitOnDate(userId, date)?.day ?? null;
+  if (visit?.in && !visit.out) return fail(`You already checked in today at ${visit.in.time}.`);
+  if (!stored?.checkIn) return visit?.in && visit.out ? null : fail(`You already checked in today at ${shownIn}.`);
+  const open = openSessionOf(stored);
+  if (open) return fail(`You already checked in today at ${open.in}.`);
+  const count = sessionsOf(stored).length;
+  return count >= maxSessions() ? fail(`You have checked in ${count} ${count === 1 ? "time" : "times"} today, the most a day allows.`) : null;
+}
+// The changes that open one more session on a stored record.
+function openMore(record, time, mode, stamp, byUserId) {
+  const reasons = [...new Set([...(record.flagReasons ?? []), ...(stamp?.flagReasons ?? [])])];
+  const cleared = Object.fromEntries(["Place", "DistanceM", "DeviceId", "Source", "Lat", "Lng", "AccuracyM", "LocationNote"].map((k) => `checkOut${k}`).filter((k) => k in record).map((k) => [k, null]));
+  return {
+    sessions: [...sessionsOf(record), newSession(time, mode, stamp)], checkOut: null, ...cleared,
+    ...(reasons.length || "flagged" in record ? { flagged: reasons.length > 0, flagReasons: reasons } : {}),
+    history: [...record.history, { at: new Date().toISOString(), byUserId, action: "checked-in", note: "" }],
+  };
+}
+// The changes that close the open session at a time (nothing more for a record without sessions).
+function closeOpen(record, time, stamp) {
+  if (!record.sessions) return {};
+  const list = sessionsOf(record);
+  const i = list.findIndex((s) => !s.out);
+  if (i >= 0) list[i] = closeSession(list[i], time, stamp);
+  return { sessions: list };
+}
+// A check-out is compared with the place and device of the session it closes.
+const asOpened = (record) => {
+  const open = record.sessions ? openSessionOf(record) : null;
+  return open ? { ...record, checkInPlace: open.placeRef, checkInDeviceId: open.deviceId ?? record.checkInDeviceId } : record;
+};
+const firstSessions = (time, mode, stamp) => (stamp ? { sessions: [newSession(time, mode, stamp)] } : {});
+
 // mode: "office" | "wfh"; left out, it's "wfh" on an approved work-from-home day, else "office".
 // checkIn()'s checks, in its order with its words (round 14 moved them here unchanged, so checkInRefusal() can ask
 // without writing): a refusal, or { ok: true, user, ctx, chosen }.
-function checkInPlan(userId, mode) {
+function checkInPlan(userId, mode, more = false) {   // CI2: more = another session of the day may start (the app's punch)
   const user = getUser(userId);
   if (!user) return fail(`No employee with id ${userId}.`);
   if (!isTracked(user)) return fail(`${user.name} is inactive and can't check in.`);
@@ -649,7 +691,13 @@ function checkInPlan(userId, mode) {
   const day = deriveDay(ctx, user, ctx.today);
   const chosen = mode ?? day.suggestedMode;
   if (!MODES.includes(chosen)) return fail("Choose Office or Work from home.", "mode");
-  if (day.checkIn) return fail(`You already checked in today at ${day.checkIn}.`);
+  if (day.checkIn) {
+    // CI2: one more session, once the last is closed (the app's punch only: more); the check-in window is the first one's
+    if (!more) return fail(`You already checked in today at ${day.checkIn}.`);
+    const stored = ctx.records.find((r) => r.userId === user.id && r.date === ctx.today) ?? null;
+    const again = anotherSessionProblem(user.id, ctx.today, stored, day.checkIn);
+    return again ?? { ok: true, user, ctx, chosen, stored };
+  }
   const joined = joinedOn(user);
   if (joined && ctx.today < joined) return fail(`You can't check in before your joining date (${joined}).`);
   if (day.status === "holiday") return fail("Today is a holiday, so no attendance is needed.");
@@ -661,24 +709,28 @@ function checkInPlan(userId, mode) {
   return { ok: true, user, ctx, chosen };
 }
 // Round 14: why checkIn() would refuse right now (its fail()), or null. Writes nothing.
-export function checkInRefusal(userId, mode) {
-  const plan = checkInPlan(userId, mode);
+export function checkInRefusal(userId, mode, more = false) {   // CI2: more
+  const plan = checkInPlan(userId, mode, more);
   return plan.ok ? null : plan;
 }
 
 // stamp (round 14, optional): see stampFields().
 // Success: { ok: true, record, day }.
-export function checkIn(userId, mode, stamp) {
-  const plan = checkInPlan(userId, mode);
+export function checkIn(userId, mode, stamp, more = false) {   // CI2: more
+  const plan = checkInPlan(userId, mode, more);
   if (!plan.ok) return plan;
   const { user, ctx, chosen } = plan;
 
   const checkInAt = fromMinutes(ctx.now);
+  if (plan.stored) {   // CI2
+    const more = attendance.update(plan.stored.id, openMore(plan.stored, checkInAt, chosen, stamp, user.id));
+    return more.ok ? { ...more, day: dayFor(user.id, ctx.today) } : more;
+  }
   const result = attendance.add({
     userId: user.id, date: ctx.today, checkIn: checkInAt, checkOut: null, mode: chosen, source: "punch",
     originalCheckIn: null, originalCheckOut: null,
     history: [{ at: new Date().toISOString(), byUserId: user.id, action: "checked-in", note: "" }],
-    ...stampFields("checkIn", stamp),
+    ...stampFields("checkIn", stamp), ...firstSessions(checkInAt, chosen, stamp),
   });
   return result.ok ? { ...result, day: dayFor(user.id, ctx.today) } : result;
 }
@@ -692,7 +744,7 @@ function checkOutPlan(userId) {
   const record = ctx.records.find((r) => r.userId === user.id && r.date === ctx.today);
   if (!record?.checkIn) return fail("Check in first.");
   if (record.checkOut) return fail(`You already checked out today at ${record.checkOut}.`);
-  if (ctx.now < toMinutes(record.checkIn)) return fail("Check-out can't be earlier than your check-in.");
+  if (ctx.now < toMinutes(openSessionOf(record)?.in ?? record.checkIn)) return fail("Check-out can't be earlier than your check-in.");
   return { ok: true, user, ctx, record };
 }
 // Round 14: why checkOut() would refuse right now, or null. Writes nothing.
@@ -710,7 +762,7 @@ export function checkOut(userId, stamp) {
   const result = attendance.update(record.id, {
     checkOut: fromMinutes(ctx.now),
     history: [...record.history, { at: new Date().toISOString(), byUserId: user.id, action: "checked-out", note: "" }],
-    ...stampFields("checkOut", stamp, record),
+    ...stampFields("checkOut", stamp, asOpened(record)), ...closeOpen(record, fromMinutes(ctx.now), stamp),
   });
   return result.ok ? { ...result, day: dayFor(user.id, ctx.today) } : result;
 }
@@ -752,6 +804,22 @@ function checkAgainstRecord(record, issue, time, today, date) {
   if (t <= toMinutes(record.checkIn)) return fail(`The check-out time must be later than the check-in (${record.checkIn}).`, "time");
   return null;
 }
+// CI2: checkAgainstRecord() on a day of several sessions (it is kept as it was): a later session's check-in (session: 1 is the second),
+// or the open session's missed check-out, judged against that session's own check-in. One session: checkAgainstRecord() itself.
+function checkSessions(record, issue, time, today, date, session = 0) {
+  if (issue === "late-arrival" && session > 0) return laterSessionProblem(record, session, time);
+  const open = issue !== "late-arrival" && record?.checkIn && sessionsOf(record).length > 1 ? openSessionOf(record) : null;
+  return checkAgainstRecord(open ? { ...record, checkIn: open.in } : record, issue, time, today, date);
+}
+// CI2: a later session's check-in time (session: 1 is the second): earlier than recorded, not before the one before it ended.
+function laterSessionProblem(record, session, time) {
+  const list = sessionsOf(record);
+  const s = list[session];
+  if (!s) return fail("That session doesn't exist on that day.", "issue");
+  if (toMinutes(time) >= toMinutes(s.in)) return fail(`The corrected time must be earlier than the recorded check-in (${s.in}).`, "time");
+  if (toMinutes(time) < toMinutes(list[session - 1].out)) return fail(`The corrected time can't be before the check-out before it (${list[session - 1].out}).`, "time");
+  return null;
+}
 
 // Writes an approved correction into the attendance record (creating one for a
 // missed check-in) and notes it in the record's history.
@@ -761,7 +829,7 @@ function applyCorrection(request, byUserId) {
   if (refusal === "off") return fail("This request no longer matches the attendance record: no attendance is needed that day (a holiday or weekend).");
   if (refusal === "leave") return fail("This request no longer matches the attendance record: approved leave now covers that day.");
   const record = attendance.getAll().find((r) => r.userId === request.userId && r.date === request.date) ?? null;
-  const problem = checkAgainstRecord(record, request.issue, request.time, todayIso(), request.date);
+  const problem = checkSessions(record, request.issue, request.time, todayIso(), request.date, request.session ?? 0);   // CI2
   if (problem) return fail(`This request no longer matches the attendance record: ${problem.error}`);
   const entry = { at: new Date().toISOString(), byUserId, action: "regularized", note: "", regularizationId: request.id };
   if (request.issue === "missed-check-in") {
@@ -770,10 +838,16 @@ function applyCorrection(request, byUserId) {
       originalCheckIn: null, originalCheckOut: null, history: [entry],
     });
   }
-  if (request.issue === "late-arrival") {
-    return attendance.update(record.id, { checkIn: request.time, originalCheckIn: record.originalCheckIn ?? record.checkIn, history: [...record.history, entry] });
+  if (request.issue === "late-arrival" && (request.session ?? 0) > 0) {   // CI2: a later session's check-in
+    const list = sessionsOf(record);
+    list[request.session] = { ...list[request.session], in: request.time };
+    return attendance.update(record.id, { sessions: list, history: [...record.history, entry] });
   }
-  return attendance.update(record.id, { checkOut: request.time, history: [...record.history, entry] });
+  if (request.issue === "late-arrival") {
+    const first = record.sessions ? { sessions: sessionsOf(record).map((s, i) => (i === 0 ? { ...s, in: request.time } : s)) } : {};
+    return attendance.update(record.id, { checkIn: request.time, originalCheckIn: record.originalCheckIn ?? record.checkIn, history: [...record.history, entry], ...first });
+  }
+  return attendance.update(record.id, { checkOut: request.time, history: [...record.history, entry], ...closeOpen(record, request.time, null) });
 }
 
 // fields: { date, issue, time, reason }. Success: { ok: true, record }.
@@ -805,7 +879,7 @@ export function requestRegularization(userId, fields = {}) {
   if (refusal === "leave") return fail("You were on approved leave that day.", "date");
   if (refusal === "left") return fail("You weren't working here that day.", "date");
   const record = recordOn(ctx, user, date);
-  const problem = checkAgainstRecord(record, issue, time, ctx.today, date);
+  const problem = checkSessions(record, issue, time, ctx.today, date);   // CI2
   if (problem) return problem;
   // A corrected check-in has to be before the day's own end (round 14F): check-in closes then, the end itself included.
   const { closes } = checkInWindow(day);
@@ -897,14 +971,19 @@ export function storedRecord(userId, date) {
   const r = recordOf(userId, date);
   return r ? JSON.parse(JSON.stringify(r)) : null;
 }
-export function writeShiftCheckIn(userId, date, time, mode, stamp) {
+export function writeShiftCheckIn(userId, date, time, mode, stamp, more = false) {   // CI2: more
   if (!getUser(userId) || !isValidDate(date) || !isValidTime(time) || !MODES.includes(mode)) return fail("That check-in isn't valid.");
-  if (recordOf(userId, date)?.checkIn) return fail(`You already checked in at ${recordOf(userId, date).checkIn}.`);
+  const stored = recordOf(userId, date);
+  if (stored?.checkIn && !more) return fail(`You already checked in at ${stored.checkIn}.`);
+  if (stored?.checkIn) {   // CI2: one more session once the last is closed (the app's punch only)
+    const again = anotherSessionProblem(userId, date, stored, stored.checkIn);
+    return again ?? attendance.update(stored.id, openMore(stored, time, mode, stamp, userId));
+  }
   return attendance.add({
     userId, date, checkIn: time, checkOut: null, mode, source: "punch",
     originalCheckIn: null, originalCheckOut: null,
     history: [{ at: new Date().toISOString(), byUserId: userId, action: "checked-in", note: "" }],
-    ...stampFields("checkIn", stamp),
+    ...stampFields("checkIn", stamp), ...firstSessions(time, mode, stamp),
   });
 }
 export function writeShiftCheckOut(userId, date, time, stamp) {
@@ -915,7 +994,7 @@ export function writeShiftCheckOut(userId, date, time, stamp) {
   return attendance.update(record.id, {
     checkOut: time,
     history: [...record.history, { at: new Date().toISOString(), byUserId: userId, action: "checked-out", note: "" }],
-    ...stampFields("checkOut", stamp, record),
+    ...stampFields("checkOut", stamp, asOpened(record)), ...closeOpen(record, time, stamp),
   });
 }
 // HR completes a day left without a check-out (data/shift-punch.js completeShiftDay makes the checks).
@@ -927,6 +1006,7 @@ export function writeCompletedDay(byUserId, userId, date, time, note) {
   return attendance.update(record.id, {
     checkOut: time,
     history: [...record.history, { at: new Date().toISOString(), byUserId, action: "regularized", note: `Check-out added: ${time}. ${note}`.trim() }],
+    ...closeOpen(record, time, null),
   });
 }
 
@@ -965,7 +1045,11 @@ export function correctionProblem(actorId, userId, fields = {}, { shiftDay = nul
   const record = recordOn(ctx, user, date);
   if (record && !record.id) return fail("That day's times are sample data, not a record: only a recorded day can be corrected.", "date");
   const t = toMinutes(time);
-  if (issue === "late-arrival") {
+  const session = Number(fields.session) || 0;   // CI2
+  if (issue === "late-arrival" && session > 0) {
+    const p = record ? laterSessionProblem(record, session, time) : fail("There's no check-in that day to correct: use Missed check-in.", "issue");
+    if (p) return p;
+  } else if (issue === "late-arrival") {
     if (!record?.checkIn) return fail("There's no check-in that day to correct: use Missed check-in.", "issue");
     if (!(judged.minutesLate > 0)) return fail("The day isn't marked late, so there's no late arrival to correct.", "issue");
     if (t >= toMinutes(record.checkIn)) return fail(`The corrected time must be earlier than the recorded check-in (${record.checkIn}).`, "time");
@@ -975,11 +1059,12 @@ export function correctionProblem(actorId, userId, fields = {}, { shiftDay = nul
     if (!record?.checkIn) return fail("There's no check-in that day, so there's no check-out to add: add the check-in first.", "issue");
     if (record.checkOut) return fail(`A check-out at ${record.checkOut} is already recorded that day.`, "issue");
     if (date === ctx.today) return fail("The day isn't over yet: the check-out can still be made from Mark attendance.", "date");
-    const night = nightCheckOutJudge(record.userId, date, record, time);
+    const opened = openSessionOf(record)?.in ?? record.checkIn;   // CI2
+    const night = nightCheckOutJudge(record.userId, date, { ...record, checkIn: opened }, time);
     if (night && !night.ok) return fail(night.error, "time");
-    if (!night && t <= toMinutes(record.checkIn)) return fail(`The check-out must be later than the check-in (${record.checkIn}).`, "time");
+    if (!night && t <= toMinutes(opened)) return fail(`The check-out must be later than the check-in (${opened}).`, "time");
   }
-  if (issue !== "missed-check-out") {
+  if (issue !== "missed-check-out" && session === 0) {
     // a corrected check-in is before the day's own end: the shift's end under the shift rules (not a night shift), else the old rule's (round 14F)
     const closes = shiftDay ? (shiftDay.crossesMidnight || toMinutes(shiftDay.shiftEnd) === null ? null : toMinutes(shiftDay.shiftEnd)) : checkInWindow(day).closes;
     if (closes !== null && t >= closes) return fail(`The corrected check-in has to be before ${clockLabel(closes)}.`, "time");
@@ -1030,7 +1115,7 @@ export function updateDayFix(id, changes) {
 const dayFixParts = (r) => (r.checkOutTime ? [{ issue: "missed-check-in", time: r.time }, { issue: "missed-check-out", time: r.checkOutTime }] : [{ issue: r.issue, time: r.time }]);
 export function dayFixApplyProblem(actorId, request, { shiftDay = null } = {}) {
   const [first, second] = dayFixParts(request);
-  const p = correctionProblem(actorId, request.userId, { date: request.date, issue: first.issue, time: first.time, reason: request.reason }, { shiftDay, ignoreRequestId: request.id });
+  const p = correctionProblem(actorId, request.userId, { date: request.date, issue: first.issue, time: first.time, reason: request.reason, session: request.session }, { shiftDay, ignoreRequestId: request.id });
   if (p || !second) return p;
   if (request.date >= todayIso()) return fail("The day isn't over yet: the check-out can still be made from Mark attendance.", "date");
   const night = nightCheckOutJudge(request.userId, request.date, { userId: request.userId, date: request.date, checkIn: first.time }, second.time);
@@ -1038,6 +1123,35 @@ export function dayFixApplyProblem(actorId, request, { shiftDay = null } = {}) {
   if (!night && toMinutes(second.time) <= toMinutes(first.time)) return fail(`The check-out must be later than the check-in (${first.time}).`, "checkOutTime");
   return null;
 }
+// ---------- CI2: a client visit's session, and flags added later ----------
+// A client visit's punches stay with the visit (data/visits.js). On a day that also has an office or place check-in they are
+// kept as a session of the day too, so the day's hours count them. session: { in, out, placeRef "visit:<id>", ... }.
+export function putVisitSession(userId, date, session) {
+  const record = recordOf(userId, date);
+  if (!record?.checkIn) return { ok: true, skipped: true };
+  const list = sessionsOf(record).filter((s) => s.placeRef !== session.placeRef);
+  list.push(session);
+  list.sort((a, b) => toMinutes(a.in) - toMinutes(b.in));
+  const open = list.some((s) => !s.out);
+  return attendance.update(record.id, { sessions: list, checkIn: list[0].in, checkOut: open ? null : list[list.length - 1].out });
+}
+// Adds a flag to every session at a place from a date on; returns how many.
+export function flagSessions(userId, placeRef, flag, from) {
+  let count = 0;
+  for (const record of attendance.getAll().filter((r) => r.userId === userId && r.date >= from && r.sessions)) {
+    let hit = 0;
+    const sessions = sessionsOf(record).map((s) => {
+      if (s.placeRef !== placeRef) return s;
+      hit += 1;
+      return { ...s, flags: [...new Set([...s.flags, flag])] };
+    });
+    if (!hit) continue;
+    attendance.update(record.id, { sessions, flagged: true, flagReasons: [...new Set([...(record.flagReasons ?? []), flag])] });
+    count += hit;
+  }
+  return count;
+}
+
 export function applyDayFix(actorId, request, opts = {}) {
   const problem = dayFixApplyProblem(actorId, request, opts);
   if (problem) return problem;

@@ -345,7 +345,7 @@ if (ONLY.includes("G")) {
 if (ONLY.includes("H")) {
   console.log("\n--- H. Mark attendance only when today needs a punch ---");
   const markLinks = (t) => t.evaluate(() => [...document.querySelectorAll("main #check-in-btn, main #check-out-btn")].map((a) => a.id));   // CI1: the hero's one button
-  for (const [scene, want, chip] of [["base", 1, /Not checked in yet/], ["sunday", 0, /^Weekly off$/], ["out", 0, /^Checked out 6:10 PM$/], ["leave", 0, /^On leave$/]]) {
+  for (const [scene, want, chip] of [["base", 1, /Not checked in yet/], ["sunday", 0, /^Weekly off$/], ["out", 1, /^Checked out 6:10 PM$/] /* CI2 (behaviour; was 0: after a check-out another check-in may follow) */, ["leave", 0, /^On leave$/]]) {
     const n = await make("emp", { scene });
     await go(n, "dashboard/employee.html");
     const links = await markLinks(n.t), c = await text(n.t, "#dash-today");

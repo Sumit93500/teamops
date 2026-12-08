@@ -6,7 +6,7 @@
 import { APP_NAV } from "./appNav.js";
 import { getVisit } from "../../../assets/js/data/visits-store.js";
 import { getItRequest } from "../../../assets/js/data/it-desk.js";
-import { pageUrl, MY_VISITS, TEAM_VISITS, VISIT_PAGE, IT_REQUEST, IT_REQUESTS, IT_MINE, MY_LOCATIONS } from "../routes.js";
+import { pageUrl, MY_VISITS, TEAM_VISITS, VISIT_PAGE, IT_REQUEST, IT_REQUESTS, IT_MINE, MY_LOCATIONS, PLACE_REQUEST } from "../routes.js";
 
 const PAGES = { myLeave: "leave/my-leave.html", users: "users/users-list.html", roles: "access/roles-list.html", profile: "account/my-profile.html" };
 
@@ -17,6 +17,7 @@ export const BACK_LINKS = {
   "access/role-editor.html": () => ({ page: PAGES.roles, label: "Roles & permissions" }),
   "account/change-password.html": () => ({ page: PAGES.profile, label: "My profile" }),
   [MY_LOCATIONS]: () => ({ page: PAGES.profile, label: "My profile" }),
+  [PLACE_REQUEST]: () => ({ page: MY_LOCATIONS, label: "My locations" }),   // CI2
   [VISIT_PAGE]: ({ userId, search }) => {
     const v = getVisit(search.get("id") ?? "");
     return v && v.personId !== userId ? { page: TEAM_VISITS, label: "Team visits" } : { page: MY_VISITS, label: "My visits" };
