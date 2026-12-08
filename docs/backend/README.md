@@ -25,6 +25,9 @@ backend/
       007_remove_demo_seeds.sql Leaves existing data alone; ensures fresh DB starts without demo company/department/office rows
       008_expenses.sql          expense_claims, expense_lines, expense_approvals, expense_payments
       009_assets.sql            assets, asset_assignments, asset_requests, asset_maintenance, asset_disposals, asset_events
+      010_asset_history_restrict.sql Changes asset history FKs (assignments, maintenance, disposals, events, requests) to ON DELETE RESTRICT
+      011_stock.sql             stock_locations, stock_items, stock_ledger (append-only triggers, unique opening per item/location)
+      012_licences.sql          licences, licence_assignments (one active seat per person/licence, no-delete trigger)
     migrate.js                  Forward-only migration runner (schema_migrations)
     seed-demo.js                Explicit demo seed (company, departments, head office; refused when NODE_ENV=production)
     pool.js                     DB adapter (pg Pool via DATABASE_URL with optional schema isolation, or PGlite)
@@ -45,6 +48,8 @@ backend/
     org.js                      Departments, offices, and company settings management with optimistic locking
     expenses.js                 Integer-paise expense claims, lines, category limits, receipt validation, approval chain, idempotent payout
     assets.js                   Fixed asset register, single open assignment constraint, maintenance, disposal, BigInt paise depreciation, request chain
+    stock.js                    Stock locations, consumables & access cards, append-only ledger with FOR UPDATE issue cap, leaver returns
+    licences.js                 Software licences, seat capacity locking, integer-paise cost hiding, expiry/renewal, leaver reclaim list
     rbac.js                     Permission sync, effective permissions, override management, middleware
     auth.js                     Atomic lockout login, logout, session check, change/set password, invite/reset/account control
     rate-limit.js               Sliding-window limiter (per IP & per email, 1 audit row per key per window)
@@ -62,6 +67,7 @@ backend/
     step4_employees_org.test.js Step 4 tests (access-denied 1/min throttle, 404 scoping, admin/cycle guards, PII encryption/reveal, joiner/leaver rules, 10-way last-admin race)
     step5_expenses_security.test.js Step 5 tests (encryption key guards & rotation, seed isolation, paise totals, expense chain/limits/receipts/payout, 10-way pay race)
     step6_assets.test.js        Step 6 tests (NODE_ENV=test setup, failing-test schema cleanup, asset lifecycle, 10-way assign race, value hiding, depreciation parity, request chain)
+    step7_stock_licences.test.js Step 7 tests (migration 010 RESTRICT FKs, append-only stock ledger, 10-way issue race on last 3 units, opening once, 10-way licence seat race, cost hiding, leavers)
     mutations.test.js           Mutation checks verifying test sensitivity
 ```
 
@@ -206,6 +212,24 @@ backend/
 - `POST /api/assets/requests` (`assets:request`), `POST /api/assets/requests/:id/cancel` (`assets:request`; `version`)
 - `POST /api/assets/requests/:id/decide` (manager relation or `assets:approve`; `version`)
 - `POST /api/assets/requests/:id/fulfil`, `POST /api/assets/requests/:id/close` (`assets:assign`; `version`)
+
+## Stock, Inventory & Licences
+
+- **Asset history immutability (`010_asset_history_restrict.sql`):** Foreign keys pointing to `assets(id)` from `asset_assignments`, `asset_maintenance`, `asset_disposals`, `asset_events`, and `asset_requests` are `ON DELETE RESTRICT`. No API route deletes an asset with history; assets transition to `retired` -> `disposed`.
+- **Append-only stock ledger & access cards:** `stock_items` stores metadata and optional integer-paise `unit_price_paise` (never an `on_hand` counter); quantity on hand per location and overall is always summed dynamically from `stock_ledger` (`qty_hundredths` / `delta_hundredths`). Database triggers forbid `UPDATE`, `DELETE`, and `TRUNCATE` on `stock_ledger`. Partial unique index `idx_stock_ledger_opening_once` allows at most one `opening` row per `(item_id, location_id)`, and `idx_stock_ledger_reverse_once` allows at most one reversal per movement. Every movement locks `stock_items ... FOR UPDATE`, walks chronological order per location/person, and refuses negative balances or over-returns. Access cards are stored as `item_kind = 'access-card'`. Leavers' net holdings stay open and appear in `GET /api/stock/not-returned`.
+- **Licences & seat capacity:** `licences` stores integer-paise `cost_per_year_paise`, stripped from all reads unless the caller holds `it:licences-view-costs` (`fin`, `admin`). Changing cost requires `it:licences-view-costs` (`403` for IT). `assignSeat` locks `licences ... FOR UPDATE` so active seats never exceed `seats`, blocks leavers and duplicate seats per `(licence_id, person_id)`, and seat rows are revoked (`revoked_at`, `BEFORE DELETE` trigger, idempotent retries), never deleted. Leavers' active seats stay open in `GET /api/licences/not-returned`.
+
+### Stock, Inventory & Licence Routes
+
+- `GET /api/stock/my` (`dashboard:view`; caller's net issued stock & access cards)
+- `GET /api/stock/not-returned` (`stock:view`), `GET /api/stock/locations` (`stock:view`), `POST /api/stock/locations`, `PUT /api/stock/locations/:id` (`stock:move`; `version`)
+- `GET /api/stock/items`, `GET /api/stock/items/low`, `GET /api/stock/items/:id` (`stock:view`), `POST /api/stock/items`, `PUT /api/stock/items/:id` (`stock:move`; `version`)
+- `GET /api/stock/movements` (`stock:view`), `POST /api/stock/movements`, `POST /api/stock/movements/:id/reverse` (`stock:move`), `POST /api/stock/opening` (`import:stock-opening`)
+- `GET /api/inventory` (`inventory:view`), `POST /api/inventory/movements` (`inventory:create`), `PUT /api/inventory/items/:id` (`inventory:edit`; `version`)
+- `GET /api/licences/my` (`dashboard:view`; caller's active seats without costs)
+- `GET /api/licences`, `GET /api/licences/:id`, `GET /api/licences/expiring`, `GET /api/licences/under-used`, `GET /api/licences/not-returned` (`it:licences-view-costs` or `it:licences-manage`)
+- `GET /api/licences/costs` (`it:licences-view-costs`)
+- `POST /api/licences`, `PUT /api/licences/:id`, `POST /api/licences/:id/renew`, `POST /api/licences/:id/assign`, `POST /api/licences/seats/:id/revoke` (`it:licences-manage`; `version`)
 
 ## Mailer
 

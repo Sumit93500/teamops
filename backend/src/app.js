@@ -119,6 +119,37 @@ import {
   transferAsset,
   updateAsset,
 } from "./assets.js";
+import {
+  createItem as createStockItem,
+  createLocation as createStockLocation,
+  getInventorySummary,
+  getItem as getStockItem,
+  listItems as listStockItems,
+  listLocations as listStockLocations,
+  listLowStock,
+  listMovements as listStockMovements,
+  listMyIssuedStock,
+  listUnreturnedStock,
+  recordMovement as recordStockMovement,
+  recordOpeningBalance,
+  reverseMovement as reverseStockMovement,
+  updateItem as updateStockItem,
+  updateLocation as updateStockLocation,
+} from "./stock.js";
+import {
+  assignSeat,
+  createLicence,
+  getLicence,
+  getLicenceCostSummary,
+  listExpiringLicences,
+  listLeaverSeats,
+  listLicences,
+  listMySeats,
+  listUnderUsedLicences,
+  renewLicence,
+  revokeSeat,
+  updateLicence,
+} from "./licences.js";
 
 function parseCookies(header) {
   const out = {};
@@ -294,6 +325,40 @@ export const ROUTE_RULES = Object.freeze([
   { method: "POST", path: "/api/assets/:id/retire", access: "permission", permission: "assets:manage" },
   { method: "POST", path: "/api/assets/:id/dispose", access: "permission", permission: "assets:manage" },
   { method: "POST", path: "/api/assets/:id/report", access: "permission", permission: "assets:report" },
+
+  // Stock & inventory (static paths before :id)
+  { method: "GET", path: "/api/stock/my", access: "permission", permission: "dashboard:view" },
+  { method: "GET", path: "/api/stock/not-returned", access: "permission", permission: "stock:view" },
+  { method: "GET", path: "/api/stock/locations", access: "permission", permission: "stock:view" },
+  { method: "POST", path: "/api/stock/locations", access: "permission", permission: "stock:move" },
+  { method: "PUT", path: "/api/stock/locations/:id", access: "permission", permission: "stock:move" },
+  { method: "GET", path: "/api/stock/items/low", access: "permission", permission: "stock:view" },
+  { method: "GET", path: "/api/stock/items", access: "permission", permission: "stock:view" },
+  { method: "GET", path: "/api/stock/items/:id", access: "permission", permission: "stock:view" },
+  { method: "POST", path: "/api/stock/items", access: "permission", permission: "stock:move" },
+  { method: "PUT", path: "/api/stock/items/:id", access: "permission", permission: "stock:move" },
+  { method: "GET", path: "/api/stock/movements", access: "permission", permission: "stock:view" },
+  { method: "POST", path: "/api/stock/movements", access: "permission", permission: "stock:move" },
+  { method: "POST", path: "/api/stock/movements/:id/reverse", access: "permission", permission: "stock:move" },
+  { method: "POST", path: "/api/stock/opening", access: "permission", permission: "import:stock-opening" },
+
+  { method: "GET", path: "/api/inventory", access: "permission", permission: "inventory:view" },
+  { method: "POST", path: "/api/inventory/movements", access: "permission", permission: "inventory:create" },
+  { method: "PUT", path: "/api/inventory/items/:id", access: "permission", permission: "inventory:edit" },
+
+  // Licences & seats (static paths before :id)
+  { method: "GET", path: "/api/licences/my", access: "permission", permission: "dashboard:view" },
+  { method: "GET", path: "/api/licences/expiring", access: "permission", permission: "it:licences-view-costs", extraPermissions: ["it:licences-manage"] },
+  { method: "GET", path: "/api/licences/under-used", access: "permission", permission: "it:licences-view-costs", extraPermissions: ["it:licences-manage"] },
+  { method: "GET", path: "/api/licences/not-returned", access: "permission", permission: "it:licences-view-costs", extraPermissions: ["it:licences-manage"] },
+  { method: "GET", path: "/api/licences/costs", access: "permission", permission: "it:licences-view-costs" },
+  { method: "POST", path: "/api/licences/seats/:id/revoke", access: "permission", permission: "it:licences-manage" },
+  { method: "GET", path: "/api/licences", access: "permission", permission: "it:licences-view-costs", extraPermissions: ["it:licences-manage"] },
+  { method: "GET", path: "/api/licences/:id", access: "permission", permission: "it:licences-view-costs", extraPermissions: ["it:licences-manage"] },
+  { method: "POST", path: "/api/licences", access: "permission", permission: "it:licences-manage" },
+  { method: "PUT", path: "/api/licences/:id", access: "permission", permission: "it:licences-manage" },
+  { method: "POST", path: "/api/licences/:id/renew", access: "permission", permission: "it:licences-manage" },
+  { method: "POST", path: "/api/licences/:id/assign", access: "permission", permission: "it:licences-manage" },
 ]);
 
 function validateRule(rule) {
@@ -1739,6 +1804,315 @@ export function createApp({
           actorId: req.auth.user.id,
           assetId: req.params.id,
           issue: body.issue,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/stock/my": async (req, res) => {
+      return sendResult(res, await listMyIssuedStock(db, { personId: req.auth.user.id }));
+    },
+
+    "GET /api/stock/not-returned": async (req, res) => {
+      return sendResult(
+        res,
+        await listUnreturnedStock(db, {
+          personId: req.query?.personId || null,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/stock/locations": async (_req, res) => {
+      return sendResult(res, await listStockLocations(db));
+    },
+
+    "POST /api/stock/locations": async (req, res) => {
+      return sendResult(
+        res,
+        await createStockLocation(db, {
+          actorId: req.auth.user.id,
+          fields: req.body ?? {},
+          now: now(),
+        })
+      );
+    },
+
+    "PUT /api/stock/locations/:id": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await updateStockLocation(db, {
+          actorId: req.auth.user.id,
+          locationId: req.params.id,
+          changes: body,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/stock/items/low": async (_req, res) => {
+      return sendResult(res, await listLowStock(db));
+    },
+
+    "GET /api/stock/items": async (req, res) => {
+      return sendResult(
+        res,
+        await listStockItems(db, {
+          category: req.query?.category || null,
+          itemKind: req.query?.itemKind || null,
+          activeOnly: req.query?.active === "true" || req.query?.active === "1",
+          asOf: req.query?.asOf || null,
+        })
+      );
+    },
+
+    "GET /api/stock/items/:id": async (req, res) => {
+      return sendResult(
+        res,
+        await getStockItem(db, {
+          itemId: req.params.id,
+          asOf: req.query?.asOf || null,
+        })
+      );
+    },
+
+    "POST /api/stock/items": async (req, res) => {
+      return sendResult(
+        res,
+        await createStockItem(db, {
+          actorId: req.auth.user.id,
+          fields: req.body ?? {},
+          now: now(),
+        })
+      );
+    },
+
+    "PUT /api/stock/items/:id": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await updateStockItem(db, {
+          actorId: req.auth.user.id,
+          itemId: req.params.id,
+          changes: body,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/stock/movements": async (req, res) => {
+      return sendResult(
+        res,
+        await listStockMovements(db, {
+          itemId: req.query?.itemId || null,
+          locationId: req.query?.locationId || null,
+          personId: req.query?.personId || null,
+          kind: req.query?.kind || null,
+        })
+      );
+    },
+
+    "POST /api/stock/movements": async (req, res) => {
+      return sendResult(
+        res,
+        await recordStockMovement(db, {
+          actorId: req.auth.user.id,
+          fields: req.body ?? {},
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/stock/movements/:id/reverse": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await reverseStockMovement(db, {
+          actorId: req.auth.user.id,
+          movementId: req.params.id,
+          reason: body.reason,
+          date: body.date ?? null,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/stock/opening": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await recordOpeningBalance(db, {
+          actorId: req.auth.user.id,
+          itemId: body.itemId,
+          locationId: body.locationId,
+          qty: body.qty,
+          quantity: body.quantity,
+          date: body.date ?? null,
+          reason: body.reason ?? "Opening balance",
+          reference: body.reference ?? "",
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/inventory": async (_req, res) => {
+      return sendResult(res, await getInventorySummary(db));
+    },
+
+    "POST /api/inventory/movements": async (req, res) => {
+      return sendResult(
+        res,
+        await recordStockMovement(db, {
+          actorId: req.auth.user.id,
+          fields: req.body ?? {},
+          now: now(),
+        })
+      );
+    },
+
+    "PUT /api/inventory/items/:id": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await updateStockItem(db, {
+          actorId: req.auth.user.id,
+          itemId: req.params.id,
+          changes: body,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/licences/my": async (req, res) => {
+      return sendResult(res, await listMySeats(db, { viewerId: req.auth.user.id }));
+    },
+
+    "GET /api/licences/expiring": async (req, res) => {
+      const days = req.query?.days !== undefined ? Number(req.query.days) : 30;
+      const includeExpired = req.query?.includeExpired === "true" || req.query?.includeExpired === "1";
+      return sendResult(
+        res,
+        await listExpiringLicences(db, {
+          viewerPerms: req.auth.permissions,
+          days,
+          includeExpired,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/licences/under-used": async (req, res) => {
+      return sendResult(res, await listUnderUsedLicences(db, { viewerPerms: req.auth.permissions }));
+    },
+
+    "GET /api/licences/not-returned": async (req, res) => {
+      return sendResult(
+        res,
+        await listLeaverSeats(db, {
+          personId: req.query?.personId || null,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/licences/costs": async (_req, res) => {
+      return sendResult(res, await getLicenceCostSummary(db));
+    },
+
+    "POST /api/licences/seats/:id/revoke": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await revokeSeat(db, {
+          actorId: req.auth.user.id,
+          seatId: req.params.id,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/licences": async (req, res) => {
+      return sendResult(
+        res,
+        await listLicences(db, {
+          viewerPerms: req.auth.permissions,
+          status: req.query?.status || null,
+        })
+      );
+    },
+
+    "GET /api/licences/:id": async (req, res) => {
+      return sendResult(
+        res,
+        await getLicence(db, {
+          viewerPerms: req.auth.permissions,
+          licenceId: req.params.id,
+          includeRevoked: req.query?.includeRevoked === "true" || req.query?.includeRevoked === "1",
+        })
+      );
+    },
+
+    "POST /api/licences": async (req, res) => {
+      return sendResult(
+        res,
+        await createLicence(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          fields: req.body ?? {},
+          now: now(),
+        })
+      );
+    },
+
+    "PUT /api/licences/:id": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await updateLicence(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          licenceId: req.params.id,
+          changes: body,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/licences/:id/renew": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await renewLicence(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          licenceId: req.params.id,
+          renewalDate: body.renewalDate,
+          seats: body.seats,
+          costPerYear: body.costPerYear,
+          costPerYearPaise: body.costPerYearPaise,
+          notes: body.notes,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/licences/:id/assign": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await assignSeat(db, {
+          actorId: req.auth.user.id,
+          licenceId: req.params.id,
+          personId: body.personId,
+          notes: body.notes ?? "",
+          expectedVersion: body.version,
           now: now(),
         })
       );
