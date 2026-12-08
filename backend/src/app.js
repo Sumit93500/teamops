@@ -96,6 +96,29 @@ import {
   setExtraOffices,
   setHomeEligible,
 } from "./places.js";
+import {
+  assignAsset,
+  cancelAssetRequest,
+  closeAssetRequest,
+  closeMaintenance,
+  createAsset,
+  decideAssetRequest,
+  disposeAsset,
+  fulfilAssetRequest,
+  getAsset,
+  getAssetDepreciation,
+  getAssetRequest,
+  listAssetRequests,
+  listAssets,
+  listAssetsNotReturned,
+  openMaintenance,
+  reportAssetIssue,
+  retireAsset,
+  returnAsset,
+  submitAssetRequest,
+  transferAsset,
+  updateAsset,
+} from "./assets.js";
 
 function parseCookies(header) {
   const out = {};
@@ -248,6 +271,29 @@ export const ROUTE_RULES = Object.freeze([
   { method: "POST", path: "/api/expenses/:id/resubmit", access: "permission", permission: "expenses:create" },
   { method: "POST", path: "/api/expenses/:id/decide", access: "permission", permission: "expenses:approve", managerFallback: true },
   { method: "POST", path: "/api/expenses/:id/pay", access: "permission", permission: "expenses:pay" },
+
+  // Assets (static paths before parameterized :id paths)
+  { method: "GET", path: "/api/assets", access: "permission", permission: "assets:view-own", extraPermissions: ["assets:view-all"] },
+  { method: "GET", path: "/api/assets/not-returned", access: "permission", permission: "assets:view-all" },
+  { method: "GET", path: "/api/assets/requests", access: "permission", permission: "assets:request", extraPermissions: ["assets:approve", "assets:assign", "assets:view-all"] },
+  { method: "POST", path: "/api/assets/requests", access: "permission", permission: "assets:request" },
+  { method: "GET", path: "/api/assets/requests/:id", access: "permission", permission: "assets:request", extraPermissions: ["assets:approve", "assets:assign", "assets:view-all"] },
+  { method: "POST", path: "/api/assets/requests/:id/decide", access: "permission", permission: "assets:approve", managerFallback: true },
+  { method: "POST", path: "/api/assets/requests/:id/fulfil", access: "permission", permission: "assets:assign" },
+  { method: "POST", path: "/api/assets/requests/:id/cancel", access: "permission", permission: "assets:request" },
+  { method: "POST", path: "/api/assets/requests/:id/close", access: "permission", permission: "assets:assign" },
+  { method: "POST", path: "/api/assets/maintenance/:id/close", access: "permission", permission: "assets:maintain" },
+  { method: "GET", path: "/api/assets/:id", access: "permission", permission: "assets:view-own", extraPermissions: ["assets:view-all"] },
+  { method: "POST", path: "/api/assets", access: "permission", permission: "assets:manage" },
+  { method: "PUT", path: "/api/assets/:id", access: "permission", permission: "assets:manage" },
+  { method: "GET", path: "/api/assets/:id/depreciation", access: "permission", permission: "assets:view-values" },
+  { method: "POST", path: "/api/assets/:id/assign", access: "permission", permission: "assets:issue" },
+  { method: "POST", path: "/api/assets/:id/return", access: "permission", permission: "assets:issue" },
+  { method: "POST", path: "/api/assets/:id/transfer", access: "permission", permission: "assets:issue" },
+  { method: "POST", path: "/api/assets/:id/maintenance", access: "permission", permission: "assets:maintain" },
+  { method: "POST", path: "/api/assets/:id/retire", access: "permission", permission: "assets:manage" },
+  { method: "POST", path: "/api/assets/:id/dispose", access: "permission", permission: "assets:manage" },
+  { method: "POST", path: "/api/assets/:id/report", access: "permission", permission: "assets:report" },
 ]);
 
 function validateRule(rule) {
@@ -1383,6 +1429,316 @@ export function createApp({
           reference: body.reference ?? "",
           note: body.note ?? "",
           expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/assets": async (req, res) => {
+      return sendResult(
+        res,
+        await listAssets(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          state: req.query?.state || null,
+          category: req.query?.category || null,
+        })
+      );
+    },
+
+    "GET /api/assets/not-returned": async (req, res) => {
+      return sendResult(
+        res,
+        await listAssetsNotReturned(db, {
+          personId: req.query?.personId || null,
+          viewerPerms: req.auth.permissions,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/assets/requests": async (req, res) => {
+      return sendResult(
+        res,
+        await listAssetRequests(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+        })
+      );
+    },
+
+    "POST /api/assets/requests": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await submitAssetRequest(db, {
+          userId: req.auth.user.id,
+          assetType: body.assetType,
+          reason: body.reason,
+          replacesTag: body.replacesTag ?? null,
+          now: now(),
+        }),
+        201
+      );
+    },
+
+    "GET /api/assets/requests/:id": async (req, res) => {
+      return sendResult(
+        res,
+        await getAssetRequest(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          requestId: req.params.id,
+        })
+      );
+    },
+
+    "POST /api/assets/requests/:id/decide": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await decideAssetRequest(db, {
+          actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
+          actorPerms: req.auth.permissions,
+          requestId: req.params.id,
+          decision: body.decision,
+          note: body.note ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/assets/requests/:id/fulfil": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await fulfilAssetRequest(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          requestId: req.params.id,
+          assetIdOrTag: body.assetId ?? body.tag,
+          date: body.date ?? null,
+          condition: body.condition ?? "good",
+          notes: body.notes ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/assets/requests/:id/cancel": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await cancelAssetRequest(db, {
+          actorId: req.auth.user.id,
+          requestId: req.params.id,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/assets/requests/:id/close": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await closeAssetRequest(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          requestId: req.params.id,
+          note: body.note ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/assets/maintenance/:id/close": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await closeMaintenance(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          maintenanceId: req.params.id,
+          date: body.date ?? null,
+          costPaise: body.costPaise,
+          notes: body.notes ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/assets/:id": async (req, res) => {
+      return sendResult(
+        res,
+        await getAsset(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          assetId: req.params.id,
+        })
+      );
+    },
+
+    "POST /api/assets": async (req, res) => {
+      return sendResult(
+        res,
+        await createAsset(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          fields: req.body ?? {},
+          now: now(),
+        }),
+        201
+      );
+    },
+
+    "PUT /api/assets/:id": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await updateAsset(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          assetId: req.params.id,
+          changes: body,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/assets/:id/depreciation": async (req, res) => {
+      return sendResult(
+        res,
+        await getAssetDepreciation(db, {
+          assetId: req.params.id,
+          asOf: req.query?.asOf || undefined,
+          schedule: req.query?.schedule === "true" || req.query?.schedule === "1",
+        })
+      );
+    },
+
+    "POST /api/assets/:id/assign": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await assignAsset(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          assetId: req.params.id,
+          personId: body.personId,
+          date: body.date ?? null,
+          condition: body.condition ?? "good",
+          notes: body.notes ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/assets/:id/return": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await returnAsset(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          assetId: req.params.id,
+          date: body.date ?? null,
+          condition: body.condition ?? "good",
+          notes: body.notes ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/assets/:id/transfer": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await transferAsset(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          assetId: req.params.id,
+          toPersonId: body.toPersonId,
+          date: body.date ?? null,
+          condition: body.condition ?? "good",
+          notes: body.notes ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/assets/:id/maintenance": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await openMaintenance(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          assetId: req.params.id,
+          date: body.date ?? null,
+          issue: body.issue,
+          costPaise: body.costPaise ?? 0,
+          vendorName: body.vendorName ?? "",
+          nextServiceDue: body.nextServiceDue ?? null,
+          notes: body.notes ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        }),
+        201
+      );
+    },
+
+    "POST /api/assets/:id/retire": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await retireAsset(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          assetId: req.params.id,
+          date: body.date ?? null,
+          reason: body.reason,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/assets/:id/dispose": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await disposeAsset(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          assetId: req.params.id,
+          date: body.date ?? null,
+          reason: body.reason,
+          saleValuePaise: body.saleValuePaise,
+          saleValue: body.saleValue,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/assets/:id/report": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await reportAssetIssue(db, {
+          actorId: req.auth.user.id,
+          assetId: req.params.id,
+          issue: body.issue,
           now: now(),
         })
       );

@@ -24,6 +24,7 @@ backend/
       006_employees_org.sql     departments, employee_profiles (encrypted PII), employment_periods, company_settings, offices extensions
       007_remove_demo_seeds.sql Leaves existing data alone; ensures fresh DB starts without demo company/department/office rows
       008_expenses.sql          expense_claims, expense_lines, expense_approvals, expense_payments
+      009_assets.sql            assets, asset_assignments, asset_requests, asset_maintenance, asset_disposals, asset_events
     migrate.js                  Forward-only migration runner (schema_migrations)
     seed-demo.js                Explicit demo seed (company, departments, head office; refused when NODE_ENV=production)
     pool.js                     DB adapter (pg Pool via DATABASE_URL with optional schema isolation, or PGlite)
@@ -43,6 +44,7 @@ backend/
     employees.js                Employees, encrypted profiles, field scoping/reveal, employment periods, last-admin & manager-cycle guards
     org.js                      Departments, offices, and company settings management with optimistic locking
     expenses.js                 Integer-paise expense claims, lines, category limits, receipt validation, approval chain, idempotent payout
+    assets.js                   Fixed asset register, single open assignment constraint, maintenance, disposal, BigInt paise depreciation, request chain
     rbac.js                     Permission sync, effective permissions, override management, middleware
     auth.js                     Atomic lockout login, logout, session check, change/set password, invite/reset/account control
     rate-limit.js               Sliding-window limiter (per IP & per email, 1 audit row per key per window)
@@ -50,13 +52,16 @@ backend/
     export-permissions.js       Reads assets/js/config/{permissions,roles}.js -> generated/permissions.json
     bootstrap-admin.js          Creates the initial Admin account (env vars or TTY prompt)
   tests/
-    helpers/db.js               Per-test isolated DB helper (unique Postgres schema when DATABASE_URL is set, else PGlite)
+    setup.js                    Preloaded by `npm test` via `--import` to set `NODE_ENV=test` across all platforms
+    helpers/db.js               Per-test isolated DB helper (unique Postgres schema when DATABASE_URL is set, drops in close/after/exit; else PGlite)
+    helpers/drop-schema.js      Synchronous exit-hook helper dropping leftover `test_*` Postgres schemas if a test aborts without `close()`
     backend.test.js             Step 1 integration tests (migrations, auth, RBAC, hardening, invite/reset, audit, bootstrap)
     attendance_places.test.js   Step 2a tests (sessions, double-taps, deviceToken, gaps/break, geo/modes, saved places, change requests, 10-way race)
     leave_corrections.test.js   Step 2b tests (leave balances, half-days, holidays, overlap, cancel, corrections, idempotent approvals, 10-way race)
     step3_guards_audit.test.js  Step 3 tests (correction overlap & future time guards, route table 401/403 enforcement, audit filter/paging/CSV export)
     step4_employees_org.test.js Step 4 tests (access-denied 1/min throttle, 404 scoping, admin/cycle guards, PII encryption/reveal, joiner/leaver rules, 10-way last-admin race)
     step5_expenses_security.test.js Step 5 tests (encryption key guards & rotation, seed isolation, paise totals, expense chain/limits/receipts/payout, 10-way pay race)
+    step6_assets.test.js        Step 6 tests (NODE_ENV=test setup, failing-test schema cleanup, asset lifecycle, 10-way assign race, value hiding, depreciation parity, request chain)
     mutations.test.js           Mutation checks verifying test sensitivity
 ```
 
@@ -179,6 +184,29 @@ backend/
 - `POST /api/expenses/:id/decide` (`expenses:approve` + manager relation/fallback; `version`)
 - `POST /api/expenses/:id/pay` (`expenses:pay`; `version`)
 
+## Assets
+
+- **Register & Uniqueness:** Asset classes (`laptop`, `monitor`, `phone`, `printer`, `furniture`, `other`; `access-card` is rejected as stock-only). Auto-tags `AST-0001` are editable once (`tagEditable`); case-insensitive unique `tag` (`UNIQUE (LOWER(tag))`) and unique non-blank `serial` (`UNIQUE (LOWER(serial))` when non-blank).
+- **Assignments & Transitions:** `in-store` -> `assigned` | `under-maintenance` | `retired`, `assigned` -> `in-store`, `under-maintenance` -> `in-store`, `retired` -> `disposed`. Partial unique index `idx_one_open_assignment_per_asset` (`assigned_to IS NULL`) plus `FOR UPDATE` guarantees at most one open holder at any time. Transfer closes the current assignment and opens the next atomically while preserving history. Leavers cannot be assigned equipment, and their open holdings remain unreturned in `GET /api/assets/not-returned`.
+- **Depreciation & Disposal:** `computeDepreciation` ports `assets/js/data/depreciation.js` in exact BigInt paise (`slm` & `wdv`, leap-year day counts, half-up rounding, disposal cap). Purchase price, salvage value, disposal sale/book/gain-or-loss, and `GET /api/assets/:id/depreciation` require `assets:view-values` (Finance/Admin); other roles (`hr`, `it`, `emp`) omit financial fields and receive `403` on the depreciation endpoint. Disposal sets `disposed_on`, closes any lingering open assignments, and records book value / gain or loss.
+- **Asset Requests:** Two-stage approval (`manager` relation -> `admin` with `assets:approve`) then `fulfilment` (`assets:assign`, or close without issue). Self-approval is refused (`403`); repeat decide/fulfil are idempotent (`200`); mutating routes check optimistic `version` (`409`).
+
+### Asset Routes
+
+- `GET /api/assets` (`assets:view-own` or `assets:view-all`; omits values without `assets:view-values`)
+- `GET /api/assets/not-returned` (`assets:view-all`)
+- `GET /api/assets/:id` (`assets:view-own` or `assets:view-all`; `404` when missing or unrelated)
+- `GET /api/assets/:id/depreciation` (`assets:view-values`; supports `?asOf=YYYY-MM-DD&schedule=true`)
+- `POST /api/assets`, `PUT /api/assets/:id` (`assets:manage`; `version`)
+- `POST /api/assets/:id/assign`, `POST /api/assets/:id/return`, `POST /api/assets/:id/transfer` (`assets:issue`; `version`)
+- `POST /api/assets/:id/maintenance`, `POST /api/assets/maintenance/:id/close` (`assets:maintain`; `version`)
+- `POST /api/assets/:id/retire`, `POST /api/assets/:id/dispose` (`assets:manage`; `version`)
+- `POST /api/assets/:id/report` (`assets:report`)
+- `GET /api/assets/requests`, `GET /api/assets/requests/:id` (`assets:request` / `assets:approve` / `assets:assign` / `assets:view-all`; `404` when missing or unrelated)
+- `POST /api/assets/requests` (`assets:request`), `POST /api/assets/requests/:id/cancel` (`assets:request`; `version`)
+- `POST /api/assets/requests/:id/decide` (manager relation or `assets:approve`; `version`)
+- `POST /api/assets/requests/:id/fulfil`, `POST /api/assets/requests/:id/close` (`assets:assign`; `version`)
+
 ## Mailer
 
 - `backend/src/mailer.js` exposes a pluggable transport (`send({ to, subject, text })`).
@@ -189,7 +217,8 @@ backend/
 ## Test Isolation
 
 - `backend/db/pool.js` accepts an optional `schema` name validated against `^[a-z0-9_]+$`. When combined with `connectionString` (`DATABASE_URL`), it runs `CREATE SCHEMA IF NOT EXISTS "<schema>"` and configures the `pg.Pool` with `options: "-c search_path=<schema>"`.
-- `backend/tests/helpers/db.js` (`createTestDb`) creates a unique schema `test_<pid>_<random>` per test DB when `DATABASE_URL` is set, runs migrations inside it, and runs `DROP SCHEMA IF EXISTS "<schema>" CASCADE` on `close()`. Without `DATABASE_URL`, it uses isolated in-memory PGlite instances.
+- `backend/tests/setup.js` sets `process.env.NODE_ENV = "test"` via `node --import ./tests/setup.js --test tests/*.test.js` in `npm test`, working cleanly across Windows PowerShell and POSIX shells while keeping the strict `APP_ENCRYPTION_KEY` production guard intact.
+- `backend/tests/helpers/db.js` (`createTestDb`) creates a unique schema `test_<pid>_<random>` per test DB when `DATABASE_URL` is set, runs migrations inside it, and guarantees `DROP SCHEMA IF EXISTS "<schema>" CASCADE` via `close()`, a `node:test` `after` hook, `beforeExit`, and synchronous `exit` cleanup (`backend/tests/helpers/drop-schema.js`) even if a test fails mid-run. Without `DATABASE_URL`, it uses isolated in-memory PGlite instances.
 
 ## Response & Error Format
 
