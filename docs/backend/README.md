@@ -30,7 +30,9 @@ backend/
       012_licences.sql          licences, licence_assignments (one active seat per person/licence, no-delete trigger)
       013_tasks_announcements.sql tasks, task_comments, announcements, announcement_reads (Step 8)
       014_it_desk.sql           it_sla_settings, it_requests, it_request_items, it_request_comments, it_activity, unlock_requests (Step 9)
-      015_files.sql             files (content-addressed metadata, owner linking, soft delete; Step 10)
+      015_files.sql             files (file metadata, owner linking, soft delete; Step 10)
+      016_file_blobs.sql        file_blobs (bytea storage) & files.sha256 FK ON DELETE RESTRICT (Step 11)
+      017_imports.sql           import_runs, import_rows & users.employee_code unique index (Step 11)
     migrate.js                  Forward-only migration runner (schema_migrations)
     seed-demo.js                Explicit demo seed (company, departments, head office; refused when NODE_ENV=production)
     pool.js                     DB adapter (pg Pool via DATABASE_URL with optional schema isolation, or PGlite)
@@ -50,8 +52,11 @@ backend/
     employees.js                Employees, encrypted profiles, field scoping/reveal, employment periods, last-admin & manager-cycle guards
     org.js                      Departments, offices, and company settings management with optimistic locking
     expenses.js                 Integer-paise expense claims, lines, category limits, receipt validation, approval chain, idempotent payout
-    storage.js                  Pluggable binary storage interface + local-disk SHA-256 driver (`FILES_DIR`, default `backend/.data/files`)
-    files.js                    Streaming multipart upload (`busboy`), magic-byte/active-PDF/polyglot/double-ext guards, owner scoping, soft delete & GC cleanup
+    storage.js                  Pluggable binary storage interface + PostgreSQL file_blobs driver (default) & memory driver
+    files.js                    Streaming multipart upload (`busboy`), single-tx blob+row insert, magic-byte/active-PDF/double-ext guards, owner scoping, single-tx GC
+    csv.js                      UTF-8 RFC 4180 CSV parser & formula-safe exporter
+    xlsx.js                     Minimal .xlsx reader/writer via built-in `node:zlib` with zip-bomb caps and formula cell detection
+    imports.js                  Two-phase import engine (dry run + 30-min single-use token + atomic commit, cycle check, injection flagging, batched 500-row inserts)
     assets.js                   Fixed asset register, single open assignment constraint, maintenance, disposal, BigInt paise depreciation, request chain
     stock.js                    Stock locations, consumables & access cards, append-only ledger with FOR UPDATE issue cap, leaver returns
     licences.js                 Software licences, seat capacity locking, integer-paise cost hiding, expiry/renewal, leaver reclaim list
@@ -65,6 +70,7 @@ backend/
   tools/
     export-permissions.js       Reads assets/js/config/{permissions,roles}.js -> generated/permissions.json
     bootstrap-admin.js          Creates the initial Admin account (env vars or TTY prompt)
+    import-disk-files.js        One-time migration helper loading verified SHA-256 disk blobs from FILES_DIR into file_blobs
   tests/
     setup.js                    Preloaded by `npm test` via `--import` to set `NODE_ENV=test` across all platforms
     helpers/db.js               Per-test isolated DB helper (unique Postgres schema when DATABASE_URL is set, drops in close/after/exit; else PGlite)
@@ -80,6 +86,7 @@ backend/
     step8_tasks_announcements_inbox.test.js Step 8 tests (tx retry & 20x mutual Admin lock-order race, task privacy/scoping/reassign, announcements audience & 10-way read receipts, unified inbox scoping)
     step9_it_desk.test.js       Step 9 tests (withTxRetry 20-100ms jitter, IT tickets/SLA/staging/activity, 10-way place-change link & symmetric close, leaver offboarding checklist & live holdings, unlock-request lockout clear)
     step10_files_unlock.test.js Step 10 tests (public unlock 202 zero-leak + email/IP limiter, streaming multipart upload/validation/headers, owner access 404, sha256 dedupe, soft delete + GC cleanup, 10-way parallel upload race)
+    step11_blobs_import.test.js Step 11 tests (Postgres file_blobs atomic tx/FK/20x cleanup race, import-disk-files, two-phase employee import CSV+XLSX, cycles, CSV injection, 500-row perf, history/permissions)
     mutations.test.js           Mutation checks verifying test sensitivity
 ```
 
@@ -267,12 +274,19 @@ backend/
 - `GET /api/it/sla`, `PUT /api/it/sla`, `GET /api/it/activity`, `POST /api/it/activity/:id/review` (`it:requests-handle` / `it:approve` / `it:activity-review`)
 - `GET /api/it/unlock-requests`, `POST /api/it/unlock-requests`, `POST /api/it/unlock-requests/:id/decide` (`accounts:unlock` / `users:edit` / `it:approve` / `it:requests-create`; clears `credentials.locked_until` + `failed_count` and writes `account-unlocked` audit row)
 
-## File Storage (`FILES_DIR`)
+## File Storage (`file_blobs`)
 
-- **Driver (`src/storage.js`):** Local-disk content-addressed store under `FILES_DIR` (defaults to `backend/.data/files`, git-ignored, outside any served web root). Files are stored atomically by lowercase `sha256` hex digest with safe concurrent write dedupe.
+- **PostgreSQL Blob Store (`src/storage.js`, `016_file_blobs.sql`):** Binary content is stored in `file_blobs (sha256 PK, bytes bytea, size, created_at)`, and `files.sha256` references `file_blobs` with `ON DELETE RESTRICT` so live files can never lose their bytes. `uploadFile` inserts the blob (`ON CONFLICT DO NOTHING` + `SELECT ... FOR UPDATE`) and `files` row inside one transaction.
 - **Upload & Validation (`src/files.js`, `busboy`):** `POST /api/files` (`multipart/form-data`) streams incoming uploads with a 5 MB byte limit (2 MB for `profile-photo`), verifies magic bytes against an allowed extension (`.pdf`, `.jpg`, `.jpeg`, `.png`), blocks double extensions (`*.pdf.exe`, `*.html.png`), SVG/HTML/executables/archives/polyglots, and active PDFs (`/JavaScript`, `/JS`, `/Launch`, `/EmbeddedFile`, `/RichMedia`, `/XFA`), sanitizes the display filename, and forces the server-derived `Content-Type`.
 - **Ownership & Security:** Each `files` row binds to one owner record (`expense`, `expense-line`, `employee-document`, or `profile-photo`) and updates `expense_claims.receipt_meta` or `employee_profiles.documents_enc` / `photo` with `{ fileId, sha256 }` (preserving legacy SHA-256 metadata support). `GET /api/files/:id` enforces owner read scoping (`404` for outsiders, same as Step 4) and sends `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, and the stored MIME type.
-- **Soft Delete & GC Cleanup:** `DELETE /api/files/:id` sets `deleted_at` and unlinks/audits without deleting shared blobs; `cleanupUnreferencedFiles` / `POST /api/files/cleanup` (`settings:edit`) deletes bytes on disk only when zero live (`deleted_at IS NULL`) rows reference that `sha256`.
+- **Soft Delete & GC Cleanup:** `DELETE /api/files/:id` sets `deleted_at` and unlinks/audits while retaining shared blobs; `cleanupUnreferencedFiles` / `POST /api/files/cleanup` (`settings:edit`) locks unreferenced candidates `FOR UPDATE`, clears `sha256` on unreferenced soft-deleted rows, and deletes blobs atomically in one transaction. Existing local disk files (if any) can be imported once via `npm run import-disk-files`.
+
+## Imports (`src/imports.js`, `017_imports.sql`)
+
+- **Two-Phase Employee Import (`import:employees`):**
+  - `POST /api/import/employees/dry-run` accepts CSV (`UTF-8`, RFC 4180) or `.xlsx` (`2 MB` / `1,000` rows max, zipped via `node:zlib` with zip-bomb caps and formula rejection), validates all employee/manager/department/office/date/encrypted-PII rules, detects reporting cycles inside the file, treats cells starting `= + - @` as text and flags them (`csv-injection`), writes zero employee/IT rows, and issues a single-use `30`-minute token bound to `(actorId, fileSha256)`.
+  - `POST /api/import/employees/commit` re-checks live DB constraints inside one locked transaction and applies all checked ready rows in topological manager waves (creating `users`, encrypted `employee_profiles`, `employment_periods`, and `new-account` `it_requests` — never credentials), rolling back everything (`409`) if DB state changed between dry run and commit.
+  - `GET /api/import/employees/template?format=csv|xlsx` serves live templates (`import:employees`); `GET /api/import/history` and `GET /api/import/history/:id` (`import:history-view`) expose run counts and non-PII row outcomes.
 
 ## Mailer
 

@@ -505,6 +505,7 @@ export async function uploadFile(
     bytes,
     now = Date.now(),
     encryptionKey = undefined,
+    _afterBlobPut = null,
   }
 ) {
   const norm = normalizeOwnerKind(ownerKind);
@@ -516,22 +517,7 @@ export async function uploadFile(
   const resolvedKey = resolveEncryptionKey(encryptionKey);
   const nowIso = new Date(now).toISOString();
 
-  // Check owner permission & existence BEFORE storing blob or opening disk write.
-  const preOwner = await db.transaction(async (tx) =>
-    resolveOwnerForWriteTx(tx, {
-      actorId,
-      actorPerms,
-      ownerKind,
-      ownerId,
-      ownerSlot,
-      docType,
-      encryptionKey: resolvedKey,
-    })
-  );
-  if (!preOwner.ok) return preOwner;
-
-  await storage.put(checked.sha256, bytes, { mime: checked.mime, size: checked.size });
-
+  // Single transaction: verify owner, insert+lock blob row in file_blobs, insert files row, update owner & audit.
   return db.transaction(async (tx) => {
     const owner = await resolveOwnerForWriteTx(tx, {
       actorId,
@@ -543,6 +529,11 @@ export async function uploadFile(
       encryptionKey: resolvedKey,
     });
     if (!owner.ok) return owner;
+
+    await storage.put(checked.sha256, bytes, { tx, nowIso, mime: checked.mime, size: checked.size });
+    if (typeof _afterBlobPut === "function") {
+      await _afterBlobPut(tx);
+    }
 
     const seq = (await tx.query("SELECT nextval('files_seq') AS n")).rows[0].n;
     const id = `FL-${seq}`;
@@ -788,11 +779,29 @@ export async function softDeleteFile(db, { actorId, actorPerms, fileId, now = Da
   });
 }
 
-// Garbage collector: deletes stored blobs ONLY when zero live (deleted_at IS NULL) rows reference that sha256.
+// Garbage collector: deletes stored blobs in one transaction ONLY when zero live (deleted_at IS NULL) rows reference that sha256.
 export async function cleanupUnreferencedFiles(db, storage, { actorId = null, now = Date.now() } = {}) {
+  if (typeof storage.cleanupUnreferenced === "function") {
+    return db.transaction(async (tx) => {
+      const removed = await storage.cleanupUnreferenced({ tx });
+      const keptCount = Number((await tx.query("SELECT COUNT(*)::int AS c FROM file_blobs")).rows[0]?.c ?? 0);
+      if (removed.length > 0) {
+        await writeAudit(tx, {
+          actorId,
+          userId: null,
+          kind: "files-cleanup",
+          detail: `Purged ${removed.length} unreferenced blob(s)`,
+          meta: { removedCount: removed.length, removed },
+          now,
+        });
+      }
+      return { ok: true, record: { removed, keptCount } };
+    });
+  }
+
   const storedKeys = await storage.listKeys();
   const softDeletedKeys = (
-    await db.query("SELECT DISTINCT sha256 FROM files WHERE deleted_at IS NOT NULL")
+    await db.query("SELECT DISTINCT sha256 FROM files WHERE deleted_at IS NOT NULL AND sha256 IS NOT NULL")
   ).rows.map((r) => r.sha256);
   const candidates = [...new Set([...storedKeys, ...softDeletedKeys])];
 

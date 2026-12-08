@@ -198,7 +198,7 @@ import {
   updateSlaSettings,
   waiveOffboardingItem,
 } from "./it.js";
-import { createLocalStorage } from "./storage.js";
+import { createPostgresStorage } from "./storage.js";
 import {
   cleanupUnreferencedFiles,
   listOwnerFiles,
@@ -207,6 +207,14 @@ import {
   softDeleteFile,
   uploadFile,
 } from "./files.js";
+import {
+  commitEmployeeImport,
+  dryRunEmployeeImport,
+  generateEmployeeTemplate,
+  getImportHistoryRun,
+  listImportHistory,
+  parseImportMultipart,
+} from "./imports.js";
 
 function parseCookies(header) {
   const out = {};
@@ -475,6 +483,13 @@ export const ROUTE_RULES = Object.freeze([
   { method: "POST", path: "/api/files/cleanup", access: "permission", permission: "settings:edit" },
   { method: "GET", path: "/api/files/:id", access: "auth-only" },
   { method: "DELETE", path: "/api/files/:id", access: "auth-only" },
+
+  // Imports (two-phase dry-run + atomic commit + history)
+  { method: "POST", path: "/api/import/employees/dry-run", access: "permission", permission: "import:employees" },
+  { method: "POST", path: "/api/import/employees/commit", access: "permission", permission: "import:employees" },
+  { method: "GET", path: "/api/import/employees/template", access: "permission", permission: "import:employees" },
+  { method: "GET", path: "/api/import/history", access: "permission", permission: "import:history-view" },
+  { method: "GET", path: "/api/import/history/:id", access: "permission", permission: "import:history-view" },
 ]);
 
 function validateRule(rule) {
@@ -499,14 +514,13 @@ export function createApp({
   rateLimit = { ipMaxAttempts: 20, emailMaxAttempts: 10, windowMs: 60_000 },
   accessDeniedWindowMs = 60_000,
   encryptionKey = undefined,
-  filesDir = undefined,
   storage = undefined,
   verifyPasswordFn = undefined,
   mailer = undefined,
   registerRoutes = null,
 } = {}) {
   resolveEncryptionKey(encryptionKey);
-  const fileStorage = storage ?? createLocalStorage({ dir: filesDir });
+  const fileStorage = storage ?? createPostgresStorage(db);
   const app = express();
   app.set("trust proxy", trustProxy);
   app.use(express.json());
@@ -2912,6 +2926,76 @@ export function createApp({
           fileId: req.params.id,
           now: now(),
           encryptionKey,
+        })
+      );
+    },
+
+    "POST /api/import/employees/dry-run": async (req, res) => {
+      const parsed = await parseImportMultipart(req);
+      if (!parsed.ok) return sendResult(res, parsed);
+      return sendResult(
+        res,
+        await dryRunEmployeeImport(db, {
+          actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
+          actorPerms: req.auth.permissions,
+          originalName: parsed.originalName,
+          bytes: parsed.bytes,
+          now: now(),
+          encryptionKey,
+        })
+      );
+    },
+
+    "POST /api/import/employees/commit": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await commitEmployeeImport(db, {
+          actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
+          actorPerms: req.auth.permissions,
+          token: body.token,
+          fileSha256: body.fileSha256 ?? null,
+          now: now(),
+          encryptionKey,
+        })
+      );
+    },
+
+    "GET /api/import/employees/template": async (req, res) => {
+      const out = await generateEmployeeTemplate(db, {
+        actorId: req.auth.user.id,
+        actorRole: req.auth.user.role,
+        actorPerms: req.auth.permissions,
+        format: req.query?.format ?? "csv",
+        now: now(),
+      });
+      if (!out.ok) return sendResult(res, out);
+      res.setHeader("Content-Type", out.mime);
+      res.setHeader("Content-Disposition", `attachment; filename="${out.name}"`);
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      return res.send(out.bytes);
+    },
+
+    "GET /api/import/history": async (req, res) => {
+      return sendResult(
+        res,
+        await listImportHistory(db, {
+          viewerPerms: req.auth.permissions,
+          status: req.query?.status ?? null,
+          limit: req.query?.limit,
+          offset: req.query?.offset,
+        })
+      );
+    },
+
+    "GET /api/import/history/:id": async (req, res) => {
+      return sendResult(
+        res,
+        await getImportHistoryRun(db, {
+          viewerPerms: req.auth.permissions,
+          runId: req.params.id,
         })
       );
     },

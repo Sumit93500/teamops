@@ -12,6 +12,7 @@
     "seed-demo": "node db/seed-demo.js",
     "export-permissions": "node tools/export-permissions.js",
     "bootstrap-admin": "node tools/bootstrap-admin.js",
+    "import-disk-files": "node tools/import-disk-files.js",
     "test": "node --import ./tests/setup.js --test tests/*.test.js"
   },
   "dependencies": {

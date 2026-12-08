@@ -12,16 +12,12 @@ import { exportPermissions } from "../tools/export-permissions.js";
 import { hashPassword } from "../src/crypto.js";
 import { createApp } from "../src/app.js";
 import { syncPermissions } from "../src/rbac.js";
-import { DEFAULT_FILES_DIR, resolveFilesDir } from "../src/storage.js";
+import { createPostgresStorage } from "../src/storage.js";
 import { cleanupUnreferencedFiles, MAX_FILE_BYTES } from "../src/files.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../..");
 const TEST_KEY_HEX = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-
-function makeTempFilesDir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), "officeos-files-"));
-}
 
 function makePdf(tag = "ok") {
   return Buffer.from(`%PDF-1.4\n%${tag}\n1 0 obj << /Type /Catalog >> endobj\n%%EOF`, "latin1");
@@ -42,7 +38,6 @@ function makeJpg(body = "clean-jpg-data") {
 }
 
 async function setupEnv(initialNowMs = Date.UTC(2026, 11, 8, 9, 30, 0), extraOpts = {}) {
-  const filesDir = extraOpts.filesDir ?? makeTempFilesDir();
   const db = await createTestDb();
   await seedDemo(db, { nodeEnv: "test" });
   const tmpOut = path.join(os.tmpdir(), `perms-s10-${Date.now()}-${Math.random().toString(16).slice(2)}.json`);
@@ -57,7 +52,6 @@ async function setupEnv(initialNowMs = Date.UTC(2026, 11, 8, 9, 30, 0), extraOpt
     cookieSecure: false,
     rateLimit: { ipMaxAttempts: 500, emailMaxAttempts: 500, windowMs: 60_000 },
     encryptionKey: TEST_KEY_HEX,
-    filesDir,
     ...extraOpts,
   });
   const server = await new Promise((resolve) => {
@@ -67,9 +61,8 @@ async function setupEnv(initialNowMs = Date.UTC(2026, 11, 8, 9, 30, 0), extraOpt
   const close = async () => {
     await new Promise((resolve) => server.close(resolve));
     await db.close();
-    if (!extraOpts.filesDir) fs.rmSync(filesDir, { recursive: true, force: true });
   };
-  return { db, baseUrl, filesDir, close, getNow: () => clock, setNow: (ms) => { clock = ms; } };
+  return { db, baseUrl, close, getNow: () => clock, setNow: (ms) => { clock = ms; } };
 }
 
 async function seedUser(
@@ -264,10 +257,7 @@ test("Fix 0: public POST /auth/unlock-request returns identical 202 across all 4
 test("Files: size cap, magic-byte check, SVG/HTML/active-PDF/double-ext refusal, server mime, access 404, headers, dedupe & cleanup", async () => {
   const env = await setupEnv(Date.UTC(2026, 11, 8, 9, 30, 0));
   try {
-    // Verify default FILES_DIR resolves to backend/.data/files when env is unset.
-    assert.equal(resolveFilesDir(""), DEFAULT_FILES_DIR);
-    assert.ok(DEFAULT_FILES_DIR.endsWith(path.join("backend", ".data", "files")));
-
+    const storage = createPostgresStorage(env.db);
     await seedUser(env.db, { id: "E-ADM", name: "Admin", email: "adm@co.com", role: "admin" });
     await seedUser(env.db, { id: "E-HR", name: "HR", email: "hr@co.com", role: "hr", department: "HR" });
     await seedUser(env.db, { id: "E-FIN", name: "Fin", email: "fin@co.com", role: "fin", department: "FIN" });
@@ -421,7 +411,7 @@ test("Files: size cap, magic-byte check, SVG/HTML/active-PDF/double-ext refusal,
     assert.equal(gotC1.data.record.receipt.fileId, f1.id);
     assert.equal(gotC1.data.record.receipt.sha256, validPdfSha);
 
-    // Upload EXACT same file onto c2 -> succeeds, 2 rows in DB, ONLY 1 blob on disk (sha256 dedupe)!
+    // Upload EXACT same file onto c2 -> succeeds, 2 rows in DB, ONLY 1 blob in file_blobs (sha256 dedupe)!
     const up2 = await uploadAgentFile(env.baseUrl, e1Cookie, {
       fields: { ownerKind: "expense", ownerId: c2.id },
       filename: "same-bill.pdf",
@@ -430,7 +420,7 @@ test("Files: size cap, magic-byte check, SVG/HTML/active-PDF/double-ext refusal,
     assert.equal(up2.status, 200);
     const f2 = up2.data.record;
     assert.notEqual(f1.id, f2.id);
-    assert.equal(fs.readdirSync(env.filesDir).length, 1);
+    assert.equal((await env.db.query("SELECT COUNT(*)::int AS c FROM file_blobs")).rows[0].c, 1);
 
     // Employee documents scoping: upload Bank Proof + Degree Certificate for E-1.
     const bankBytes = makeJpg("bank-passbook");
@@ -479,27 +469,27 @@ test("Files: size cap, magic-byte check, SVG/HTML/active-PDF/double-ext refusal,
     const auditDl = (await env.db.query("SELECT COUNT(*)::int AS c FROM audit_log WHERE kind = 'file-downloaded'")).rows[0].c;
     assert.ok(auditDl >= 4);
 
-    // Soft delete f1 -> sets deleted_at, audited, download becomes 404, blob STAYS on disk!
+    // Soft delete f1 -> sets deleted_at, audited, download becomes 404, blob STAYS in file_blobs!
     const del1 = await fetch(`${env.baseUrl}/api/files/${f1.id}`, { method: "DELETE", headers: { cookie: e1Cookie } });
     assert.equal(del1.status, 200);
     assert.ok((await del1.json()).record.deletedAt);
     assert.equal((await fetch(`${env.baseUrl}/api/files/${f1.id}`, { headers: { cookie: e1Cookie } })).status, 404);
-    assert.equal(fs.existsSync(path.join(env.filesDir, validPdfSha)), true);
+    assert.equal(await storage.has(validPdfSha), true);
 
-    // Cleanup while f2 still points at validPdfSha MUST keep validPdfSha on disk!
+    // Cleanup while f2 still points at validPdfSha MUST keep validPdfSha in file_blobs!
     const cKeep = await admReq("POST", "/api/files/cleanup");
     assert.equal(cKeep.status, 200);
-    assert.equal(fs.existsSync(path.join(env.filesDir, validPdfSha)), true);
+    assert.equal(await storage.has(validPdfSha), true);
 
     // Soft delete f2 -> now 0 live rows point at validPdfSha -> cleanup removes ONLY validPdfSha (docBank/docDeg kept)!
     assert.equal((await fetch(`${env.baseUrl}/api/files/${f2.id}`, { method: "DELETE", headers: { cookie: e1Cookie } })).status, 200);
-    const cPurge = await cleanupUnreferencedFiles(env.db, (await import("../src/storage.js")).createLocalStorage({ dir: env.filesDir }), {
+    const cPurge = await cleanupUnreferencedFiles(env.db, storage, {
       actorId: "E-ADM",
       now: env.getNow(),
     });
     assert.deepEqual(cPurge.record.removed, [validPdfSha]);
-    assert.equal(fs.existsSync(path.join(env.filesDir, validPdfSha)), false);
-    assert.equal(fs.existsSync(path.join(env.filesDir, docBank.sha256)), true);
+    assert.equal(await storage.has(validPdfSha), false);
+    assert.equal(await storage.has(docBank.sha256), true);
   } finally {
     await env.close();
   }
@@ -507,7 +497,7 @@ test("Files: size cap, magic-byte check, SVG/HTML/active-PDF/double-ext refusal,
 
 // ---------- 2. 10 parallel uploads of the same file -> 1 stored blob (PGlite + real Postgres) ----------
 
-test("10 parallel uploads of the same file store strictly one blob on disk (PGlite + real Postgres via DATABASE_URL)", async () => {
+test("10 parallel uploads of the same file store strictly one blob in file_blobs (PGlite + real Postgres via DATABASE_URL)", async () => {
   const env = await setupEnv(Date.UTC(2026, 11, 8, 9, 30, 0));
   try {
     await seedUser(env.db, { id: "E-EMP", name: "Emp", email: "emp@co.com", role: "emp" });
@@ -529,8 +519,8 @@ test("10 parallel uploads of the same file store strictly one blob on disk (PGli
     const dbRows = (await env.db.query("SELECT * FROM files WHERE sha256 = $1 AND deleted_at IS NULL", [expectedSha])).rows;
     assert.equal(dbRows.length, 10);
 
-    const diskEntries = fs.readdirSync(env.filesDir);
-    assert.deepEqual(diskEntries, [expectedSha], `Expected strictly 1 stored blob on disk on ${env.db.dialect}`);
+    const blobKeys = (await env.db.query("SELECT sha256 FROM file_blobs")).rows.map((r) => r.sha256);
+    assert.deepEqual(blobKeys, [expectedSha], `Expected strictly 1 stored blob in file_blobs on ${env.db.dialect}`);
   } finally {
     await env.close();
   }
