@@ -1,6 +1,6 @@
 # OfficeOS Backend
 
-Step 1, 2a & 2b backend service for OfficeOS (authentication, RBAC, append-only audit logging, multi-session attendance, saved places, leave, and attendance corrections), built to match the client data layer contracts in `assets/js/`.
+Step 1, 2a, 2b & 3 backend service for OfficeOS (authentication, RBAC, route permission table, append-only audit log read/CSV export, multi-session attendance, saved places, leave, and attendance corrections), built to match the client data layer contracts in `assets/js/`.
 
 ## Stack
 
@@ -26,10 +26,10 @@ backend/
   generated/
     permissions.json            Exported snapshot from assets/js/config/{permissions,roles}.js
   src/
-    app.js                      Express 5 app factory (Origin check, trust proxy, cookie auth, rate limits, RBAC, attendance/places routes)
+    app.js                      Express 5 app factory, declarative ROUTE_RULES table, Origin/proxy/cookie/rate-limit guards, mounted endpoints
     server.js                   HTTP server entrypoint
     crypto.js                   PBKDF2-SHA256 (210,000 iterations), dummy verify credential, SHA-256 token hashing
-    audit.js                    Transactional audit log writer (caps stored email meta to 254 chars)
+    audit.js                    Transactional audit writer, filter + keyset pagination reader, neutralized CSV stream exporter
     mailer.js                   Pluggable email transport (dev/test in-memory capture + token-masked console log)
     geo.js                      IST office clock, Haversine distance, 3-dp / 5-dp rounding
     places.js                   Saved places, first-capture & HR review, temporary places, location change requests, settings
@@ -47,6 +47,7 @@ backend/
     backend.test.js             Step 1 integration tests (migrations, auth, RBAC, hardening, invite/reset, audit, bootstrap)
     attendance_places.test.js   Step 2a tests (sessions, double-taps, deviceToken, gaps/break, geo/modes, saved places, change requests, 10-way race)
     leave_corrections.test.js   Step 2b tests (leave balances, half-days, holidays, overlap, cancel, corrections, idempotent approvals, 10-way race)
+    step3_guards_audit.test.js  Step 3 tests (correction overlap & future time guards, route table 401/403 enforcement, audit filter/paging/CSV export)
     mutations.test.js           Mutation checks verifying test sensitivity
 ```
 
@@ -100,7 +101,7 @@ backend/
 
 - **Leave rules & balances:** Live balances are computed from requests, `leave_openings`, `leave_year_closes`, holidays (`national`/`company` holidays and weekends excluded; `optional` holidays count as working days), and tenure bands (`intern`, `under1`, `over1`), preserving `opening + carriedIn + usable - approved - pending`. Half days (`first-half` + `second-half`) are supported on single dates (0.5 day each). Applying checks overlaps (`409`), 7-day past window, checked-in days, and balance (`400`, unless `acceptLossOfPay: true`). Owners can cancel `pending` requests or `approved` requests starting strictly in the future (`from > today`).
 - **Leave approvals:** Two-step chain (active reporting manager, then HR/Admin `leave:approve`), falling back directly to HR/Admin when nobody manages the requester; never self.
-- **Attendance corrections:** Single-step per-session fixes (`late-arrival`, `wrong-in`, `wrong-out`, `missed-check-in`, `missed-check-out`, `missed-both`) requested via `attendance:regularize` within the 7-day window. Approved by active reporting manager or HR/Admin (`attendance:approve`, with required note when overriding an active manager); never self. Approval rewrites the target `attendance_sessions` row, recomputes `attendance_days` (`first_in`, `last_out`, `worked_minutes`, `late_minutes`, `early_minutes`) in one transaction, preserves old times in `old_in`/`old_out` and `history`, and audits the change.
+- **Attendance corrections:** Single-step per-session fixes (`late-arrival`, `wrong-in`, `wrong-out`, `missed-check-in`, `missed-check-out`, `missed-both`) requested via `attendance:regularize` within the 7-day window. Checked at request time AND inside the approval transaction (`FOR UPDATE`): corrected times cannot overlap any other session of that day (touching ends are allowed) and, for today, cannot exceed the current office time. Approved by active reporting manager or HR/Admin (`attendance:approve`, with required note when overriding an active manager); never self. Approval rewrites the target `attendance_sessions` row, recomputes `attendance_days` (`first_in`, `last_out`, `worked_minutes`, `late_minutes`, `early_minutes`) in one transaction, preserves old times in `old_in`/`old_out` and `history`, and audits the change.
 - **Idempotency & optimistic locking:** All approval endpoints (leave, corrections, temporary places, place reviews, place changes) lock rows `FOR UPDATE`, return `409` on stale `version`, return `200` with current state when retrying on an already-decided request with matching `version`, and write `audit_log` entries inside the same transaction.
 
 ### Leave & Corrections Routes
@@ -123,6 +124,12 @@ backend/
 - `POST /api/attendance/corrections` (`attendance:regularize`)
 - `POST /api/attendance/corrections/:id/cancel` (`attendance:regularize`)
 - `POST /api/attendance/corrections/:id/decide` (manager relation or `attendance:approve`; `version`)
+
+## Declarative Route Table & Audit API
+
+- **Route table (`ROUTE_RULES` in `backend/src/app.js`):** Every HTTP route (50 routes total: 3 `public`, 3 `auth-only`, and 44 `permission`) is declared in `ROUTE_RULES` with `{ method, path, access, permission }` and mounted solely by iterating over `ROUTE_RULES`. Unauthenticated requests to non-public routes return `401`; unauthorized permissioned requests return `403` and log an `access-denied` audit row. No `/api/*` or `/admin/*` route may be `public`.
+- **`GET /api/audit` (`audit:view`):** Filters by `user` (`user_id` or `actor_id`), `userId`, `actorId`, `kind`, and IST date/timestamp range (`from`, `to`). Uses keyset pagination on `id DESC` (`cursor`/`beforeId`, `limit` max 200, default 50) returning `{ entries, nextCursor, hasMore }`.
+- **`GET /api/audit/export` (`audit:export`):** Streams filtered rows as RFC 4180 CSV (`text/csv`) in keyset batches, neutralizes cells starting with `=`, `+`, `-`, `@` (plus tab/CR) by prefixing `'`, and records an `audit-exported` row in `audit_log`. No route updates or deletes `audit_log` rows (triggers stay active).
 
 ## Mailer
 

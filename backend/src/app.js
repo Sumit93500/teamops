@@ -13,7 +13,7 @@ import {
   setPasswordWithToken,
   unlockAccount,
 } from "./auth.js";
-import { capEmail, writeAudit } from "./audit.js";
+import { capEmail, listAuditEntries, streamAuditCsv, writeAudit } from "./audit.js";
 import { createRateLimiter } from "./rate-limit.js";
 import { can, requireAuth, requirePermission, setPermissionOverrides } from "./rbac.js";
 import { checkIn, checkOut, getAttendanceDay } from "./attendance.js";
@@ -105,6 +105,86 @@ function parseAllowedOrigins(raw) {
 }
 
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+const VALID_METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
+const VALID_ACCESS = new Set(["public", "auth-only", "permission"]);
+
+export const ROUTE_RULES = Object.freeze([
+  // Auth
+  { method: "POST", path: "/auth/login", access: "public" },
+  { method: "POST", path: "/auth/logout", access: "public" },
+  { method: "POST", path: "/auth/set-password", access: "public" },
+  { method: "GET", path: "/auth/me", access: "auth-only", allowMustChange: true },
+  { method: "POST", path: "/auth/change-password", access: "auth-only", allowMustChange: true },
+
+  // Admin & RBAC
+  { method: "POST", path: "/admin/users/:id/invite", access: "permission", permission: "users:create" },
+  { method: "POST", path: "/admin/users/:id/reset-password", access: "permission", permission: "users:reset-password" },
+  { method: "POST", path: "/admin/users/:id/unlock", access: "permission", permission: "users:edit" },
+  { method: "POST", path: "/admin/users/:id/disable", access: "permission", permission: "users:deactivate" },
+  { method: "POST", path: "/admin/users/:id/enable", access: "permission", permission: "users:deactivate" },
+  { method: "PUT", path: "/rbac/users/:userId/overrides", access: "permission", permission: "roles:manage" },
+
+  // Audit
+  { method: "GET", path: "/api/audit", access: "permission", permission: "audit:view" },
+  { method: "GET", path: "/api/audit/export", access: "permission", permission: "audit:export" },
+
+  // Attendance
+  { method: "POST", path: "/api/attendance/check-in", access: "permission", permission: "attendance:mark" },
+  { method: "POST", path: "/api/attendance/check-out", access: "permission", permission: "attendance:mark" },
+  { method: "GET", path: "/api/attendance/today", access: "permission", permission: "attendance:view-own" },
+  { method: "GET", path: "/api/attendance/days/:date", access: "permission", permission: "attendance:view-own" },
+
+  // Places & settings
+  { method: "GET", path: "/api/places/choices", access: "permission", permission: "attendance:mark" },
+  { method: "GET", path: "/api/places/settings", access: "permission", permission: "offices:view", extraPermissions: ["users:edit"] },
+  { method: "PUT", path: "/api/places/settings", access: "permission", permission: "users:edit" },
+  { method: "PUT", path: "/api/places/users/:userId/home-eligible", access: "permission", permission: "users:edit" },
+  { method: "PUT", path: "/api/places/users/:userId/extra-offices", access: "permission", permission: "users:edit" },
+  { method: "POST", path: "/api/places/temporary", access: "permission", permission: "places:request" },
+  { method: "POST", path: "/api/places/temporary/:id/decide", access: "permission", permission: "places:approve" },
+  { method: "GET", path: "/api/places/review", access: "permission", permission: "places:approve", extraPermissions: ["users:edit"] },
+  { method: "POST", path: "/api/places/:id/review", access: "permission", permission: "users:edit" },
+  { method: "POST", path: "/api/places/:id/pin", access: "permission", permission: "places:manage" },
+  { method: "POST", path: "/api/places/:id/change-requests", access: "permission", permission: "places:request" },
+  { method: "GET", path: "/api/places/change-requests/:id", access: "auth-only" },
+  { method: "POST", path: "/api/places/change-requests/:id/decide", access: "permission", permission: "places:approve" },
+  { method: "POST", path: "/api/places/change-requests/:id/complete", access: "permission", permission: "places:manage", departmentFallback: true },
+  { method: "POST", path: "/api/places/change-requests/:id/cancel", access: "permission", permission: "places:request" },
+
+  // Leave & holidays
+  { method: "GET", path: "/api/leave/holidays", access: "permission", permission: "leave:view-own" },
+  { method: "POST", path: "/api/leave/holidays", access: "permission", permission: "holidays:manage" },
+  { method: "DELETE", path: "/api/leave/holidays/:id", access: "permission", permission: "holidays:manage" },
+  { method: "GET", path: "/api/leave/policy", access: "permission", permission: "leave:view-own" },
+  { method: "PUT", path: "/api/leave/policy", access: "permission", permission: "leave-policy:edit" },
+  { method: "POST", path: "/api/leave/years/:year/close", access: "permission", permission: "leave-policy:edit" },
+  { method: "POST", path: "/api/leave/openings", access: "permission", permission: "import:leave-balances" },
+  { method: "GET", path: "/api/leave/balances", access: "permission", permission: "leave:view-own" },
+  { method: "GET", path: "/api/leave/requests", access: "permission", permission: "leave:view-own" },
+  { method: "GET", path: "/api/leave/requests/:id", access: "permission", permission: "leave:view-own" },
+  { method: "POST", path: "/api/leave/requests", access: "permission", permission: "leave:create" },
+  { method: "POST", path: "/api/leave/requests/:id/cancel", access: "permission", permission: "leave:cancel" },
+  { method: "POST", path: "/api/leave/requests/:id/decide", access: "permission", permission: "leave:approve", managerFallback: true },
+
+  // Attendance corrections
+  { method: "GET", path: "/api/attendance/corrections", access: "permission", permission: "attendance:view-own" },
+  { method: "GET", path: "/api/attendance/corrections/:id", access: "permission", permission: "attendance:view-own" },
+  { method: "POST", path: "/api/attendance/corrections", access: "permission", permission: "attendance:regularize" },
+  { method: "POST", path: "/api/attendance/corrections/:id/cancel", access: "permission", permission: "attendance:regularize" },
+  { method: "POST", path: "/api/attendance/corrections/:id/decide", access: "permission", permission: "attendance:approve", managerFallback: true },
+]);
+
+function validateRule(rule) {
+  if (!rule || !VALID_METHODS.has(rule.method) || typeof rule.path !== "string" || !VALID_ACCESS.has(rule.access)) {
+    throw new Error(`Invalid route rule: ${JSON.stringify(rule)}`);
+  }
+  if ((rule.path.startsWith("/api/") || rule.path.startsWith("/admin/")) && rule.access === "public") {
+    throw new Error(`Protected namespace route cannot be public: ${rule.method} ${rule.path}`);
+  }
+  if (rule.access === "permission" && (!rule.permission || typeof rule.permission !== "string")) {
+    throw new Error(`Permissioned route missing permission string: ${rule.method} ${rule.path}`);
+  }
+}
 
 export function createApp({
   db,
@@ -159,521 +239,6 @@ export function createApp({
     next();
   });
 
-  app.post("/auth/login", async (req, res) => {
-    const ip = req.ip || req.socket?.remoteAddress || "unknown";
-    const { email, password } = req.body ?? {};
-    const cleanEmail = String(email ?? "").trim().toLowerCase();
-
-    const ipCheck = ipLimiter.check(`ip:${ip}`);
-    const emailCheck = cleanEmail ? emailLimiter.check(`email:${cleanEmail}`) : { allowed: true, shouldAudit: false };
-
-    if (!ipCheck.allowed || !emailCheck.allowed) {
-      if (!ipCheck.allowed && ipCheck.shouldAudit) {
-        await writeAudit(db, {
-          actorId: null,
-          userId: null,
-          kind: "signin-rate-limited",
-          detail: "Login rate limit exceeded by IP.",
-          meta: { keyType: "ip", key: `ip:${ip}`, retryAfterSec: ipCheck.retryAfterSec },
-          now: new Date(now()),
-        });
-      }
-      if (!emailCheck.allowed && emailCheck.shouldAudit) {
-        await writeAudit(db, {
-          actorId: null,
-          userId: null,
-          kind: "signin-rate-limited",
-          detail: "Login rate limit exceeded by email.",
-          meta: { keyType: "email", key: `email:${capEmail(cleanEmail)}`, email: capEmail(cleanEmail), retryAfterSec: emailCheck.retryAfterSec },
-          now: new Date(now()),
-        });
-      }
-      const retryAfter = Math.max(ipCheck.retryAfterSec ?? 0, emailCheck.retryAfterSec ?? 0, 1);
-      res.setHeader("Retry-After", String(retryAfter));
-      return res.status(429).json({ ok: false, error: MESSAGES.rateLimited, field: null });
-    }
-
-    const result = await loginWithPassword(db, {
-      email,
-      password,
-      now: now(),
-      sessionTtlMs,
-      verifyPasswordFn,
-    });
-
-    if (!result.ok) {
-      return res.status(result.httpStatus ?? 401).json({
-        ok: false,
-        error: result.error,
-        field: result.field ?? null,
-      });
-    }
-
-    res.setHeader(
-      "Set-Cookie",
-      buildCookieHeader(SESSION_COOKIE_NAME, result.token, {
-        maxAgeSec: Math.floor(sessionTtlMs / 1000),
-        secure: cookieSecure,
-      })
-    );
-    return res.json({ ok: true, record: result.record });
-  });
-
-  app.post("/auth/logout", async (req, res) => {
-    const result = await logoutSession(db, {
-      sessionId: req.auth?.sessionId ?? null,
-      userId: req.auth?.user?.id ?? null,
-      now: now(),
-    });
-    res.setHeader(
-      "Set-Cookie",
-      buildCookieHeader(SESSION_COOKIE_NAME, "", {
-        maxAgeSec: 0,
-        secure: cookieSecure,
-      })
-    );
-    return res.json({ ok: true, record: result.record });
-  });
-
-  app.get("/auth/me", requireAuth({ allowMustChange: true }), (req, res) => {
-    return res.json({
-      ok: true,
-      record: {
-        user: req.auth.user,
-        mustChange: req.auth.mustChange,
-        permissions: req.auth.permissions,
-      },
-    });
-  });
-
-  app.post("/auth/change-password", requireAuth({ allowMustChange: true }), async (req, res) => {
-    const body = req.body ?? {};
-    const currentPassword = body.currentPassword ?? body.current ?? "";
-    const newPassword = body.newPassword ?? body.password ?? "";
-    const result = await changeOwnPassword(db, {
-      userId: req.auth.user.id,
-      currentPassword,
-      newPassword,
-      currentSessionId: req.auth.sessionId,
-      now: now(),
-    });
-    if (!result.ok) {
-      return res.status(result.httpStatus ?? 400).json({
-        ok: false,
-        error: result.error,
-        field: result.field ?? null,
-      });
-    }
-    return res.json({ ok: true, record: result.record });
-  });
-
-  app.post("/auth/set-password", async (req, res) => {
-    const body = req.body ?? {};
-    const token = body.token ?? "";
-    const newPassword = body.newPassword ?? body.password ?? "";
-    const result = await setPasswordWithToken(db, { token, newPassword, now: now() });
-    if (!result.ok) {
-      return res.status(result.httpStatus ?? 400).json({
-        ok: false,
-        error: result.error,
-        field: result.field ?? null,
-      });
-    }
-    return res.json({ ok: true, record: result.record });
-  });
-
-  app.post("/admin/users/:id/invite", requirePermission("users:create"), async (req, res) => {
-    const result = await inviteUser(db, {
-      actorId: req.auth.user.id,
-      targetUserId: req.params.id,
-      now: now(),
-      mailer,
-    });
-    if (!result.ok) {
-      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
-    }
-    return res.json({ ok: true, record: result.record });
-  });
-
-  app.post("/admin/users/:id/reset-password", requirePermission("users:reset-password"), async (req, res) => {
-    const result = await adminResetPassword(db, {
-      actorId: req.auth.user.id,
-      targetUserId: req.params.id,
-      now: now(),
-      mailer,
-    });
-    if (!result.ok) {
-      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
-    }
-    return res.json({ ok: true, record: result.record });
-  });
-
-  app.post("/admin/users/:id/unlock", requirePermission("users:edit"), async (req, res) => {
-    const result = await unlockAccount(db, {
-      actorId: req.auth.user.id,
-      targetUserId: req.params.id,
-      now: now(),
-    });
-    if (!result.ok) {
-      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
-    }
-    return res.json({ ok: true, record: result.record });
-  });
-
-  app.post("/admin/users/:id/disable", requirePermission("users:deactivate"), async (req, res) => {
-    const result = await setAccountEnabled(db, {
-      actorId: req.auth.user.id,
-      targetUserId: req.params.id,
-      enabled: false,
-      now: now(),
-    });
-    if (!result.ok) {
-      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
-    }
-    return res.json({ ok: true, record: result.record });
-  });
-
-  app.post("/admin/users/:id/enable", requirePermission("users:deactivate"), async (req, res) => {
-    const result = await setAccountEnabled(db, {
-      actorId: req.auth.user.id,
-      targetUserId: req.params.id,
-      enabled: true,
-      now: now(),
-    });
-    if (!result.ok) {
-      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
-    }
-    return res.json({ ok: true, record: result.record });
-  });
-
-  app.put("/rbac/users/:userId/overrides", requirePermission("roles:manage"), async (req, res) => {
-    const { grants = [], denies = [] } = req.body ?? {};
-    const result = await setPermissionOverrides(db, {
-      actorId: req.auth.user.id,
-      targetUserId: req.params.userId,
-      grants,
-      denies,
-      now: new Date(now()),
-    });
-    if (!result.ok) {
-      return res.status(400).json({
-        ok: false,
-        error: result.error,
-        field: result.field ?? null,
-      });
-    }
-    return res.json({ ok: true, record: result.record });
-  });
-
-  app.get("/api/audit", requirePermission("audit:view"), async (req, res) => {
-    const rows = await db.query(
-      "SELECT id, at, actor_id, user_id, kind, detail, meta FROM audit_log ORDER BY id DESC LIMIT 100"
-    );
-    return res.json({ ok: true, record: { entries: rows.rows } });
-  });
-
-  // ---------- attendance (CI2) ----------
-  app.post("/api/attendance/check-in", requirePermission("attendance:mark"), async (req, res) => {
-    const body = req.body ?? {};
-    const reading = body.lat !== undefined && body.lng !== undefined
-      ? { lat: body.lat, lng: body.lng, accuracyM: body.accuracyM ?? body.accuracy }
-      : body.reading ?? null;
-    const result = await checkIn(db, {
-      userId: req.auth.user.id,
-      userPerms: req.auth.permissions,
-      placeRef: body.placeRef ?? body.place ?? null,
-      reading,
-      source: body.source ?? "manual",
-      deviceToken: body.deviceToken ?? req.headers["x-device-token"] ?? null,
-      deviceLabel: body.deviceLabel ?? req.headers["user-agent"] ?? "",
-      now: now(),
-    });
-    if (!result.ok) {
-      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
-    }
-    return res.json({ ok: true, record: result.record });
-  });
-
-  app.post("/api/attendance/check-out", requirePermission("attendance:mark"), async (req, res) => {
-    const body = req.body ?? {};
-    const reading = body.lat !== undefined && body.lng !== undefined
-      ? { lat: body.lat, lng: body.lng, accuracyM: body.accuracyM ?? body.accuracy }
-      : body.reading ?? null;
-    const result = await checkOut(db, {
-      userId: req.auth.user.id,
-      userPerms: req.auth.permissions,
-      reading,
-      source: body.source ?? "manual",
-      deviceToken: body.deviceToken ?? req.headers["x-device-token"] ?? null,
-      deviceLabel: body.deviceLabel ?? req.headers["user-agent"] ?? "",
-      now: now(),
-    });
-    if (!result.ok) {
-      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
-    }
-    return res.json({ ok: true, record: result.record });
-  });
-
-  app.get("/api/attendance/today", requirePermission("attendance:view-own"), async (req, res) => {
-    const today = officeNow(now()).date;
-    const record = await getAttendanceDay(db, { userId: req.auth.user.id, date: today });
-    return res.json({ ok: true, record });
-  });
-
-  app.get("/api/attendance/days/:date", requirePermission("attendance:view-own"), async (req, res) => {
-    if (dayNo(req.params.date) === null) {
-      return res.status(400).json({ ok: false, error: "Invalid date format (YYYY-MM-DD).", field: "date" });
-    }
-    const record = await getAttendanceDay(db, { userId: req.auth.user.id, date: req.params.date });
-    return res.json({ ok: true, record });
-  });
-
-  // ---------- places & check-in settings (CI2) ----------
-  app.get("/api/places/choices", requirePermission("attendance:mark"), async (req, res) => {
-    const choices = await getPlaceChoices(db, {
-      userId: req.auth.user.id,
-      userPerms: req.auth.permissions,
-      date: officeNow(now()).date,
-    });
-    return res.json({ ok: true, record: { choices } });
-  });
-
-  app.get("/api/places/settings", requireAuth(), async (req, res) => {
-    if (!can(req.auth.permissions, "users:edit") && !can(req.auth.permissions, "offices:view")) {
-      await writeAudit(db, {
-        actorId: req.auth.user.id,
-        userId: req.auth.user.id,
-        kind: "access-denied",
-        detail: "Denied place settings read",
-        meta: { permission: "offices:view", method: req.method, path: req.originalUrl || req.path },
-        now: new Date(now()),
-      });
-      return res.status(403).json({ ok: false, error: "You don't have permission to do that.", field: null });
-    }
-    const settings = await getPlaceSettings(db);
-    return res.json({ ok: true, record: settings });
-  });
-
-  app.put("/api/places/settings", requirePermission("users:edit"), async (req, res) => {
-    const result = await savePlaceSettings(db, {
-      actorId: req.auth.user.id,
-      changes: req.body ?? {},
-      now: now(),
-    });
-    if (!result.ok) {
-      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
-    }
-    return res.json({ ok: true, record: result.record });
-  });
-
-  app.put("/api/places/users/:userId/home-eligible", requirePermission("users:edit"), async (req, res) => {
-    const result = await setHomeEligible(db, {
-      actorId: req.auth.user.id,
-      targetUserId: req.params.userId,
-      eligible: req.body?.homeEligible ?? req.body?.eligible,
-      now: now(),
-    });
-    if (!result.ok) {
-      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
-    }
-    return res.json({ ok: true, record: result.record });
-  });
-
-  app.put("/api/places/users/:userId/extra-offices", requirePermission("users:edit"), async (req, res) => {
-    const result = await setExtraOffices(db, {
-      actorId: req.auth.user.id,
-      targetUserId: req.params.userId,
-      officeIds: req.body?.officeIds,
-      now: now(),
-    });
-    if (!result.ok) {
-      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
-    }
-    return res.json({ ok: true, record: result.record });
-  });
-
-  app.post("/api/places/temporary", requirePermission("places:request"), async (req, res) => {
-    const body = req.body ?? {};
-    const result = await requestTemporaryPlace(db, {
-      userId: req.auth.user.id,
-      name: body.name,
-      from: body.from,
-      to: body.to,
-      reason: body.reason,
-      now: now(),
-    });
-    if (!result.ok) {
-      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
-    }
-    return res.json({ ok: true, record: result.record });
-  });
-
-  app.post("/api/places/temporary/:id/decide", requirePermission("places:approve"), async (req, res) => {
-    const body = req.body ?? {};
-    const result = await decideTemporaryPlace(db, {
-      actorId: req.auth.user.id,
-      actorPerms: req.auth.permissions,
-      placeId: req.params.id,
-      decision: body.decision,
-      note: body.note ?? "",
-      expectedVersion: body.version,
-      now: now(),
-    });
-    if (!result.ok) {
-      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
-    }
-    return res.json({ ok: true, record: result.record });
-  });
-
-  app.get("/api/places/review", requireAuth(), async (req, res) => {
-    if (!can(req.auth.permissions, "users:edit") && !can(req.auth.permissions, "places:approve")) {
-      await writeAudit(db, {
-        actorId: req.auth.user.id,
-        userId: req.auth.user.id,
-        kind: "access-denied",
-        detail: "Denied places review list",
-        meta: { permission: "users:edit", method: req.method, path: req.originalUrl || req.path },
-        now: new Date(now()),
-      });
-      return res.status(403).json({ ok: false, error: "You don't have permission to do that.", field: null });
-    }
-    const places = await listPlacesToReview(db, { viewerId: req.auth.user.id, viewerPerms: req.auth.permissions });
-    return res.json({ ok: true, record: { places } });
-  });
-
-  app.post("/api/places/:id/review", requirePermission("users:edit"), async (req, res) => {
-    const body = req.body ?? {};
-    const result = await decidePlaceReview(db, {
-      actorId: req.auth.user.id,
-      placeId: req.params.id,
-      decision: body.decision,
-      note: body.note ?? "",
-      expectedVersion: body.version,
-      now: now(),
-    });
-    if (!result.ok) {
-      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
-    }
-    return res.json({ ok: true, record: result.record });
-  });
-
-  app.post("/api/places/:id/pin", requirePermission("places:manage"), async (req, res) => {
-    const body = req.body ?? {};
-    const result = await pinPlace(db, {
-      actorId: req.auth.user.id,
-      actorPerms: req.auth.permissions,
-      placeId: req.params.id,
-      lat: body.lat,
-      lng: body.lng,
-      note: body.note ?? "",
-      expectedVersion: body.version,
-      now: now(),
-    });
-    if (!result.ok) {
-      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
-    }
-    return res.json({ ok: true, record: result.record });
-  });
-
-  app.post("/api/places/:id/change-requests", requirePermission("places:request"), async (req, res) => {
-    const result = await requestPlaceChange(db, {
-      userId: req.auth.user.id,
-      placeId: req.params.id,
-      reason: req.body?.reason ?? "",
-      now: now(),
-    });
-    if (!result.ok) {
-      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
-    }
-    return res.json({ ok: true, record: result.record });
-  });
-
-  app.get("/api/places/change-requests/:id", requireAuth(), async (req, res) => {
-    const result = await getPlaceChange(db, {
-      viewerId: req.auth.user.id,
-      viewerPerms: req.auth.permissions,
-      changeId: req.params.id,
-      now: now(),
-    });
-    if (result === null) return res.status(404).json({ ok: false, error: "Not found.", field: null });
-    if (result === false) {
-      await writeAudit(db, {
-        actorId: req.auth.user.id,
-        userId: req.auth.user.id,
-        kind: "access-denied",
-        detail: "Denied place change request read",
-        meta: { changeId: req.params.id, method: req.method, path: req.originalUrl || req.path },
-        now: new Date(now()),
-      });
-      return res.status(403).json({ ok: false, error: "You don't have permission to do that.", field: null });
-    }
-    return res.json({ ok: true, record: result });
-  });
-
-  app.post("/api/places/change-requests/:id/decide", requirePermission("places:approve"), async (req, res) => {
-    const body = req.body ?? {};
-    const result = await decidePlaceChange(db, {
-      actorId: req.auth.user.id,
-      actorPerms: req.auth.permissions,
-      changeId: req.params.id,
-      decision: body.decision,
-      note: body.note ?? "",
-      expectedVersion: body.version,
-      now: now(),
-    });
-    if (!result.ok) {
-      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
-    }
-    return res.json({ ok: true, record: result.record });
-  });
-
-  app.post("/api/places/change-requests/:id/complete", requireAuth(), async (req, res) => {
-    const settings = await getPlaceSettings(db);
-    const allowed =
-      can(req.auth.permissions, "places:manage") ||
-      Boolean(settings.manageDepartment && req.auth.user.department === settings.manageDepartment);
-    if (!allowed) {
-      await writeAudit(db, {
-        actorId: req.auth.user.id,
-        userId: req.auth.user.id,
-        kind: "access-denied",
-        detail: "Denied permission: places:manage",
-        meta: { permission: "places:manage", method: req.method, path: req.originalUrl || req.path },
-        now: new Date(now()),
-      });
-      return res.status(403).json({ ok: false, error: "You don't have permission to do that.", field: null });
-    }
-    const body = req.body ?? {};
-    const result = await completePlaceChange(db, {
-      actorId: req.auth.user.id,
-      actorPerms: req.auth.permissions,
-      changeId: req.params.id,
-      how: body.how,
-      lat: body.lat,
-      lng: body.lng,
-      note: body.note ?? "",
-      expectedVersion: body.version,
-      now: now(),
-    });
-    if (!result.ok) {
-      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
-    }
-    return res.json({ ok: true, record: result.record });
-  });
-
-  app.post("/api/places/change-requests/:id/cancel", requirePermission("places:request"), async (req, res) => {
-    const result = await cancelPlaceChange(db, {
-      userId: req.auth.user.id,
-      changeId: req.params.id,
-      expectedVersion: req.body?.version,
-      now: now(),
-    });
-    if (!result.ok) {
-      return res.status(result.httpStatus ?? 400).json({ ok: false, error: result.error, field: result.field ?? null });
-    }
-    return res.json({ ok: true, record: result.record });
-  });
-
   const sendResult = (res, result) => {
     if (!result.ok) {
       return res.status(result.httpStatus ?? 400).json({
@@ -685,233 +250,749 @@ export function createApp({
     return res.json({ ok: true, record: result.record });
   };
 
-  // ---------- leave (L1/P3/P5) ----------
-  app.get("/api/leave/holidays", requirePermission("leave:view-own"), async (req, res) => {
-    return sendResult(res, await listHolidays(db));
-  });
-
-  app.post("/api/leave/holidays", requirePermission("holidays:manage"), async (req, res) => {
-    const body = req.body ?? {};
-    return sendResult(
-      res,
-      await addHoliday(db, {
-        actorId: req.auth.user.id,
-        date: body.date,
-        name: body.name,
-        kind: body.kind ?? "company",
-        now: now(),
-      })
-    );
-  });
-
-  app.delete("/api/leave/holidays/:id", requirePermission("holidays:manage"), async (req, res) => {
-    return sendResult(
-      res,
-      await removeHoliday(db, {
-        actorId: req.auth.user.id,
-        holidayId: req.params.id,
-        now: now(),
-      })
-    );
-  });
-
-  app.get("/api/leave/policy", requirePermission("leave:view-own"), async (req, res) => {
-    return sendResult(res, await getLeavePolicy(db));
-  });
-
-  app.put("/api/leave/policy", requirePermission("leave-policy:edit"), async (req, res) => {
-    const body = req.body ?? {};
-    return sendResult(
-      res,
-      await updateLeavePolicy(db, {
-        actorId: req.auth.user.id,
-        band: body.band,
-        type: body.type,
-        changes: body.changes ?? {},
-        expectedVersion: body.version,
-        now: now(),
-      })
-    );
-  });
-
-  app.post("/api/leave/years/:year/close", requirePermission("leave-policy:edit"), async (req, res) => {
-    return sendResult(
-      res,
-      await closeLeaveYear(db, {
-        actorId: req.auth.user.id,
-        year: Number(req.params.year),
-        now: now(),
-      })
-    );
-  });
-
-  app.post("/api/leave/openings", requirePermission("import:leave-balances"), async (req, res) => {
-    const body = req.body ?? {};
-    return sendResult(
-      res,
-      await setLeaveOpening(db, {
-        actorId: req.auth.user.id,
-        userId: body.userId,
-        type: body.type,
-        year: body.year,
-        asOf: body.asOf,
-        adjust: body.adjust ?? 0,
-        carriedIn: body.carriedIn ?? 0,
-        now: now(),
-      })
-    );
-  });
-
-  app.get("/api/leave/balances", requirePermission("leave:view-own"), async (req, res) => {
-    const targetId = req.query.userId ? String(req.query.userId) : req.auth.user.id;
-    if (targetId !== req.auth.user.id && !can(req.auth.permissions, "leave:approve") && !can(req.auth.permissions, "users:view")) {
-      const targetRow = (await db.query("SELECT reporting_manager_id FROM users WHERE id = $1", [targetId])).rows[0];
-      if (!targetRow || targetRow.reporting_manager_id !== req.auth.user.id) {
-        return res.status(403).json({ ok: false, error: "You don't have permission to view these leave balances.", field: null });
-      }
+  function guardFor(rule) {
+    if (rule.access === "public") return [];
+    if (rule.access === "auth-only") {
+      return [requireAuth({ allowMustChange: Boolean(rule.allowMustChange) })];
     }
-    const today = officeNow(now()).date;
-    const date = req.query.date ? String(req.query.date) : today;
-    const year = req.query.year !== undefined ? Number(req.query.year) : null;
-    const month = req.query.month !== undefined ? Number(req.query.month) : null;
-    return sendResult(res, await getLeaveBalances(db, { userId: targetId, date, year, month }));
-  });
+    if (!rule.extraPermissions && !rule.managerFallback && !rule.departmentFallback) {
+      return [requirePermission(rule.permission)];
+    }
 
-  app.get("/api/leave/requests", requirePermission("leave:view-own"), async (req, res) => {
-    return sendResult(
-      res,
-      await listLeaveRequests(db, {
-        viewerId: req.auth.user.id,
-        viewerPerms: req.auth.permissions,
-        status: req.query.status ? String(req.query.status) : null,
-        userId: req.query.userId ? String(req.query.userId) : null,
-      })
-    );
-  });
+    const authGate = requireAuth();
+    return [
+      authGate,
+      async (req, res, next) => {
+        const accepted = [rule.permission, ...(rule.extraPermissions ?? [])];
+        let allowed = accepted.some((p) => can(req.auth.permissions, p));
 
-  app.get("/api/leave/requests/:id", requirePermission("leave:view-own"), async (req, res) => {
-    return sendResult(
-      res,
-      await getLeaveRequest(db, {
-        viewerId: req.auth.user.id,
-        viewerPerms: req.auth.permissions,
-        requestId: req.params.id,
-      })
-    );
-  });
+        if (!allowed && rule.managerFallback) {
+          const rep = (
+            await db.query(
+              "SELECT 1 FROM users WHERE reporting_manager_id = $1 AND status <> 'inactive' LIMIT 1",
+              [req.auth.user.id]
+            )
+          ).rows[0];
+          allowed = Boolean(rep);
+        }
 
-  app.post("/api/leave/requests", requirePermission("leave:create"), async (req, res) => {
-    const body = req.body ?? {};
-    return sendResult(
-      res,
-      await applyLeave(db, {
+        if (!allowed && rule.departmentFallback) {
+          const settings = await getPlaceSettings(db);
+          allowed = Boolean(settings.manageDepartment && req.auth.user.department === settings.manageDepartment);
+        }
+
+        if (!allowed) {
+          await writeAudit(db, {
+            actorId: req.auth.user.id,
+            userId: req.auth.user.id,
+            kind: "access-denied",
+            detail: `Denied permission: ${rule.permission}`,
+            meta: {
+              permission: rule.permission,
+              method: req.method,
+              path: req.originalUrl || req.path,
+            },
+            now: new Date(now()),
+          });
+          return res.status(403).json({
+            ok: false,
+            error: "You don't have permission to do that.",
+            field: null,
+          });
+        }
+        return next();
+      },
+    ];
+  }
+
+  const handlers = {
+    "POST /auth/login": async (req, res) => {
+      const ip = req.ip || req.socket?.remoteAddress || "unknown";
+      const { email, password } = req.body ?? {};
+      const cleanEmail = String(email ?? "").trim().toLowerCase();
+
+      const ipCheck = ipLimiter.check(`ip:${ip}`);
+      const emailCheck = cleanEmail ? emailLimiter.check(`email:${cleanEmail}`) : { allowed: true, shouldAudit: false };
+
+      if (!ipCheck.allowed || !emailCheck.allowed) {
+        if (!ipCheck.allowed && ipCheck.shouldAudit) {
+          await writeAudit(db, {
+            actorId: null,
+            userId: null,
+            kind: "signin-rate-limited",
+            detail: "Login rate limit exceeded by IP.",
+            meta: { keyType: "ip", key: `ip:${ip}`, retryAfterSec: ipCheck.retryAfterSec },
+            now: new Date(now()),
+          });
+        }
+        if (!emailCheck.allowed && emailCheck.shouldAudit) {
+          await writeAudit(db, {
+            actorId: null,
+            userId: null,
+            kind: "signin-rate-limited",
+            detail: "Login rate limit exceeded by email.",
+            meta: { keyType: "email", key: `email:${capEmail(cleanEmail)}`, email: capEmail(cleanEmail), retryAfterSec: emailCheck.retryAfterSec },
+            now: new Date(now()),
+          });
+        }
+        const retryAfter = Math.max(ipCheck.retryAfterSec ?? 0, emailCheck.retryAfterSec ?? 0, 1);
+        res.setHeader("Retry-After", String(retryAfter));
+        return res.status(429).json({ ok: false, error: MESSAGES.rateLimited, field: null });
+      }
+
+      const result = await loginWithPassword(db, {
+        email,
+        password,
+        now: now(),
+        sessionTtlMs,
+        verifyPasswordFn,
+      });
+
+      if (!result.ok) {
+        return res.status(result.httpStatus ?? 401).json({
+          ok: false,
+          error: result.error,
+          field: result.field ?? null,
+        });
+      }
+
+      res.setHeader(
+        "Set-Cookie",
+        buildCookieHeader(SESSION_COOKIE_NAME, result.token, {
+          maxAgeSec: Math.floor(sessionTtlMs / 1000),
+          secure: cookieSecure,
+        })
+      );
+      return res.json({ ok: true, record: result.record });
+    },
+
+    "POST /auth/logout": async (req, res) => {
+      const result = await logoutSession(db, {
+        sessionId: req.auth?.sessionId ?? null,
+        userId: req.auth?.user?.id ?? null,
+        now: now(),
+      });
+      res.setHeader(
+        "Set-Cookie",
+        buildCookieHeader(SESSION_COOKIE_NAME, "", {
+          maxAgeSec: 0,
+          secure: cookieSecure,
+        })
+      );
+      return res.json({ ok: true, record: result.record });
+    },
+
+    "POST /auth/set-password": async (req, res) => {
+      const body = req.body ?? {};
+      const token = body.token ?? "";
+      const newPassword = body.newPassword ?? body.password ?? "";
+      return sendResult(res, await setPasswordWithToken(db, { token, newPassword, now: now() }));
+    },
+
+    "GET /auth/me": (req, res) => {
+      return res.json({
+        ok: true,
+        record: {
+          user: req.auth.user,
+          mustChange: req.auth.mustChange,
+          permissions: req.auth.permissions,
+        },
+      });
+    },
+
+    "POST /auth/change-password": async (req, res) => {
+      const body = req.body ?? {};
+      const currentPassword = body.currentPassword ?? body.current ?? "";
+      const newPassword = body.newPassword ?? body.password ?? "";
+      return sendResult(
+        res,
+        await changeOwnPassword(db, {
+          userId: req.auth.user.id,
+          currentPassword,
+          newPassword,
+          currentSessionId: req.auth.sessionId,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /admin/users/:id/invite": async (req, res) => {
+      return sendResult(
+        res,
+        await inviteUser(db, {
+          actorId: req.auth.user.id,
+          targetUserId: req.params.id,
+          now: now(),
+          mailer,
+        })
+      );
+    },
+
+    "POST /admin/users/:id/reset-password": async (req, res) => {
+      return sendResult(
+        res,
+        await adminResetPassword(db, {
+          actorId: req.auth.user.id,
+          targetUserId: req.params.id,
+          now: now(),
+          mailer,
+        })
+      );
+    },
+
+    "POST /admin/users/:id/unlock": async (req, res) => {
+      return sendResult(
+        res,
+        await unlockAccount(db, {
+          actorId: req.auth.user.id,
+          targetUserId: req.params.id,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /admin/users/:id/disable": async (req, res) => {
+      return sendResult(
+        res,
+        await setAccountEnabled(db, {
+          actorId: req.auth.user.id,
+          targetUserId: req.params.id,
+          enabled: false,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /admin/users/:id/enable": async (req, res) => {
+      return sendResult(
+        res,
+        await setAccountEnabled(db, {
+          actorId: req.auth.user.id,
+          targetUserId: req.params.id,
+          enabled: true,
+          now: now(),
+        })
+      );
+    },
+
+    "PUT /rbac/users/:userId/overrides": async (req, res) => {
+      const { grants = [], denies = [] } = req.body ?? {};
+      return sendResult(
+        res,
+        await setPermissionOverrides(db, {
+          actorId: req.auth.user.id,
+          targetUserId: req.params.userId,
+          grants,
+          denies,
+          now: new Date(now()),
+        })
+      );
+    },
+
+    "GET /api/audit": async (req, res) => {
+      return sendResult(res, await listAuditEntries(db, req.query));
+    },
+
+    "GET /api/audit/export": async (req, res) => {
+      const result = await streamAuditCsv(db, res, {
+        actorId: req.auth.user.id,
+        query: req.query,
+        now: now(),
+      });
+      if (!result.ok) {
+        return sendResult(res, result);
+      }
+      return undefined;
+    },
+
+    "POST /api/attendance/check-in": async (req, res) => {
+      const body = req.body ?? {};
+      const reading = body.lat !== undefined && body.lng !== undefined
+        ? { lat: body.lat, lng: body.lng, accuracyM: body.accuracyM ?? body.accuracy }
+        : body.reading ?? null;
+      return sendResult(
+        res,
+        await checkIn(db, {
+          userId: req.auth.user.id,
+          userPerms: req.auth.permissions,
+          placeRef: body.placeRef ?? body.place ?? null,
+          reading,
+          source: body.source ?? "manual",
+          deviceToken: body.deviceToken ?? req.headers["x-device-token"] ?? null,
+          deviceLabel: body.deviceLabel ?? req.headers["user-agent"] ?? "",
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/attendance/check-out": async (req, res) => {
+      const body = req.body ?? {};
+      const reading = body.lat !== undefined && body.lng !== undefined
+        ? { lat: body.lat, lng: body.lng, accuracyM: body.accuracyM ?? body.accuracy }
+        : body.reading ?? null;
+      return sendResult(
+        res,
+        await checkOut(db, {
+          userId: req.auth.user.id,
+          userPerms: req.auth.permissions,
+          reading,
+          source: body.source ?? "manual",
+          deviceToken: body.deviceToken ?? req.headers["x-device-token"] ?? null,
+          deviceLabel: body.deviceLabel ?? req.headers["user-agent"] ?? "",
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/attendance/today": async (req, res) => {
+      const today = officeNow(now()).date;
+      const record = await getAttendanceDay(db, { userId: req.auth.user.id, date: today });
+      return res.json({ ok: true, record });
+    },
+
+    "GET /api/attendance/days/:date": async (req, res) => {
+      if (dayNo(req.params.date) === null) {
+        return res.status(400).json({ ok: false, error: "Invalid date format (YYYY-MM-DD).", field: "date" });
+      }
+      const record = await getAttendanceDay(db, { userId: req.auth.user.id, date: req.params.date });
+      return res.json({ ok: true, record });
+    },
+
+    "GET /api/places/choices": async (req, res) => {
+      const choices = await getPlaceChoices(db, {
         userId: req.auth.user.id,
-        type: body.type,
-        from: body.from,
-        to: body.to,
-        duration: body.duration ?? "full",
-        reason: body.reason ?? "",
-        contactPhone: body.contactPhone ?? "",
-        acceptLossOfPay: body.acceptLossOfPay === true,
-        now: now(),
-      })
-    );
-  });
+        userPerms: req.auth.permissions,
+        date: officeNow(now()).date,
+      });
+      return res.json({ ok: true, record: { choices } });
+    },
 
-  app.post("/api/leave/requests/:id/cancel", requirePermission("leave:cancel"), async (req, res) => {
-    return sendResult(
-      res,
-      await cancelLeave(db, {
-        actorId: req.auth.user.id,
-        requestId: req.params.id,
-        now: now(),
-      })
-    );
-  });
+    "GET /api/places/settings": async (req, res) => {
+      const settings = await getPlaceSettings(db);
+      return res.json({ ok: true, record: settings });
+    },
 
-  app.post("/api/leave/requests/:id/decide", requireAuth(), async (req, res) => {
-    const body = req.body ?? {};
-    return sendResult(
-      res,
-      await decideLeave(db, {
-        actorId: req.auth.user.id,
-        actorPerms: req.auth.permissions,
-        requestId: req.params.id,
-        decision: body.decision,
-        note: body.note ?? "",
-        expectedVersion: body.version,
-        now: now(),
-      })
-    );
-  });
+    "PUT /api/places/settings": async (req, res) => {
+      return sendResult(
+        res,
+        await savePlaceSettings(db, {
+          actorId: req.auth.user.id,
+          changes: req.body ?? {},
+          now: now(),
+        })
+      );
+    },
 
-  // ---------- attendance corrections (AT1) ----------
-  app.get("/api/attendance/corrections", requirePermission("attendance:view-own"), async (req, res) => {
-    return sendResult(
-      res,
-      await listCorrections(db, {
+    "PUT /api/places/users/:userId/home-eligible": async (req, res) => {
+      return sendResult(
+        res,
+        await setHomeEligible(db, {
+          actorId: req.auth.user.id,
+          targetUserId: req.params.userId,
+          eligible: req.body?.homeEligible ?? req.body?.eligible,
+          now: now(),
+        })
+      );
+    },
+
+    "PUT /api/places/users/:userId/extra-offices": async (req, res) => {
+      return sendResult(
+        res,
+        await setExtraOffices(db, {
+          actorId: req.auth.user.id,
+          targetUserId: req.params.userId,
+          officeIds: req.body?.officeIds,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/places/temporary": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await requestTemporaryPlace(db, {
+          userId: req.auth.user.id,
+          name: body.name,
+          from: body.from,
+          to: body.to,
+          reason: body.reason,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/places/temporary/:id/decide": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await decideTemporaryPlace(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          placeId: req.params.id,
+          decision: body.decision,
+          note: body.note ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/places/review": async (req, res) => {
+      const places = await listPlacesToReview(db, { viewerId: req.auth.user.id, viewerPerms: req.auth.permissions });
+      return res.json({ ok: true, record: { places } });
+    },
+
+    "POST /api/places/:id/review": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await decidePlaceReview(db, {
+          actorId: req.auth.user.id,
+          placeId: req.params.id,
+          decision: body.decision,
+          note: body.note ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/places/:id/pin": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await pinPlace(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          placeId: req.params.id,
+          lat: body.lat,
+          lng: body.lng,
+          note: body.note ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/places/:id/change-requests": async (req, res) => {
+      return sendResult(
+        res,
+        await requestPlaceChange(db, {
+          userId: req.auth.user.id,
+          placeId: req.params.id,
+          reason: req.body?.reason ?? "",
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/places/change-requests/:id": async (req, res) => {
+      const result = await getPlaceChange(db, {
         viewerId: req.auth.user.id,
         viewerPerms: req.auth.permissions,
-        status: req.query.status ? String(req.query.status) : null,
-        date: req.query.date ? String(req.query.date) : null,
-      })
-    );
-  });
-
-  app.get("/api/attendance/corrections/:id", requirePermission("attendance:view-own"), async (req, res) => {
-    return sendResult(
-      res,
-      await getCorrection(db, {
-        viewerId: req.auth.user.id,
-        viewerPerms: req.auth.permissions,
-        correctionId: req.params.id,
-      })
-    );
-  });
-
-  app.post("/api/attendance/corrections", requirePermission("attendance:regularize"), async (req, res) => {
-    const body = req.body ?? {};
-    return sendResult(
-      res,
-      await requestCorrection(db, {
-        userId: req.auth.user.id,
-        date: body.date,
-        kind: body.kind,
-        sessionSeq: body.sessionSeq ?? body.session ?? 1,
-        checkIn: body.checkIn ?? null,
-        checkOut: body.checkOut ?? null,
-        reason: body.reason ?? "",
+        changeId: req.params.id,
         now: now(),
-      })
-    );
-  });
+      });
+      if (result === null) return res.status(404).json({ ok: false, error: "Not found.", field: null });
+      if (result === false) {
+        await writeAudit(db, {
+          actorId: req.auth.user.id,
+          userId: req.auth.user.id,
+          kind: "access-denied",
+          detail: "Denied place change request read",
+          meta: { changeId: req.params.id, method: req.method, path: req.originalUrl || req.path },
+          now: new Date(now()),
+        });
+        return res.status(403).json({ ok: false, error: "You don't have permission to do that.", field: null });
+      }
+      return res.json({ ok: true, record: result });
+    },
 
-  app.post("/api/attendance/corrections/:id/cancel", requirePermission("attendance:regularize"), async (req, res) => {
-    return sendResult(
-      res,
-      await cancelCorrection(db, {
-        actorId: req.auth.user.id,
-        correctionId: req.params.id,
-        now: now(),
-      })
-    );
-  });
+    "POST /api/places/change-requests/:id/decide": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await decidePlaceChange(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          changeId: req.params.id,
+          decision: body.decision,
+          note: body.note ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
 
-  app.post("/api/attendance/corrections/:id/decide", requireAuth(), async (req, res) => {
-    const body = req.body ?? {};
-    return sendResult(
-      res,
-      await decideCorrection(db, {
-        actorId: req.auth.user.id,
-        actorPerms: req.auth.permissions,
-        correctionId: req.params.id,
-        decision: body.decision,
-        note: body.note ?? "",
-        expectedVersion: body.version,
-        now: now(),
-      })
-    );
-  });
+    "POST /api/places/change-requests/:id/complete": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await completePlaceChange(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          changeId: req.params.id,
+          how: body.how,
+          lat: body.lat,
+          lng: body.lng,
+          note: body.note ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/places/change-requests/:id/cancel": async (req, res) => {
+      return sendResult(
+        res,
+        await cancelPlaceChange(db, {
+          userId: req.auth.user.id,
+          changeId: req.params.id,
+          expectedVersion: req.body?.version,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/leave/holidays": async (_req, res) => {
+      return sendResult(res, await listHolidays(db));
+    },
+
+    "POST /api/leave/holidays": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await addHoliday(db, {
+          actorId: req.auth.user.id,
+          date: body.date,
+          name: body.name,
+          kind: body.kind ?? "company",
+          now: now(),
+        })
+      );
+    },
+
+    "DELETE /api/leave/holidays/:id": async (req, res) => {
+      return sendResult(
+        res,
+        await removeHoliday(db, {
+          actorId: req.auth.user.id,
+          holidayId: req.params.id,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/leave/policy": async (_req, res) => {
+      return sendResult(res, await getLeavePolicy(db));
+    },
+
+    "PUT /api/leave/policy": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await updateLeavePolicy(db, {
+          actorId: req.auth.user.id,
+          band: body.band,
+          type: body.type,
+          changes: body.changes ?? {},
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/leave/years/:year/close": async (req, res) => {
+      return sendResult(
+        res,
+        await closeLeaveYear(db, {
+          actorId: req.auth.user.id,
+          year: Number(req.params.year),
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/leave/openings": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await setLeaveOpening(db, {
+          actorId: req.auth.user.id,
+          userId: body.userId,
+          type: body.type,
+          year: body.year,
+          asOf: body.asOf,
+          adjust: body.adjust ?? 0,
+          carriedIn: body.carriedIn ?? 0,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/leave/balances": async (req, res) => {
+      const targetId = req.query.userId ? String(req.query.userId) : req.auth.user.id;
+      if (targetId !== req.auth.user.id && !can(req.auth.permissions, "leave:approve") && !can(req.auth.permissions, "users:view")) {
+        const targetRow = (await db.query("SELECT reporting_manager_id FROM users WHERE id = $1", [targetId])).rows[0];
+        if (!targetRow || targetRow.reporting_manager_id !== req.auth.user.id) {
+          return res.status(403).json({ ok: false, error: "You don't have permission to view these leave balances.", field: null });
+        }
+      }
+      const today = officeNow(now()).date;
+      const date = req.query.date ? String(req.query.date) : today;
+      const year = req.query.year !== undefined ? Number(req.query.year) : null;
+      const month = req.query.month !== undefined ? Number(req.query.month) : null;
+      return sendResult(res, await getLeaveBalances(db, { userId: targetId, date, year, month }));
+    },
+
+    "GET /api/leave/requests": async (req, res) => {
+      return sendResult(
+        res,
+        await listLeaveRequests(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          status: req.query.status ? String(req.query.status) : null,
+          userId: req.query.userId ? String(req.query.userId) : null,
+        })
+      );
+    },
+
+    "GET /api/leave/requests/:id": async (req, res) => {
+      return sendResult(
+        res,
+        await getLeaveRequest(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          requestId: req.params.id,
+        })
+      );
+    },
+
+    "POST /api/leave/requests": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await applyLeave(db, {
+          userId: req.auth.user.id,
+          type: body.type,
+          from: body.from,
+          to: body.to,
+          duration: body.duration ?? "full",
+          reason: body.reason ?? "",
+          contactPhone: body.contactPhone ?? "",
+          acceptLossOfPay: body.acceptLossOfPay === true,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/leave/requests/:id/cancel": async (req, res) => {
+      return sendResult(
+        res,
+        await cancelLeave(db, {
+          actorId: req.auth.user.id,
+          requestId: req.params.id,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/leave/requests/:id/decide": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await decideLeave(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          requestId: req.params.id,
+          decision: body.decision,
+          note: body.note ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/attendance/corrections": async (req, res) => {
+      return sendResult(
+        res,
+        await listCorrections(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          status: req.query.status ? String(req.query.status) : null,
+          date: req.query.date ? String(req.query.date) : null,
+        })
+      );
+    },
+
+    "GET /api/attendance/corrections/:id": async (req, res) => {
+      return sendResult(
+        res,
+        await getCorrection(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          correctionId: req.params.id,
+        })
+      );
+    },
+
+    "POST /api/attendance/corrections": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await requestCorrection(db, {
+          userId: req.auth.user.id,
+          date: body.date,
+          kind: body.kind,
+          sessionSeq: body.sessionSeq ?? body.session ?? 1,
+          checkIn: body.checkIn ?? null,
+          checkOut: body.checkOut ?? null,
+          reason: body.reason ?? "",
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/attendance/corrections/:id/cancel": async (req, res) => {
+      return sendResult(
+        res,
+        await cancelCorrection(db, {
+          actorId: req.auth.user.id,
+          correctionId: req.params.id,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/attendance/corrections/:id/decide": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await decideCorrection(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          correctionId: req.params.id,
+          decision: body.decision,
+          note: body.note ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+  };
+
+  for (const rule of ROUTE_RULES) {
+    validateRule(rule);
+    const key = `${rule.method} ${rule.path}`;
+    const handler = handlers[key];
+    if (typeof handler !== "function") {
+      throw new Error(`Missing handler for route rule: ${key}`);
+    }
+    app[rule.method.toLowerCase()](rule.path, ...guardFor(rule), handler);
+  }
+
+  app.locals.routeTable = ROUTE_RULES;
 
   if (typeof registerRoutes === "function") {
     registerRoutes(app, { requireAuth, requirePermission });
@@ -922,5 +1003,5 @@ export function createApp({
     res.status(500).json({ ok: false, error: "Internal server error.", field: null });
   });
 
-  return { app, ipLimiter, emailLimiter };
+  return { app, ipLimiter, emailLimiter, routeTable: ROUTE_RULES };
 }

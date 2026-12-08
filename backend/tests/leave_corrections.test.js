@@ -394,6 +394,9 @@ test("attendance corrections: fix in/out/missed-check-out per session, transacti
     assert.equal(punchIn.status, 200);
     assert.equal(punchIn.json.record.day.lateMinutes, 30);
 
+    // Advance office time to 19:00 IST so 18:45 check-out isn't in the future
+    env.setNow(Date.UTC(2026, 11, 8, 13, 30, 0));
+
     // 1. Arjun requests missed-check-out on session 1 -> out = 18:45
     const fixOut = await httpJson(`${env.baseUrl}/api/attendance/corrections`, {
       method: "POST",

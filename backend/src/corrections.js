@@ -1,6 +1,6 @@
 import { recomputeDay } from "./attendance.js";
 import { writeAudit } from "./audit.js";
-import { dayNo, isoOfDay, OFFICE_OFFSET_MIN, officeNow, toMin } from "./geo.js";
+import { DAY_MINUTES, dayNo, OFFICE_OFFSET_MIN, officeNow, toMin } from "./geo.js";
 import { isWeekend, PAST_DAY_WINDOW } from "./leave.js";
 import { can } from "./rbac.js";
 
@@ -50,6 +50,50 @@ function formatCorrectionRow(r) {
     history: r.history ?? [],
     version: r.version,
   };
+}
+
+function validateCorrectedTiming({
+  workDate,
+  now,
+  targetSeq,
+  newIn,
+  newOut,
+  otherSessions,
+  overlapField = "checkIn",
+}) {
+  const office = officeNow(now);
+  if (workDate === office.date) {
+    if (newIn !== null && toMin(newIn) > office.minutes) {
+      return fail("Check-in time cannot be later than the current time today.", "checkIn", 400);
+    }
+    if (newOut !== null && toMin(newOut) > office.minutes) {
+      return fail("Check-out time cannot be later than the current time today.", "checkOut", 400);
+    }
+  }
+
+  const inMin = toMin(newIn);
+  const outMin = newOut !== null && newOut !== undefined ? toMin(newOut) : null;
+  if (inMin === null) return fail("Enter the check-in time as HH:MM, like 09:30.", "checkIn", 400);
+  if (outMin !== null && outMin <= inMin) {
+    return fail("Check-out time must be after check-in time.", "checkOut", 400);
+  }
+
+  const endMin = outMin ?? DAY_MINUTES;
+  for (const o of otherSessions) {
+    if (Number(o.seq) === Number(targetSeq)) continue;
+    const oIn = toMin(o.in_hhmm);
+    const oOut = o.out_hhmm ? toMin(o.out_hhmm) : null;
+    if (oIn === null) continue;
+    const oEnd = oOut ?? DAY_MINUTES;
+    if (inMin < oEnd && oIn < endMin) {
+      return fail(
+        `Corrected times overlap session ${o.seq} (${o.in_hhmm}-${o.out_hhmm ?? "open"}).`,
+        overlapField,
+        400
+      );
+    }
+  }
+  return null;
 }
 
 async function resolveManagerId(tx, user) {
@@ -113,11 +157,12 @@ export async function requestCorrection(
       const dayRow = (
         await tx.query("SELECT * FROM attendance_days WHERE user_id = $1 AND work_date = $2 FOR UPDATE", [userId, cleanDate])
       ).rows[0];
-      const sessionRow = dayRow
+      const allSessions = dayRow
         ? (
-            await tx.query("SELECT * FROM attendance_sessions WHERE day_id = $1 AND seq = $2 FOR UPDATE", [dayRow.id, seq])
-          ).rows[0]
-        : null;
+            await tx.query("SELECT * FROM attendance_sessions WHERE day_id = $1 ORDER BY seq ASC FOR UPDATE", [dayRow.id])
+          ).rows
+        : [];
+      const sessionRow = allSessions.find((s) => Number(s.seq) === seq) ?? null;
 
       // Off-day / approved leave check when no check-in exists.
       if (!dayRow || !dayRow.first_in) {
@@ -167,6 +212,19 @@ export async function requestCorrection(
           return fail(`Session ${seq} already checked in at ${sessionRow.in_hhmm}.`, "kind");
         }
       }
+
+      const effIn = needsIn ? cleanIn : sessionRow.in_hhmm;
+      const effOut = needsOut ? cleanOut : (sessionRow?.out_hhmm ?? null);
+      const timingErr = validateCorrectedTiming({
+        workDate: cleanDate,
+        now,
+        targetSeq: seq,
+        newIn: effIn,
+        newOut: effOut,
+        otherSessions: allSessions.filter((s) => Number(s.seq) !== seq),
+        overlapField: !needsIn && needsOut ? "checkOut" : "checkIn",
+      });
+      if (timingErr) return timingErr;
 
       const managerId = await resolveManagerId(tx, user);
       const stage = managerId ? "manager" : "hr";
@@ -336,14 +394,28 @@ export async function decideCorrection(
         await tx.query("SELECT * FROM attendance_days WHERE user_id = $1 AND work_date = $2 FOR UPDATE", [row.user_id, row.work_date])
       ).rows[0];
 
-      const sess = (
-        await tx.query("SELECT * FROM attendance_sessions WHERE day_id = $1 AND seq = $2 FOR UPDATE", [dayRow.id, row.session_seq])
-      ).rows[0];
+      const allSessions = (
+        await tx.query("SELECT * FROM attendance_sessions WHERE day_id = $1 ORDER BY seq ASC FOR UPDATE", [dayRow.id])
+      ).rows;
+      const sess = allSessions.find((s) => Number(s.seq) === Number(row.session_seq)) ?? null;
+      const otherSessions = allSessions.filter((s) => Number(s.seq) !== Number(row.session_seq));
+
+      const nextIn = row.requested_in ?? sess?.in_hhmm ?? null;
+      const nextOut = row.requested_out ?? sess?.out_hhmm ?? null;
+      const overlapField = !row.requested_in && row.requested_out ? "checkOut" : "checkIn";
+      const timingErr = validateCorrectedTiming({
+        workDate: row.work_date,
+        now,
+        targetSeq: row.session_seq,
+        newIn: nextIn,
+        newOut: nextOut,
+        otherSessions,
+        overlapField,
+      });
+      if (timingErr) return timingErr;
 
       if (sess) {
         oldSnapshot = { in: sess.in_hhmm, out: sess.out_hhmm ?? null };
-        const nextIn = row.requested_in ?? sess.in_hhmm;
-        const nextOut = row.requested_out ?? sess.out_hhmm ?? null;
         nextSnapshot = { in: nextIn, out: nextOut };
 
         const nextOutSource = sess.out_source ?? (nextOut ? "manual" : null);
@@ -368,8 +440,6 @@ export async function decideCorrection(
           ]
         );
       } else {
-        const nextIn = row.requested_in;
-        const nextOut = row.requested_out ?? null;
         if (!nextIn) return fail("Cannot create a session without check-in time.", null, 400);
         nextSnapshot = { in: nextIn, out: nextOut };
         await tx.query(
