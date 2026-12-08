@@ -30,6 +30,7 @@ backend/
       012_licences.sql          licences, licence_assignments (one active seat per person/licence, no-delete trigger)
       013_tasks_announcements.sql tasks, task_comments, announcements, announcement_reads (Step 8)
       014_it_desk.sql           it_sla_settings, it_requests, it_request_items, it_request_comments, it_activity, unlock_requests (Step 9)
+      015_files.sql             files (content-addressed metadata, owner linking, soft delete; Step 10)
     migrate.js                  Forward-only migration runner (schema_migrations)
     seed-demo.js                Explicit demo seed (company, departments, head office; refused when NODE_ENV=production)
     pool.js                     DB adapter (pg Pool via DATABASE_URL with optional schema isolation, or PGlite)
@@ -49,6 +50,8 @@ backend/
     employees.js                Employees, encrypted profiles, field scoping/reveal, employment periods, last-admin & manager-cycle guards
     org.js                      Departments, offices, and company settings management with optimistic locking
     expenses.js                 Integer-paise expense claims, lines, category limits, receipt validation, approval chain, idempotent payout
+    storage.js                  Pluggable binary storage interface + local-disk SHA-256 driver (`FILES_DIR`, default `backend/.data/files`)
+    files.js                    Streaming multipart upload (`busboy`), magic-byte/active-PDF/polyglot/double-ext guards, owner scoping, soft delete & GC cleanup
     assets.js                   Fixed asset register, single open assignment constraint, maintenance, disposal, BigInt paise depreciation, request chain
     stock.js                    Stock locations, consumables & access cards, append-only ledger with FOR UPDATE issue cap, leaver returns
     licences.js                 Software licences, seat capacity locking, integer-paise cost hiding, expiry/renewal, leaver reclaim list
@@ -76,6 +79,7 @@ backend/
     step7_stock_licences.test.js Step 7 tests (migration 010 RESTRICT FKs, append-only stock ledger, 10-way issue race on last 3 units, opening once, 10-way licence seat race, cost hiding, leavers)
     step8_tasks_announcements_inbox.test.js Step 8 tests (tx retry & 20x mutual Admin lock-order race, task privacy/scoping/reassign, announcements audience & 10-way read receipts, unified inbox scoping)
     step9_it_desk.test.js       Step 9 tests (withTxRetry 20-100ms jitter, IT tickets/SLA/staging/activity, 10-way place-change link & symmetric close, leaver offboarding checklist & live holdings, unlock-request lockout clear)
+    step10_files_unlock.test.js Step 10 tests (public unlock 202 zero-leak + email/IP limiter, streaming multipart upload/validation/headers, owner access 404, sha256 dedupe, soft delete + GC cleanup, 10-way parallel upload race)
     mutations.test.js           Mutation checks verifying test sensitivity
 ```
 
@@ -257,11 +261,18 @@ backend/
 - `GET /api/announcements`, `GET /api/announcements/:id`, `POST /api/announcements/:id/read` (`announcements:view`)
 - `GET /api/announcements/all`, `POST /api/announcements`, `PUT /api/announcements/:id`, `POST /api/announcements/:id/pin`, `POST /api/announcements/:id/publish`, `POST /api/announcements/:id/end` (`announcements:create`; `version`)
 - `GET /api/inbox` (`requests:view-own`; `?scope=all|decide|own&type=...&limit=...&offset=...`)
-- `POST /auth/unlock-request` (`public`; locked-out person submits one open unlock request by email)
-- `GET /api/it/requests`, `GET /api/it/requests/:id`, `POST /api/it/requests`, `POST /api/it/requests/:id/transition`, `POST /api/it/requests/:id/decide`, `POST /api/it/requests/:id/comments`, `POST /api/it/requests/:id/prepare-account` (`it:requests-view-own` / `it:requests-view-all` / `it:requests-create` / `it:requests-handle` / `it:approve` / `it:account-prepare`; optimistic locking `version`)
-- `POST /api/it/requests/:id/offboarding-items/:itemId` (`it:offboard`; closes checklist items item-by-item, enforces sensitive `disable-signin` approval, reads live `assets`/`stock`/`licences`/`user_devices` holdings)
-- `GET /api/it/sla`, `PUT /api/it/sla`, `GET /api/it/activity` (`it:requests-handle` / `it:requests-create` / `it:activity-review`)
-- `GET /api/it/unlock-requests`, `POST /api/it/unlock-requests`, `POST /api/it/unlock-requests/:id/decide` (`accounts:unlock` / `users:edit` / `it:approve` / `requests:view-own`; clears `credentials.locked_until` + `failed_count` and writes `account-unlocked` audit row)
+- `POST /auth/unlock-request` (`public`; accepts `email` only, ignores `userId`, uses the Step 1 per-IP + per-email rate limiter, always replies `202 { ok: true, message }` after uniform DB lookup timing shape; only real newly opened requests write audit rows)
+- `GET /api/it/requests`, `GET /api/it/requests/:id`, `POST /api/it/requests`, `POST /api/it/requests/:id/submit`, `POST /api/it/requests/:id/decide`, `POST /api/it/requests/:id/comments`, `POST /api/it/requests/:id/prepare`, `POST /api/it/requests/:id/resolve` (`it:requests-create` / `it:requests-handle` / `it:approve` / `it:account-prepare`; optimistic locking `version`)
+- `POST /api/it/requests/:id/checklist/:key/tick`, `POST /api/it/requests/:id/checklist/:key/waive` (`it:offboard` / `it:approve`; closes checklist items item-by-item, enforces sensitive `disable-signin` approval, reads live `assets`/`stock`/`licences`/`user_devices` holdings)
+- `GET /api/it/sla`, `PUT /api/it/sla`, `GET /api/it/activity`, `POST /api/it/activity/:id/review` (`it:requests-handle` / `it:approve` / `it:activity-review`)
+- `GET /api/it/unlock-requests`, `POST /api/it/unlock-requests`, `POST /api/it/unlock-requests/:id/decide` (`accounts:unlock` / `users:edit` / `it:approve` / `it:requests-create`; clears `credentials.locked_until` + `failed_count` and writes `account-unlocked` audit row)
+
+## File Storage (`FILES_DIR`)
+
+- **Driver (`src/storage.js`):** Local-disk content-addressed store under `FILES_DIR` (defaults to `backend/.data/files`, git-ignored, outside any served web root). Files are stored atomically by lowercase `sha256` hex digest with safe concurrent write dedupe.
+- **Upload & Validation (`src/files.js`, `busboy`):** `POST /api/files` (`multipart/form-data`) streams incoming uploads with a 5 MB byte limit (2 MB for `profile-photo`), verifies magic bytes against an allowed extension (`.pdf`, `.jpg`, `.jpeg`, `.png`), blocks double extensions (`*.pdf.exe`, `*.html.png`), SVG/HTML/executables/archives/polyglots, and active PDFs (`/JavaScript`, `/JS`, `/Launch`, `/EmbeddedFile`, `/RichMedia`, `/XFA`), sanitizes the display filename, and forces the server-derived `Content-Type`.
+- **Ownership & Security:** Each `files` row binds to one owner record (`expense`, `expense-line`, `employee-document`, or `profile-photo`) and updates `expense_claims.receipt_meta` or `employee_profiles.documents_enc` / `photo` with `{ fileId, sha256 }` (preserving legacy SHA-256 metadata support). `GET /api/files/:id` enforces owner read scoping (`404` for outsiders, same as Step 4) and sends `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, and the stored MIME type.
+- **Soft Delete & GC Cleanup:** `DELETE /api/files/:id` sets `deleted_at` and unlinks/audits without deleting shared blobs; `cleanupUnreferencedFiles` / `POST /api/files/cleanup` (`settings:edit`) deletes bytes on disk only when zero live (`deleted_at IS NULL`) rows reference that `sha256`.
 
 ## Mailer
 

@@ -189,6 +189,7 @@ import {
   openNewAccountRequest,
   openOffboardingRequest,
   prepareNewAccount,
+  requestPublicUnlock,
   requestUnlock,
   resolveItRequest,
   resumeItRequest,
@@ -197,6 +198,15 @@ import {
   updateSlaSettings,
   waiveOffboardingItem,
 } from "./it.js";
+import { createLocalStorage } from "./storage.js";
+import {
+  cleanupUnreferencedFiles,
+  listOwnerFiles,
+  openFileForDownload,
+  parseMultipartUpload,
+  softDeleteFile,
+  uploadFile,
+} from "./files.js";
 
 function parseCookies(header) {
   const out = {};
@@ -458,6 +468,13 @@ export const ROUTE_RULES = Object.freeze([
   { method: "POST", path: "/api/it/requests/:id/resolve", access: "permission", permission: "it:requests-handle", extraPermissions: ["it:approve"] },
   { method: "POST", path: "/api/it/requests/:id/checklist/:key/tick", access: "permission", permission: "it:offboard", extraPermissions: ["it:approve"] },
   { method: "POST", path: "/api/it/requests/:id/checklist/:key/waive", access: "permission", permission: "it:approve" },
+
+  // Files (owner-scoped authorization inside handlers; 404 when reader has no access)
+  { method: "GET", path: "/api/files", access: "auth-only" },
+  { method: "POST", path: "/api/files", access: "auth-only" },
+  { method: "POST", path: "/api/files/cleanup", access: "permission", permission: "settings:edit" },
+  { method: "GET", path: "/api/files/:id", access: "auth-only" },
+  { method: "DELETE", path: "/api/files/:id", access: "auth-only" },
 ]);
 
 function validateRule(rule) {
@@ -482,11 +499,14 @@ export function createApp({
   rateLimit = { ipMaxAttempts: 20, emailMaxAttempts: 10, windowMs: 60_000 },
   accessDeniedWindowMs = 60_000,
   encryptionKey = undefined,
+  filesDir = undefined,
+  storage = undefined,
   verifyPasswordFn = undefined,
   mailer = undefined,
   registerRoutes = null,
 } = {}) {
   resolveEncryptionKey(encryptionKey);
+  const fileStorage = storage ?? createLocalStorage({ dir: filesDir });
   const app = express();
   app.set("trust proxy", trustProxy);
   app.use(express.json());
@@ -594,40 +614,46 @@ export function createApp({
     ];
   }
 
+  async function enforceAuthRateLimit(req, res, cleanEmail) {
+    const ip = req.ip || req.socket?.remoteAddress || "unknown";
+    const ipCheck = ipLimiter.check(`ip:${ip}`);
+    const emailCheck = cleanEmail ? emailLimiter.check(`email:${cleanEmail}`) : { allowed: true, shouldAudit: false };
+
+    if (!ipCheck.allowed || !emailCheck.allowed) {
+      if (!ipCheck.allowed && ipCheck.shouldAudit) {
+        await writeAudit(db, {
+          actorId: null,
+          userId: null,
+          kind: "signin-rate-limited",
+          detail: "Auth rate limit exceeded by IP.",
+          meta: { keyType: "ip", key: `ip:${ip}`, retryAfterSec: ipCheck.retryAfterSec },
+          now: new Date(now()),
+        });
+      }
+      if (!emailCheck.allowed && emailCheck.shouldAudit) {
+        await writeAudit(db, {
+          actorId: null,
+          userId: null,
+          kind: "signin-rate-limited",
+          detail: "Auth rate limit exceeded by email.",
+          meta: { keyType: "email", key: `email:${capEmail(cleanEmail)}`, email: capEmail(cleanEmail), retryAfterSec: emailCheck.retryAfterSec },
+          now: new Date(now()),
+        });
+      }
+      const retryAfter = Math.max(ipCheck.retryAfterSec ?? 0, emailCheck.retryAfterSec ?? 0, 1);
+      res.setHeader("Retry-After", String(retryAfter));
+      res.status(429).json({ ok: false, error: MESSAGES.rateLimited, field: null });
+      return false;
+    }
+    return true;
+  }
+
   const handlers = {
     "POST /auth/login": async (req, res) => {
-      const ip = req.ip || req.socket?.remoteAddress || "unknown";
       const { email, password } = req.body ?? {};
       const cleanEmail = String(email ?? "").trim().toLowerCase();
 
-      const ipCheck = ipLimiter.check(`ip:${ip}`);
-      const emailCheck = cleanEmail ? emailLimiter.check(`email:${cleanEmail}`) : { allowed: true, shouldAudit: false };
-
-      if (!ipCheck.allowed || !emailCheck.allowed) {
-        if (!ipCheck.allowed && ipCheck.shouldAudit) {
-          await writeAudit(db, {
-            actorId: null,
-            userId: null,
-            kind: "signin-rate-limited",
-            detail: "Login rate limit exceeded by IP.",
-            meta: { keyType: "ip", key: `ip:${ip}`, retryAfterSec: ipCheck.retryAfterSec },
-            now: new Date(now()),
-          });
-        }
-        if (!emailCheck.allowed && emailCheck.shouldAudit) {
-          await writeAudit(db, {
-            actorId: null,
-            userId: null,
-            kind: "signin-rate-limited",
-            detail: "Login rate limit exceeded by email.",
-            meta: { keyType: "email", key: `email:${capEmail(cleanEmail)}`, email: capEmail(cleanEmail), retryAfterSec: emailCheck.retryAfterSec },
-            now: new Date(now()),
-          });
-        }
-        const retryAfter = Math.max(ipCheck.retryAfterSec ?? 0, emailCheck.retryAfterSec ?? 0, 1);
-        res.setHeader("Retry-After", String(retryAfter));
-        return res.status(429).json({ ok: false, error: MESSAGES.rateLimited, field: null });
-      }
+      if (!(await enforceAuthRateLimit(req, res, cleanEmail))) return;
 
       const result = await loginWithPassword(db, {
         email,
@@ -2487,15 +2513,16 @@ export function createApp({
 
     "POST /auth/unlock-request": async (req, res) => {
       const body = req.body ?? {};
-      return sendResult(
-        res,
-        await requestUnlock(db, {
-          userId: body.userId ?? null,
-          email: body.email ?? null,
-          reason: body.reason ?? "",
-          now: now(),
-        })
-      );
+      const cleanEmail = String(body.email ?? "").trim().toLowerCase();
+      if (!(await enforceAuthRateLimit(req, res, cleanEmail))) return;
+
+      // Public route accepts email only (userId ignored) and always returns 202 with identical message.
+      const out = await requestPublicUnlock(db, {
+        email: cleanEmail,
+        reason: body.reason ?? "",
+        now: now(),
+      });
+      return res.status(out.httpStatus ?? 202).json({ ok: true, message: out.message });
     },
 
     "GET /api/it/sla": async (_req, res) => {
@@ -2812,6 +2839,79 @@ export function createApp({
           reason: body.reason,
           expectedVersion: body.version,
           now: now(),
+        })
+      );
+    },
+
+    "GET /api/files": async (req, res) => {
+      return sendResult(
+        res,
+        await listOwnerFiles(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          ownerKind: req.query?.ownerKind ?? req.query?.kind ?? "",
+          ownerId: req.query?.ownerId ?? "",
+        })
+      );
+    },
+
+    "POST /api/files": async (req, res) => {
+      const parsed = await parseMultipartUpload(req);
+      if (!parsed.ok) return sendResult(res, parsed);
+      return sendResult(
+        res,
+        await uploadFile(db, fileStorage, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          ownerKind: parsed.fields.ownerKind ?? parsed.fields.kind ?? "",
+          ownerId: parsed.fields.ownerId ?? "",
+          ownerSlot: parsed.fields.ownerSlot ?? parsed.fields.slot ?? null,
+          docType: parsed.fields.docType ?? "",
+          originalName: parsed.originalName,
+          bytes: parsed.bytes,
+          now: now(),
+          encryptionKey,
+        })
+      );
+    },
+
+    "POST /api/files/cleanup": async (req, res) => {
+      return sendResult(
+        res,
+        await cleanupUnreferencedFiles(db, fileStorage, {
+          actorId: req.auth.user.id,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/files/:id": async (req, res, next) => {
+      const out = await openFileForDownload(db, fileStorage, {
+        viewerId: req.auth.user.id,
+        viewerPerms: req.auth.permissions,
+        fileId: req.params.id,
+        now: now(),
+      });
+      if (!out.ok) return sendResult(res, out);
+      const safeName = out.meta.originalName.replace(/["\\]/g, "_");
+      res.setHeader("Content-Type", out.meta.mime);
+      res.setHeader("Content-Disposition", `attachment; filename="${safeName}"`);
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Cache-Control", "no-store");
+      out.stream.on("error", next);
+      out.stream.pipe(res);
+      return undefined;
+    },
+
+    "DELETE /api/files/:id": async (req, res) => {
+      return sendResult(
+        res,
+        await softDeleteFile(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          fileId: req.params.id,
+          now: now(),
+          encryptionKey,
         })
       );
     },

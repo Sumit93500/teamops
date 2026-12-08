@@ -502,25 +502,30 @@ test("Unlock requests: 5 failed logins lock, one-open request rule, inbox visibi
     });
     assert.equal(lockedRes.status, 423);
 
-    // Locked person asks for unlock -> succeeds once; 2nd while open -> 409!
+    // Locked person asks for unlock -> public endpoint always answers 202; one-open rule keeps only 1 row.
     const ul1 = await fetch(`${env.baseUrl}/auth/unlock-request`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ email: "locked@co.com", reason: "Caps lock was on" }),
     });
-    assert.equal(ul1.status, 200);
+    assert.equal(ul1.status, 202);
     const ul1Json = await ul1.json();
-    const ulId = ul1Json.record.id;
+    assert.deepEqual(ul1Json, { ok: true, message: "If this account is locked, IT has been told." });
 
     const ul2 = await fetch(`${env.baseUrl}/auth/unlock-request`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ email: "locked@co.com", reason: "Retry" }),
     });
-    assert.equal(ul2.status, 409);
+    assert.equal(ul2.status, 202);
 
-    // IT cannot list or decide unlock requests (403); Admin sees in /api/it/unlock-requests AND /api/inbox!
+    // IT cannot list or decide unlock requests (403); Admin sees 1 request in /api/it/unlock-requests AND /api/inbox!
     assert.equal((await itReq("GET", "/api/it/unlock-requests")).status, 403);
+    const admUls = await admReq("GET", "/api/it/unlock-requests");
+    assert.equal(admUls.status, 200);
+    assert.equal(admUls.data.record.requests.length, 1);
+    const ulRec = admUls.data.record.requests[0];
+    const ulId = ulRec.id;
     assert.equal((await itReq("POST", `/api/it/unlock-requests/${ulId}/decide`, { decision: "approve" })).status, 403);
 
     const admInbox = await admReq("GET", "/api/inbox");
@@ -533,7 +538,7 @@ test("Unlock requests: 5 failed logins lock, one-open request rule, inbox visibi
     );
     const appUl = await admReq("POST", `/api/it/unlock-requests/${ulId}/decide`, {
       decision: "approve",
-      version: ul1Json.record.version,
+      version: ulRec.version,
     });
     assert.equal(appUl.status, 200);
     assert.equal(appUl.data.record.status, "unlocked");

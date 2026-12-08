@@ -145,6 +145,7 @@ export function validateReceiptInput(receipt) {
   return {
     ok: true,
     meta: {
+      ...(typeof receipt.fileId === "string" && receipt.fileId.trim() ? { fileId: receipt.fileId.trim() } : {}),
       kind: "expense-payslip",
       name: cleanName,
       type: extType,

@@ -1368,6 +1368,72 @@ export async function waiveOffboardingItem(
 
 // ---------- Unlock requests ----------
 
+export const PUBLIC_UNLOCK_MESSAGE = "If this account is locked, IT has been told.";
+
+// Public unlock endpoint: email only, uniform DB lookup timing shape, always returns 202 with identical body, audits only on real creation.
+export async function requestPublicUnlock(db, { email = "", reason = "", now = Date.now() }) {
+  const cleanEmail = String(email ?? "").trim().toLowerCase();
+  const cleanReasonRes = cleanText(reason, "Reason", { max: 300 });
+  const reasonVal = cleanReasonRes.error ? "" : cleanReasonRes.value;
+  const nowIso = new Date(now).toISOString();
+
+  await db.transaction(async (tx) => {
+    const user = (
+      await tx.query("SELECT id, name, email, status FROM users WHERE LOWER(email) = LOWER($1)", [cleanEmail])
+    ).rows[0] ?? null;
+
+    const lookupId = user?.id ?? "__none__";
+    const cred = (
+      await tx.query("SELECT status, failed_count, locked_until FROM credentials WHERE user_id = $1 FOR UPDATE", [lookupId])
+    ).rows[0] ?? null;
+
+    const existingOpen = (
+      await tx.query("SELECT id FROM unlock_requests WHERE user_id = $1 AND status = 'open' LIMIT 1", [lookupId])
+    ).rows[0] ?? null;
+
+    const isLocked = Boolean(
+      cleanEmail &&
+        user &&
+        user.status !== "inactive" &&
+        cred &&
+        cred.locked_until &&
+        new Date(cred.locked_until).getTime() > now
+    );
+
+    if (!isLocked || existingOpen) return;
+
+    const seq = (await tx.query("SELECT nextval('unlock_requests_seq') AS n")).rows[0].n;
+    const id = `UL-${seq}`;
+    const lockedUntilIso = isoOf(cred.locked_until);
+
+    try {
+      await tx.query("SAVEPOINT public_unlock_sp");
+      await tx.query(
+        `INSERT INTO unlock_requests
+           (id, user_id, locked_at, locked_until, attempts, reason, status, version, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, 'open', 1, $3, $3)`,
+        [id, user.id, nowIso, lockedUntilIso, Math.max(1, Number(cred.failed_count || 5)), reasonVal]
+      );
+      await tx.query("RELEASE SAVEPOINT public_unlock_sp");
+      await writeAudit(tx, {
+        actorId: user.id,
+        userId: user.id,
+        kind: "unlock-request-opened",
+        detail: `${id}: unlock requested for ${user.id}`,
+        meta: { unlockRequestId: id },
+        now,
+      });
+    } catch (err) {
+      await tx.query("ROLLBACK TO SAVEPOINT public_unlock_sp");
+      if (!(err?.code === "23505" && String(err?.constraint ?? err?.message ?? "").includes("idx_unlock_one_open_per_user"))) {
+        throw err;
+      }
+    }
+  });
+
+  return { ok: true, httpStatus: 202, message: PUBLIC_UNLOCK_MESSAGE };
+}
+
 export async function requestUnlock(db, { userId = null, email = null, reason = "", now = Date.now() }) {
   const cleanReason = cleanText(reason, "Reason", { max: 300 });
   if (cleanReason.error) return fail(cleanReason.error, "reason");
