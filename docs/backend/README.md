@@ -29,6 +29,7 @@ backend/
       011_stock.sql             stock_locations, stock_items, stock_ledger (append-only triggers, unique opening per item/location)
       012_licences.sql          licences, licence_assignments (one active seat per person/licence, no-delete trigger)
       013_tasks_announcements.sql tasks, task_comments, announcements, announcement_reads (Step 8)
+      014_it_desk.sql           it_sla_settings, it_requests, it_request_items, it_request_comments, it_activity, unlock_requests (Step 9)
     migrate.js                  Forward-only migration runner (schema_migrations)
     seed-demo.js                Explicit demo seed (company, departments, head office; refused when NODE_ENV=production)
     pool.js                     DB adapter (pg Pool via DATABASE_URL with optional schema isolation, or PGlite)
@@ -53,7 +54,8 @@ backend/
     licences.js                 Software licences, seat capacity locking, integer-paise cost hiding, expiry/renewal, leaver reclaim list
     tasks.js                    Personal (private) & work tasks, due/overdue flags, status/reassign/cancel/reopen, append-only comments
     announcements.js            Broadcast & audience-targeted announcements (all/department/role), draft/publish/pin/expire/end, idempotent read receipts
-    inbox.js                    Unified requests inbox built dynamically from live leave, corrections, expenses, assets, places & place-changes tables
+    it.js                       IT desk tickets, SLA/due dates, new-account staging, place-change link, offboarding checklist, unlock requests & IT activity
+    inbox.js                    Unified requests inbox built dynamically from live leave, corrections, expenses, assets, places, place-changes, it & unlock tables
     rbac.js                     Permission sync, effective permissions, override management, middleware
     auth.js                     Atomic lockout login, logout, session check, change/set password, invite/reset/account control
     rate-limit.js               Sliding-window limiter (per IP & per email, 1 audit row per key per window)
@@ -73,6 +75,7 @@ backend/
     step6_assets.test.js        Step 6 tests (NODE_ENV=test setup, failing-test schema cleanup, asset lifecycle, 10-way assign race, value hiding, depreciation parity, request chain)
     step7_stock_licences.test.js Step 7 tests (migration 010 RESTRICT FKs, append-only stock ledger, 10-way issue race on last 3 units, opening once, 10-way licence seat race, cost hiding, leavers)
     step8_tasks_announcements_inbox.test.js Step 8 tests (tx retry & 20x mutual Admin lock-order race, task privacy/scoping/reassign, announcements audience & 10-way read receipts, unified inbox scoping)
+    step9_it_desk.test.js       Step 9 tests (withTxRetry 20-100ms jitter, IT tickets/SLA/staging/activity, 10-way place-change link & symmetric close, leaver offboarding checklist & live holdings, unlock-request lockout clear)
     mutations.test.js           Mutation checks verifying test sensitivity
 ```
 
@@ -254,6 +257,11 @@ backend/
 - `GET /api/announcements`, `GET /api/announcements/:id`, `POST /api/announcements/:id/read` (`announcements:view`)
 - `GET /api/announcements/all`, `POST /api/announcements`, `PUT /api/announcements/:id`, `POST /api/announcements/:id/pin`, `POST /api/announcements/:id/publish`, `POST /api/announcements/:id/end` (`announcements:create`; `version`)
 - `GET /api/inbox` (`requests:view-own`; `?scope=all|decide|own&type=...&limit=...&offset=...`)
+- `POST /auth/unlock-request` (`public`; locked-out person submits one open unlock request by email)
+- `GET /api/it/requests`, `GET /api/it/requests/:id`, `POST /api/it/requests`, `POST /api/it/requests/:id/transition`, `POST /api/it/requests/:id/decide`, `POST /api/it/requests/:id/comments`, `POST /api/it/requests/:id/prepare-account` (`it:requests-view-own` / `it:requests-view-all` / `it:requests-create` / `it:requests-handle` / `it:approve` / `it:account-prepare`; optimistic locking `version`)
+- `POST /api/it/requests/:id/offboarding-items/:itemId` (`it:offboard`; closes checklist items item-by-item, enforces sensitive `disable-signin` approval, reads live `assets`/`stock`/`licences`/`user_devices` holdings)
+- `GET /api/it/sla`, `PUT /api/it/sla`, `GET /api/it/activity` (`it:requests-handle` / `it:requests-create` / `it:activity-review`)
+- `GET /api/it/unlock-requests`, `POST /api/it/unlock-requests`, `POST /api/it/unlock-requests/:id/decide` (`accounts:unlock` / `users:edit` / `it:approve` / `requests:view-own`; clears `credentials.locked_until` + `failed_count` and writes `account-unlocked` audit row)
 
 ## Mailer
 

@@ -172,6 +172,31 @@ import {
   updateAnnouncement,
 } from "./announcements.js";
 import { getRequestsInbox } from "./inbox.js";
+import {
+  addItComment,
+  assignItRequest,
+  cancelItRequest,
+  createItRequest,
+  decideItRequest,
+  decideUnlockRequest,
+  getItRequest,
+  getSlaSettings,
+  listExitsWithoutOffboarding,
+  listItActivity,
+  listItRequests,
+  listUnlockRequests,
+  markActivityReviewed,
+  openNewAccountRequest,
+  openOffboardingRequest,
+  prepareNewAccount,
+  requestUnlock,
+  resolveItRequest,
+  resumeItRequest,
+  submitItForApproval,
+  tickOffboardingItem,
+  updateSlaSettings,
+  waiveOffboardingItem,
+} from "./it.js";
 
 function parseCookies(header) {
   const out = {};
@@ -407,6 +432,32 @@ export const ROUTE_RULES = Object.freeze([
 
   // Requests inbox
   { method: "GET", path: "/api/inbox", access: "permission", permission: "requests:view-own" },
+
+  // IT desk & unlock requests (static paths before :id)
+  { method: "POST", path: "/auth/unlock-request", access: "public" },
+  { method: "GET", path: "/api/it/sla", access: "permission", permission: "it:requests-handle", extraPermissions: ["it:approve"] },
+  { method: "PUT", path: "/api/it/sla", access: "permission", permission: "it:approve" },
+  { method: "GET", path: "/api/it/activity", access: "permission", permission: "it:activity-review" },
+  { method: "POST", path: "/api/it/activity/:id/review", access: "permission", permission: "it:activity-review" },
+  { method: "GET", path: "/api/it/exits-without-offboarding", access: "permission", permission: "it:requests-handle", extraPermissions: ["it:approve", "it:offboard"] },
+  { method: "POST", path: "/api/it/offboarding", access: "permission", permission: "it:offboard", extraPermissions: ["users:deactivate"] },
+  { method: "GET", path: "/api/it/unlock-requests", access: "permission", permission: "it:approve", extraPermissions: ["accounts:unlock", "users:edit"] },
+  { method: "POST", path: "/api/it/unlock-requests", access: "permission", permission: "it:requests-create" },
+  { method: "POST", path: "/api/it/unlock-requests/:id/decide", access: "permission", permission: "it:approve", extraPermissions: ["accounts:unlock", "users:edit"] },
+  { method: "POST", path: "/api/it/new-account", access: "permission", permission: "users:create", extraPermissions: ["it:account-prepare"] },
+  { method: "GET", path: "/api/it/requests", access: "permission", permission: "it:requests-create", extraPermissions: ["it:requests-handle", "it:approve"] },
+  { method: "POST", path: "/api/it/requests", access: "permission", permission: "it:requests-create" },
+  { method: "GET", path: "/api/it/requests/:id", access: "permission", permission: "it:requests-create", extraPermissions: ["it:requests-handle", "it:approve"] },
+  { method: "POST", path: "/api/it/requests/:id/assign", access: "permission", permission: "it:requests-handle", extraPermissions: ["it:approve"] },
+  { method: "POST", path: "/api/it/requests/:id/comments", access: "permission", permission: "it:requests-create", extraPermissions: ["it:requests-handle", "it:approve"] },
+  { method: "POST", path: "/api/it/requests/:id/prepare", access: "permission", permission: "it:account-prepare" },
+  { method: "POST", path: "/api/it/requests/:id/submit", access: "permission", permission: "it:requests-handle" },
+  { method: "POST", path: "/api/it/requests/:id/decide", access: "permission", permission: "it:approve" },
+  { method: "POST", path: "/api/it/requests/:id/resume", access: "permission", permission: "it:requests-handle" },
+  { method: "POST", path: "/api/it/requests/:id/cancel", access: "permission", permission: "it:requests-create", extraPermissions: ["it:requests-handle"] },
+  { method: "POST", path: "/api/it/requests/:id/resolve", access: "permission", permission: "it:requests-handle", extraPermissions: ["it:approve"] },
+  { method: "POST", path: "/api/it/requests/:id/checklist/:key/tick", access: "permission", permission: "it:offboard", extraPermissions: ["it:approve"] },
+  { method: "POST", path: "/api/it/requests/:id/checklist/:key/waive", access: "permission", permission: "it:approve" },
 ]);
 
 function validateRule(rule) {
@@ -2429,6 +2480,338 @@ export function createApp({
           type: req.query?.type ?? null,
           limit: req.query?.limit !== undefined ? Number(req.query.limit) : 50,
           offset: req.query?.offset !== undefined ? Number(req.query.offset) : 0,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /auth/unlock-request": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await requestUnlock(db, {
+          userId: body.userId ?? null,
+          email: body.email ?? null,
+          reason: body.reason ?? "",
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/it/sla": async (_req, res) => {
+      return sendResult(res, await getSlaSettings(db));
+    },
+
+    "PUT /api/it/sla": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await updateSlaSettings(db, {
+          actorId: req.auth.user.id,
+          changes: body,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/it/activity": async (req, res) => {
+      return sendResult(
+        res,
+        await listItActivity(db, {
+          kind: req.query?.kind || null,
+          reviewed: req.query?.reviewed === "true" ? true : req.query?.reviewed === "false" ? false : null,
+          override: req.query?.override === "true" ? true : req.query?.override === "false" ? false : null,
+        })
+      );
+    },
+
+    "POST /api/it/activity/:id/review": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await markActivityReviewed(db, {
+          actorId: req.auth.user.id,
+          activityId: req.params.id,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/it/exits-without-offboarding": async (_req, res) => {
+      return sendResult(res, await listExitsWithoutOffboarding(db));
+    },
+
+    "POST /api/it/offboarding": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await openOffboardingRequest(db, {
+          actorId: req.auth.user.id,
+          subjectPersonId: body.personId ?? body.subjectPersonId,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/it/unlock-requests": async (req, res) => {
+      return sendResult(
+        res,
+        await listUnlockRequests(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          status: req.query?.status || null,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/it/unlock-requests": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await requestUnlock(db, {
+          userId: body.userId ?? null,
+          email: body.email ?? null,
+          reason: body.reason ?? "",
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/it/unlock-requests/:id/decide": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await decideUnlockRequest(db, {
+          actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
+          actorPerms: req.auth.permissions,
+          unlockId: req.params.id,
+          decision: body.decision,
+          note: body.note ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/it/new-account": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await openNewAccountRequest(db, {
+          actorId: req.auth.user.id,
+          subjectPersonId: body.personId ?? body.subjectPersonId,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/it/requests": async (req, res) => {
+      return sendResult(
+        res,
+        await listItRequests(db, {
+          viewerId: req.auth.user.id,
+          viewerRole: req.auth.user.role,
+          viewerPerms: req.auth.permissions,
+          state: req.query?.state || null,
+          type: req.query?.type || null,
+          mine: req.query?.mine === "true" || req.query?.mine === "1",
+          assignedToMe: req.query?.assignedToMe === "true" || req.query?.assignedToMe === "1",
+          queue: req.query?.queue === "true" || req.query?.queue === "1",
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/it/requests": async (req, res) => {
+      return sendResult(
+        res,
+        await createItRequest(db, {
+          actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
+          actorPerms: req.auth.permissions,
+          fields: req.body ?? {},
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/it/requests/:id": async (req, res) => {
+      return sendResult(
+        res,
+        await getItRequest(db, {
+          viewerId: req.auth.user.id,
+          viewerRole: req.auth.user.role,
+          viewerPerms: req.auth.permissions,
+          requestId: req.params.id,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/it/requests/:id/assign": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await assignItRequest(db, {
+          actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
+          actorPerms: req.auth.permissions,
+          requestId: req.params.id,
+          assigneeId: body.assigneeId ?? body.assignedTo,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/it/requests/:id/comments": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await addItComment(db, {
+          actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
+          actorPerms: req.auth.permissions,
+          requestId: req.params.id,
+          note: body.note ?? body.body,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/it/requests/:id/prepare": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await prepareNewAccount(db, {
+          actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
+          actorPerms: req.auth.permissions,
+          requestId: req.params.id,
+          fields: body,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/it/requests/:id/submit": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await submitItForApproval(db, {
+          actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
+          actorPerms: req.auth.permissions,
+          requestId: req.params.id,
+          note: body.note ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/it/requests/:id/decide": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await decideItRequest(db, {
+          actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
+          actorPerms: req.auth.permissions,
+          requestId: req.params.id,
+          decision: body.decision,
+          note: body.note ?? "",
+          breakGlass: body.breakGlass ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/it/requests/:id/resume": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await resumeItRequest(db, {
+          actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
+          actorPerms: req.auth.permissions,
+          requestId: req.params.id,
+          note: body.note ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/it/requests/:id/cancel": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await cancelItRequest(db, {
+          actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
+          actorPerms: req.auth.permissions,
+          requestId: req.params.id,
+          reason: body.reason ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/it/requests/:id/resolve": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await resolveItRequest(db, {
+          actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
+          actorPerms: req.auth.permissions,
+          requestId: req.params.id,
+          note: body.note ?? "",
+          override: body.override ?? null,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/it/requests/:id/checklist/:key/tick": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await tickOffboardingItem(db, {
+          actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
+          actorPerms: req.auth.permissions,
+          requestId: req.params.id,
+          itemKey: req.params.key,
+          override: body.override ?? null,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/it/requests/:id/checklist/:key/waive": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await waiveOffboardingItem(db, {
+          actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
+          actorPerms: req.auth.permissions,
+          requestId: req.params.id,
+          itemKey: req.params.key,
+          reason: body.reason,
+          expectedVersion: body.version,
+          now: now(),
         })
       );
     },

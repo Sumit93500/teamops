@@ -15,8 +15,10 @@ export class TransactionConflictError extends Error {
   }
 }
 
-// Retries transient deadlock (40P01) and serialization (40001) errors up to maxRetries times.
-export async function withTxRetry(runAttempt, maxRetries = 3) {
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Retries transient deadlock (40P01) and serialization (40001) errors up to maxRetries times with 20-100ms jitter.
+export async function withTxRetry(runAttempt, maxRetries = 3, delayFn = null) {
   for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
     try {
       return await runAttempt();
@@ -26,6 +28,8 @@ export async function withTxRetry(runAttempt, maxRetries = 3) {
       if (attempt === maxRetries) {
         throw new TransactionConflictError("Please try again.", code);
       }
+      const jitterMs = 20 + Math.floor(Math.random() * 81);
+      await (delayFn ? delayFn(jitterMs) : sleep(jitterMs));
     }
   }
 }

@@ -1,6 +1,7 @@
 import { writeAudit } from "./audit.js";
 import { can } from "./rbac.js";
 import { addDays, coordsProblem, dayNo, distanceM, normalizeReading, officeNow, round5 } from "./geo.js";
+import { openPlaceChangeItRequestTx, syncPlaceChangeFromPlacesTx } from "./it.js";
 
 export const CAPTURE_ACCURACY_M = 50;
 export const ARM_DAYS = 7;
@@ -496,6 +497,15 @@ export async function saveFirstCapture(tx, { userId, placeRef, capture, now = Da
          WHERE id = $4`,
         [JSON.stringify({ lat: capture.lat5, lng: capture.lng5 }), JSON.stringify(chHist), nowIso, ch.id]
       );
+      if (ch.it_request_id) {
+        await syncPlaceChangeFromPlacesTx(tx, {
+          actorId: userId,
+          requestId: ch.it_request_id,
+          note: "New location captured at check-in",
+          cancel: false,
+          now,
+        });
+      }
     }
   }
 
@@ -907,12 +917,25 @@ export async function decidePlaceChange(db, { actorId, actorPerms, changeId, dec
 
     const nextStatus = decision === "approve" ? "waiting-it" : "rejected";
     const history = [...(row.history ?? []), { at: nowIso, byUserId: actorId, action: decision === "approve" ? "approved" : "rejected", note: why }];
+    let itRequestId = row.it_request_id ?? null;
+
+    if (decision === "approve") {
+      const subject = (await tx.query("SELECT name FROM users WHERE id = $1", [row.user_id])).rows[0];
+      const itRec = await openPlaceChangeItRequestTx(tx, {
+        requesterId: row.user_id,
+        changeId: row.id,
+        title: `Location change: ${row.place_name} (${subject?.name ?? row.user_id})`,
+        details: row.reason,
+        now,
+      });
+      itRequestId = itRec.id;
+    }
 
     await tx.query(
       `UPDATE place_change_requests
-       SET status = $1, note = $2, history = $3::jsonb, version = version + 1, updated_at = $4
-       WHERE id = $5`,
-      [nextStatus, why, JSON.stringify(history), nowIso, row.id]
+       SET status = $1, it_request_id = $2, note = $3, history = $4::jsonb, version = version + 1, updated_at = $5
+       WHERE id = $6`,
+      [nextStatus, itRequestId, why, JSON.stringify(history), nowIso, row.id]
     );
 
     await writeAudit(tx, {
@@ -983,6 +1006,16 @@ export async function completePlaceChange(db, { actorId, actorPerms, changeId, h
         meta: { changeId: row.id, placeId: place.id, lat: rLat, lng: rLng },
         now,
       });
+
+      if (row.it_request_id) {
+        await syncPlaceChangeFromPlacesTx(tx, {
+          actorId,
+          requestId: row.it_request_id,
+          note: `New location set: ${why}`,
+          cancel: false,
+          now,
+        });
+      }
     } else {
       const armedUntil = addDays(today, ARM_DAYS);
       const cHist = [...(row.history ?? []), { at: nowIso, byUserId: actorId, action: "armed", note: why }];
@@ -1034,6 +1067,16 @@ export async function cancelPlaceChange(db, { userId, changeId, expectedVersion,
       meta: { changeId: row.id },
       now,
     });
+
+    if (row.it_request_id) {
+      await syncPlaceChangeFromPlacesTx(tx, {
+        actorId: userId,
+        requestId: row.it_request_id,
+        note: "Cancelled by the employee",
+        cancel: true,
+        now,
+      });
+    }
 
     return { ok: true, record: formatChangeRow((await tx.query("SELECT * FROM place_change_requests WHERE id = $1", [row.id])).rows[0], today) };
   });

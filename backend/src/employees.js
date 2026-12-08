@@ -2,6 +2,7 @@ import { recomputeDay } from "./attendance.js";
 import { writeAudit } from "./audit.js";
 import { decryptSecret, encryptSecret } from "./crypto.js";
 import { dayNo, formatHhmm, OFFICE_OFFSET_MIN, officeNow, toMin } from "./geo.js";
+import { openOffboardingTx } from "./it.js";
 import { can } from "./rbac.js";
 
 const fail = (error, field = null, httpStatus = 400, code = null) => ({
@@ -805,6 +806,13 @@ export async function deactivateEmployee(
       now,
     });
 
+    const offboarding = await openOffboardingTx(tx, {
+      actorId,
+      subjectPersonId: targetId,
+      lastWorkingDay: cleanDate,
+      now,
+    });
+
     const updated = (await tx.query("SELECT * FROM users WHERE id = $1", [targetId])).rows[0];
     return {
       ok: true,
@@ -814,6 +822,7 @@ export async function deactivateEmployee(
         dateOfLeaving: updated.date_of_leaving,
         version: Number(updated.version),
         closedSessionDay: closedDay,
+        offboardingId: offboarding?.record?.id ?? null,
       },
     };
   });

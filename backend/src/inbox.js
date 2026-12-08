@@ -1,6 +1,6 @@
 import { can } from "./rbac.js";
 
-export const INBOX_TYPES = ["leave", "correction", "expense", "asset", "place", "place-change"];
+export const INBOX_TYPES = ["leave", "correction", "expense", "asset", "place", "place-change", "it", "unlock"];
 
 const fail = (error, field = null, httpStatus = 400) => ({
   ok: false,
@@ -24,6 +24,8 @@ function emptyTypeCounts() {
     asset: 0,
     place: 0,
     "place-change": 0,
+    it: 0,
+    unlock: 0,
   };
 }
 
@@ -33,7 +35,7 @@ function isoOf(v) {
 
 export async function getRequestsInbox(
   db,
-  { viewerUser, viewerPerms, scope = "all", type = null, limit = 50, offset = 0 }
+  { viewerUser, viewerPerms, scope = "all", type = null, limit = 50, offset = 0, now = Date.now() }
 ) {
   const cleanScope = String(scope ?? "all").trim().toLowerCase();
   if (!["all", "decide", "own"].includes(cleanScope)) {
@@ -276,6 +278,85 @@ export async function getRequestsInbox(
       } else if (r.status === "waiting-manager") {
         const decides = canPlaceApprove && (mgrId ? viewerId === mgrId : isHr);
         if (decides) toDecide.push({ ...item, inboxBucket: "decide" });
+      }
+    }
+  }
+
+  // 7. IT approval requests (it:approve, role != 'it', awaiting-approval) & own open IT requests
+  if (!cleanType || cleanType === "it") {
+    const rows = (
+      await db.query(
+        `SELECT r.*, u.name AS requester_name
+         FROM it_requests r
+         JOIN users u ON u.id = r.requester_id
+         WHERE r.state IN ('open', 'in-progress', 'awaiting-approval', 'approved', 'rejected')
+         ORDER BY r.created_at DESC, r.id DESC`
+      )
+    ).rows;
+    const isItApprover = can(viewerPerms, "it:approve") && viewerRole !== "it";
+    const activeAdmins = isItApprover
+      ? (await db.query("SELECT COUNT(*)::int AS cnt FROM users WHERE role = 'admin' AND status <> 'inactive'")).rows[0].cnt
+      : 0;
+    for (const r of rows) {
+      const item = {
+        id: r.id,
+        type: "it",
+        userId: r.requester_id,
+        subjectPersonId: r.subject_person_id ?? null,
+        requesterName: r.requester_name,
+        status: r.state,
+        stage: r.state === "awaiting-approval" ? "it-approval" : r.state,
+        summary: `${r.type}: ${r.title}`,
+        version: Number(r.version),
+        createdAt: isoOf(r.created_at),
+      };
+      if (r.requester_id === viewerId) {
+        myOpen.push({ ...item, inboxBucket: "own" });
+      } else if (r.state === "awaiting-approval" && isItApprover) {
+        const worked = Array.isArray(r.worked_by) && r.worked_by.includes(viewerId);
+        const own = r.requester_id === viewerId || r.subject_person_id === viewerId;
+        if (!worked && (!own || activeAdmins === 1)) {
+          toDecide.push({ ...item, inboxBucket: "decide" });
+        }
+      }
+    }
+  }
+
+  // 8. Unlock requests (open, still locked) for it:approve / accounts:unlock / users:edit (not own)
+  if (!cleanType || cleanType === "unlock") {
+    const nowIso = new Date(now).toISOString();
+    const rows = (
+      await db.query(
+        `SELECT r.*, u.name AS requester_name
+         FROM unlock_requests r
+         JOIN users u ON u.id = r.user_id
+         JOIN credentials c ON c.user_id = r.user_id
+         WHERE r.status = 'open'
+           AND c.locked_until IS NOT NULL
+           AND c.locked_until > $1::timestamptz
+         ORDER BY r.created_at DESC, r.id DESC`,
+        [nowIso]
+      )
+    ).rows;
+    const canUnlock =
+      viewerRole !== "it" &&
+      (can(viewerPerms, "it:approve") || can(viewerPerms, "accounts:unlock") || can(viewerPerms, "users:edit"));
+    for (const r of rows) {
+      const item = {
+        id: r.id,
+        type: "unlock",
+        userId: r.user_id,
+        requesterName: r.requester_name,
+        status: r.status,
+        stage: "unlock-approval",
+        summary: `Account unlock: ${r.requester_name}`,
+        version: Number(r.version),
+        createdAt: isoOf(r.created_at),
+      };
+      if (r.user_id === viewerId) {
+        myOpen.push({ ...item, inboxBucket: "own" });
+      } else if (canUnlock) {
+        toDecide.push({ ...item, inboxBucket: "decide" });
       }
     }
   }
