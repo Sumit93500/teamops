@@ -92,7 +92,9 @@ export function shiftCell(day) {
 export const otCell = (day) => el("td", "table__num", otText(day.overtimeMinutes));
 
 // "Your shift: Night, 22:00 to 07:00" and the next check-in window.
-export function ShiftLine({ userId, id = "my-shift", compact = false, during = false }) {   // CI2: during = a day with sessions
+// TE1 (CI3): oneLine = the compact hero's card: "General 09:30 to 18:30, check-in open until 18:30" on one line (cut short with an ellipsis;
+// the whole sentence is its title and its accessible name)
+export function ShiftLine({ userId, id = "my-shift", compact = false, during = false, oneLine = false }) {   // CI2: during = a day with sessions
   const info = useData(() => {
     const now = officeNow();
     const on = shiftOn(userId, now.date);
@@ -105,6 +107,18 @@ export function ShiftLine({ userId, id = "my-shift", compact = false, during = f
   const when = during && !next?.openNow ? `${shift.crossesMidnight || now.minutes < endMin ? "Today's shift ends at" : "Today's shift ended at"} ${shift.end}${shift.crossesMidnight ? " (next morning)" : ""}.`
     : !next ? "No check-in is due in the next month." : next.openNow ? `Check-in is open now, until ${next.closes}${next.crossesMidnight ? " (next morning)" : ""}.`
     : `Next check-in: ${next.date === now.date ? "today" : next.date === addDays(now.date, 1) ? "tomorrow" : dayWords(next.date)}, opens at ${next.opens}.`;
+  if (oneLine) {
+    const hours = `${shift.start} to ${shift.end}${shift.crossesMidnight ? " (next morning)" : ""}`;
+    const tail = during && !next?.openNow ? `ends at ${shift.end}` : !next ? "no check-in due" : next.openNow ? `check-in open until ${next.closes}`
+      : `next check-in ${next.date === now.date ? "today" : next.date === addDays(now.date, 1) ? "tomorrow" : dayWords(next.date)} at ${next.opens}`;
+    const full = `Your shift: ${shift.name}, ${hours}. ${when}${info.upcoming ? ` From ${formatDay(info.upcoming.from, true)}: ${info.upcoming.shift.name}.` : ""}`;
+    return (
+      <div className="shift-line shift-line--one" id={id} role="note" title={full} aria-label={full}>
+        <span className="shift-line__icon" aria-hidden="true"><svg className="icon" viewBox="0 0 24 24"><path d={shift.crossesMidnight ? MOON : SUN} /></svg></span>
+        <span className="shift-line__one" aria-hidden="true"><strong>{`${shift.name} ${hours}`}</strong>{`, ${tail}`}</span>
+      </div>
+    );
+  }
   return (
     <div className={`shift-line${compact ? " shift-line--compact" : ""}`} id={id} role="note">
       <span className="shift-line__icon" aria-hidden="true"><svg className="icon" viewBox="0 0 24 24"><path d={shift.crossesMidnight ? MOON : SUN} /></svg></span>

@@ -26,6 +26,7 @@ import { dayNumber, isoFromDayNumber, isValidDate, isWeekend, getAllHolidays, da
 import { allRequests, managerFor, PAST_DAY_WINDOW } from "./leave-store.js";
 import { joinedOn } from "./employment-period.js";   // F2b
 import { createChain, skippedEntry, CHAIN_STAGES } from "./approval-chain.js";
+import { approverFor, noteEscalatedDecision } from "./approvers.js";   // MG1
 import { nightCheckOutJudge } from "./night-fix.js";   // CV1
 import { oldDayWithVisit } from "./visit-days.js";   // CV1b
 import { sessionsOf, openSessionOf, gapMinutes, daySummary, newSession, closeSession } from "./day-sessions.js";   // CI2
@@ -83,7 +84,7 @@ function stampOf(date, hhmm) {
 }
 
 // Who may decide which stage: the two-step chain shared with leave requests (data/approval-chain.js).
-const chain = createChain("attendance:approve");
+const chain = createChain("attendance:approve", "attendance");   // MG1: the manager stage through data/approvers.js
 const isTracked = (user) => Boolean(user) && user.status !== "inactive";   // "on-leave" is a profile label, not a leave
 const byName = (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
 
@@ -890,7 +891,7 @@ export function requestRegularization(userId, fields = {}) {
   }
 
   const managerId = managerFor(user.id);
-  const stage = managerId ? "manager" : "hr";
+  const stage = managerId || approverFor(user.id, "attendance").approverId ? "manager" : "hr";   // MG1: or a manager further up
   const now = new Date().toISOString();
   const history = [{ stage, byUserId: user.id, decision: "applied", at: now, note: "" }];
   const recordedTime = issue === "late-arrival" ? record.checkIn : null;
@@ -929,15 +930,18 @@ export function decideRegularization(requestId, deciderUserId, deciderRole, deci
   if (decision !== "approve" && decision !== "reject") return fail('Decision must be "approve" or "reject".');
   const text = String(note ?? "").trim();
   if (decision === "reject" && !text) return fail("Add a note saying why the request is rejected.", "note");
+  // MG1: an escalated item decided by the new approver is recorded (approval-escalated)
+  const route = request.stage === "manager" ? chain.routeOf(request) : null;
+  const logged = (res) => { if (res.ok) noteEscalatedDecision(route, deciderUserId, request.userId, `Attendance correction ${request.id}`); return res; };
 
   const now = new Date().toISOString();
   const entry = { stage: request.stage, byUserId: deciderUserId, decision: decision === "approve" ? "approved" : "rejected", at: now, note: text };
-  if (decision === "reject") return regularizations.update(requestId, { status: "rejected", stage: "done", history: [...request.history, entry] });
+  if (decision === "reject") return logged(regularizations.update(requestId, { status: "rejected", stage: "done", history: [...request.history, entry] }));
   const next = chain.nextStage(request, request.stage);
-  if (next.stage) return regularizations.update(requestId, { status: "pending", stage: next.stage, history: [...request.history, entry] });
+  if (next.stage) return logged(regularizations.update(requestId, { status: "pending", stage: next.stage, history: [...request.history, entry] }));
   const applied = applyCorrection(request, deciderUserId);
   if (!applied.ok) return applied;
-  return regularizations.update(requestId, { status: "approved", stage: "done", history: [...request.history, entry, ...next.skipped.map((s) => skippedEntry(s, now))] });
+  return logged(regularizations.update(requestId, { status: "approved", stage: "done", history: [...request.history, entry, ...next.skipped.map((s) => skippedEntry(s, now))] }));
 }
 
 // Only the person who asked, only while it's pending.

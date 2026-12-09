@@ -7,8 +7,9 @@
 
 /* ---------- the hero (the person's home only) ---------- */
 .dh-hero {
-  position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--ds-space-5);
-  padding: 28px 32px; border-radius: var(--ds-radius-xl); background: var(--ds-surface-1); box-shadow: var(--ds-shadow-2);
+  position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--ds-space-5);
+  padding: 16px 22px;   /* TE1 (CI3): compact: 28px 32px before */
+  border-radius: var(--ds-radius-xl); background: var(--ds-surface-1); box-shadow: var(--ds-shadow-2);
 }
 .dh-mesh { position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background:
@@ -21,21 +22,25 @@
 .dh-mesh__shape:nth-child(3) { width: 240px; height: 240px; right: -70px; bottom: -130px; background: color-mix(in srgb, var(--dom-attendance) 26%, transparent); }
 [data-theme="dark"] .dh-mesh__shape { opacity: 0.42; }
 .dh-hero__main { min-width: 0; }
-.dh-hero__head { display: flex; align-items: center; gap: 10px; }
-.dh-hero h1 { margin: 0; font-size: var(--ds-display-2); line-height: 1.1; font-weight: 650; letter-spacing: -0.02em; color: var(--ds-text); }
-.dh-wave { font-size: 28px; line-height: 1; }
-.dh-hero__role { margin: 6px 0 0; font-size: var(--ds-text-base); color: var(--ds-text-2); }
-.dh-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
-.dh-chip { padding: 5px 12px; font-size: var(--ds-text-sm); font-weight: 600; background: color-mix(in srgb, var(--dom-soft) 88%, transparent); }
+/* TE1 (CI3): the greeting on ONE line, smaller; the role, the date and the chips on one line under it */
+.dh-hero__head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dh-hero h1 { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ds-text-2xl); line-height: 1.2; font-weight: 650; letter-spacing: -0.015em; color: var(--ds-text); }
+.dh-wave { flex: none; font-size: 22px; line-height: 1; }
+.dh-hero__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; min-width: 0; }
+.dh-hero__role { margin: 0; font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-text-2); }
+.dh-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.dh-chip { padding: 3px 10px; font-size: var(--ds-text-xs); font-weight: 600; background: color-mix(in srgb, var(--dom-soft) 88%, transparent); }
 .dh-chip__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dom); }
-.dh-chips__shift .shift-line { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 5px 12px; border: 0; border-radius: var(--ds-radius-pill);
-  background: color-mix(in srgb, var(--dom-neutral-soft) 88%, transparent); color: var(--dom-neutral-ink); font-size: var(--ds-text-sm); box-shadow: none; }
+.dh-chips__shift .shift-line { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 3px 10px; border: 0; border-radius: var(--ds-radius-pill);
+  background: color-mix(in srgb, var(--dom-neutral-soft) 88%, transparent); color: var(--dom-neutral-ink); font-size: var(--ds-text-xs); box-shadow: none; }
 .dh-chips__shift .shift-line__icon { display: inline-grid; place-items: center; }
 .dh-chips__shift .shift-line__icon .icon { width: 15px; height: 15px; }
 .dh-chips__shift .shift-line__text { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
 .dh-chips__shift .shift-line__text strong { font-weight: 600; }
 .dh-chips__shift .shift-line__sub { color: var(--ds-text-2); font-weight: 400; }
 .dh-hero__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ds-space-2); }
+/* TE1 (CI3): with the check-in card, the page's own buttons sit under the greeting (beside the card they squeezed it short at 1280) */
+.dh-hero__actions--under { justify-content: flex-start; margin-top: 10px; }
 .dh-mark { min-height: 44px; padding: 0 18px; border-radius: var(--ds-radius-pill); font-weight: 600; }
 
 /* ---------- the grid ---------- */
@@ -151,7 +156,7 @@
 
 /* ---------- 768: one column, a fixed order (as the grid reads) ---------- */
 @media (max-width: 900px) {
-  .dh-hero { grid-template-columns: minmax(0, 1fr); padding: 24px; }
+  .dh-hero { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px 18px; }
   .dh-hero__actions { justify-content: flex-start; }
   .dh-grid { grid-template-columns: minmax(0, 1fr); }
   .dh-cell, .dh-grid--team .dh-cell--posts { grid-column: 1 / -1; }
@@ -164,8 +169,8 @@
 }
 /* ---------- 412: priority order: Needs you, Do next, the numbers, the team, announcements ---------- */
 @media (max-width: 560px) {
-  .dh-hero { padding: 20px; border-radius: var(--ds-radius-lg); }
-  .dh-hero h1 { font-size: var(--ds-text-2xl); }
+  .dh-hero { padding: 14px; border-radius: var(--ds-radius-lg); }
+  .dh-hero h1 { font-size: var(--ds-text-xl); }
   .dh-hero__actions > * { flex: 1 1 auto; justify-content: center; }
   .dh-cell--needs { order: 1; }
   .dh-cell--next { order: 2; }

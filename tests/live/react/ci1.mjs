@@ -368,7 +368,7 @@ if (ONLY.includes("G")) {
     ["admin", "users/user-profile.html?id=EMP-1105", "Users", "/pages/users/users-list.html"],
     ["admin", "access/role-editor.html?role=emp", "Roles & permissions", "/pages/access/roles-list.html"],
     ["emp", "account/change-password.html", "My profile", "/pages/account/my-profile.html"],
-    ["emp", "account/my-locations.html", "My profile", "/pages/account/my-profile.html"],
+    // MG1 (behaviour; My locations is in the sidebar now, under Time & Attendance, with no back link: CI2 ruling 5; it joins the pages with none below)
     ["emp", `visits/visit.html?id=${D.visit}`, "My visits", "/pages/visits/my-visits.html"],
     ["admin", `visits/visit.html?id=${D.visit}`, "Team visits", "/pages/visits/team-visits.html"],
     ["emp", `it/request.html?id=${D.itRequest}`, "My IT requests", "/pages/it/mine.html"],
@@ -388,7 +388,7 @@ if (ONLY.includes("G")) {
     await n.ctx.close(); }
   // a page reached other ways (search, a topbar menu, several parents) is not a child page either: none
   { const n = await make("admin");
-    const other = ["leave/holidays.html", "leave/leave-policy.html", "payroll/rates-rules.html", "account/appearance.html", "account/my-profile.html", "attendance/regularization.html", "company/about.html", "company/offices.html", "system/settings.html"];
+    const other = ["leave/holidays.html", "leave/leave-policy.html", "payroll/rates-rules.html", "account/appearance.html", "account/my-profile.html", "account/my-locations.html" /* MG1 */, "attendance/regularization.html", "company/about.html", "company/offices.html", "system/settings.html"];
     const got = [];
     for (const p of other) { await go(n, p); if (await n.t.$("[data-back-link]")) got.push(p); }
     check("G4", `none of the ${other.length} pages that are neither in the sidebar nor a child page shows one`, got.length === 0, j(got));
@@ -439,7 +439,7 @@ if (ONLY.includes("X")) {
   // the child pages with their back link, and the sidebar scrolled (1280 light; the child pages also at 412)
   { const D = fixture("detail").info;
     for (const [name, who, page] of [["apply-leave", "emp", "leave/apply-leave.html"], ["user-form", "admin", "users/user-form.html"], ["user-profile", "admin", "users/user-profile.html?id=EMP-1105"], ["role-editor", "admin", "access/role-editor.html?role=emp"],
-      ["change-password", "emp", "account/change-password.html"], ["my-locations", "emp", "account/my-locations.html"], ["visit", "emp", `visits/visit.html?id=${D.visit}`], ["it-request", "emp", `it/request.html?id=${D.itRequest}`]]) {
+      ["change-password", "emp", "account/change-password.html"], /* MG1: my-locations has no back link now */ ["visit", "emp", `visits/visit.html?id=${D.visit}`], ["it-request", "emp", `it/request.html?id=${D.itRequest}`]]) {
       for (const width of [1280, 412]) {
         const n = await make(who, { scene: "detail", width });
         await go(n, page);

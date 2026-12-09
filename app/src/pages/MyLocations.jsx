@@ -201,7 +201,7 @@ function Content() {
 
   return (
     <>
-      <PageHeader title="My locations" subtitle="Where you may check in from" breadcrumb={[{ label: "My account", to: pageUrl("account/my-profile.html") }, { label: "My locations" }]}
+      <PageHeader title="My locations" subtitle="Where you may check in from"   /* TE1 (MG1 ruling 2): a sidebar page: no breadcrumb, no back link */
         actions={<Link className="ds-btn" to={pageUrl(OFFICES)}><Icon d={ICON.building} />Offices</Link>} />
       <div className="ds-stack">
         <Card id="my-office" title="Your office" meta={office ? (office.type === "head" ? "Head office" : "Branch") : undefined}>
@@ -209,15 +209,15 @@ function Content() {
             : <p className="ds-hint">No office is set for you. Ask an Admin.</p>}
         </Card>
         <MyPlacesCard />
-        {eligible ? (
+        {eligible ? (!savedHome && (   // MG1: L2's Temporary home card is gone (its requests and history stay readable below)
           <div className="ds-cards ds-cards--wide">
-            {HOME_KINDS.filter((kind) => !(kind === "permanent" && savedHome)).map((kind) => <HomeCard key={kind} kind={kind} home={home} pending={pendingOf(kind)} onChange={setChanging} />)}
+            <HomeCard kind="permanent" home={home} pending={pendingOf("permanent")} onChange={setChanging} />
           </div>
-        ) : (
+        )) : (
           <Card id="home-off" title="Home check-in">
             <div className="ds-stack" id="home-off-text">
               <p><strong>Home check-in isn't on for you.</strong> You check in from your office{office ? `, ${office.name}` : ""}.</p>
-              <p className="ds-hint">If you work from home, ask {askWhom(user?.id)} to turn on home check-in for you. Then you can set your permanent and temporary home here.</p>
+              <p className="ds-hint">If you work from home, ask {askWhom(user?.id)} to turn on home check-in for you. Then you can set your home here.</p>
             </div>
           </Card>
         )}

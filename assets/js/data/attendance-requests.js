@@ -30,6 +30,7 @@ import { joinedOn } from "./employment-period.js";
 import { sessionsOf } from "./day-sessions.js";   // CI2
 import { hasPermission } from "../config/roles.js";
 import { logEvent } from "./audit-trail.js";
+import { approverFor, routeFor, decidesRoute, noteEscalatedDecision, localDay } from "./approvers.js";   // MG1
 import { ISSUE_LABEL } from "../ui/attendance-view.js";   // the three issues' words are written there only
 
 export const DAY_FIX_KINDS = ["late-arrival", "missed-check-in", "missed-check-out", "missed-both"];
@@ -135,7 +136,7 @@ export function requestDayFix(userId, fields = {}) {
   if (problem) return problem;
   const v = fieldsOf(fields);
   const managerId = managerOf(userId);
-  const stage = managerId ? "manager" : "hr";
+  const stage = managerId || approverFor(userId, "attendance").approverId ? "manager" : "hr";   // MG1: or a manager further up
   const record = storedRecord(userId, v.date);
   const later = v.session ? sessionsOf(record)[v.session] ?? null : null;   // CI2
   const s = shape(v);
@@ -150,12 +151,15 @@ export function requestDayFix(userId, fields = {}) {
 
 // How this person may decide this request: "manager" (the person's manager now), "hr" (attendance:approve, nobody manages them), "override"
 // (attendance:approve while a manager could decide), or null. Never their own.
+// MG1: "the person's manager" is the live route (data/approvers.js): the nearest flagged manager who can act, their delegate, or after
+// the SLA the next one up (the previous one may still decide).
+export const fixRoute = (r) => routeFor({ userId: r.userId, kind: "attendance", sentOn: r.appliedOn ?? localDay(r.history?.[0]?.at ?? null) });
 export function dayFixRole(viewerId, r) {
   const viewer = active(viewerId);
   if (!viewer || !r || viewer.id === r.userId) return null;
-  const mgr = managerOf(r.userId);
-  if (mgr && mgr === viewer.id) return "manager";
-  if (hasPermission(viewer, "attendance:approve")) return mgr ? "override" : "hr";
+  const route = fixRoute(r);
+  if (decidesRoute(route, viewer.id)) return "manager";
+  if (hasPermission(viewer, "attendance:approve")) return route.approverId ? "override" : "hr";
   return null;
 }
 
@@ -168,7 +172,8 @@ export function decideDayFix(deciderId, requestId, decision, note = "") {
   if (decider.id === r.userId) return fail("You can't decide your own request.");
   if (r.status !== "pending") return fail(`This request is already ${r.status}.`);
   const role = dayFixRole(deciderId, r);
-  if (!role) { const m = managerOf(r.userId); return fail(m ? `Only ${getUser(m)?.name ?? "their manager"}, the person's manager, or HR can decide this request.` : "Only HR or an Admin can decide this request."); }
+  const route = fixRoute(r);   // MG1
+  if (!role) { const m = route.approverId; return fail(m ? `Only ${getUser(m)?.name ?? "their manager"}, the person's manager, or HR can decide this request.` : "Only HR or an Admin can decide this request."); }
   if (decision !== "approve" && decision !== "reject") return fail('Decision must be "approve" or "reject".');
   const text = String(note ?? "").trim();
   if (text.length > 200) return fail("Keep the note to 200 characters.", "note");
@@ -185,6 +190,7 @@ export function decideDayFix(deciderId, requestId, decision, note = "") {
   }
   const done = updateDayFix(requestId, { status: decision === "approve" ? "approved" : "rejected", stage: "done", history: [...r.history, entry] });
   if (!done.ok) return done;
+  if (role === "manager" || role === "hr") noteEscalatedDecision(route, deciderId, r.userId, `Day fix ${r.id}`);   // MG1
   logEvent({ actorId: deciderId, userId: r.userId, kind: decision === "approve" ? "day-fix-approved" : "day-fix-rejected",
     detail: `${r.id}, ${dayWords(r.date)}${role === "override" ? " (HR override)" : ""}` });
   return done;
@@ -204,7 +210,7 @@ export function cancelDayFix(userId, requestId) {
 // Who may see a request: the person, their manager now, and HR / an Admin (attendance:view-all).
 function mayView(viewer, r) {
   if (!viewer || !r) return false;
-  return r.userId === viewer.id || managerOf(r.userId) === viewer.id || hasPermission(viewer, "attendance:view-all");
+  return r.userId === viewer.id || managerOf(r.userId) === viewer.id || hasPermission(viewer, "attendance:view-all") || (r.status === "pending" && decidesRoute(fixRoute(r), viewer.id));   // MG1
 }
 export function getDayFix(viewerId, requestId) {
   const r = getRegularization(requestId);

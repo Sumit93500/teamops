@@ -31,12 +31,12 @@ NAMED = {
     "rbac": "adminguard deactguard demoteguard deptguard departments userguard users-list user-profile my-profile managerid mgrscope mgrfall "
             "overrides recordrole roleview sessrole financeperm holders nottheirs reactivate rejoin joiners joindate joinguard newhire "
             "newstarts notjoined leavers firstleft tenure comeback delnames store authpages authnotes acctpages signnotes accounts emprecord employment createdon lockout bank",
-    "attendance": "attendance mark myatt reg team workedday bothdates cells view decidegap absence latepause relief shifts",
+    "attendance": "attendance mark myatt reg team workedday bothdates cells view decidegap absence latepause relief shifts ci3",   # TE1: ci3
     "locations": "company offices homes devices places punch14 perms14 chosen f1data",
     "leave": "leave leavebal holiguard holileave holipast leavebands",
     "payroll": "payroll payrun payruns payslip payclock paygate salary salchain saledit salinbox salpage salwrite wfsalary tdsyear payrules paystructure paysettings binding lopalloc "
                "taxlabel taxnote unpaid periods adjacent gap",
-    "expenses": "expenses exppage expinbox expclaim claims",
+    "expenses": "expenses exppage expinbox expclaim claims te1",   # TE1: te1
     "assets": "inventory invpages assetpages assetreq vendorpages heldassets handover delheld stranded",
     "requests": "approvals chain decision forward closing deferred delask delopen cardbell bellphone accesscard resetcard",
     "charts": "admdash hrdash findash dash boards chartdata emptyrange legend dots findsort",

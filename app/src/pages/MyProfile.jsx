@@ -16,6 +16,7 @@ import { load } from "../../../assets/js/core/storage.js";
 import { devicesFor, MAX_DEVICES } from "../../../assets/js/data/devices-store.js";
 import { officeOf } from "../../../assets/js/data/offices-store.js";
 import { homeOf } from "../../../assets/js/data/locations-store.js";
+import { currentTemporaryHome } from "../../../assets/js/data/saved-places.js";   // TE1
 import { formatDay, localDateOf } from "../../../assets/js/ui/leave-view.js";
 import { maskAccount, maskPan } from "../../../assets/js/ui/pii.js";
 import Frame from "../ui/Frame.jsx";
@@ -123,6 +124,7 @@ function MyDevices({ userId }) {
 function CheckInPlaces({ userId }) {
   const office = useData(() => officeOf(userId), [userId]);
   const home = useData(() => homeOf(userId), [userId]);
+  const temp = useData(() => currentTemporaryHome(userId), [userId]);   // TE1: on or to come
   const place = (h) => (h ? h.address : "Not set");
   return (
     <section className="card" id="my-places">
@@ -132,7 +134,7 @@ function CheckInPlaces({ userId }) {
           <Kv term="Office">{office ? office.name : "Not set"}</Kv>
           <Kv term="Home check-in">{home.homeEligible ? "On" : "Off"}</Kv>
           {home.homeEligible && <Kv term="Permanent home">{place(home.permanent)}</Kv>}
-          {home.homeEligible && <Kv term="Temporary home">{place(home.temporary)}</Kv>}
+          {temp && ["approved", "saved", "voided"].includes(temp.state) && <Kv term="Temporary home">{`${temp.name}, ${formatDay(temp.from)} to ${formatDay(temp.to)}`}</Kv>}
         </dl>
       </div>
     </section>

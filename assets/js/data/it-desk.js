@@ -399,6 +399,7 @@ export function cancelRequest(actorId, requestId, reason, now = Date.now()) {
   const b = readItBox();
   const r = findReq(b, requestId);
   if (!r || !sees(actor, r)) return fail("You can't see this request.");
+  if (r.type === "place-change") return fail("A location change is finished by setting the new location or asking for a capture, or cancelled on its own page.");   // MG1
   if (!(r.requesterId === actor.id || isIT(actor))) return fail("Only whoever raised it, or IT, can cancel it.");
   const n = noteCheck(reason, "Reason");
   if (n.error) return fail(n.error, "reason");
@@ -750,7 +751,7 @@ export function availableActions(viewerId, requestId) {
   if (mineAssigned && sens && r.status === "in-progress" && (r.type !== "new-account" || r.prepared)) add("submit");
   if (mineAssigned && r.status === "rejected") add("resume");
   if (!approvalPath(r, v, permissionsOf, adminCount()).error) { add("approve"); if (!approvalRefusal(r, v, permissionsOf)) add("reject"); }
-  if ((r.requesterId === v.id || isIT(v)) && canMove(r.status, "cancelled")) add("cancel");
+  if ((r.requesterId === v.id || isIT(v)) && canMove(r.status, "cancelled") && r.type !== "place-change") add("cancel");   // MG1: a place change closes on its own page
   const exec = EXEC_ACTION[r.type];
   const stepFor = (override) => {
     const base = executionRefusal(r, v, permissionsOf, { override, sensitive: sens });

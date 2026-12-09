@@ -140,6 +140,19 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
   attendance and Team attendance's first in / last out / total / sessions; B the picker by keyboard and ARIA, the extra office, the bottom
   sheet at 412; C Home's first capture and HR's check; D outside the radius; E a location change end to end; F a temporary place; G HR's
   settings and extra offices; X the new screens at 1280 and 412, light and dark; Z contrast and errors).
+- **mg1:** MG1's approvals, each scene's data made by the repo's own data layer in a child process (A the employee form's People
+  manager switch and the profile's Approver line, B delegation: the card, the delegate's marks and chips, the read-only card, HR's
+  Delegations, C escalation: the marks, both approvers, the bell, Approval rules, D the CI2 rulings at 1280 and 412, E My locations in
+  the sidebar, X the review set at 1280 and 412, light and dark, Z contrast and errors); `tests/live/react/mg1.mjs`, and
+  `tests/live/mg1.mjs` for the data layer. See [approvals.md](approvals.md).
+- **ci3:** TE1 part 0, each scene's data made by the repo's own data layer in a child process (H the compact hero on every role at 1280
+  and 412 with and without sessions: heights, one line each, ONE button, the summary by the keyboard; T the temporary home: the switch's
+  words, the form, Check in from between its dates, the first capture, HR's review card, one at a time, End; R the MG1 rulings; X the
+  review set at 1280 and 412, light and dark; Z errors); `tests/live/react/ci3.mjs`, and `tests/live/ci3.mjs` for the data layer. See
+  [check-in.md](check-in.md).
+- **te1:** TE1's travel and expenses (J a trip asked, approved by the manager and Finance in the inbox and the card, paid out, claimed;
+  A advances; M mileage and fuel; P petty cash; B budgets; S who sees what; X the review set; Z errors); `tests/live/react/te1.mjs`, and
+  `tests/live/te1.mjs` for the data layer. See [travel-expenses.md](travel-expenses.md).
 - **ci1:** CI1's Check in / Check out button on the dashboard hero, each scene's data made by the repo's own data layer in a child process (A the button, the one-time rounded location, Check out with the time so far, B no Mark attendance page, C homes and client visits and the review card, D a self-only employee dashboard, E My to-do on every role, F the sidebar kept mounted and its scroll, G the back link on child pages only, H the device limit, X the review set, Z contrast); `tests/live/react/ci1.mjs`, and `tests/live/ci1.mjs` for the data layer.
 - **at1:** AT1's attendance requests, roster and bulk attendance, each scene's data made by the repo's own data layer in a child process (A who opens which page and the Time & Attendance group, B a day fix through the form and its refusals, C deciding: the manager, HR's override with a note, self-approval, a manager outside the relation, a payroll month approved since, a visit found at the decision, the late marks recomputed, D a swap that waits for the teammate's consent then the manager, the roster following, E the inbox, bell, card and Do next count, F the roster's scope, cells, week and month, G bulk attendance's preview, confirm and Cancel, H Mark attendance only when today needs a punch and once per dashboard, X 12 screen states at 412, 768 and 1280, light and dark, Z contrast). See [attendance-requests.md](attendance-requests.md).
 - **node_modules:** `tools/modules_guard.py` (see [../CLAUDE.md](../CLAUDE.md)); `tests/live/modguard.mjs`.

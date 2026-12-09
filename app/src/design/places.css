@@ -11,6 +11,9 @@
 .pl-list__meta { font-size: var(--ds-text-xs); color: var(--ds-text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pl-list--plain .pl-list__item { padding: 8px 12px; }
 .pl-sub { margin: 16px 0 8px; font-size: var(--ds-text-sm); font-weight: 700; }
+/* MG1: My locations' way to ask for a temporary place, with how it works */
+.pl-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--ds-border); }
+.pl-ask__how { flex: 1 1 260px; margin: 0; font-size: var(--ds-text-sm); color: var(--ds-text-2); }
 
 .pl-settings { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .pl-settings__table { width: 100%; }

@@ -137,8 +137,9 @@ if (ONLY.includes("N")) {
 if (ONLY.includes("S")) {
   console.log("\n--- S. Set once, then request a change ---");
   const n = await open("emp", PAGE, { store: [HOME({ "EMP-1105": person(true) })], geo: { latitude: 28.4721, longitude: 77.0725, accuracy: 30 } });
-  check("S1", "eligible: both homes \"Not set\" with a form each; empty requests and history say what comes next",
-    (await chip(n.t, "permanent")) === "Not set" && (await chip(n.t, "temporary")) === "Not set" && (await n.t.locator("#set-permanent-form").count()) === 1 && (await n.t.locator("#set-temporary-form").count()) === 1
+  // MG1 (behaviour; was: both homes "Not set" with a form each): CI2 ruling 1, My locations has no Temporary home card any more
+  check("S1", "eligible: the permanent home \"Not set\" with its form, no Temporary home card (MG1); empty requests and history say what comes next",
+    (await chip(n.t, "permanent")) === "Not set" && (await n.t.locator("#home-temporary").count()) === 0 && (await n.t.locator("#set-permanent-form").count()) === 1 && (await n.t.locator("#set-temporary-form").count()) === 0
     && (await text(n.t, "#location-requests tbody")) === "No change requests yet. Once a home is set, Request change sends one." && (await text(n.t, "#location-history tbody")) === "Nothing yet. Setting a home adds a line here.",
     j([await chip(n.t, "permanent"), await text(n.t, "#location-requests tbody"), await text(n.t, "#location-history tbody")]));
   await n.t.click("#set-permanent-form button[type=submit]"); await settle(n.t);
@@ -151,9 +152,7 @@ if (ONLY.includes("S")) {
   check("S4", "saved: toast, \"Set\" chip, the address / position / radius / day, a history line (Set: permanent home, by You)",
     after[0] === "Permanent home saved. You can check in from it now." && after[1] === "Set" && after[2] === "Address 7 Palm Grove, Sector 49, Gurugram Position 28.4721, 77.0725 Radius 150 m Set on 28 Sep 2026"
     && j(after[3]) === j(["28 Sep 2026", "Set: permanent home", "—", "7 Palm Grove, Sector 49, Gurugram", "You"]), j(after));
-  await n.t.fill("#set-temporary-address", "Hotel Lake View, Pune"); await n.t.fill("#set-temporary-lat", "abc"); await n.t.fill("#set-temporary-lng", "73.8"); await n.t.click("#set-temporary-form button[type=submit]"); await settle(n.t);
-  const latErr = await text(n.t, "#set-temporary-lat-error");
-  check("S5", "a typed latitude that isn't a number: refused at the latitude", /latitude/i.test(latErr ?? ""), latErr);
+  // MG1: S5 (a typed latitude refused) was read on the temporary home's form, gone with CI2 ruling 1; it is read below on the permanent one
   await n.t.click('#home-permanent button:has-text("Request change")'); await settle(n.t, 350);
   const dlg = await n.t.evaluate(() => [document.querySelector("#change-modal .modal__title, #change-modal h2")?.textContent, document.activeElement?.id]);
   await n.t.fill("#change-address", "45 Golf Course Road, Gurugram"); await n.t.fill("#change-lat", "28.45"); await n.t.fill("#change-lng", "77.1"); await n.t.fill("#change-reason", "x");
@@ -175,6 +174,10 @@ if (ONLY.includes("S")) {
   await d.t.click("#set-permanent-locate"); await settle(d.t, 800);
   const denied = await text(d.t, "#set-permanent-form [role='status']");
   check("S9", "location permission denied: says what to do instead (type the position)", /denied|couldn't be read/.test(denied ?? "") && /type/i.test(denied ?? ""), denied);
+  // MG1 (behaviour; was on the temporary home's form, gone with CI2 ruling 1): the same refusal on the permanent home's form
+  await d.t.fill("#set-permanent-address", "Hotel Lake View, Pune"); await d.t.fill("#set-permanent-lat", "abc"); await d.t.fill("#set-permanent-lng", "73.8"); await d.t.click("#set-permanent-form button[type=submit]"); await settle(d.t);
+  const latErr = await text(d.t, "#set-permanent-lat-error");
+  check("S5", "a typed latitude that isn't a number: refused at the latitude (the permanent home's form, MG1)", /latitude/i.test(latErr ?? ""), latErr);
   await d.ctx.close();
 }
 
@@ -363,11 +366,14 @@ if (ONLY.includes("Y")) {
 // ---------- K ----------
 if (ONLY.includes("K")) {
   console.log("\n--- K. Keyboard ---");
-  const n = await open("emp", PAGE, { store: [HOME({ "EMP-1105": person(true, PLACE_A) })] });
-  await n.t.focus("#set-temporary-address");
+  // MG1 (behaviour; was the temporary home's form, gone with CI2 ruling 1): the permanent home's form, on a person with no home set
+  const k = await open("emp", PAGE, { store: [HOME({ "EMP-1105": person(true) })] });
+  await k.t.focus("#set-permanent-address");
   const order = [];
-  for (let i = 0; i < 4; i++) { await n.t.keyboard.press("Tab"); order.push(await n.t.evaluate(() => document.activeElement.id || document.activeElement.textContent.trim())); }
-  check("K1", "the set form in order: address, Use my current location, latitude, longitude, Save", j(order) === j(["set-temporary-locate", "set-temporary-lat", "set-temporary-lng", "Save temporary home"]), j(order));
+  for (let i = 0; i < 4; i++) { await k.t.keyboard.press("Tab"); order.push(await k.t.evaluate(() => document.activeElement.id || document.activeElement.textContent.trim())); }
+  check("K1", "the set form in order: address, Use my current location, latitude, longitude, Save", j(order) === j(["set-permanent-locate", "set-permanent-lat", "set-permanent-lng", "Save permanent home"]), j(order));
+  await k.ctx.close();
+  const n = await open("emp", PAGE, { store: [HOME({ "EMP-1105": person(true, PLACE_A) })] });
   await n.t.focus('#home-permanent button:has-text("Request change")'); await n.t.keyboard.press("Enter"); await settle(n.t, 350);
   const first = await n.t.evaluate(() => document.activeElement.id);
   await n.t.keyboard.press("Escape"); await settle(n.t, 300);

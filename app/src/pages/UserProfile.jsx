@@ -23,6 +23,7 @@ import { listAssets } from "../../../assets/js/data/asset-register.js";   // AS2
 import { CONDITIONS } from "../../../assets/js/data/asset-rules.js";
 import { officeOf } from "../../../assets/js/data/offices-store.js";
 import { homeOf, locationChangesFor } from "../../../assets/js/data/locations-store.js";
+import { currentTemporaryHome } from "../../../assets/js/data/saved-places.js";   // TE1
 import { devicesFor, resetDevices } from "../../../assets/js/data/devices-store.js";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
@@ -38,6 +39,7 @@ import { Field, Input, Kv, initialsOf } from "../components/Form.jsx";
 import { Avatar } from "../ui/avatar.jsx";   // FS1
 import { STATUS } from "./UsersList.jsx";
 import { leavePolicyOn, bandText } from "../ui/leaveband.jsx";
+import { approverFor, isPeopleManager, VIA_WORDS } from "../../../assets/js/data/approvers.js";   // MG1
 import { relationOf } from "../../../assets/js/data/employee-record.js";
 import { PROFILE_SECTIONS } from "../../../assets/js/config/employee-fields.js";
 import { ProfileRecord, ChangeRequests, Completeness, History, AccountCard } from "../ui/profile.jsx";
@@ -115,6 +117,7 @@ function DeactivateDialog({ user, onClose, onDone }) {
 function Places({ user }) {
   const office = useData(() => officeOf(user.id), [user.id]);
   const home = useData(() => homeOf(user.id), [user.id]);
+  const temp = useData(() => currentTemporaryHome(user.id), [user.id]);   // TE1: on or to come
   const waiting = useData(() => locationChangesFor(user.id).filter((r) => r.status === "pending").length, [user.id]);
   const place = (h) => (h ? h.address : "Not set");
   return (
@@ -123,7 +126,7 @@ function Places({ user }) {
         ["Office", office ? `${office.name} (${office.type === "head" ? "head office" : "branch"}${office.state ? `, ${office.state}` : ""})` : "—"],
         ["Home check-in", home.homeEligible ? "Allowed" : "Not allowed", { muted: !home.homeEligible }],
         ["Permanent home", place(home.permanent), { muted: !home.permanent }],
-        ["Temporary home", place(home.temporary), { muted: !home.temporary }],
+        ...(temp && ["approved", "saved", "voided"].includes(temp.state) ? [["Temporary home", `${temp.name}, ${formatDay(temp.from)} to ${formatDay(temp.to)}`]] : []),   // TE1 ruling 5
         ["Change requests waiting", String(waiting)],
       ]} />
     </Card>
@@ -214,8 +217,11 @@ function Profile({ initial }) {
     );
   }
   const leaver = leavingDate(user);
+  // MG1: who their requests go to now (data/approvers.js), with the reason in a word
+  const approverRow = (id) => { const r = approverFor(id, "leave"); return ["Approver", r.approverId ? `${getUser(r.approverId)?.name ?? r.approverId} (via ${VIA_WORDS[r.via]})` : "HR or an Admin (no people manager above)"]; };
   const service = [["Tenure", tenure ? (away ? `${tenure} (${plural(away, "day", "days")} away)` : tenure) : "—", { muted: !tenure }],
-    leaver ? ["Last working day", formatDay(leaver, true)] : null, leavePolicyOn() ? ["Leave band", bandText(user.id)] : null];
+    leaver ? ["Last working day", formatDay(leaver, true)] : null, leavePolicyOn() ? ["Leave band", bandText(user.id)] : null,
+    approverRow(user.id), ["People manager", isPeopleManager(user.id) ? "Yes" : "No"]];   // MG1
   return (
     <>
       <PageHeader title="Employee profile" breadcrumb={[{ label: "Users", to: LIST }, { label: user.name }]}

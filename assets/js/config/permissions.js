@@ -5,7 +5,9 @@
 
 export const PERMISSIONS = {
   dashboard:     ["view", "finance"],   // finance: open the finance dashboard (dashboard/finance.html), Finance's landing (Manager scoping part 1)
-  approvals:     ["view", "decide"],
+  approvals:     ["view", "decide", "delegate", "settings"],   // MG1: delegate: hand on your own approvals while away (everyone holds it; only a people
+  // manager can use it: data/approvers.js); settings: the approval rules, and a delegation for anyone (HR, Admin). Not overridable.
+  // 145 -> 147 in 51 modules; Admin 143, HR 82, Finance 65, Employee 37, IT 52.
   users:         ["view", "create", "edit", "reset-password", "deactivate", "delete"],   // delete: Admin only (round 11N)
   pii:           ["view"],                       // bank account, PAN (personal identity data)
   departments:   ["create", "edit"],
@@ -105,6 +107,16 @@ export const PERMISSIONS = {
   // manages, as visits); manage: set a new location for an approved change, or ask for a capture at the next check-in (IT; the Admin; HR may
   // name another department in the check-in settings). Not overridable. 142 -> 145 in 51 modules; Admin 141, HR 80, Finance 64, Employee 36, IT 51.
   places:        ["request", "approve", "manage"],
+  // TE1 (2026-12-08): travel and expenses (docs/travel-expenses.md). travel:request ask for a trip and advances:request an advance (everyone);
+  // travel:approve decide them (everyone holds it: the approver comes from data/approvers.js approverFor, as visits; the Finance stage
+  // needs advances:manage); advances:manage the Finance stage, payouts and recoveries (Finance); pettycash:view every fund and
+  // pettycash:manage set funds, approve vouchers above the cap and top-ups (Finance; a fund's custodian keeps it by being named, as a
+  // relationship); budgets:manage the monthly budgets (Finance); travel:settings the travel and expense settings (Finance). The Admin
+  // holds all of them. Not overridable. 147 -> 155 in 55 modules; Admin 151, HR 85, Finance 73, Employee 40, IT 55.
+  travel:        ["request", "approve", "settings"],
+  advances:      ["request", "manage"],
+  pettycash:     ["view", "manage"],
+  budgets:       ["manage"],
 };
 
 // Flatten it into one list like dashboard:view, approvals:view, and so on.

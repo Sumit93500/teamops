@@ -23,6 +23,7 @@ import { getOffices, officeIdOf, setEmployeeOffice } from "../../../assets/js/da
 import { isHomeEligible, setHomeEligible } from "../../../assets/js/data/locations-store.js";
 import { setExtraOffices } from "../../../assets/js/data/place-settings.js";   // CI2
 import { ExtraOffices, extraOfficesStart } from "../ui/places.jsx";
+import { isPeopleManager, setPeopleManager } from "../../../assets/js/data/approvers.js";   // MG1
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { tabTitle } from "../data/company.js";
@@ -113,6 +114,7 @@ function Form({ editing, editId, startAt }) {
     manager: managerKey0, joining: toInputDate(editing?.dateOfJoining), empType: editing?.employmentType || "Full-time", location: editing?.location || (offices.find((o) => o.type === "head") ?? offices[0])?.name || "Remote",
     active: editing ? editing.status !== "inactive" : true,
     office: editing ? officeIdOf(editing.id) : officeIdOf(null), home: editing ? isHomeEligible(editing.id) : false, extras: extraOfficesStart(editing?.id),   // CI2
+    peopleManager: editing ? isPeopleManager(editing.id) : false,   // MG1: the stored flag, else "someone reports to them"
   }));
   const [f, setF] = useState(f0);
   const set = (k) => (v) => setF((s) => ({ ...s, [k]: v && v.target ? v.target.value : v }));
@@ -230,6 +232,7 @@ function Form({ editing, editId, startAt }) {
     if (Object.keys(recordChanges).length) { const rr = saveFields(userId, id, recordChanges); if (!rr.ok) toast(rr.error, "danger"); }
     if (canManageOffices && f.office && f.office !== officeIdOf(id)) setEmployeeOffice(userId, id, f.office);
     if (canEditPeople && f.home !== isHomeEligible(id)) setHomeEligible(userId, id, f.home);
+    if (canEditPeople && f.peopleManager !== isPeopleManager(id)) { const pr = setPeopleManager(userId, id, f.peopleManager); if (!pr.ok) toast(pr.error, "danger"); }   // MG1
     if (canEditPeople) { const xr = setExtraOffices(userId, id, f.extras.filter((o) => o !== (f.office ?? officeIdOf(id)))); if (!xr.ok) toast(xr.error, "danger"); }   // CI2: unchanged ones write nothing
     bump();
     setSaving(true);
@@ -255,7 +258,7 @@ function Form({ editing, editId, startAt }) {
   const review = {
     personal: [["First name", f.first.trim()], ["Last name", f.last.trim()], ["Date of birth", toDisplayDate(f.dob)], ["Employee ID", editing ? editing.id : peekNextId()]],
     contact: [["Work email", f.email.trim()], ["Phone", f.phone.trim()]],
-    employment: [["Department", label(deptOptions, f.department)], ["Designation", f.designation], ["Reporting manager", label(managerOptions, f.manager)], ["Date of joining", f.joining || editing ? toDisplayDate(f.joining) : `${toDisplayDate(todayIso())} (today)`],
+    employment: [["Department", label(deptOptions, f.department)], ["Designation", f.designation], ["Reporting manager", label(managerOptions, f.manager)], ["People manager", f.peopleManager ? "Yes: approves their team's requests" : "No"], ["Date of joining", f.joining || editing ? toDisplayDate(f.joining) : `${toDisplayDate(todayIso())} (today)`],
       ["Employment type", f.empType], ["Work location", f.location], ["Office", label(officeOptions, f.office)], ["Home check-in", f.home ? "Can check in from home" : "Office only"]],
     pay: [["Bank account number", f.bank.trim()], ["IFSC", f.ifsc.trim()], ["Bank name", f.bankName.trim()], ["Branch", f.branch.trim()], ["Account holder's name", f.holder.trim()], ["PAN", f.pan.trim().toUpperCase()],
       ["Aadhaar", f.aadhaar.trim() ? `•••• •••• ${f.aadhaar.replace(/\s/g, "").slice(-4)}` : onFile.aadhaarOnFile ? "On file" : ""]],
@@ -330,6 +333,11 @@ function Form({ editing, editId, startAt }) {
             <Field id="department" label="Department" required error={err("department")}><Select id="department" required placeholder="Select department" options={deptOptions} value={f.department} error={err("department")} onChange={set("department")} /></Field>
             <Field id="designation" label="Designation" required hint="The designation sets the default role." error={err("designation")}><Select id="designation" required placeholder="Select designation" options={designationOptions} value={f.designation} hint="The designation sets the default role." error={err("designation")} onChange={set("designation")} /></Field>
             <Field id="manager" label="Reporting manager"><Select id="manager" placeholder="No reporting manager" options={managerOptions} value={f.manager} onChange={set("manager")} /></Field>
+            <div className="ds-field" id="people-manager-field">
+              <span className="ds-field__label">People manager</span>
+              <Switch id="people-manager" label="Approves their team's requests" checked={f.peopleManager} disabled={!canEditPeople} onChange={set("peopleManager")} describedBy="people-manager-hint" />
+              <span className="ds-field__helper" id="people-manager-hint">{canEditPeople ? "Off: their team's requests go to the next people manager up, or to HR." : "Only HR or an Admin can change this."}</span>
+            </div>
             <Field id="joining" label="Date of joining"><Input id="joining" type="date" value={f.joining} onChange={set("joining")} /></Field>
             <Field id="emp-type" label="Employment type" hint={leavePolicyOn() && editing ? `Leave band: ${bandText(editing.id)}. It follows the employment type and the joining date.` : undefined}><Select id="emp-type" options={empTypes} value={f.empType} onChange={set("empType")} /></Field>
             <Field id="location" label="Work location"><Select id="location" options={locations} value={f.location} onChange={set("location")} /></Field>
@@ -342,8 +350,8 @@ function Form({ editing, editId, startAt }) {
             </Field>
             <div className="ds-field">
               <span className="ds-field__label">Home check-in</span>
-              <Switch id="home-eligible" label="Can check in from home" checked={f.home} disabled={!canEditPeople} onChange={set("home")} describedBy="home-eligible-hint" />
-              <span className="ds-field__helper" id="home-eligible-hint">{canEditPeople ? "They can then set a permanent and a temporary home once each; changes need an Admin's approval." : "Only HR or an Admin can change this."}</span>
+              <Switch id="home-eligible" label="Work from home allowed (Home and Temporary home)" checked={f.home} disabled={!canEditPeople} onChange={set("home")} describedBy="home-eligible-hint" />
+              <span className="ds-field__helper" id="home-eligible-hint">{canEditPeople ? "Both count as work from home. They check in from Home, and may set a temporary home (a PG, for example) themselves; moving a saved place needs approval." : "Only HR or an Admin can change this."}</span>
             </div>
             <ExtraOffices userId={editing?.id} ownOffice={f.office} value={f.extras} onChange={set("extras")} disabled={!canEditPeople} />
           </div>

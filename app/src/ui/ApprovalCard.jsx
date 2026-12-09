@@ -47,8 +47,11 @@ import { syncAnnouncementNotices, announcementNoticesFor, markAnnouncementRead }
 import { TYPES as IT_TYPES } from "../../../assets/js/data/it-rules.js";
 import { PRIORITY_LABEL } from "./it.jsx";
 import { PLACE_FLOW, placeRows } from "./places.jsx";   // CI2
+import { TRIP_FLOW, ADVANCE_FLOW, tripItem, tripRows, advanceItem, advanceRows } from "./travel.jsx";   // TE1
 import { placeItem } from "../../../assets/js/data/saved-places.js";
 import { bump } from "../data/bus.js";
+import { itemFlags, movedUpNotices } from "../data/approvalRoutes.js";   // MG1
+import { markNoticeRead as markMovedRead } from "../../../assets/js/data/approvers.js";
 import { pageUrl, IT_REQUEST, MY_TODO, ANNOUNCEMENTS } from "../routes.js";
 
 const INBOX = pageUrl("requests/approvals-inbox.html");
@@ -68,15 +71,16 @@ const LOOKUP = { itApprovals: itLookup, leave: getRequest, corrections: getRegul
   // AT1: a shift request as this person may see it; "pending" while it still waits (for the teammate or the decision)
   shiftChanges: (id) => { const r = getShiftRequest(getCurrentUserId(), id); return r ? { ...r, status: r.status === "consent" ? "pending" : r.status } : null; },
   swapConsents: (id) => { const r = getShiftRequest(getCurrentUserId(), id); return r ? { ...r, status: r.status === "consent" ? "pending" : r.status === "declined" ? "rejected" : r.status } : null; },
-  places: placeItem };   // CI2: a temporary place or a location change
+  places: placeItem,   // CI2: a temporary place or a location change
+  trips: tripItem, advances: advanceItem };   // TE1
 const shiftName = (id) => getShift(id)?.name ?? "another shift";
-const WHAT = { itApprovals: (r) => `IT request: ${IT_TYPES[r.type]?.label ?? r.type}`, leave: (r) => typeLabel(r.type), corrections: (r) => (isDayFix(r) ? "Attendance fix" : "Regularization"), shiftChanges: (r) => (r.type === "swap" ? "Shift swap" : "Shift change"), swapConsents: () => "Shift swap: your agreement", expenses: () => "Expense claim", assets: () => "Asset request", salary: () => "Salary change", locations: (r) => `${capital(r.kind)} home location change`, profile: () => "Bank and tax details change", overtime: () => "Overtime", unlock: () => "Locked account", visits: (v) => (v.sameDay ? "Visit, started today" : "Client / official visit"), visitLocations: (v) => `Visit location: ${v.side === "out" ? "check-out" : "check-in"} without a location`, places: (p) => (p.kind === "temporary" ? "Temporary place" : "Location change") };
+const WHAT = { itApprovals: (r) => `IT request: ${IT_TYPES[r.type]?.label ?? r.type}`, leave: (r) => typeLabel(r.type), corrections: (r) => (isDayFix(r) ? "Attendance fix" : "Regularization"), shiftChanges: (r) => (r.type === "swap" ? "Shift swap" : "Shift change"), swapConsents: () => "Shift swap: your agreement", expenses: () => "Expense claim", assets: () => "Asset request", salary: () => "Salary change", locations: (r) => `${capital(r.kind)} home location change`, profile: () => "Bank and tax details change", overtime: () => "Overtime", unlock: () => "Locked account", visits: (v) => (v.sameDay ? "Visit, started today" : "Client / official visit"), visitLocations: (v) => `Visit location: ${v.side === "out" ? "check-out" : "check-in"} without a location`, places: (p) => (p.kind === "temporary" ? "Temporary place" : "Location change"), trips: (t) => `Trip: ${t.from} to ${t.to}`, advances: (a) => (a.tripId ? `Trip advance (${a.tripId})` : "Advance") };
 const CHAIN_STAGE = { manager: "Manager", hr: "HR" };
 const STAGE = {
   leave: (r) => CHAIN_STAGE[r.stage] ?? r.stage, corrections: (r) => CHAIN_STAGE[r.stage] ?? r.stage,
   expenses: (r) => capital(EXPENSE_STAGE[r.stage] ?? r.stage), assets: (r) => capital(ASSET_STAGE[r.stage] ?? r.stage),
 };
-const SINCE = { itApprovals: (r) => r.createdAt, leave: (r) => r.history[0].at, corrections: (r) => r.history[0].at, expenses: (r) => r.history.at(-1).at, assets: (r) => r.history.at(-1).at, salary: (p) => p.enteredAt, locations: (r) => r.requestedAt, profile: (r) => r.requestedAt, overtime: (o) => o.requestedAt, unlock: (q) => q.requestedAt, visits: (v) => v.requestedAt ?? v.createdAt, visitLocations: (v) => v.requestedAt, shiftChanges: (r) => r.history[0].at, swapConsents: (r) => r.history[0].at, places: (p) => p.requestedAt };
+const SINCE = { itApprovals: (r) => r.createdAt, leave: (r) => r.history[0].at, corrections: (r) => r.history[0].at, expenses: (r) => r.history.at(-1).at, assets: (r) => r.history.at(-1).at, salary: (p) => p.enteredAt, locations: (r) => r.requestedAt, profile: (r) => r.requestedAt, overtime: (o) => o.requestedAt, unlock: (q) => q.requestedAt, visits: (v) => v.requestedAt ?? v.createdAt, visitLocations: (v) => v.requestedAt, shiftChanges: (r) => r.history[0].at, swapConsents: (r) => r.history[0].at, places: (p) => p.requestedAt, trips: (t) => t.requestedAt, advances: (a) => a.requestedAt };
 const ROWS = {
   itApprovals: itRows,
   leave: (r) => [["Dates", requestDates(r)], ["Days", formatDays(r.days)], ["Applied", formatDay(r.appliedOn)]],
@@ -98,11 +102,12 @@ const ROWS = {
   unlock: (q) => [["Failed sign-ins", String(q.attempts)], ["Locked at", new Date(q.lockedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })], ["Unlocks by itself at", new Date(q.lockedUntil).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })]],   // F2
   visitLocations: (v) => [["Where", v.siteName], ["Day", formatDay(v.date)], ["Punch", v.side === "out" ? "Check-out" : "Check-in"], ["Why no location", v.reason]],   // CV1b
   places: placeRows,   // CI2
+  trips: tripRows, advances: advanceRows,   // TE1
   visits: (v) => [["Where", v.siteName], ["Dates", v.toDate && v.toDate !== v.date ? `${formatDay(v.date)} to ${formatDay(v.toDate)}` : formatDay(v.date)], ...(v.sameDay ? [["Started", "Today, before approval"]] : [])],   // CV1
   overtime: (o) => [["Date", formatDay(o.date)], ["Shift", `${o.shiftName}, ends ${o.shiftEnd}`], ["Checked out", o.checkOut], ["Overtime", [Math.floor(o.minutes / 60) ? `${Math.floor(o.minutes / 60)} h` : "", o.minutes % 60 ? `${o.minutes % 60} min` : ""].filter(Boolean).join(" ")]],   // SH1
 };
 // The buttons' permission, as the inbox's rows carry it: the manager stage and salary changes go by relationship / record.
-const PERMISSION = { shiftChanges: "shifts:view", swapConsents: "shifts:view", itApprovals: "it:approve", leave: "leave:approve", corrections: "attendance:approve", expenses: "expenses:approve", assets: "assets:approve", locations: "locations:review", overtime: "overtime:approve", unlock: "accounts:unlock", visits: "visits:approve", visitLocations: "visits:approve", places: "places:approve" };
+const PERMISSION = { shiftChanges: "shifts:view", swapConsents: "shifts:view", itApprovals: "it:approve", leave: "leave:approve", corrections: "attendance:approve", expenses: "expenses:approve", assets: "assets:approve", locations: "locations:review", overtime: "overtime:approve", unlock: "accounts:unlock", visits: "visits:approve", visitLocations: "visits:approve", places: "places:approve", trips: "travel:approve", advances: "travel:approve" };
 
 export function waitingSince(timestamp) {
   const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(timestamp)) / 60000));
@@ -238,6 +243,13 @@ function waitingList() {
   }
 }
 
+// MG1: an item that moved up to this person, or that they cover for someone, says so first
+function bellWhat(kind, r) {
+  const me = getCurrentUserId(), w = WHAT[kind](r), f = itemFlags(kind, r, me);
+  if (f?.escalated && f.route.previousId !== me) return <><span className="bell-panel__flag">Moved up to you: </span>{w}</>;
+  return f?.delegated ? `Covering for ${nameOf(f.route.delegatorId)}: ${w}` : w;
+}
+
 function BellPanel({ onClose }) {
   const ref = useRef(null);
   const d = useData(waitingList, []);
@@ -245,6 +257,7 @@ function BellPanel({ onClose }) {
   const taskUpdates = useData(() => taskNoticesFor(getCurrentUserId(), { unreadOnly: true }), []);   // TD1: drawn only for the person they are for
   useEffect(() => { if (syncTaskNotices(Date.now())) bump(); }, []);   // TD1: when the bell opens
   const posts = useData(() => announcementNoticesFor(getCurrentUserId(), { unreadOnly: true }), []);   // SD1: new announcements meant for the person
+  const moved = useData(() => movedUpNotices(getCurrentUserId(), { unreadOnly: true }), []);   // MG1: their own requests that moved up a step
   useEffect(() => { if (syncAnnouncementNotices(getCurrentUserId(), Date.now())) bump(); }, []);   // SD1: made lazily, once per person and post
   const [pos] = useState(() => {
     const box = currentBell()?.getBoundingClientRect();
@@ -264,7 +277,7 @@ function BellPanel({ onClose }) {
               <li key={`${kind}-${r.id}`}>
                 <button className="bell-panel__item" type="button" aria-haspopup="dialog" data-card={kind} onClick={() => openApprovalCard(kind, r.id, { opener: currentBell() })}>
                   <span className={`${avatarClass(r.userId)} avatar--sm`}>{initials(nameOf(r.userId))}</span>
-                  <span className="bell-panel__text"><span className="bell-panel__name">{nameOf(r.userId)}</span><span className="bell-panel__what">{WHAT[kind](r)}</span></span>
+                  <span className="bell-panel__text"><span className="bell-panel__name">{nameOf(r.userId)}</span><span className="bell-panel__what">{bellWhat(kind, r)}</span></span>
                   <span className="bell-panel__when">{waitingSince(SINCE[kind](r))}</span>
                 </button>
               </li>
@@ -313,6 +326,20 @@ function BellPanel({ onClose }) {
             </ul>
           </>
         )}
+        {moved.length > 0 && (
+          <>
+            <div className="bell-panel__header"><h3 className="bell-panel__title" id="bell-moved-title">Your requests</h3></div>
+            <ul className="bell-panel__list" id="bell-moved-updates" aria-labelledby="bell-moved-title">
+              {moved.slice(0, BELL_SHOWN).map((n) => (
+                <li key={n.key} data-moved-notice={n.key}>
+                  <a className="bell-panel__item" href={n.page} onClick={() => { markMovedRead(getCurrentUserId(), n.key); bump(); }}>
+                    <span className="bell-panel__text"><span className="bell-panel__name">Moved up</span><span className="bell-panel__what">{n.text}</span></span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         <div className="bell-panel__footer"><InboxLink text="See all" /></div>
       </div>
     </div>
@@ -325,7 +352,7 @@ export function CardHost() {
   const open = useBellOpen();
   const { pathname } = useLocation();
   const opened = useRef({ opener: null, refresh: null, stale: false, width: 0 });
-  const flows = { shiftChanges: useDecision(SHIFT_FLOW), swapConsents: useDecision(SWAP_FLOW), itApprovals: useDecision(IT_FLOW), leave: useDecision(LEAVE_FLOW), corrections: useDecision(CORRECTION_FLOW), expenses: useDecision(EXPENSE_FLOW), assets: useDecision(ASSET_FLOW), salary: useDecision(SALARY_FLOW), locations: useDecision(LOCATION_FLOW), profile: useDecision(PROFILE_FLOW), overtime: useDecision(OVERTIME_FLOW), unlock: useDecision(UNLOCK_FLOW), visits: useDecision(VISIT_FLOW), visitLocations: useDecision(VISIT_LOCATION_FLOW), places: useDecision(PLACE_FLOW) };
+  const flows = { shiftChanges: useDecision(SHIFT_FLOW), swapConsents: useDecision(SWAP_FLOW), itApprovals: useDecision(IT_FLOW), leave: useDecision(LEAVE_FLOW), corrections: useDecision(CORRECTION_FLOW), expenses: useDecision(EXPENSE_FLOW), assets: useDecision(ASSET_FLOW), salary: useDecision(SALARY_FLOW), locations: useDecision(LOCATION_FLOW), profile: useDecision(PROFILE_FLOW), overtime: useDecision(OVERTIME_FLOW), unlock: useDecision(UNLOCK_FLOW), visits: useDecision(VISIT_FLOW), visitLocations: useDecision(VISIT_LOCATION_FLOW), places: useDecision(PLACE_FLOW), trips: useDecision(TRIP_FLOW), advances: useDecision(ADVANCE_FLOW) };
   const focusBack = () => {
     const back = connected(opened.current.opener) ? opened.current.opener : currentBell();
     back?.focus?.();

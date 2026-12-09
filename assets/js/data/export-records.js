@@ -12,6 +12,8 @@
 //                                               work task is dropped all the same
 //   payroll     export:payroll (Finance, HR; Admin)  the payroll register: every person's row of each month in the range (at most 12),
 //                                               the stored run where there is one (prepared or approved), else the draft
+//   pettycash   pettycash:view (Finance; Admin)  TE1: every petty cash voucher dated in the range, of every fund (data/petty-cash.js):
+//                                               the fund, the date, category, amount, note, whether a receipt is noted, the status and who
 // Dates in a file are YYYY-MM-DD and money is whole rupees, as the column names say.
 import { getAllUsers, getAllDepartments } from "./store.js";
 import { hasPermission } from "../config/roles.js";
@@ -24,6 +26,7 @@ import { visitsVisibleTo } from "./visits.js";
 import { KIND_LABEL, STATUS_LABEL as VISIT_STATUS } from "./visits-store.js";
 import { workTasksFor } from "./tasks-store.js";
 import { payrollRun, storedRun } from "./payroll-store.js";
+import { allFunds, allVouchers, VOUCHER_CATEGORIES } from "./petty-cash.js";   // TE1
 
 const DURATION = { full: "Full day", "first-half": "First half", "second-half": "Second half" };
 const CAP = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, " ") : "");
@@ -145,6 +148,19 @@ export const RECORD_MODULES = Object.freeze({
         }
       }
       return out;
+    },
+  },
+  // TE1: petty cash vouchers (pettycash:view: Finance; the Admin through every permission)
+  pettycash: {
+    label: "Petty cash", permission: "pettycash:view", maxDays: 366, noun: ["voucher", "vouchers"],
+    columns: () => [{ key: "id", header: "Voucher ID" }, { key: "fund", header: "Fund" }, { key: "date", header: "Date (YYYY-MM-DD)" }, { key: "category", header: "Category" },
+      { key: "amount", header: "Amount (₹)" }, { key: "note", header: "Note" }, { key: "receipt", header: "Receipt noted" }, { key: "status", header: "Status" }, { key: "by", header: "Recorded by" }],
+    rows: (viewerId, { from, to }) => {
+      const funds = new Map(allFunds().map((f) => [f.id, f]));
+      const name = (id) => getAllUsers().find((u) => u.id === id)?.name ?? id;
+      return allVouchers().filter((v) => v.date >= from && v.date <= to).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id, "en", { numeric: true }))
+        .map((v) => ({ id: v.id, fund: funds.get(v.fundId)?.name ?? v.fundId, date: v.date, category: VOUCHER_CATEGORIES[v.category] ?? v.category, amount: String(v.amount), note: v.note,
+          receipt: v.receipt ? "Yes" : "No", status: v.status === "waiting-finance" ? "Waiting for Finance" : CAP(v.status), by: name(v.by) }));
     },
   },
 });

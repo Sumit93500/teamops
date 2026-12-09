@@ -73,9 +73,13 @@ const withoutVisits = (s) => ({ ...s, sections: s.sections?.map((x) => (x.items 
 // The app's own links are read past on the app's side: Announcements and Help (SD1), My/Team visits (CV1), the import and export pages
 // (I1, I2), the to-do pages (TD1), the IT pages and Complete details (IT2), and for HR and Finance the inventory pages (AS2).
 const SD1_OWN = /^\/pages\/(announcements\/announcements|help\/help|it\/[a-z-]+|inventory\/complete-details)\.html/;
+// MG1 (CI2 ruling 5): My locations is a sidebar link (Time & Attendance); the old site has no such link: read past on the app's side
+const MG1_OWN = /^\/pages\/account\/my-locations\.html/;
+// TE1: Petty cash and Budgets (the Money group) are the app's own pages (checked in react/te1.mjs S): read past on the app's side
+const TE1_OWN = /^\/pages\/finance\/(petty-cash|budgets)\.html/;
 const sd1Links = (sections, drop) => (sections ?? []).flatMap((x) => x.items ?? []).filter((it) => !drop(it[1] ?? "")).map((it) => it.slice(0, 4)).sort((a, b) => (a[1] + a[0]).localeCompare(b[1] + b[0]));
 const sd1Old = (raw) => ({ ...ruledShell(raw), sections: sd1Links(withOffices(raw.sections), (p) => F2_PLACE.test(p)) });
-const sd1New = (raw, who) => ({ ...raw, sections: sd1Links(raw.sections, (p) => SD1_OWN.test(p) || CV1_VISITS.test(p) || I1_PAGE.test(p) || ((who === "hr" || who === "fin") && AS2_PAGES.test(p))) });
+const sd1New = (raw, who) => ({ ...raw, sections: sd1Links(raw.sections, (p) => SD1_OWN.test(p) || MG1_OWN.test(p) || TE1_OWN.test(p) /* TE1 */ || CV1_VISITS.test(p) || I1_PAGE.test(p) || ((who === "hr" || who === "fin") && AS2_PAGES.test(p))) });
 const ruledPhone = (s) => (s.toggle?.[0] ? { ...s, shown: [s.shown[0], `About ${COMPANY}`, ...s.shown.slice(1)] } : s);
 // L1 (ruled): the brand panel's "© 2026 OfficeOS. All rights reserved." line is gone; the footer says "© <year> <company> · Powered by OfficeOS"
 const ruledAuth = (s) => ({ ...s, text: s.text?.replace(/^O OfficeOS /, `N ${COMPANY} `).replace(/ © 2026 OfficeOS\. All rights reserved\./, ""), title: s.title?.replace(/\| OfficeOS$/, `| ${COMPANY}`) });

@@ -51,3 +51,13 @@
 .sel-sheet__title { margin: 0 4px 8px; font-size: var(--ds-text-sm); font-weight: 700; color: var(--ds-text); }
 .sel-list--sheet { position: static; max-height: none; padding: 0; border: 0; box-shadow: none; animation: none; overflow-y: auto; }
 .sel-list--sheet .sel-opt { min-height: 56px; }
+/* MG1: a footer under the options (Select's footer): the popover frames the list and the footer */
+.sel-pop { position: fixed; z-index: 90; display: flex; flex-direction: column; min-width: 220px; max-height: min(340px, 60vh); overflow: hidden; font-family: var(--ds-font, inherit);
+  background: var(--ds-surface-1); border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); box-shadow: var(--ds-shadow-float); transform-origin: top center;
+  animation: m-drop var(--dur-fast) var(--ease-out) both; }
+.sel-pop--up { transform-origin: bottom center; }
+.sel-pop.is-closing { animation: m-drop-out var(--dur-fast) var(--ease-in-out) both; }
+.sel-list--in-pop { position: static; flex: 1 1 auto; min-width: 0; max-height: none; border: 0; border-radius: 0; box-shadow: none; animation: none; }
+.sel-foot { flex: none; padding: 10px 14px 12px; border-top: 1px solid var(--ds-border); font-size: var(--ds-text-sm); }
+.sel-sheet .sel-foot { padding: 12px 4px 2px; }
+.sel-foot a { font-weight: 600; }

@@ -341,17 +341,20 @@ if (ONLY.includes("E")) {
 // ---------- F ----------
 if (ONLY.includes("F")) {
   console.log("\n--- F. A temporary place ---");
-  let n = await make("emp");
-  await go(n, "account/place-request.html");
-  await n.t.fill("#tp-name", "Client site, Gurugram"); await n.t.fill("#tp-from", "2026-12-10"); await n.t.fill("#tp-to", "2026-12-11"); await n.t.fill("#tp-reason", "Audit at the client");
-  await n.t.click("#tp-send"); await sleep(n.t, 600);
-  check("F1", "asked: waiting for the manager; not offered at check-in yet", /Waiting for your manager/.test(await txt(n.t, "#place-requests") ?? ""));
-  await go(n, DASH);
-  check("F2", "...the picker doesn't offer it before approval", !((await optionLabels(n.t, "checkin-from")) ?? []).includes("Client site, Gurugram"));
+  let n = await make("emp", { scene: "home" });   // TE1 (behaviour; a temporary home needs HR's work-from-home switch, on in this scene)
+  // TE1 (behaviour; CI3: a temporary home is set by the person on My locations with no manager's approval, and the request page no
+  // longer asks for one (react/ci3.mjs T); was asked on the request page, waiting for Sneha, offered only after her Approve)
+  await go(n, "account/my-locations.html");
+  await n.t.click("#set-temporary-home"); await sleep(n.t, 400);
+  await n.t.fill("#temp-home-name", "Client site, Gurugram"); await n.t.fill("#temp-home-to", "2026-12-11"); await n.t.fill("#temp-home-reason", "Audit at the client");
+  await n.t.click("#temp-home-save"); await sleep(n.t, 600);
+  const set = ((await store(n.t, "saved-places"))?.places ?? []).find((p) => p.name === "Client site, Gurugram");
+  check("F1", "set on My locations: ready at once (approved, set by the person, no manager)", set?.state === "approved" && set.origin === "self" && set.managerId === null, j(set));
   await go(n, "requests/approvals-inbox.html", "mgr");
-  check("F3", "Sneha's inbox has 'Temporary place: Arjun Kapoor' with its dates", /Temporary place: Arjun Kapoor/.test(await txt(n.t, "#inbox-table tr[data-place]") ?? "") && /10 Dec/.test(await txt(n.t, "#inbox-table tr[data-place]") ?? ""));
-  await n.t.locator("#inbox-table tr[data-place]").getByRole("button", { name: "Approve", exact: true }).click(); await confirmYes(n.t);
-  await go(n, DASH, "emp");
+  check("F2", "...nothing waits for Sneha", !(await n.t.$("#inbox-table tr[data-place]")));
+  await go(n, "account/place-request.html", "emp");
+  check("F3", "...and the request page no longer asks for a temporary place", !(await n.t.$("#tp-name")) && !(await n.t.$("#temp-request")));
+  await go(n, DASH);
   const h = (await optionHints(n.t, "checkin-from")) ?? [];
   check("F4", "approved: offered today, 'Not saved yet, will be captured'", h.some((x) => x.label === "Client site, Gurugram" && x.hint === "Not saved yet, will be captured"), j(h));
   await n.ctx.clock.setFixedTime(at(10, 0, "2026-12-14")); await go(n, DASH);

@@ -1,6 +1,6 @@
 // The React app's sidebar and search lists (L2): config/nav.js's NAV and OTHER_PAGES (the old site's, unchanged) plus the
 // app's own pages. Offices joins the Attendance section for everyone (offices:view is everyone's self-service; the L1
-// ruling); My locations is found by search and linked from My profile. The app's own pages aren't in
+// ruling); My locations sits in Time & Attendance (MG1) and is linked from My profile. The app's own pages aren't in
 // config/routes.js, so canOpenPage() doesn't know them: openable() lets anyone signed in open them.
 import { NAV, OTHER_PAGES } from "../../../assets/js/config/nav.js";
 import { canOpenPage } from "../../../assets/js/core/guard.js";
@@ -16,11 +16,15 @@ import { PEOPLE_ITEMS, PAYROLL_ITEMS, AREA_IMPORT_ITEMS, isImportPage, mayOpenIm
 import { TASK_ITEMS, isTaskPage, mayOpenTaskPage } from "./taskAccess.js";   // TD1
 import { ATT_ITEMS, isAttPage, mayOpenAttPage } from "./attendanceAccess.js";   // AT1
 import { ATT_REQUESTS, ROSTER, BULK_ATTENDANCE } from "../routes.js";   // AT1
+import { PETTY_CASH, BUDGETS } from "../routes.js";   // TE1
+import { MONEY_ITEMS, isMoneyPage, mayOpenMoneyPage } from "./moneyAccess.js";
 import { ANNOUNCEMENTS, HELP, MY_TODO, TEAM_TASKS, IT_DASHBOARD, IT_REQUESTS, IT_MINE, IT_NEW, IT_LICENCES, IT_OFFBOARDING, IT_REVIEW, IMPORT_EMPLOYEES, IMPORT_HISTORY, EXPORT_PAY,
   IMPORT_ASSETS, IMPORT_STOCK, IMPORT_LICENCES, IMPORT_LEAVE, IMPORT_ATTENDANCE, EXPORT_DATA } from "../routes.js";   // SD1
 
 const PIN = "M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5";
 const OFFICES_ITEM = { label: "Offices", icon: "pin", iconPath: PIN, href: OFFICES, permission: "offices:view" };
+// MG1: My locations for everyone (locations:set-own is everyone's self-service), next to Attendance requests
+const MY_LOCATIONS_ITEM = { label: "My locations", icon: "pin", iconPath: PIN, href: MY_LOCATIONS, permission: "locations:set-own" };
 // F2: placeholder pages are left out (a group left empty goes too)
 // CV1: My visits for everyone (visits:request); Team visits for HR and Admin (visits:view-all) and for a manager (alsoForReports)
 const MY_VISITS_ITEM = { label: "My visits", icon: "pin", iconPath: PIN, href: MY_VISITS, permission: "visits:request" };
@@ -50,25 +54,25 @@ export const SD1_GROUPS = [
   { group: "Main", icon: "dashboard", hrefs: ["@landing", "requests/approvals-inbox.html", ANNOUNCEMENTS, HELP] },
   { group: "My work", icon: "requests", iconPath: MY_WORK_ICON, hrefs: [MY_TODO, "attendance/my-attendance.html", "leave/my-leave.html", MY_VISITS,
     "requests/my-requests.html", "requests/claim-expense.html", "payroll/payslips.html", "inventory/my-assets.html", IT_MINE, IT_NEW] },
-  { group: "Time & Attendance", icon: "attendance", hrefs: ["attendance/team-attendance.html", ATT_REQUESTS, ROSTER, BULK_ATTENDANCE, "leave/leave-approvals.html", "leave/team-leave.html", TEAM_VISITS, TEAM_TASKS,
+  { group: "Time & Attendance", icon: "attendance", hrefs: ["attendance/team-attendance.html", ATT_REQUESTS, MY_LOCATIONS, ROSTER, BULK_ATTENDANCE, "leave/leave-approvals.html", "leave/team-leave.html", TEAM_VISITS, TEAM_TASKS,
     "attendance/shifts.html", IMPORT_ATTENDANCE, IMPORT_LEAVE, OFFICES] },
-  { group: "Money", icon: "payroll", hrefs: ["payroll/payroll-run.html", "payroll/salary-structure.html", "finance/tax-deductions.html", "finance/expenses.html", EXPORT_PAY] },
+  { group: "Money", icon: "payroll", hrefs: ["payroll/payroll-run.html", "payroll/salary-structure.html", "finance/tax-deductions.html", "finance/expenses.html", PETTY_CASH, BUDGETS, EXPORT_PAY] },   // TE1: Petty cash, Budgets
   { group: "People", icon: "people", hrefs: ["users/users-list.html", "users/departments.html", "access/designations.html", "access/roles-list.html", IMPORT_EMPLOYEES, IMPORT_HISTORY] },
   { group: "IT & Assets", icon: "assets", hrefs: [IT_DASHBOARD, IT_REQUESTS, IT_LICENCES, IT_OFFBOARDING, IT_REVIEW, "inventory/items.html", "inventory/asset-assignment.html",
     "inventory/stock-movements.html", "inventory/vendors.html", COMPLETE_DETAILS, IMPORT_ASSETS, IMPORT_STOCK, IMPORT_LICENCES] },
   { group: "System", icon: "system", hrefs: ["system/settings.html", EXPORT_DATA] },
 ];
 const BASE_ITEMS = BASE_NAV.flatMap((g) => g.items);
-const itemFor = (href) => (href === ANNOUNCEMENTS ? ANNOUNCEMENTS_ITEM : href === HELP ? HELP_ITEM : ATT_ITEMS.find((i) => i.href === href) ?? BASE_ITEMS.find((i) => i.href === href));   // AT1: its own pages
+const itemFor = (href) => (href === ANNOUNCEMENTS ? ANNOUNCEMENTS_ITEM : href === HELP ? HELP_ITEM : href === MY_LOCATIONS ? MY_LOCATIONS_ITEM : ATT_ITEMS.find((i) => i.href === href) ?? MONEY_ITEMS.find((i) => i.href === href) ?? BASE_ITEMS.find((i) => i.href === href));   // AT1: its own pages; TE1 the Money ones
 export const APP_NAV = SD1_GROUPS.map(({ hrefs, ...g }) => ({ ...g, items: hrefs.map(itemFor).filter(Boolean) })).filter((g) => g.items.length > 0);
 export const UNPLACED = BASE_ITEMS.filter((i) => !SD1_GROUPS.some((g) => g.hrefs.includes(i.href))).map((i) => i.href);
-export const APP_OTHER_PAGES = [...OTHER_PAGES, { label: "My locations", group: "Attendance", href: MY_LOCATIONS }, { label: "Appearance", group: "My account", href: APPEARANCE },
+export const APP_OTHER_PAGES = [...OTHER_PAGES, { label: "Appearance", group: "My account", href: APPEARANCE },   // MG1: My locations is in the sidebar now
   { label: "Rates and rules", group: "Payroll", href: RATES_RULES }, { label: "Leave policy", group: "Leave", href: LEAVE_POLICY_PAGE },
-  { label: "Mail outbox", group: "System", href: MAIL_OUTBOX }, { label: "Visit", group: "Attendance", href: VISIT_PAGE }].filter((p) => !isPlaceholder(p.href));   // E1: found by search, linked from a profile's Account card; F2: no placeholder
+  { label: "Mail outbox", group: "System", href: MAIL_OUTBOX }, { label: "Visit", group: "Attendance", href: VISIT_PAGE }, { label: "Petty cash", group: "Money", href: PETTY_CASH }, { label: "Budgets", group: "Money", href: BUDGETS }].filter((p) => !isPlaceholder(p.href));   // E1: found by search, linked from a profile's Account card; F2: no placeholder
 const APP_OWN = [OFFICES, MY_LOCATIONS, ABOUT, APPEARANCE, MY_VISITS, VISIT_PAGE, HELP, PLACE_REQUEST];   // SD1: Help; CI2: the place requests
 // Rates and rules: Finance and Admin; Leave policy: HR and Admin. They are searched for and linked, not in the sidebar.
 export const mayOpenRates = () => can("tax:view") || can("payroll-rules:verify");
 export const mayOpenLeavePolicy = () => can("leave:approve") || can("leave-policy:edit");
 export const mayOpenOutbox = () => can("accounts:unlock");
 export const mayOpenTeamVisits = () => can("visits:view-all") || isManager(getCurrentUserId());
-export const openable = (href) => (isAttPage(href) ? mayOpenAttPage(href) : isAssetPage(href) ? mayOpenAssetPage(href) : isImportPage(href) ? mayOpenImportPage(href) : isTaskPage(href) ? mayOpenTaskPage(href) : isItPage(href) ? mayOpenItPage(href) : href === RATES_RULES ? mayOpenRates() : href === LEAVE_POLICY_PAGE ? mayOpenLeavePolicy() : href === MAIL_OUTBOX ? mayOpenOutbox() : href === TEAM_VISITS ? mayOpenTeamVisits() : APP_OWN.includes(href) || canOpenPage(href));
+export const openable = (href) => (isAttPage(href) ? mayOpenAttPage(href) : isMoneyPage(href) ? mayOpenMoneyPage(href) : isAssetPage(href) ? mayOpenAssetPage(href) : isImportPage(href) ? mayOpenImportPage(href) : isTaskPage(href) ? mayOpenTaskPage(href) : isItPage(href) ? mayOpenItPage(href) : href === RATES_RULES ? mayOpenRates() : href === LEAVE_POLICY_PAGE ? mayOpenLeavePolicy() : href === MAIL_OUTBOX ? mayOpenOutbox() : href === TEAM_VISITS ? mayOpenTeamVisits() : APP_OWN.includes(href) || canOpenPage(href));

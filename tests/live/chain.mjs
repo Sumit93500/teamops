@@ -306,8 +306,10 @@ S.updateUser(USER_ACTOR("admin", ROHAN), ROHAN, { reportingManager: "Kabir Shah"
 for (const key of ["expense-claims", "asset-requests"]) { const box = JSON.parse(localStorage.getItem(`officeos:${key}`)); box.records = []; localStorage.setItem(`officeos:${key}`, JSON.stringify(box)); }
 await open("requests/approvals-inbox.html", "sneha");
 const statV = (label) => txt([...d.querySelectorAll(".stat-strip .stat")].find((x) => txt(x.querySelector(".stat__label")) === label)?.querySelector(".stat__value"));
-check("H16", "Sneha after her reports moved to Kabir, with no claims or asset requests at all: LV-2189 / LV-2201 keep her as their manager, so they still wait on her, and her stats count them (not '—')",
-  statV("Waiting for you") === "2" && statV("Average response") !== "—" && inboxRows().filter((r) => r.type === "leave").length === 2, j([statV("Waiting for you"), statV("Average response")]));
+// MG1 (behaviour; was: LV-2189 / LV-2201 keep her as their manager and wait on her, "Waiting for you" 2): who decides is the live route;
+// with no reports she is not a people manager by default, so they go to Kabir, Rohan's and Arjun's manager now (managerId kept as history)
+check("H16", "Sneha after her reports moved to Kabir, with no claims or asset requests at all: LV-2189 / LV-2201 went to Kabir with them (MG1), nothing waits on her; her stats still count her past decisions",
+  statV("Waiting for you") === "0" && statV("Average response") !== "—" && inboxRows().filter((r) => r.type === "leave").length === 0 && L.getRequest("LV-2189").managerId === SNEHA && L.currentApproverName(L.getRequest("LV-2189")) === "Kabir Shah", j([statV("Waiting for you"), statV("Average response")]));
 
 // =====================================================================
 section("I. Source");
@@ -319,7 +321,7 @@ check("I1", "js: the new data/approval-chain.js plus the 12 edited files; nothin
 check("I2", "expense claims and asset requests are untouched (their stores, expenses.js, their views)",
   ["data/expenses-store.js", "data/expenses.js", "data/asset-requests-store.js", "ui/expense-view.js", "ui/asset-request-view.js"].every((f) => !changedJs.includes(f)));
 const LS = fs.readFileSync(path.join(HERE, "js", "data", "leave-store.js"), "utf8");
-check("I3", "leave-store no longer decides by role alone (no canDecide), and uses the shared chain", !/canDecide/.test(LS) && /createChain\("leave:approve"\)/.test(LS));
+check("I3", "leave-store no longer decides by role alone (no canDecide), and uses the shared chain", !/canDecide/.test(LS) && /createChain\("leave:approve"(, "leave")?\)/.test(LS) /* MG1 (layout; was createChain("leave:approve"): the kind routes the manager stage) */);
 check("I4", "payroll's code is untouched (absence pay is the next round)", ["data/payroll-store.js", "data/payroll.js"].every((f) => !changedJs.includes(f)));
 
 console.log(`${passed} passed, ${failed} failed`);

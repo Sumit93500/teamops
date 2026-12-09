@@ -35,8 +35,30 @@ export const AUDIT_KINDS = [
   "place-home-enabled", "place-office-added", "place-settings-changed", "place-captured", "place-confirmed", "place-rejected",
   "place-requested", "place-approved", "place-declined", "place-change-requested", "place-change-approved", "place-change-rejected",
   "place-change-armed", "place-changed", "place-change-cancelled",
+  // MG1: data/approvers.js (who, the dates and the kinds, the note) and the stores that record an escalated decision
+  "people-manager-set", "delegation-set", "delegation-ended", "approval-escalated", "approval-rules-changed",
+  // TE1: data/saved-places.js (CI3: a temporary home set or ended), data/travel.js, data/advances.js, data/mileage.js, data/petty-cash.js,
+  // data/budgets.js (ids, dates, amounts in rupees and the reason; never a file)
+  "place-temporary-set", "place-temporary-ended",
+  "travel-requested", "travel-approved", "travel-rejected", "travel-cancelled", "travel-closed", "travel-policy-changed",
+  "advance-requested", "advance-approved", "advance-rejected", "advance-cancelled", "advance-paid", "advance-recovered",
+  "mileage-claimed",
+  "petty-fund-set", "petty-voucher", "petty-voucher-approved", "petty-voucher-rejected", "petty-replenish-requested", "petty-replenished",
+  "petty-replenish-rejected", "petty-reconciled",
+  "budget-set",
 ];
 export const AUDIT_LABEL = {
+  "place-temporary-set": "Temporary home set", "place-temporary-ended": "Temporary home ended",   // TE1
+  "travel-requested": "Trip requested", "travel-approved": "Trip approved", "travel-rejected": "Trip rejected", "travel-cancelled": "Trip cancelled",
+  "travel-closed": "Trip closed", "travel-policy-changed": "Travel and expense settings changed",
+  "advance-requested": "Advance requested", "advance-approved": "Advance approved", "advance-rejected": "Advance rejected",
+  "advance-cancelled": "Advance cancelled", "advance-paid": "Advance paid out", "advance-recovered": "Advance recovery recorded", "mileage-claimed": "Mileage or fuel claimed",
+  "petty-fund-set": "Petty cash fund set", "petty-voucher": "Petty cash voucher", "petty-voucher-approved": "Petty cash voucher approved",
+  "petty-voucher-rejected": "Petty cash voucher rejected", "petty-replenish-requested": "Petty cash top-up asked for",
+  "petty-replenished": "Petty cash topped up", "petty-replenish-rejected": "Petty cash top-up refused", "petty-reconciled": "Petty cash counted",
+  "budget-set": "Budget set",
+  "people-manager-set": "People manager changed", "delegation-set": "Approvals handed on", "delegation-ended": "Delegation ended",
+  "approval-escalated": "Escalated approval decided", "approval-rules-changed": "Approval rules changed",
   "place-home-enabled": "Home check-in", "place-office-added": "Extra offices", "place-settings-changed": "Check-in settings", "place-captured": "Location saved",
   "place-confirmed": "Location confirmed", "place-rejected": "Location rejected", "place-requested": "Temporary place requested", "place-approved": "Temporary place approved",
   "place-declined": "Temporary place refused", "place-change-requested": "Location change requested", "place-change-approved": "Location change approved",

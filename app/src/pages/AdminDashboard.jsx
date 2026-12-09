@@ -45,6 +45,7 @@ import { useData, useSession, useCan } from "../data/hooks.js";
 import { countText } from "../data/counts.js";   // F2: one counter wording
 import { pageUrl } from "../routes.js";
 import { withSessions } from "../ui/sessionsList.js";   // CI2: a day's sessions in the Hours cell
+import { tripDetails, advanceDetails } from "../ui/travel.jsx";   // TE1
 import DashFrame from "../ui/DashFrame.jsx";   // SD1: the shared dashboard (TD1's My tasks card is now its tiles and attention list)
 
 csvColumns("admin-dashboard-attendance", { Employee: { split: "Work email" } });   // Round Data export part 2
@@ -74,6 +75,8 @@ const APPROVAL_TEXT = {
   unlock: (q) => [`Locked account: ${nameOf(q.userId)}`, `${q.attempts} failed sign-ins; Unlock now or Dismiss`],   // F2
   visitLocations: (v) => [`Visit location: ${nameOf(v.userId)}`, `${v.siteName}, ${v.side === "out" ? "check-out" : "check-in"} ${formatDay(v.date)} without a location`],   // CV1b
   places: (p) => [p.kind === "temporary" ? `Temporary place: ${nameOf(p.userId)}` : `Location change: ${nameOf(p.userId)}`, `${p.name}: ${p.reason}`],   // CI2
+  trips: (t) => [`Trip: ${nameOf(t.userId)}`, tripDetails(t)],   // TE1
+  advances: (a) => [`Advance: ${nameOf(a.userId)}`, advanceDetails(a)],
   visits: (v) => [`Visit: ${nameOf(v.userId)}`, `${v.siteName}, ${formatDay(v.date)}${v.toDate && v.toDate !== v.date ? ` to ${formatDay(v.toDate)}` : ""}${v.sameDay ? " (same day)" : ""}`],   // CV1
 };
 function approvalItems(waiting, refresh) {

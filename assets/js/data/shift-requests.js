@@ -30,6 +30,7 @@ import { shiftIdOn, swapProblem, swapShift, cancelSwap, REASON_MIN, REASON_MAX }
 import { shiftRulesFrom } from "./shift-settings.js";
 import { officeNow, dayNo } from "./shift-engine.js";
 import { logEvent } from "./audit-trail.js";
+import { routeFor, decidesRoute, noteEscalatedDecision, localDay } from "./approvers.js";   // MG1
 
 const KEY = "shift-requests";
 const store = pureBox(KEY, 1, () => ({ seq: 1, requests: [] }), (b) => Number.isInteger(b.seq) && Array.isArray(b.requests));
@@ -147,12 +148,14 @@ export function answerSwap(colleagueId, requestId, agree, note = "", now = offic
 
 // "manager", "hr" (shifts:assign; nobody manages them), "override" (shifts:assign while a manager could decide), or null. Never the asker
 // or the teammate.
+// MG1: the manager is the live route (data/approvers.js), counted from when the request started waiting for a decision
+export const shiftRoute = (r) => routeFor({ userId: r.userId, kind: "shifts", sentOn: r.status === "pending" ? localDay(r.history.at(-1)?.at ?? null) : null });
 export function shiftChangeRole(viewerId, r) {
   const viewer = active(viewerId);
   if (!viewer || !r || viewer.id === r.userId || viewer.id === r.colleagueId) return null;
-  const mgr = managerOf(r.userId);
-  if (mgr && mgr === viewer.id) return "manager";
-  if (hasPermission(viewer, "shifts:assign")) return mgr ? "override" : "hr";
+  const route = shiftRoute(r);
+  if (decidesRoute(route, viewer.id)) return "manager";
+  if (hasPermission(viewer, "shifts:assign")) return route.approverId ? "override" : "hr";
   return null;
 }
 
@@ -166,7 +169,8 @@ export function decideShiftChange(deciderId, requestId, decision, note = "", now
   if (r.status === "consent") return fail(`${getUser(r.colleagueId)?.name ?? "The teammate"} hasn't agreed to the swap yet.`);
   if (r.status !== "pending") return fail(`This request is already ${r.status}.`);
   const role = shiftChangeRole(deciderId, r);
-  if (!role) { const m = managerOf(r.userId); return fail(m ? `Only ${getUser(m)?.name ?? "their manager"}, the person's manager, or HR can decide this request.` : "Only HR or an Admin can decide this request."); }
+  const route = shiftRoute(r);   // MG1
+  if (!role) { const m = route.approverId; return fail(m ? `Only ${getUser(m)?.name ?? "their manager"}, the person's manager, or HR can decide this request.` : "Only HR or an Admin can decide this request."); }
   if (decision !== "approve" && decision !== "reject") return fail('Decision must be "approve" or "reject".');
   const text = String(note ?? "").trim();
   if (text.length > REASON_MAX) return fail(`Keep the note to ${REASON_MAX} characters.`, "note");
@@ -191,6 +195,7 @@ export function decideShiftChange(deciderId, requestId, decision, note = "", now
   r.history.push({ at: new Date().toISOString(), by: deciderId, action: r.status, note: text, ...(role === "override" ? { override: true } : {}) });
   if (!store.write(box)) return fail(SAVE_FAILED);
   logEvent({ actorId: deciderId, userId: r.userId, kind: decision === "approve" ? "shift-change-approved" : "shift-change-rejected", detail: `${r.id}, ${dayWords(r.date)}${role === "override" ? " (HR override)" : ""}` });
+  if (role === "manager" || role === "hr") noteEscalatedDecision(route, deciderId, r.userId, `Shift request ${r.id}`);   // MG1
   return { ok: true, record: copy(r) };
 }
 
@@ -209,7 +214,7 @@ export function cancelShiftChange(userId, requestId) {
 
 // The asker, the teammate, the asker's manager now, and HR / an Admin (shifts:assign) see a request.
 function mayView(viewer, r) {
-  return Boolean(viewer) && (r.userId === viewer.id || r.colleagueId === viewer.id || managerOf(r.userId) === viewer.id || hasPermission(viewer, "shifts:assign"));
+  return Boolean(viewer) && (r.userId === viewer.id || r.colleagueId === viewer.id || managerOf(r.userId) === viewer.id || hasPermission(viewer, "shifts:assign") || (r.status === "pending" && decidesRoute(shiftRoute(r), viewer.id)));   // MG1
 }
 export function getShiftRequest(viewerId, requestId) {
   const r = store.read().requests.find((x) => x.id === requestId);

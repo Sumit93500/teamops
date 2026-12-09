@@ -40,7 +40,10 @@ import { itDecidedBy, needsBreakGlass } from "../../../assets/js/data/it-desk.js
 import { TYPES as IT_TYPES, BREAK_GLASS_MIN } from "../../../assets/js/data/it-rules.js";
 import { allOvertimeDecisions, overtimeItem } from "../../../assets/js/data/overtime-store.js";
 import { PLACE_FLOW, placeTitle, placeDetails } from "../ui/places.jsx";   // CI2
+import { TRIP_FLOW, ADVANCE_FLOW, tripTitle, tripDetails, advanceTitle, advanceDetails } from "../ui/travel.jsx";   // TE1
 import { otText } from "../ui/shifts.jsx";
+import { RouteFlags, FlagChips, DelegationCard, RulesCard, HandedOnCard, flagWords } from "../ui/approvals.jsx";   // MG1
+import { itemFlags, handedOnFor } from "../data/approvalRoutes.js";
 import { StatusBadge } from "../ui/leave.jsx";
 import { rupees } from "../ui/payroll.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
@@ -52,7 +55,7 @@ const PAGE = "requests/approvals-inbox.html";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TABS = [["pending", "Pending"], ["approved", "Approved"], ["rejected", "Rejected"]];
 const LOC_TAB = ["locations-view", "Location changes"];   // L4: HR's read-only tab
-const TYPES = ["Access", "Purchase", "System", "Leave", "Attendance", "Shift", "Expense", "Asset", "Salary", "Location", "Profile", "Overtime", "Sign-in", "Visit", "IT"];   // AT1: Shift   // E1: Profile, bank and tax changes; SH1: Overtime
+const TYPES = ["Access", "Purchase", "System", "Leave", "Attendance", "Shift", "Expense", "Asset", "Salary", "Location", "Profile", "Overtime", "Sign-in", "Visit", "IT", "Trip", "Advance"];   // AT1: Shift   // E1: Profile, bank and tax changes; SH1: Overtime
 const STATS = [["Waiting for you", 3, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2"], ["Approved this week", 2, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M8 12l3 3 5-6"],
   ["Rejected this week", 4, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M9 9l6 6M15 9l-6 6"], ["Average response", 1, "M4 20V10M10 20V4M16 20v-7M22 20H2"]];
 // The old page's sample rows (data-static in its HTML): pending ones wait for nobody, their buttons are placeholders.
@@ -87,7 +90,7 @@ const reachedAt = (claim, entry) => claim.history[claim.history.indexOf(entry) -
 function readInbox(userId, role) {
   const user = getUser(userId);
   const allLeave = can("leave:approve"), allCorrections = can("attendance:approve"), showSalary = can("salary:view");
-  const waiting = user ? waitingFor(userId, role) : { leave: [], corrections: [], expenses: [], assets: [], salary: [], locations: [], profile: [], overtime: [], unlock: [], visits: [], visitLocations: [], itApprovals: [], shiftChanges: [], swapConsents: [], places: [] };
+  const waiting = user ? waitingFor(userId, role) : { leave: [], corrections: [], expenses: [], assets: [], salary: [], locations: [], profile: [], overtime: [], unlock: [], visits: [], visitLocations: [], itApprovals: [], shiftChanges: [], swapConsents: [], places: [], trips: [], advances: [] };
   const asDecidedBy = (request) => {
     const i = request.history.map((h) => h.byUserId === userId && (h.decision === "approved" || h.decision === "rejected")).lastIndexOf(true);
     return i < 0 ? null : { ...request, status: request.history[i].decision, history: request.history.slice(0, i + 1) };
@@ -193,6 +196,12 @@ function readInbox(userId, role) {
   const placePending = [...(waiting.places ?? [])];
   const placeRow = (p) => ({ type: "place", kind: "places", id: p.id, userId: p.userId, title: placeTitle(p), badge: "Place", by: nameOf(p.userId), details: placeDetails(p),
     attrs: { "data-place": p.id }, when: waitingSince(p.requestedAt), pending: true, record: p, permission: "places:approve" });
+  // TE1: trips and advances waiting for this person (the manager, then Finance where needed; HR for someone nobody manages)
+  const tripPending = [...(waiting.trips ?? [])], advPending = [...(waiting.advances ?? [])];
+  const tripRow = (t) => ({ type: "trip", kind: "trips", id: t.id, userId: t.userId, title: tripTitle(t), badge: "Trip", by: nameOf(t.userId), details: tripDetails(t),
+    attrs: { "data-trip": t.id }, when: waitingSince(t.requestedAt), pending: true, record: t, permission: "travel:approve" });
+  const advRow = (a) => ({ type: "advance", kind: "advances", id: a.id, userId: a.userId, title: advanceTitle(a), badge: "Advance", by: nameOf(a.userId), details: advanceDetails(a),
+    attrs: { "data-advance": a.id }, when: waitingSince(a.requestedAt), pending: true, record: a, permission: a.status === "waiting-finance" ? "advances:manage" : "travel:approve" });
   // IT2: IT requests waiting for this Admin (once each: the desk's own list) and the ones they approved or rejected
   const itPending = [...(waiting.itApprovals ?? [])].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id, "en", { numeric: true }));
   const itDecided = (s) => (user ? itDecidedBy(userId) : []).filter((x) => x.decision === s);
@@ -212,7 +221,7 @@ function readInbox(userId, role) {
   const real = (which) => {
     if (which === "pending") {
       return [...leavePending.map((r) => [r.appliedOn, leaveRow(r)]), ...corrPending.map((r) => [r.appliedOn, corrRow(r)]), ...expPending.map((c) => [c.appliedOn, expRow(c)]),
-        ...assetPending.map((r) => [r.appliedOn, assetRow(r)]), ...salaryPending.map((p) => [p.enteredAt, salaryRow(p)]), ...locPending.map((r) => [localDateOf(r.requestedAt), locRow(r)]), ...profPending.map((r) => [localDateOf(r.requestedAt), profRow(r)]), ...itPending.map((r) => [localDateOf(r.createdAt), itRow(r)]), ...placePending.map((p) => [localDateOf(p.requestedAt), placeRow(p)]), ...otPending.map((o) => [localDateOf(o.requestedAt), otRow(o)]), ...ulPending.map((q) => [localDateOf(q.requestedAt), ulRow(q)]), ...visitPending.map((v) => [localDateOf(v.requestedAt), visitRow(v)]), ...visitLocPending.map((v) => [localDateOf(v.requestedAt), visitLocRow(v)]), ...shPending.map((r) => [localDateOf(r.requestedAt), shRow(r)]), ...swPending.map((r) => [localDateOf(r.requestedAt), swRow(r)])].sort((a, b) => a[0].localeCompare(b[0])).map((x) => x[1]);
+        ...assetPending.map((r) => [r.appliedOn, assetRow(r)]), ...salaryPending.map((p) => [p.enteredAt, salaryRow(p)]), ...locPending.map((r) => [localDateOf(r.requestedAt), locRow(r)]), ...profPending.map((r) => [localDateOf(r.requestedAt), profRow(r)]), ...itPending.map((r) => [localDateOf(r.createdAt), itRow(r)]), ...placePending.map((p) => [localDateOf(p.requestedAt), placeRow(p)]), ...tripPending.map((t) => [localDateOf(t.requestedAt), tripRow(t)]), ...advPending.map((a) => [localDateOf(a.requestedAt), advRow(a)]), ...otPending.map((o) => [localDateOf(o.requestedAt), otRow(o)]), ...ulPending.map((q) => [localDateOf(q.requestedAt), ulRow(q)]), ...visitPending.map((v) => [localDateOf(v.requestedAt), visitRow(v)]), ...visitLocPending.map((v) => [localDateOf(v.requestedAt), visitLocRow(v)]), ...shPending.map((r) => [localDateOf(r.requestedAt), shRow(r)]), ...swPending.map((r) => [localDateOf(r.requestedAt), swRow(r)])].sort((a, b) => a[0].localeCompare(b[0])).map((x) => x[1]);
     }
     return [...leaveDecided(which).map((r) => [decisionOf(r).at, leaveRow(r)]), ...corrDecided(which).map((r) => [decisionOf(r).at, corrRow(r)]),
       ...expDecided(which).map((x) => [x.entry.at, expRow(x.claim, x.entry)]), ...assetDecided(which).map((x) => [x.entry.at, assetRow(x.request, x.entry)]),
@@ -222,6 +231,13 @@ function readInbox(userId, role) {
   const inbox = (which) => (which === "pending" ? [...(samples ? SAMPLE_PENDING.map((s) => ({ ...s, sample: true })) : []), ...real("pending")]
     : [...(samples ? SAMPLE_DECIDED.filter((s) => s.status === which).map((s) => ({ ...s, sample: true, details: "—", decidedClone: true })) : []), ...real(which)]);
   const lists = Object.fromEntries(TABS.map(([k]) => [k, inbox(k)]));
+  // MG1: each pending row's route (data/approvers.js): Delegated to you, Escalated, in its marks and its details
+  lists.pending = lists.pending.map((r) => {
+    if (r.sample || !r.pending) return r;
+    const flags = itemFlags(r.kind, r.record, userId), words = flagWords(flags);
+    return flags ? { ...r, flags, details: words ? `${r.details}. ${words}` : r.details } : r;
+  });
+  const handedOn = user ? handedOnFor(userId) : [];   // MG1: read-only, waiting on the person covering
 
   // stats
   const showLeave = Boolean(user) && (allLeave || managesAnyone(userId) || leavePending.length > 0 || allRequests().some((r) => decidedBy(r, userId)));
@@ -261,21 +277,23 @@ function readInbox(userId, role) {
   // L4: HR's read-only view of every home location change, newest request first
   const locView = user && can("users:edit") && !can("locations:review")
     ? allLocationChanges().sort((a, b) => b.requestedAt.localeCompare(a.requestedAt) || b.id.localeCompare(a.id, "en", { numeric: true })) : null;
-  return { user, lists, stats, recent, locView };
+  return { user, lists, stats, recent, locView, handedOn };
 }
 
 export default function ApprovalsInbox() {
   const { userId, role } = useSession();
   const canWorkflows = useCan("workflows:view"), canDecideSamples = useCan("approvals:decide");
-  const flows = { leave: useDecision(LEAVE_FLOW), corrections: useDecision(CORRECTION_FLOW), expenses: useDecision(EXPENSE_FLOW), assets: useDecision(ASSET_FLOW), salary: useDecision(SALARY_FLOW), locations: useDecision(LOCATION_FLOW), profile: useDecision(PROFILE_FLOW), overtime: useDecision(OVERTIME_FLOW), unlock: useDecision(UNLOCK_FLOW), visits: useDecision(VISIT_FLOW), visitLocations: useDecision(VISIT_LOCATION_FLOW), itApprovals: useDecision(IT_FLOW), shiftChanges: useDecision(SHIFT_FLOW), swapConsents: useDecision(SWAP_FLOW), places: useDecision(PLACE_FLOW) };
+  const flows = { leave: useDecision(LEAVE_FLOW), corrections: useDecision(CORRECTION_FLOW), expenses: useDecision(EXPENSE_FLOW), assets: useDecision(ASSET_FLOW), salary: useDecision(SALARY_FLOW), locations: useDecision(LOCATION_FLOW), profile: useDecision(PROFILE_FLOW), overtime: useDecision(OVERTIME_FLOW), unlock: useDecision(UNLOCK_FLOW), visits: useDecision(VISIT_FLOW), visitLocations: useDecision(VISIT_LOCATION_FLOW), itApprovals: useDecision(IT_FLOW), shiftChanges: useDecision(SHIFT_FLOW), swapConsents: useDecision(SWAP_FLOW), places: useDecision(PLACE_FLOW), trips: useDecision(TRIP_FLOW), advances: useDecision(ADVANCE_FLOW) };
   const [tab, setTab] = useState(0);
   const [type, setType] = useState("");
+  const [flag, setFlag] = useState("");   // MG1: "", "delegated", "escalated"
   const d = useData(() => readInbox(userId, role?.key), [userId, role?.key]);
   const tabs = d.locView ? [...TABS, LOC_TAB] : TABS;
   const which = tabs[Math.min(tab, tabs.length - 1)][0];
   const viewing = which === LOC_TAB[0];
   const all = viewing ? [] : d.lists[which];
-  const shown = all.filter((r) => !type || r.type === type);
+  const shown = all.filter((r) => !type || r.type === type).filter((r) => !flag || which !== "pending" || Boolean(r.flags?.[flag]));
+  const nDelegated = d.lists.pending.filter((r) => r.flags?.delegated).length, nEscalated = d.lists.pending.filter((r) => r.flags?.escalated).length;
   const chain = chainText();
   const sampleButtons = <div className="btn-group">
     <NotBuilt what="Reject" className="btn btn--sm" data-permission="approvals:decide" hidden={!canDecideSamples || undefined}>Reject</NotBuilt>
@@ -292,6 +310,7 @@ export default function ApprovalsInbox() {
         {r.pending
           ? <span className="table__user-name" role="button" aria-haspopup="dialog" tabIndex={0} data-card={r.kind} onClick={open} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(e); } }}>{r.title}</span>
           : <span className="table__user-name">{r.title}</span>}
+        {r.flags && <RouteFlags flags={r.flags} />}
       </div>
     );
   };
@@ -350,6 +369,7 @@ export default function ApprovalsInbox() {
                 {TYPES.map((t) => <option key={t} value={t.toLowerCase()}>{t}</option>)}
               </select>
             </div>
+            {which === "pending" && <FlagChips value={flag} onChange={setFlag} delegated={nDelegated} escalated={nEscalated} />}
             {viewing ? <>
               <div className="card__body"><p className="text-muted" id="location-view-note">Read-only: only an Admin approves or rejects home location changes.</p></div>
               <Table bare pager={false} tableClass="table table--fit" tableId="location-view-table" columns={viewColumns} rows={d.locView} rowKey={(r) => r.id}
@@ -362,12 +382,15 @@ export default function ApprovalsInbox() {
             </>}
           </section>
           <aside className="stack">
+            <HandedOnCard items={d.handedOn} />
+            <DelegationCard />
             <section className="card">
               <div className="card__header"><h3 className="card__title">Who approves what</h3></div>
               <div className="card__body">
                 <dl className="kv" id="who-approves">{WHO.map(([t, v], i) => <div className="kv__row" key={i}><dt>{t}</dt><dd>{v}</dd></div>)}</dl>
               </div>
             </section>
+            <RulesCard />
             <div className="alert alert--info">You can't approve or reject a request you raised yourself. An Admin's own requests don't come here: they're approved automatically.</div>
           </aside>
         </div>

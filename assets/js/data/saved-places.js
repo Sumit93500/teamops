@@ -18,8 +18,9 @@ import { getUser } from "./store.js";
 import { hasPermission } from "../config/roles.js";
 import { managerOf } from "./reporting.js";
 import { createChain } from "./approval-chain.js";
+import { approverFor, noteEscalatedDecision, localDay } from "./approvers.js";   // MG1
 import { homeOf, isHomeEligible, placesFor } from "./locations-store.js";
-import { placeSettings, mayManagePlaces } from "./place-settings.js";
+import { placeSettings, mayManagePlaces, temporaryMaxDays } from "./place-settings.js";
 import { flagSessions } from "./attendance-store.js";
 import { openPlaceChangeRequest, closePlaceChangeRequest } from "./it-desk.js";
 import { logEvent } from "./audit-trail.js";
@@ -43,8 +44,9 @@ const clean = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
 const round5 = (n) => Math.round(Number(n) * 10 ** SAVE_DECIMALS) / 10 ** SAVE_DECIMALS;
 const pointWords = (p) => (p && p.lat !== null && p.lat !== undefined ? `${p.lat}, ${p.lng}` : "none");
 const note = (row, by, action, text = "", extra = {}) => { row.history.push({ at: iso(), byUserId: by, action, note: text, ...extra }); };
-const chain = createChain("users:edit");   // the manager, else HR / an Admin (data/approval-chain.js)
-const asRequest = (row) => ({ userId: row.userId, managerId: row.managerId });
+const chain = createChain("users:edit", "places");   // the manager (MG1: the live route, data/approvers.js), else HR / an Admin
+const asRequest = (row) => ({ userId: row.userId, managerId: row.managerId, sentOn: localDay(row.requestedAt ?? row.createdAt ?? null) });
+export const placeRoute = (row) => chain.routeOf(asRequest(row));   // MG1
 
 // ---------- reading places ----------
 export const allSavedPlaces = () => copy(store.read().places);
@@ -111,7 +113,7 @@ export function savedChoices(userId, date = officeNow().date) {
     out.push({ ref, id, type: p ? p.type : "home", name, hint, disabled });
   };
   if (isHomeEligible(userId)) { const h = homePlaceOf(userId); entry(h, "home", "Home", h?.id ?? null); }
-  for (const p of usableTemporary(userId, date)) entry(p, refOf(p), p.name, p.id);
+  for (const p of usableTemporary(userId, date)) if (p.origin !== "self" || isHomeEligible(userId)) entry(p, refOf(p), p.name, p.id);   // TE1: a self-set one needs the switch
   return out;
 }
 
@@ -132,6 +134,7 @@ export function judgePunch(userId, ref, reading, side = "checkIn", date = office
     if (type === "home" && !isHomeEligible(userId)) return fail("Checking in from home isn't on for you: ask HR.", null, "not-allowed");
     if (type === "temporary") {
       if (!place || !["approved", "saved", "voided"].includes(place.state)) return fail("That place isn't one you may check in from. Choose one of your places.", null, "not-allowed");
+      if (place.origin === "self" && !isHomeEligible(userId)) return fail("Working from home isn't allowed for you any more: ask HR.", null, "not-allowed");   // TE1 (CI3)
       if (side === "checkIn" && !inDate(place, date)) return fail(`${place.name} is approved from ${place.from} to ${place.to} only.`, null, "expired");
     }
     name = type === "home" ? "Home" : place.name;
@@ -263,7 +266,7 @@ export function requestTemporaryPlace(userId, fields = {}, today = officeNow().d
   const clash = box.places.find((p) => p.userId === userId && p.type === "temporary" && ["pending", "approved", "saved", "voided"].includes(p.state) && p.name.toLowerCase() === name.toLowerCase() && p.from <= to && from <= p.to);
   if (clash) return fail(clash.state === "pending" ? "You already asked for this place for those days." : "You already have this place for those days.", "name");
   const managerId = managerOf(userId);
-  const row = { id: `PL-${box.nextPlace}`, userId, type: "temporary", name, lat: null, lng: null, accuracyM: null, state: "pending", from, to, reason, managerId, stage: managerId ? "manager" : "hr", capturedAt: null, review: null, requestedAt: iso(), history: [] };
+  const row = { id: `PL-${box.nextPlace}`, userId, type: "temporary", name, lat: null, lng: null, accuracyM: null, state: "pending", from, to, reason, managerId, stage: managerId || approverFor(userId, "places").approverId ? "manager" : "hr", capturedAt: null, review: null, requestedAt: iso(), history: [] };
   note(row, userId, "requested", reason);
   box.nextPlace += 1;
   box.places.push(row);
@@ -280,6 +283,7 @@ export function decideTemporaryPlace(viewerId, placeId, decision, text = "") {
   if (!row) return fail("That request doesn't exist.");
   if (row.state !== "pending") return fail("That request is already decided.");
   if (!mayDecideRow(active(viewerId), row)) return fail("You can't decide this request.");
+  const route = row.stage === "manager" ? placeRoute(row) : null;   // MG1
   const why = clean(text);
   if (decision !== "approve" && decision !== "reject") return fail("Approve or reject.");
   if (decision === "reject" && (why.length < 3 || why.length > 200)) return fail("Give a reason of 3 to 200 characters.", "note");
@@ -287,6 +291,7 @@ export function decideTemporaryPlace(viewerId, placeId, decision, text = "") {
   note(row, viewerId, decision === "approve" ? "approved" : "declined", why);
   if (!store.write(box)) return fail(SAVE_FAILED);
   logEvent({ actorId: viewerId, userId: row.userId, kind: decision === "approve" ? "place-approved" : "place-declined", detail: `${row.id} ${row.name}, ${row.from} to ${row.to}${why ? `: ${why}` : ""}` });
+  noteEscalatedDecision(route, viewerId, row.userId, `Temporary place ${row.id}`);   // MG1
   return { ok: true, record: copy(row) };
 }
 
@@ -297,6 +302,59 @@ export function cancelTemporaryPlace(userId, placeId) {
   row.state = "cancelled";
   note(row, userId, "cancelled");
   return store.write(box) ? { ok: true, record: copy(row) } : fail(SAVE_FAILED);
+}
+
+// ---------- TE1 (CI3): a temporary home the person sets themself ----------
+// Only someone HR allows to work from home (the one switch: isHomeEligible). No approval: it is made ready ("approved": nothing saved
+// yet), offered in Check in from between its dates, captured at the first check-in there (50 m or better, 5 decimals) and checked by HR
+// like Home. One active or upcoming at a time (an older request still waiting counts); it can be ended early, never edited. Moving a saved
+// one is a location change request, as for Home. The row keeps CI2's shape, with origin "self" (and endedAt / endedBy when ended).
+const LIVE_TEMP = ["approved", "saved", "voided"];
+export const maySetTemporaryHome = (userId) => Boolean(active(userId)) && isHomeEligible(userId);
+// the person's temporary place that is on or still to come on this date (a request still waiting counts as to come), or null
+export function currentTemporaryHome(userId, date = officeNow().date) {
+  const rows = store.read().places.filter((p) => p.userId === userId && p.type === "temporary" && (LIVE_TEMP.includes(p.state) || p.state === "pending") && p.to >= date);
+  rows.sort((a, b) => a.from.localeCompare(b.from) || a.id.localeCompare(b.id, "en", { numeric: true }));
+  return rows.length ? copy(rows[0]) : null;
+}
+export function setTemporaryHome(userId, fields = {}, today = officeNow().date) {
+  if (!active(userId)) return fail("Your account wasn't found.");
+  if (!isHomeEligible(userId)) return fail("Working from home isn't allowed for you. Ask HR to turn it on.", null, "not-allowed");
+  const name = clean(fields.name), from = String(fields.from ?? "").trim(), to = String(fields.to ?? "").trim(), reason = clean(fields.reason);
+  const most = temporaryMaxDays();
+  if (name.length < 2 || name.length > 60) return fail("Name the place in 2 to 60 characters, for example PG.", "name");
+  if (/[<>]/.test(name) || /[<>]/.test(reason)) return fail("The name and the reason can't contain < or >.", /[<>]/.test(name) ? "name" : "reason");
+  if (dayNo(from) === null) return fail("Pick the start date.", "from");
+  if (dayNo(to) === null) return fail("Pick the end date.", "to");
+  if (from < today) return fail("The start date can't be in the past.", "from");
+  if (to < from) return fail("The end date can't be before the start date.", "to");
+  if (dayNo(to) - dayNo(from) > most) return fail(`The end date can be at most ${most} days after the start date.`, "to");
+  if (reason.length < 3 || reason.length > 200) return fail("Give a short reason of 3 to 200 characters.", "reason");
+  const now = currentTemporaryHome(userId, today);
+  if (now) return fail(now.state === "pending" ? `Your request for ${now.name} is still waiting. Cancel it first, or wait for the answer.` : `You already have a temporary home, ${now.name}, until ${now.to}. End it before setting another.`, "name", "one-at-a-time");
+  const box = store.read();
+  const row = { id: `PL-${box.nextPlace}`, userId, type: "temporary", name, lat: null, lng: null, accuracyM: null, state: "approved", from, to, reason, managerId: null, stage: null, capturedAt: null, review: null, requestedAt: iso(), origin: "self", history: [] };
+  note(row, userId, "set", reason);
+  box.nextPlace += 1;
+  box.places.push(row);
+  if (!store.write(box)) return fail(SAVE_FAILED);
+  logEvent({ actorId: userId, userId, kind: "place-temporary-set", detail: `${row.id} ${name}, ${from} to ${to}: ${reason}` });
+  return { ok: true, record: copy(row) };
+}
+// Ends one early: today becomes its last day (a check-in there today can still be checked out; from tomorrow it isn't offered); one that
+// hasn't started is cancelled. Never edited otherwise.
+export function endTemporaryHome(userId, placeId, today = officeNow().date) {
+  const box = store.read();
+  const row = box.places.find((p) => p.id === placeId && p.userId === userId && p.type === "temporary");
+  if (!row || !LIVE_TEMP.includes(row.state) || row.to < today) return fail("Only a temporary home that is on or still to come can be ended.");
+  if (row.from <= today && row.to === today) return fail("It already ends today.");
+  const was = `${row.from} to ${row.to}`;
+  if (row.from > today) row.state = "cancelled"; else row.to = today;
+  Object.assign(row, { endedAt: iso(), endedBy: userId });
+  note(row, userId, "ended", row.state === "cancelled" ? "Ended before it started" : `Ended early: last day ${row.to}`);
+  if (!store.write(box)) return fail(SAVE_FAILED);
+  logEvent({ actorId: userId, userId, kind: "place-temporary-ended", detail: `${row.id} ${row.name}, was ${was}: ${row.state === "cancelled" ? "cancelled before its start" : `last day ${row.to}`}` });
+  return { ok: true, record: copy(row) };
 }
 
 // ---------- location change requests ----------
@@ -312,7 +370,7 @@ export function requestPlaceChange(userId, placeId, reasonText) {
   if (openChangeFor(userId, place.id)) return fail("A change for this place is already waiting.", "placeId");
   const box = store.read();
   const managerId = managerOf(userId);
-  const row = { id: `PC-${box.nextChange}`, userId, placeId: place.id, placeType: place.type, placeName: place.name, reason, status: "waiting-manager", managerId, stage: managerId ? "manager" : "hr", itRequestId: null, armedUntil: null,
+  const row = { id: `PC-${box.nextChange}`, userId, placeId: place.id, placeType: place.type, placeName: place.name, reason, status: "waiting-manager", managerId, stage: managerId || approverFor(userId, "places").approverId ? "manager" : "hr", itRequestId: null, armedUntil: null,
     from: place.lat === null ? null : { lat: place.lat, lng: place.lng }, to: null, note: "", createdAt: iso(), history: [] };
   note(row, userId, "requested", reason);
   box.nextChange += 1;
@@ -328,6 +386,7 @@ export function decidePlaceChange(viewerId, changeId, decision, text = "") {
   if (!row) return fail("That request doesn't exist.");
   if (row.status !== "waiting-manager") return fail("That request is already decided.");
   if (!mayDecideRow(active(viewerId), row)) return fail("You can't decide this request.");
+  const route = row.stage === "manager" ? placeRoute(row) : null;   // MG1
   const why = clean(text);
   if (decision !== "approve" && decision !== "reject") return fail("Approve or reject.");
   if (decision === "reject" && (why.length < 3 || why.length > 200)) return fail("Give a reason of 3 to 200 characters.", "note");
@@ -339,6 +398,7 @@ export function decidePlaceChange(viewerId, changeId, decision, text = "") {
   note(row, viewerId, decision === "approve" ? "approved" : "rejected", why);
   if (!store.write(box)) return fail(SAVE_FAILED);
   logEvent({ actorId: viewerId, userId: row.userId, kind: decision === "approve" ? "place-change-approved" : "place-change-rejected", detail: `${row.id}: ${row.placeName}, from ${pointWords(row.from)}${why ? `: ${why}` : `: ${row.reason}`}` });
+  noteEscalatedDecision(route, viewerId, row.userId, `Location change ${row.id}`);   // MG1
   return { ok: true, record: copy(row) };
 }
 

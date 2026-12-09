@@ -176,13 +176,16 @@ check("B10", "with no decision of her own yet, Sneha still gets her manager-stag
   E.expenseDecisionsBy(SNEHA).length === 0 && j(expenseIds()) === j(["EXP-3106"]) && stats() === `Waiting for you=3 | Approved this week=1 | Rejected this week=0 | Average response=${avg(snehaOtherDays()).toFixed(1)} days`, stats());   // Round 8C: her reports' leave waits too, and her seeded leave / correction decisions give an average (was 1 / 0 / —)
 S.updateUser(USER_ACTOR("admin", ROHAN), ROHAN, { reportingManager: "Kabir Shah" }); S.updateUser(USER_ACTOR("admin", ARJUN), ARJUN, { reportingManager: "Kabir Shah" });
 await open(INBOX, "sneha");
-check("B11", "her reports moved to Kabir: she manages nobody now, but Arjun's claim keeps her as its manager, so it stays in her inbox and nav",
-  !E.managesAnyone(SNEHA) && E.getExpense("EXP-3106").managerId === SNEHA && j(expenseIds()) === j(["EXP-3106"]) && txt(navItem("Approvals")) === "Approvals3");   // since 5F with its count; Round 8C: LV-2189 / LV-2201 keep her as their manager too, as the claim does (was 1)
+// MG1 (behaviour; was: the claim kept her as its manager and stayed in her inbox and nav, "Approvals3"): the live route decides; she manages
+// nobody, so she is not a people manager by default and Arjun's claim goes to Kabir with him (managerId kept as history)
+check("B11", "her reports moved to Kabir: she manages nobody now, so Arjun's claim (and LV-2189 / LV-2201) went to Kabir (MG1); her inbox has none of them",
+  !E.managesAnyone(SNEHA) && E.getExpense("EXP-3106").managerId === SNEHA && j(expenseIds()) === j([]) && j(E.waitingOn(E.getExpense("EXP-3106"))) === j([KABIR]), j([expenseIds(), txt(navItem("Approvals"))]));   // since 5F with its count; Round 8C: LV-2189 / LV-2201 keep her as their manager too, as the claim does (was 1)
 L8C.decideLeave("LV-2189", SNEHA, "emp", "approve"); L8C.decideLeave("LV-2201", SNEHA, "emp", "approve");   // Round 8C (setup): she decides those too, so that once the claim is decided nothing waits on her
-button("EXP-3106", "Approve").click();
+button("EXP-3106", "Approve")?.click();   // MG1: not hers to decide any more (no button)
 await open(INBOX, "sneha");
-check("B12", "once decided, nothing waits on her and she has no reports: no nav item, but the inbox still lists her own decision",
-  !navItem("Approvals") && j(inbox()) === j([["Nothing is waiting for you."]]) && (tab("Approved"), j(expenseIds()) === j(["EXP-3106"])));
+// MG1 (behaviour; was: she decided the claim, so her Approved tab listed it)
+check("B12", "nothing waits on her and she has no reports: no nav item; she decided nothing, so her Approved tab has no claim",
+  !navItem("Approvals") && j(inbox()) === j([["Nothing is waiting for you."]]) && (tab("Approved"), j(expenseIds()) === j([])), j([txt(navItem("Approvals")), inbox()]));
 S.resetDemoData();
 fresh();
 await open(INBOX, "sneha");

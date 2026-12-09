@@ -1,12 +1,12 @@
 // CI2: Check-in place requests (account/place-request.html), the app's own page, for anyone signed in; a child of My locations (its back link).
-//   Ask for a temporary place   a name, the first and last day, a reason: the manager approves (HR for someone nobody manages); it is offered in
-//                               the check-in picker only on those days, and its location is saved at the first check-in there
+//   TE1 (CI3): asking for a temporary place is gone: a temporary home is set on My locations, with no approval. Requests made before stay
+//   listed here (one still waiting can be cancelled) and are decided as before.
 //   Ask to change a location    a saved place (Home, or a temporary place) and a reason: the manager approves, then IT sets the new location
 //                               (or asks for a capture at the next check-in, 7 days); one open request per place
 //   Your requests               each one's state in plain words; a change opens on its own (?id=PC-n: ui/places.jsx PlaceChangePanel)
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { requestTemporaryPlace, cancelTemporaryPlace, requestPlaceChange, homePlaceOf, temporaryPlacesOf, placeChangesOf, CHANGE_WORDS, TEMP_MAX_DAYS } from "../../../assets/js/data/saved-places.js";
+import { cancelTemporaryPlace, requestPlaceChange, homePlaceOf, temporaryPlacesOf, placeChangesOf, CHANGE_WORDS } from "../../../assets/js/data/saved-places.js";
 import { isHomeEligible } from "../../../assets/js/data/locations-store.js";
 import { officeNow } from "../../../assets/js/data/shift-engine.js";
 import { formatDay } from "../../../assets/js/ui/leave-view.js";
@@ -16,49 +16,12 @@ import { useData, useSession } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { pageUrl, PLACE_REQUEST } from "../routes.js";
 import { useToast } from "../ui/Toast.jsx";
-import { PlaceChangePanel } from "../ui/places.jsx";
+import { PlaceChangePanel, tempWaitWords } from "../ui/places.jsx";   // MG1: tempWaitWords
 import { Link } from "react-router-dom";
 import "../design/places.css";
 
 const TEMP_WORDS = { pending: "Waiting for your manager", approved: "Approved: saved at your first check-in there", saved: "Approved and saved", voided: "Location rejected by HR: ask for a change", declined: "Not approved", cancelled: "Cancelled" };
 const dates = (p) => (p.from === p.to ? formatDay(p.from) : `${formatDay(p.from)} to ${formatDay(p.to)}`);
-
-function TemporaryForm() {
-  const { userId } = useSession();
-  const toast = useToast();
-  const today = officeNow().date;
-  const blank = { name: "", from: today, to: today, reason: "" };
-  const [f, setF] = useState(blank);
-  const [error, setError] = useState(null);
-  const set = (k) => (e) => { setF((s) => ({ ...s, [k]: e.target.value })); setError(null); };
-  const send = (e) => {
-    e.preventDefault();
-    const r = requestTemporaryPlace(userId, f);
-    if (!r.ok) { setError(r); document.getElementById(`tp-${r.field ?? "name"}`)?.focus(); return; }
-    bump(); setF(blank); toast("Sent to your manager. You can check in there once it is approved.", "success");
-  };
-  const err = (k) => (error?.field === k ? <span className="form-error" id={`tp-${k}-error`}>{error.error}</span> : null);
-  const by = (k) => (error?.field === k ? `tp-${k}-error` : undefined);
-  return (
-    <Card id="temp-request" title="Ask for a temporary place" meta={`Up to ${TEMP_MAX_DAYS} days`}>
-      <form noValidate onSubmit={send} className="form">
-        <div className="form-field"><label className="form-label form-label--required" htmlFor="tp-name">Name of the place</label>
-          <input className="input" id="tp-name" maxLength={60} placeholder="e.g. Client site, Pune" value={f.name} onChange={set("name")} aria-describedby={by("name")} />{err("name")}</div>
-        <div className="form-grid">
-          <div className="form-field"><label className="form-label form-label--required" htmlFor="tp-from">First day</label>
-            <input className="input" id="tp-from" type="date" min={today} value={f.from} onChange={set("from")} aria-describedby={by("from")} />{err("from")}</div>
-          <div className="form-field"><label className="form-label form-label--required" htmlFor="tp-to">Last day</label>
-            <input className="input" id="tp-to" type="date" min={f.from || today} value={f.to} onChange={set("to")} aria-describedby={by("to")} />{err("to")}</div>
-        </div>
-        <div className="form-field"><label className="form-label form-label--required" htmlFor="tp-reason">Reason</label>
-          <textarea className="textarea" id="tp-reason" maxLength={300} value={f.reason} onChange={set("reason")} aria-describedby={by("reason") ?? "tp-reason-hint"} />
-          <span className="form-hint" id="tp-reason-hint">Your manager decides. Its location is saved the first time you check in there.</span>{err("reason")}</div>
-        {error && !error.field && <p className="form-error" role="alert">{error.error}</p>}
-        <div><button className="btn btn--primary" type="submit" id="tp-send">Send request</button></div>
-      </form>
-    </Card>
-  );
-}
 
 function ChangeForm({ places }) {
   const { userId } = useSession();
@@ -99,7 +62,7 @@ function Requests() {
   const toast = useToast();
   const d = useData(() => {
     const today = officeNow().date;
-    return { temps: temporaryPlacesOf(userId).slice().reverse(), changes: placeChangesOf(userId, today).slice().reverse() };
+    return { temps: temporaryPlacesOf(userId).filter((p) => p.origin !== "self").reverse(), changes: placeChangesOf(userId, today).slice().reverse() };   // TE1: requests only
   }, [userId]);
   const cancel = (id) => { const r = cancelTemporaryPlace(userId, id); if (r.ok) { bump(); toast("Request cancelled.", "success"); } else toast(r.error, "danger"); };
   if (!d.temps.length && !d.changes.length) return <Card id="place-requests" title="Your requests"><p className="text-muted" id="place-requests-none">You haven't asked for a place or a change yet.</p></Card>;
@@ -110,7 +73,7 @@ function Requests() {
         <tbody>
           {d.temps.map((p) => (
             <tr key={p.id} data-temp-request={p.id}>
-              <td>{`${p.id}: temporary place`}<small>{dates(p)}</small></td><td>{p.name}</td><td>{TEMP_WORDS[p.state] ?? p.state}</td>
+              <td>{`${p.id}: temporary place`}<small>{dates(p)}</small></td><td>{p.name}</td><td>{tempWaitWords(p) ?? TEMP_WORDS[p.state] ?? p.state}</td>
               <td>{p.state === "pending" && <button className="btn btn--sm" type="button" onClick={() => cancel(p.id)}>Cancel</button>}</td>
             </tr>
           ))}
@@ -144,10 +107,9 @@ function Content() {
     </>);
   }
   return (<>
-    <PageHeader title="Check-in place requests" subtitle="Ask for a temporary place, or a change to a saved location" />
+    <PageHeader title="Check-in place requests" subtitle="Ask for a change to a saved location" />
     <div className="ds-stack">
       <div className="pl-forms">
-        <TemporaryForm />
         <ChangeForm places={places} />
       </div>
       <Requests />

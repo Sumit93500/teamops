@@ -256,7 +256,7 @@ const lNow = srcAt("./js", "data/leave-store.js"), aNow = srcAt("./js-pre12J", "
 check("X3", "CRLF with no final newline; the only import change is joiningDate and awayOn from store.js in leave-store (never attendance-store: a load-time cycle, round 10V)",
   TWO.every((p) => { const s = srcAt("./js", p); return !s.endsWith("\n") && !/(^|[^\r])\n/.test(s); })
   && j(imports(aNow)) === j(imports(srcAt("./js-pre12I", "data/attendance-store.js")))
-  && j(imports(lNow).filter((l) => !imports(srcAt("./js-pre12I", "data/leave-store.js")).includes(l))) === j(['import { getUser, getAllUsers, joiningDate, awayOn } from "./store.js";'])
+  && j(imports(lNow).filter((l) => !imports(srcAt("./js-pre12I", "data/leave-store.js")).includes(l) && !/"\.\/approvers\.js"/.test(l) /* MG1 (layout; MG1 imports data/approvers.js) */)) === j(['import { getUser, getAllUsers, joiningDate, awayOn } from "./store.js";'])
   && !/attendance-store/.test(imports(lNow).join("\n")));
 const fn = (s, name) => s.slice(s.indexOf(`function ${name}(`), s.indexOf("\n}", s.indexOf(`function ${name}(`)));
 const aPre = srcAt("./js-pre12I", "data/attendance-store.js");

@@ -269,7 +269,7 @@ if (ONLY.includes("K")) {
   const n = await make("emp");
   await go(n, "requests/claim-expense.html", "emp");
   let reached = false;
-  for (let i = 0; i < 34 && !reached; i++) { /* AT1 (behaviour; was 30: Attendance requests and Roster are two more sidebar links before the form) */ /* TD1 (behaviour; was 25: My to-do is one more sidebar link before the form) */ await n.t.keyboard.press("Tab"); reached = await n.t.evaluate(() => document.activeElement?.id === "expense-receipt-choose"); }
+  for (let i = 0; i < 45 && !reached; i++) { /* TE1 (behaviour; was 35: Claim expense's Claims / Trips / Advances tabs and the claim's own part come before the receipt) */ /* MG1 (behaviour; was 34: My locations is one more sidebar link before the form) */ /* AT1 (behaviour; was 30: Attendance requests and Roster are two more sidebar links before the form) */ /* TD1 (behaviour; was 25: My to-do is one more sidebar link before the form) */ await n.t.keyboard.press("Tab"); reached = await n.t.evaluate(() => document.activeElement?.id === "expense-receipt-choose"); }
   check("K1", "Tab reaches 'Choose a file'; its name says Receipt and the hint is tied to it", reached && /Receipt/.test(await n.t.evaluate(() => { const b = document.getElementById("expense-receipt-choose"); return (b.getAttribute("aria-labelledby") ?? "").split(" ").map((id) => document.getElementById(id)?.innerText).join(" "); })) && (await n.t.getAttribute("#expense-receipt-choose", "aria-describedby"))?.includes("expense-receipt-hint"));
   check("K2", "the hidden file inputs are out of the Tab order", await n.t.evaluate(() => [...document.querySelectorAll("[data-file-input], [data-camera-input]")].every((x) => x.tabIndex === -1)));
   await n.ctx.close();

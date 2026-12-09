@@ -77,6 +77,9 @@ export const HELP = "help/help.html";
 export const ATT_REQUESTS = "attendance/requests.html";
 export const ROSTER = "attendance/roster.html";
 export const BULK_ATTENDANCE = "attendance/bulk.html";
+// TE1: the app's own Money pages (shell/moneyAccess.js): Petty cash (pettycash:view, or a fund's custodian), Budgets (budgets:manage)
+export const PETTY_CASH = "finance/petty-cash.html";
+export const BUDGETS = "finance/budgets.html";
 
 // "leave/holidays.html" -> "/pages/leave/holidays.html"
 export const pageUrl = (key) => `/pages/${key}`;

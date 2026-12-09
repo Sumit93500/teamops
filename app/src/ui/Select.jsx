@@ -7,6 +7,7 @@
 //   At 560 px and under it opens as a bottom sheet (a backdrop, a handle, the label as its title). Animations come from design/motion.css
 //   (m-drop for the popover, m-rise for the sheet) and stop with reduced motion.
 //   options: [{ value, label, hint?, icon? (an svg path), dom? (an area: attendance, leave, ...), disabled? }]
+//   footer (MG1): a line under the options (a link), outside the listbox; Tab from the open list moves into it, Esc closes.
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePhone } from "./phone.jsx";
@@ -17,7 +18,7 @@ const CHEVRON = "M6 9l6 6 6-6";
 const Svg = ({ d, className }) => <svg className={className} viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 const CLOSE_MS = 120;
 
-export default function Select({ id, label, value, options, onChange, disabled = false, placeholder = "Choose", describedBy, className = "" }) {
+export default function Select({ id, label, value, options, onChange, disabled = false, placeholder = "Choose", describedBy, className = "", footer = null }) {
   const uid = useId().replace(/:/g, "");
   const listId = `${id}-list`;
   const labelId = `${id}-label`;
@@ -27,6 +28,7 @@ export default function Select({ id, label, value, options, onChange, disabled =
   const [active, setActive] = useState(-1);
   const button = useRef(null);
   const list = useRef(null);
+  const pop = useRef(null);   // MG1: the popover with a footer
   const typed = useRef({ text: "", at: 0 });
   const chosenIndex = options.findIndex((o) => o.value === value);
   const chosen = chosenIndex >= 0 ? options[chosenIndex] : null;
@@ -88,6 +90,7 @@ export default function Select({ id, label, value, options, onChange, disabled =
       if (k === "PageUp") { e.preventDefault(); setActive((a) => { let x = a; for (let n = 0; n < 5; n++) x = step(x, -1); return x; }); return; }
       if (k === "Enter" || k === " ") { e.preventDefault(); choose(active); return; }
       if (k === "Escape") { e.preventDefault(); e.stopPropagation(); hide(); return; }
+      if (k === "Tab" && footer && !e.shiftKey) { const a = pop.current?.querySelector("a, button"); if (a) { e.preventDefault(); a.focus(); return; } }   // MG1: into the footer
       if (k === "Tab") { hide(false); return; }
     }
     if (k.length === 1 && k !== " " && !e.ctrlKey && !e.metaKey && !e.altKey) typeAhead(k, e.timeStamp);
@@ -96,7 +99,7 @@ export default function Select({ id, label, value, options, onChange, disabled =
   // a click outside closes it (the sheet's backdrop does the same)
   useEffect(() => {
     if (!open) return undefined;
-    const away = (e) => { if (!button.current?.contains(e.target) && !list.current?.contains(e.target)) hide(false); };
+    const away = (e) => { if (!button.current?.contains(e.target) && !list.current?.contains(e.target) && !pop.current?.contains(e.target)) hide(false); };
     document.addEventListener("pointerdown", away);
     return () => document.removeEventListener("pointerdown", away);
   });
@@ -124,9 +127,10 @@ export default function Select({ id, label, value, options, onChange, disabled =
 
   const sheet = open && phone;
   const popStyle = !sheet && pos ? { left: pos.left, width: pos.width, maxHeight: Math.min(340, pos.room), ...(pos.up ? { bottom: pos.bottom } : { top: pos.top }) } : undefined;
+  const inPop = Boolean(footer) && !sheet;   // MG1: with a footer the popover is a frame around the list and the footer
   const listbox = open && (
-    <ul ref={list} id={listId} role="listbox" aria-labelledby={labelId} tabIndex={-1} style={popStyle}
-      className={`sel-list${sheet ? " sel-list--sheet" : ""}${!sheet && pos?.up ? " sel-list--up" : ""}${closing ? " is-closing" : ""}`}>
+    <ul ref={list} id={listId} role="listbox" aria-labelledby={labelId} tabIndex={-1} style={inPop ? undefined : popStyle}
+      className={`sel-list${sheet ? " sel-list--sheet" : ""}${inPop ? " sel-list--in-pop" : ""}${!sheet && !inPop && pos?.up ? " sel-list--up" : ""}${closing && !inPop ? " is-closing" : ""}`}>
       {options.map((o, i) => (
         <li key={o.value} id={optId(i)} role="option" aria-selected={i === chosenIndex} aria-disabled={o.disabled || undefined} data-value={o.value}
           className={`sel-opt${i === active ? " is-active" : ""}${o.disabled ? " is-disabled" : ""}`} data-dom={o.dom ?? "neutral"}
@@ -141,6 +145,11 @@ export default function Select({ id, label, value, options, onChange, disabled =
       ))}
     </ul>
   );
+  const foot = footer && <div className="sel-foot" onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); hide(); } }}>{footer}</div>;
+  const popover = inPop ? (
+    <div ref={pop} className={`sel-pop${pos?.up ? " sel-pop--up" : ""}${closing ? " is-closing" : ""}`} style={popStyle}
+      onBlur={(e) => { if (e.relatedTarget && !pop.current?.contains(e.relatedTarget) && e.relatedTarget !== button.current) hide(false); }}>{listbox}{foot}</div>
+  ) : listbox;
 
   return (
     <div className={`sel${open ? " is-open" : ""}${disabled ? " is-disabled" : ""} ${className}`.trim()} data-select={uid}>
@@ -163,9 +172,10 @@ export default function Select({ id, label, value, options, onChange, disabled =
             <span className="sel-sheet__handle" aria-hidden="true" />
             {label && <p className="sel-sheet__title" aria-hidden="true">{label}</p>}
             {listbox}
+            {footer && <div ref={pop}>{foot}</div>}
           </div>
         </div>
-      ) : listbox, document.body)}
+      ) : popover, document.body)}
     </div>
   );
 }
