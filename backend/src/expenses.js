@@ -357,8 +357,8 @@ async function parseAndValidateLines(tx, userId, rawLines, fallbackCategory, fal
   return { ok: true, parsedLines, totalPaise };
 }
 
-export async function submitExpense(
-  db,
+export async function submitExpenseTx(
+  tx,
   { userId, category, date, reason = "", receipt = null, lines = null, amountPaise = undefined, parentClaimId = null, now = Date.now() }
 ) {
   const cleanReason = String(reason ?? "").trim();
@@ -369,13 +369,12 @@ export async function submitExpense(
   const today = officeNow(now).date;
   const nowIso = new Date(now).toISOString();
 
-  return db.transaction(async (tx) => {
-    const user = (await tx.query("SELECT * FROM users WHERE id = $1 FOR UPDATE", [userId])).rows[0];
-    if (!user) return fail(`No employee with id ${userId}.`, null, 404);
-    if (user.status === "inactive") return fail(`${user.name} is inactive and can't send expense claims.`, null, 403);
+  const user = (await tx.query("SELECT * FROM users WHERE id = $1 FOR UPDATE", [userId])).rows[0];
+  if (!user) return fail(`No employee with id ${userId}.`, null, 404);
+  if (user.status === "inactive") return fail(`${user.name} is inactive and can't send expense claims.`, null, 403);
 
-    const linesRes = await parseAndValidateLines(tx, userId, lines, category, date, cleanReason, amountPaise, today);
-    if (!linesRes.ok) return linesRes;
+  const linesRes = await parseAndValidateLines(tx, userId, lines, category, date, cleanReason, amountPaise, today);
+  if (!linesRes.ok) return linesRes;
 
     const { parsedLines, totalPaise } = linesRes;
     const primaryCat = category && Object.hasOwn(EXPENSE_CATEGORIES, category) ? category : parsedLines[0].category;
@@ -471,8 +470,11 @@ export async function submitExpense(
       now,
     });
 
-    return { ok: true, record: await loadFormattedClaim(tx, id) };
-  });
+  return { ok: true, record: await loadFormattedClaim(tx, id) };
+}
+
+export async function submitExpense(db, params) {
+  return db.transaction((tx) => submitExpenseTx(tx, params));
 }
 
 export async function resubmitExpense(

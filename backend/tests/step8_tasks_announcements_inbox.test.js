@@ -495,6 +495,8 @@ test("Inbox: role/manager/fallback scoping & exact module count parity across al
       "place-change": 1,
       it: 0,
       unlock: 0,
+      travel: 0,
+      advance: 0,
     });
     assert.equal(mgrInbox.data.record.counts.myOpen.total, 1);
     assert.equal(mgrInbox.data.record.counts.myOpen.byType.leave, 1);

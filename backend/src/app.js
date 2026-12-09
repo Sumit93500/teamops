@@ -249,6 +249,28 @@ import {
   resumeReportSchedule,
   updateReportSchedule,
 } from "./reports.js";
+import { getExpenseSettings, updateExpenseSettings } from "./expense-settings.js";
+import { getClaimLink, linkClaim } from "./claim-links.js";
+import {
+  cancelAdvance,
+  decideAdvance,
+  getAdvance,
+  getAdvanceLedger,
+  listAdvances,
+  listOldAdvances,
+  payAdvance,
+  recordAdvanceRecovery,
+  requestAdvance,
+} from "./advances.js";
+import {
+  cancelTrip,
+  closeTrip,
+  decideTrip,
+  getTrip,
+  listTrips,
+  requestTrip,
+} from "./travel.js";
+import { getMileage, listMileage, submitMileage } from "./mileage.js";
 
 function parseCookies(header) {
   const out = {};
@@ -560,6 +582,34 @@ export const ROUTE_RULES = Object.freeze([
   { method: "POST", path: "/api/report-schedules/:id/pause", access: "permission", permission: "reports:create" },
   { method: "POST", path: "/api/report-schedules/:id/resume", access: "permission", permission: "reports:create" },
   { method: "DELETE", path: "/api/report-schedules/:id", access: "permission", permission: "reports:create" },
+
+  // Travel, Advances, Claim Links, Mileage & Expense Settings (TE1 part 1)
+  { method: "GET", path: "/api/trips", access: "permission", permission: "travel:request", extraPermissions: ["travel:approve", "advances:manage", "travel:settings", "expenses:view", "approvals:settings"] },
+  { method: "GET", path: "/api/trips/:id", access: "permission", permission: "travel:request", extraPermissions: ["travel:approve", "advances:manage", "travel:settings", "expenses:view", "approvals:settings"] },
+  { method: "POST", path: "/api/trips", access: "permission", permission: "travel:request" },
+  { method: "POST", path: "/api/trips/:id/decide", access: "permission", permission: "travel:approve", extraPermissions: ["advances:manage", "approvals:settings"], managerFallback: true },
+  { method: "POST", path: "/api/trips/:id/cancel", access: "permission", permission: "travel:request" },
+  { method: "POST", path: "/api/trips/:id/close", access: "permission", permission: "travel:request", extraPermissions: ["advances:manage"] },
+
+  { method: "GET", path: "/api/advances/ledger", access: "permission", permission: "advances:request", extraPermissions: ["advances:manage", "expenses:view", "approvals:settings"] },
+  { method: "GET", path: "/api/advances/old", access: "permission", permission: "advances:manage" },
+  { method: "GET", path: "/api/advances", access: "permission", permission: "advances:request", extraPermissions: ["travel:approve", "advances:manage", "expenses:view", "approvals:settings"] },
+  { method: "GET", path: "/api/advances/:id", access: "permission", permission: "advances:request", extraPermissions: ["travel:approve", "advances:manage", "expenses:view", "approvals:settings"] },
+  { method: "POST", path: "/api/advances", access: "permission", permission: "advances:request" },
+  { method: "POST", path: "/api/advances/:id/decide", access: "permission", permission: "travel:approve", extraPermissions: ["advances:manage", "approvals:settings"], managerFallback: true },
+  { method: "POST", path: "/api/advances/:id/cancel", access: "permission", permission: "advances:request" },
+  { method: "POST", path: "/api/advances/:id/pay", access: "permission", permission: "advances:manage" },
+  { method: "POST", path: "/api/advances/:id/recover", access: "permission", permission: "advances:manage" },
+
+  { method: "GET", path: "/api/claim-links/:claimId", access: "permission", permission: "expenses:create", extraPermissions: ["expenses:view", "expenses:approve", "expenses:pay", "advances:manage"] },
+  { method: "POST", path: "/api/claim-links", access: "permission", permission: "expenses:create" },
+
+  { method: "GET", path: "/api/mileage", access: "permission", permission: "expenses:create", extraPermissions: ["expenses:view", "expenses:approve", "expenses:pay", "advances:manage"] },
+  { method: "GET", path: "/api/mileage/:id", access: "permission", permission: "expenses:create", extraPermissions: ["expenses:view", "expenses:approve", "expenses:pay", "advances:manage"] },
+  { method: "POST", path: "/api/mileage", access: "permission", permission: "expenses:create" },
+
+  { method: "GET", path: "/api/expense-settings", access: "permission", permission: "travel:request", extraPermissions: ["advances:request", "travel:settings", "advances:manage"] },
+  { method: "PUT", path: "/api/expense-settings", access: "permission", permission: "travel:settings" },
 ]);
 
 function validateRule(rule) {
@@ -3371,6 +3421,293 @@ export function createApp({
           sla: body.sla,
           maxDelegationDays: body.maxDelegationDays,
           fallbackRole: body.fallbackRole,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    // Travel, Advances, Claim Links, Mileage & Expense Settings (TE1 part 1)
+    "GET /api/trips": async (req, res) => {
+      return sendResult(
+        res,
+        await listTrips(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          status: req.query?.status || null,
+          userId: req.query?.userId || null,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/trips/:id": async (req, res) => {
+      return sendResult(
+        res,
+        await getTrip(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          tripId: req.params.id,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/trips": async (req, res) => {
+      const out = await requestTrip(db, {
+        userId: req.auth.user.id,
+        fields: req.body ?? {},
+        now: now(),
+      });
+      if (!out.ok) return sendResult(res, out);
+      return res.status(out.httpStatus ?? 201).json({ ok: true, record: out.record });
+    },
+
+    "POST /api/trips/:id/decide": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await decideTrip(db, {
+          actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
+          actorPerms: req.auth.permissions,
+          tripId: req.params.id,
+          decision: body.decision,
+          note: body.note ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/trips/:id/cancel": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await cancelTrip(db, {
+          actorId: req.auth.user.id,
+          tripId: req.params.id,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/trips/:id/close": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await closeTrip(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          tripId: req.params.id,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/advances/ledger": async (req, res) => {
+      const viewerId = req.auth.user.id;
+      const viewerPerms = req.auth.permissions;
+      const targetUserId = String(req.query?.userId ?? viewerId).trim();
+      const canAll =
+        can(viewerPerms, "advances:manage") ||
+        can(viewerPerms, "expenses:view") ||
+        can(viewerPerms, "approvals:settings") ||
+        can(viewerPerms, "users:view");
+      let allowed = targetUserId === viewerId || canAll;
+      if (!allowed) {
+        const sub = (
+          await db.query(`SELECT reporting_manager_id FROM users WHERE id = $1`, [targetUserId])
+        ).rows[0];
+        if (sub?.reporting_manager_id === viewerId) allowed = true;
+        if (!allowed) {
+          const today = officeNow(now()).date;
+          const route = await routeFor(db, { userId: targetUserId, kind: "advance", sentOn: today }, today);
+          if (decidesRoute(route, viewerId)) allowed = true;
+        }
+      }
+      if (!allowed) {
+        return res.status(404).json({ ok: false, error: "Ledger not found.", field: "userId" });
+      }
+      return sendResult(res, await getAdvanceLedger(db, { userId: targetUserId, now: now() }));
+    },
+
+    "GET /api/advances/old": async (_req, res) => {
+      return sendResult(res, await listOldAdvances(db, { now: now() }));
+    },
+
+    "GET /api/advances": async (req, res) => {
+      return sendResult(
+        res,
+        await listAdvances(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          status: req.query?.status || null,
+          userId: req.query?.userId || null,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/advances/:id": async (req, res) => {
+      return sendResult(
+        res,
+        await getAdvance(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          advanceId: req.params.id,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/advances": async (req, res) => {
+      const body = req.body ?? {};
+      const out = await requestAdvance(db, {
+        userId: req.auth.user.id,
+        amountPaise: body.amountPaise,
+        reason: body.reason ?? "",
+        tripId: body.tripId ?? null,
+        now: now(),
+      });
+      if (!out.ok) return sendResult(res, out);
+      return res.status(out.httpStatus ?? 201).json({ ok: true, record: out.record });
+    },
+
+    "POST /api/advances/:id/decide": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await decideAdvance(db, {
+          actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
+          actorPerms: req.auth.permissions,
+          advanceId: req.params.id,
+          decision: body.decision,
+          note: body.note ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/advances/:id/cancel": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await cancelAdvance(db, {
+          actorId: req.auth.user.id,
+          advanceId: req.params.id,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/advances/:id/pay": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await payAdvance(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          advanceId: req.params.id,
+          date: body.date ?? null,
+          mode: body.mode,
+          reference: body.reference ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/advances/:id/recover": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await recordAdvanceRecovery(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          advanceId: req.params.id,
+          amountPaise: body.amountPaise,
+          date: body.date ?? null,
+          mode: body.mode,
+          reference: body.reference ?? "",
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/claim-links/:claimId": async (req, res) => {
+      const exp = await getExpense(db, {
+        viewerId: req.auth.user.id,
+        viewerPerms: req.auth.permissions,
+        claimId: req.params.claimId,
+        now: now(),
+      });
+      if (!exp.ok) return sendResult(res, exp);
+      return res.json({ ok: true, record: await getClaimLink(db, req.params.claimId) });
+    },
+
+    "POST /api/claim-links": async (req, res) => {
+      const body = req.body ?? {};
+      const out = await linkClaim(db, {
+        actorId: req.auth.user.id,
+        claimId: body.claimId,
+        tripId: body.tripId ?? null,
+        advanceId: body.advanceId ?? null,
+        now: now(),
+      });
+      if (!out.ok) return sendResult(res, out);
+      return res.status(out.httpStatus ?? 201).json({ ok: true, record: out.record });
+    },
+
+    "GET /api/mileage": async (req, res) => {
+      return sendResult(
+        res,
+        await listMileage(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          userId: req.query?.userId || null,
+        })
+      );
+    },
+
+    "GET /api/mileage/:id": async (req, res) => {
+      return sendResult(
+        res,
+        await getMileage(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          mileageId: req.params.id,
+        })
+      );
+    },
+
+    "POST /api/mileage": async (req, res) => {
+      const out = await submitMileage(db, {
+        actorId: req.auth.user.id,
+        fields: req.body ?? {},
+        now: now(),
+      });
+      if (!out.ok) return sendResult(res, out);
+      return res.status(out.httpStatus ?? 201).json({ ok: true, record: out.record });
+    },
+
+    "GET /api/expense-settings": async (_req, res) => {
+      return res.json({ ok: true, record: await getExpenseSettings(db) });
+    },
+
+    "PUT /api/expense-settings": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await updateExpenseSettings(db, {
+          actorId: req.auth.user.id,
+          changes: body,
           expectedVersion: body.version,
           now: now(),
         })

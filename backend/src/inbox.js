@@ -8,7 +8,18 @@ import {
 import { officeNow } from "./geo.js";
 import { can } from "./rbac.js";
 
-export const INBOX_TYPES = ["leave", "correction", "expense", "asset", "place", "place-change", "it", "unlock"];
+export const INBOX_TYPES = [
+  "leave",
+  "correction",
+  "expense",
+  "asset",
+  "place",
+  "place-change",
+  "it",
+  "unlock",
+  "travel",
+  "advance",
+];
 
 const fail = (error, field = null, httpStatus = 400) => ({
   ok: false,
@@ -34,6 +45,8 @@ function emptyTypeCounts() {
     "place-change": 0,
     it: 0,
     unlock: 0,
+    travel: 0,
+    advance: 0,
   };
 }
 
@@ -423,6 +436,100 @@ export async function getRequestsInbox(
       if (r.user_id === viewerId) {
         myOpen.push({ ...item, inboxBucket: "own" });
       } else if (canUnlock) {
+        toDecide.push({ ...item, inboxBucket: "decide" });
+      }
+    }
+  }
+
+  // 9. Trips (waiting-manager via MG1 'travel', waiting-finance via 'advances:manage')
+  if (!cleanType || cleanType === "travel") {
+    const rows = (
+      await db.query(
+        `SELECT r.*, ${selectUserCols}
+         FROM trips r ${commonJoin}
+         WHERE r.status IN ('waiting-manager', 'waiting-finance')
+         ORDER BY r.created_at DESC, r.id DESC`
+      )
+    ).rows;
+    const canTravelApprove = can(viewerPerms, "travel:approve");
+    const canFinManage = can(viewerPerms, "advances:manage");
+    const canTravelFallback = await isFallbackAllowed(db, {
+      actorRole: viewerRole,
+      actorPerms: viewerPerms,
+      permission: "approvals:settings",
+      fallbackRole: settings.fallbackRole,
+    });
+    for (const r of rows) {
+      const route = await routeFor(db, { userId: r.user_id, kind: "travel", sentOn: r.applied_on }, today);
+      const item = {
+        id: r.id,
+        type: "travel",
+        userId: r.user_id,
+        requesterName: r.requester_name,
+        status: r.status,
+        stage: r.status,
+        appliedOn: r.applied_on,
+        summary: `Trip: ${r.from_city} -> ${r.to_city} (${r.start_date}..${r.end_date})`,
+        estimatePaise: Number(r.estimate_paise),
+        advancePaise: Number(r.advance_paise),
+        version: Number(r.version),
+        createdAt: isoOf(r.created_at),
+        ...routeMetaForInbox(route, viewerId),
+      };
+      if (r.user_id === viewerId) {
+        myOpen.push({ ...item, inboxBucket: "own" });
+      } else if (r.status === "waiting-manager") {
+        const decides =
+          canTravelApprove && (route.approverId ? decidesRoute(route, viewerId) : canTravelFallback);
+        if (decides) toDecide.push({ ...item, inboxBucket: "decide" });
+      } else if (r.status === "waiting-finance" && canFinManage) {
+        toDecide.push({ ...item, inboxBucket: "decide" });
+      }
+    }
+  }
+
+  // 10. Advances (waiting-manager via MG1 'advance', waiting-finance via 'advances:manage')
+  if (!cleanType || cleanType === "advance") {
+    const rows = (
+      await db.query(
+        `SELECT r.*, ${selectUserCols}
+         FROM advances r ${commonJoin}
+         WHERE r.status IN ('waiting-manager', 'waiting-finance')
+         ORDER BY r.created_at DESC, r.id DESC`
+      )
+    ).rows;
+    const canTravelApprove = can(viewerPerms, "travel:approve");
+    const canFinManage = can(viewerPerms, "advances:manage");
+    const canAdvFallback = await isFallbackAllowed(db, {
+      actorRole: viewerRole,
+      actorPerms: viewerPerms,
+      permission: "approvals:settings",
+      fallbackRole: settings.fallbackRole,
+    });
+    for (const r of rows) {
+      const route = await routeFor(db, { userId: r.user_id, kind: "advance", sentOn: r.applied_on }, today);
+      const item = {
+        id: r.id,
+        type: "advance",
+        userId: r.user_id,
+        requesterName: r.requester_name,
+        status: r.status,
+        stage: r.status,
+        appliedOn: r.applied_on,
+        summary: `Advance (${Number(r.amount_paise)} paise)`,
+        amountPaise: Number(r.amount_paise),
+        tripId: r.trip_id ?? null,
+        version: Number(r.version),
+        createdAt: isoOf(r.created_at),
+        ...routeMetaForInbox(route, viewerId),
+      };
+      if (r.user_id === viewerId) {
+        myOpen.push({ ...item, inboxBucket: "own" });
+      } else if (r.status === "waiting-manager") {
+        const decides =
+          canTravelApprove && (route.approverId ? decidesRoute(route, viewerId) : canAdvFallback);
+        if (decides) toDecide.push({ ...item, inboxBucket: "decide" });
+      } else if (r.status === "waiting-finance" && canFinManage) {
         toDecide.push({ ...item, inboxBucket: "decide" });
       }
     }
