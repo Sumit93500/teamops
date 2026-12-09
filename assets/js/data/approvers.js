@@ -33,9 +33,11 @@ import { dayNumber, isoFromDayNumber, isValidDate, dayOffChecker } from "./holid
 import { allRequests } from "./leave-store.js";   // read only inside functions: leave-store loads this file through approval-chain.js
 import { logEvent } from "./audit-trail.js";
 
-export const APPROVAL_KINDS = ["leave", "attendance", "expenses", "visits", "shifts", "places"];
-export const KIND_WORDS = { leave: "Leave", attendance: "Attendance requests", expenses: "Expense claims", visits: "Client visits", shifts: "Shift changes", places: "Temporary places and location changes" };
-export const SLA_DEFAULTS = { leave: 2, attendance: 2, expenses: 3, visits: 1, shifts: 2, places: 2 };
+// TE1: "travel" (trip requests, data/travel.js) and "advance" (cash advances, data/advances.js) added; "places" now means location
+// changes only (CI3: a temporary home is set by the person, with no approval; requests already waiting are still decided as before).
+export const APPROVAL_KINDS = ["leave", "attendance", "expenses", "visits", "shifts", "places", "travel", "advance"];
+export const KIND_WORDS = { leave: "Leave", attendance: "Attendance requests", expenses: "Expense claims", visits: "Client visits", shifts: "Shift changes", places: "Location changes", travel: "Trips", advance: "Advances" };
+export const SLA_DEFAULTS = { leave: 2, attendance: 2, expenses: 3, visits: 1, shifts: 2, places: 2, travel: 2, advance: 1 };
 export const SLA_MIN = 1, SLA_MAX = 20;
 export const DELEGATION_DAYS_DEFAULT = 60, DELEGATION_DAYS_MIN = 1, DELEGATION_DAYS_MAX = 90;
 export const ESCALATION_FROM = "2026-12-08";

@@ -45,8 +45,8 @@ export function FlagChips({ value, onChange, delegated, escalated }) {
   return (
     <div className="ap-chips" role="group" aria-label="Show">
       {chip("", "All", null)}
-      {chip("delegated", "Delegated to you", delegated)}
-      {chip("escalated", "Escalated", escalated)}
+      {delegated > 0 && chip("delegated", "Delegated to you", delegated)}   {/* TE1 (MG1 ruling 4): a chip with 0 isn't shown */}
+      {escalated > 0 && chip("escalated", "Escalated", escalated)}
     </div>
   );
 }

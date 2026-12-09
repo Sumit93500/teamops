@@ -208,7 +208,7 @@ check("C35", "the choices: active people managers other than the person", j(AP.d
 
 section("D  escalation");
 fresh();
-check("D1", "the defaults: leave 2, attendance 2, expenses 3, visits 1, shifts 2, places 2", j(AP.approvalRules().sla) === j({ leave: 2, attendance: 2, expenses: 3, visits: 1, shifts: 2, places: 2 }) && AP.approvalRules().maxDelegationDays === 60);
+check("D1", "the defaults: leave 2, attendance 2, expenses 3, visits 1, shifts 2, places 2", j(AP.approvalRules().sla) === j({ leave: 2, attendance: 2, expenses: 3, visits: 1, shifts: 2, places: 2, travel: 2, advance: 1 /* TE1 (behaviour; the trip and advance kinds) */ }) && AP.approvalRules().maxDelegationDays === 60);
 reportsTo(SNEHA, AARAV);
 const R = (sentOn, day, kind = "leave", who = ROHAN) => AP.routeFor({ userId: who, kind, sentOn }, day);
 check("D2", "sent Wed 9 Dec: Fri 11th is 2 working days, not yet", R("2026-12-09", "2026-12-11").escalated === null && R("2026-12-09", "2026-12-11").approverId === SNEHA);
@@ -255,7 +255,7 @@ check("D23", "the same rules again: nothing written", AP.setApprovalRules(PRIYA,
 
 section("E  nothing else moved");
 fresh();
-check("E1", "147 permissions in 51 modules: approvals view, decide, delegate, settings", PM.ALL_PERMISSIONS.length === 147 && Object.keys(PM.PERMISSIONS).length === 51 && j(PM.PERMISSIONS.approvals) === j(["view", "decide", "delegate", "settings"]));
+check("E1", "147 permissions in 51 modules: approvals view, decide, delegate, settings", PM.ALL_PERMISSIONS.length === 155 /* TE1 (behaviour; was 147: the travel, advances, petty cash and budgets permissions) */ && Object.keys(PM.PERMISSIONS).length === 55 /* TE1 (behaviour; was 51 modules: travel, advances, pettycash, budgets) */ && j(PM.PERMISSIONS.approvals) === j(["view", "decide", "delegate", "settings"]));
 check("E2", "everyone may delegate (only a people manager can); HR and Admin hold the settings", RO.ROLE_KEYS.every((k) => RO.ROLES[k].permissions.includes("approvals:delegate")) && j(RO.ROLE_KEYS.filter((k) => RO.ROLES[k].permissions.includes("approvals:settings"))) === j(["admin", "hr"]));
 check("E3", "neither can be granted or denied one by one", !RO.OVERRIDABLE.includes("approvals:delegate") && !RO.OVERRIDABLE.includes("approvals:settings"));
 const reads = () => {

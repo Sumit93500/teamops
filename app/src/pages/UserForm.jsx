@@ -350,8 +350,8 @@ function Form({ editing, editId, startAt }) {
             </Field>
             <div className="ds-field">
               <span className="ds-field__label">Home check-in</span>
-              <Switch id="home-eligible" label="Can check in from home" checked={f.home} disabled={!canEditPeople} onChange={set("home")} describedBy="home-eligible-hint" />
-              <span className="ds-field__helper" id="home-eligible-hint">{canEditPeople ? "They can then set a permanent home once; changes need an Admin's approval." : "Only HR or an Admin can change this."}</span>
+              <Switch id="home-eligible" label="Work from home allowed (Home and Temporary home)" checked={f.home} disabled={!canEditPeople} onChange={set("home")} describedBy="home-eligible-hint" />
+              <span className="ds-field__helper" id="home-eligible-hint">{canEditPeople ? "Both count as work from home. They check in from Home, and may set a temporary home (a PG, for example) themselves; moving a saved place needs approval." : "Only HR or an Admin can change this."}</span>
             </div>
             <ExtraOffices userId={editing?.id} ownOffice={f.office} value={f.extras} onChange={set("extras")} disabled={!canEditPeople} />
           </div>

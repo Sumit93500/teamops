@@ -159,7 +159,7 @@ const novaPhrase = (p, t) => (p === "data/nova.js" ? t.replace(/remind me to/gi,
 const hits = walk(root("js")).filter((p) => /remind|escalat/i.test(novaPhrase(p, code(p))));
 // MG1 (behaviour; was no file at all): MG1 escalates a request that waits too long (data/approvers.js and the stores that record the
 // decision); nothing reminds. The old site's sample card is out of date since (parked).
-check("E1", "no code in js/ (comments aside) mentions reminding; only MG1's files mention escalating", j(hits) === j(["data/approvers.js", "data/attendance-requests.js", "data/attendance-store.js", "data/audit-trail.js", "data/expenses-store.js", "data/leave-store.js", "data/saved-places.js", "data/shift-requests.js", "data/visits.js"])
+check("E1", "no code in js/ (comments aside) mentions reminding; only MG1's files mention escalating", j(hits) === j(["data/advances.js" /* TE1 (behaviour; trips and advances escalate as MG1's kinds do) */, "data/approvers.js", "data/attendance-requests.js", "data/attendance-store.js", "data/audit-trail.js", "data/expenses-store.js", "data/leave-store.js", "data/saved-places.js", "data/shift-requests.js", "data/travel.js" /* TE1 */, "data/visits.js"])
   && hits.every((p) => !/remind/i.test(novaPhrase(p, code(p)))), j(hits));
 check("E2", "there is no notifications store: no data file mentions notifications", walk(root("js")).filter((p) => p.startsWith("data/") && /notif/i.test(fs.readFileSync(`${root("js")}/${p}`, "utf8"))).length === 0);
 await open(WF, "aarav");

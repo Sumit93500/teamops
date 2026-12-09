@@ -26,6 +26,7 @@ const ABOUT = {
   visits: "Every visit whose days fall in the dates: who, the kind, the site, the purpose and the status. No location readings.",
   tasks: "Every work task due in the dates: the title, who it is for and from, the priority and the status. Personal tasks are never in it.",
   payroll: "Each person's payroll row for every month in the dates (at most 12): pay, loss of pay, deductions and net pay, with the run's status. Bank account and PAN are masked.",
+  pettycash: "Every petty cash voucher dated in the dates, of every fund: the fund, the category, the amount, the note, whether a receipt is noted and its status. At most a year.",   // TE1
 };
 const MAX = { attendance: "At most 92 days.", payroll: "At most 12 months: each month in the dates is a run." };
 const firstOfMonth = (iso) => `${iso.slice(0, 8)}01`;

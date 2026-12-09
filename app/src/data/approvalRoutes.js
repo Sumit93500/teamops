@@ -13,6 +13,8 @@ import { shiftRoute, shiftRequestsVisibleTo } from "../../../assets/js/data/shif
 import { allVisits, getVisit } from "../../../assets/js/data/visits-store.js";
 import { visitRoute } from "../../../assets/js/data/visits.js";
 import { allSavedPlaces, allPlaceChanges, placeRoute } from "../../../assets/js/data/saved-places.js";
+import { allTrips, getTrip, tripRoute } from "../../../assets/js/data/travel.js";   // TE1
+import { allAdvances, getAdvance, advanceRoute } from "../../../assets/js/data/advances.js";
 import { getUser } from "../../../assets/js/data/store.js";
 import { pageUrl, MY_VISITS, MY_LOCATIONS, ATT_REQUESTS } from "../routes.js";
 
@@ -31,6 +33,8 @@ export function routeOfItem(kind, r) {
   if (kind === "visits") { const v = getVisit(r.visitId ?? r.id); return v ? visitRoute(v.personId, v) : null; }
   if (kind === "visitLocations") return visitRoute(r.personId ?? r.userId);
   if (kind === "places") return placeRoute(r);
+  if (kind === "trips") { const t = getTrip(r.id); return t?.status === "waiting-manager" ? tripRoute(t) : null; }   // TE1: the manager stage only
+  if (kind === "advances") { const a = getAdvance(r.id); return a?.status === "waiting-manager" ? advanceRoute(a) : null; }
   return null;
 }
 export function itemFlags(kind, r, viewerId) {
@@ -50,6 +54,8 @@ function waitingItems(only = null) {
   for (const v of allVisits()) if (waitingVisit(v) && mine(v.personId)) add("visits", v.id, v.personId, "visit", visitRoute(v.personId, v), MY_VISITS);
   for (const p of allSavedPlaces()) if (p.type === "temporary" && p.state === "pending" && mine(p.userId)) add("places", p.id, p.userId, "temporary place", placeRoute(p), MY_LOCATIONS);
   for (const c of allPlaceChanges()) if (c.status === "waiting-manager" && mine(c.userId)) add("places", c.id, c.userId, "location change", placeRoute(c), MY_LOCATIONS);
+  for (const t of allTrips()) if (t.status === "waiting-manager" && mine(t.userId)) add("trips", t.id, t.userId, "trip request", tripRoute(t), "requests/claim-expense.html");   // TE1
+  for (const a of allAdvances()) if (a.status === "waiting-manager" && mine(a.userId)) add("advances", a.id, a.userId, "advance request", advanceRoute(a), "requests/claim-expense.html");
   return out;
 }
 

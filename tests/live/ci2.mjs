@@ -311,7 +311,7 @@ section("H. HR's settings");
 // ---------- I ----------
 section("I. Nothing else moved");
 { fresh();
-  check("I1", "147 permissions in 51 modules (MG1; 145 at CI2): places request, approve, manage", PM.ALL_PERMISSIONS.length === 147 /* MG1 (behaviour; was 145: approvals:delegate, approvals:settings) */ && Object.keys(PM.PERMISSIONS).length === 51 && j(PM.PERMISSIONS.places) === j(["request", "approve", "manage"]));
+  check("I1", "147 permissions in 51 modules (MG1; 145 at CI2): places request, approve, manage", PM.ALL_PERMISSIONS.length === 155 /* TE1 (behaviour; was 147: the travel, advances, petty cash and budgets permissions) */ /* MG1 (behaviour; was 145: approvals:delegate, approvals:settings) */ && Object.keys(PM.PERMISSIONS).length === 55 /* TE1 (behaviour; was 51 modules: travel, advances, pettycash, budgets) */ && j(PM.PERMISSIONS.places) === j(["request", "approve", "manage"]));
   check("I2", "everyone may ask and decide (as their manager); only IT and Admins manage", RO.ROLE_KEYS.every((k) => RO.ROLES[k].permissions.includes("places:request") && RO.ROLES[k].permissions.includes("places:approve")) && j(RO.ROLE_KEYS.filter((k) => RO.ROLES[k].permissions.includes("places:manage"))) === j(["admin", "it"]));
   const before = snapshot();
   CI.checkInChoices(ARJUN, DAY); CI.punchStatus(ARJUN, clock(DAY, "14:00")); CI.todaySessions(ARJUN, clock(DAY, "14:00")); SP.placesToReview(PRIYA); SP.placeDecisionsFor(SNEHA); SP.allPlaceChanges(DAY); PS.placeSettings(); A.dayFor(ARJUN, "2026-12-09"); DS.daySummary(rec(ARJUN, "2026-12-09"));

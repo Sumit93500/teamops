@@ -5,11 +5,18 @@
 //   PlaceSettingsCard     HR's check-in settings: the most check-ins a day, the radius and mode of each kind of place, who completes a change
 //   ExtraOffices          the offices HR adds for someone on the user form (besides their own)
 //   MyPlacesCard          My locations: your Home and temporary places, what each one's state is, and your requests (to the request page)
+//                         TE1 (CI3): "Set a temporary home" (only with HR's work-from-home switch; no approval) and End for one you set
 //   PlaceChangePanel      one location change: who, what, its state in words; decide (the manager), set the new location (IT), cancel (you)
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { placesToReview, decideReview, decidePlaceItem, placeChangeFor, completePlaceChange, cancelPlaceChange, homePlaceOf, temporaryPlacesOf,
   placeChangesOf, savedChoices, CHANGE_WORDS, ARM_DAYS } from "../../../assets/js/data/saved-places.js";
+import { setTemporaryHome, endTemporaryHome, maySetTemporaryHome, currentTemporaryHome } from "../../../assets/js/data/saved-places.js";   // TE1 (CI3)
+import { temporaryMaxDays, TEMP_DAYS_MIN, TEMP_DAYS_MAX } from "../../../assets/js/data/place-settings.js";
+import { useEffect } from "react";
+import Modal from "../components/Modal.jsx";
+import { useConfirm } from "../components/Confirm.jsx";
+import { Field, Input, TextArea } from "../components/Form.jsx";
 import { placeSettings, savePlaceSettings, mayEditPlaceSettings, MODES_OF_PLACE, MODE_LABEL, SESSIONS_MIN, SESSIONS_MAX, RADIUS_MIN, RADIUS_MAX,
   extraOfficesOf } from "../../../assets/js/data/place-settings.js";
 import { isHomeEligible } from "../../../assets/js/data/locations-store.js";
@@ -101,16 +108,17 @@ export function PlaceSettingsCard() {
   const { userId } = useSession();
   const toast = useToast();
   const may = mayEditPlaceSettings(userId);
-  const saved = useData(() => placeSettings(), []);
+  const saved = useData(() => ({ ...placeSettings(), temporaryMaxDays: temporaryMaxDays() }), []);   // TE1: the longest temporary home beside them
   const [f, setF] = useState(null);
   const [error, setError] = useState(null);
   if (!may) return null;
   const v = f ?? { maxSessions: String(saved.maxSessions), radius: { office: saved.radius.office === null ? "" : String(saved.radius.office), home: String(saved.radius.home), temporary: String(saved.radius.temporary) },
-    mode: { ...saved.mode }, manageDepartment: saved.manageDepartment ?? "" };
+    mode: { ...saved.mode }, manageDepartment: saved.manageDepartment ?? "", temporaryMaxDays: String(saved.temporaryMaxDays) };
   const set = (path, value) => { setError(null); setF(() => { const n = JSON.parse(JSON.stringify(v)); if (path.length === 1) n[path[0]] = value; else n[path[0]][path[1]] = value; return n; }); };
   const save = (e) => {
     e.preventDefault();
-    const r = savePlaceSettings(userId, { maxSessions: v.maxSessions, radius: v.radius, mode: v.mode, manageDepartment: v.manageDepartment });
+    const r = savePlaceSettings(userId, { maxSessions: v.maxSessions, radius: v.radius, mode: v.mode, manageDepartment: v.manageDepartment,
+      ...(v.temporaryMaxDays !== String(saved.temporaryMaxDays) ? { temporaryMaxDays: v.temporaryMaxDays === "" ? NaN : Number(v.temporaryMaxDays) } : {}) });
     if (!r.ok) { setError(r); document.getElementById(`pls-${r.field ?? "max"}`)?.focus(); return; }
     setF(null); bump(); toast("Check-in settings saved.", "success");
   };
@@ -123,6 +131,12 @@ export function PlaceSettingsCard() {
           <input className="input" id="pls-maxSessions" type="number" min={SESSIONS_MIN} max={SESSIONS_MAX} value={v.maxSessions} onChange={(e) => set(["maxSessions"], e.target.value)} aria-describedby="pls-max-hint" />
           <span className="form-hint" id="pls-max-hint">Each check-out can be followed by another check-in, up to this many a day.</span>
           {err("maxSessions")}
+        </div>
+        <div className="form-field">
+          <label className="form-label" htmlFor="pls-temporaryMaxDays">Longest temporary home (days)</label>
+          <input className="input" id="pls-temporaryMaxDays" type="number" min={TEMP_DAYS_MIN} max={TEMP_DAYS_MAX} value={v.temporaryMaxDays} onChange={(e) => set(["temporaryMaxDays"], e.target.value)} aria-describedby="pls-temp-hint" />
+          <span className="form-hint" id="pls-temp-hint">How long after its start a temporary home someone sets may last. They set it themselves, with no approval.</span>
+          {err("temporaryMaxDays")}
         </div>
         <div className="table-wrap"><table className="table pl-settings__table">
           <caption className="sr-only">Radius and mode of each kind of place</caption>
@@ -188,34 +202,94 @@ export const extraOfficesStart = (userId) => (userId ? extraOfficesOf(userId) : 
 // MG1: a pending request names who it waits for when that isn't simply the manager (a manager further up, a delegate, HR)
 export const tempWaitWords = (p) => { if (p.state !== "pending") return null; const r = placeRoute(p); return r.approverId && r.via === "manager" && !r.escalated ? "Waiting for your manager" : `Waiting for ${routeWords(r, "HR")}`; };
 const TEMP_WORDS = { pending: "Waiting for your manager", approved: "Approved: saved at your first check-in there", saved: "Saved", voided: "Location rejected: ask for a change", declined: "Not approved", cancelled: "Cancelled" };
+// TE1 (CI3): a temporary home the person set (origin "self") is ready at once: nobody approves it
+const SELF_WORDS = { approved: "Ready: saved at your first check-in there", saved: "Saved", voided: "Location rejected by HR: ask for a change", cancelled: "Ended before it started" };
+const tempWords = (p) => (p.origin === "self" ? SELF_WORDS[p.state] ?? p.state : tempWaitWords(p) ?? TEMP_WORDS[p.state] ?? p.state);
+const LIVE = ["approved", "saved", "voided"];
+
+// TE1 (CI3): the form: a name (a PG, for example), the first and last day (at most HR's days after the start) and a short reason
+function TempHomeForm({ onDone }) {
+  const { userId } = useSession();
+  const toast = useToast();
+  const today = officeNow().date;
+  const most = temporaryMaxDays();
+  const [f, setF] = useState({ name: "", from: today, to: "", reason: "" });
+  const [error, setError] = useState(null);
+  const err = (field) => (error?.field === field ? error.error : null);
+  const set = (k) => (e) => { setF((s) => ({ ...s, [k]: e.target.value })); setError(null); };
+  const save = (e) => {
+    e.preventDefault();
+    const r = setTemporaryHome(userId, f, today);
+    if (!r.ok) { setError(r); document.getElementById(`temp-home-${r.field ?? "name"}`)?.focus(); return; }
+    bump();
+    toast(`${r.record.name} is set. Pick it in Check in from on its days: your first check-in there saves its location, and HR checks it.`, "success");
+    onDone();
+  };
+  return (
+    <form id="temp-home-form" className="ds-stack" noValidate onSubmit={save}>
+      <p className="ds-hint" id="temp-home-how">No approval is needed. It shows in Check in from between its dates; its location is saved at your first check-in there (50 m accuracy or better). You can end it early, but not change it.</p>
+      <div className="ds-form-grid">
+        <Field id="temp-home-name" label="Name" required full hint="For example PG, or the guest house's name" error={err("name")}>
+          <Input id="temp-home-name" type="text" maxLength={60} value={f.name} error={err("name")} onChange={set("name")} />
+        </Field>
+        <Field id="temp-home-from" label="From" required error={err("from")}>
+          <Input id="temp-home-from" type="date" min={today} value={f.from} error={err("from")} onChange={set("from")} />
+        </Field>
+        <Field id="temp-home-to" label="To" required hint={`At most ${most} days after the start`} error={err("to")}>
+          <Input id="temp-home-to" type="date" min={f.from || today} value={f.to} error={err("to")} onChange={set("to")} />
+        </Field>
+        <Field id="temp-home-reason" label="Reason" required full hint="A short reason, up to 200 characters" error={err("reason")}>
+          <TextArea id="temp-home-reason" rows={2} maxLength={200} value={f.reason} error={err("reason")} onChange={set("reason")} />
+        </Field>
+      </div>
+    </form>
+  );
+}
+
 export function MyPlacesCard() {
   const { userId } = useSession();
+  const toast = useToast();
+  const confirm = useConfirm();
   const d = useData(() => {
     const today = officeNow().date;
     return { eligible: isHomeEligible(userId), home: homePlaceOf(userId), temps: temporaryPlacesOf(userId).filter((p) => p.to >= today || p.state === "pending"), changes: placeChangesOf(userId, today).slice().reverse().slice(0, 6),
-      choices: savedChoices(userId, today), today };
+      choices: savedChoices(userId, today), today, maySet: maySetTemporaryHome(userId), current: currentTemporaryHome(userId, today) };
   }, [userId]);
   const homeHint = d.choices.find((c) => c.ref === "home")?.hint;
-  const canAsk = useCan("places:request");   // MG1
+  const [open, setOpen] = useState(false);
+  // the check-in picker's link lands here (#set-temporary-home): it opens the form
+  useEffect(() => { if (window.location.hash === "#set-temporary-home" && d.maySet && !d.current) setOpen(true); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const end = async (p) => {
+    const started = p.from <= d.today;
+    if (!(await confirm({ message: started ? `End ${p.name}?\nToday is its last day: from tomorrow it isn't offered in Check in from.` : `End ${p.name}?\nIt hasn't started: it is cancelled.`, confirmLabel: "End it", danger: true }))) return;
+    const r = endTemporaryHome(userId, p.id, d.today);
+    if (!r.ok) { toast(r.error, "danger"); return; }
+    bump();
+    toast(started ? `${p.name} ends today.` : `${p.name} is cancelled.`, "success");
+  };
   return (
-    <Card id="my-places" title="Check-in places" meta="Home and temporary places" actions={<Link className="btn btn--sm" id="my-places-request" to={pageUrl(PLACE_REQUEST)}>Ask for a place or a change</Link>}>
+    <Card id="my-places" title="Check-in places" meta="Home and temporary places" actions={<Link className="btn btn--sm" id="my-places-request" to={pageUrl(PLACE_REQUEST)}>Ask for a location change</Link>}>
       <ul className="pl-list">
         <li className="pl-list__item" data-dom={lookOf("home").dom} id="my-places-home">
           <span className="pl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={lookOf("home").icon} /></svg></span>
-          <span className="pl-list__text"><strong>Home</strong><small>{d.eligible ? homeHint ?? "Not saved yet, will be captured" : "Not on: HR turns on checking in from home"}</small></span>
+          <span className="pl-list__text"><strong>Home</strong><small>{d.eligible ? homeHint ?? "Not saved yet, will be captured" : "Not on: HR turns on working from home"}</small></span>
           {d.eligible && d.home?.lat !== null && d.home?.lat !== undefined && <span className="pl-list__meta">{point(d.home)}</span>}
         </li>
         {d.temps.map((p) => (
           <li className="pl-list__item" key={p.id} data-dom={lookOf("temporary").dom} data-temp-place={p.id}>
             <span className="pl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={lookOf("temporary").icon} /></svg></span>
-            <span className="pl-list__text"><strong>{p.name}</strong><small>{`${datesOf(p)}. ${tempWaitWords(p) ?? TEMP_WORDS[p.state] ?? p.state}`}</small></span>
+            <span className="pl-list__text"><strong>{p.name}</strong><small>{`${datesOf(p)}. ${tempWords(p)}`}</small></span>
+            {p.origin === "self" && LIVE.includes(p.state) && !(p.from <= d.today && p.to === d.today) && (
+              <button type="button" className="ds-btn ds-btn--sm" data-end-temp={p.id} onClick={() => end(p)} aria-label={`End ${p.name}`}>End</button>
+            )}
           </li>
         ))}
       </ul>
-      {canAsk && (
+      {d.maySet && (
         <div className="pl-ask" id="my-places-ask">
-          <p className="pl-ask__how">Working somewhere else for a while? Ask for a temporary place: your manager approves it, then it shows in Check in from on its days.</p>
-          <Link className="ds-btn ds-btn--primary" id="ask-temporary-place" to={pageUrl(PLACE_REQUEST)}>Ask for a temporary place</Link>
+          <p className="pl-ask__how">Staying somewhere else for a while, like a PG? Set a temporary home: no approval needed, and it shows in Check in from between its dates.</p>
+          <button type="button" className="ds-btn ds-btn--primary" id="set-temporary-home" disabled={Boolean(d.current)} aria-describedby={d.current ? "set-temporary-why" : undefined} onClick={() => setOpen(true)}>Set a temporary home</button>
+          {d.current && <p className="ds-hint" id="set-temporary-why">{d.current.state === "pending" ? `Your request for ${d.current.name} is still waiting: one temporary place at a time.` : `You have ${d.current.name} until ${formatDay(d.current.to)}: end it to set another.`}</p>}
         </div>
       )}
       {d.changes.length > 0 && (
@@ -230,6 +304,10 @@ export function MyPlacesCard() {
           </ul>
         </>
       )}
+      <Modal open={open} onClose={() => setOpen(false)} id="temp-home-modal" title="Set a temporary home" desc="Where you stay for a while: a PG, a guest house, family."
+        footer={<><button type="button" className="ds-btn" onClick={() => setOpen(false)}>Cancel</button><button type="submit" form="temp-home-form" className="ds-btn ds-btn--primary" id="temp-home-save">Set it</button></>}>
+        {open && <TempHomeForm onDone={() => setOpen(false)} />}
+      </Modal>
     </Card>
   );
 }

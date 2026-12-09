@@ -37,6 +37,9 @@ export function placeSettings() {
   return { maxSessions: b.maxSessions, radius: { ...b.radius }, mode: { ...b.mode }, manageDepartment: b.manageDepartment ?? null };
 }
 export const maxSessions = () => store.read().maxSessions;
+// TE1 (CI3): the longest temporary home, in days (HR's setting; kept beside the others, read with its default so placeSettings() is unchanged)
+export const TEMP_DAYS_MIN = 1, TEMP_DAYS_MAX = 365, TEMP_DAYS_DEFAULT = 180;
+export const temporaryMaxDays = () => { const n = store.read().temporaryMaxDays; return Number.isInteger(n) && n >= TEMP_DAYS_MIN && n <= TEMP_DAYS_MAX ? n : TEMP_DAYS_DEFAULT; };
 export const mayEditPlaceSettings = (actorId) => { const u = active(actorId); return Boolean(u) && hasPermission(u, "users:edit"); };
 
 export function savePlaceSettings(actorId, changes = {}) {
@@ -69,8 +72,13 @@ export function savePlaceSettings(actorId, changes = {}) {
     if (d && !departmentChoices().some((x) => x.code === d)) return fail("Choose a department.", "manageDepartment");
     next.manageDepartment = d;
   }
-  if (!store.write({ ...box, ...next })) return fail(SAVE_FAILED);
-  logEvent({ actorId, userId: null, kind: "place-settings-changed", detail: `sessions ${next.maxSessions}; home ${next.mode.home} ${next.radius.home} m; temporary ${next.mode.temporary} ${next.radius.temporary} m; offices ${next.mode.office}${next.radius.office ? ` ${next.radius.office} m` : ""}; completed by ${next.manageDepartment ?? "IT"}` });
+  let tempDays = null;   // TE1 (CI3): written only when given
+  if (changes.temporaryMaxDays !== undefined) {
+    tempDays = Number(changes.temporaryMaxDays);
+    if (!Number.isInteger(tempDays) || tempDays < TEMP_DAYS_MIN || tempDays > TEMP_DAYS_MAX) return fail(`A temporary home lasts a whole number of days from ${TEMP_DAYS_MIN} to ${TEMP_DAYS_MAX}.`, "temporaryMaxDays");
+  }
+  if (!store.write({ ...box, ...next, ...(tempDays === null ? {} : { temporaryMaxDays: tempDays }) })) return fail(SAVE_FAILED);
+  logEvent({ actorId, userId: null, kind: "place-settings-changed", detail: `sessions ${next.maxSessions}; home ${next.mode.home} ${next.radius.home} m; temporary ${next.mode.temporary} ${next.radius.temporary} m; offices ${next.mode.office}${next.radius.office ? ` ${next.radius.office} m` : ""}; completed by ${next.manageDepartment ?? "IT"}${tempDays === null ? "" : `; temporary home up to ${tempDays} days`}` });
   return { ok: true, settings: placeSettings() };
 }
 

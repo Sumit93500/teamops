@@ -1,13 +1,15 @@
 // CI1: the dashboard hero's ONE Check in / Check out button, in one place (Do next doesn't repeat it). CI2: a day holds several sessions.
-//   Your shift     the shift card (name, hours, the check-in window) and an inline late note, inside the hero
-//   Check in from  the place picker (ui/Select.jsx): Head office, Branch office (own and HR-added extra offices), Home (only when HR turned it
-//                  on), an approved Temporary place (inside its dates), Client visit (a client from the list, today's own visit, or a new name
-//                  typed: saved as provisional and flagged for review). Each with its icon, area colour and a hint ("Saved, 100 m radius").
-//   The button     Check in or Check out, for the state the day is in; after a Check out the same button is Check in again (another session),
-//                  until the day's most sessions.
-//   Today          the sessions as a timeline: time, place icon and name, duration, the open one pulsing; flags; the day's total.
-//   Location: read once, when the button is pressed (ui/readLocation.js), never in the background; a denied or missing reading never
-//   blocks the punch (it is stored as "location not captured"). The short notice is on screen next to the button.
+// TE1 (CI3): the compact card, three lines at most:
+//   1  the shift on one line ("General 09:30 to 18:30, check-in open until 18:30", cut short with its whole sentence as the title), and a
+//      late note as a small chip on the same line
+//   2  Check in from (ui/Select.jsx) and the Check in / Check out button SIDE BY SIDE; while checked in, "Checked in at 9:12 AM from Head
+//      office, 2h 10m so far" takes the picker's place. Head office, Branch office, Home (only when HR turned it on), a temporary home or an
+//      approved temporary place (inside its dates), Client visit. Each with its icon, area colour and hint ("Saved, 100 m radius").
+//   3  only when the day has sessions: ONE summary line, "2 sessions, 6h 45m so far", with a chevron that opens the Today timeline
+//      (collapsed at first, animated, a button with aria-expanded: Enter and Space work; reduced motion: no animation)
+//   The button is Check in or Check out for the state the day is in; after a Check out the same button is Check in again (another session),
+//   until the day's most sessions. Location: read once, when the button is pressed (ui/readLocation.js), never in the background; a denied
+//   or missing reading never blocks the punch (stored as "location not captured"). The short notice stays under the row.
 //   A missing check-out (an earlier day) and a wrong check-out are answered with the existing correction flow (Attendance requests).
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -15,11 +17,12 @@ import { ICONS } from "../../../assets/js/ui/icons.js";
 import { officeNow } from "../../../assets/js/data/shift-engine.js";
 import { shiftDayFor } from "../../../assets/js/data/shift-days.js";
 import { checkInChoices, checkInFrom, checkOutNow, choiceRefusal, punchStatus, todaySessions, soFar, NOTICE } from "../../../assets/js/data/check-in.js";
+import { maySetTemporaryHome } from "../../../assets/js/data/saved-places.js";
 import { clientsList } from "../../../assets/js/data/clients.js";
 import { formatDay } from "../../../assets/js/ui/leave-view.js";
-import { useData, useCan } from "../data/hooks.js";
+import { useData } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
-import { pageUrl, ATT_REQUESTS, PLACE_REQUEST } from "../routes.js";
+import { pageUrl, ATT_REQUESTS, MY_LOCATIONS } from "../routes.js";
 import { useToast } from "./Toast.jsx";
 import { readLocationOnce } from "./readLocation.js";
 import Select from "./Select.jsx";
@@ -29,6 +32,7 @@ import "../design/checkin.css";
 
 const OTHER = "__other";
 const CLIENT_ICON = lookOf("client").icon;
+const CHEVRON = "M6 9l6 6 6-6";
 
 // a minute tick, from the start of the next minute (the working time so far moves)
 function useMinute() {
@@ -42,23 +46,21 @@ function useMinute() {
   return tick;
 }
 
-// The shift card and the late note, in the hero (CI2: back from the old Mark attendance page). The card is the shift line (ui/shifts.jsx,
-// the hero's own while the panel doesn't show: the same id, the same words); late is judged on the day's FIRST check-in.
-function ShiftCard({ userId, day, during }) {
+// Line 1: the shift on one line, and the late note as a chip on the same line (late is judged on the day's FIRST check-in).
+function ShiftTop({ userId, day, during }) {
   const late = day?.checkIn && day.minutesLate > 0;
   const lateSoon = day && !day.checkIn && day.overdue;
+  const lateFull = late ? `Late today: first check-in at ${twelve(day.checkIn)}, ${duration(day.minutesLate)} after the start.` : lateSoon ? `It's past ${twelve(day.lateAfter ?? day.shiftStart)}: a check-in now is marked late.` : "";
   return (
     <div className="ci-shift" id="checkin-shift">
-      <ShiftLine userId={userId} id="dash-shift" compact during={during} />
-      {late && <p className="ci-late" id="checkin-late" role="note">{`Late today: first check-in at ${twelve(day.checkIn)}, ${duration(day.minutesLate)} after the start.`}</p>}
-      {lateSoon && <p className="ci-late" id="checkin-late" role="note">{`It's past ${twelve(day.lateAfter ?? day.shiftStart)}: a check-in now is marked late.`}</p>}
+      <ShiftLine userId={userId} id="dash-shift" oneLine during={during} />
+      {lateFull && <span className="ci-late" id="checkin-late" role="note" title={lateFull} aria-label={lateFull}>{late ? `Late ${duration(day.minutesLate)}` : "Late if now"}</span>}
     </div>
   );
 }
 
 // The day's sessions as a timeline; the open one pulses.
 function Timeline({ today }) {
-  if (!today.count) return null;
   return (
     <section className="ci-today" id="checkin-today" aria-labelledby="checkin-today-title">
       <header className="ci-today__head">
@@ -87,9 +89,27 @@ function Timeline({ today }) {
   );
 }
 
+// Line 3: the day's sessions in one line; the chevron opens the timeline (collapsed at first)
+function Summary({ today, done, children }) {
+  const [open, setOpen] = useState(false);
+  const words = `${today.count} ${today.count === 1 ? "session" : "sessions"}, ${duration(today.workedMinutes)} ${done ? "worked" : "so far"}`;
+  return (
+    <div className="ci-sum" data-open={open ? "true" : "false"}>
+      <button type="button" className="ci-sum__toggle m-ring" id="checkin-summary" aria-expanded={open} aria-controls="checkin-more" onClick={() => setOpen((o) => !o)}>
+        <span className="ci-sum__dot" aria-hidden="true" />
+        <span className="ci-sum__words">{words}</span>
+        <span className="ci-sum__hint">{open ? "Hide" : "Show"}</span>
+        <svg className="ci-sum__chev" viewBox="0 0 24 24" aria-hidden="true"><path d={CHEVRON} /></svg>
+      </button>
+      <div className="ci-more" id="checkin-more" inert={!open} aria-hidden={!open}>
+        <div className="ci-more__inner">{children}</div>
+      </div>
+    </div>
+  );
+}
+
 export default function CheckInPanel({ userId }) {
   const toast = useToast();
-  const askPlace = useCan("places:request");   // MG1: the picker's footer link
   const tick = useMinute();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -98,7 +118,8 @@ export default function CheckInPanel({ userId }) {
   const [typed, setTyped] = useState("");          // a new client's name
   const d = useData(() => {
     const now = officeNow();
-    return { status: punchStatus(userId, now), choices: checkInChoices(userId, now.date), clients: clientsList(), now, today: todaySessions(userId, now), day: shiftDayFor(userId, now.date, now) };
+    return { status: punchStatus(userId, now), choices: checkInChoices(userId, now.date), clients: clientsList(), now, today: todaySessions(userId, now), day: shiftDayFor(userId, now.date, now),
+      setTemp: maySetTemporaryHome(userId) };
   }, [userId, tick]);
   const { status, choices, clients, today } = d;
   const visitToday = status.action === "check-in" ? status.visitToday : null;
@@ -107,6 +128,7 @@ export default function CheckInPanel({ userId }) {
   const choice = choices.find((c) => c.key === key) ?? null;
   const asClient = choice?.kind === "client";
   const out = status.action === "check-out";
+  const done = status.action === "done";
   const why = !out && choice ? choiceRefusal(userId, choice, d.now) : null;
   const canPress = !busy && (out || (choice && !why));
   const pickOptions = choices.map((c) => ({ value: c.key, label: c.label, hint: c.hint, ...lookOf(c.type), disabled: c.disabled }));
@@ -133,46 +155,51 @@ export default function CheckInPanel({ userId }) {
   };
 
   if (status.action === "none") return null;
+  const fixLink = <Link className="link" to={pageUrl(ATT_REQUESTS)} id="checkin-fix">Ask for a fix</Link>;
   return (
     <div className="ci-panel" id="checkin-panel" data-state={status.action}>
-      <ShiftCard userId={userId} day={d.day} during={status.action === "check-out" || (status.action === "check-in" && status.again)} />
-      {status.action === "done" ? (
-        <p className="ci-line" id="checkin-done">{`Checked out at ${twelve(status.checkOut)}. That's the most check-ins a day allows. Wrong time? `}<Link className="link" to={pageUrl(ATT_REQUESTS)} id="checkin-fix">Ask for a fix</Link></p>
+      <ShiftTop userId={userId} day={d.day} during={out || (status.action === "check-in" && status.again)} />
+      {done ? (
+        <p className="ci-line" id="checkin-done">{`Checked out at ${twelve(status.checkOut)}. That's the most check-ins a day allows. Wrong time? `}{fixLink}</p>
       ) : (
         <>
-          {out ? (
-            <p className="ci-line ci-line--strong" id="checkin-since">
-              {`Checked in at ${twelve(status.since)}${status.via === "visit" ? ` at ${status.siteName}` : status.placeName ? ` from ${status.placeName}` : ""}`}
-              <span className="ci-time" id="checkin-sofar">{soFar(status.minutes)} so far</span>
-            </p>
-          ) : (
-            <>
-              {status.lastOut && <p className="ci-line" id="checkin-last">{`Checked out at ${twelve(status.lastOut)}. Wrong time? `}<Link className="link" to={pageUrl(ATT_REQUESTS)} id="checkin-fix">Ask for a fix</Link></p>}
-              <Select id="checkin-from" label="Check in from" value={key ?? ""} options={pickOptions} disabled={busy || !choices.length} placeholder="No place set"
-                footer={askPlace ? <Link className="link" id="checkin-ask-place" to={pageUrl(PLACE_REQUEST)}>Need another place? Ask for a temporary place</Link> : null}
+          <div className="ci-row">
+            {out ? (
+              <p className="ci-since" id="checkin-since">
+                <span className="ci-since__where">{`Checked in at ${twelve(status.since)}${status.via === "visit" ? ` at ${status.siteName}` : status.placeName ? ` from ${status.placeName}` : ""}`}</span>
+                <span className="ci-time" id="checkin-sofar">{soFar(status.minutes)} so far</span>
+              </p>
+            ) : (
+              <Select id="checkin-from" label="Check in from" className="ci-pick" value={key ?? ""} options={pickOptions} disabled={busy || !choices.length} placeholder="No place set"
+                footer={d.setTemp ? <Link className="link" id="checkin-ask-place" to={`${pageUrl(MY_LOCATIONS)}#set-temporary-home`}>Need a PG or another place? Set a temporary home</Link> : null}
                 onChange={(v) => { setPicked(v); setError(""); }} />
-              {asClient && !visitToday && (
-                <div className="ci-field">
-                  <Select id="checkin-client" label="Client" value={client} options={clientOptions} disabled={busy} placeholder="Choose a client"
-                    onChange={(v) => { setClient(v); setError(""); }} />
-                  {client === OTHER && (
-                    <div className="ds-control"><input id="checkin-client-name" type="text" maxLength={80} placeholder="Client's name" aria-label="New client's name" value={typed} disabled={busy}
-                      onChange={(e) => { setTyped(e.target.value); setError(""); }} /></div>
-                  )}
-                </div>
+            )}
+            <button type="button" className="ds-btn ds-btn--primary dh-mark m-press ci-button" id={out ? "check-out-btn" : "check-in-btn"} disabled={!canPress || (asClient && !out && !visitToday && !(client && (client !== OTHER || typed.trim().length >= 2)))} onClick={press} aria-busy={busy || undefined}>
+              <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.clock} /></svg>{busy ? (out ? "Checking out…" : "Checking in…") : (out ? "Check out" : "Check in")}
+            </button>
+          </div>
+          {!out && asClient && !visitToday && (
+            <div className="ci-field">
+              <Select id="checkin-client" label="Client" value={client} options={clientOptions} disabled={busy} placeholder="Choose a client"
+                onChange={(v) => { setClient(v); setError(""); }} />
+              {client === OTHER && (
+                <div className="ds-control"><input id="checkin-client-name" type="text" maxLength={80} placeholder="Client's name" aria-label="New client's name" value={typed} disabled={busy}
+                  onChange={(e) => { setTyped(e.target.value); setError(""); }} /></div>
               )}
-              {asClient && visitToday && <p className="ci-line" id="checkin-visit">{`Today's visit: ${visitToday.siteName}`}</p>}
-              {why && <p className="ci-line ci-line--warn" id="checkin-why">{why}</p>}
-            </>
+            </div>
           )}
-          <button type="button" className="ds-btn ds-btn--primary dh-mark m-press ci-button" id={out ? "check-out-btn" : "check-in-btn"} disabled={!canPress || (asClient && !out && !visitToday && !(client && (client !== OTHER || typed.trim().length >= 2)))} onClick={press} aria-busy={busy || undefined}>
-            <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.clock} /></svg>{busy ? (out ? "Checking out…" : "Checking in…") : (out ? "Check out" : "Check in")}
-          </button>
+          {!out && asClient && visitToday && <p className="ci-line" id="checkin-visit">{`Today's visit: ${visitToday.siteName}`}</p>}
+          {why && <p className="ci-line ci-line--warn" id="checkin-why">{why}</p>}
           <p className="ci-notice" id="checkin-notice">{NOTICE}</p>
           {error && <p className="ds-field__error" id="checkin-error" role="alert">{error}</p>}
         </>
       )}
-      <Timeline today={today} />
+      {today.count > 0 && (
+        <Summary today={today} done={done || (!out && Boolean(status.lastOut))}>
+          <Timeline today={today} />
+          {!done && !out && status.lastOut && <p className="ci-line" id="checkin-last">{`Checked out at ${twelve(status.lastOut)}. Wrong time? `}{fixLink}</p>}
+        </Summary>
+      )}
       {status.missed && (
         <p className="ci-line ci-line--warn" id="checkin-missed">{`You didn't check out on ${formatDay(status.missed.date)}. `}<Link className="link" to={pageUrl(ATT_REQUESTS)}>Ask for a fix</Link></p>
       )}

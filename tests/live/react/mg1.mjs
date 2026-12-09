@@ -181,7 +181,7 @@ if (ONLY.includes("B")) {
   check("B9", "Kabir's inbox: Rohan's leave, marked 'Delegated by Sneha Rao'", mine && mine.flags.includes("delegated") && mine.flagText.includes("Delegated by Sneha Rao"), j(r));
   let c = await chips(n.t);
   const nDel = r.filter((x) => x.flags.includes("delegated")).length;   // the seed's own items waiting for Sneha are delegated too
-  check("B10", "the chips: All, Delegated to you N (the marked rows), Escalated 0; All pressed", nDel >= 1 && j(c.map((x) => [x.chip, x.text, x.pressed])) === j([["all", "All", "true"], ["delegated", `Delegated to you ${nDel}`, "false"], ["escalated", "Escalated 0", "false"]]), j([nDel, c]));
+  check("B10", "the chips: All, Delegated to you N (the marked rows), Escalated 0; All pressed", nDel >= 1 && j(c.map((x) => [x.chip, x.text, x.pressed])) === j([["all", "All", "true"], ["delegated", `Delegated to you ${nDel}`, "false"]] /* TE1 (behaviour; MG1 ruling: a chip whose count is 0 is hidden; was also Escalated 0) */), j([nDel, c]));
   await n.t.click('[data-chip="delegated"]'); await sleep(n.t, 200);
   r = await rows(n.t);
   check("B11", "'Delegated to you' shows only the delegated rows", r.length >= 1 && r.every((x) => x.flags.includes("delegated")), j(r.map((x) => x.text.slice(0, 50))));
@@ -271,11 +271,11 @@ if (ONLY.includes("D")) {
     const n = await make("emp", { scene: "places", width });
     await go(n, "account/my-locations.html");
     check(`D1.${width}`, "My locations: no Temporary home card (the permanent one only while no Home is saved)", !(await n.t.$("#home-temporary")) && Boolean(await n.t.$("#home-permanent")));
-    check(`D2.${width}`, "a way to ask for a temporary place, with how it works", /your manager approves it/.test(await txt(n.t, "#my-places-ask .pl-ask__how") ?? "") && (await txt(n.t, "#ask-temporary-place")) === "Ask for a temporary place", await txt(n.t, "#my-places-ask"));
+    check(`D2.${width}`, "a way to ask for a temporary place, with how it works", /no approval needed/.test(await txt(n.t, "#my-places-ask .pl-ask__how") ?? "") && (await txt(n.t, "#set-temporary-home")) === "Set a temporary home" /* TE1 (behaviour; CI3: the person sets a temporary home, no manager; was "Ask for a temporary place", your manager approves it) */, await txt(n.t, "#my-places-ask"));
     await go(n, DASH);
     await n.t.click("#checkin-from"); await sleep(n.t, 400);
     const foot = await n.t.evaluate(() => { const a = document.getElementById("checkin-ask-place"); return a ? { text: a.textContent.trim(), visible: a.getClientRects().length > 0, after: Boolean(document.getElementById("checkin-from-list")?.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING) } : null; });
-    check(`D3.${width}`, "the picker's footer: 'Need another place? Ask for a temporary place', after the list", foot?.text === "Need another place? Ask for a temporary place" && foot.visible && foot.after, j(foot));
+    check(`D3.${width}`, "the picker's footer: 'Need another place? Ask for a temporary place', after the list", foot?.text === "Need a PG or another place? Set a temporary home" /* TE1 (behaviour; CI3; was "Need another place? Ask for a temporary place") */ && foot.visible && foot.after, j(foot));
     if (width === 1280) {
       await n.t.focus("#checkin-from-list").catch(() => {});
       await n.t.keyboard.press("Tab"); await sleep(n.t, 150);
@@ -286,7 +286,7 @@ if (ONLY.includes("D")) {
     }
     await SHOT(n.t, `d-picker-${width}`);
     if (foot) { await n.t.click("#checkin-ask-place"); await sleep(n.t, 600); }
-    check(`D6.${width}`, "the link opens the request page", /account\/place-request\.html/.test(n.t.url()), n.t.url());
+    check(`D6.${width}`, "the link opens the request page", /account\/my-locations\.html#set-temporary-home/.test(n.t.url()) /* TE1 (behaviour; CI3: My locations with the form; was the request page) */, n.t.url());
     await n.ctx.close();
   }
 }

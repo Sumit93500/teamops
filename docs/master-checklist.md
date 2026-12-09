@@ -43,12 +43,15 @@ Detail: [approvals.md](approvals.md).
 
 ## 4. TE1: travel and expenses
 
-- [ ] Travel requests
-- [ ] Advances
-- [ ] Reimbursements (mileage, fuel)
-- [ ] Petty cash
-- [ ] Replenishment
-- [ ] Over-budget flag
+- [x] Travel requests: trips with an estimate, the policy (city tiers, allowed ways to travel) flagged never blocked, manager then Finance, claims linked, Over estimate
+- [x] Advances: manager then Finance, the payout, settlement against approved claims, to recover, Old balance; money given back recorded, no payroll deduction
+- [x] Reimbursements (mileage, fuel): km × rate, litres and a receipt with a monthly cap, not both on a trip or a day, the normal expense chain
+- [x] Petty cash: a fund per office or department, vouchers above the cap wait for Finance, the monthly count, the export
+- [x] Replenishment: asked at the low mark, topped up to the float
+- [x] Over-budget flag: budgets per department, category and month; Budget and spent
+- [x] Part 0 (CI3): the compact hero on every role, the temporary home a person sets, the MG1 rulings
+
+Detail: [travel-expenses.md](travel-expenses.md), [check-in.md](check-in.md#ci3-te1-part-0-the-compact-hero-and-the-temporary-home).
 
 ## 5. Core HR depth
 

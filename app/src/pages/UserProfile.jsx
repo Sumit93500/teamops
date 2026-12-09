@@ -23,6 +23,7 @@ import { listAssets } from "../../../assets/js/data/asset-register.js";   // AS2
 import { CONDITIONS } from "../../../assets/js/data/asset-rules.js";
 import { officeOf } from "../../../assets/js/data/offices-store.js";
 import { homeOf, locationChangesFor } from "../../../assets/js/data/locations-store.js";
+import { currentTemporaryHome } from "../../../assets/js/data/saved-places.js";   // TE1
 import { devicesFor, resetDevices } from "../../../assets/js/data/devices-store.js";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
@@ -116,6 +117,7 @@ function DeactivateDialog({ user, onClose, onDone }) {
 function Places({ user }) {
   const office = useData(() => officeOf(user.id), [user.id]);
   const home = useData(() => homeOf(user.id), [user.id]);
+  const temp = useData(() => currentTemporaryHome(user.id), [user.id]);   // TE1: on or to come
   const waiting = useData(() => locationChangesFor(user.id).filter((r) => r.status === "pending").length, [user.id]);
   const place = (h) => (h ? h.address : "Not set");
   return (
@@ -124,7 +126,7 @@ function Places({ user }) {
         ["Office", office ? `${office.name} (${office.type === "head" ? "head office" : "branch"}${office.state ? `, ${office.state}` : ""})` : "—"],
         ["Home check-in", home.homeEligible ? "Allowed" : "Not allowed", { muted: !home.homeEligible }],
         ["Permanent home", place(home.permanent), { muted: !home.permanent }],
-        ["Temporary home", place(home.temporary), { muted: !home.temporary }],
+        ...(temp && ["approved", "saved", "voided"].includes(temp.state) ? [["Temporary home", `${temp.name}, ${formatDay(temp.from)} to ${formatDay(temp.to)}`]] : []),   // TE1 ruling 5
         ["Change requests waiting", String(waiting)],
       ]} />
     </Card>

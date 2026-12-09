@@ -20,7 +20,7 @@ import { managerOf } from "./reporting.js";
 import { createChain } from "./approval-chain.js";
 import { approverFor, noteEscalatedDecision, localDay } from "./approvers.js";   // MG1
 import { homeOf, isHomeEligible, placesFor } from "./locations-store.js";
-import { placeSettings, mayManagePlaces } from "./place-settings.js";
+import { placeSettings, mayManagePlaces, temporaryMaxDays } from "./place-settings.js";
 import { flagSessions } from "./attendance-store.js";
 import { openPlaceChangeRequest, closePlaceChangeRequest } from "./it-desk.js";
 import { logEvent } from "./audit-trail.js";
@@ -113,7 +113,7 @@ export function savedChoices(userId, date = officeNow().date) {
     out.push({ ref, id, type: p ? p.type : "home", name, hint, disabled });
   };
   if (isHomeEligible(userId)) { const h = homePlaceOf(userId); entry(h, "home", "Home", h?.id ?? null); }
-  for (const p of usableTemporary(userId, date)) entry(p, refOf(p), p.name, p.id);
+  for (const p of usableTemporary(userId, date)) if (p.origin !== "self" || isHomeEligible(userId)) entry(p, refOf(p), p.name, p.id);   // TE1: a self-set one needs the switch
   return out;
 }
 
@@ -134,6 +134,7 @@ export function judgePunch(userId, ref, reading, side = "checkIn", date = office
     if (type === "home" && !isHomeEligible(userId)) return fail("Checking in from home isn't on for you: ask HR.", null, "not-allowed");
     if (type === "temporary") {
       if (!place || !["approved", "saved", "voided"].includes(place.state)) return fail("That place isn't one you may check in from. Choose one of your places.", null, "not-allowed");
+      if (place.origin === "self" && !isHomeEligible(userId)) return fail("Working from home isn't allowed for you any more: ask HR.", null, "not-allowed");   // TE1 (CI3)
       if (side === "checkIn" && !inDate(place, date)) return fail(`${place.name} is approved from ${place.from} to ${place.to} only.`, null, "expired");
     }
     name = type === "home" ? "Home" : place.name;
@@ -301,6 +302,59 @@ export function cancelTemporaryPlace(userId, placeId) {
   row.state = "cancelled";
   note(row, userId, "cancelled");
   return store.write(box) ? { ok: true, record: copy(row) } : fail(SAVE_FAILED);
+}
+
+// ---------- TE1 (CI3): a temporary home the person sets themself ----------
+// Only someone HR allows to work from home (the one switch: isHomeEligible). No approval: it is made ready ("approved": nothing saved
+// yet), offered in Check in from between its dates, captured at the first check-in there (50 m or better, 5 decimals) and checked by HR
+// like Home. One active or upcoming at a time (an older request still waiting counts); it can be ended early, never edited. Moving a saved
+// one is a location change request, as for Home. The row keeps CI2's shape, with origin "self" (and endedAt / endedBy when ended).
+const LIVE_TEMP = ["approved", "saved", "voided"];
+export const maySetTemporaryHome = (userId) => Boolean(active(userId)) && isHomeEligible(userId);
+// the person's temporary place that is on or still to come on this date (a request still waiting counts as to come), or null
+export function currentTemporaryHome(userId, date = officeNow().date) {
+  const rows = store.read().places.filter((p) => p.userId === userId && p.type === "temporary" && (LIVE_TEMP.includes(p.state) || p.state === "pending") && p.to >= date);
+  rows.sort((a, b) => a.from.localeCompare(b.from) || a.id.localeCompare(b.id, "en", { numeric: true }));
+  return rows.length ? copy(rows[0]) : null;
+}
+export function setTemporaryHome(userId, fields = {}, today = officeNow().date) {
+  if (!active(userId)) return fail("Your account wasn't found.");
+  if (!isHomeEligible(userId)) return fail("Working from home isn't allowed for you. Ask HR to turn it on.", null, "not-allowed");
+  const name = clean(fields.name), from = String(fields.from ?? "").trim(), to = String(fields.to ?? "").trim(), reason = clean(fields.reason);
+  const most = temporaryMaxDays();
+  if (name.length < 2 || name.length > 60) return fail("Name the place in 2 to 60 characters, for example PG.", "name");
+  if (/[<>]/.test(name) || /[<>]/.test(reason)) return fail("The name and the reason can't contain < or >.", /[<>]/.test(name) ? "name" : "reason");
+  if (dayNo(from) === null) return fail("Pick the start date.", "from");
+  if (dayNo(to) === null) return fail("Pick the end date.", "to");
+  if (from < today) return fail("The start date can't be in the past.", "from");
+  if (to < from) return fail("The end date can't be before the start date.", "to");
+  if (dayNo(to) - dayNo(from) > most) return fail(`The end date can be at most ${most} days after the start date.`, "to");
+  if (reason.length < 3 || reason.length > 200) return fail("Give a short reason of 3 to 200 characters.", "reason");
+  const now = currentTemporaryHome(userId, today);
+  if (now) return fail(now.state === "pending" ? `Your request for ${now.name} is still waiting. Cancel it first, or wait for the answer.` : `You already have a temporary home, ${now.name}, until ${now.to}. End it before setting another.`, "name", "one-at-a-time");
+  const box = store.read();
+  const row = { id: `PL-${box.nextPlace}`, userId, type: "temporary", name, lat: null, lng: null, accuracyM: null, state: "approved", from, to, reason, managerId: null, stage: null, capturedAt: null, review: null, requestedAt: iso(), origin: "self", history: [] };
+  note(row, userId, "set", reason);
+  box.nextPlace += 1;
+  box.places.push(row);
+  if (!store.write(box)) return fail(SAVE_FAILED);
+  logEvent({ actorId: userId, userId, kind: "place-temporary-set", detail: `${row.id} ${name}, ${from} to ${to}: ${reason}` });
+  return { ok: true, record: copy(row) };
+}
+// Ends one early: today becomes its last day (a check-in there today can still be checked out; from tomorrow it isn't offered); one that
+// hasn't started is cancelled. Never edited otherwise.
+export function endTemporaryHome(userId, placeId, today = officeNow().date) {
+  const box = store.read();
+  const row = box.places.find((p) => p.id === placeId && p.userId === userId && p.type === "temporary");
+  if (!row || !LIVE_TEMP.includes(row.state) || row.to < today) return fail("Only a temporary home that is on or still to come can be ended.");
+  if (row.from <= today && row.to === today) return fail("It already ends today.");
+  const was = `${row.from} to ${row.to}`;
+  if (row.from > today) row.state = "cancelled"; else row.to = today;
+  Object.assign(row, { endedAt: iso(), endedBy: userId });
+  note(row, userId, "ended", row.state === "cancelled" ? "Ended before it started" : `Ended early: last day ${row.to}`);
+  if (!store.write(box)) return fail(SAVE_FAILED);
+  logEvent({ actorId: userId, userId, kind: "place-temporary-ended", detail: `${row.id} ${row.name}, was ${was}: ${row.state === "cancelled" ? "cancelled before its start" : `last day ${row.to}`}` });
+  return { ok: true, record: copy(row) };
 }
 
 // ---------- location change requests ----------

@@ -34,6 +34,8 @@ const SELF_SERVICE = [
   "places:request", "places:approve",
   // MG1: hand on your own approvals for a while (only a people manager can: data/approvers.js)
   "approvals:delegate",
+  // TE1: ask for a trip or an advance; decide them when the resolver names you (a relationship, as visits)
+  "travel:request", "travel:approve", "advances:request",
 ];
 
 // FS1 (2026-11-22): the stored-file permissions the Admin role does NOT hold by default: seeing other people's expense files and employee
@@ -108,6 +110,7 @@ export const ROLES = {
       "it:licences-view-costs",   // IT1: licence costs
       "export:employees-pay",   // I1: the pay and bank columns Finance already sees, as a file (masked as on the profile)
       "export:expenses", "export:payroll",   // I2: the expense claims and the payroll register as files (the expenses file is Finance's only)
+      "advances:manage", "pettycash:view", "pettycash:manage", "budgets:manage", "travel:settings",   // TE1: advances, petty cash, budgets, the settings
     ],
   },
 

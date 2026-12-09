@@ -80,6 +80,9 @@ import AttendanceRequests from "./pages/AttendanceRequests.jsx";   // AT1
 import Roster from "./pages/Roster.jsx";
 import BulkAttendance from "./pages/BulkAttendance.jsx";
 import { ATT_REQUESTS, ROSTER, BULK_ATTENDANCE } from "./routes.js";
+import PettyCash from "./pages/PettyCash.jsx";   // TE1
+import Budgets from "./pages/Budgets.jsx";
+import { PETTY_CASH, BUDGETS } from "./routes.js";
 import TeamTasks from "./pages/TeamTasks.jsx";
 import CompleteDetails from "./pages/CompleteDetails.jsx";
 import { isPlaceholder } from "./shell/placeholders.js";
@@ -207,6 +210,8 @@ export const router = createBrowserRouter([{ element: <AccountGate />, children:
   { path: pageUrl(ATT_REQUESTS), element: <AttendanceRequests /> },   // AT1: attendance requests, the roster, bulk attendance
   { path: pageUrl(ROSTER), element: <Roster /> },
   { path: pageUrl(BULK_ATTENDANCE), element: <BulkAttendance /> },
+  { path: pageUrl(PETTY_CASH), element: <PettyCash /> },   // TE1: petty cash and budgets (each page carries its own guard)
+  { path: pageUrl(BUDGETS), element: <Budgets /> },
   { path: pageUrl(MY_TODO), element: <MyTodo /> },   // TD1: the to-do
   { path: pageUrl(TEAM_TASKS), element: <TeamTasks /> },
   ...ALL_PAGES.map((page) => ({ path: pageUrl(page), element: <RequireRoute page={page}>{pageElement(page)}</RequireRoute> })),

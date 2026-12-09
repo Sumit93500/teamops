@@ -83,6 +83,7 @@ function Hero({ actions, today, words, showPanel }) {
         <div className="dh-hero__head">
           <h1 id="dash-greeting">{greetingFor(minutes)}, {firstName(user?.name)}</h1><span className="dh-wave" aria-hidden="true">👋</span>
         </div>
+        <div className="dh-hero__meta">   {/* TE1 (CI3): the role, the date and the chips on one line */}
         <p className="dh-hero__role" id="dash-role">{role?.label ?? ""}{user?.designation && user.designation !== role?.label ? `, ${user.designation}` : ""}</p>
         <ul className="dh-chips" aria-label="Today">
           <li><span className="dom-chip dh-chip" data-dom="neutral" id="dash-date">{weekdayName(today)}, {formatDay(today, true)}</span></li>
@@ -93,9 +94,11 @@ function Hero({ actions, today, words, showPanel }) {
           )}
           {!showPanel && <li className="dh-chips__shift"><ShiftLine userId={userId} id="dash-shift" compact /></li>}   {/* CI2: in the panel while it shows */}
         </ul>
+        </div>
+        {showPanel && actions ? <div className="dh-hero__actions dh-hello__actions dh-hero__actions--under">{actions}</div> : null}   {/* TE1 (CI3): under the greeting beside the card */}
       </div>
       <div className="dh-hero__actions dh-hello__actions">
-        {actions}
+        {!showPanel && actions}
         {showPanel && <CheckInPanel userId={userId} />}
       </div>
     </section>

@@ -201,7 +201,7 @@ function Content() {
 
   return (
     <>
-      <PageHeader title="My locations" subtitle="Where you may check in from" breadcrumb={[{ label: "My account", to: pageUrl("account/my-profile.html") }, { label: "My locations" }]}
+      <PageHeader title="My locations" subtitle="Where you may check in from"   /* TE1 (MG1 ruling 2): a sidebar page: no breadcrumb, no back link */
         actions={<Link className="ds-btn" to={pageUrl(OFFICES)}><Icon d={ICON.building} />Offices</Link>} />
       <div className="ds-stack">
         <Card id="my-office" title="Your office" meta={office ? (office.type === "head" ? "Head office" : "Branch") : undefined}>

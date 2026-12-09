@@ -77,8 +77,8 @@ AT.dayFor(ROHAN, "2026-11-20");   // the attendance seed is made today (23 Nov):
 section("P  permissions");
 const NEW = ["import:assets", "import:stock-opening", "import:licences", "import:leave-balances", "import:attendance-corrections", "export:leave", "export:attendance", "export:expenses", "export:visits", "export:tasks", "export:payroll"];
 const holders = (p) => RO.ROLE_KEYS.filter((k) => RO.ROLES[k].permissions.includes(p)).join(",");
-check("P1", "141 permissions in 50 modules (I2: 130 -> 141)", PM.ALL_PERMISSIONS.length === 147 /* MG1 (behaviour; was 145: approvals:delegate, approvals:settings) */ /* CI2 (behaviour; was 142: places:request, places:approve, places:manage) */ /* AT1 (behaviour; was 141: attendance:bulk-mark) */ && Object.keys(PM.PERMISSIONS).length === 51 /* CI2 (behaviour; was 50 modules: places:request, places:approve, places:manage) */, `${PM.ALL_PERMISSIONS.length} / ${Object.keys(PM.PERMISSIONS).length}`);
-check("P2", "role counts (I2): Admin 137, HR 77, Finance 62, Employee 34, IT 48", j(RO.ROLE_KEYS.map((k) => RO.ROLES[k].permissions.length)) === j([143, 82, 65, 37, 52] /* MG1 (behaviour; was 141, 80, 64, 36, 51: approvals:delegate, approvals:settings) */ /* CI2 (behaviour; was 138, 78, 62, 34, 48: places:request, places:approve, places:manage) */ /* AT1 (behaviour; was 137, 77: attendance:bulk-mark) */), j(RO.ROLE_KEYS.map((k) => RO.ROLES[k].permissions.length)));
+check("P1", "141 permissions in 50 modules (I2: 130 -> 141)", PM.ALL_PERMISSIONS.length === 155 /* TE1 (behaviour; was 147: the travel, advances, petty cash and budgets permissions) */ /* MG1 (behaviour; was 145: approvals:delegate, approvals:settings) */ /* CI2 (behaviour; was 142: places:request, places:approve, places:manage) */ /* AT1 (behaviour; was 141: attendance:bulk-mark) */ && Object.keys(PM.PERMISSIONS).length === 55 /* TE1 (behaviour; was 51 modules: travel, advances, pettycash, budgets) */ /* CI2 (behaviour; was 50 modules: places:request, places:approve, places:manage) */, `${PM.ALL_PERMISSIONS.length} / ${Object.keys(PM.PERMISSIONS).length}`);
+check("P2", "role counts (I2): Admin 137, HR 77, Finance 62, Employee 34, IT 48", j(RO.ROLE_KEYS.map((k) => RO.ROLES[k].permissions.length)) === j([151, 85, 73, 40, 55] /* TE1 (behaviour; was 143, 82, 65, 37, 52: the travel, advances, petty cash and budgets permissions) */ /* MG1 (behaviour; was 141, 80, 64, 36, 51: approvals:delegate, approvals:settings) */ /* CI2 (behaviour; was 138, 78, 62, 34, 48: places:request, places:approve, places:manage) */ /* AT1 (behaviour; was 137, 77: attendance:bulk-mark) */), j(RO.ROLE_KEYS.map((k) => RO.ROLES[k].permissions.length)));
 const want = { "import:assets": "admin,it", "import:stock-opening": "admin,it", "import:licences": "admin,it", "import:leave-balances": "admin,hr", "import:attendance-corrections": "admin,hr",
   "export:leave": "admin,hr", "export:attendance": "admin,hr", "export:expenses": "fin", "export:visits": "admin,hr", "export:tasks": "admin,hr", "export:payroll": "admin,hr,fin" };
 check("P3", "who holds each new permission", NEW.every((p) => holders(p) === want[p]), j(Object.fromEntries(NEW.map((p) => [p, holders(p)]))));
@@ -292,7 +292,7 @@ section("EX  record exports");
 const exp = (who, m, o = {}) => X.exportFile(who, m, { from: "2026-11-01", to: "2026-11-30", format: "csv", now: NOW, ...o });
 const head = (r) => (r.text ?? "").replace(/^\uFEFF/, "").split("\r\n")[0];
 const lines = (r) => (r.text ?? "").replace(/^\uFEFF/, "").split("\r\n").filter(Boolean);
-const who6 = { leave: [ADMIN, PRIYA], attendance: [ADMIN, PRIYA], expenses: [KABIR], visits: [ADMIN, PRIYA], tasks: [ADMIN, PRIYA], payroll: [ADMIN, PRIYA, KABIR] };
+const who6 = { leave: [ADMIN, PRIYA], attendance: [ADMIN, PRIYA], expenses: [KABIR], visits: [ADMIN, PRIYA], tasks: [ADMIN, PRIYA], payroll: [ADMIN, PRIYA, KABIR], pettycash: [ADMIN, KABIR] /* TE1 (behaviour; the petty cash vouchers, pettycash:view) */ };
 for (const [k, m] of Object.entries(XR.RECORD_MODULES)) {
   const okFor = who6[k];
   const res = [];
@@ -341,7 +341,7 @@ check("EX17", "Excel: the same table", xx.ok && xx.name.endsWith(".xlsx") && bac
 const last = hist().filter((e) => e.kind === "export" && e.status === "exported").at(-1);
 check("EX18", "each export is in the history: module, range, rows, format, never the contents", last.module === "attendance" && last.from === "2026-11-23" && last.to === "2026-11-27" && last.rows === at.rows && last.format === "xlsx" && !j(last).includes("09:30"), j(last));
 check("EX19", "the ids and dates in a person's words: none (a refusal names no id or ISO date)", [(await exp(ADMIN, "expenses")).error, (await exp(PRIYA, "leave", { from: "2030-01-01", to: "2030-01-31" })).error, (await exp(PRIYA, "attendance", { from: "2026-01-01", to: "2026-11-01" })).error].every((t) => !ISO.test(t) && !IDS.test(t)));
-check("EX20", "recordModulesFor: HR five, Finance two, the Admin five, an employee none", j(["hr", "fin", "admin", "emp"].map((r) => XR.recordModulesFor(S.getAllUsers().find((u) => u.role === r)).length)) === j([5, 2, 5, 0]));
+check("EX20", "recordModulesFor: HR five, Finance two, the Admin five, an employee none", j(["hr", "fin", "admin", "emp"].map((r) => XR.recordModulesFor(S.getAllUsers().find((u) => u.role === r)).length)) === j([5, 3, 6, 0] /* TE1 (behaviour; were 5, 2, 5, 0: Finance and the Admin export the petty cash vouchers) */));
 
 console.log(`\ni2: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

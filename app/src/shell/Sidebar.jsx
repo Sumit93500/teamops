@@ -50,7 +50,7 @@ function isManagerNow(userId, roleKey) {
   return managesAnyone(userId) || pendingFor(userId, roleKey).length > 0;   // IT2: the old asset-request chain is retired: it no longer makes anyone a manager here
 }
 export function navItemVisible(item, userId, roleKey) {
-  return (item.permission ? can(item.permission) : false) || (item.anyOf ?? []).some((p) => can(p)) || (item.alsoForManagers && isManagerNow(userId, roleKey)) || (item.alsoForReports && hasReports(userId));
+  return (item.permission ? can(item.permission) : false) || (item.anyOf ?? []).some((p) => can(p)) || (item.alsoForManagers && isManagerNow(userId, roleKey)) || (item.alsoForReports && hasReports(userId)) || Boolean(item.alsoIf?.(userId));   // TE1: alsoIf, Petty cash for a fund's custodian
 }
 // SD1: the pages the menu search may offer: every sidebar item the person sees, then the pages found by search only, each once.
 export function findablePages(userId, role) {

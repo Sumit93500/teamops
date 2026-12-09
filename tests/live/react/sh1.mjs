@@ -182,7 +182,7 @@ if (ONLY.includes("M")) {
 if (ONLY.includes("D")) {
   console.log("\n--- D. Dashboards ---");
   const e = await open("emp", "dashboard/employee.html");
-  const line = await text(e.t, "#dash-shift");
+  const line = (await e.t.getAttribute("#dash-shift", "aria-label")) ?? await text(e.t, "#dash-shift");   // TE1 (layout; the compact hero's card shows the shift on one line, its whole sentence is the line's accessible name)
   check("D1", "the employee's dashboard: 'Your shift: Night, 22:00 to 07:00 (next morning)' and 'Next check-in: today, opens at 21:30.'", /Your shift: Night, 22:00 to 07:00 \(next morning\)/.test(line) && /Next check-in: today, opens at 21:30\./.test(line), line);
   await e.ctx.close();
   const a = await open("admin", "dashboard/admin.html");
