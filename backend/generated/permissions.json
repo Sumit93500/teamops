@@ -54,7 +54,11 @@
     "import",
     "export",
     "tasks",
-    "places"
+    "places",
+    "travel",
+    "advances",
+    "pettycash",
+    "budgets"
   ],
   "permissions": [
     {
@@ -79,6 +83,18 @@
       "id": "approvals:decide",
       "module": "approvals",
       "action": "decide",
+      "overridable": false
+    },
+    {
+      "id": "approvals:delegate",
+      "module": "approvals",
+      "action": "delegate",
+      "overridable": false
+    },
+    {
+      "id": "approvals:settings",
+      "module": "approvals",
+      "action": "settings",
       "overridable": false
     },
     {
@@ -926,6 +942,54 @@
       "module": "places",
       "action": "manage",
       "overridable": false
+    },
+    {
+      "id": "travel:request",
+      "module": "travel",
+      "action": "request",
+      "overridable": false
+    },
+    {
+      "id": "travel:approve",
+      "module": "travel",
+      "action": "approve",
+      "overridable": false
+    },
+    {
+      "id": "travel:settings",
+      "module": "travel",
+      "action": "settings",
+      "overridable": false
+    },
+    {
+      "id": "advances:request",
+      "module": "advances",
+      "action": "request",
+      "overridable": false
+    },
+    {
+      "id": "advances:manage",
+      "module": "advances",
+      "action": "manage",
+      "overridable": false
+    },
+    {
+      "id": "pettycash:view",
+      "module": "pettycash",
+      "action": "view",
+      "overridable": false
+    },
+    {
+      "id": "pettycash:manage",
+      "module": "pettycash",
+      "action": "manage",
+      "overridable": false
+    },
+    {
+      "id": "budgets:manage",
+      "module": "budgets",
+      "action": "manage",
+      "overridable": false
     }
   ],
   "allPermissions": [
@@ -933,6 +997,8 @@
     "dashboard:finance",
     "approvals:view",
     "approvals:decide",
+    "approvals:delegate",
+    "approvals:settings",
     "users:view",
     "users:create",
     "users:edit",
@@ -1073,7 +1139,15 @@
     "tasks:view-all",
     "places:request",
     "places:approve",
-    "places:manage"
+    "places:manage",
+    "travel:request",
+    "travel:approve",
+    "travel:settings",
+    "advances:request",
+    "advances:manage",
+    "pettycash:view",
+    "pettycash:manage",
+    "budgets:manage"
   ],
   "overridable": [
     "departments:create",
@@ -1120,6 +1194,8 @@
         "dashboard:finance",
         "approvals:view",
         "approvals:decide",
+        "approvals:delegate",
+        "approvals:settings",
         "users:view",
         "users:create",
         "users:edit",
@@ -1256,7 +1332,15 @@
         "tasks:view-all",
         "places:request",
         "places:approve",
-        "places:manage"
+        "places:manage",
+        "travel:request",
+        "travel:approve",
+        "travel:settings",
+        "advances:request",
+        "advances:manage",
+        "pettycash:view",
+        "pettycash:manage",
+        "budgets:manage"
       ]
     },
     "hr": {
@@ -1302,8 +1386,13 @@
         "tasks:view-team",
         "places:request",
         "places:approve",
+        "approvals:delegate",
+        "travel:request",
+        "travel:approve",
+        "advances:request",
         "approvals:view",
         "approvals:decide",
+        "approvals:settings",
         "users:view",
         "users:create",
         "users:edit",
@@ -1391,6 +1480,10 @@
         "tasks:view-team",
         "places:request",
         "places:approve",
+        "approvals:delegate",
+        "travel:request",
+        "travel:approve",
+        "advances:request",
         "dashboard:finance",
         "approvals:view",
         "approvals:decide",
@@ -1418,7 +1511,12 @@
         "it:licences-view-costs",
         "export:employees-pay",
         "export:expenses",
-        "export:payroll"
+        "export:payroll",
+        "advances:manage",
+        "pettycash:view",
+        "pettycash:manage",
+        "budgets:manage",
+        "travel:settings"
       ]
     },
     "emp": {
@@ -1463,7 +1561,11 @@
         "tasks:assign",
         "tasks:view-team",
         "places:request",
-        "places:approve"
+        "places:approve",
+        "approvals:delegate",
+        "travel:request",
+        "travel:approve",
+        "advances:request"
       ]
     },
     "it": {
@@ -1509,6 +1611,10 @@
         "tasks:view-team",
         "places:request",
         "places:approve",
+        "approvals:delegate",
+        "travel:request",
+        "travel:approve",
+        "advances:request",
         "it:requests-handle",
         "it:licences-manage",
         "it:account-prepare",
@@ -1528,15 +1634,15 @@
     }
   },
   "counts": {
-    "modules": 51,
-    "permissions": 145,
+    "modules": 55,
+    "permissions": 155,
     "overridable": 25,
     "roles": {
-      "admin": 141,
-      "hr": 80,
-      "fin": 64,
-      "emp": 36,
-      "it": 51
+      "admin": 151,
+      "hr": 85,
+      "fin": 73,
+      "emp": 40,
+      "it": 55
     }
   }
 }

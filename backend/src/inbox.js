@@ -1,3 +1,5 @@
+import { approverFor } from "./approvers.js";
+import { officeNow } from "./geo.js";
 import { can } from "./rbac.js";
 
 export const INBOX_TYPES = ["leave", "correction", "expense", "asset", "place", "place-change", "it", "unlock"];
@@ -56,13 +58,14 @@ export async function getRequestsInbox(
 
   const viewerId = viewerUser.id;
   const viewerRole = viewerUser.role;
+  const today = officeNow(now).date;
   const toDecide = [];
   const myOpen = [];
 
   const commonJoin = `JOIN users u ON u.id = r.user_id LEFT JOIN users mgr ON mgr.id = u.reporting_manager_id`;
   const selectUserCols = `u.name AS requester_name, mgr.id AS live_mgr_id, mgr.status AS live_mgr_status`;
 
-  // 1. Leave requests
+  // 1. Leave requests (MG1 approverFor resolver)
   if (!cleanType || cleanType === "leave") {
     const rows = (
       await db.query(
@@ -74,7 +77,7 @@ export async function getRequestsInbox(
     ).rows;
     const canLeaveApprove = can(viewerPerms, "leave:approve");
     for (const r of rows) {
-      const mgrId = activeMgr(r);
+      const route = await approverFor(db, r.user_id, "leave", today);
       const item = {
         id: r.id,
         type: "leave",
@@ -91,7 +94,7 @@ export async function getRequestsInbox(
         myOpen.push({ ...item, inboxBucket: "own" });
       } else {
         const decides =
-          (r.stage === "manager" && (mgrId ? viewerId === mgrId : canLeaveApprove)) ||
+          (r.stage === "manager" && (route.approverId ? viewerId === route.approverId : canLeaveApprove)) ||
           (r.stage === "hr" && canLeaveApprove);
         if (decides) toDecide.push({ ...item, inboxBucket: "decide" });
       }
@@ -208,13 +211,14 @@ export async function getRequestsInbox(
     }
   }
 
-  // 5. Place requests (temporary pending approvals + capture review waiting)
+  // 5. Place requests (capture review waiting; legacy pre-CI3 pending temporary requests only)
   if (!cleanType || cleanType === "place") {
     const rows = (
       await db.query(
         `SELECT r.*, ${selectUserCols}
          FROM saved_places r ${commonJoin}
-         WHERE r.state = 'pending' OR r.review->>'status' = 'waiting'
+         WHERE (r.state = 'pending' AND r.origin IS DISTINCT FROM 'self')
+            OR r.review->>'status' = 'waiting'
          ORDER BY r.created_at DESC, r.id DESC`
       )
     ).rows;
@@ -241,6 +245,7 @@ export async function getRequestsInbox(
           ? isHr
           : r.type === "temporary" &&
             r.state === "pending" &&
+            r.origin !== "self" &&
             canPlaceApprove &&
             (mgrId ? viewerId === mgrId : isHr);
         if (decides) toDecide.push({ ...item, inboxBucket: "decide" });

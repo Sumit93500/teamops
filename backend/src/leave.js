@@ -1,4 +1,5 @@
 import { writeAudit } from "./audit.js";
+import { approverFor } from "./approvers.js";
 import { getEmploymentState } from "./employees.js";
 import { dayNo, isoOfDay, officeNow } from "./geo.js";
 import { can } from "./rbac.js";
@@ -706,7 +707,8 @@ export async function applyLeave(
     }
 
     const managerId = await resolveManagerId(tx, user);
-    const initialStage = managerId ? "manager" : "hr";
+    const route = await approverFor(tx, userId, "leave", today);
+    const initialStage = route.approverId ? "manager" : "hr";
     const history = [{ stage: initialStage, byUserId: userId, decision: "applied", at: nowIso, note: "" }];
     let status = "pending";
     let stage = initialStage;
@@ -845,14 +847,17 @@ export async function decideLeave(
       return fail("You can't decide your own leave request.", null, 403);
     }
 
-    const subject = (await tx.query("SELECT * FROM users WHERE id = $1", [row.user_id])).rows[0];
-    const currentMgrId = await resolveManagerId(tx, subject);
+    const route = await approverFor(tx, row.user_id, "leave", today);
+    const currentMgrId = route.approverId;
     const hasLeaveApprove = can(actorPerms, "leave:approve");
-    const isCurrentMgr = currentMgrId === actorId || row.manager_id === actorId;
+    const isResolvedMgr = currentMgrId !== null && currentMgrId === actorId;
+    const alreadyMgrApproved = (row.history ?? []).some(
+      (h) => h.stage === "manager" && h.byUserId === actorId && h.decision === "approved"
+    );
 
     // Authorization check first so unauthorized users always get 403 even on decided rows.
-    const anyApproverRole = hasLeaveApprove || isCurrentMgr;
-    if (!anyApproverRole) {
+    const anyApproverRole = hasLeaveApprove || isResolvedMgr || (alreadyMgrApproved && row.status !== "pending");
+    if (!anyApproverRole && !alreadyMgrApproved) {
       await writeAudit(tx, {
         actorId,
         userId: row.user_id,
@@ -876,20 +881,17 @@ export async function decideLeave(
       return fail(`This request is already ${row.status}.`, null, 400);
     }
 
-    // Stage authorization while still pending:
+    // Stage authorization while still pending (resolved at read time via MG1 approverFor):
     const mgrCanDecide = currentMgrId !== null;
     if (row.stage === "manager") {
       if (mgrCanDecide && actorId !== currentMgrId) {
-        return fail("Only the requester's manager can decide the manager stage right now.", null, 403);
+        return fail("Only the requester's resolved approver can decide the manager stage right now.", null, 403);
       }
       if (!mgrCanDecide && !hasLeaveApprove) {
         return fail("Only HR or an Admin can decide this leave request.", null, 403);
       }
     } else if (row.stage === "hr") {
       // Idempotent manager retry if manager already approved stage 1 and it's waiting at stage 2.
-      const alreadyMgrApproved = (row.history ?? []).some(
-        (h) => h.stage === "manager" && h.byUserId === actorId && h.decision === "approved"
-      );
       if (decision === "approve" && alreadyMgrApproved && !hasLeaveApprove) {
         return { ok: true, record: formatLeaveRow(row) };
       }
@@ -937,12 +939,12 @@ export async function decideLeave(
       return { ok: true, record: formatLeaveRow((await tx.query("SELECT * FROM leave_requests WHERE id = $1", [row.id])).rows[0]) };
     }
 
-    // Advance stage or finalize approval.
+    // Advance stage or finalize approval (if HR fallback decided manager stage, finish cleanly).
     let nextStage = "done";
     let nextStatus = "approved";
     const extraEntries = [];
 
-    if (row.stage === "manager") {
+    if (row.stage === "manager" && currentMgrId !== null) {
       const hrCount = await countOtherHrApprovers(tx, row.user_id);
       if (hrCount > 0) {
         nextStage = "hr";
@@ -1009,13 +1011,15 @@ export async function listLeaveRequests(db, { viewerId, viewerPerms, status = nu
   return { ok: true, record: { requests: visible.map(formatLeaveRow) } };
 }
 
-export async function getLeaveRequest(db, { viewerId, viewerPerms, requestId }) {
+export async function getLeaveRequest(db, { viewerId, viewerPerms, requestId, now = Date.now() }) {
   const row = (await db.query("SELECT * FROM leave_requests WHERE id = $1", [requestId])).rows[0];
   if (!row) return fail(`No leave request ${requestId}.`, null, 404);
   const subject = (await db.query("SELECT reporting_manager_id FROM users WHERE id = $1", [row.user_id])).rows[0];
+  const route = await approverFor(db, row.user_id, "leave", officeNow(now).date);
   const allowed =
     row.user_id === viewerId ||
     subject?.reporting_manager_id === viewerId ||
+    route.approverId === viewerId ||
     can(viewerPerms, "leave:approve") ||
     can(viewerPerms, "users:view");
   if (!allowed) return fail("Not found.", null, 404);

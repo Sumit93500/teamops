@@ -6,6 +6,10 @@ import { openPlaceChangeItRequestTx, syncPlaceChangeFromPlacesTx } from "./it.js
 export const CAPTURE_ACCURACY_M = 50;
 export const ARM_DAYS = 7;
 export const TEMP_MAX_DAYS = 180;
+export const TEMP_DAYS_MIN = 1;
+export const TEMP_DAYS_MAX = 365;
+export const TEMP_DAYS_DEFAULT = 180;
+export const LIVE_TEMP_STATES = ["approved", "saved", "voided"];
 export const MODES_OF_PLACE = ["record", "review", "block"];
 export const SESSIONS_MIN = 1;
 export const SESSIONS_MAX = 20;
@@ -50,6 +54,9 @@ function formatPlaceRow(row) {
     reason: row.reason ?? "",
     managerId: row.manager_id ?? null,
     stage: row.stage ?? null,
+    origin: row.origin ?? null,
+    endedAt: row.ended_at ? new Date(row.ended_at).toISOString() : null,
+    endedBy: row.ended_by ?? null,
     capturedAt: row.captured_at ? new Date(row.captured_at).toISOString() : null,
     review: row.review ?? null,
     history: row.history ?? [],
@@ -89,6 +96,10 @@ export async function getPlaceSettings(dbOrTx) {
     radius: { office: r.office_radius_m ?? null, home: r.home_radius_m, temporary: r.temporary_radius_m },
     mode: { office: r.office_mode, home: r.home_mode, temporary: r.temporary_mode },
     manageDepartment: r.manage_department ?? null,
+    temporaryMaxDays:
+      Number.isInteger(r.temporary_max_days) && r.temporary_max_days >= TEMP_DAYS_MIN && r.temporary_max_days <= TEMP_DAYS_MAX
+        ? r.temporary_max_days
+        : TEMP_DAYS_DEFAULT,
     version: r.version,
   };
 }
@@ -105,6 +116,7 @@ export async function savePlaceSettings(db, { actorId, changes = {}, now = Date.
     let homeMode = cur.home_mode;
     let tempMode = cur.temporary_mode;
     let manageDepartment = cur.manage_department;
+    let temporaryMaxDays = cur.temporary_max_days ?? null;
 
     if (changes.maxSessions !== undefined) {
       const n = Number(changes.maxSessions);
@@ -145,6 +157,19 @@ export async function savePlaceSettings(db, { actorId, changes = {}, now = Date.
       manageDepartment = changes.manageDepartment ? String(changes.manageDepartment).trim() : null;
     }
 
+    let tempDaysWritten = null;
+    if (changes.temporaryMaxDays !== undefined) {
+      const n = Number(changes.temporaryMaxDays);
+      if (!Number.isInteger(n) || n < TEMP_DAYS_MIN || n > TEMP_DAYS_MAX) {
+        return fail(
+          `A temporary home lasts a whole number of days from ${TEMP_DAYS_MIN} to ${TEMP_DAYS_MAX}.`,
+          "temporaryMaxDays"
+        );
+      }
+      temporaryMaxDays = n;
+      tempDaysWritten = n;
+    }
+
     await tx.query(
       `UPDATE place_settings
        SET max_sessions = $1,
@@ -155,18 +180,29 @@ export async function savePlaceSettings(db, { actorId, changes = {}, now = Date.
            home_mode = $6,
            temporary_mode = $7,
            manage_department = $8,
+           temporary_max_days = $9,
            version = version + 1,
-           updated_at = $9
+           updated_at = $10
        WHERE id = 1`,
-      [maxSessions, officeRadius, homeRadius, tempRadius, officeMode, homeMode, tempMode, manageDepartment, nowIso]
+      [maxSessions, officeRadius, homeRadius, tempRadius, officeMode, homeMode, tempMode, manageDepartment, temporaryMaxDays, nowIso]
     );
 
     await writeAudit(tx, {
       actorId,
       userId: null,
       kind: "place-settings-changed",
-      detail: `sessions ${maxSessions}; home ${homeMode} ${homeRadius} m; temporary ${tempMode} ${tempRadius} m; offices ${officeMode}`,
-      meta: { maxSessions, officeRadius, homeRadius, tempRadius, officeMode, homeMode, tempMode, manageDepartment },
+      detail: `sessions ${maxSessions}; home ${homeMode} ${homeRadius} m; temporary ${tempMode} ${tempRadius} m; offices ${officeMode}${tempDaysWritten === null ? "" : `; temporary home up to ${tempDaysWritten} days`}`,
+      meta: {
+        maxSessions,
+        officeRadius,
+        homeRadius,
+        tempRadius,
+        officeMode,
+        homeMode,
+        tempMode,
+        manageDepartment,
+        ...(tempDaysWritten === null ? {} : { temporaryMaxDays: tempDaysWritten }),
+      },
       now,
     });
 
@@ -178,8 +214,11 @@ export async function setHomeEligible(db, { actorId, targetUserId, eligible, now
   if (typeof eligible !== "boolean") return fail("Say yes or no.", "homeEligible");
   const nowIso = new Date(now).toISOString();
   return db.transaction(async (tx) => {
-    const target = (await tx.query("SELECT id FROM users WHERE id = $1", [targetUserId])).rows[0];
+    const target = (await tx.query("SELECT id, status FROM users WHERE id = $1", [targetUserId])).rows[0];
     if (!target) return fail(`No employee with id ${targetUserId}.`, "userId", 404);
+    if (eligible && target.status === "inactive") {
+      return fail("Work from home cannot be turned on for an inactive employee.", "userId", 400);
+    }
 
     await tx.query(
       `INSERT INTO user_offices (user_id, office_id, home_eligible, updated_at)
@@ -298,6 +337,7 @@ export async function getPlaceChoices(dbOrTx, { userId, userPerms, date = office
     )
   ).rows;
   for (const t of temps) {
+    if (t.origin === "self" && !homeEligible) continue;
     out.push({
       key: `place:temp:${t.id}`,
       placeRef: `temp:${t.id}`,
@@ -333,6 +373,9 @@ export async function judgeAndPreparePunch(tx, { userId, userPerms, placeRef, re
       place = (await tx.query("SELECT * FROM saved_places WHERE id = $1 AND user_id = $2 AND type = 'temporary' FOR UPDATE", [id, userId])).rows[0] ?? null;
       if (!place || !["approved", "saved", "voided"].includes(place.state)) {
         return fail("That place isn't one you may check in from.", "placeRef", 403, "not-allowed");
+      }
+      if (place.origin === "self" && !uo?.home_eligible) {
+        return fail("Working from home isn't allowed for you any more: ask HR.", "placeRef", 403, "not-allowed");
       }
       if (side === "checkIn" && !(place.from_date <= date && date <= place.to_date)) {
         return fail(`${place.name} is approved from ${place.from_date} to ${place.to_date} only.`, "placeRef", 403, "expired");
@@ -545,66 +588,165 @@ async function canCompletePlaceWork(tx, { actorId, actorPerms, subjectUserId }) 
   return Boolean(actor && actor.department === settings.manageDepartment);
 }
 
-export async function requestTemporaryPlace(db, { userId, name, from, to, reason, now = Date.now() }) {
+export async function requestTemporaryPlace() {
+  return fail(
+    "Temporary places no longer use manager approval. Set a temporary home directly instead.",
+    "place",
+    410
+  );
+}
+
+export async function currentTemporaryHome(dbOrTx, { userId, date = officeNow().date }) {
+  const { rows: [row] } = await dbOrTx.query(
+    `SELECT * FROM saved_places
+     WHERE user_id = $1 AND type = 'temporary'
+       AND state IN ('pending', 'approved', 'saved', 'voided')
+       AND to_date >= $2
+     ORDER BY from_date ASC, id ASC
+     LIMIT 1`,
+    [userId, date]
+  );
+  return { ok: true, record: formatPlaceRow(row ?? null) };
+}
+
+export async function setTemporaryHome(db, { userId, name, from, to, reason, now = Date.now() }) {
   const cleanName = clean(name);
   const cleanFrom = String(from ?? "").trim();
   const cleanTo = String(to ?? "").trim();
   const cleanReason = clean(reason);
   const today = officeNow(now).date;
 
-  if (cleanName.length < 2 || cleanName.length > 60) return fail("Name the place in 2 to 60 characters.", "name");
-  if (/[<>]/.test(cleanName)) return fail("The name can't contain < or >.", "name");
-  if (dayNo(cleanFrom) === null) return fail("Pick the first day.", "from");
-  if (dayNo(cleanTo) === null) return fail("Pick the last day.", "to");
-  if (cleanFrom < today) return fail("The first day can't be in the past.", "from");
-  if (cleanTo < cleanFrom) return fail("The last day can't be before the first.", "to");
-  if (dayNo(cleanTo) - dayNo(cleanFrom) + 1 > TEMP_MAX_DAYS) {
-    return fail(`A temporary place lasts ${TEMP_MAX_DAYS} days at most.`, "to");
+  if (cleanName.length < 2 || cleanName.length > 60) {
+    return fail("Name the place in 2 to 60 characters, for example PG.", "name");
   }
-  if (cleanReason.length < 3 || cleanReason.length > 300) return fail("Give a reason of 3 to 300 characters.", "reason");
-  if (/[<>]/.test(cleanReason)) return fail("The reason can't contain < or >.", "reason");
+  if (/[<>]/.test(cleanName)) return fail("The name and the reason can't contain < or >.", "name");
+  if (dayNo(cleanFrom) === null) return fail("Pick the start date.", "from");
+  if (dayNo(cleanTo) === null) return fail("Pick the end date.", "to");
+  if (cleanFrom < today) return fail("The start date can't be in the past.", "from");
+  if (cleanTo < cleanFrom) return fail("The end date can't be before the start date.", "to");
+  if (cleanReason.length < 3 || cleanReason.length > 200) {
+    return fail("Give a short reason of 3 to 200 characters.", "reason");
+  }
+  if (/[<>]/.test(cleanReason)) return fail("The name and the reason can't contain < or >.", "reason");
 
   const nowIso = new Date(now).toISOString();
   return db.transaction(async (tx) => {
-    const clash = (
+    const userRow = (await tx.query("SELECT id, status FROM users WHERE id = $1 FOR UPDATE", [userId])).rows[0];
+    if (!userRow || userRow.status === "inactive") {
+      return fail("Your account is not active.", null, 403);
+    }
+
+    const uo = (await tx.query("SELECT home_eligible FROM user_offices WHERE user_id = $1", [userId])).rows[0];
+    if (!uo?.home_eligible) {
+      return fail("Working from home isn't allowed for you. Ask HR to turn it on.", "homeEligible", 403, "not-allowed");
+    }
+
+    const settings = await getPlaceSettings(tx);
+    const most = settings.temporaryMaxDays ?? TEMP_DAYS_DEFAULT;
+    if (dayNo(cleanTo) - dayNo(cleanFrom) > most) {
+      return fail(`The end date can be at most ${most} days after the start date.`, "to");
+    }
+
+    const existingRows = (
       await tx.query(
-        `SELECT state FROM saved_places
+        `SELECT * FROM saved_places
          WHERE user_id = $1 AND type = 'temporary'
            AND state IN ('pending', 'approved', 'saved', 'voided')
-           AND LOWER(name) = LOWER($2)
-           AND from_date <= $3 AND to_date >= $4
-         LIMIT 1`,
-        [userId, cleanName, cleanTo, cleanFrom]
+           AND to_date >= $2
+         ORDER BY from_date ASC, id ASC
+         FOR UPDATE`,
+        [userId, today]
       )
-    ).rows[0];
-    if (clash) {
-      return fail(clash.state === "pending" ? "You already asked for this place for those days." : "You already have this place for those days.", "name");
+    ).rows;
+    if (existingRows.length > 0) {
+      const existing = existingRows[0];
+      return fail(
+        existing.state === "pending"
+          ? `Your request for ${existing.name} is still waiting. Cancel it first, or wait for the answer.`
+          : `You already have a temporary home, ${existing.name}, until ${existing.to_date}. End it before setting another.`,
+        "name",
+        400,
+        "one-at-a-time"
+      );
     }
 
     const seq = (await tx.query("SELECT nextval('saved_places_seq') AS n")).rows[0].n;
     const id = `PL-${seq}`;
-    const mgrId = await activeManagerId(tx, userId);
-    const stage = mgrId ? "manager" : "hr";
-    const history = [{ at: nowIso, byUserId: userId, action: "requested", note: cleanReason }];
+    const history = [{ at: nowIso, byUserId: userId, action: "set", note: cleanReason }];
 
     await tx.query(
       `INSERT INTO saved_places
-         (id, user_id, type, name, state, from_date, to_date, reason, manager_id, stage, history, version, created_at, updated_at)
-       VALUES ($1, $2, 'temporary', $3, 'pending', $4, $5, $6, $7, $8, $9::jsonb, 1, $10, $10)`,
-      [id, userId, cleanName, cleanFrom, cleanTo, cleanReason, mgrId, stage, JSON.stringify(history), nowIso]
+         (id, user_id, type, name, lat5, lng5, accuracy_m, state, from_date, to_date, reason, manager_id, stage, origin, history, version, created_at, updated_at)
+       VALUES ($1, $2, 'temporary', $3, NULL, NULL, NULL, 'approved', $4, $5, $6, NULL, NULL, 'self', $7::jsonb, 1, $8, $8)`,
+      [id, userId, cleanName, cleanFrom, cleanTo, cleanReason, JSON.stringify(history), nowIso]
     );
 
     await writeAudit(tx, {
       actorId: userId,
       userId,
-      kind: "place-requested",
-      detail: `${id} ${cleanName}, ${cleanFrom} to ${cleanTo}`,
-      meta: { placeId: id, from: cleanFrom, to: cleanTo },
+      kind: "place-temporary-set",
+      detail: `${id} ${cleanName}, ${cleanFrom} to ${cleanTo}: ${cleanReason}`,
+      meta: { placeId: id, from: cleanFrom, to: cleanTo, origin: "self" },
       now,
     });
 
     const row = (await tx.query("SELECT * FROM saved_places WHERE id = $1", [id])).rows[0];
     return { ok: true, record: formatPlaceRow(row) };
+  });
+}
+
+export async function endTemporaryHome(db, { actorId, placeId, expectedVersion = undefined, now = Date.now() }) {
+  const today = officeNow(now).date;
+  const nowIso = new Date(now).toISOString();
+
+  return db.transaction(async (tx) => {
+    const row = (
+      await tx.query("SELECT * FROM saved_places WHERE id = $1 AND type = 'temporary' FOR UPDATE", [placeId])
+    ).rows[0];
+    if (!row || row.user_id !== actorId) {
+      return fail("Temporary home not found.", "id", 404);
+    }
+    if (expectedVersion !== undefined && expectedVersion !== null) {
+      const vErr = checkVersion(expectedVersion, row.version);
+      if (vErr) return vErr;
+    }
+    if (!LIVE_TEMP_STATES.includes(row.state) || row.to_date < today) {
+      return fail("Only a temporary home that is on or still to come can be ended.", null, 400);
+    }
+    if (row.from_date <= today && row.to_date === today) {
+      return fail("It already ends today.", null, 400);
+    }
+
+    const cancelledEarly = row.from_date > today;
+    const nextState = cancelledEarly ? "cancelled" : row.state;
+    const nextTo = cancelledEarly ? row.to_date : today;
+    const endNote = cancelledEarly ? "Ended before it started" : `Ended early: last day ${nextTo}`;
+    const history = [...(row.history ?? []), { at: nowIso, byUserId: actorId, action: "ended", note: endNote }];
+
+    await tx.query(
+      `UPDATE saved_places
+       SET state = $1,
+           to_date = $2,
+           ended_at = $3,
+           ended_by = $4,
+           history = $5::jsonb,
+           version = version + 1,
+           updated_at = $3
+       WHERE id = $6`,
+      [nextState, nextTo, nowIso, actorId, JSON.stringify(history), row.id]
+    );
+
+    await writeAudit(tx, {
+      actorId,
+      userId: actorId,
+      kind: "place-temporary-ended",
+      detail: `${row.id} ${row.name}, was ${row.from_date} to ${row.to_date}: ${cancelledEarly ? "cancelled before its start" : `last day ${nextTo}`}`,
+      meta: { placeId: row.id, state: nextState, to: nextTo },
+      now,
+    });
+
+    const updated = (await tx.query("SELECT * FROM saved_places WHERE id = $1", [row.id])).rows[0];
+    return { ok: true, record: formatPlaceRow(updated) };
   });
 }
 

@@ -933,6 +933,7 @@ export function formatRunRow(r) {
     status: r.status,
     rowCount: Number(r.row_count ?? 0),
     fileId: r.file_id ?? null,
+    sentRecipients: Array.isArray(r.sent_recipients) ? r.sent_recipients : [],
     error: r.error ?? "",
     startedAt: r.started_at instanceof Date ? r.started_at.toISOString() : String(r.started_at),
     finishedAt: r.finished_at ? (r.finished_at instanceof Date ? r.finished_at.toISOString() : String(r.finished_at)) : null,

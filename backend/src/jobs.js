@@ -73,10 +73,23 @@ async function claimNextDueSchedule(db, nowMs, excludeIds) {
       pauseReason = "Schedule owner lost permission for this report.";
     }
 
-    const { rows: [runSeq] } = await tx.query(`SELECT nextval('report_runs_seq')::bigint AS seq`);
-    const runId = `RR-${runSeq.seq}`;
     const scheduledForIso =
       sched.next_run_at instanceof Date ? sched.next_run_at.toISOString() : String(sched.next_run_at);
+
+    const { rows: [existingRetry] } = await tx.query(
+      `SELECT * FROM report_runs
+       WHERE schedule_id = $1 AND scheduled_for = $2::timestamptz AND status = 'retry'
+       ORDER BY started_at DESC, id DESC
+       LIMIT 1
+       FOR UPDATE`,
+      [sched.id, scheduledForIso]
+    );
+
+    let runId = existingRetry?.id ?? null;
+    if (!runId) {
+      const { rows: [runSeq] } = await tx.query(`SELECT nextval('report_runs_seq')::bigint AS seq`);
+      runId = `RR-${runSeq.seq}`;
+    }
 
     if (pauseReason) {
       await tx.query(
@@ -88,11 +101,20 @@ async function claimNextDueSchedule(db, nowMs, excludeIds) {
          WHERE id = $1`,
         [sched.id, pauseReason]
       );
-      await tx.query(
-        `INSERT INTO report_runs (id, schedule_id, scheduled_for, attempt, status, error, finished_at)
-         VALUES ($1, $2, $3::timestamptz, 1, 'paused', $4, NOW())`,
-        [runId, sched.id, scheduledForIso, pauseReason]
-      );
+      if (existingRetry) {
+        await tx.query(
+          `UPDATE report_runs
+           SET status = 'paused', error = $2, finished_at = NOW()
+           WHERE id = $1`,
+          [runId, pauseReason]
+        );
+      } else {
+        await tx.query(
+          `INSERT INTO report_runs (id, schedule_id, scheduled_for, attempt, status, error, finished_at)
+           VALUES ($1, $2, $3::timestamptz, 1, 'paused', $4, NOW())`,
+          [runId, sched.id, scheduledForIso, pauseReason]
+        );
+      }
       await writeAudit(tx, {
         actorId: sched.owner_id,
         userId: sched.owner_id,
@@ -131,11 +153,29 @@ async function claimNextDueSchedule(db, nowMs, excludeIds) {
        WHERE id = $1`,
       [sched.id, nextAdvanceIso]
     );
-    await tx.query(
-      `INSERT INTO report_runs (id, schedule_id, scheduled_for, attempt, status)
-       VALUES ($1, $2, $3::timestamptz, $4, 'running')`,
-      [runId, sched.id, scheduledForIso, attempt]
-    );
+
+    if (existingRetry) {
+      await tx.query(
+        `UPDATE report_runs
+         SET status = 'running',
+             attempt = $2,
+             error = '',
+             started_at = NOW(),
+             finished_at = NULL
+         WHERE id = $1`,
+        [runId, attempt]
+      );
+    } else {
+      await tx.query(
+        `INSERT INTO report_runs (id, schedule_id, scheduled_for, attempt, status, sent_recipients)
+         VALUES ($1, $2, $3::timestamptz, $4, 'running', '[]'::jsonb)`,
+        [runId, sched.id, scheduledForIso, attempt]
+      );
+    }
+
+    const sentRecipients = Array.isArray(existingRetry?.sent_recipients)
+      ? existingRetry.sent_recipients.map(String)
+      : [];
 
     return {
       claimed: true,
@@ -147,6 +187,9 @@ async function claimNextDueSchedule(db, nowMs, excludeIds) {
       attempt,
       scheduledForIso,
       nextAdvanceIso,
+      sentRecipients,
+      existingFileId: existingRetry?.file_id ?? null,
+      existingRowCount: Number(existingRetry?.row_count ?? 0),
     };
   });
 }
@@ -207,7 +250,18 @@ export async function runDueScheduledReports(
       continue;
     }
 
-    const { schedule: sched, ownerRow, ownerPerms, runId, attempt, scheduledForIso, nextAdvanceIso } = claim;
+    const {
+      schedule: sched,
+      ownerRow,
+      ownerPerms,
+      runId,
+      attempt,
+      scheduledForIso,
+      nextAdvanceIso,
+      sentRecipients: priorSentRecipients = [],
+      existingFileId = null,
+      existingRowCount = 0,
+    } = claim;
     seenScheduleIds.add(sched.id);
 
     try {
@@ -216,64 +270,105 @@ export async function runDueScheduledReports(
         throw new Error("No active permitted recipients remain for scheduled report.");
       }
 
-      let generated;
-      if (typeof generateReportOverride === "function") {
-        generated = await generateReportOverride(sched, { ownerRow, attempt, now: nowMs });
-      } else {
-        const exportKind = REPORT_KIND_TO_EXPORT[sched.report_kind];
-        const out = await exportModuleData(db, exportKind, {
-          viewerId: ownerRow.id,
-          viewerPerms: ownerPerms,
-          format: sched.format,
-          includeSensitive: can(ownerPerms, "pii:view"),
-          filters: sched.filters ?? {},
-          maxRows,
-          now: nowMs,
-          encryptionKey,
-          skipAudit: true,
-        });
-        if (!out.ok) {
-          throw new Error(out.error || "Report generation failed.");
+      let storedFile = null;
+      let rowCount = existingRowCount;
+      if (existingFileId) {
+        const { rows: [fRow] } = await db.query(
+          `SELECT id, original_name, mime, sha256, size
+           FROM files
+           WHERE id = $1 AND deleted_at IS NULL`,
+          [existingFileId]
+        );
+        if (fRow) {
+          storedFile = {
+            id: fRow.id,
+            originalName: fRow.original_name,
+            mime: fRow.mime,
+            sha256: fRow.sha256,
+            size: Number(fRow.size),
+          };
         }
-        const bytes = out.bytes ? Buffer.from(out.bytes) : await collectStreamBuffer(out.stream);
-        generated = {
-          filename: out.filename,
-          rowCount: out.rowCount,
-          bytes,
-        };
       }
 
-      const storedFile = await storeGeneratedReportFile(db, fileStorage, {
-        scheduleId: sched.id,
-        ownerId: sched.owner_id,
-        format: sched.format,
-        originalName: generated.filename,
-        bytes: generated.bytes,
-        now: nowMs,
-      });
+      if (!storedFile) {
+        let generated;
+        if (typeof generateReportOverride === "function") {
+          generated = await generateReportOverride(sched, { ownerRow, attempt, now: nowMs });
+        } else {
+          const exportKind = REPORT_KIND_TO_EXPORT[sched.report_kind];
+          const out = await exportModuleData(db, exportKind, {
+            viewerId: ownerRow.id,
+            viewerPerms: ownerPerms,
+            format: sched.format,
+            includeSensitive: can(ownerPerms, "pii:view"),
+            filters: sched.filters ?? {},
+            maxRows,
+            now: nowMs,
+            encryptionKey,
+            skipAudit: true,
+          });
+          if (!out.ok) {
+            throw new Error(out.error || "Report generation failed.");
+          }
+          const bytes = out.bytes ? Buffer.from(out.bytes) : await collectStreamBuffer(out.stream);
+          generated = {
+            filename: out.filename,
+            rowCount: out.rowCount,
+            bytes,
+          };
+        }
+
+        rowCount = Number(generated.rowCount ?? 0);
+        storedFile = await storeGeneratedReportFile(db, fileStorage, {
+          scheduleId: sched.id,
+          ownerId: sched.owner_id,
+          format: sched.format,
+          originalName: generated.filename,
+          bytes: generated.bytes,
+          now: nowMs,
+        });
+
+        await db.transaction(async (tx) => {
+          await tx.query(
+            `UPDATE report_runs SET file_id = $2, row_count = $3 WHERE id = $1`,
+            [runId, storedFile.id, rowCount]
+          );
+        });
+      }
 
       const subject = `[OfficeOS] Scheduled ${sched.report_kind} report: ${sched.name}`;
       const text = [
         `Scheduled report "${sched.name}" (${sched.report_kind}, ${sched.format.toUpperCase()}) generated at ${formatIstStamp(nowMs)}.`,
-        `Rows: ${generated.rowCount}`,
+        `Rows: ${rowCount}`,
         `File ID: ${storedFile.id}`,
         `Download: /api/files/${storedFile.id}`,
       ].join("\n");
 
       const attachment = {
-        fileId: storedFile.id,
-        filename: storedFile.originalName,
+        name: storedFile.originalName,
         mime: storedFile.mime,
         sha256: storedFile.sha256,
         size: storedFile.size,
       };
 
+      const sentList = [...priorSentRecipients];
+      const sentSet = new Set(sentList);
+
       for (const recipient of recipients) {
+        if (sentSet.has(recipient.id)) continue;
         await mailer.send({
           to: recipient.email,
           subject,
           text,
           attachments: [attachment],
+        });
+        sentList.push(recipient.id);
+        sentSet.add(recipient.id);
+        await db.transaction(async (tx) => {
+          await tx.query(
+            `UPDATE report_runs SET sent_recipients = $2::jsonb WHERE id = $1`,
+            [runId, JSON.stringify(sentList)]
+          );
         });
       }
 
@@ -283,9 +378,10 @@ export async function runDueScheduledReports(
            SET status = 'sent',
                row_count = $2,
                file_id = $3,
+               sent_recipients = $4::jsonb,
                finished_at = NOW()
            WHERE id = $1`,
-          [runId, Number(generated.rowCount ?? 0), storedFile.id]
+          [runId, rowCount, storedFile.id, JSON.stringify(sentList)]
         );
         await tx.query(
           `UPDATE report_schedules
@@ -304,7 +400,7 @@ export async function runDueScheduledReports(
             scheduleId: sched.id,
             runId,
             fileId: storedFile.id,
-            rowCount: Number(generated.rowCount ?? 0),
+            rowCount,
             recipientCount: recipients.length,
           },
           now: nowMs,
@@ -316,9 +412,10 @@ export async function runDueScheduledReports(
         runId,
         status: "sent",
         attempt,
-        rowCount: Number(generated.rowCount ?? 0),
+        rowCount,
         fileId: storedFile.id,
         recipientCount: recipients.length,
+        sentRecipients: sentList,
       });
     } catch (err) {
       const errorMsg = String(err?.message || "Scheduled report failed").slice(0, 500);

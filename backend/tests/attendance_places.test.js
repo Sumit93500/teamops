@@ -431,14 +431,19 @@ test("home first-capture accuracy, HR reject voids place & flags sessions, and t
     });
     assert.equal(voidedPunch.status, 403);
 
-    // Temporary place: request for 2026-12-10..2026-12-12, manager approves, outside window refused, inside window allowed
-    const tempReq = await httpJson(`${env.baseUrl}/api/places/temporary`, {
+    // Temporary place (CI3): no new pending rows via old route; pre-existing pending row still decides -> date window enforced
+    const legacyDenied = await httpJson(`${env.baseUrl}/api/places/temporary`, {
       method: "POST",
       cookie: arjunCookie,
       body: { name: "Client Annex", from: "2026-12-10", to: "2026-12-12", reason: "Project workshop" },
     });
-    assert.equal(tempReq.status, 200);
-    const tempId = tempReq.json.record.id;
+    assert.equal(legacyDenied.status, 410);
+
+    await env.db.query(
+      `INSERT INTO saved_places (id, user_id, type, name, state, from_date, to_date, reason, manager_id, stage, version)
+       VALUES ('PL-LEG-1', 'EMP-1105', 'temporary', 'Client Annex', 'pending', '2026-12-10', '2026-12-12', 'Project workshop', 'EMP-1029', 'manager', 1)`
+    );
+    const tempId = "PL-LEG-1";
 
     // Stale version -> 409
     const staleTemp = await httpJson(`${env.baseUrl}/api/places/temporary/${tempId}/decide`, {
@@ -451,7 +456,7 @@ test("home first-capture accuracy, HR reject voids place & flags sessions, and t
     const appTemp = await httpJson(`${env.baseUrl}/api/places/temporary/${tempId}/decide`, {
       method: "POST",
       cookie: snehaCookie,
-      body: { decision: "approve", version: tempReq.json.record.version },
+      body: { decision: "approve", version: 1 },
     });
     assert.equal(appTemp.status, 200);
 

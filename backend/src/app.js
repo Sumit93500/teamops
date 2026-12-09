@@ -95,7 +95,11 @@ import {
   savePlaceSettings,
   setExtraOffices,
   setHomeEligible,
+  currentTemporaryHome,
+  setTemporaryHome,
+  endTemporaryHome,
 } from "./places.js";
+import { approverFor, getPeopleManagerFlag, setPeopleManager } from "./approvers.js";
 import {
   assignAsset,
   cancelAssetRequest,
@@ -317,6 +321,9 @@ export const ROUTE_RULES = Object.freeze([
   { method: "PUT", path: "/api/places/users/:userId/extra-offices", access: "permission", permission: "users:edit" },
   { method: "POST", path: "/api/places/temporary", access: "permission", permission: "places:request" },
   { method: "POST", path: "/api/places/temporary/:id/decide", access: "permission", permission: "places:approve" },
+  { method: "GET", path: "/api/places/temporary-home", access: "permission", permission: "places:request" },
+  { method: "POST", path: "/api/places/temporary-home", access: "permission", permission: "places:request" },
+  { method: "POST", path: "/api/places/temporary-home/:id/end", access: "permission", permission: "places:request" },
   { method: "GET", path: "/api/places/review", access: "permission", permission: "places:approve", extraPermissions: ["users:edit"] },
   { method: "POST", path: "/api/places/:id/review", access: "permission", permission: "users:edit" },
   { method: "POST", path: "/api/places/:id/pin", access: "permission", permission: "places:manage" },
@@ -357,6 +364,9 @@ export const ROUTE_RULES = Object.freeze([
   { method: "POST", path: "/api/employees/:id/deactivate", access: "permission", permission: "users:deactivate" },
   { method: "POST", path: "/api/employees/:id/reactivate", access: "permission", permission: "users:deactivate" },
   { method: "DELETE", path: "/api/employees/:id", access: "permission", permission: "users:delete" },
+  { method: "GET", path: "/api/employees/:id/manager-flag", access: "permission", permission: "dashboard:view" },
+  { method: "PUT", path: "/api/employees/:id/manager-flag", access: "permission", permission: "users:edit" },
+  { method: "GET", path: "/api/approvers/resolve", access: "permission", permission: "dashboard:view" },
 
   // Departments
   { method: "GET", path: "/api/departments", access: "permission", permission: "dashboard:view" },
@@ -1009,6 +1019,44 @@ export function createApp({
       );
     },
 
+    "GET /api/places/temporary-home": async (req, res) => {
+      return sendResult(
+        res,
+        await currentTemporaryHome(db, {
+          userId: req.auth.user.id,
+          date: officeNow(now()).date,
+        })
+      );
+    },
+
+    "POST /api/places/temporary-home": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await setTemporaryHome(db, {
+          userId: req.auth.user.id,
+          name: body.name,
+          from: body.from,
+          to: body.to,
+          reason: body.reason,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/places/temporary-home/:id/end": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await endTemporaryHome(db, {
+          actorId: req.auth.user.id,
+          placeId: req.params.id,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
     "GET /api/places/review": async (req, res) => {
       const places = await listPlacesToReview(db, { viewerId: req.auth.user.id, viewerPerms: req.auth.permissions });
       return res.json({ ok: true, record: { places } });
@@ -1227,6 +1275,7 @@ export function createApp({
           viewerId: req.auth.user.id,
           viewerPerms: req.auth.permissions,
           requestId: req.params.id,
+          now: now(),
         })
       );
     },
@@ -3188,6 +3237,46 @@ export function createApp({
           { now: now() }
         )
       ),
+    "GET /api/employees/:id/manager-flag": async (req, res) => {
+      const targetId = req.params.id;
+      const canSeeAll = can(req.auth.permissions, "users:view") || can(req.auth.permissions, "users:edit");
+      if (!canSeeAll && targetId !== req.auth.user.id) {
+        const sub = (await db.query("SELECT reporting_manager_id FROM users WHERE id = $1", [targetId])).rows[0];
+        if (!sub || sub.reporting_manager_id !== req.auth.user.id) {
+          return res.status(404).json({ ok: false, error: "Employee not found.", field: "userId" });
+        }
+      }
+      return sendResult(res, await getPeopleManagerFlag(db, targetId));
+    },
+
+    "PUT /api/employees/:id/manager-flag": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await setPeopleManager(db, {
+          actorId: req.auth.user.id,
+          targetUserId: req.params.id,
+          value: body.value,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/approvers/resolve": async (req, res) => {
+      const requesterId = String(req.query?.requesterId ?? req.auth.user.id).trim();
+      const kind = String(req.query?.kind ?? "leave").trim();
+      const day = String(req.query?.day ?? officeNow(now()).date).trim();
+      const canSeeAll =
+        can(req.auth.permissions, "users:view") ||
+        can(req.auth.permissions, "users:edit") ||
+        can(req.auth.permissions, "leave:approve");
+      const route = await approverFor(db, requesterId, kind, day);
+      if (!canSeeAll && requesterId !== req.auth.user.id && route.approverId !== req.auth.user.id) {
+        return res.status(404).json({ ok: false, error: "Employee not found.", field: "requesterId" });
+      }
+      return res.json({ ok: true, record: route });
+    },
   };
 
   for (const rule of ROUTE_RULES) {

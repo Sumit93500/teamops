@@ -453,8 +453,16 @@ test("Inbox: role/manager/fallback scoping & exact module count parity across al
     assert.equal((await repReq("POST", "/api/expenses", { lines: [{ category: "travel", description: "Cab", date: "2026-12-07", amountPaise: 45000 }], reason: "Client visit" })).status, 200);
     // 4) Asset request (Manager stage)
     assert.equal((await repReq("POST", "/api/assets/requests", { assetType: "laptop", reason: "Screen flicker" })).status, 200);
-    // 5) Temporary place request (Manager stage)
-    assert.equal((await repReq("POST", "/api/places/temporary", { name: "Client Office", from: "2026-12-09", to: "2026-12-12", reason: "Onsite sprint" })).status, 200);
+    // 5) Temporary home (CI3: self-set with WFH switch, immediately approved -> NEVER creates pending inbox item)
+    await hrReq("PUT", "/api/places/users/E-REP/home-eligible", { homeEligible: true });
+    const tempHomeRes = await repReq("POST", "/api/places/temporary-home", {
+      name: "Client Office",
+      from: "2026-12-09",
+      to: "2026-12-12",
+      reason: "Onsite sprint",
+    });
+    assert.equal(tempHomeRes.status, 200);
+    assert.equal(tempHomeRes.data.record.state, "approved");
     // 6) Home capture -> HR confirms -> place change request (waiting-manager stage)
     assert.equal((await repReq("POST", "/api/attendance/check-in", { placeRef: "home", lat: 12.9716, lng: 77.5946, accuracyM: 20, deviceToken: "dev-rep" })).status, 200);
     env.setNow(env.getNow() + 120_000);
@@ -469,22 +477,21 @@ test("Inbox: role/manager/fallback scoping & exact module count parity across al
     assert.equal((await nomgrReq("POST", "/api/leave/requests", { type: "unpaid", from: "2026-12-14", to: "2026-12-14", reason: "Personal", acceptLossOfPay: true })).status, 200);
     assert.equal((await nomgrReq("POST", "/api/expenses", { lines: [{ category: "meals", description: "Team lunch", date: "2026-12-07", amountPaise: 80000 }], reason: "Workshop" })).status, 200);
     assert.equal((await nomgrReq("POST", "/api/assets/requests", { assetType: "monitor", reason: "New desk" })).status, 200);
-    assert.equal((await nomgrReq("POST", "/api/places/temporary", { name: "Co-work", from: "2026-12-09", to: "2026-12-10", reason: "Focus day" })).status, 200);
     assert.equal((await nomgrReq("POST", "/api/attendance/check-in", { placeRef: "home", lat: 12.98, lng: 77.6, accuracyM: 20, deviceToken: "dev-nomgr" })).status, 200);
 
     // E-MGR also submits their own leave request (must NEVER appear in E-MGR's toDecide, only in E-MGR's myOpen!).
     assert.equal((await mgrReq("POST", "/api/leave/requests", { type: "unpaid", from: "2026-12-22", to: "2026-12-22", reason: "Year end break", acceptLossOfPay: true })).status, 200);
 
-    // Check E-MGR's inbox: 6 pending items to decide (one of each type from E-REP), 1 own open!
+    // Check E-MGR's inbox: 5 pending items to decide (leave, correction, expense, asset, place-change; CI3 temp home needs no approval!), 1 own open!
     const mgrInbox = await mgrReq("GET", "/api/inbox");
     assert.equal(mgrInbox.status, 200);
-    assert.equal(mgrInbox.data.record.counts.toDecide.total, 6);
+    assert.equal(mgrInbox.data.record.counts.toDecide.total, 5);
     assert.deepEqual(mgrInbox.data.record.counts.toDecide.byType, {
       leave: 1,
       correction: 1,
       expense: 1,
       asset: 1,
-      place: 1,
+      place: 0,
       "place-change": 1,
       it: 0,
       unlock: 0,
@@ -494,20 +501,20 @@ test("Inbox: role/manager/fallback scoping & exact module count parity across al
     assert.equal(mgrInbox.data.record.toDecide.some((x) => x.userId === "E-MGR"), false);
     assert.equal(mgrInbox.data.record.toDecide.some((x) => x.userId === "E-NOMGR"), false);
 
-    // Check E-REP's inbox: 0 to decide, 6 own open!
+    // Check E-REP's inbox: 0 to decide, 5 own open!
     const repInbox = await repReq("GET", "/api/inbox");
     assert.equal(repInbox.status, 200);
     assert.equal(repInbox.data.record.counts.toDecide.total, 0);
-    assert.equal(repInbox.data.record.counts.myOpen.total, 6);
+    assert.equal(repInbox.data.record.counts.myOpen.total, 5);
 
     // Check E-HR's inbox:
     // - E-NOMGR's leave (stage hr) + E-MGR's leave (stage hr, E-MGR has no manager) = 2 leaves
-    // - E-REP's home capture waiting-review (1 place) + E-NOMGR's temp place (1 place) = 2 places
+    // - E-NOMGR's home capture waiting-review = 1 place
     // Must NOT see E-NOMGR's expense (Finance) or asset (Admin) or E-REP's manager-stage items!
     const hrInbox = await hrReq("GET", "/api/inbox");
     assert.equal(hrInbox.status, 200);
     assert.equal(hrInbox.data.record.counts.toDecide.byType.leave, 2);
-    assert.equal(hrInbox.data.record.counts.toDecide.byType.place, 2);
+    assert.equal(hrInbox.data.record.counts.toDecide.byType.place, 1);
     assert.equal(hrInbox.data.record.counts.toDecide.byType.expense, 0);
     assert.equal(hrInbox.data.record.counts.toDecide.byType.asset, 0);
 
@@ -531,7 +538,7 @@ test("Inbox: role/manager/fallback scoping & exact module count parity across al
     const page2 = await mgrReq("GET", "/api/inbox?scope=decide&limit=2&offset=2");
     assert.equal(page1.data.record.items.length, 2);
     assert.equal(page2.data.record.items.length, 2);
-    assert.equal(page1.data.record.pagination.total, 6);
+    assert.equal(page1.data.record.pagination.total, 5);
     assert.notEqual(page1.data.record.items[0].id, page2.data.record.items[0].id);
   } finally {
     await env.close();

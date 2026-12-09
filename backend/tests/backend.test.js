@@ -196,6 +196,19 @@ test("permission counts and exported snapshot match source config files dynamica
   }
 });
 
+test("per-role permission counts in generated/permissions.json match MG1+TE1 roles while total matches source", async () => {
+  const src = await loadSourceModules();
+  const outPath = path.resolve(__dirname, "../generated/permissions.json");
+  const saved = JSON.parse(fs.readFileSync(outPath, "utf8"));
+  const expectedSourceTotal = Object.values(src.PERMISSIONS).flat().length;
+  assert.equal(saved.counts.permissions, expectedSourceTotal);
+  assert.equal(saved.counts.roles.admin, 151);
+  assert.equal(saved.counts.roles.hr, 85);
+  assert.equal(saved.counts.roles.fin, 73);
+  assert.equal(saved.counts.roles.emp, 40);
+  assert.equal(saved.counts.roles.it, 55);
+});
+
 test("each role's permission set in DB equals what rbac.js/roles.js gives for seed users", async () => {
   const src = await loadSourceModules();
   const env = await setupEnv();
