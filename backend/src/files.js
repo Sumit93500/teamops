@@ -263,6 +263,13 @@ export async function canViewFileRecord(db, { viewerId, viewerPerms, fileRow }) 
     const owner = (await db.query("SELECT id, reporting_manager_id FROM users WHERE id = $1", [fileRow.owner_id])).rows[0];
     return isProfileViewer(viewerId, viewerPerms, owner);
   }
+  if (fileRow.owner_kind === "scheduled-report") {
+    if (!can(viewerPerms, "reports:view")) return false;
+    const sched = (await db.query("SELECT owner_id, recipients FROM report_schedules WHERE id = $1", [fileRow.owner_id])).rows[0];
+    if (!sched) return false;
+    const recList = Array.isArray(sched.recipients) ? sched.recipients : [];
+    return sched.owner_id === viewerId || recList.includes(viewerId);
+  }
   return false;
 }
 
@@ -748,6 +755,10 @@ export async function softDeleteFile(db, { actorId, actorPerms, fileId, now = Da
       return fail("Not found.", null, 404);
     }
 
+    if (row.owner_kind === "scheduled-report") {
+      return fail("Generated report files cannot be deleted directly.", "fileId", 403);
+    }
+
     const writeCheck = await resolveOwnerForWriteTx(tx, {
       actorId,
       actorPerms,
@@ -758,6 +769,7 @@ export async function softDeleteFile(db, { actorId, actorPerms, fileId, now = Da
       encryptionKey: resolvedKey,
     });
     if (!writeCheck.ok) return writeCheck;
+    const writeOwnerUserId = writeCheck.ownerUserId;
 
     await tx.query(
       "UPDATE files SET deleted_at = $1, deleted_by = $2, version = version + 1 WHERE id = $3",
@@ -767,7 +779,7 @@ export async function softDeleteFile(db, { actorId, actorPerms, fileId, now = Da
 
     await writeAudit(tx, {
       actorId,
-      userId: writeCheck.ownerUserId,
+      userId: writeOwnerUserId,
       kind: "file-deleted",
       detail: `${row.id} (${row.owner_kind}:${row.owner_id}, ${row.original_name})`,
       meta: { fileId: row.id, sha256: row.sha256, ownerKind: row.owner_kind, ownerId: row.owner_id },
@@ -776,6 +788,40 @@ export async function softDeleteFile(db, { actorId, actorPerms, fileId, now = Da
 
     const updated = (await tx.query("SELECT * FROM files WHERE id = $1", [row.id])).rows[0];
     return { ok: true, record: formatFileRow(updated) };
+  });
+}
+
+// Internal server helper storing generated scheduled report exports as Step 11 files in file_blobs + files.
+export async function storeGeneratedReportFile(
+  db,
+  storage,
+  { scheduleId, ownerId, format, originalName, bytes, now = Date.now() }
+) {
+  const buf = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes ?? []);
+  if (buf.length === 0 || buf.length > MAX_FILE_BYTES) {
+    throw new Error("Generated report exceeds file size bounds.");
+  }
+  const type = format === "xlsx" ? "xlsx" : "csv";
+  const mime =
+    format === "xlsx"
+      ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      : "text/csv";
+  const sha256 = crypto.createHash("sha256").update(buf).digest("hex");
+  const nowIso = new Date(now).toISOString();
+  const cleanName = sanitizeFileName(originalName, type);
+
+  return db.transaction(async (tx) => {
+    await storage.put(sha256, buf, { tx, nowIso, mime, size: buf.length });
+    const seq = (await tx.query("SELECT nextval('files_seq') AS n")).rows[0].n;
+    const id = `FL-${seq}`;
+    await tx.query(
+      `INSERT INTO files
+         (id, sha256, size, type, mime, original_name, owner_kind, owner_id, owner_slot, doc_type, uploaded_by, created_at, version)
+       VALUES ($1, $2, $3, $4, $5, $6, 'scheduled-report', $7, NULL, '', $8, $9, 1)`,
+      [id, sha256, buf.length, type, mime, cleanName, scheduleId, ownerId, nowIso]
+    );
+    const saved = (await tx.query("SELECT * FROM files WHERE id = $1", [id])).rows[0];
+    return formatFileRow(saved);
   });
 }
 

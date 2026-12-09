@@ -222,6 +222,16 @@ import {
   IMPORT_KIND_PERMS,
 } from "./imports-modules.js";
 import { EXPORT_KIND_PERMS, EXPORT_MAX_ROWS, exportModuleData } from "./exports.js";
+import {
+  createReportSchedule,
+  deleteReportSchedule,
+  getReport,
+  getReportSchedule,
+  listReportSchedules,
+  pauseReportSchedule,
+  resumeReportSchedule,
+  updateReportSchedule,
+} from "./reports.js";
 
 function parseCookies(header) {
   const out = {};
@@ -511,6 +521,16 @@ export const ROUTE_RULES = Object.freeze([
     permission: cfg.permission,
     ...(cfg.extraPermissions ? { extraPermissions: cfg.extraPermissions } : {}),
   })),
+
+  // Reports & Scheduled Reports
+  { method: "GET", path: "/api/reports/:kind", access: "permission", permission: "reports:view" },
+  { method: "GET", path: "/api/report-schedules", access: "permission", permission: "reports:view" },
+  { method: "POST", path: "/api/report-schedules", access: "permission", permission: "reports:create" },
+  { method: "GET", path: "/api/report-schedules/:id", access: "permission", permission: "reports:view" },
+  { method: "PUT", path: "/api/report-schedules/:id", access: "permission", permission: "reports:create" },
+  { method: "POST", path: "/api/report-schedules/:id/pause", access: "permission", permission: "reports:create" },
+  { method: "POST", path: "/api/report-schedules/:id/resume", access: "permission", permission: "reports:create" },
+  { method: "DELETE", path: "/api/report-schedules/:id", access: "permission", permission: "reports:create" },
 ]);
 
 function validateRule(rule) {
@@ -3106,6 +3126,68 @@ export function createApp({
         },
       ])
     ),
+
+    "GET /api/reports/:kind": async (req, res) =>
+      sendResult(
+        res,
+        await getReport(db, req.params.kind, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          filters: req.query ?? {},
+          now: now(),
+        })
+      ),
+
+    "GET /api/report-schedules": async (req, res) =>
+      sendResult(res, await listReportSchedules(db, req.auth.user, req.query ?? {})),
+
+    "POST /api/report-schedules": async (req, res) => {
+      const out = await createReportSchedule(db, req.auth.user, req.auth.permissions, req.body ?? {}, {
+        now: now(),
+      });
+      if (!out.ok) return sendResult(res, out);
+      return res.status(out.httpStatus ?? 201).json({ ok: true, record: out.record });
+    },
+
+    "GET /api/report-schedules/:id": async (req, res) =>
+      sendResult(res, await getReportSchedule(db, req.params.id, req.auth.user)),
+
+    "PUT /api/report-schedules/:id": async (req, res) =>
+      sendResult(
+        res,
+        await updateReportSchedule(
+          db,
+          req.params.id,
+          req.auth.user,
+          req.auth.permissions,
+          req.body ?? {},
+          { now: now() }
+        )
+      ),
+
+    "POST /api/report-schedules/:id/pause": async (req, res) =>
+      sendResult(
+        res,
+        await pauseReportSchedule(db, req.params.id, req.auth.user, req.body ?? {}, { now: now() })
+      ),
+
+    "POST /api/report-schedules/:id/resume": async (req, res) =>
+      sendResult(
+        res,
+        await resumeReportSchedule(db, req.params.id, req.auth.user, req.body ?? {}, { now: now() })
+      ),
+
+    "DELETE /api/report-schedules/:id": async (req, res) =>
+      sendResult(
+        res,
+        await deleteReportSchedule(
+          db,
+          req.params.id,
+          req.auth.user,
+          req.body?.version ?? req.query?.version,
+          { now: now() }
+        )
+      ),
   };
 
   for (const rule of ROUTE_RULES) {

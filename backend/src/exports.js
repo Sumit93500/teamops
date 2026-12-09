@@ -7,6 +7,7 @@ import { writeXlsx } from "./xlsx.js";
 import { can } from "./rbac.js";
 
 export const EXPORT_MAX_ROWS = 50_000;
+export const EXPORT_BATCH_SIZE = 1_000;
 
 export const EXPORT_KIND_PERMS = Object.freeze({
   employees: { permission: "export:employees", label: "Employees" },
@@ -28,46 +29,20 @@ const fail = (error, field = null, httpStatus = 400, code = null) => ({
   ...(code ? { code } : {}),
 });
 
-const paiseToRupees2 = (paise) => {
-  if (paise === null || paise === undefined) return "";
-  return (Number(paise) / 100).toFixed(2);
-};
-
+const paiseToRupees2 = (paise) => (paise === null || paise === undefined ? "" : (Number(paise) / 100).toFixed(2));
 const last4 = (v) => String(v ?? "").replace(/\s/g, "").slice(-4);
 const maskGeneric = (v) => (v ? `•••• ${last4(v)}` : "");
 const maskPan = (v) => (v ? `••••••${last4(v)}` : "");
-
 const csvQuote = (s) => (/[",\r\n]/.test(s) || /^\s|\s$/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
 const formatCsvRow = (cells) => cells.map((c) => csvQuote(protectCell(c))).join(",") + "\r\n";
 
-function streamCsvRows(headers, rows) {
-  async function* gen() {
-    yield "\uFEFF";
-    yield formatCsvRow(headers);
-    const BATCH = 200;
-    for (let i = 0; i < rows.length; i += BATCH) {
-      let chunk = "";
-      const end = Math.min(rows.length, i + BATCH);
-      for (let j = i; j < end; j += 1) {
-        chunk += formatCsvRow(rows[j]);
-      }
-      yield chunk;
-    }
-  }
-  return Readable.from(gen(), { encoding: "utf8" });
+// Builds SQL WHERE clauses, parameter list, keyset predicate & order-by cleanly in SQL so no full-table load happens in JS.
+function buildWhere(clauses) {
+  const active = clauses.filter(Boolean);
+  return active.length ? `WHERE ${active.join(" AND ")}` : "";
 }
 
-async function getDirectReportIds(db, managerId) {
-  const rows = (await db.query("SELECT id FROM users WHERE reporting_manager_id = $1", [managerId])).rows;
-  return new Set(rows.map((r) => r.id));
-}
-
-async function loadUsersMap(db) {
-  const rows = (await db.query("SELECT id, name, email, department, status, employee_code, reporting_manager_id FROM users")).rows;
-  return new Map(rows.map((u) => [u.id, u]));
-}
-
-async function queryEmployeesExport(db, { viewerId, viewerPerms, filters, includeSensitive, encryptionKey }) {
+function buildEmployeesSpec({ viewerId, viewerPerms, filters, includeSensitive, encryptionKey }) {
   const canPeople = can(viewerPerms, "users:view");
   const canFinance = can(viewerPerms, "salary:edit");
   const canPii = can(viewerPerms, "pii:view");
@@ -75,132 +50,209 @@ async function queryEmployeesExport(db, { viewerId, viewerPerms, filters, includ
     return fail("You don't have permission to export full PII numbers.", "includeSensitive", 403, "sensitive");
   }
 
-  const users = (await db.query("SELECT * FROM users ORDER BY id ASC")).rows;
-  const profiles = (await db.query("SELECT * FROM employee_profiles")).rows;
-  const profMap = new Map(profiles.map((p) => [p.user_id, p]));
-  const reports = await getDirectReportIds(db, viewerId);
-
-  let visible = users.filter((u) => canPeople || u.id === viewerId || reports.has(u.id));
-  if (filters.department) visible = visible.filter((u) => u.department === filters.department);
-  if (filters.status) visible = visible.filter((u) => u.status === filters.status);
+  const params = [];
+  const p = (v) => `$${params.push(v)}`;
+  const where = [];
+  if (!canPeople) {
+    const pv = p(viewerId);
+    where.push(`(u.id = ${pv} OR u.reporting_manager_id = ${pv})`);
+  }
+  if (filters.department) where.push(`u.department = ${p(filters.department)}`);
+  if (filters.status) where.push(`u.status = ${p(filters.status)}`);
   if (filters.q) {
-    const q = String(filters.q).trim().toLowerCase();
-    visible = visible.filter((u) => `${u.id} ${u.name} ${u.email} ${u.employee_code ?? ""}`.toLowerCase().includes(q));
+    const pattern = `%${String(filters.q).trim().toLowerCase()}%`;
+    const pq = p(pattern);
+    where.push(`LOWER(COALESCE(u.id,'') || ' ' || COALESCE(u.name,'') || ' ' || COALESCE(u.email,'') || ' ' || COALESCE(u.employee_code,'')) LIKE ${pq}`);
   }
 
   const headers = ["Employee ID", "Employee code", "Full name", "Work email", "Department", "Designation", "Status", "Joining date (YYYY-MM-DD)"];
-  if (canPeople || canFinance) {
-    headers.push("Bank account", "IFSC", "Bank name", "PAN");
-  }
-  if (canPeople) {
-    headers.push("Aadhaar");
-  }
+  if (canPeople || canFinance) headers.push("Bank account", "IFSC", "Bank name", "PAN");
+  if (canPeople) headers.push("Aadhaar");
 
-  const rows = visible.map((u) => {
-    const p = profMap.get(u.id);
-    const base = [u.id, u.employee_code ?? "", u.name, u.email, u.department, u.designation, u.status, u.joining_date ?? ""];
-    if (canPeople || canFinance) {
-      const bank = p?.bank_account_enc ? decryptSecret(p.bank_account_enc, encryptionKey) ?? "" : "";
-      const pan = p?.pan_enc ? decryptSecret(p.pan_enc, encryptionKey) ?? "" : "";
-      base.push(includeSensitive && canPii ? bank : maskGeneric(bank), p?.ifsc ?? "", p?.bank_name ?? "", includeSensitive && canPii ? pan : maskPan(pan));
-    }
-    if (canPeople) {
-      const aadhaar = p?.aadhaar_enc ? decryptSecret(p.aadhaar_enc, encryptionKey) ?? "" : "";
-      base.push(includeSensitive && canPii ? aadhaar : maskGeneric(aadhaar));
-    }
-    return base;
-  });
-  return { ok: true, headers, rows };
+  const fromSql = `FROM users u LEFT JOIN employee_profiles ep ON ep.user_id = u.id`;
+  const selectSql = `SELECT u.id, u.employee_code, u.name, u.email, u.department, u.designation, u.status, u.joining_date,
+    ep.bank_account_enc, ep.ifsc, ep.bank_name, ep.pan_enc, ep.aadhaar_enc`;
+
+  return {
+    ok: true,
+    headers,
+    capSql: `SELECT 1 ${fromSql} ${buildWhere(where)}`,
+    capParams: [...params],
+    batchQuery: (cursor, batchSize) => {
+      const bp = [...params];
+      const bw = [...where];
+      if (cursor) bw.push(`u.id > $${bp.push(cursor.id)}`);
+      const lim = `$${bp.push(batchSize)}`;
+      return { sql: `${selectSql} ${fromSql} ${buildWhere(bw)} ORDER BY u.id ASC LIMIT ${lim}`, params: bp };
+    },
+    cursorOf: (r) => ({ id: r.id }),
+    formatRow: (u) => {
+      const base = [u.id, u.employee_code ?? "", u.name, u.email, u.department, u.designation, u.status, u.joining_date ?? ""];
+      if (canPeople || canFinance) {
+        const bank = u.bank_account_enc ? decryptSecret(u.bank_account_enc, encryptionKey) ?? "" : "";
+        const pan = u.pan_enc ? decryptSecret(u.pan_enc, encryptionKey) ?? "" : "";
+        base.push(includeSensitive && canPii ? bank : maskGeneric(bank), u.ifsc ?? "", u.bank_name ?? "", includeSensitive && canPii ? pan : maskPan(pan));
+      }
+      if (canPeople) {
+        const aadhaar = u.aadhaar_enc ? decryptSecret(u.aadhaar_enc, encryptionKey) ?? "" : "";
+        base.push(includeSensitive && canPii ? aadhaar : maskGeneric(aadhaar));
+      }
+      return base;
+    },
+  };
 }
 
-async function queryEmployeesPayExport(db, { viewerId, viewerPerms, filters, includeSensitive, encryptionKey }) {
+function buildEmployeesPaySpec({ viewerId, viewerPerms, filters, includeSensitive, encryptionKey }) {
   const canAll = can(viewerPerms, "users:view") || can(viewerPerms, "salary:edit");
   const canPii = can(viewerPerms, "pii:view");
   if (includeSensitive && !canPii) {
     return fail("You don't have permission to export full PII numbers.", "includeSensitive", 403, "sensitive");
   }
 
-  const users = (await db.query("SELECT * FROM users ORDER BY id ASC")).rows;
-  const profiles = (await db.query("SELECT * FROM employee_profiles")).rows;
-  const profMap = new Map(profiles.map((p) => [p.user_id, p]));
-  const reports = await getDirectReportIds(db, viewerId);
-
-  let visible = users.filter((u) => canAll || u.id === viewerId || reports.has(u.id));
-  if (filters.department) visible = visible.filter((u) => u.department === filters.department);
-  if (filters.status) visible = visible.filter((u) => u.status === filters.status);
+  const params = [];
+  const p = (v) => `$${params.push(v)}`;
+  const where = [];
+  if (!canAll) {
+    const pv = p(viewerId);
+    where.push(`(u.id = ${pv} OR u.reporting_manager_id = ${pv})`);
+  }
+  if (filters.department) where.push(`u.department = ${p(filters.department)}`);
+  if (filters.status) where.push(`u.status = ${p(filters.status)}`);
 
   const headers = ["Employee ID", "Name", "Department", "Status", "Bank account", "IFSC", "Bank name", "Branch", "Account holder", "PAN", "UAN", "ESI"];
-  const rows = visible.map((u) => {
-    const p = profMap.get(u.id);
-    const dec = (col) => (p?.[col] ? decryptSecret(p[col], encryptionKey) ?? "" : "");
-    const bank = dec("bank_account_enc");
-    const pan = dec("pan_enc");
-    const uan = dec("uan_enc");
-    const esi = dec("esi_enc");
-    return [
-      u.id,
-      u.name,
-      u.department,
-      u.status,
-      includeSensitive && canPii ? bank : maskGeneric(bank),
-      p?.ifsc ?? "",
-      p?.bank_name ?? "",
-      p?.branch ?? "",
-      p?.account_holder ?? "",
-      includeSensitive && canPii ? pan : maskPan(pan),
-      includeSensitive && canPii ? uan : maskGeneric(uan),
-      includeSensitive && canPii ? esi : maskGeneric(esi),
-    ];
-  });
-  return { ok: true, headers, rows };
-}
+  const fromSql = `FROM users u LEFT JOIN employee_profiles ep ON ep.user_id = u.id`;
+  const selectSql = `SELECT u.id, u.name, u.department, u.status, ep.bank_account_enc, ep.ifsc, ep.bank_name, ep.branch, ep.account_holder, ep.pan_enc, ep.uan_enc, ep.esi_enc`;
 
-async function queryLeaveExport(db, { viewerId, viewerPerms, filters }) {
-  const canAll = can(viewerPerms, "leave:approve") || can(viewerPerms, "users:view");
-  const users = await loadUsersMap(db);
-  const reports = await getDirectReportIds(db, viewerId);
-  let rows = (await db.query("SELECT * FROM leave_requests ORDER BY from_date DESC, id DESC")).rows;
-
-  rows = rows.filter((r) => canAll || r.user_id === viewerId || r.manager_id === viewerId || reports.has(r.user_id));
-  if (filters.status) rows = rows.filter((r) => r.status === filters.status);
-  if (filters.userId) rows = rows.filter((r) => r.user_id === filters.userId);
-  if (filters.type) rows = rows.filter((r) => r.leave_type === filters.type);
-  if (filters.from) rows = rows.filter((r) => r.to_date >= filters.from);
-  if (filters.to) rows = rows.filter((r) => r.from_date <= filters.to);
-
-  const headers = ["Request ID", "Employee ID", "Employee", "Department", "Leave type", "From (YYYY-MM-DD)", "To (YYYY-MM-DD)", "Duration", "Days", "Status", "Applied on (YYYY-MM-DD)", "Reason"];
   return {
     ok: true,
     headers,
-    rows: rows.map((r) => {
-      const u = users.get(r.user_id);
-      return [r.id, r.user_id, u?.name ?? r.user_id, u?.department ?? "", r.leave_type, r.from_date, r.to_date, r.duration, String(r.days), r.status, r.applied_on ?? "", r.reason ?? ""];
-    }),
+    capSql: `SELECT 1 ${fromSql} ${buildWhere(where)}`,
+    capParams: [...params],
+    batchQuery: (cursor, batchSize) => {
+      const bp = [...params];
+      const bw = [...where];
+      if (cursor) bw.push(`u.id > $${bp.push(cursor.id)}`);
+      const lim = `$${bp.push(batchSize)}`;
+      return { sql: `${selectSql} ${fromSql} ${buildWhere(bw)} ORDER BY u.id ASC LIMIT ${lim}`, params: bp };
+    },
+    cursorOf: (r) => ({ id: r.id }),
+    formatRow: (u) => {
+      const dec = (col) => (u[col] ? decryptSecret(u[col], encryptionKey) ?? "" : "");
+      const bank = dec("bank_account_enc");
+      const pan = dec("pan_enc");
+      const uan = dec("uan_enc");
+      const esi = dec("esi_enc");
+      return [
+        u.id,
+        u.name,
+        u.department,
+        u.status,
+        includeSensitive && canPii ? bank : maskGeneric(bank),
+        u.ifsc ?? "",
+        u.bank_name ?? "",
+        u.branch ?? "",
+        u.account_holder ?? "",
+        includeSensitive && canPii ? pan : maskPan(pan),
+        includeSensitive && canPii ? uan : maskGeneric(uan),
+        includeSensitive && canPii ? esi : maskGeneric(esi),
+      ];
+    },
   };
 }
 
-async function queryAttendanceExport(db, { viewerId, viewerPerms, filters }) {
-  const canAll = can(viewerPerms, "attendance:view-all") || can(viewerPerms, "attendance:approve");
-  const users = await loadUsersMap(db);
-  const reports = await getDirectReportIds(db, viewerId);
-  let rows = (await db.query("SELECT * FROM attendance_days ORDER BY work_date DESC, user_id ASC")).rows;
+function buildLeaveSpec({ viewerId, viewerPerms, filters }) {
+  const canAll = can(viewerPerms, "leave:approve") || can(viewerPerms, "users:view");
+  const params = [];
+  const p = (v) => `$${params.push(v)}`;
+  const where = [];
+  if (!canAll) {
+    const pv = p(viewerId);
+    where.push(`(lr.user_id = ${pv} OR lr.manager_id = ${pv} OR u.reporting_manager_id = ${pv})`);
+  }
+  if (filters.status) where.push(`lr.status = ${p(filters.status)}`);
+  if (filters.userId) where.push(`lr.user_id = ${p(filters.userId)}`);
+  if (filters.type) where.push(`lr.leave_type = ${p(filters.type)}`);
+  if (filters.from) where.push(`lr.to_date >= ${p(filters.from)}`);
+  if (filters.to) where.push(`lr.from_date <= ${p(filters.to)}`);
 
-  rows = rows.filter((r) => canAll || r.user_id === viewerId || reports.has(r.user_id));
-  if (filters.userId) rows = rows.filter((r) => r.user_id === filters.userId);
-  if (filters.from) rows = rows.filter((r) => r.work_date >= filters.from);
-  if (filters.to) rows = rows.filter((r) => r.work_date <= filters.to);
+  const headers = ["Request ID", "Employee ID", "Employee", "Department", "Leave type", "From (YYYY-MM-DD)", "To (YYYY-MM-DD)", "Duration", "Days", "Status", "Applied on (YYYY-MM-DD)", "Reason"];
+  const fromSql = `FROM leave_requests lr LEFT JOIN users u ON u.id = lr.user_id`;
+  const selectSql = `SELECT lr.*, u.name AS user_name, u.department AS user_department`;
 
-  const headers = ["Employee ID", "Employee", "Department", "Date (YYYY-MM-DD)", "First check-in", "Last check-out", "Hours worked", "Minutes late", "Minutes early"];
   return {
     ok: true,
     headers,
-    rows: rows.map((r) => {
-      const u = users.get(r.user_id);
+    capSql: `SELECT 1 ${fromSql} ${buildWhere(where)}`,
+    capParams: [...params],
+    batchQuery: (cursor, batchSize) => {
+      const bp = [...params];
+      const bw = [...where];
+      if (cursor) {
+        const pd = `$${bp.push(cursor.from_date)}`;
+        const pi = `$${bp.push(cursor.id)}`;
+        bw.push(`(lr.from_date, lr.id) < (${pd}, ${pi})`);
+      }
+      const lim = `$${bp.push(batchSize)}`;
+      return { sql: `${selectSql} ${fromSql} ${buildWhere(bw)} ORDER BY lr.from_date DESC, lr.id DESC LIMIT ${lim}`, params: bp };
+    },
+    cursorOf: (r) => ({ from_date: r.from_date, id: r.id }),
+    formatRow: (r) => [
+      r.id,
+      r.user_id,
+      r.user_name ?? r.user_id,
+      r.user_department ?? "",
+      r.leave_type,
+      r.from_date,
+      r.to_date,
+      r.duration,
+      String(r.days),
+      r.status,
+      r.applied_on ?? "",
+      r.reason ?? "",
+    ],
+  };
+}
+
+function buildAttendanceSpec({ viewerId, viewerPerms, filters }) {
+  const canAll = can(viewerPerms, "attendance:view-all") || can(viewerPerms, "attendance:approve");
+  const params = [];
+  const p = (v) => `$${params.push(v)}`;
+  const where = [];
+  if (!canAll) {
+    const pv = p(viewerId);
+    where.push(`(ad.user_id = ${pv} OR u.reporting_manager_id = ${pv})`);
+  }
+  if (filters.userId) where.push(`ad.user_id = ${p(filters.userId)}`);
+  if (filters.from) where.push(`ad.work_date >= ${p(filters.from)}`);
+  if (filters.to) where.push(`ad.work_date <= ${p(filters.to)}`);
+
+  const headers = ["Employee ID", "Employee", "Department", "Date (YYYY-MM-DD)", "First check-in", "Last check-out", "Hours worked", "Minutes late", "Minutes early"];
+  const fromSql = `FROM attendance_days ad LEFT JOIN users u ON u.id = ad.user_id`;
+  const selectSql = `SELECT ad.user_id, ad.work_date, ad.first_in, ad.last_out, ad.worked_minutes, ad.late_minutes, ad.early_minutes, u.name AS user_name, u.department AS user_department`;
+
+  return {
+    ok: true,
+    headers,
+    capSql: `SELECT 1 ${fromSql} ${buildWhere(where)}`,
+    capParams: [...params],
+    batchQuery: (cursor, batchSize) => {
+      const bp = [...params];
+      const bw = [...where];
+      if (cursor) {
+        const pd = `$${bp.push(cursor.work_date)}`;
+        const pu = `$${bp.push(cursor.user_id)}`;
+        bw.push(`(ad.work_date < ${pd} OR (ad.work_date = ${pd} AND ad.user_id > ${pu}))`);
+      }
+      const lim = `$${bp.push(batchSize)}`;
+      return { sql: `${selectSql} ${fromSql} ${buildWhere(bw)} ORDER BY ad.work_date DESC, ad.user_id ASC LIMIT ${lim}`, params: bp };
+    },
+    cursorOf: (r) => ({ work_date: r.work_date, user_id: r.user_id }),
+    formatRow: (r) => {
       const hrs = r.worked_minutes !== null && r.worked_minutes !== undefined ? (Number(r.worked_minutes) / 60).toFixed(2) : "";
       return [
         r.user_id,
-        u?.name ?? r.user_id,
-        u?.department ?? "",
+        r.user_name ?? r.user_id,
+        r.user_department ?? "",
         r.work_date,
         r.first_in ?? "",
         r.last_out ?? "",
@@ -208,159 +260,216 @@ async function queryAttendanceExport(db, { viewerId, viewerPerms, filters }) {
         String(r.late_minutes ?? 0),
         String(r.early_minutes ?? 0),
       ];
-    }),
+    },
   };
 }
 
-async function queryExpensesExport(db, { viewerId, viewerPerms, filters }) {
+function buildExpensesSpec({ viewerId, viewerPerms, filters }) {
   const canAll = can(viewerPerms, "expenses:view") || can(viewerPerms, "expenses:approve") || can(viewerPerms, "expenses:pay");
-  const users = await loadUsersMap(db);
-  const reports = await getDirectReportIds(db, viewerId);
-  let rows = (await db.query("SELECT * FROM expense_claims ORDER BY spend_date DESC, id DESC")).rows;
-
-  rows = rows.filter((r) => canAll || r.user_id === viewerId || r.manager_id === viewerId || reports.has(r.user_id));
-  if (filters.status) rows = rows.filter((r) => r.status === filters.status);
-  if (filters.userId) rows = rows.filter((r) => r.user_id === filters.userId);
-  if (filters.category) rows = rows.filter((r) => r.category === filters.category);
-  if (filters.from) rows = rows.filter((r) => r.spend_date >= filters.from);
-  if (filters.to) rows = rows.filter((r) => r.spend_date <= filters.to);
+  const params = [];
+  const p = (v) => `$${params.push(v)}`;
+  const where = [];
+  if (!canAll) {
+    const pv = p(viewerId);
+    where.push(`(ec.user_id = ${pv} OR ec.manager_id = ${pv} OR u.reporting_manager_id = ${pv})`);
+  }
+  if (filters.status) where.push(`ec.status = ${p(filters.status)}`);
+  if (filters.userId) where.push(`ec.user_id = ${p(filters.userId)}`);
+  if (filters.category) where.push(`ec.category = ${p(filters.category)}`);
+  if (filters.from) where.push(`ec.spend_date >= ${p(filters.from)}`);
+  if (filters.to) where.push(`ec.spend_date <= ${p(filters.to)}`);
 
   const headers = ["Claim ID", "Employee ID", "Employee", "Department", "Category", "Amount (₹)", "Spent on (YYYY-MM-DD)", "Reason", "Receipt attached", "Status", "Stage"];
+  const fromSql = `FROM expense_claims ec LEFT JOIN users u ON u.id = ec.user_id`;
+  const selectSql = `SELECT ec.id, ec.user_id, ec.category, ec.total_paise, ec.spend_date, ec.reason, ec.receipt_meta, ec.status, ec.stage, u.name AS user_name, u.department AS user_department`;
+
   return {
     ok: true,
     headers,
-    rows: rows.map((r) => {
-      const u = users.get(r.user_id);
-      return [
-        r.id,
-        r.user_id,
-        u?.name ?? r.user_id,
-        u?.department ?? "",
-        r.category,
-        paiseToRupees2(r.total_paise),
-        r.spend_date,
-        r.reason ?? "",
-        r.receipt_meta ? "Yes" : "No",
-        r.status,
-        r.stage,
-      ];
-    }),
+    capSql: `SELECT 1 ${fromSql} ${buildWhere(where)}`,
+    capParams: [...params],
+    batchQuery: (cursor, batchSize) => {
+      const bp = [...params];
+      const bw = [...where];
+      if (cursor) {
+        const pd = `$${bp.push(cursor.spend_date)}`;
+        const pi = `$${bp.push(cursor.id)}`;
+        bw.push(`(ec.spend_date, ec.id) < (${pd}, ${pi})`);
+      }
+      const lim = `$${bp.push(batchSize)}`;
+      return { sql: `${selectSql} ${fromSql} ${buildWhere(bw)} ORDER BY ec.spend_date DESC, ec.id DESC LIMIT ${lim}`, params: bp };
+    },
+    cursorOf: (r) => ({ spend_date: r.spend_date, id: r.id }),
+    formatRow: (r) => [
+      r.id,
+      r.user_id,
+      r.user_name ?? r.user_id,
+      r.user_department ?? "",
+      r.category,
+      paiseToRupees2(r.total_paise),
+      r.spend_date,
+      r.reason ?? "",
+      r.receipt_meta ? "Yes" : "No",
+      r.status,
+      r.stage,
+    ],
   };
 }
 
-async function queryTasksExport(db, { viewerId, viewerPerms, filters }) {
+function buildTasksSpec({ viewerId, viewerPerms, filters }) {
   const canAll = can(viewerPerms, "tasks:view-all");
-  const users = await loadUsersMap(db);
-  const reports = await getDirectReportIds(db, viewerId);
-  // Personal tasks (kind = 'personal') are strictly excluded from exports.
-  let rows = (await db.query("SELECT * FROM tasks WHERE kind = 'work' ORDER BY due_date ASC, id ASC")).rows;
-
-  rows = rows.filter(
-    (t) => canAll || t.assignee_id === viewerId || t.assigner_id === viewerId || t.report_to_id === viewerId || reports.has(t.assignee_id)
-  );
-  if (filters.status) rows = rows.filter((t) => t.status === filters.status);
-  if (filters.priority) rows = rows.filter((t) => t.priority === filters.priority);
-  if (filters.assigneeId) rows = rows.filter((t) => t.assignee_id === filters.assigneeId);
-  if (filters.from) rows = rows.filter((t) => (t.due_date ?? "") >= filters.from);
-  if (filters.to) rows = rows.filter((t) => (t.due_date ?? "") <= filters.to);
+  const params = [];
+  const p = (v) => `$${params.push(v)}`;
+  const where = ["t.kind = 'work'"];
+  if (!canAll) {
+    const pv = p(viewerId);
+    where.push(`(t.assignee_id = ${pv} OR t.assigner_id = ${pv} OR t.report_to_id = ${pv} OR ua.reporting_manager_id = ${pv})`);
+  }
+  if (filters.status) where.push(`t.status = ${p(filters.status)}`);
+  if (filters.priority) where.push(`t.priority = ${p(filters.priority)}`);
+  if (filters.assigneeId) where.push(`t.assignee_id = ${p(filters.assigneeId)}`);
+  if (filters.from) where.push(`t.due_date >= ${p(filters.from)}`);
+  if (filters.to) where.push(`t.due_date <= ${p(filters.to)}`);
 
   const headers = ["Task ID", "Title", "Assigned to ID", "Assigned to", "Assigned by", "Priority", "Status", "Due (YYYY-MM-DD)"];
+  const fromSql = `FROM tasks t LEFT JOIN users ua ON ua.id = t.assignee_id LEFT JOIN users ub ON ub.id = t.assigner_id`;
+  const selectSql = `SELECT t.id, t.title, t.assignee_id, t.priority, t.status, t.due_date, ua.name AS assignee_name, ub.name AS assigner_name`;
+
   return {
     ok: true,
     headers,
-    rows: rows.map((t) => [
-      t.id,
-      t.title,
-      t.assignee_id ?? "",
-      users.get(t.assignee_id)?.name ?? "",
-      users.get(t.assigner_id)?.name ?? "",
-      t.priority,
-      t.status,
-      t.due_date ?? "",
-    ]),
+    capSql: `SELECT 1 ${fromSql} ${buildWhere(where)}`,
+    capParams: [...params],
+    batchQuery: (cursor, batchSize) => {
+      const bp = [...params];
+      const bw = [...where];
+      if (cursor) {
+        const pd = `$${bp.push(cursor.due_date)}`;
+        const pi = `$${bp.push(cursor.id)}`;
+        bw.push(`(t.due_date, t.id) > (${pd}, ${pi})`);
+      }
+      const lim = `$${bp.push(batchSize)}`;
+      return { sql: `${selectSql} ${fromSql} ${buildWhere(bw)} ORDER BY t.due_date ASC, t.id ASC LIMIT ${lim}`, params: bp };
+    },
+    cursorOf: (r) => ({ due_date: r.due_date, id: r.id }),
+    formatRow: (t) => [t.id, t.title, t.assignee_id ?? "", t.assignee_name ?? "", t.assigner_name ?? "", t.priority, t.status, t.due_date ?? ""],
   };
 }
 
-async function queryAssetsExport(db, { viewerId, viewerPerms, filters }) {
+function buildAssetsSpec({ viewerId, viewerPerms, filters }) {
   const canAll = can(viewerPerms, "assets:view-all");
   const canValues = can(viewerPerms, "assets:view-values");
-  const users = await loadUsersMap(db);
-  const reports = await getDirectReportIds(db, viewerId);
-  let rows = (await db.query("SELECT * FROM assets ORDER BY tag ASC, id ASC")).rows;
-
-  rows = rows.filter((a) => canAll || a.holder_id === viewerId || reports.has(a.holder_id));
-  if (filters.state) rows = rows.filter((a) => a.state === filters.state);
-  if (filters.category) rows = rows.filter((a) => a.category === filters.category);
+  const params = [];
+  const p = (v) => `$${params.push(v)}`;
+  const where = [];
+  if (!canAll) {
+    const pv = p(viewerId);
+    where.push(`(a.holder_id = ${pv} OR uh.reporting_manager_id = ${pv})`);
+  }
+  if (filters.state) where.push(`a.state = ${p(filters.state)}`);
+  if (filters.category) where.push(`a.category = ${p(filters.category)}`);
 
   const headers = ["Asset ID", "Tag", "Name", "Category", "Make & model", "Serial", "State", "Holder ID", "Holder name", "Purchase date (YYYY-MM-DD)"];
   if (canValues) headers.push("Purchase price (₹)", "Salvage value (₹)");
 
+  const fromSql = `FROM assets a LEFT JOIN users uh ON uh.id = a.holder_id`;
+  const selectSql = `SELECT a.id, a.tag, a.name, a.category, a.make_model, a.serial, a.state, a.holder_id, a.purchase_date, a.purchase_price_paise, a.salvage_value_paise, uh.name AS holder_name`;
+
   return {
     ok: true,
     headers,
-    rows: rows.map((a) => {
-      const base = [
-        a.id,
-        a.tag,
-        a.name,
-        a.category,
-        a.make_model ?? "",
-        a.serial ?? "",
-        a.state,
-        a.holder_id ?? "",
-        users.get(a.holder_id)?.name ?? "",
-        a.purchase_date ?? "",
-      ];
+    capSql: `SELECT 1 ${fromSql} ${buildWhere(where)}`,
+    capParams: [...params],
+    batchQuery: (cursor, batchSize) => {
+      const bp = [...params];
+      const bw = [...where];
+      if (cursor) {
+        const pt = `$${bp.push(cursor.tag)}`;
+        const pi = `$${bp.push(cursor.id)}`;
+        bw.push(`(a.tag, a.id) > (${pt}, ${pi})`);
+      }
+      const lim = `$${bp.push(batchSize)}`;
+      return { sql: `${selectSql} ${fromSql} ${buildWhere(bw)} ORDER BY a.tag ASC, a.id ASC LIMIT ${lim}`, params: bp };
+    },
+    cursorOf: (r) => ({ tag: r.tag, id: r.id }),
+    formatRow: (a) => {
+      const base = [a.id, a.tag, a.name, a.category, a.make_model ?? "", a.serial ?? "", a.state, a.holder_id ?? "", a.holder_name ?? "", a.purchase_date ?? ""];
       if (canValues) base.push(paiseToRupees2(a.purchase_price_paise), paiseToRupees2(a.salvage_value_paise));
       return base;
-    }),
+    },
   };
 }
 
-async function queryLicencesExport(db, { viewerPerms, filters }) {
+function buildLicencesSpec({ viewerPerms, filters }) {
   const canCosts = can(viewerPerms, "it:licences-view-costs");
-  let rows = (await db.query("SELECT * FROM licences ORDER BY software ASC, id ASC")).rows;
-  if (filters.status) rows = rows.filter((l) => l.status === filters.status);
-
-  const seatCounts = new Map(
-    (await db.query("SELECT licence_id, COUNT(*)::int AS cnt FROM licence_assignments WHERE revoked_at IS NULL GROUP BY licence_id")).rows.map(
-      (r) => [r.licence_id, Number(r.cnt)]
-    )
-  );
+  const params = [];
+  const p = (v) => `$${params.push(v)}`;
+  const where = [];
+  if (filters.status) where.push(`l.status = ${p(filters.status)}`);
 
   const headers = ["Licence ID", "Software", "Vendor", "Seats", "Used seats", "Renewal date (YYYY-MM-DD)", "Status"];
   if (canCosts) headers.push("Cost per year (₹)");
 
+  const fromSql = `FROM licences l LEFT JOIN (SELECT licence_id, COUNT(*)::int AS used_seats FROM licence_assignments WHERE revoked_at IS NULL GROUP BY licence_id) sc ON sc.licence_id = l.id`;
+  const selectSql = `SELECT l.*, COALESCE(sc.used_seats, 0) AS used_seats`;
+
   return {
     ok: true,
     headers,
-    rows: rows.map((l) => {
-      const base = [l.id, l.software, l.vendor_name ?? "", String(l.seats), String(seatCounts.get(l.id) ?? 0), l.renewal_date, l.status];
+    capSql: `SELECT 1 ${fromSql} ${buildWhere(where)}`,
+    capParams: [...params],
+    batchQuery: (cursor, batchSize) => {
+      const bp = [...params];
+      const bw = [...where];
+      if (cursor) {
+        const ps = `$${bp.push(cursor.software)}`;
+        const pi = `$${bp.push(cursor.id)}`;
+        bw.push(`(l.software, l.id) > (${ps}, ${pi})`);
+      }
+      const lim = `$${bp.push(batchSize)}`;
+      return { sql: `${selectSql} ${fromSql} ${buildWhere(bw)} ORDER BY l.software ASC, l.id ASC LIMIT ${lim}`, params: bp };
+    },
+    cursorOf: (r) => ({ software: r.software, id: r.id }),
+    formatRow: (l) => {
+      const base = [l.id, l.software, l.vendor_name ?? "", String(l.seats), String(l.used_seats ?? 0), l.renewal_date, l.status];
       if (canCosts) base.push(paiseToRupees2(l.cost_per_year_paise));
       return base;
-    }),
+    },
   };
 }
 
-async function queryStockExport(db, { viewerPerms, filters }) {
+function buildStockSpec({ viewerPerms, filters }) {
   const canCosts = can(viewerPerms, "assets:view-values") || can(viewerPerms, "it:licences-view-costs");
-  let items = (await db.query("SELECT * FROM stock_items ORDER BY name ASC, id ASC")).rows;
-  if (filters.category) items = items.filter((i) => i.category === filters.category);
-  if (filters.itemKind) items = items.filter((i) => i.item_kind === filters.itemKind);
-
-  const sums = new Map(
-    (await db.query("SELECT item_id, COALESCE(SUM(delta_hundredths), 0)::bigint AS net FROM stock_ledger GROUP BY item_id")).rows.map(
-      (r) => [r.item_id, Number(r.net) / 100]
-    )
-  );
+  const params = [];
+  const p = (v) => `$${params.push(v)}`;
+  const where = [];
+  if (filters.category) where.push(`si.category = ${p(filters.category)}`);
+  if (filters.itemKind) where.push(`si.item_kind = ${p(filters.itemKind)}`);
 
   const headers = ["Item ID", "SKU", "Name", "Category", "Kind", "Unit", "On hand", "Reorder level", "Active"];
   if (canCosts) headers.push("Unit price (₹)");
 
+  const fromSql = `FROM stock_items si LEFT JOIN (SELECT item_id, COALESCE(SUM(delta_hundredths), 0)::bigint AS net FROM stock_ledger GROUP BY item_id) sl ON sl.item_id = si.id`;
+  const selectSql = `SELECT si.*, COALESCE(sl.net, 0) AS net`;
+
   return {
     ok: true,
     headers,
-    rows: items.map((i) => {
+    capSql: `SELECT 1 ${fromSql} ${buildWhere(where)}`,
+    capParams: [...params],
+    batchQuery: (cursor, batchSize) => {
+      const bp = [...params];
+      const bw = [...where];
+      if (cursor) {
+        const pn = `$${bp.push(cursor.name)}`;
+        const pi = `$${bp.push(cursor.id)}`;
+        bw.push(`(si.name, si.id) > (${pn}, ${pi})`);
+      }
+      const lim = `$${bp.push(batchSize)}`;
+      return { sql: `${selectSql} ${fromSql} ${buildWhere(bw)} ORDER BY si.name ASC, si.id ASC LIMIT ${lim}`, params: bp };
+    },
+    cursorOf: (r) => ({ name: r.name, id: r.id }),
+    formatRow: (i) => {
       const base = [
         i.id,
         i.sku ?? "",
@@ -368,14 +477,51 @@ async function queryStockExport(db, { viewerPerms, filters }) {
         i.category,
         i.item_kind,
         i.unit,
-        String(sums.get(i.id) ?? 0),
-        (Number(i.reorder_level_hundredths ?? 0) / 100).toString(),
+        String(Number(i.net ?? 0) / 100),
+        String(Number(i.reorder_level_hundredths ?? 0) / 100),
         i.active ? "Yes" : "No",
       ];
       if (canCosts) base.push(paiseToRupees2(i.unit_price_paise));
       return base;
-    }),
+    },
   };
+}
+
+function streamCsvBatched(db, spec, batchSize) {
+  async function* gen() {
+    yield "\uFEFF";
+    yield formatCsvRow(spec.headers);
+    let cursor = null;
+    for (;;) {
+      const q = spec.batchQuery(cursor, batchSize);
+      const rows = (await db.query(q.sql, q.params)).rows;
+      if (rows.length === 0) break;
+      let chunk = "";
+      for (const r of rows) {
+        chunk += formatCsvRow(spec.formatRow(r));
+      }
+      yield chunk;
+      cursor = spec.cursorOf(rows[rows.length - 1]);
+      if (rows.length < batchSize) break;
+    }
+  }
+  return Readable.from(gen(), { encoding: "utf8" });
+}
+
+async function buildXlsxBatched(db, spec, batchSize) {
+  const allRows = [spec.headers];
+  let cursor = null;
+  for (;;) {
+    const q = spec.batchQuery(cursor, batchSize);
+    const rows = (await db.query(q.sql, q.params)).rows;
+    if (rows.length === 0) break;
+    for (const r of rows) {
+      allRows.push(spec.formatRow(r));
+    }
+    cursor = spec.cursorOf(rows[rows.length - 1]);
+    if (rows.length < batchSize) break;
+  }
+  return writeXlsx(allRows);
 }
 
 export async function exportModuleData(
@@ -388,8 +534,10 @@ export async function exportModuleData(
     includeSensitive = false,
     filters = {},
     maxRows = EXPORT_MAX_ROWS,
+    batchSize = EXPORT_BATCH_SIZE,
     now = Date.now(),
     encryptionKey = undefined,
+    skipAudit = false,
   }
 ) {
   const kind = String(kindParam ?? "").trim().toLowerCase();
@@ -409,31 +557,37 @@ export async function exportModuleData(
   const resolvedKey = resolveEncryptionKey(encryptionKey);
   const ctx = { viewerId, viewerPerms, filters, includeSensitive: Boolean(includeSensitive), encryptionKey: resolvedKey };
 
-  let data;
-  if (kind === "employees") data = await queryEmployeesExport(db, ctx);
-  else if (kind === "employees-pay") data = await queryEmployeesPayExport(db, ctx);
-  else if (kind === "leave") data = await queryLeaveExport(db, ctx);
-  else if (kind === "attendance") data = await queryAttendanceExport(db, ctx);
-  else if (kind === "expenses") data = await queryExpensesExport(db, ctx);
-  else if (kind === "tasks") data = await queryTasksExport(db, ctx);
-  else if (kind === "assets") data = await queryAssetsExport(db, ctx);
-  else if (kind === "licences") data = await queryLicencesExport(db, ctx);
-  else if (kind === "stock") data = await queryStockExport(db, ctx);
+  let spec;
+  if (kind === "employees") spec = buildEmployeesSpec(ctx);
+  else if (kind === "employees-pay") spec = buildEmployeesPaySpec(ctx);
+  else if (kind === "leave") spec = buildLeaveSpec(ctx);
+  else if (kind === "attendance") spec = buildAttendanceSpec(ctx);
+  else if (kind === "expenses") spec = buildExpensesSpec(ctx);
+  else if (kind === "tasks") spec = buildTasksSpec(ctx);
+  else if (kind === "assets") spec = buildAssetsSpec(ctx);
+  else if (kind === "licences") spec = buildLicencesSpec(ctx);
+  else if (kind === "stock") spec = buildStockSpec(ctx);
   else return fail("Unknown export kind.", "kind", 404);
 
-  if (!data.ok) return data;
+  if (!spec.ok) return spec;
 
-  if (data.rows.length > maxRows) {
-    await writeAudit(db, {
-      actorId: viewerId,
-      userId: null,
-      kind: "export-refused",
-      detail: `${kind} export refused (${data.rows.length} > ${maxRows} rows)`,
-      meta: { kind, format: fmt, filters, rowCount: data.rows.length, maxRows },
-      now,
-    });
+  // Enforce cap at the SQL level (LIMIT maxRows + 1) BEFORE reading or decrypting any batch!
+  const capRes = await db.query(`${spec.capSql} LIMIT $${spec.capParams.length + 1}`, [...spec.capParams, maxRows + 1]);
+  const rowCount = capRes.rows.length;
+
+  if (rowCount > maxRows) {
+    if (!skipAudit) {
+      await writeAudit(db, {
+        actorId: viewerId,
+        userId: null,
+        kind: "export-refused",
+        detail: `${kind} export refused (> ${maxRows} rows)`,
+        meta: { kind, format: fmt, filters, maxRows },
+        now,
+      });
+    }
     return fail(
-      `This export has ${data.rows.length.toLocaleString("en-IN")} rows, which exceeds the ${maxRows.toLocaleString("en-IN")} row limit. Narrow your filters and export in parts.`,
+      `This export exceeds the ${maxRows.toLocaleString("en-IN")} row limit. Narrow your filters and export in parts.`,
       "limit",
       400,
       "too-many-rows"
@@ -443,22 +597,25 @@ export async function exportModuleData(
   const day = officeNow(now).date;
   const filename = `${kind}-${day}.${fmt}`;
 
-  await writeAudit(db, {
-    actorId: viewerId,
-    userId: null,
-    kind: "export-done",
-    detail: `Exported ${kind} (${fmt}, ${data.rows.length} rows)`,
-    meta: { kind, format: fmt, filters, rowCount: data.rows.length, includeSensitive: Boolean(includeSensitive) },
-    now,
-  });
+  if (!skipAudit) {
+    await writeAudit(db, {
+      actorId: viewerId,
+      userId: null,
+      kind: "export-done",
+      detail: `Exported ${kind} (${fmt}, ${rowCount} rows)`,
+      meta: { kind, format: fmt, filters, rowCount, includeSensitive: Boolean(includeSensitive) },
+      now,
+    });
+  }
 
   if (fmt === "xlsx") {
-    const bytes = writeXlsx([data.headers, ...data.rows]);
+    const bytes = await buildXlsxBatched(db, spec, batchSize);
     return {
       ok: true,
       filename,
       mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      rowCount: data.rows.length,
+      rowCount,
+      bytes,
       stream: Readable.from([bytes]),
     };
   }
@@ -467,7 +624,7 @@ export async function exportModuleData(
     ok: true,
     filename,
     mime: "text/csv; charset=utf-8",
-    rowCount: data.rows.length,
-    stream: streamCsvRows(data.headers, data.rows),
+    rowCount,
+    stream: streamCsvBatched(db, spec, batchSize),
   };
 }
