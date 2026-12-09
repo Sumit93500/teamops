@@ -19,6 +19,7 @@ export const EXPORT_KIND_PERMS = Object.freeze({
   assets: { permission: "assets:view-all", extraPermissions: ["assets:view-own"], label: "Assets" },
   licences: { permission: "it:licences-view-costs", extraPermissions: ["it:licences-manage", "it:licences-view"], label: "Licences" },
   stock: { permission: "stock:view", label: "Stock" },
+  pettycash: { permission: "pettycash:view", label: "Petty cash" },
 });
 
 const fail = (error, field = null, httpStatus = 400, code = null) => ({
@@ -487,6 +488,69 @@ function buildStockSpec({ viewerPerms, filters }) {
   };
 }
 
+function buildPettyCashSpec({ viewerId, viewerPerms, filters }) {
+  const canAll = can(viewerPerms, "pettycash:view") || can(viewerPerms, "pettycash:manage");
+  const params = [];
+  const p = (v) => `$${params.push(v)}`;
+  const where = [];
+  if (!canAll) {
+    where.push(`(f.active = TRUE AND f.custodian_id = ${p(viewerId)})`);
+  }
+  if (filters.from) where.push(`v.voucher_date >= ${p(filters.from)}`);
+  if (filters.to) where.push(`v.voucher_date <= ${p(filters.to)}`);
+  if (filters.fundId) where.push(`v.fund_id = ${p(filters.fundId)}`);
+  if (filters.status) where.push(`v.status = ${p(filters.status)}`);
+
+  const fromSql = `FROM petty_vouchers v
+    JOIN petty_funds f ON f.id = v.fund_id
+    LEFT JOIN users u ON u.id = v.recorded_by`;
+  const selectSql = `SELECT v.id, f.name AS fund_name, v.voucher_date, v.category, v.amount_paise, v.note, v.receipt, v.receipt_meta, v.status, COALESCE(u.name, v.recorded_by) AS by_name`;
+
+  const catLabels = {
+    stationery: "Stationery",
+    travel: "Local travel",
+    food: "Food and refreshments",
+    courier: "Courier and postage",
+    repairs: "Repairs",
+    other: "Other",
+  };
+  const statusLabel = (s) =>
+    s === "waiting-finance" ? "Waiting for Finance" : s ? s[0].toUpperCase() + s.slice(1) : "";
+
+  return {
+    ok: true,
+    headers: ["Voucher ID", "Fund", "Date (YYYY-MM-DD)", "Category", "Amount (₹)", "Note", "Receipt noted", "Status", "Recorded by"],
+    capSql: `SELECT 1 ${fromSql} ${buildWhere(where)}`,
+    capParams: [...params],
+    batchQuery: (cursor, batchSize) => {
+      const bp = [...params];
+      const bw = [...where];
+      if (cursor) {
+        const cd = `$${bp.push(cursor.voucherDate)}`;
+        const cid = `$${bp.push(cursor.id)}`;
+        bw.push(`(v.voucher_date, v.id) > (${cd}, ${cid})`);
+      }
+      const lim = `$${bp.push(batchSize)}`;
+      return {
+        sql: `${selectSql} ${fromSql} ${buildWhere(bw)} ORDER BY v.voucher_date ASC, v.id ASC LIMIT ${lim}`,
+        params: bp,
+      };
+    },
+    cursorOf: (r) => ({ voucherDate: r.voucher_date, id: r.id }),
+    formatRow: (v) => [
+      v.id,
+      v.fund_name,
+      v.voucher_date,
+      catLabels[v.category] ?? v.category,
+      paiseToRupees2(v.amount_paise),
+      v.note,
+      v.receipt || v.receipt_meta ? "Yes" : "No",
+      statusLabel(v.status),
+      v.by_name,
+    ],
+  };
+}
+
 function streamCsvBatched(db, spec, batchSize) {
   async function* gen() {
     yield "\uFEFF";
@@ -567,6 +631,7 @@ export async function exportModuleData(
   else if (kind === "assets") spec = buildAssetsSpec(ctx);
   else if (kind === "licences") spec = buildLicencesSpec(ctx);
   else if (kind === "stock") spec = buildStockSpec(ctx);
+  else if (kind === "pettycash") spec = buildPettyCashSpec(ctx);
   else return fail("Unknown export kind.", "kind", 404);
 
   if (!spec.ok) return spec;

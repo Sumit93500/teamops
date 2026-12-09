@@ -19,6 +19,8 @@ export const INBOX_TYPES = [
   "unlock",
   "travel",
   "advance",
+  "petty-voucher",
+  "petty-topup",
 ];
 
 const fail = (error, field = null, httpStatus = 400) => ({
@@ -47,6 +49,8 @@ function emptyTypeCounts() {
     unlock: 0,
     travel: 0,
     advance: 0,
+    "petty-voucher": 0,
+    "petty-topup": 0,
   };
 }
 
@@ -530,6 +534,77 @@ export async function getRequestsInbox(
           canTravelApprove && (route.approverId ? decidesRoute(route, viewerId) : canAdvFallback);
         if (decides) toDecide.push({ ...item, inboxBucket: "decide" });
       } else if (r.status === "waiting-finance" && canFinManage) {
+        toDecide.push({ ...item, inboxBucket: "decide" });
+      }
+    }
+  }
+
+  // 11. Petty cash vouchers above cap (waiting-finance -> pettycash:manage, never self/custodian)
+  if (!cleanType || cleanType === "petty-voucher") {
+    const rows = (
+      await db.query(
+        `SELECT v.*, f.name AS fund_name, f.custodian_id, u.name AS requester_name
+         FROM petty_vouchers v
+         JOIN petty_funds f ON f.id = v.fund_id
+         JOIN users u ON u.id = v.recorded_by
+         WHERE v.status = 'waiting-finance'
+         ORDER BY v.recorded_at DESC, v.id DESC`
+      )
+    ).rows;
+    const canPettyManage = can(viewerPerms, "pettycash:manage");
+    for (const r of rows) {
+      const item = {
+        id: r.id,
+        type: "petty-voucher",
+        fundId: r.fund_id,
+        userId: r.recorded_by,
+        requesterName: r.requester_name,
+        status: r.status,
+        stage: "waiting-finance",
+        appliedOn: r.voucher_date,
+        summary: `Petty voucher ${r.fund_name} (${Number(r.amount_paise)} paise)`,
+        amountPaise: Number(r.amount_paise),
+        version: Number(r.version),
+        createdAt: isoOf(r.recorded_at),
+      };
+      if (r.recorded_by === viewerId || r.custodian_id === viewerId) {
+        myOpen.push({ ...item, inboxBucket: "own" });
+      } else if (canPettyManage) {
+        toDecide.push({ ...item, inboxBucket: "decide" });
+      }
+    }
+  }
+
+  // 12. Petty cash top-up requests (pending -> pettycash:manage, never fund custodian or asked_by for manual)
+  if (!cleanType || cleanType === "petty-topup") {
+    const rows = (
+      await db.query(
+        `SELECT t.*, f.name AS fund_name, f.custodian_id, f.float_paise, u.name AS requester_name
+         FROM petty_topups t
+         JOIN petty_funds f ON f.id = t.fund_id
+         JOIN users u ON u.id = t.asked_by
+         WHERE t.status = 'pending'
+         ORDER BY t.asked_at DESC, t.id DESC`
+      )
+    ).rows;
+    const canPettyManage = can(viewerPerms, "pettycash:manage");
+    for (const r of rows) {
+      const item = {
+        id: r.id,
+        type: "petty-topup",
+        fundId: r.fund_id,
+        userId: r.asked_by,
+        requesterName: r.requester_name,
+        status: r.status,
+        why: r.why,
+        stage: "waiting-finance",
+        summary: `Petty cash top-up: ${r.fund_name}`,
+        version: Number(r.version),
+        createdAt: isoOf(r.asked_at),
+      };
+      if (r.custodian_id === viewerId || (r.why === "asked" && r.asked_by === viewerId)) {
+        myOpen.push({ ...item, inboxBucket: "own" });
+      } else if (canPettyManage) {
         toDecide.push({ ...item, inboxBucket: "decide" });
       }
     }

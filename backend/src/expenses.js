@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { writeAudit } from "./audit.js";
+import { budgetFlagFor } from "./budgets.js";
 import {
   approverFor,
   decidesRoute,
@@ -280,7 +281,13 @@ async function loadFormattedClaim(dbOrTx, claimId) {
   const lines = (await dbOrTx.query("SELECT * FROM expense_lines WHERE claim_id = $1 ORDER BY line_no ASC", [claimId])).rows;
   const approvals = (await dbOrTx.query("SELECT * FROM expense_approvals WHERE claim_id = $1 ORDER BY id ASC", [claimId])).rows;
   const payment = (await dbOrTx.query("SELECT * FROM expense_payments WHERE claim_id = $1", [claimId])).rows[0] ?? null;
-  return formatClaim(row, lines, approvals, payment);
+  const formatted = formatClaim(row, lines, approvals, payment);
+  const budgetFlag = ["approved", "paid"].includes(row.status)
+    ? await budgetFlagFor(dbOrTx, "claim", row.id, row.spend_date.slice(0, 7))
+    : null;
+  formatted.overBudget = Boolean(budgetFlag);
+  formatted.budgetFlag = budgetFlag;
+  return formatted;
 }
 
 async function parseAndValidateLines(tx, userId, rawLines, fallbackCategory, fallbackDate, fallbackReason, fallbackAmount, today) {

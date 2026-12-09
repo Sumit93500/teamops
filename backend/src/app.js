@@ -271,6 +271,23 @@ import {
   requestTrip,
 } from "./travel.js";
 import { getMileage, listMileage, submitMileage } from "./mileage.js";
+import { getBudgetAndSpent, setBudget } from "./budgets.js";
+import {
+  askTopup,
+  decideTopup,
+  decideVoucher,
+  getFund,
+  getTopup,
+  getVoucher,
+  isAnyFundCustodian,
+  listCounts,
+  listFunds,
+  listTopups,
+  listVouchers,
+  reconcileFund,
+  recordVoucher,
+  setFund,
+} from "./petty-cash.js";
 
 function parseCookies(header) {
   const out = {};
@@ -610,6 +627,26 @@ export const ROUTE_RULES = Object.freeze([
 
   { method: "GET", path: "/api/expense-settings", access: "permission", permission: "travel:request", extraPermissions: ["advances:request", "travel:settings", "advances:manage"] },
   { method: "PUT", path: "/api/expense-settings", access: "permission", permission: "travel:settings" },
+
+  // Petty cash & Budgets (TE1 part 2)
+  { method: "GET", path: "/api/petty-cash/funds", access: "permission", permission: "pettycash:view", extraPermissions: ["pettycash:manage"], custodianFallback: true },
+  { method: "POST", path: "/api/petty-cash/funds", access: "permission", permission: "pettycash:manage" },
+  { method: "GET", path: "/api/petty-cash/funds/:id", access: "permission", permission: "pettycash:view", extraPermissions: ["pettycash:manage"], custodianFallback: true },
+  { method: "PUT", path: "/api/petty-cash/funds/:id", access: "permission", permission: "pettycash:manage" },
+  { method: "GET", path: "/api/petty-cash/funds/:id/counts", access: "permission", permission: "pettycash:view", extraPermissions: ["pettycash:manage"], custodianFallback: true },
+  { method: "POST", path: "/api/petty-cash/funds/:id/count", access: "permission", permission: "pettycash:manage", custodianFallback: true },
+  { method: "POST", path: "/api/petty-cash/funds/:id/vouchers", access: "permission", permission: "pettycash:manage", custodianFallback: true },
+  { method: "POST", path: "/api/petty-cash/funds/:id/topups", access: "permission", permission: "pettycash:manage", custodianFallback: true },
+  { method: "GET", path: "/api/petty-cash/vouchers", access: "permission", permission: "pettycash:view", extraPermissions: ["pettycash:manage"], custodianFallback: true },
+  { method: "GET", path: "/api/petty-cash/vouchers/:id", access: "permission", permission: "pettycash:view", extraPermissions: ["pettycash:manage"], custodianFallback: true },
+  { method: "POST", path: "/api/petty-cash/vouchers/:id/decide", access: "permission", permission: "pettycash:manage" },
+  { method: "GET", path: "/api/petty-cash/topups", access: "permission", permission: "pettycash:view", extraPermissions: ["pettycash:manage"], custodianFallback: true },
+  { method: "GET", path: "/api/petty-cash/topups/:id", access: "permission", permission: "pettycash:view", extraPermissions: ["pettycash:manage"], custodianFallback: true },
+  { method: "POST", path: "/api/petty-cash/topups/:id/decide", access: "permission", permission: "pettycash:manage" },
+
+  { method: "GET", path: "/api/budgets", access: "permission", permission: "budgets:manage" },
+  { method: "GET", path: "/api/budgets/:month", access: "permission", permission: "budgets:manage" },
+  { method: "PUT", path: "/api/budgets", access: "permission", permission: "budgets:manage" },
 ]);
 
 function validateRule(rule) {
@@ -701,7 +738,7 @@ export function createApp({
     if (rule.access === "auth-only") {
       return [requireAuth({ allowMustChange: Boolean(rule.allowMustChange) })];
     }
-    if (!rule.extraPermissions && !rule.managerFallback && !rule.departmentFallback) {
+    if (!rule.extraPermissions && !rule.managerFallback && !rule.departmentFallback && !rule.custodianFallback) {
       return [requirePermission(rule.permission)];
     }
 
@@ -722,6 +759,10 @@ export function createApp({
         if (!allowed && rule.departmentFallback) {
           const settings = await getPlaceSettings(db);
           allowed = Boolean(settings.manageDepartment && req.auth.user.department === settings.manageDepartment);
+        }
+
+        if (!allowed && rule.custodianFallback) {
+          allowed = await isAnyFundCustodian(db, req.auth.user.id);
         }
 
         if (!allowed) {
@@ -3712,6 +3753,200 @@ export function createApp({
           now: now(),
         })
       );
+    },
+
+    // Petty cash & Budgets (TE1 part 2)
+    "GET /api/petty-cash/funds": async (req, res) => {
+      return sendResult(
+        res,
+        await listFunds(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/petty-cash/funds": async (req, res) => {
+      const out = await setFund(db, {
+        actorId: req.auth.user.id,
+        actorPerms: req.auth.permissions,
+        fields: req.body ?? {},
+        now: now(),
+      });
+      if (!out.ok) return sendResult(res, out);
+      return res.status(out.httpStatus ?? 201).json({ ok: true, record: out.record });
+    },
+
+    "GET /api/petty-cash/funds/:id": async (req, res) => {
+      return sendResult(
+        res,
+        await getFund(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          fundId: req.params.id,
+          now: now(),
+        })
+      );
+    },
+
+    "PUT /api/petty-cash/funds/:id": async (req, res) => {
+      const fields = { ...(req.body ?? {}), id: req.params.id };
+      return sendResult(
+        res,
+        await setFund(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          fields,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/petty-cash/funds/:id/counts": async (req, res) => {
+      return sendResult(
+        res,
+        await listCounts(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          fundId: req.params.id,
+        })
+      );
+    },
+
+    "POST /api/petty-cash/funds/:id/count": async (req, res) => {
+      const out = await reconcileFund(db, {
+        actorId: req.auth.user.id,
+        actorPerms: req.auth.permissions,
+        fundId: req.params.id,
+        fields: req.body ?? {},
+        now: now(),
+      });
+      if (!out.ok) return sendResult(res, out);
+      return res.status(out.httpStatus ?? 201).json({ ok: true, record: out.record });
+    },
+
+    "POST /api/petty-cash/funds/:id/vouchers": async (req, res) => {
+      const out = await recordVoucher(db, {
+        actorId: req.auth.user.id,
+        fundId: req.params.id,
+        fields: req.body ?? {},
+        now: now(),
+      });
+      if (!out.ok) return sendResult(res, out);
+      return res.status(out.httpStatus ?? 201).json({ ok: true, record: out.record, topup: out.topup ?? null });
+    },
+
+    "POST /api/petty-cash/funds/:id/topups": async (req, res) => {
+      const body = req.body ?? {};
+      const out = await askTopup(db, {
+        actorId: req.auth.user.id,
+        fundId: req.params.id,
+        note: body.note ?? "",
+        now: now(),
+      });
+      if (!out.ok) return sendResult(res, out);
+      return res.status(out.httpStatus ?? 201).json({ ok: true, record: out.record });
+    },
+
+    "GET /api/petty-cash/vouchers": async (req, res) => {
+      return sendResult(
+        res,
+        await listVouchers(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          fundId: req.query?.fundId || null,
+          status: req.query?.status || null,
+        })
+      );
+    },
+
+    "GET /api/petty-cash/vouchers/:id": async (req, res) => {
+      return sendResult(
+        res,
+        await getVoucher(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          voucherId: req.params.id,
+        })
+      );
+    },
+
+    "POST /api/petty-cash/vouchers/:id/decide": async (req, res) => {
+      const body = req.body ?? {};
+      const out = await decideVoucher(db, {
+        actorId: req.auth.user.id,
+        actorPerms: req.auth.permissions,
+        voucherId: req.params.id,
+        decision: body.decision,
+        note: body.note ?? "",
+        expectedVersion: body.version,
+        now: now(),
+      });
+      if (!out.ok) return sendResult(res, out);
+      return res.json({ ok: true, record: out.record, topup: out.topup ?? null });
+    },
+
+    "GET /api/petty-cash/topups": async (req, res) => {
+      return sendResult(
+        res,
+        await listTopups(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          fundId: req.query?.fundId || null,
+          status: req.query?.status || null,
+        })
+      );
+    },
+
+    "GET /api/petty-cash/topups/:id": async (req, res) => {
+      return sendResult(
+        res,
+        await getTopup(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          topupId: req.params.id,
+        })
+      );
+    },
+
+    "POST /api/petty-cash/topups/:id/decide": async (req, res) => {
+      const body = req.body ?? {};
+      const out = await decideTopup(db, {
+        actorId: req.auth.user.id,
+        actorPerms: req.auth.permissions,
+        topupId: req.params.id,
+        decision: body.decision,
+        note: body.note ?? "",
+        expectedVersion: body.version,
+        now: now(),
+      });
+      if (!out.ok) return sendResult(res, out);
+      return res.json({ ok: true, record: out.record, balancePaise: out.balancePaise });
+    },
+
+    "GET /api/budgets": async (req, res) => {
+      const month = String(req.query?.month ?? officeNow(now()).date.slice(0, 7)).trim();
+      return sendResult(res, await getBudgetAndSpent(db, month));
+    },
+
+    "GET /api/budgets/:month": async (req, res) => {
+      return sendResult(res, await getBudgetAndSpent(db, req.params.month));
+    },
+
+    "PUT /api/budgets": async (req, res) => {
+      const body = req.body ?? {};
+      const out = await setBudget(db, {
+        actorId: req.auth.user.id,
+        month: body.month,
+        department: body.department,
+        category: body.category,
+        amountPaise: body.amountPaise,
+        expectedVersion: body.version,
+        now: now(),
+      });
+      if (!out.ok) return sendResult(res, out);
+      return res.json({ ok: true, changed: out.changed, record: out.record });
     },
   };
 

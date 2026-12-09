@@ -192,6 +192,9 @@ export function normalizeOwnerKind(raw) {
   if (k === "profile-photo" || k === "photo") {
     return { ownerKind: "profile-photo", ruleKind: "profile-photo" };
   }
+  if (k === "petty-voucher" || k === "petty-cash-voucher") {
+    return { ownerKind: "petty-voucher", ruleKind: "expense-payslip" };
+  }
   return null;
 }
 
@@ -270,6 +273,20 @@ export async function canViewFileRecord(db, { viewerId, viewerPerms, fileRow }) 
     const recList = Array.isArray(sched.recipients) ? sched.recipients : [];
     return sched.owner_id === viewerId || recList.includes(viewerId);
   }
+  if (fileRow.owner_kind === "petty-voucher") {
+    const v = (
+      await db.query(
+        `SELECT v.recorded_by, f.custodian_id, f.active
+         FROM petty_vouchers v
+         JOIN petty_funds f ON f.id = v.fund_id
+         WHERE v.id = $1`,
+        [fileRow.owner_id]
+      )
+    ).rows[0];
+    if (!v) return false;
+    if (can(viewerPerms, "pettycash:view") || can(viewerPerms, "pettycash:manage")) return true;
+    return Boolean(v.active) && (v.custodian_id === viewerId || v.recorded_by === viewerId);
+  }
   return false;
 }
 
@@ -310,6 +327,40 @@ async function resolveOwnerForWriteTx(tx, { actorId, actorPerms, ownerKind, owne
       ownerUserId: claim.user_id,
       docType: "",
       claim,
+    };
+  }
+
+  if (norm.ownerKind === "petty-voucher") {
+    const vid = String(ownerId ?? "").trim();
+    if (!vid) return fail("ownerId is required.", "ownerId");
+    const vRow = (
+      await tx.query(
+        `SELECT v.*, f.custodian_id, f.active AS fund_active
+         FROM petty_vouchers v
+         JOIN petty_funds f ON f.id = v.fund_id
+         WHERE v.id = $1 FOR UPDATE OF v`,
+        [vid]
+      )
+    ).rows[0];
+    if (!vRow) return fail("Owner record not found.", "ownerId", 404);
+    const canSee =
+      can(actorPerms, "pettycash:view") ||
+      can(actorPerms, "pettycash:manage") ||
+      (Boolean(vRow.fund_active) && (vRow.custodian_id === actorId || vRow.recorded_by === actorId));
+    const canWrite =
+      can(actorPerms, "pettycash:manage") ||
+      (Boolean(vRow.fund_active) && (vRow.custodian_id === actorId || vRow.recorded_by === actorId));
+    if (!canWrite) {
+      return fail(canSee ? "Only the custodian or Finance can attach a receipt." : "Owner record not found.", "ownerId", canSee ? 403 : 404);
+    }
+    return {
+      ok: true,
+      ownerKind: norm.ownerKind,
+      ruleKind: norm.ruleKind,
+      ownerId: vRow.id,
+      ownerSlot: null,
+      ownerUserId: vRow.recorded_by,
+      docType: "",
     };
   }
 
@@ -444,6 +495,27 @@ async function linkUploadedFileToOwnerTx(tx, { owner, fileRow, encryptionKey }) 
       "UPDATE employee_profiles SET photo = $1, version = version + 1, updated_at = $2 WHERE user_id = $3",
       [fileRow.id, fileRow.created_at, owner.ownerId]
     );
+    return;
+  }
+
+  if (owner.ownerKind === "petty-voucher") {
+    const fileEntry = {
+      fileId: fileRow.id,
+      name: fileRow.original_name,
+      type: fileRow.type,
+      mime: fileRow.mime,
+      size: Number(fileRow.size),
+      sha256: fileRow.sha256,
+    };
+    await tx.query(
+      `UPDATE petty_vouchers
+       SET receipt = COALESCE(NULLIF(receipt, ''), $1),
+           receipt_meta = $2::jsonb,
+           version = version + 1,
+           updated_at = $3
+       WHERE id = $4`,
+      [fileRow.original_name, JSON.stringify(fileEntry), fileRow.created_at, owner.ownerId]
+    );
   }
 }
 
@@ -493,6 +565,18 @@ async function unlinkDeletedFileFromOwnerTx(tx, { fileRow, nowIso, encryptionKey
   if (fileRow.owner_kind === "profile-photo") {
     await tx.query(
       "UPDATE employee_profiles SET photo = '', version = version + 1, updated_at = $1 WHERE user_id = $2 AND photo = $3",
+      [nowIso, fileRow.owner_id, fileRow.id]
+    );
+    return;
+  }
+
+  if (fileRow.owner_kind === "petty-voucher") {
+    await tx.query(
+      `UPDATE petty_vouchers
+       SET receipt_meta = NULL,
+           version = version + 1,
+           updated_at = $1
+       WHERE id = $2 AND receipt_meta->>'fileId' = $3`,
       [nowIso, fileRow.owner_id, fileRow.id]
     );
   }

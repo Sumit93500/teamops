@@ -6,6 +6,7 @@ import {
   routeFor,
 } from "./approvers.js";
 import { writeAudit } from "./audit.js";
+import { budgetFlagFor } from "./budgets.js";
 import { getEmploymentState } from "./employees.js";
 import { cityTier, getExpenseSettings, TRAVEL_MODES } from "./expense-settings.js";
 import { dayNo, officeNow } from "./geo.js";
@@ -105,6 +106,9 @@ function derivedTripStatus(row, today) {
 async function formatTripRow(dbOrTx, row, { today, settings }) {
   const policy = computeTripPolicyFlags(row, settings);
   const claims = await computeTripClaimMetrics(dbOrTx, row, settings);
+  const budgetFlag = ["approved", "closed"].includes(row.status)
+    ? await budgetFlagFor(dbOrTx, "trip", row.id, row.start_date.slice(0, 7))
+    : null;
   return {
     id: row.id,
     userId: row.user_id,
@@ -135,7 +139,8 @@ async function formatTripRow(dbOrTx, row, { today, settings }) {
     cityTier: policy.tier,
     overEstimate: claims.overEstimate,
     claimsSummary: claims,
-    overBudget: false, // Budgets ledger arrives in TE1 part 2
+    overBudget: Boolean(budgetFlag),
+    budgetFlag,
     version: Number(row.version),
   };
 }
