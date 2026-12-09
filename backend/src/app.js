@@ -288,6 +288,18 @@ import {
   recordVoucher,
   setFund,
 } from "./petty-cash.js";
+import {
+  authenticateSourceKey,
+  createAttendanceSource,
+  INGEST_ADMIN_PERMISSION,
+  ingestPunchesBatch,
+  listAttendanceSources,
+  listIngestBatches,
+  revokeSourceKey,
+  rotateSourceKey,
+  updateAttendanceSource,
+} from "./ingest.js";
+import { askNova, getNovaStatus, NOVA_DAILY_LIMIT } from "./nova.js";
 
 function parseCookies(header) {
   const out = {};
@@ -337,7 +349,7 @@ function parseAllowedOrigins(raw) {
 
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const VALID_METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
-const VALID_ACCESS = new Set(["public", "auth-only", "permission"]);
+const VALID_ACCESS = new Set(["public", "auth-only", "permission", "source-key"]);
 
 export const ROUTE_RULES = Object.freeze([
   // Auth
@@ -647,6 +659,17 @@ export const ROUTE_RULES = Object.freeze([
   { method: "GET", path: "/api/budgets", access: "permission", permission: "budgets:manage" },
   { method: "GET", path: "/api/budgets/:month", access: "permission", permission: "budgets:manage" },
   { method: "PUT", path: "/api/budgets", access: "permission", permission: "budgets:manage" },
+
+  // Attendance source ingest & Nova AI provider (Step 18)
+  { method: "POST", path: "/api/ingest/punches", access: "source-key" },
+  { method: "GET", path: "/api/attendance-sources", access: "permission", permission: INGEST_ADMIN_PERMISSION },
+  { method: "POST", path: "/api/attendance-sources", access: "permission", permission: INGEST_ADMIN_PERMISSION },
+  { method: "PUT", path: "/api/attendance-sources/:id", access: "permission", permission: INGEST_ADMIN_PERMISSION },
+  { method: "POST", path: "/api/attendance-sources/:id/rotate-key", access: "permission", permission: INGEST_ADMIN_PERMISSION },
+  { method: "POST", path: "/api/attendance-sources/:id/keys/:keyId/revoke", access: "permission", permission: INGEST_ADMIN_PERMISSION },
+  { method: "GET", path: "/api/attendance-sources/:id/batches", access: "permission", permission: INGEST_ADMIN_PERMISSION },
+  { method: "GET", path: "/api/nova/status", access: "auth-only" },
+  { method: "POST", path: "/api/nova/ask", access: "auth-only" },
 ]);
 
 function validateRule(rule) {
@@ -669,12 +692,15 @@ export function createApp({
   trustProxy = Number(process.env.TRUST_PROXY ?? (process.env.NODE_ENV === "production" ? 1 : 0)),
   allowedOrigins = process.env.ALLOWED_ORIGINS ?? "",
   rateLimit = { ipMaxAttempts: 20, emailMaxAttempts: 10, windowMs: 60_000 },
+  ingestRateLimit = { maxAttempts: 60, windowMs: 60_000 },
   accessDeniedWindowMs = 60_000,
   encryptionKey = undefined,
   storage = undefined,
   exportMaxRows = EXPORT_MAX_ROWS,
   verifyPasswordFn = undefined,
   mailer = undefined,
+  novaProvider = null,
+  novaDailyLimit = NOVA_DAILY_LIMIT,
   registerRoutes = null,
 } = {}) {
   resolveEncryptionKey(encryptionKey);
@@ -710,6 +736,11 @@ export function createApp({
 
   const ipLimiter = createRateLimiter({ maxAttempts: ipMax, windowMs, now });
   const emailLimiter = createRateLimiter({ maxAttempts: emailMax, windowMs, now });
+  const ingestLimiter = createRateLimiter({
+    maxAttempts: ingestRateLimit.maxAttempts ?? 60,
+    windowMs: ingestRateLimit.windowMs ?? 60_000,
+    now,
+  });
   const recordAccessDenied = createAccessDeniedRecorder({ windowMs: accessDeniedWindowMs });
 
   app.use(async (req, res, next) => {
@@ -737,6 +768,29 @@ export function createApp({
     if (rule.access === "public") return [];
     if (rule.access === "auth-only") {
       return [requireAuth({ allowMustChange: Boolean(rule.allowMustChange) })];
+    }
+    if (rule.access === "source-key") {
+      return [
+        async (req, res, next) => {
+          const auth = await authenticateSourceKey(db, req.headers.authorization, {
+            rateLimiter: ingestLimiter,
+            now: now(),
+          });
+          if (!auth.ok) {
+            if (auth.httpStatus === 429 && auth.retryAfterSec) {
+              res.setHeader("Retry-After", String(auth.retryAfterSec));
+            }
+            return res.status(auth.httpStatus ?? 401).json({
+              ok: false,
+              error: auth.error,
+              field: auth.field ?? null,
+            });
+          }
+          req.ingestSource = auth.source;
+          req.ingestKey = auth.key;
+          return next();
+        },
+      ];
     }
     if (!rule.extraPermissions && !rule.managerFallback && !rule.departmentFallback && !rule.custodianFallback) {
       return [requirePermission(rule.permission)];
@@ -3947,6 +4001,114 @@ export function createApp({
       });
       if (!out.ok) return sendResult(res, out);
       return res.json({ ok: true, changed: out.changed, record: out.record });
+    },
+
+    // Attendance source ingest & Nova AI provider (Step 18)
+    "POST /api/ingest/punches": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await ingestPunchesBatch(db, {
+          source: req.ingestSource,
+          key: req.ingestKey,
+          punches: body.punches,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/attendance-sources": async (_req, res) => {
+      return sendResult(res, await listAttendanceSources(db));
+    },
+
+    "POST /api/attendance-sources": async (req, res) => {
+      const body = req.body ?? {};
+      const out = await createAttendanceSource(db, {
+        actorId: req.auth.user.id,
+        name: body.name,
+        kind: body.kind ?? "biometric",
+        officeId: body.officeId ?? null,
+        maxLateDays: body.maxLateDays ?? 7,
+        keyLabel: body.keyLabel ?? "default",
+        now: now(),
+      });
+      if (!out.ok) return sendResult(res, out);
+      return res.status(out.httpStatus ?? 201).json({ ok: true, record: out.record });
+    },
+
+    "PUT /api/attendance-sources/:id": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await updateAttendanceSource(db, {
+          actorId: req.auth.user.id,
+          sourceId: req.params.id,
+          fields: body,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/attendance-sources/:id/rotate-key": async (req, res) => {
+      const body = req.body ?? {};
+      const out = await rotateSourceKey(db, {
+        actorId: req.auth.user.id,
+        sourceId: req.params.id,
+        label: body.label ?? "rotated",
+        now: now(),
+      });
+      if (!out.ok) return sendResult(res, out);
+      return res.status(out.httpStatus ?? 201).json({ ok: true, record: out.record });
+    },
+
+    "POST /api/attendance-sources/:id/keys/:keyId/revoke": async (req, res) => {
+      return sendResult(
+        res,
+        await revokeSourceKey(db, {
+          actorId: req.auth.user.id,
+          sourceId: req.params.id,
+          keyId: req.params.keyId,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/attendance-sources/:id/batches": async (req, res) => {
+      return sendResult(
+        res,
+        await listIngestBatches(db, {
+          sourceId: req.params.id,
+          limit: req.query?.limit,
+        })
+      );
+    },
+
+    "GET /api/nova/status": async (req, res) => {
+      return sendResult(
+        res,
+        await getNovaStatus(db, {
+          actorId: req.auth.user.id,
+          provider: novaProvider,
+          dailyLimit: novaDailyLimit,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/nova/ask": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await askNova(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          prompt: body.prompt,
+          provider: novaProvider,
+          dailyLimit: novaDailyLimit,
+          now: now(),
+        })
+      );
     },
   };
 
