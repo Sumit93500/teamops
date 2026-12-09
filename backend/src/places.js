@@ -1,4 +1,11 @@
 import { writeAudit } from "./audit.js";
+import {
+  approverFor,
+  decidesRoute,
+  isFallbackAllowed,
+  recordEscalatedDecision,
+  routeFor,
+} from "./approvers.js";
 import { can } from "./rbac.js";
 import { addDays, coordsProblem, dayNo, distanceM, normalizeReading, officeNow, round5 } from "./geo.js";
 import { openPlaceChangeItRequestTx, syncPlaceChangeFromPlacesTx } from "./it.js";
@@ -571,12 +578,25 @@ async function activeManagerId(tx, userId) {
   return mgr && mgr.status !== "inactive" && mgr.id !== userId ? mgr.id : null;
 }
 
-async function canDecideApproval(tx, { actorId, actorPerms, subjectUserId }) {
-  if (actorId === subjectUserId) return false;
-  if (!can(actorPerms, "places:approve")) return false;
-  const mgrId = await activeManagerId(tx, subjectUserId);
-  if (mgrId) return actorId === mgrId;
-  return can(actorPerms, "users:edit");
+async function canDecideApproval(tx, { actorId, actorRole = null, actorPerms, subjectUserId, sentOn = null, today }) {
+  if (actorId === subjectUserId) return { ok: false, route: null };
+  if (!can(actorPerms, "places:approve")) return { ok: false, route: null };
+  const route = await routeFor(tx, { userId: subjectUserId, kind: "places", sentOn }, today);
+  if (route.approverId) return { ok: decidesRoute(route, actorId), route };
+  const role = actorRole ?? (await tx.query("SELECT role FROM users WHERE id = $1", [actorId])).rows[0]?.role ?? null;
+  const fb = await isFallbackAllowed(tx, {
+    actorRole: role,
+    actorPerms,
+    permission: "users:edit",
+    fallbackRole: route.fallbackRole,
+  });
+  return { ok: fb, route };
+}
+
+function sentOnFromTs(ts, fallback) {
+  if (!ts) return fallback;
+  const ms = new Date(ts).getTime();
+  return Number.isNaN(ms) ? fallback : officeNow(ms).date;
 }
 
 async function canCompletePlaceWork(tx, { actorId, actorPerms, subjectUserId }) {
@@ -756,12 +776,20 @@ export async function decideTemporaryPlace(db, { actorId, actorPerms, placeId, d
   if (decision === "reject" && (why.length < 3 || why.length > 200)) {
     return fail("Give a reason of 3 to 200 characters.", "note");
   }
+  const today = officeNow(now).date;
   const nowIso = new Date(now).toISOString();
 
   return db.transaction(async (tx) => {
     const row = (await tx.query("SELECT * FROM saved_places WHERE id = $1 AND type = 'temporary' FOR UPDATE", [placeId])).rows[0];
     if (!row) return fail("That request doesn't exist.", null, 404);
-    if (!(await canDecideApproval(tx, { actorId, actorPerms, subjectUserId: row.user_id }))) {
+    const { ok: allowed } = await canDecideApproval(tx, {
+      actorId,
+      actorPerms,
+      subjectUserId: row.user_id,
+      sentOn: sentOnFromTs(row.created_at, today),
+      today,
+    });
+    if (!allowed) {
       return fail("You can't decide this request.", null, 403);
     }
     const vErr = checkVersion(expectedVersion, row.version);
@@ -995,7 +1023,8 @@ export async function requestPlaceChange(db, { userId, placeId, reason, now = Da
     const seq = (await tx.query("SELECT nextval('place_changes_seq') AS n")).rows[0].n;
     const id = `PC-${seq}`;
     const mgrId = await activeManagerId(tx, userId);
-    const stage = mgrId ? "manager" : "hr";
+    const route = await approverFor(tx, userId, "places", today);
+    const stage = route.approverId ? "manager" : "hr";
     const fromPoint = place.lat5 != null ? { lat: place.lat5, lng: place.lng5 } : null;
     const history = [{ at: nowIso, byUserId: userId, action: "requested", note: cleanReason }];
 
@@ -1025,15 +1054,17 @@ export async function getPlaceChange(db, { viewerId, viewerPerms, changeId, now 
   if (!row) return null;
   const today = officeNow(now).date;
   const mgrId = await activeManagerId(db, row.user_id);
+  const route = await routeFor(db, { userId: row.user_id, kind: "places", sentOn: sentOnFromTs(row.created_at, today) }, today);
   const canView =
     row.user_id === viewerId ||
     mgrId === viewerId ||
+    decidesRoute(route, viewerId) ||
     can(viewerPerms, "users:edit") ||
     can(viewerPerms, "places:manage");
   return canView ? formatChangeRow(row, today) : false;
 }
 
-export async function decidePlaceChange(db, { actorId, actorPerms, changeId, decision, note = "", expectedVersion, now = Date.now() }) {
+export async function decidePlaceChange(db, { actorId, actorRole = null, actorPerms, changeId, decision, note = "", expectedVersion, now = Date.now() }) {
   if (decision !== "approve" && decision !== "reject") return fail("Approve or reject.", "decision");
   const why = clean(note);
   if (decision === "reject" && (why.length < 3 || why.length > 200)) {
@@ -1045,7 +1076,18 @@ export async function decidePlaceChange(db, { actorId, actorPerms, changeId, dec
   return db.transaction(async (tx) => {
     const row = (await tx.query("SELECT * FROM place_change_requests WHERE id = $1 FOR UPDATE", [changeId])).rows[0];
     if (!row) return fail("That request doesn't exist.", null, 404);
-    if (!(await canDecideApproval(tx, { actorId, actorPerms, subjectUserId: row.user_id }))) {
+    const { ok: allowed, route } = await canDecideApproval(tx, {
+      actorId,
+      actorRole,
+      actorPerms,
+      subjectUserId: row.user_id,
+      sentOn: sentOnFromTs(row.created_at, today),
+      today,
+    });
+    const alreadyMgrDecided = (row.history ?? []).some(
+      (h) => h.byUserId === actorId && (h.action === "approved" || h.action === "rejected")
+    );
+    if (!allowed && !(row.status !== "waiting-manager" && alreadyMgrDecided)) {
       return fail("You can't decide this request.", null, 403);
     }
     const vErr = checkVersion(expectedVersion, row.version);
@@ -1086,6 +1128,12 @@ export async function decidePlaceChange(db, { actorId, actorPerms, changeId, dec
       kind: decision === "approve" ? "place-change-approved" : "place-change-rejected",
       detail: `${row.id}: ${row.place_name} (${nextStatus})`,
       meta: { changeId: row.id, decision },
+      now,
+    });
+    await recordEscalatedDecision(tx, route, {
+      deciderId: actorId,
+      requesterId: row.user_id,
+      detail: `Location change ${row.id} ${decision}d after escalation`,
       now,
     });
 

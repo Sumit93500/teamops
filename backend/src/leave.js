@@ -1,5 +1,11 @@
 import { writeAudit } from "./audit.js";
-import { approverFor } from "./approvers.js";
+import {
+  approverFor,
+  decidesRoute,
+  isFallbackAllowed,
+  recordEscalatedDecision,
+  routeFor,
+} from "./approvers.js";
 import { getEmploymentState } from "./employees.js";
 import { dayNo, isoOfDay, officeNow } from "./geo.js";
 import { can } from "./rbac.js";
@@ -829,7 +835,7 @@ async function countOtherHrApprovers(tx, subjectUserId) {
 // Idempotent: retrying on an already-decided request with matching version returns 200 current state.
 export async function decideLeave(
   db,
-  { actorId, actorPerms, requestId, decision, note = "", expectedVersion = undefined, now = Date.now() }
+  { actorId, actorRole = null, actorPerms, requestId, decision, note = "", expectedVersion = undefined, now = Date.now() }
 ) {
   if (decision !== "approve" && decision !== "reject") {
     return fail('Decision must be "approve" or "reject".', "decision", 400);
@@ -847,13 +853,23 @@ export async function decideLeave(
       return fail("You can't decide your own leave request.", null, 403);
     }
 
-    const route = await approverFor(tx, row.user_id, "leave", today);
-    const currentMgrId = route.approverId;
+    const effectiveRole =
+      actorRole ?? (await tx.query("SELECT role FROM users WHERE id = $1", [actorId])).rows[0]?.role ?? null;
+    const route = await routeFor(tx, { userId: row.user_id, kind: "leave", sentOn: row.applied_on }, today);
     const hasLeaveApprove = can(actorPerms, "leave:approve");
-    const isResolvedMgr = currentMgrId !== null && currentMgrId === actorId;
+    const isResolvedMgr = decidesRoute(route, actorId);
     const alreadyMgrApproved = (row.history ?? []).some(
       (h) => h.stage === "manager" && h.byUserId === actorId && h.decision === "approved"
     );
+    const mgrStageCompleted = (row.history ?? []).some(
+      (h) => h.stage === "manager" && h.decision === "approved"
+    );
+    const fallbackOk = await isFallbackAllowed(tx, {
+      actorRole: effectiveRole,
+      actorPerms,
+      permission: "leave:approve",
+      fallbackRole: route.fallbackRole,
+    });
 
     // Authorization check first so unauthorized users always get 403 even on decided rows.
     const anyApproverRole = hasLeaveApprove || isResolvedMgr || (alreadyMgrApproved && row.status !== "pending");
@@ -881,21 +897,21 @@ export async function decideLeave(
       return fail(`This request is already ${row.status}.`, null, 400);
     }
 
-    // Stage authorization while still pending (resolved at read time via MG1 approverFor):
-    const mgrCanDecide = currentMgrId !== null;
+    // Stage authorization while still pending (resolved at read time via MG1 routeFor):
+    const mgrCanDecide = route.approverId !== null;
     if (row.stage === "manager") {
-      if (mgrCanDecide && actorId !== currentMgrId) {
+      if (mgrCanDecide && !isResolvedMgr) {
         return fail("Only the requester's resolved approver can decide the manager stage right now.", null, 403);
       }
-      if (!mgrCanDecide && !hasLeaveApprove) {
+      if (!mgrCanDecide && !fallbackOk) {
         return fail("Only HR or an Admin can decide this leave request.", null, 403);
       }
     } else if (row.stage === "hr") {
-      // Idempotent manager retry if manager already approved stage 1 and it's waiting at stage 2.
       if (decision === "approve" && alreadyMgrApproved && !hasLeaveApprove) {
         return { ok: true, record: formatLeaveRow(row) };
       }
-      if (!hasLeaveApprove) {
+      const hrStageAllowed = mgrStageCompleted || mgrCanDecide ? hasLeaveApprove : fallbackOk;
+      if (!hrStageAllowed) {
         await writeAudit(tx, {
           actorId,
           userId: row.user_id,
@@ -936,6 +952,14 @@ export async function decideLeave(
         meta: { requestId: row.id, stage: row.stage },
         now,
       });
+      if (row.stage === "manager") {
+        await recordEscalatedDecision(tx, route, {
+          deciderId: actorId,
+          requesterId: row.user_id,
+          detail: `Leave ${row.id} rejected after escalation`,
+          now,
+        });
+      }
       return { ok: true, record: formatLeaveRow((await tx.query("SELECT * FROM leave_requests WHERE id = $1", [row.id])).rows[0]) };
     }
 
@@ -944,7 +968,7 @@ export async function decideLeave(
     let nextStatus = "approved";
     const extraEntries = [];
 
-    if (row.stage === "manager" && currentMgrId !== null) {
+    if (row.stage === "manager" && route.approverId !== null) {
       const hrCount = await countOtherHrApprovers(tx, row.user_id);
       if (hrCount > 0) {
         nextStage = "hr";
@@ -989,6 +1013,14 @@ export async function decideLeave(
       meta: { requestId: row.id, status: nextStatus, stage: nextStage, date: today },
       now,
     });
+    if (row.stage === "manager") {
+      await recordEscalatedDecision(tx, route, {
+        deciderId: actorId,
+        requesterId: row.user_id,
+        detail: `Leave ${row.id} approved after escalation`,
+        now,
+      });
+    }
 
     const updated = (await tx.query("SELECT * FROM leave_requests WHERE id = $1", [row.id])).rows[0];
     return { ok: true, record: formatLeaveRow(updated) };
@@ -1015,11 +1047,11 @@ export async function getLeaveRequest(db, { viewerId, viewerPerms, requestId, no
   const row = (await db.query("SELECT * FROM leave_requests WHERE id = $1", [requestId])).rows[0];
   if (!row) return fail(`No leave request ${requestId}.`, null, 404);
   const subject = (await db.query("SELECT reporting_manager_id FROM users WHERE id = $1", [row.user_id])).rows[0];
-  const route = await approverFor(db, row.user_id, "leave", officeNow(now).date);
+  const route = await routeFor(db, { userId: row.user_id, kind: "leave", sentOn: row.applied_on }, officeNow(now).date);
   const allowed =
     row.user_id === viewerId ||
     subject?.reporting_manager_id === viewerId ||
-    route.approverId === viewerId ||
+    decidesRoute(route, viewerId) ||
     can(viewerPerms, "leave:approve") ||
     can(viewerPerms, "users:view");
   if (!allowed) return fail("Not found.", null, 404);

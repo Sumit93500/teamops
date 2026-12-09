@@ -1,4 +1,10 @@
 import { writeAudit } from "./audit.js";
+import {
+  approverFor,
+  decidesRoute,
+  recordEscalatedDecision,
+  routeFor,
+} from "./approvers.js";
 import { getEmploymentState } from "./employees.js";
 import { dayNo, isoOfDay, officeNow } from "./geo.js";
 import { can } from "./rbac.js";
@@ -1219,6 +1225,7 @@ export async function submitAssetRequest(db, { userId, assetType, reason, replac
     }
 
     const mgrId = await activeManagerId(tx, userId);
+    const route = await approverFor(tx, userId, "assets", today);
     const history = [{ stage: "manager", byUserId: userId, decision: "applied", at: nowIso, note: "" }];
     let status = "pending";
     let stage;
@@ -1228,7 +1235,7 @@ export async function submitAssetRequest(db, { userId, assetType, reason, replac
       history.push({ stage: "admin", byUserId: userId, decision: "auto-approved", at: nowIso, note: "Auto-approved (Admin)" });
       status = "approved";
       stage = "fulfilment";
-    } else if (mgrId) {
+    } else if (route.approverId) {
       stage = "manager";
     } else if ((await otherAdminApproversCount(tx, userId)) > 0) {
       history.push({ stage: "manager", byUserId: null, decision: "skipped", at: nowIso, note: "No manager on file" });
@@ -1267,6 +1274,7 @@ export async function decideAssetRequest(
     return fail('Decision must be "approve" or "reject".', "decision");
   }
   const cleanNote = String(note ?? "").trim();
+  const today = officeNow(now).date;
   const nowIso = new Date(now).toISOString();
 
   return db.transaction(async (tx) => {
@@ -1274,10 +1282,16 @@ export async function decideAssetRequest(
     if (!row) return fail("Not found.", null, 404);
     if (row.user_id === actorId) return fail("You can't decide your own asset request.", null, 403);
 
-    const currentMgrId = await activeManagerId(tx, row.user_id);
+    const route = await routeFor(tx, { userId: row.user_id, kind: "assets", sentOn: row.applied_on }, today);
+    const currentMgrId = route.approverId;
     const hasApprove = can(actorPerms, "assets:approve");
-    const isMgr = currentMgrId === actorId || row.manager_id === actorId;
-    if (!hasApprove && !isMgr) return fail("You don't have permission to decide this asset request.", null, 403);
+    const isResolvedMgr = decidesRoute(route, actorId);
+    const alreadyMgrApproved = (row.history ?? []).some(
+      (h) => h.stage === "manager" && h.byUserId === actorId && h.decision === "approved"
+    );
+    if (!hasApprove && !isResolvedMgr && !alreadyMgrApproved) {
+      return fail("You don't have permission to decide this asset request.", null, 403);
+    }
 
     const vErr = checkVersion(expectedVersion, row.version);
     if (vErr) return vErr;
@@ -1291,16 +1305,13 @@ export async function decideAssetRequest(
     }
 
     if (row.stage === "manager") {
-      if (currentMgrId && actorId !== currentMgrId) {
-        return fail("Only the requester's manager can decide the manager stage right now.", null, 403);
+      if (currentMgrId && !isResolvedMgr) {
+        return fail("Only the requester's resolved approver can decide the manager stage right now.", null, 403);
       }
       if (!currentMgrId && !(actorRole === "admin" && hasApprove)) {
         return fail("Only an Admin can decide this request now.", null, 403);
       }
     } else if (row.stage === "admin") {
-      const alreadyMgrApproved = (row.history ?? []).some(
-        (h) => h.stage === "manager" && h.byUserId === actorId && h.decision === "approved"
-      );
       if (decision === "approve" && alreadyMgrApproved && !(actorRole === "admin" && hasApprove)) {
         return { ok: true, record: formatAssetRequest(row) };
       }
@@ -1333,6 +1344,14 @@ export async function decideAssetRequest(
         meta: { requestId: row.id },
         now,
       });
+      if (row.stage === "manager") {
+        await recordEscalatedDecision(tx, route, {
+          deciderId: actorId,
+          requesterId: row.user_id,
+          detail: `Asset request ${row.id} rejected after escalation`,
+          now,
+        });
+      }
       return { ok: true, record: formatAssetRequest((await tx.query("SELECT * FROM asset_requests WHERE id = $1", [row.id])).rows[0]) };
     }
 
@@ -1361,6 +1380,14 @@ export async function decideAssetRequest(
       meta: { requestId: row.id, stage: row.stage, nextStatus },
       now,
     });
+    if (row.stage === "manager") {
+      await recordEscalatedDecision(tx, route, {
+        deciderId: actorId,
+        requesterId: row.user_id,
+        detail: `Asset request ${row.id} approved after escalation`,
+        now,
+      });
+    }
     return { ok: true, record: formatAssetRequest((await tx.query("SELECT * FROM asset_requests WHERE id = $1", [row.id])).rows[0]) };
   });
 }
@@ -1458,13 +1485,15 @@ export async function listAssetRequests(db, { viewerId, viewerPerms }) {
   return { ok: true, record: { requests: visible.map(formatAssetRequest) } };
 }
 
-export async function getAssetRequest(db, { viewerId, viewerPerms, requestId }) {
+export async function getAssetRequest(db, { viewerId, viewerPerms, requestId, now = Date.now() }) {
   const row = (await db.query("SELECT * FROM asset_requests WHERE id = $1", [requestId])).rows[0];
   if (!row) return fail("Not found.", null, 404);
   const subject = (await db.query("SELECT reporting_manager_id FROM users WHERE id = $1", [row.user_id])).rows[0];
+  const route = await routeFor(db, { userId: row.user_id, kind: "assets", sentOn: row.applied_on }, officeNow(now).date);
   const allowed =
     row.user_id === viewerId ||
     subject?.reporting_manager_id === viewerId ||
+    decidesRoute(route, viewerId) ||
     can(viewerPerms, "assets:approve") ||
     can(viewerPerms, "assets:assign") ||
     can(viewerPerms, "assets:view-all");

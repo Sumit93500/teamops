@@ -1,4 +1,10 @@
-import { approverFor } from "./approvers.js";
+import {
+  approverFor,
+  decidesRoute,
+  getApprovalSettings,
+  isFallbackAllowed,
+  routeFor,
+} from "./approvers.js";
 import { officeNow } from "./geo.js";
 import { can } from "./rbac.js";
 
@@ -35,6 +41,23 @@ function isoOf(v) {
   return v instanceof Date ? v.toISOString() : String(v ?? "");
 }
 
+function routeMetaForInbox(route, viewerId) {
+  return {
+    via: route.via,
+    delegatorId: route.delegatorId ?? null,
+    delegationId: route.delegationId ?? null,
+    escalated: route.escalated ?? null,
+    previousApproverId: route.previousId ?? null,
+    escalatedToViewer: Boolean(route.escalated && viewerId === route.approverId),
+  };
+}
+
+function sentOnFromTs(v, fallback) {
+  if (!v) return fallback;
+  const ms = new Date(v).getTime();
+  return Number.isNaN(ms) ? fallback : officeNow(ms).date;
+}
+
 export async function getRequestsInbox(
   db,
   { viewerUser, viewerPerms, scope = "all", type = null, limit = 50, offset = 0, now = Date.now() }
@@ -59,13 +82,14 @@ export async function getRequestsInbox(
   const viewerId = viewerUser.id;
   const viewerRole = viewerUser.role;
   const today = officeNow(now).date;
+  const settings = await getApprovalSettings(db);
   const toDecide = [];
   const myOpen = [];
 
   const commonJoin = `JOIN users u ON u.id = r.user_id LEFT JOIN users mgr ON mgr.id = u.reporting_manager_id`;
   const selectUserCols = `u.name AS requester_name, mgr.id AS live_mgr_id, mgr.status AS live_mgr_status`;
 
-  // 1. Leave requests (MG1 approverFor resolver)
+  // 1. Leave requests (MG1 routeFor resolver + escalation)
   if (!cleanType || cleanType === "leave") {
     const rows = (
       await db.query(
@@ -76,8 +100,15 @@ export async function getRequestsInbox(
       )
     ).rows;
     const canLeaveApprove = can(viewerPerms, "leave:approve");
+    const canLeaveFallback = await isFallbackAllowed(db, {
+      actorRole: viewerRole,
+      actorPerms: viewerPerms,
+      permission: "leave:approve",
+      fallbackRole: settings.fallbackRole,
+    });
     for (const r of rows) {
-      const route = await approverFor(db, r.user_id, "leave", today);
+      const route = await routeFor(db, { userId: r.user_id, kind: "leave", sentOn: r.applied_on }, today);
+      const mgrDone = (r.history ?? []).some((h) => h.stage === "manager" && h.decision === "approved");
       const item = {
         id: r.id,
         type: "leave",
@@ -89,19 +120,20 @@ export async function getRequestsInbox(
         summary: `${r.leave_type}: ${r.from_date} to ${r.to_date} (${Number(r.days)}d)`,
         version: Number(r.version),
         createdAt: isoOf(r.created_at),
+        ...routeMetaForInbox(route, viewerId),
       };
       if (r.user_id === viewerId) {
         myOpen.push({ ...item, inboxBucket: "own" });
       } else {
         const decides =
-          (r.stage === "manager" && (route.approverId ? viewerId === route.approverId : canLeaveApprove)) ||
-          (r.stage === "hr" && canLeaveApprove);
+          (r.stage === "manager" && (route.approverId ? decidesRoute(route, viewerId) : canLeaveFallback)) ||
+          (r.stage === "hr" && (mgrDone || route.approverId ? canLeaveApprove : canLeaveFallback));
         if (decides) toDecide.push({ ...item, inboxBucket: "decide" });
       }
     }
   }
 
-  // 2. Attendance corrections
+  // 2. Attendance corrections (MG1 routeFor + escalation)
   if (!cleanType || cleanType === "correction") {
     const rows = (
       await db.query(
@@ -111,9 +143,14 @@ export async function getRequestsInbox(
          ORDER BY r.created_at DESC, r.id DESC`
       )
     ).rows;
-    const canAttApprove = can(viewerPerms, "attendance:approve");
+    const canAttFallback = await isFallbackAllowed(db, {
+      actorRole: viewerRole,
+      actorPerms: viewerPerms,
+      permission: "attendance:approve",
+      fallbackRole: settings.fallbackRole,
+    });
     for (const r of rows) {
-      const mgrId = activeMgr(r);
+      const route = await routeFor(db, { userId: r.user_id, kind: "attendance", sentOn: r.applied_on }, today);
       const item = {
         id: r.id,
         type: "correction",
@@ -125,19 +162,18 @@ export async function getRequestsInbox(
         summary: `${r.kind} on ${r.work_date} (session ${r.session_seq})`,
         version: Number(r.version),
         createdAt: isoOf(r.created_at),
+        ...routeMetaForInbox(route, viewerId),
       };
       if (r.user_id === viewerId) {
         myOpen.push({ ...item, inboxBucket: "own" });
       } else {
-        const decides =
-          (r.stage === "manager" && (mgrId ? viewerId === mgrId : canAttApprove)) ||
-          (r.stage === "hr" && canAttApprove);
+        const decides = route.approverId ? decidesRoute(route, viewerId) : canAttFallback;
         if (decides) toDecide.push({ ...item, inboxBucket: "decide" });
       }
     }
   }
 
-  // 3. Expense claims
+  // 3. Expense claims (MG1 routeFor on manager stage + Finance/Admin stages)
   if (!cleanType || cleanType === "expense") {
     const rows = (
       await db.query(
@@ -149,7 +185,7 @@ export async function getRequestsInbox(
     ).rows;
     const canExpApprove = can(viewerPerms, "expenses:approve");
     for (const r of rows) {
-      const mgrId = activeMgr(r);
+      const route = await routeFor(db, { userId: r.user_id, kind: "expenses", sentOn: r.applied_on }, today);
       const item = {
         id: r.id,
         type: "expense",
@@ -162,12 +198,14 @@ export async function getRequestsInbox(
         totalPaise: Number(r.total_paise),
         version: Number(r.version),
         createdAt: isoOf(r.created_at),
+        ...routeMetaForInbox(route, viewerId),
       };
       if (r.user_id === viewerId) {
         myOpen.push({ ...item, inboxBucket: "own" });
       } else {
         const decides =
-          (r.stage === "manager" && (mgrId ? viewerId === mgrId : viewerRole === "fin" && canExpApprove)) ||
+          (r.stage === "manager" &&
+            (route.approverId ? decidesRoute(route, viewerId) : viewerRole === "fin" && canExpApprove)) ||
           (r.stage === "finance" && viewerRole === "fin" && canExpApprove) ||
           (r.stage === "admin" && viewerRole === "admin" && canExpApprove);
         if (decides) toDecide.push({ ...item, inboxBucket: "decide" });
@@ -175,7 +213,7 @@ export async function getRequestsInbox(
     }
   }
 
-  // 4. Asset requests
+  // 4. Asset requests (MG1 routeFor on manager stage + Admin stage)
   if (!cleanType || cleanType === "asset") {
     const rows = (
       await db.query(
@@ -187,7 +225,7 @@ export async function getRequestsInbox(
     ).rows;
     const canAssetApprove = can(viewerPerms, "assets:approve");
     for (const r of rows) {
-      const mgrId = activeMgr(r);
+      const route = await routeFor(db, { userId: r.user_id, kind: "assets", sentOn: r.applied_on }, today);
       const item = {
         id: r.id,
         type: "asset",
@@ -199,12 +237,14 @@ export async function getRequestsInbox(
         summary: `Asset request: ${r.asset_type}`,
         version: Number(r.version),
         createdAt: isoOf(r.created_at),
+        ...routeMetaForInbox(route, viewerId),
       };
       if (r.user_id === viewerId) {
         myOpen.push({ ...item, inboxBucket: "own" });
       } else if (r.status === "pending") {
         const decides =
-          (r.stage === "manager" && (mgrId ? viewerId === mgrId : viewerRole === "admin" && canAssetApprove)) ||
+          (r.stage === "manager" &&
+            (route.approverId ? decidesRoute(route, viewerId) : viewerRole === "admin" && canAssetApprove)) ||
           (r.stage === "admin" && viewerRole === "admin" && canAssetApprove);
         if (decides) toDecide.push({ ...item, inboxBucket: "decide" });
       }
@@ -224,8 +264,18 @@ export async function getRequestsInbox(
     ).rows;
     const canPlaceApprove = can(viewerPerms, "places:approve");
     const isHr = can(viewerPerms, "users:edit");
+    const canPlaceFallback = await isFallbackAllowed(db, {
+      actorRole: viewerRole,
+      actorPerms: viewerPerms,
+      permission: "users:edit",
+      fallbackRole: settings.fallbackRole,
+    });
     for (const r of rows) {
-      const mgrId = activeMgr(r);
+      const route = await routeFor(
+        db,
+        { userId: r.user_id, kind: "places", sentOn: sentOnFromTs(r.created_at, today) },
+        today
+      );
       const isCaptureReview = r.review?.status === "waiting";
       const item = {
         id: r.id,
@@ -233,10 +283,11 @@ export async function getRequestsInbox(
         userId: r.user_id,
         requesterName: r.requester_name,
         status: isCaptureReview ? "waiting-review" : r.state,
-        stage: isCaptureReview ? "hr-review" : r.stage ?? (mgrId ? "manager" : "hr"),
+        stage: isCaptureReview ? "hr-review" : r.stage ?? (route.approverId ? "manager" : "hr"),
         summary: `${r.type} place: ${r.name}`,
         version: Number(r.version),
         createdAt: isoOf(r.created_at),
+        ...(!isCaptureReview ? routeMetaForInbox(route, viewerId) : {}),
       };
       if (r.user_id === viewerId) {
         myOpen.push({ ...item, inboxBucket: "own" });
@@ -247,13 +298,13 @@ export async function getRequestsInbox(
             r.state === "pending" &&
             r.origin !== "self" &&
             canPlaceApprove &&
-            (mgrId ? viewerId === mgrId : isHr);
+            (route.approverId ? decidesRoute(route, viewerId) : canPlaceFallback);
         if (decides) toDecide.push({ ...item, inboxBucket: "decide" });
       }
     }
   }
 
-  // 6. Place change requests
+  // 6. Place change requests (MG1 routeFor + escalation)
   if (!cleanType || cleanType === "place-change") {
     const rows = (
       await db.query(
@@ -264,24 +315,35 @@ export async function getRequestsInbox(
       )
     ).rows;
     const canPlaceApprove = can(viewerPerms, "places:approve");
-    const isHr = can(viewerPerms, "users:edit");
+    const canPlaceFallback = await isFallbackAllowed(db, {
+      actorRole: viewerRole,
+      actorPerms: viewerPerms,
+      permission: "users:edit",
+      fallbackRole: settings.fallbackRole,
+    });
     for (const r of rows) {
-      const mgrId = activeMgr(r);
+      const route = await routeFor(
+        db,
+        { userId: r.user_id, kind: "places", sentOn: sentOnFromTs(r.created_at, today) },
+        today
+      );
       const item = {
         id: r.id,
         type: "place-change",
         userId: r.user_id,
         requesterName: r.requester_name,
         status: r.status,
-        stage: r.stage ?? (mgrId ? "manager" : "hr"),
+        stage: r.stage ?? (route.approverId ? "manager" : "hr"),
         summary: `Place change: ${r.place_name}`,
         version: Number(r.version),
         createdAt: isoOf(r.created_at),
+        ...routeMetaForInbox(route, viewerId),
       };
       if (r.user_id === viewerId) {
         myOpen.push({ ...item, inboxBucket: "own" });
       } else if (r.status === "waiting-manager") {
-        const decides = canPlaceApprove && (mgrId ? viewerId === mgrId : isHr);
+        const decides =
+          canPlaceApprove && (route.approverId ? decidesRoute(route, viewerId) : canPlaceFallback);
         if (decides) toDecide.push({ ...item, inboxBucket: "decide" });
       }
     }

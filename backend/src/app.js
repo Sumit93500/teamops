@@ -99,7 +99,20 @@ import {
   setTemporaryHome,
   endTemporaryHome,
 } from "./places.js";
-import { approverFor, getPeopleManagerFlag, setPeopleManager } from "./approvers.js";
+import {
+  approverFor,
+  createDelegation,
+  decidesRoute,
+  endDelegation,
+  getApprovalSettings,
+  getPeopleManagerFlag,
+  hasActiveDelegationTo,
+  isPeopleManager,
+  listDelegations,
+  routeFor,
+  setPeopleManager,
+  updateApprovalSettings,
+} from "./approvers.js";
 import {
   assignAsset,
   cancelAssetRequest,
@@ -367,6 +380,12 @@ export const ROUTE_RULES = Object.freeze([
   { method: "GET", path: "/api/employees/:id/manager-flag", access: "permission", permission: "dashboard:view" },
   { method: "PUT", path: "/api/employees/:id/manager-flag", access: "permission", permission: "users:edit" },
   { method: "GET", path: "/api/approvers/resolve", access: "permission", permission: "dashboard:view" },
+  { method: "GET", path: "/api/approvers/route", access: "permission", permission: "dashboard:view" },
+  { method: "GET", path: "/api/delegations", access: "permission", permission: "approvals:delegate", extraPermissions: ["approvals:settings"] },
+  { method: "POST", path: "/api/delegations", access: "permission", permission: "approvals:delegate", extraPermissions: ["approvals:settings"] },
+  { method: "POST", path: "/api/delegations/:id/end", access: "permission", permission: "approvals:delegate", extraPermissions: ["approvals:settings"] },
+  { method: "GET", path: "/api/approval-settings", access: "permission", permission: "approvals:view", extraPermissions: ["approvals:settings"] },
+  { method: "PUT", path: "/api/approval-settings", access: "permission", permission: "approvals:settings" },
 
   // Departments
   { method: "GET", path: "/api/departments", access: "permission", permission: "dashboard:view" },
@@ -644,13 +663,10 @@ export function createApp({
         let allowed = accepted.some((p) => can(req.auth.permissions, p));
 
         if (!allowed && rule.managerFallback) {
-          const rep = (
-            await db.query(
-              "SELECT 1 FROM users WHERE reporting_manager_id = $1 AND status <> 'inactive' LIMIT 1",
-              [req.auth.user.id]
-            )
-          ).rows[0];
-          allowed = Boolean(rep);
+          const isMgrOrDelegate =
+            (await isPeopleManager(db, req.auth.user.id)) ||
+            (await hasActiveDelegationTo(db, req.auth.user.id, officeNow(now()).date));
+          allowed = isMgrOrDelegate;
         }
 
         if (!allowed && rule.departmentFallback) {
@@ -1125,6 +1141,7 @@ export function createApp({
         res,
         await decidePlaceChange(db, {
           actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
           actorPerms: req.auth.permissions,
           changeId: req.params.id,
           decision: body.decision,
@@ -1315,6 +1332,7 @@ export function createApp({
         res,
         await decideLeave(db, {
           actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
           actorPerms: req.auth.permissions,
           requestId: req.params.id,
           decision: body.decision,
@@ -1344,6 +1362,7 @@ export function createApp({
           viewerId: req.auth.user.id,
           viewerPerms: req.auth.permissions,
           correctionId: req.params.id,
+          now: now(),
         })
       );
     },
@@ -1382,6 +1401,7 @@ export function createApp({
         res,
         await decideCorrection(db, {
           actorId: req.auth.user.id,
+          actorRole: req.auth.user.role,
           actorPerms: req.auth.permissions,
           correctionId: req.params.id,
           decision: body.decision,
@@ -1649,6 +1669,7 @@ export function createApp({
           viewerId: req.auth.user.id,
           viewerPerms: req.auth.permissions,
           claimId: req.params.id,
+          now: now(),
         })
       );
     },
@@ -1784,6 +1805,7 @@ export function createApp({
           viewerId: req.auth.user.id,
           viewerPerms: req.auth.permissions,
           requestId: req.params.id,
+          now: now(),
         })
       );
     },
@@ -3276,6 +3298,83 @@ export function createApp({
         return res.status(404).json({ ok: false, error: "Employee not found.", field: "requesterId" });
       }
       return res.json({ ok: true, record: route });
+    },
+
+    "GET /api/approvers/route": async (req, res) => {
+      const requesterId = String(req.query?.requesterId ?? req.auth.user.id).trim();
+      const kind = String(req.query?.kind ?? "leave").trim();
+      const sentOn = req.query?.sentOn ? String(req.query.sentOn).trim() : null;
+      const day = String(req.query?.day ?? officeNow(now()).date).trim();
+      const canSeeAll =
+        can(req.auth.permissions, "users:view") ||
+        can(req.auth.permissions, "users:edit") ||
+        can(req.auth.permissions, "approvals:settings");
+      const route = await routeFor(db, { userId: requesterId, kind, sentOn }, day);
+      if (!canSeeAll && requesterId !== req.auth.user.id && !decidesRoute(route, req.auth.user.id)) {
+        return res.status(404).json({ ok: false, error: "Route not found.", field: "requesterId" });
+      }
+      return res.json({ ok: true, record: route });
+    },
+
+    "GET /api/delegations": async (req, res) => {
+      return sendResult(
+        res,
+        await listDelegations(db, {
+          viewerId: req.auth.user.id,
+          viewerPerms: req.auth.permissions,
+          now: now(),
+        })
+      );
+    },
+
+    "POST /api/delegations": async (req, res) => {
+      const body = req.body ?? {};
+      const out = await createDelegation(db, {
+        actorId: req.auth.user.id,
+        actorPerms: req.auth.permissions,
+        fromId: body.fromId ?? null,
+        toId: body.toId,
+        from: body.from,
+        to: body.to,
+        kinds: body.kinds ?? "all",
+        note: body.note ?? "",
+        now: now(),
+      });
+      if (!out.ok) return sendResult(res, out);
+      return res.status(out.httpStatus ?? 201).json({ ok: true, record: out.record });
+    },
+
+    "POST /api/delegations/:id/end": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await endDelegation(db, {
+          actorId: req.auth.user.id,
+          actorPerms: req.auth.permissions,
+          delegationId: req.params.id,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
+    },
+
+    "GET /api/approval-settings": async (_req, res) => {
+      return res.json({ ok: true, record: await getApprovalSettings(db) });
+    },
+
+    "PUT /api/approval-settings": async (req, res) => {
+      const body = req.body ?? {};
+      return sendResult(
+        res,
+        await updateApprovalSettings(db, {
+          actorId: req.auth.user.id,
+          sla: body.sla,
+          maxDelegationDays: body.maxDelegationDays,
+          fallbackRole: body.fallbackRole,
+          expectedVersion: body.version,
+          now: now(),
+        })
+      );
     },
   };
 

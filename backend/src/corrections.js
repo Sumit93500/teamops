@@ -1,5 +1,12 @@
 import { recomputeDay } from "./attendance.js";
 import { writeAudit } from "./audit.js";
+import {
+  approverFor,
+  decidesRoute,
+  isFallbackAllowed,
+  recordEscalatedDecision,
+  routeFor,
+} from "./approvers.js";
 import { getEmploymentState } from "./employees.js";
 import { DAY_MINUTES, dayNo, OFFICE_OFFSET_MIN, officeNow, toMin } from "./geo.js";
 import { isWeekend, PAST_DAY_WINDOW } from "./leave.js";
@@ -231,7 +238,8 @@ export async function requestCorrection(
       if (timingErr) return timingErr;
 
       const managerId = await resolveManagerId(tx, user);
-      const stage = managerId ? "manager" : "hr";
+      const route = await approverFor(tx, userId, "attendance", today);
+      const stage = route.approverId ? "manager" : "hr";
       const seqNum = (await tx.query("SELECT nextval('attendance_corrections_seq') AS n")).rows[0].n;
       const id = `COR-${seqNum}`;
       const history = [
@@ -333,7 +341,7 @@ export async function cancelCorrection(db, { actorId, correctionId, now = Date.n
 // preserving old values in old_in/old_out and history. Idempotent on matching version; 409 on stale version.
 export async function decideCorrection(
   db,
-  { actorId, actorPerms, correctionId, decision, note = "", expectedVersion = undefined, now = Date.now() }
+  { actorId, actorRole = null, actorPerms, correctionId, decision, note = "", expectedVersion = undefined, now = Date.now() }
 ) {
   if (decision !== "approve" && decision !== "reject") {
     return fail('Decision must be "approve" or "reject".', "decision", 400);
@@ -341,17 +349,29 @@ export async function decideCorrection(
   const cleanNote = String(note ?? "").trim();
   if (cleanNote.length > 200) return fail("Keep the note to 200 characters.", "note", 400);
   const nowIso = new Date(now).toISOString();
+  const today = officeNow(now).date;
 
   return db.transaction(async (tx) => {
     const row = (await tx.query("SELECT * FROM attendance_corrections WHERE id = $1 FOR UPDATE", [correctionId])).rows[0];
     if (!row) return fail(`No correction request ${correctionId}.`, null, 404);
     if (row.user_id === actorId) return fail("You can't decide your own request.", null, 403);
 
-    const subject = (await tx.query("SELECT * FROM users WHERE id = $1", [row.user_id])).rows[0];
-    const currentMgrId = await resolveManagerId(tx, subject);
+    const effectiveRole =
+      actorRole ?? (await tx.query("SELECT role FROM users WHERE id = $1", [actorId])).rows[0]?.role ?? null;
+    const route = await routeFor(tx, { userId: row.user_id, kind: "attendance", sentOn: row.applied_on }, today);
+    const isResolvedMgr = decidesRoute(route, actorId);
     const hasApprovePerm = can(actorPerms, "attendance:approve");
-    const isMgr = currentMgrId !== null && currentMgrId === actorId;
-    const role = isMgr ? "manager" : hasApprovePerm ? (currentMgrId ? "override" : "hr") : null;
+    const fallbackOk = await isFallbackAllowed(tx, {
+      actorRole: effectiveRole,
+      actorPerms,
+      permission: "attendance:approve",
+      fallbackRole: route.fallbackRole,
+    });
+    const role = isResolvedMgr
+      ? "manager"
+      : route.approverId
+        ? (hasApprovePerm ? "override" : null)
+        : (fallbackOk ? "hr" : null);
 
     if (!role) {
       await writeAudit(tx, {
@@ -517,6 +537,14 @@ export async function decideCorrection(
       meta: { correctionId: row.id, date: row.work_date, sessionSeq: row.session_seq, old: oldSnapshot, next: nextSnapshot },
       now,
     });
+    if (role === "manager") {
+      await recordEscalatedDecision(tx, route, {
+        deciderId: actorId,
+        requesterId: row.user_id,
+        detail: `Attendance correction ${row.id} ${decision}d after escalation`,
+        now,
+      });
+    }
 
     const updated = (await tx.query("SELECT * FROM attendance_corrections WHERE id = $1", [row.id])).rows[0];
     return {
@@ -544,13 +572,15 @@ export async function listCorrections(db, { viewerId, viewerPerms, status = null
   return { ok: true, record: { corrections: visible.map(formatCorrectionRow) } };
 }
 
-export async function getCorrection(db, { viewerId, viewerPerms, correctionId }) {
+export async function getCorrection(db, { viewerId, viewerPerms, correctionId, now = Date.now() }) {
   const row = (await db.query("SELECT * FROM attendance_corrections WHERE id = $1", [correctionId])).rows[0];
   if (!row) return fail(`No correction request ${correctionId}.`, null, 404);
   const subject = (await db.query("SELECT reporting_manager_id FROM users WHERE id = $1", [row.user_id])).rows[0];
+  const route = await routeFor(db, { userId: row.user_id, kind: "attendance", sentOn: row.applied_on }, officeNow(now).date);
   const allowed =
     row.user_id === viewerId ||
     subject?.reporting_manager_id === viewerId ||
+    decidesRoute(route, viewerId) ||
     can(viewerPerms, "attendance:view-all") ||
     can(viewerPerms, "attendance:approve");
   if (!allowed) return fail("Not found.", null, 404);

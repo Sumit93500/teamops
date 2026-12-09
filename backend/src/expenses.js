@@ -1,5 +1,11 @@
 import crypto from "node:crypto";
 import { writeAudit } from "./audit.js";
+import {
+  approverFor,
+  decidesRoute,
+  recordEscalatedDecision,
+  routeFor,
+} from "./approvers.js";
 import { getEmploymentState } from "./employees.js";
 import { dayNo, officeNow } from "./geo.js";
 import { can } from "./rbac.js";
@@ -384,8 +390,9 @@ export async function submitExpense(
     }
 
     const managerId = await resolveActiveManagerId(tx, user);
+    const route = await approverFor(tx, user.id, "expenses", today);
     const chain = chainForPaise(totalPaise);
-    const holders = await computeStageHolders(tx, { claimantId: user.id, managerId });
+    const holders = await computeStageHolders(tx, { claimantId: user.id, managerId: route.approverId });
 
     const history = [{ stage: chain[0], byUserId: user.id, decision: "applied", at: nowIso, note: "" }];
     const approvalsToInsert = [];
@@ -507,6 +514,7 @@ export async function decideExpense(
   }
   const cleanNote = String(note ?? "").trim();
   if (cleanNote.length > 200) return fail("Keep the note to 200 characters.", "note");
+  const today = officeNow(now).date;
   const nowIso = new Date(now).toISOString();
 
   return db.transaction(async (tx) => {
@@ -514,12 +522,15 @@ export async function decideExpense(
     if (!claim) return fail(`No expense claim ${claimId}.`, null, 404);
     if (claim.user_id === actorId) return fail("You can't decide your own expense claim.", null, 403);
 
-    const subject = (await tx.query("SELECT reporting_manager_id FROM users WHERE id = $1", [claim.user_id])).rows[0];
-    const currentMgrId = await resolveActiveManagerId(tx, { id: claim.user_id, reporting_manager_id: subject?.reporting_manager_id });
+    const route = await routeFor(tx, { userId: claim.user_id, kind: "expenses", sentOn: claim.applied_on }, today);
+    const currentMgrId = route.approverId;
     const hasApprove = can(actorPerms, "expenses:approve");
-    const isMgr = currentMgrId === actorId || claim.manager_id === actorId;
+    const isResolvedMgr = decidesRoute(route, actorId);
+    const alreadyMgrApproved = (claim.history ?? []).some(
+      (h) => h.stage === "manager" && h.byUserId === actorId && h.decision === "approved"
+    );
 
-    if (!hasApprove && !isMgr) {
+    if (!hasApprove && !isResolvedMgr && !alreadyMgrApproved) {
       return fail("You don't have permission to decide this claim.", null, 403);
     }
 
@@ -534,16 +545,19 @@ export async function decideExpense(
       return fail(`This claim is already ${claim.status}.`);
     }
 
-    // Check stage authority while pending:
+    // Check stage authority while pending (MG1 live route):
     const mgrCanDecide = currentMgrId !== null;
     if (claim.stage === "manager") {
-      if (mgrCanDecide && actorId !== currentMgrId) {
-        return fail("Only the claimant's manager can decide the manager stage right now.", null, 403);
+      if (mgrCanDecide && !isResolvedMgr) {
+        return fail("Only the claimant's resolved approver can decide the manager stage right now.", null, 403);
       }
       if (!mgrCanDecide && !(actorRole === "fin" && hasApprove)) {
-        return fail("Only Finance can decide this claim now: its manager can no longer decide it.", null, 403);
+        return fail("Only Finance can decide this claim now: nobody is on the manager route.", null, 403);
       }
     } else if (claim.stage === "finance") {
+      if (decision === "approve" && alreadyMgrApproved && !(actorRole === "fin" && hasApprove)) {
+        return { ok: true, record: await loadFormattedClaim(tx, claim.id) };
+      }
       if (!(actorRole === "fin" && hasApprove)) {
         return fail("Only Finance can decide this claim at the Finance stage.", null, 403);
       }
@@ -585,10 +599,18 @@ export async function decideExpense(
         meta: { claimId: claim.id, stage: claim.stage },
         now,
       });
+      if (claim.stage === "manager") {
+        await recordEscalatedDecision(tx, route, {
+          deciderId: actorId,
+          requesterId: claim.user_id,
+          detail: `Expense claim ${claim.id} rejected after escalation`,
+          now,
+        });
+      }
       return { ok: true, record: await loadFormattedClaim(tx, claim.id) };
     }
 
-    const holders = await computeStageHolders(tx, { claimantId: claim.user_id, managerId: currentMgrId });
+    const holders = await computeStageHolders(tx, { claimantId: claim.user_id, managerId: route.approverId });
     const next = nextChainStage(chainForPaise(Number(claim.total_paise)), claim.stage, holders.isHeld);
     const skipRows = next.skipped.map((s) => ({
       stage: s,
@@ -621,6 +643,14 @@ export async function decideExpense(
       meta: { claimId: claim.id, stage: claim.stage, nextStatus },
       now,
     });
+    if (claim.stage === "manager") {
+      await recordEscalatedDecision(tx, route, {
+        deciderId: actorId,
+        requesterId: claim.user_id,
+        detail: `Expense claim ${claim.id} approved after escalation`,
+        now,
+      });
+    }
 
     return { ok: true, record: await loadFormattedClaim(tx, claim.id) };
   });
@@ -755,13 +785,15 @@ export async function listExpenses(db, { viewerId, viewerPerms, status = null, u
   return { ok: true, record: { claims: out } };
 }
 
-export async function getExpense(db, { viewerId, viewerPerms, claimId }) {
+export async function getExpense(db, { viewerId, viewerPerms, claimId, now = Date.now() }) {
   const row = (await db.query("SELECT * FROM expense_claims WHERE id = $1", [claimId])).rows[0];
   if (!row) return fail("Not found.", null, 404);
   const subject = (await db.query("SELECT reporting_manager_id FROM users WHERE id = $1", [row.user_id])).rows[0];
+  const route = await routeFor(db, { userId: row.user_id, kind: "expenses", sentOn: row.applied_on }, officeNow(now).date);
   const allowed =
     row.user_id === viewerId ||
     subject?.reporting_manager_id === viewerId ||
+    decidesRoute(route, viewerId) ||
     can(viewerPerms, "expenses:view") ||
     can(viewerPerms, "expenses:approve") ||
     can(viewerPerms, "expenses:pay");
