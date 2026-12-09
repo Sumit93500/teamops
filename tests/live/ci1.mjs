@@ -189,7 +189,7 @@ section("F. Nothing else moved");
   const before = snapshot();
   CI.checkInChoices(ARJUN); CI.punchStatus(ARJUN, now); CI.missedCheckOut(ARJUN, now); CI.choiceRefusal(ARJUN, { kind: "place", place: "head" }, now); CL.clientsList(); CL.clientsToReview(PRIYA); CI.locationFields(READING);
   check("F1", "reads write nothing", snapshot() === before);
-  check("F2", "the permission count is unchanged by CI1 (142; CI2 made it 145, MG1 147)", PM.ALL_PERMISSIONS.length === 155 /* TE1 (behaviour; was 147: the travel, advances, petty cash and budgets permissions) */ /* MG1 (behaviour; was 145: approvals:delegate, approvals:settings) */ /* CI2 (behaviour; was 142: places:request, places:approve, places:manage) */ && PM.ALL_PERMISSIONS.includes("attendance:mark"), String(PM.ALL_PERMISSIONS.length));
+  check("F2", "the permission count is unchanged by CI1 (142; CI2 made it 145, MG1 147)", PM.ALL_PERMISSIONS.length === 160 /* CH1 (behaviour; was 155: employment:history, letters:manage / issue / view-own, reminders:manage) */ /* TE1 (behaviour; was 147: the travel, advances, petty cash and budgets permissions) */ /* MG1 (behaviour; was 145: approvals:delegate, approvals:settings) */ /* CI2 (behaviour; was 142: places:request, places:approve, places:manage) */ && PM.ALL_PERMISSIONS.includes("attendance:mark"), String(PM.ALL_PERMISSIONS.length));
 }
 { const DP = await import("./js/data/direct-punch.js");
   const now = fresh("2026-12-10");

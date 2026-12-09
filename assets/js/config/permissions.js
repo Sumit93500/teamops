@@ -117,6 +117,14 @@ export const PERMISSIONS = {
   advances:      ["request", "manage"],
   pettycash:     ["view", "manage"],
   budgets:       ["manage"],
+  // CH1 (2026-12-09): core HR (docs/core-hr.md). employment:history see a person's job history (everyone holds it: the person their own,
+  // a manager their direct reports', HR and the Admin anyone's, users:view; recording a change is users:edit); letters:view-own your own
+  // issued letters (everyone); letters:manage the letter templates and letters:issue issue and void letters (HR); reminders:manage the
+  // reminder rules and everyone's reminders (HR). The Admin holds all of them. Not overridable. 155 -> 160 in 58 modules; Admin 156,
+  // HR 90, Finance 75, Employee 42, IT 57.
+  employment:    ["history"],
+  letters:       ["manage", "issue", "view-own"],
+  reminders:     ["manage"],
 };
 
 // Flatten it into one list like dashboard:view, approvals:view, and so on.

@@ -53,12 +53,15 @@ Detail: [approvals.md](approvals.md).
 
 Detail: [travel-expenses.md](travel-expenses.md), [check-in.md](check-in.md#ci3-te1-part-0-the-compact-hero-and-the-temporary-home).
 
-## 5. Core HR depth
+## 5. CH1: core HR depth
 
-- [ ] Effective-dated employment history (promotion, transfer, increment, confirmation)
-- [ ] Data change requests with an old / new log
-- [ ] Letter templates to PDF
-- [ ] Reminder rules
+- [x] Effective-dated employment history: designation, department, manager, work location and type; dated later it waits and applies on its day; cancel; employmentOn (increment waits for payroll; confirmation has no field yet)
+- [x] Data change requests with an old / new log: E1's requests keep the old value; employment fields can't be asked for
+- [x] Letter templates to PDF: five defaults, placeholders checked (no pay, no HTML), missing values listed, numbered, voided never edited, Print or save as PDF
+- [x] Reminder rules: birthday and anniversary on HR's switch; probation, contract and confirmation skipped until their fields exist
+- [x] Part A: the inbox's decided trips and advances; Claim expense without its breadcrumb
+
+Detail: [core-hr.md](core-hr.md).
 
 ## 6. Regional shifts and overtime
 

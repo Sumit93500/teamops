@@ -38,6 +38,7 @@ import { bump } from "../data/bus.js";
 import { pageUrl } from "../routes.js";
 import { stampsBy, flagText } from "../data/stamps.js";
 import { PlaceCell } from "../ui/attendance.jsx";
+import { RemindersCard } from "../ui/corehr.jsx";   // CH1
 import DashFrame from "../ui/DashFrame.jsx";   // SD1: the shared dashboard (TD1's My tasks card is now its tiles and attention list)
 import { dayNumber, isoFromDayNumber } from "../../../assets/js/data/holidays.js";
 
@@ -154,6 +155,7 @@ export default function HrDashboard() {
         }>
         <VisitsToday />
         <VisitsNoCheckIn />
+        <RemindersCard />{/* CH1: HR's reminder rules, worked out today */}
 
         <div className="grid grid-main-aside">
           <section className="card">

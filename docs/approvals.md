@@ -106,3 +106,8 @@ Stored in `officeos:delegations` as `{ version: 1, next, list: [{ id "DG-n", fro
 
 `tests/live/mg1.mjs` (the data layer, three time zones) and `tests/live/react/mg1.mjs` (the screens, with the CI2 rulings). Trips and
 advances: `tests/live/te1.mjs` and `tests/live/react/te1.mjs` ([travel-expenses.md](travel-expenses.md)).
+
+CH1 (2026-12-09): the inbox's **Approved** and **Rejected** tabs, and Recently decided, also list the trips and advances the viewer
+decided (their last decision on each: approved at the manager stage, approved, or rejected with the reason; a trip's own advance is not
+listed twice). A manager change recorded in a person's Job history moves their approvals once it applies: `approverFor` reads the
+current `reportingManagerId` ([core-hr.md](core-hr.md)). Checks: `tests/live/react/ch1.mjs` A.

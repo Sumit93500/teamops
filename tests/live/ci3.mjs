@@ -131,7 +131,7 @@ fresh(); L.setHomeEligible(PRIYA, ARJUN, true);
 const req = SP.requestTemporaryPlace(ARJUN, { name: "Old request", from: "2026-12-12", to: "2026-12-20", reason: "Asked before CI3" }, "2026-12-10");
 check("F1", "an old-style request (kept for requests already made) still waits for the manager and can be decided", !req.ok || (SP.placeDecisionsFor(SNEHA).some((x) => x.id === req.record.id) && SP.decideTemporaryPlace(SNEHA, req.record.id, "approve").ok), err(req));
 check("F2", "the resolver's places kind reads Location changes", AP.KIND_WORDS.places === "Location changes");
-check("F3", "155 permissions in 55 modules", PM.ALL_PERMISSIONS.length === 155 && Object.keys(PM.PERMISSIONS).length === 55, `${PM.ALL_PERMISSIONS.length} ${Object.keys(PM.PERMISSIONS).length}`);
+check("F3", "160 permissions in 58 modules", PM.ALL_PERMISSIONS.length === 160 && Object.keys(PM.PERMISSIONS).length === 58 /* CH1 (behaviour; was 155 in 55: employment:history, letters:manage / issue / view-own, reminders:manage) */, `${PM.ALL_PERMISSIONS.length} ${Object.keys(PM.PERMISSIONS).length}`);
 fresh(); L.setHomeEligible(PRIYA, ARJUN, true);
 const f4 = SP.setTemporaryHome(ARJUN, STAY, "2026-12-10");
 check("F4", "an Admin can't end Arjun's temporary home for him", f4.ok && !SP.endTemporaryHome(AARAV, f4.record.id, "2026-12-11").ok && SP.currentTemporaryHome(ARJUN, "2026-12-11")?.to === STAY.to, err(f4));

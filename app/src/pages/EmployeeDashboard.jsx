@@ -11,6 +11,7 @@ import { LEAVE_TYPES, balanceFor, requestsFor, currentApproverName } from "../..
 import { monthFor, rangeFor, regularizationsFor } from "../../../assets/js/data/attendance-store.js";
 import { shiftRangeFor, shiftMonthFor } from "../../../assets/js/data/shift-days.js";   // SH1: days by the person's shift
 import { ShiftLine, statusNodes } from "../ui/shifts.jsx";
+import { RemindersCard } from "../ui/corehr.jsx";   // CH1: a manager's team reminders (drawn only when there are some)
 import DashFrame from "../ui/DashFrame.jsx";   // SD1: the shared dashboard (TD1's My tasks card is now its tiles and attention list)
 import { payslipsFor } from "../../../assets/js/data/payroll-store.js";
 import { assetRequestsFor, waitingOn as assetWaitingOn } from "../../../assets/js/data/asset-requests-store.js";
@@ -231,6 +232,7 @@ export default function EmployeeDashboard() {
           </StatStrip>
         }>
         <VisitsToday />
+        <RemindersCard />
 
         <div className="grid grid-main-aside">
           <section className="card">

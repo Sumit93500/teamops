@@ -7,7 +7,7 @@
 // change history (HR / Admin), the sign-in account's card and its events.
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { profileView, revealField, saveFields, requestChange, profileChangesFor, changeText, historyFor, completeness } from "../../../assets/js/data/employee-record.js";
+import { profileView, revealField, saveFields, requestChange, profileChangesFor, changeText, changeFromText, historyFor, completeness } from "../../../assets/js/data/employee-record.js";
 import { bankFromIfsc } from "../../../assets/js/config/ifsc-banks.js";   // F2
 import { accountOf, issueReset, unlockAccount, setSignInEnabled } from "../../../assets/js/data/credentials.js";
 import { openPasswordReset } from "../../../assets/js/data/it-desk.js";   // IT2
@@ -260,7 +260,7 @@ export function ChangeRequests({ userId }) {
       <ul className="pf-list">
         {list.map((r) => (
           <li key={r.id} data-request={r.id}>
-            <div className="pf-list__head"><span>{changeText(r).map(([l, v]) => `${l}: ${v}`).join("; ")}</span><Pill tone={tone[r.status]}>{r.status === "pending" ? "Waiting" : r.status === "approved" ? "Approved" : "Rejected"}</Pill></div>
+            <div className="pf-list__head"><span>{(r.from ? changeFromText(r).map(([l, was, now]) => `${l}: ${was} → ${now}`) : changeText(r).map(([l, v]) => `${l}: ${v}`)).join("; ")}</span><Pill tone={tone[r.status]}>{r.status === "pending" ? "Waiting" : r.status === "approved" ? "Approved" : "Rejected"}</Pill></div>
             <p className="ds-hint">{r.status === "pending" ? `Asked ${when(r.requestedAt)}` : `${r.status === "approved" ? "Approved" : "Rejected"} by ${nameOf(r.decidedBy)}, ${when(r.decidedAt)}${r.note ? `: ${r.note}` : ""}`}</p>
             {r.status === "pending" && me !== userId && <button type="button" className="ds-btn ds-btn--sm" onClick={(e) => openApprovalCard("profile", r.id, { opener: e.currentTarget, refresh: bump })}>Review</button>}
           </li>

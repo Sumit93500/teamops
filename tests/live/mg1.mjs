@@ -255,7 +255,7 @@ check("D23", "the same rules again: nothing written", AP.setApprovalRules(PRIYA,
 
 section("E  nothing else moved");
 fresh();
-check("E1", "147 permissions in 51 modules: approvals view, decide, delegate, settings", PM.ALL_PERMISSIONS.length === 155 /* TE1 (behaviour; was 147: the travel, advances, petty cash and budgets permissions) */ && Object.keys(PM.PERMISSIONS).length === 55 /* TE1 (behaviour; was 51 modules: travel, advances, pettycash, budgets) */ && j(PM.PERMISSIONS.approvals) === j(["view", "decide", "delegate", "settings"]));
+check("E1", "147 permissions in 51 modules: approvals view, decide, delegate, settings", PM.ALL_PERMISSIONS.length === 160 /* CH1 (behaviour; was 155: employment:history, letters:manage / issue / view-own, reminders:manage) */ /* TE1 (behaviour; was 147: the travel, advances, petty cash and budgets permissions) */ && Object.keys(PM.PERMISSIONS).length === 58 /* CH1 (behaviour; was 55 modules: employment, letters, reminders) */ /* TE1 (behaviour; was 51 modules: travel, advances, pettycash, budgets) */ && j(PM.PERMISSIONS.approvals) === j(["view", "decide", "delegate", "settings"]));
 check("E2", "everyone may delegate (only a people manager can); HR and Admin hold the settings", RO.ROLE_KEYS.every((k) => RO.ROLES[k].permissions.includes("approvals:delegate")) && j(RO.ROLE_KEYS.filter((k) => RO.ROLES[k].permissions.includes("approvals:settings"))) === j(["admin", "hr"]));
 check("E3", "neither can be granted or denied one by one", !RO.OVERRIDABLE.includes("approvals:delegate") && !RO.OVERRIDABLE.includes("approvals:settings"));
 const reads = () => {

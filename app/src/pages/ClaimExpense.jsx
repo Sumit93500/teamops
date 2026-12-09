@@ -5,6 +5,7 @@
 // TE1: three tabs (?tab=trips, ?tab=advances): Claims (this form), Trips and Advances (ui/travel.jsx). The form gains what is claimed
 // (an expense, mileage or fuel: data/mileage.js submitMileage) and a trip or an advance it is for (data/travel.js submitLinkedClaim);
 // an ordinary claim with neither still goes through submitExpense, unchanged.
+// CH1 (A2): no breadcrumb (it is a sidebar page, like Petty cash and Budgets).
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { getUser } from "../../../assets/js/data/store.js";
@@ -111,10 +112,6 @@ export default function ClaimExpense() {
     <Frame page={PAGE}>
       <div className="page-header">
         <div>
-          <ol className="breadcrumb mb-2" aria-label="Breadcrumb">
-            <li className="breadcrumb__item"><Link to={pageUrl("requests/my-requests.html")}>My requests</Link></li>
-            <li className="breadcrumb__item" aria-current="page">Claim expense</li>
-          </ol>
           <h1>Claim expense</h1>
           <p className="page-header__subtitle">{tab === 1 ? "Ask for a trip before you travel: your manager approves it, and Finance too above the limit or with an advance." : tab === 2 ? "Advances paid to you, what is settled against your claims, and what is still out." : canCreate ? subtitle : "Your claim goes to your manager, then to Finance."}</p>
         </div>

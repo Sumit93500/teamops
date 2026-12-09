@@ -46,8 +46,14 @@ export const AUDIT_KINDS = [
   "petty-fund-set", "petty-voucher", "petty-voucher-approved", "petty-voucher-rejected", "petty-replenish-requested", "petty-replenished",
   "petty-replenish-rejected", "petty-reconciled",
   "budget-set",
+  // CH1: data/employment-history.js, data/letters.js, data/reminders.js (change ids, fields and dates; letter numbers; never a letter's text)
+  "job-change-recorded", "job-change-applied", "job-change-cancelled", "job-change-refused", "job-rules-changed",
+  "letter-template-set", "letter-issued", "letter-voided", "reminder-rules-changed",
 ];
 export const AUDIT_LABEL = {
+  "job-change-recorded": "Job change recorded", "job-change-applied": "Job change applied", "job-change-cancelled": "Job change cancelled",   // CH1
+  "job-change-refused": "Job change couldn't take effect", "job-rules-changed": "Job change rules changed", "letter-template-set": "Letter template changed",
+  "letter-issued": "Letter issued", "letter-voided": "Letter voided", "reminder-rules-changed": "Reminder rules changed",
   "place-temporary-set": "Temporary home set", "place-temporary-ended": "Temporary home ended",   // TE1
   "travel-requested": "Trip requested", "travel-approved": "Trip approved", "travel-rejected": "Trip rejected", "travel-cancelled": "Trip cancelled",
   "travel-closed": "Trip closed", "travel-policy-changed": "Travel and expense settings changed",

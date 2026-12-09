@@ -357,7 +357,7 @@ if (ONLY.includes("P")) {
   await t.click("#ask-pay"); await settle(t, 200);
   await t.fill("#pf-bankAccount", "60200345678912"); await t.fill("#pf-bankAccount-confirm", "60200345678912");   // F2: typed twice
   await t.click('#profile-pay button[type="submit"]'); await settle(t, 400);
-  check("P5", "Ask for the change: waiting, shown masked", /Bank account: •••• •••• 8912/.test(await text(t, "#profile-requests") ?? "") && /Waiting/.test(await text(t, "#profile-requests")));
+  check("P5", "Ask for the change: waiting, shown masked", /Bank account: (?:[^;→]* → )?•••• •••• 8912/ /* CH1 (behaviour; a request now shows its old value first, masked: core-hr.md) */.test(await text(t, "#profile-requests") ?? "") && /Waiting/.test(await text(t, "#profile-requests")));
   const htmlSelf = await t.content();
   check("P6", "the new number isn't in my page either (masked)", !htmlSelf.includes("60200345678912"));
   await t.evaluate(() => localStorage.setItem("officeos:session", JSON.stringify({ userLabel: "Kabir Shah", employeeId: "EMP-1008", signedInAt: Date.now() })));

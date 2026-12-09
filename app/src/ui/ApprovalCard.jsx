@@ -28,7 +28,8 @@ import { ISSUE_LABEL } from "../../../assets/js/ui/attendance-view.js";
 import { formatDay, formatDays, requestDates, typeLabel, nameOf, initials, avatarClass, localDateOf } from "../../../assets/js/ui/leave-view.js";
 import { waitingFor } from "../data/waiting.js";
 import { getLocationChange, homeOf } from "../../../assets/js/data/locations-store.js";
-import { getProfileChange, changeText } from "../../../assets/js/data/employee-record.js";
+import { getProfileChange, changeText, changeFromText } from "../../../assets/js/data/employee-record.js";
+import { BellReminders } from "./corehr.jsx";   // CH1
 import { useDecision, LEAVE_FLOW, CORRECTION_FLOW, EXPENSE_FLOW, ASSET_FLOW, SALARY_FLOW, LOCATION_FLOW, PROFILE_FLOW, OVERTIME_FLOW, UNLOCK_FLOW, VISIT_FLOW, VISIT_LOCATION_FLOW, IT_FLOW, SHIFT_FLOW, SWAP_FLOW, DecisionButtons } from "../components/Decision.jsx";
 import { isDayFix, kindLabel, timesText } from "../../../assets/js/data/attendance-requests.js";   // AT1
 import { getShiftRequest } from "../../../assets/js/data/shift-requests.js";   // AT1
@@ -98,7 +99,7 @@ const ROWS = {
     const current = homeOf(r.userId)[r.kind];
     return [["New address", r.place.address], ["Position", `${r.place.lat}, ${r.place.lng}`], ["Now", current ? current.address : "Not set"], ["Sent", formatDay(localDateOf(r.requestedAt))]];
   },
-  profile: (r) => [...changeText(r), ["Sent", formatDay(localDateOf(r.requestedAt))]],   // E1: sensitive values masked
+  profile: (r) => [...changeText(r), ...changeFromText(r).map(([l, was]) => [`${l}, now on file`, was]), ["Sent", formatDay(localDateOf(r.requestedAt))]],   // E1: sensitive values masked; CH1: the old values
   unlock: (q) => [["Failed sign-ins", String(q.attempts)], ["Locked at", new Date(q.lockedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })], ["Unlocks by itself at", new Date(q.lockedUntil).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })]],   // F2
   visitLocations: (v) => [["Where", v.siteName], ["Day", formatDay(v.date)], ["Punch", v.side === "out" ? "Check-out" : "Check-in"], ["Why no location", v.reason]],   // CV1b
   places: placeRows,   // CI2
@@ -340,6 +341,7 @@ function BellPanel({ onClose }) {
             </ul>
           </>
         )}
+        <BellReminders userId={getCurrentUserId()} shown={BELL_SHOWN} />{/* CH1: HR's (and a manager's team) reminders */}
         <div className="bell-panel__footer"><InboxLink text="See all" /></div>
       </div>
     </div>

@@ -71,7 +71,7 @@ section("A  the kinds and the permissions");
 fresh();
 check("A1", "the resolver knows Trips (2 working days) and Advances (1)", AP.APPROVAL_KINDS.includes("travel") && AP.APPROVAL_KINDS.includes("advance") && AP.SLA_DEFAULTS.travel === 2 && AP.SLA_DEFAULTS.advance === 1 && AP.KIND_WORDS.travel === "Trips" && AP.KIND_WORDS.advance === "Advances");
 const counts = Object.fromEntries(RO.ROLE_KEYS.map((k) => [k, RO.ROLES[k].permissions.length]));
-check("A2", "155 permissions in 55 modules: Admin 151, HR 85, Finance 73, Employee 40, IT 55", PM.ALL_PERMISSIONS.length === 155 && Object.keys(PM.PERMISSIONS).length === 55 && j(counts) === j({ admin: 151, hr: 85, fin: 73, emp: 40, it: 55 }), j([PM.ALL_PERMISSIONS.length, Object.keys(PM.PERMISSIONS).length, counts]));
+check("A2", "160 permissions in 58 modules: Admin 156, HR 90, Finance 75, Employee 42, IT 57", PM.ALL_PERMISSIONS.length === 160 && Object.keys(PM.PERMISSIONS).length === 58 && j(counts) === j({ admin: 156, hr: 90, fin: 75, emp: 42, it: 57 }) /* CH1 (behaviour; were 155 in 55, 151, 85, 73, 40, 55: employment:history, letters:manage / issue / view-own, reminders:manage) */, j([PM.ALL_PERMISSIONS.length, Object.keys(PM.PERMISSIONS).length, counts]));
 const NEW = ["travel:request", "travel:approve", "travel:settings", "advances:request", "advances:manage", "pettycash:view", "pettycash:manage", "budgets:manage"];
 check("A3", "the 8 new permissions", NEW.every((p) => PM.ALL_PERMISSIONS.includes(p)));
 check("A4", "everyone may ask for a trip and an advance and approve as a manager; Finance holds the rest", ["admin", "hr", "fin", "emp", "it"].every((k) => ["travel:request", "travel:approve", "advances:request"].every((p) => RO.ROLES[k].permissions.includes(p)))

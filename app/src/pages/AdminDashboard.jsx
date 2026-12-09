@@ -46,6 +46,7 @@ import { countText } from "../data/counts.js";   // F2: one counter wording
 import { pageUrl } from "../routes.js";
 import { withSessions } from "../ui/sessionsList.js";   // CI2: a day's sessions in the Hours cell
 import { tripDetails, advanceDetails } from "../ui/travel.jsx";   // TE1
+import { RemindersCard } from "../ui/corehr.jsx";   // CH1
 import DashFrame from "../ui/DashFrame.jsx";   // SD1: the shared dashboard (TD1's My tasks card is now its tiles and attention list)
 
 csvColumns("admin-dashboard-attendance", { Employee: { split: "Work email" } });   // Round Data export part 2
@@ -226,6 +227,7 @@ export default function AdminDashboard() {
           }>
           <VisitsToday />
         <VisitsNoCheckIn />
+        <RemindersCard />{/* CH1: HR's reminder rules, worked out today */}
 
           <div className="grid grid-main-aside">
             <section className="card">

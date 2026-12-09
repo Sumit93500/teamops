@@ -21,6 +21,7 @@ import { el, plural, departmentName, personCell, nameOf, initials, avatarClass, 
 import { payrollByDepartmentChart, payrollByMonthChart } from "../../../assets/js/data/chart-data.js";
 import { rupees } from "../../../assets/js/ui/money.js";
 import Frame from "../ui/Frame.jsx";
+import { RemindersCard } from "../ui/corehr.jsx";   // CH1: a manager's team reminders (drawn only when there are some)
 import DashFrame from "../ui/DashFrame.jsx";   // SD1: the shared dashboard
 import Nodes from "../ui/Nodes.jsx";
 import { StatStrip, StatCard } from "../components/Basics.jsx";
@@ -148,6 +149,7 @@ export default function FinanceDashboard() {
           </StatStrip>
         }>
         <VisitsToday />
+        <RemindersCard />
 
         <div className="grid grid-main-aside">
           <section className="card" id="fin-monthly" data-permission="payroll:view" hidden={!canPay || undefined}>

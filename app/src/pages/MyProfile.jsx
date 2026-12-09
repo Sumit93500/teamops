@@ -22,6 +22,7 @@ import { maskAccount, maskPan } from "../../../assets/js/ui/pii.js";
 import Frame from "../ui/Frame.jsx";
 import { ProfileRecord, ChangeRequests } from "../ui/profile.jsx";
 import { ShiftCard } from "../ui/shifts.jsx";   // SH1: your shift and its history
+import { JobHistoryCard, MyLettersCard } from "../ui/corehr.jsx";   // CH1: your job history and your letters
 import { Badge, badgeOf, NotBuilt } from "../components/Basics.jsx";
 import { Avatar } from "../ui/avatar.jsx";   // FS1
 import { useToast } from "../ui/Toast.jsx";
@@ -207,6 +208,8 @@ export default function MyProfile() {
               <ProfileRecord userId={user.id} />
               <ChangeRequests userId={user.id} />
               <ShiftCard userId={user.id} id="my-shift-card" />
+              <JobHistoryCard userId={user.id} />
+              <MyLettersCard userId={user.id} />
             </div>
             <aside className="stack">
               <CheckInPlaces userId={user.id} />

@@ -80,6 +80,8 @@ export const BULK_ATTENDANCE = "attendance/bulk.html";
 // TE1: the app's own Money pages (shell/moneyAccess.js): Petty cash (pettycash:view, or a fund's custodian), Budgets (budgets:manage)
 export const PETTY_CASH = "finance/petty-cash.html";
 export const BUDGETS = "finance/budgets.html";
+// CH1: the app's own People page (shell/peopleAccess.js): Letters (letters:issue or letters:manage: HR; the Admin)
+export const LETTERS = "users/letters.html";
 
 // "leave/holidays.html" -> "/pages/leave/holidays.html"
 export const pageUrl = (key) => `/pages/${key}`;

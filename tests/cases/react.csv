@@ -246,6 +246,59 @@ react-att3.W.1280.dark,react-att3,"dashboard/hr.html at 1280, dark: no sideways 
 react-att3.W.412.light,react-att3,"dashboard/hr.html at 412, light: no sideways scroll",x1
 react-att3.W.412.dark,react-att3,"dashboard/hr.html at 412, dark: no sideways scroll",x1
 react-att3.E,react-att3,no page or console errors,x1
+react-ch1.A1,react-ch1,Sneha's Approved tab lists the trip she approved at the manager stage,x1
+react-ch1.A2,react-ch1,"her Rejected tab lists the advance she rejected, with her reason",x1
+react-ch1.A3,react-ch1,"the rejected advance isn't in Approved, nor the trip in Rejected",x1
+react-ch1.A4,react-ch1,Recently decided names both,x1
+react-ch1.A5,react-ch1,"Claim expense: a sidebar page, no breadcrumb (its heading and tabs stay)",x1
+react-ch1.H1,react-ch1,"HR sees Rohan's Job history: the waiting change first (Takes effect on 15 Dec 2026), then the applied one",x1
+react-ch1.H2,react-ch1,"Record a change: one dialog, what changes, now, the new value, the date, the reason",x1
+react-ch1.H3,react-ch1,a reason too short is refused at its field,x1
+react-ch1.H4,react-ch1,"dated today it applies now, through the user edit (Work location Remote); audited",x1
+react-ch1.H5,react-ch1,a later date says Save for later,x1
+react-ch1.H6,react-ch1,dated later it waits: the timeline shows Takes effect on 20 Dec 2026; the record is untouched,x1
+react-ch1.H7,react-ch1,"HR cancels it before its day: Cancelled, audited",x1
+react-ch1.H8,react-ch1,"Rohan sees his own Job history on My profile, read only",x1
+react-ch1.H9,react-ch1,"Sneha (his manager) sees it on his profile, read only",x1
+react-ch1.H10,react-ch1,Finance opens his profile but gets no Job history,x1
+react-ch1.H11,react-ch1,"Arjun's My profile has an empty Job history, no Record a change",x1
+react-ch1.H12,react-ch1,the day before its day: still waiting after a load,x1
+react-ch1.H13,react-ch1,"on its day the app's load applies it once: Applied, Work location Remote, audited",x1
+react-ch1.H14,react-ch1,loading again changes nothing,x1
+react-ch1.C1,react-ch1,Arjun's request shows old,x1
+react-ch1.C2,react-ch1,HR's card shows the new value and what is on file now,x1
+react-ch1.D1,react-ch1,HR's first visit writes the five defaults; the page lists them,x1
+react-ch1.D2,react-ch1,a sidebar page: no back link or breadcrumb,x1
+react-ch1.D3,react-ch1,a pay placeholder is flagged as typed,x1
+react-ch1.D4,react-ch1,and Save refuses it: nothing stored,x1
+react-ch1.D5,react-ch1,an unknown placeholder is named,x1
+react-ch1.D6,react-ch1,"the placeholder chips insert at the cursor; a good template saves (LT-6, audited)",x1
+react-ch1.D7,react-ch1,an experience letter for someone still here lists Last working day as missing,x1
+react-ch1.D8,react-ch1,and Issue refuses it: nothing stored,x1
+react-ch1.D9,react-ch1,the offer letter's preview is filled in from Arjun's record,x1
+react-ch1.D10,react-ch1,Issue: LTR-2026-0001 kept with its text; the letter opens with the company and the number at the top,x1
+react-ch1.D11,react-ch1,Print or save as PDF: the browser's print with the letter alone,x1
+react-ch1.D12,react-ch1,voiding needs a reason,x1
+react-ch1.D13,react-ch1,"voided: kept, marked Voided with the reason, audited",x1
+react-ch1.D14,react-ch1,"Arjun's My profile lists his letters (the voided one marked), read only",x1
+react-ch1.D15,react-ch1,and prints one,x1
+react-ch1.D16,react-ch1,an employee can't open the Letters page,x1
+react-ch1.D17,react-ch1,a manager doesn't see the person's letters,x1
+react-ch1.D18,react-ch1,nor the Letters page,x1
+react-ch1.R1,react-ch1,HR's dashboard: Rohan's birthday in 3 days,x1
+react-ch1.R2,react-ch1,the bell counts it,x1
+react-ch1.R3,react-ch1,the bell's Reminders section lists it,x1
+react-ch1.R4,react-ch1,Dismiss: gone from the card and the bell,x1
+react-ch1.R5,react-ch1,the Admin still sees it,x1
+react-ch1.R6,react-ch1,"Sneha (a manager): no card (her team has no probation or contract reminders), nothing in her bell",x1
+react-ch1.R7,react-ch1,"the rules card: probation, contract and confirmation skipped (no such field), birthday and anniversary on",x1
+react-ch1.R8,react-ch1,turning birthday off saves (audited),x1
+react-ch1.R9,react-ch1,a rule that is off shows nothing (the Admin's card has no birthday left),x1
+react-ch1.S1,react-ch1,Letters is in the sidebar for HR and the Admin only,x1
+react-ch1.S2,react-ch1,"in the People group, after Users, Departments, Designations and Roles (those HR may open), before the imports",x1
+react-ch1.S3,react-ch1,"160 permissions in 58 modules (Admin 156, HR 90, Finance 75, Employee 42, IT 57)",x1
+react-ch1.X1,react-ch1,"the review set: 40 screens at 1280 and 412, light and dark, none scrolls sideways",x1
+react-ch1.Z1,react-ch1,no page errors and no console errors,x1
 react-charts.L.1280.light,react-charts,"every chart and the map drawn, named, read out, tabled; no sideways scroll",x1
 react-charts.L.1280.dark,react-charts,"every chart and the map drawn, named, read out, tabled; no sideways scroll",x1
 react-charts.D.1280,react-charts,dark: series 1 is dark's accent (--ds-primary),x1
@@ -322,7 +375,7 @@ react-ci1.G1#8,react-ci1,"it/request.html (emp): one link, ""Back to My IT reque
 react-ci1.G1#9,react-ci1,"it/request.html (admin): one link, ""Back to IT requests"", going to its parent",x1
 react-ci1.G2,react-ci1,the link goes to the parent page,x1
 react-ci1.G4,react-ci1,none of the 10 pages that are neither in the sidebar nor a child page shows one,x1
-react-ci1.G3,react-ci1,none of the 55 sidebar pages shows a back link,x5 (5 roles)
+react-ci1.G3,react-ci1,none of the 56 sidebar pages shows a back link,x5 (5 roles)
 react-ci1.H1,react-ci1,"a third device: the check-in is refused in words (the limit, ask an Admin), the button is still there, nothing is written",x1
 react-ci1.X1,react-ci1,checkin at 1280 light: no sideways scroll; the panel inside the window,x1
 react-ci1.X2,react-ci1,checkout at 1280 light: no sideways scroll; the panel inside the window,x1
@@ -2208,7 +2261,7 @@ react-side.A2,react-side,"collapsed: the label shows as a chip on hover (""Atten
 react-side.A3,react-side,"collapsed: the active item is marked (aria-current, its own background)",x1
 react-side.A4,react-side,collapsed: no group headings; the brand is its mark only; the count is a small number on the icon; the person's avatar stays in the header,x1
 react-side.A5,react-side,expanded: every item shows its icon and label; the group headings; no section buttons; the brand's name; the avatar and name; the count; Dashboard current,x1
-react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (55), the same links as collapsed",x5 (5 roles)
+react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (56), the same links as collapsed",x5 (5 roles)
 react-side.K1.expanded,react-side,"expanded: Tab goes brand, the toggle, then Find a page (expanded) or the Main group (collapsed) (SD1)",x1
 react-side.K2.expanded,react-side,"expanded: Enter toggles, Space toggles back, focus stays on the toggle",x1
 react-side.K1.collapsed,react-side,"collapsed: Tab goes brand, the toggle, then Find a page (expanded) or the Main group (collapsed) (SD1)",x1
@@ -2323,7 +2376,7 @@ react-te1.S1,react-te1,Petty cash and Budgets are in the Money group for Finance
 react-te1.S2,react-te1,they follow Expenses,x1
 react-te1.S3,react-te1,"finance/petty-cash.html: a sidebar page, no back link or breadcrumb",x1
 react-te1.S4,react-te1,"finance/budgets.html: a sidebar page, no back link or breadcrumb",x1
-react-te1.S5,react-te1,"155 permissions in 55 modules (Admin 151, HR 85, Finance 73, Employee 40, IT 55)",x1
+react-te1.S5,react-te1,"160 permissions in 58 modules (Admin 156, HR 90, Finance 75, Employee 42, IT 57)",x1
 react-te1.X1,react-te1,"the review set: 28 screens at 1280 and 412, light and dark, none scrolls sideways",x1
 react-te1.Z1,react-te1,no page errors and no console errors,x1
 react-users.R.users-list,react-users,admin opens users/users-list.html: the same outcome,x5 (5 roles)

@@ -41,6 +41,8 @@ import { TYPES as IT_TYPES, BREAK_GLASS_MIN } from "../../../assets/js/data/it-r
 import { allOvertimeDecisions, overtimeItem } from "../../../assets/js/data/overtime-store.js";
 import { PLACE_FLOW, placeTitle, placeDetails } from "../ui/places.jsx";   // CI2
 import { TRIP_FLOW, ADVANCE_FLOW, tripTitle, tripDetails, advanceTitle, advanceDetails } from "../ui/travel.jsx";   // TE1
+import { allTrips } from "../../../assets/js/data/travel.js";   // CH1 (A1)
+import { allAdvances } from "../../../assets/js/data/advances.js";
 import { otText } from "../ui/shifts.jsx";
 import { RouteFlags, FlagChips, DelegationCard, RulesCard, HandedOnCard, flagWords } from "../ui/approvals.jsx";   // MG1
 import { itemFlags, handedOnFor } from "../data/approvalRoutes.js";
@@ -202,6 +204,14 @@ function readInbox(userId, role) {
     attrs: { "data-trip": t.id }, when: waitingSince(t.requestedAt), pending: true, record: t, permission: "travel:approve" });
   const advRow = (a) => ({ type: "advance", kind: "advances", id: a.id, userId: a.userId, title: advanceTitle(a), badge: "Advance", by: nameOf(a.userId), details: advanceDetails(a),
     attrs: { "data-advance": a.id }, when: waitingSince(a.requestedAt), pending: true, record: a, permission: a.status === "waiting-finance" ? "advances:manage" : "travel:approve" });
+  // CH1 (A1): the trips and advances this person decided (their last decision on each), in the Approved and Rejected tabs and Recently
+  // decided, as every other kind. An advance made by a trip's own approval is the trip's decision, so it isn't listed twice.
+  const teDecided = (list, s) => (user ? list : []).filter((r) => !r.viaTrip).map((r) => ({ r, h: r.history.filter((x) => x.by === userId && ["approved", "approved-manager", "rejected"].includes(x.what)).at(-1) }))
+    .filter((x) => x.h && (x.h.what === "rejected") === (s === "rejected")).sort((a, b) => b.h.at.localeCompare(a.h.at));
+  const tripDecided = (s) => teDecided(allTrips(), s), advDecided = (s) => teDecided(allAdvances(), s);
+  const youDid = (h) => `you ${h.what === "rejected" ? "rejected" : "approved"} it${h.what === "approved-manager" ? " at the manager stage" : ""}${h.what === "rejected" && h.note ? `: ${h.note}` : ""}`;
+  const tripDoneRow = ({ r, h }) => ({ ...tripRow(r), details: `${tripDetails(r)}; ${youDid(h)}`, when: formatDay(localDateOf(h.at)), pending: false });
+  const advDoneRow = ({ r, h }) => ({ ...advRow(r), details: `${advanceDetails(r)}; ${youDid(h)}`, when: formatDay(localDateOf(h.at)), pending: false });
   // IT2: IT requests waiting for this Admin (once each: the desk's own list) and the ones they approved or rejected
   const itPending = [...(waiting.itApprovals ?? [])].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id, "en", { numeric: true }));
   const itDecided = (s) => (user ? itDecidedBy(userId) : []).filter((x) => x.decision === s);
@@ -225,7 +235,7 @@ function readInbox(userId, role) {
     }
     return [...leaveDecided(which).map((r) => [decisionOf(r).at, leaveRow(r)]), ...corrDecided(which).map((r) => [decisionOf(r).at, corrRow(r)]),
       ...expDecided(which).map((x) => [x.entry.at, expRow(x.claim, x.entry)]), ...assetDecided(which).map((x) => [x.entry.at, assetRow(x.request, x.entry)]),
-      ...salaryDecided(which).map((p) => [new Date(p.decidedAt).toISOString(), salaryRow(p)]), ...locDecided(which).map((r) => [r.decidedAt, locRow(r)]), ...profDecided(which).map((r) => [r.decidedAt, profRow(r)]), ...itDecided(which).map((x) => [x.at, itRow(x.request, x)]), ...otDecided(which).map((o) => [o.decision.at, otRow(o)]), ...ulDecided(which).map((q) => [q.at, ulRow(q)]), ...visitDecided(which).map((v) => [v.approvedAt, visitRow(v)]), ...shDecided(which).map((x) => [x.h.at, shRow(x.r, x.h)])].sort((a, b) => b[0].localeCompare(a[0])).map((x) => x[1]);
+      ...salaryDecided(which).map((p) => [new Date(p.decidedAt).toISOString(), salaryRow(p)]), ...locDecided(which).map((r) => [r.decidedAt, locRow(r)]), ...profDecided(which).map((r) => [r.decidedAt, profRow(r)]), ...itDecided(which).map((x) => [x.at, itRow(x.request, x)]), ...otDecided(which).map((o) => [o.decision.at, otRow(o)]), ...ulDecided(which).map((q) => [q.at, ulRow(q)]), ...visitDecided(which).map((v) => [v.approvedAt, visitRow(v)]), ...shDecided(which).map((x) => [x.h.at, shRow(x.r, x.h)]), ...tripDecided(which).map((x) => [x.h.at, tripDoneRow(x)]), ...advDecided(which).map((x) => [x.h.at, advDoneRow(x)])].sort((a, b) => b[0].localeCompare(a[0])).map((x) => x[1]);   // CH1: trips, advances
   };
   const samples = false;   // F2: the old page's sample rows (role change, purchase order, backup restore) are not shown
   const inbox = (which) => (which === "pending" ? [...(samples ? SAMPLE_PENDING.map((s) => ({ ...s, sample: true })) : []), ...real("pending")]
@@ -273,6 +283,8 @@ function readInbox(userId, role) {
     ...[...visitDecided("approved"), ...visitDecided("rejected")].map((v) => ({ title: `Visit: ${nameOf(v.personId)}`, badge: "Visit", by: nameOf(v.personId), status: v.status === "rejected" ? "rejected" : "approved", date: localDateOf(v.approvedAt) })).filter((x) => x.date >= since),
     ...[...otDecided("approved"), ...otDecided("rejected")].map((o) => ({ title: otTitle(o), badge: "Overtime", by: nameOf(o.userId), status: o.status, date: localDateOf(o.decision.at) })).filter((x) => x.date >= since),
     ...[...itDecided("approved"), ...itDecided("rejected")].map((x) => ({ title: `IT: ${x.request.title}`, badge: "IT", by: nameOf(x.request.requesterId), status: x.decision, date: localDateOf(x.at) })).filter((x) => x.date >= since),
+    ...[...tripDecided("approved"), ...tripDecided("rejected")].map(({ r, h }) => ({ title: tripTitle(r), badge: "Trip", by: nameOf(r.userId), status: h.what === "rejected" ? "rejected" : "approved", date: localDateOf(h.at) })).filter((x) => x.date >= since),   // CH1
+    ...[...advDecided("approved"), ...advDecided("rejected")].map(({ r, h }) => ({ title: advanceTitle(r), badge: "Advance", by: nameOf(r.userId), status: h.what === "rejected" ? "rejected" : "approved", date: localDateOf(h.at) })).filter((x) => x.date >= since),
   ].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
   // L4: HR's read-only view of every home location change, newest request first
   const locView = user && can("users:edit") && !can("locations:review")

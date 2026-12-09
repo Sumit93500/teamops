@@ -18,9 +18,12 @@ import { ToastProvider } from "./ui/Toast.jsx";
 import { ConfirmProvider } from "./components/Confirm.jsx";
 import { router } from "./router.jsx";
 import { initScrollHints } from "./ui/scrollHints.js";   // CV1c
+import { applyDueChanges } from "../../assets/js/data/employment-history.js";   // CH1
 
 initPrefs();
 initScrollHints();
+// CH1: job changes whose day has come take effect when the app loads (each once, in date order; data/employment-history.js). A read never does it.
+try { applyDueChanges(); } catch (err) { console.error("job changes: applying the due ones failed", err); }
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

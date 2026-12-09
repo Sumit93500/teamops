@@ -229,6 +229,7 @@ foreach ($tz in "Asia/Kolkata", "UTC", "America/Los_Angeles") {
   # TE1: the temporary home a person sets (data/saved-places.js), and travel, advances, mileage, petty cash and budgets
   if (Test-Path "ci3.mjs") { Run "ci3-$t" @("ci3.mjs") }
   if (Test-Path "te1.mjs") { Run "te1-$t" @("te1.mjs") }
+  if (Test-Path "ch1.mjs") { Run "ch1-$t" @("ch1.mjs") }
   # P3: leave by tenure (data/leave-policy.js)
   if (Test-Path "leavebands.mjs") { Run "leavebands-$t" @("leavebands.mjs") }
   Run "leave-$t" @("leave.mjs")

@@ -354,7 +354,7 @@ if (ONLY.includes("S")) {
     check(k, `${page}: a sidebar page, no back link or breadcrumb`, !back && Boolean(await txt(n.t, "h1")));
   }
   const p = n.info.perms;
-  check("S5", `155 permissions in 55 modules (Admin ${p.roles.admin}, HR ${p.roles.hr}, Finance ${p.roles.fin}, Employee ${p.roles.emp}, IT ${p.roles.it})`, p.all === 155 && p.modules === 55, j(p));
+  check("S5", `160 permissions in 58 modules (Admin ${p.roles.admin}, HR ${p.roles.hr}, Finance ${p.roles.fin}, Employee ${p.roles.emp}, IT ${p.roles.it})`, p.all === 160 && p.modules === 58 /* CH1 (behaviour; was 155 / 55: employment:history, letters:manage / issue / view-own, reminders:manage) */, j(p));
   await n.ctx.close();
 }
 

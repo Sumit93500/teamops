@@ -36,6 +36,8 @@ const SELF_SERVICE = [
   "approvals:delegate",
   // TE1: ask for a trip or an advance; decide them when the resolver names you (a relationship, as visits)
   "travel:request", "travel:approve", "advances:request",
+  // CH1: see job history (your own; a manager their direct reports': a relationship, as visits) and your own issued letters
+  "employment:history", "letters:view-own",
 ];
 
 // FS1 (2026-11-22): the stored-file permissions the Admin role does NOT hold by default: seeing other people's expense files and employee
@@ -84,6 +86,7 @@ export const ROLES = {
       "tasks:view-all",   // TD1: every work task, and assigning to anyone
       "import:leave-balances", "import:attendance-corrections",   // I2: leave balances and attendance corrections from a file
       "export:leave", "export:attendance", "export:visits", "export:tasks", "export:payroll",   // I2: those lists as files (work tasks only)
+      "letters:manage", "letters:issue", "reminders:manage",   // CH1: letter templates, issuing and voiding letters, the reminder rules
     ],
   },
 

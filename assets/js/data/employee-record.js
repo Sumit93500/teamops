@@ -4,7 +4,8 @@
 //                                  requests: [REQUEST], nextReq }
 //   HISTORY  { at, actorId, userId, field, from, to, how: "edit" | "request" }   (sensitive values masked, never in full)
 //   REQUEST  { id "PC-n", userId, changes: { field: value }, status "pending" | "approved" | "rejected", requestedAt,
-//              decidedBy, decidedAt, note }
+//              decidedBy, decidedAt, note, from? }   CH1: from { field: the value it had when asked, as history keeps it (masked) },
+//              written on requests made since CH1 only (an older request has none and reads as before)
 // What each person may see, edit and reveal comes from config/employee-fields.js, decided here for every read and write:
 //   relation  "self" (their own), "people" (users:view: HR, Admin), "finance" (salary:edit: Finance), "manager" (the
 //             person's manager), or none (nothing at all)
@@ -279,7 +280,8 @@ export function requestChange(actorId, changes = {}, now = Date.now()) {
   const bank = bankTogether(user, rec, cleaned, (k) => editMode(actorId, "self", FIELD[k]) === "request");   // F2
   if (bank) return bank;
   if (!Object.keys(cleaned).length) return fail("Nothing to change: every value is as it is on file.");
-  const request = { id: `PC-${box.nextReq}`, userId: actorId, changes: cleaned, status: "pending", requestedAt: new Date(now).toISOString(), decidedBy: null, decidedAt: null, note: "" };
+  const request = { id: `PC-${box.nextReq}`, userId: actorId, changes: cleaned, status: "pending", requestedAt: new Date(now).toISOString(), decidedBy: null, decidedAt: null, note: "",
+    from: Object.fromEntries(Object.keys(cleaned).map((k) => [k, historyText(FIELD[k], rawValue(user, rec, FIELD[k]))])) };   // CH1: the old values
   box.requests.push(request);
   box.nextReq += 1;
   write(box);
@@ -298,6 +300,8 @@ export const getProfileChange = (id) => { const r = read().requests.find((x) => 
 export const profileChangesFor = (userId) => read().requests.filter((r) => r.userId === userId).map((r) => ({ ...r }));
 // A request's changes as anyone may read them (sensitive masked).
 export const changeText = (request) => Object.entries(request.changes).map(([k, v]) => [FIELD[k]?.label ?? k, historyText(FIELD[k], v)]);
+// CH1: [label, old, new] for a request that kept its old values (made since CH1); [] for an older one.
+export const changeFromText = (request) => (request.from ? Object.entries(request.changes).map(([k, v]) => [FIELD[k]?.label ?? k, request.from[k] ?? "Not given", historyText(FIELD[k], v)]) : []);
 
 export function decideChange(deciderId, id, decision, note = "", now = Date.now()) {
   const box = read();

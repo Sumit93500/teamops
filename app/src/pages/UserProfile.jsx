@@ -44,6 +44,7 @@ import { relationOf } from "../../../assets/js/data/employee-record.js";
 import { PROFILE_SECTIONS } from "../../../assets/js/config/employee-fields.js";
 import { ProfileRecord, ChangeRequests, Completeness, History, AccountCard } from "../ui/profile.jsx";
 import { ShiftCard } from "../ui/shifts.jsx";   // SH1
+import { JobHistoryCard } from "../ui/corehr.jsx";   // CH1: the person, their manager, HR and the Admin (it draws nothing for anyone else)
 import { accountOf, unlockAccount, LOCK_AFTER } from "../../../assets/js/data/credentials.js";   // F2: the lock banner
 
 const PAGE = "users/user-profile.html";
@@ -265,6 +266,7 @@ function Profile({ initial }) {
             <ProfileRecord userId={user.id} />
             {(relation === "people" || relation === "finance") && <ChangeRequests userId={user.id} />}
             {(people || relation === "manager") && <ShiftCard userId={user.id} />}
+            <JobHistoryCard userId={user.id} />
             {relation === "people" && <History userId={user.id} />}
           </div>
           <aside className="ds-stack">
