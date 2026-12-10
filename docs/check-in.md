@@ -93,6 +93,19 @@ one page, or only by search).
 `tests/live/ci1.mjs` (the data layer, three time zones) and `tests/live/react/ci1.mjs` (the screens). CI2: `tests/live/ci2.mjs` and
 `tests/live/react/ci2.mjs`. MG1's rulings on CI2: `tests/live/mg1.mjs` (section F) and `tests/live/react/mg1.mjs` (zones D and E).
 
+## FX1: one home radius, and the laptop hint
+
+- **One number.** HR's Home radius (Settings, Check-in settings; `data/place-settings.js` `radius.home`, 100 m by default, 20 to 1000) is
+  the only home radius. `data/locations-store.js` `homeRadiusM()` reads it (whole metres, in range) and `placesFor` uses it; 150 m
+  (`HOME_RADIUS_M`, still exported) is only the fallback if the stored value can't be read. My locations' Permanent home card (the
+  sentence "Check-ins count within N m of it" and the Radius row) reads the same function, so the card, HR's setting and the check
+  agree. What changed: the card said 150 m and the old store judged homes at 150 m; both now follow HR's setting, so by default a home
+  is judged at 100 m, not 150 m. No stored record was changed (a saved home keeps no radius of its own).
+- **Laptop hint.** Under a rough-reading warning (a reading worse than 100 m) the Permanent home card and its change form show one
+  plain line: "On a laptop the reading is often rough. Open Google Maps, right-click your place, copy the two numbers and paste them
+  here." No link. The Temporary home form takes no reading (its place is saved at the first check-in), so it has no hint.
+- Checks: `tests/live/fx1.mjs` (section C), `tests/live/react/fx1.mjs` (sections M and L).
+
 ## MG1: the CI2 rulings
 
 Ruled after CI2 and built in MG1 (2026-12-08):

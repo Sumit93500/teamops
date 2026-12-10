@@ -10,7 +10,7 @@ import { Link, Navigate } from "react-router-dom";
 import { getAllUsers } from "../../../assets/js/data/store.js";
 import { hasPermission } from "../../../assets/js/config/roles.js";
 import { officeOf } from "../../../assets/js/data/offices-store.js";
-import { homeOf, locationChangesFor, setOwnHome, requestLocationChange, cancelLocationChange, HOME_KINDS, HOME_RADIUS_M, REASON_MAX } from "../../../assets/js/data/locations-store.js";
+import { homeOf, locationChangesFor, setOwnHome, requestLocationChange, cancelLocationChange, HOME_KINDS, homeRadiusM, REASON_MAX } from "../../../assets/js/data/locations-store.js";
 import { formatDay, localDateOf, nameOf } from "../../../assets/js/ui/leave-view.js";
 import { useData, useSession, useCan, signOutNow } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
@@ -25,15 +25,18 @@ import { PageHeader, Card, Pill } from "../components/Layout.jsx";
 import { Field, Input, TextArea, Kv } from "../components/Form.jsx";
 import { ICON, Icon } from "../components/icons.jsx";
 import { PRIVACY, useDevicePosition } from "./Offices.jsx";
+import { LAPTOP_HINT } from "../ui/readLocation.js";   // FX1
 import { MyPlacesCard } from "../ui/places.jsx";   // CI2
 import { homePlaceOf } from "../../../assets/js/data/saved-places.js";   // CI2
 
 const PIN = "M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5";
 const KIND_NAME = { permanent: "Permanent home", temporary: "Temporary home" };
 const KIND_HINT = {
-  permanent: "Where you live. Check-ins count within 150 m of it.",
+  permanent: "Where you live.",
   temporary: "Somewhere you stay for a while, for example while travelling for work.",
 };
+// FX1: the radius is HR's Home radius (Check-in settings), read, never a number written here
+const kindHint = (kind) => (kind === "permanent" ? `${KIND_HINT.permanent} Check-ins count within ${homeRadiusM()} m of it.` : KIND_HINT[kind]);
 const STATUS = { pending: ["Waiting for an Admin", "info"], approved: ["Approved", "success"], rejected: ["Rejected", "danger"], cancelled: ["Cancelled", ""] };
 const ACTION = { set: "Set", changed: "Changed", eligible: "Home check-in turned on", "not-eligible": "Home check-in turned off" };
 const day = (iso) => formatDay(localDateOf(iso), true);
@@ -63,6 +66,7 @@ function PlaceFields({ prefix, f, setF, err }) {
           onClick={() => readPos(({ lat, lng }) => setF((s) => ({ ...s, lat: String(lat), lng: String(lng) })))}><Icon d={PIN} />Use my current location</button>
         {pos.text && <span className={`ds-status ds-status--${tone}`} role="status">{pos.text}</span>}
       </div>
+      {pos.status === "warning" && <p className="ds-hint" id={`${prefix}-laptop-hint`} style={{ gridColumn: "1 / -1" }}>{LAPTOP_HINT}</p>}
       <Field id={`${prefix}-lat`} label="Latitude" required hint="Or type it, for example 28.4595" error={err("lat")}>
         <Input id={`${prefix}-lat`} type="text" inputMode="decimal" value={f.lat} hint="Or type it, for example 28.4595" error={err("lat")} onChange={set("lat")} />
       </Field>
@@ -96,7 +100,7 @@ function SetHome({ kind }) {
   };
   return (
     <form id={`${prefix}-form`} className="ds-stack" noValidate onSubmit={save} onInput={() => setError(null)}>
-      <p className="ds-hint">{KIND_HINT[kind]} You set it once; after that, a change needs an Admin's approval.</p>
+      <p className="ds-hint">{kindHint(kind)} You set it once; after that, a change needs an Admin's approval.</p>
       <div className="ds-form-grid"><PlaceFields prefix={prefix} f={f} setF={(fn) => { setF(fn); setError(null); }} err={err} /></div>
       <div className="ds-form-actions"><button type="submit" className="ds-btn ds-btn--primary">Save {KIND_NAME[kind].toLowerCase()}</button></div>
     </form>
@@ -157,7 +161,7 @@ function HomeCard({ kind, home, pending, onChange }) {
       actions={place && !pending ? <button type="button" className="ds-btn ds-btn--sm" onClick={() => onChange(kind)} aria-label={`Request a change to your ${kind} home`}>Request change</button> : null}>
       {!place ? <SetHome kind={kind} /> : (
         <div className="ds-stack">
-          <Kv rows={[["Address", place.address], ["Position", where(place)], ["Radius", `${HOME_RADIUS_M} m`], ["Set on", day(place.setAt)]]} />
+          <Kv rows={[["Address", place.address], ["Position", where(place)], ["Radius", `${homeRadiusM()} m`], ["Set on", day(place.setAt)]]} />
           {pending && (
             <div className="ds-note" id={`home-${kind}-pending`}>
               <p>Waiting for an Admin since {day(pending.requestedAt)}: {pending.place.address}.</p>

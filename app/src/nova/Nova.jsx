@@ -11,8 +11,8 @@
 // Answers come through nova/provider.js from the signed-in person's own records. The chat lives in memory (nova/chat.js) and goes on
 // sign out.
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useSession } from "../data/hooks.js";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useSession, useData } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { waitingFor } from "../data/waiting.js";
 import { findablePages } from "../shell/Sidebar.jsx";
@@ -24,6 +24,9 @@ import { pageUrl } from "../routes.js";
 import { askNova, confirmNova, chipsFor, greetingFor, providerNote } from "./provider.js";
 import { useChat, addMessage, updateMessage, setOpen } from "./chat.js";
 import { motionMs } from "../ui/motion.js";
+import { novaVoiceEnabled } from "../../../assets/js/data/nova-settings.js";   // FX1: the Admin's switch
+import { useVoiceInput, useSpeaking, speak, stopSpeaking, replyWords, synth, pickVoice, voicesReady, noVoiceMessage } from "./voice.js";   // FX1
+import { useVoicePrefs, setVoicePrefs, LANGS, noticeSeen, markNoticeSeen } from "./voicePrefs.js";   // FX1
 import "../design/nova.css";
 
 const MARK = "M12 2.5c.7 4.9 2.6 6.8 7.5 7.5-4.9.7-6.8 2.6-7.5 7.5-.7-4.9-2.6-6.8-7.5-7.5 4.9-.7 6.8-2.6 7.5-7.5z";
@@ -33,6 +36,10 @@ const EXPAND = "M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7";
 const SHRINK = "M10 4v6H4M14 20v-6h6M4 10l6-6M20 14l-6 6";
 const CHECK = "M5 12.5l4.5 4.5L19 7.5";
 const DOWN = "M12 5v14M5 12l7 7 7-7";
+const MIC = "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21";
+const SLIDERS = "M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6";
+const SPEAKER = "M5 9.5v5h3l4.5 3.5v-12L8 9.5H5zM16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10";
+const STOPSQ = "M7.5 7.5h9v9h-9z";
 const Icon = ({ d, cls = "icon" }) => <svg className={cls} viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 // the orb: the mark on its sphere, a ring of orbit; the glint and the glow are separate layers
 export function Orb({ size = "lg" }) {
@@ -80,7 +87,7 @@ function ResultCard({ card }) {
   return null;
 }
 
-function Message({ m, first, onChip, onConfirm, onLink }) {
+function Message({ m, first, onChip, onConfirm, onLink, canListen = false, speakingId = null, onListen = null }) {
   const nova = m.from === "nova";
   return (
     <div className={`nova-msg nova-msg--${m.from}`} data-from={m.from} data-intent={m.intent ?? undefined}>
@@ -106,7 +113,14 @@ function Message({ m, first, onChip, onConfirm, onLink }) {
         {m.chips?.length > 0 && m.last && (first
           ? <div className="nova-suggest">{m.chips.map((c) => <button key={c} type="button" className="nova-suggest__card m-lift m-ring" data-chip={c} onClick={() => onChip(c)}><span className="nova-suggest__emoji" aria-hidden="true">{emojiFor(c)}</span><span>{c}</span></button>)}</div>
           : <div className="nova-chips">{m.chips.map((c) => <button key={c} type="button" className="nova-chip m-press" data-chip={c} onClick={() => onChip(c)}>{c}</button>)}</div>)}
-        {m.time && <span className="nova-msg__time">{m.time}</span>}
+        {canListen && nova && m.text ? (
+          <div className="nova-msg__meta">
+            {m.time && <span className="nova-msg__time">{m.time}</span>}
+            <button type="button" className={`nova-listen m-press${speakingId === m.id ? " is-speaking" : ""}`} data-listen={m.id} aria-label={speakingId === m.id ? "Stop reading this reply" : "Listen to this reply"} onClick={() => onListen(m)}>
+              <Icon d={speakingId === m.id ? STOPSQ : SPEAKER} />{speakingId === m.id ? "Stop" : "Listen"}
+            </button>
+          </div>
+        ) : (m.time && <span className="nova-msg__time">{m.time}</span>)}
       </div>
     </div>
   );
@@ -123,9 +137,37 @@ export default function Nova() {
   const [hint, setHint] = useState(() => (userId ? !hinted(userId) : false));
   const fab = useRef(null), input = useRef(null), logRef = useRef(null);
   const open = chat.open;
+  // FX1: voice. voiceOn is the Admin's switch ("Voice for Nova"); prefs are this person's own (language, read aloud, send when I stop speaking).
+  const voiceOn = useData(() => novaVoiceEnabled(), []);
+  const prefs = useVoicePrefs(userId);
+  const speakingId = useSpeaking();
+  const loc = useLocation();
+  const [vSet, setVSet] = useState(false);       // the voice settings section is open
+  const [seen, setSeen] = useState(() => noticeSeen(userId));   // the one-time notice
+  const [voiceNote, setVoiceNote] = useState("");   // "This device has no Hindi voice, ..." under the box
+  const [langNote, setLangNote] = useState("");     // the same, in the settings, for the chosen language
+  const textRef = useRef(text), askRef = useRef(null);
+  textRef.current = text;
+  const voice = useVoiceInput({ lang: prefs.lang, sendOnStop: prefs.sendOnStop, getText: () => textRef.current, setText: (t) => setText(t.slice(0, 500)), send: (q) => askRef.current?.(q) });
+  const micShown = voiceOn && voice.supported, canListen = voiceOn && Boolean(synth());
+  useEffect(() => { setSeen(noticeSeen(userId)); }, [userId]);
+  useEffect(() => { voice.stop("cancel"); stopSpeaking(); }, [loc.pathname]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { stopSpeaking(); }, []);
+  useEffect(() => { if (!micShown) voice.stop("cancel"); if (!canListen) stopSpeaking(); }, [micShown, canListen]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const showNotice = (micShown || canListen) && !seen;
+  useEffect(() => {   // the notice is shown once: seeing it (the panel opened with it there) is enough
+    if (!open || !showNotice) return undefined;
+    return () => { markNoticeSeen(userId); setSeen(true); };
+  }, [open, showNotice, userId]);
+  useEffect(() => {
+    if (!open || !vSet || !synth()) { setLangNote(""); return undefined; }
+    let live = true;
+    voicesReady().then((v) => { if (live) setLangNote(pickVoice(v, prefs.lang) ? "" : noVoiceMessage(prefs.lang)); });
+    return () => { live = false; };
+  }, [open, vSet, prefs.lang]);
 
   useEffect(() => { setHint(userId ? !hinted(userId) : false); }, [userId]);
-  const close = () => { setOpen(false); window.requestAnimationFrame(() => fab.current?.focus()); };
+  const close = () => { voice.stop("cancel"); setOpen(false); window.requestAnimationFrame(() => fab.current?.focus()); };
   const opened = () => {
     setOpen(true);
     if (hint) { markHinted(userId); setHint(false); }
@@ -138,7 +180,9 @@ export default function Nova() {
     if (!open) return undefined;
     const onKey = (e) => {
       if (e.key !== "Escape" || document.querySelector(".modal.is-open")) return;
-      e.preventDefault(); close();
+      e.preventDefault();
+      if (voice.stop("cancel")) return;   // FX1: Esc stops the microphone first; a second Esc closes the panel
+      close();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -147,7 +191,7 @@ export default function Nova() {
   if (!userId || !user) return null;
 
   const ask = async (q) => {
-    const question = String(q ?? "").trim();
+    const question = String(q ?? "").trim();   // FX1: a question from the microphone arrives here like a typed one: a change still waits for Confirm
     if (!question || busy) return;
     setBusy(true);
     setText("");
@@ -163,7 +207,9 @@ export default function Nova() {
     } finally {
       setBusy(false);
     }
-    addMessage(userId, { from: "nova", time: nowWords(), ...a, state: a.action ? "asked" : undefined });
+    stopSpeaking();   // FX1: a new reply starts, so the last one stops
+    const replyId = addMessage(userId, { from: "nova", time: nowWords(), ...a, state: a.action ? "asked" : undefined });
+    if (canListen && prefs.readAloud) listen({ id: replyId, text: a.text, items: a.items });   // FX1: "Read replies aloud" (off by default)
     // one page asked for by name: go there (the link stays in the chat)
     if (a.intent === "navigate" && a.links.length === 1 && /^(take me to|go to|open|navigate to)\b/i.test(question)) navigate(pageUrl(a.links[0].href));
   };
@@ -174,6 +220,15 @@ export default function Nova() {
     bump();
     addMessage(userId, { from: "nova", intent: r.ok ? "done" : "refused", time: nowWords(), text: r.ok ? `${r.text} ✓` : r.text, links: r.links ?? [] });
   };
+  askRef.current = ask;
+  // FX1: a reply's words aloud (Listen), or Stop; one utterance at a time; no voice for the language: said in one line, text only
+  const listen = async (m) => {
+    if (speakingId === m.id) { stopSpeaking(); return; }
+    markNoticeSeen(userId); setSeen(true);
+    const r = await speak(m.id, replyWords(m), prefs.lang);
+    setVoiceNote(r.ok ? "" : r.message);
+  };
+  const micPress = () => { markNoticeSeen(userId); setSeen(true); setVoiceNote(""); voice.toggle(); };
   const phone = () => window.matchMedia("(max-width: 560px)").matches;
   const last = chat.messages.length - 1;
 
@@ -195,12 +250,13 @@ export default function Nova() {
               <h2 id="nova-title">Nova</h2>
               <p className="nova-head__status"><span className="nova-head__dot m-live-dot" aria-hidden="true" />Online · answers from your office data</p>
             </div>
+            {voiceOn && <button type="button" className="nova-icon-btn" id="nova-voice-btn" aria-expanded={String(vSet)} aria-controls="nova-voice-settings" aria-label="Voice settings" onClick={() => setVSet((s) => !s)}><Icon d={SLIDERS} /></button>}
             <button type="button" className="nova-icon-btn" id="nova-expand" aria-pressed={String(side)} aria-label={side ? "Make Nova smaller" : "Expand Nova to a side panel"} onClick={() => setSide((s) => !s)}><Icon d={side ? SHRINK : EXPAND} /></button>
             <button type="button" className="nova-icon-btn" id="nova-close" aria-label="Close Nova" onClick={close}><Icon d={CLOSE} /></button>
           </header>
           <div className="nova-log" id="nova-log" ref={logRef} role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation with Nova"
             onScroll={(e) => { const el = e.currentTarget; setAway(el.scrollHeight - el.scrollTop - el.clientHeight > 80); }}>
-            {chat.messages.map((m, i) => <Message key={m.id} m={{ ...m, last: i === last }} first={i === 0} onChip={ask} onConfirm={onConfirm} onLink={() => { if (phone()) close(); }} />)}
+            {chat.messages.map((m, i) => <Message key={m.id} m={{ ...m, last: i === last }} first={i === 0} onChip={ask} onConfirm={onConfirm} onLink={() => { if (phone()) close(); }} canListen={canListen} speakingId={speakingId} onListen={listen} />)}
             {busy && (
               <div className="nova-msg nova-msg--nova nova-typing" id="nova-typing">
                 <Orb size="sm" />
@@ -209,12 +265,37 @@ export default function Nova() {
             )}
           </div>
           {away && <button type="button" className="nova-latest m-press" id="nova-latest" onClick={toLatest}><Icon d={DOWN} />Latest</button>}
+          {voiceOn && vSet && (
+            <section className="nova-vset" id="nova-voice-settings" aria-label="Voice settings">
+              <h3 className="nova-vset__title">Voice settings</h3>
+              {canListen && <label className="nova-vset__row"><input type="checkbox" id="nova-read-aloud" checked={prefs.readAloud} onChange={(e) => setVoicePrefs(userId, { readAloud: e.target.checked })} />Read replies aloud</label>}
+              {micShown && <label className="nova-vset__row"><input type="checkbox" id="nova-send-on-stop" checked={prefs.sendOnStop} onChange={(e) => setVoicePrefs(userId, { sendOnStop: e.target.checked })} />Send when I stop speaking</label>}
+              {(micShown || canListen) && (
+                <label className="nova-vset__row nova-vset__row--field" htmlFor="nova-voice-lang">Voice language
+                  <select id="nova-voice-lang" className="nova-select" value={prefs.lang} onChange={(e) => setVoicePrefs(userId, { lang: e.target.value })}>{LANGS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+                </label>
+              )}
+              {!voice.supported && <p className="nova-vset__note" id="nova-voice-no-mic">This browser can't turn speech into text, so the microphone is hidden.{synth() ? " Listen still works here." : ""}</p>}
+              {!synth() && <p className="nova-vset__note" id="nova-voice-no-speak">This browser can't read replies aloud, so Listen is hidden.</p>}
+              {langNote && <p className="nova-vset__note" id="nova-voice-no-voice">{langNote}</p>}
+              <p className="nova-vset__note">The language is used for the microphone and for reading replies. Your choices are kept in this browser, for you only.</p>
+            </section>
+          )}
+          {micShown && <div className="nova-listening" id="nova-listening" role="status" aria-live="polite">{voice.listening && <><span className="nova-listening__bars" aria-hidden="true"><i /><i /><i /><i /></span><span>Listening… tap the microphone to stop</span></>}</div>}
+          {showNotice && (
+            <div className="nova-vnotice" id="nova-voice-notice" role="note">
+              <p>Your browser may send your voice to its own speech service to turn it into text. The app does not record or store audio.</p>
+              <button type="button" className="nova-btn" id="nova-voice-notice-ok" onClick={() => { markNoticeSeen(userId); setSeen(true); }}>Got it</button>
+            </div>
+          )}
           <form className="nova-form" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
             <label className="visually-hidden" htmlFor="nova-input">Ask Nova</label>
             <textarea id="nova-input" ref={input} className="nova-input" rows={1} value={text} maxLength={500} autoComplete="off" placeholder="Ask about your leave, tasks, pay…"
               onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(text); } }} />
+            {micShown && <button type="button" className={`nova-mic m-press${voice.listening ? " is-listening" : ""}`} id="nova-mic" aria-pressed={String(voice.listening)} aria-label={voice.listening ? "Stop listening" : "Speak to Nova"} onClick={micPress}><Icon d={MIC} /></button>}
             <button type="submit" className="nova-send m-press" id="nova-send" aria-label="Send" disabled={!text.trim() || busy}><Icon d={SEND} /></button>
           </form>
+          {(voiceNote || voice.message) && <p className="nova-voice-msg" id="nova-voice-msg" role="status">{voiceNote || voice.message}</p>}
           <p className="nova-note" id="nova-note">{providerNote}</p>
         </section>
       )}

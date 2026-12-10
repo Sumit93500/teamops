@@ -150,7 +150,7 @@ if (ONLY.includes("S")) {
   await n.t.fill("#set-permanent-address", "7 Palm Grove, Sector 49, Gurugram"); await n.t.click("#set-permanent-form button[type=submit]"); await settle(n.t, 350);
   const after = [await toast(n.t), await chip(n.t, "permanent"), await text(n.t, "#home-permanent dl"), (await rows(n.t, "#location-history"))[0]];
   check("S4", "saved: toast, \"Set\" chip, the address / position / radius / day, a history line (Set: permanent home, by You)",
-    after[0] === "Permanent home saved. You can check in from it now." && after[1] === "Set" && after[2] === "Address 7 Palm Grove, Sector 49, Gurugram Position 28.4721, 77.0725 Radius 150 m Set on 28 Sep 2026"
+    after[0] === "Permanent home saved. You can check in from it now." && after[1] === "Set" && after[2] === "Address 7 Palm Grove, Sector 49, Gurugram Position 28.4721, 77.0725 Radius 100 m Set on 28 Sep 2026" /* FX1: home radius reads HR setting (100 m) */
     && j(after[3]) === j(["28 Sep 2026", "Set: permanent home", "—", "7 Palm Grove, Sector 49, Gurugram", "You"]), j(after));
   // MG1: S5 (a typed latitude refused) was read on the temporary home's form, gone with CI2 ruling 1; it is read below on the permanent one
   await n.t.click('#home-permanent button:has-text("Request change")'); await settle(n.t, 350);

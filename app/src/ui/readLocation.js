@@ -3,6 +3,8 @@
 // goes ahead and is stored as "location not captured" (data/check-in.js).
 export const READ_TIMEOUT_MS = 8000;
 
+// FX1: shown under a "location read, but only to within N m" warning (My locations)
+export const LAPTOP_HINT = "On a laptop the reading is often rough. Open Google Maps, right-click your place, copy the two numbers and paste them here.";
 export function readLocationOnce(timeoutMs = READ_TIMEOUT_MS) {
   return new Promise((resolve) => {
     const geo = globalThis.navigator?.geolocation;

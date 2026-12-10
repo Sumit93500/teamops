@@ -43,11 +43,17 @@ import { officeOf, getOffices, resetOffices } from "./offices-store.js";
 import { checkIn, checkOut, checkInRefusal, checkOutRefusal } from "./attendance-store.js";
 import { deviceToken, deviceLabel, peekDevice, useDevice, sharedWith, resetAllDevices } from "./devices-store.js";
 import { resetCompanyProfile } from "./company-store.js";
-import { extraOfficesOf, resetPlaceSettings } from "./place-settings.js";   // CI2
+import { extraOfficesOf, resetPlaceSettings, placeSettings, RADIUS_MIN, RADIUS_MAX } from "./place-settings.js";   // CI2; FX1: the home radius
 import { logEvent } from "./audit-trail.js";   // CI2
 
 export const HOME_KINDS = ["permanent", "temporary"];
-export const HOME_RADIUS_M = 150;
+export const HOME_RADIUS_M = 150;   // FX1: only the fallback now (see homeRadiusM)
+// FX1: how close a check-in must be to a home. ONE number: HR's check-in settings, Home radius (data/place-settings.js, 100 m until HR
+// changes it). The old fixed 150 m is used only if that setting can't be read. Nothing stored is changed.
+export function homeRadiusM() {
+  const n = Number(placeSettings().radius?.home);
+  return Number.isInteger(n) && n >= RADIUS_MIN && n <= RADIUS_MAX ? n : HOME_RADIUS_M;
+}
 export const ACCURACY_LIMIT_M = 100;
 export const REASON_MAX = 300;
 const PLACE_OF_KIND = { permanent: "homePermanent", temporary: "homeTemporary" };
@@ -216,7 +222,7 @@ export function placesFor(employee) {
   if (person?.homeEligible) {
     for (const kind of HOME_KINDS) {
       const h = person[kind];
-      if (h) list.push({ place: PLACE_OF_KIND[kind], name: NAME_OF_KIND[kind], lat: h.lat, lng: h.lng, radiusM: HOME_RADIUS_M });
+      if (h) list.push({ place: PLACE_OF_KIND[kind], name: NAME_OF_KIND[kind], lat: h.lat, lng: h.lng, radiusM: homeRadiusM() });
     }
   }
   return list;

@@ -244,6 +244,42 @@ export function applyDueChanges(today = todayLocal()) {
   return { applied, refused };
 }
 
+// FX1: the employee form edits these five fields straight on the user record (it never goes through recordJobChange), so on its own
+// the history would miss them and employmentOn() would be wrong for a person whose designation was changed on the form. After the
+// form's own save succeeds, recordFormEdit writes ONE applied entry per field that really changed: dated today, reason "Edited on
+// the employee form", recordedBy the editor. It writes this history only (no pending entry, no audit event of its own: the form's save
+// and its audit stay exactly as they were), and a field that did not change writes nothing. `before` is employmentNow(user) taken
+// just before the save; `only` (optional) names the fields the editor really touched on the form (the form shows a default for an empty
+// Work location and Employment type, and saving that default is not an edit). A person created on the form has nothing "before", so
+// nothing is recorded. -> { ok, recorded: [id] }
+export const FORM_EDIT_REASON = "Edited on the employee form";
+export function recordFormEdit(actorId, userId, before, only = null, today = todayLocal()) {
+  const user = getUser(userId);
+  if (!user || !before) return { ok: true, recorded: [] };
+  const b = box();
+  const stamp = iso();
+  const rows = [];
+  let next = b.next;
+  for (const field of Object.keys(JOB_FIELDS)) {
+    if (only && !only.includes(field)) continue;
+    const from = before[field] ?? "";
+    const to = field === "reportingManager" ? clean(currentValue(user, field)) || null : currentValue(user, field);
+    if (String(from ?? "") === String(to ?? "")) continue;
+    const row = { id: `EH-${next}`, userId, field, from, to, effective: today, reason: FORM_EDIT_REASON, status: "applied",
+      recordedBy: actorId, recordedAt: stamp, appliedAt: stamp, history: [] };
+    note(row, actorId, "recorded", FORM_EDIT_REASON);
+    note(row, actorId, "applied");
+    rows.push(row);
+    next += 1;
+  }
+  if (!rows.length) return { ok: true, recorded: [] };
+  const fresh = box();
+  fresh.list.push(...rows);
+  fresh.next = next;
+  if (!save(KEY, fresh)) return fail(SAVE_FAILED);
+  return { ok: true, recorded: rows.map((r) => r.id) };
+}
+
 // HR's back-dating limit (users:edit): 0 to 365 days.
 export function setBackDays(actorId, days) {
   if (!mayRecordJobChange(actorId)) return fail("You can't change this setting.");

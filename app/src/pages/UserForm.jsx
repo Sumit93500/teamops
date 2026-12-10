@@ -14,6 +14,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useSearchParams } from "react-router-dom";
 import { getUser, getAllUsers, addUser, updateUser, peekNextId, getAllDepartments } from "../../../assets/js/data/store.js";
+import { employmentNow, recordFormEdit } from "../../../assets/js/data/employment-history.js";   // FX1
 import { newSignIn } from "../../../assets/js/data/it-desk.js";   // IT1: an Admin makes sign-in details directly; HR's go to IT as a request
 import { DESIGNATIONS } from "../../../assets/js/data/users.js";
 import { ROLES, OVERRIDABLE, overridesOf, permissionsOf } from "../../../assets/js/config/roles.js";
@@ -217,6 +218,9 @@ function Form({ editing, editId, startAt }) {
       phone: f.phone.trim(), dob: f.dob, dateOfJoining: toDisplayDate(f.joining || (editing ? "" : todayIso())), employmentType: f.empType, location: f.location,
       ...manager, ...overrides, bankAccount: account || null, bankAccountLast4: digits ? digits.slice(-4) : null, pan: f.pan.trim().toUpperCase() || null,
     };
+    const jobBefore = editing ? employmentNow(getUser(editing.id) ?? editing) : null;   // FX1: the five job fields as they are just before this save
+    // FX1: what the editor changed on the form (a default the form filled in, such as Head office for an empty Work location, is not an edit)
+    const jobTouched = editing ? [["designation", "designation"], ["department", "department"], ["reportingManager", "manager"], ["employmentType", "empType"], ["office", "location"]].filter(([, k]) => f[k] !== f0[k]).map(([field]) => field) : [];
     const result = editing ? updateUser(userId, editing.id, record) : addUser(userId, record);
     if (!result.ok) {
       if (result.field === "email") { setEmailError(result.error); go(sectionIndex("contact"), "work-email"); }
@@ -225,6 +229,7 @@ function Form({ editing, editId, startAt }) {
     }
     // L1: the office and home check-in, after the employee (each by its own permission; unchanged ones aren't sent)
     const id = result.record.id;
+    if (editing) recordFormEdit(userId, id, jobBefore, jobTouched);   // FX1: a changed designation, department, manager, location or type is also an applied entry in Job history
     // F2: the record's bank fields (IFSC, bank name, branch, holder) and Aadhaar, after the employee, only the ones that changed
     const recordChanges = Object.fromEntries([["ifsc", f.ifsc.trim()], ["bankName", f.bankName.trim()], ["branch", f.branch.trim()], ["accountHolder", f.holder.trim()]]
       .filter(([k, v]) => v !== f.was[k === "accountHolder" ? "holder" : k]));

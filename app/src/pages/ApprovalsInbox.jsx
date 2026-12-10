@@ -264,8 +264,13 @@ function readInbox(userId, role) {
   const assets = [...assetDecided("approved"), ...assetDecided("rejected")].map(({ request, entry }) => ({ status: entry.decision, date: localDateOf(entry.at), auto: false, days: (Date.parse(entry.at) - Date.parse(reachedAt(request, entry))) / DAY_MS }));
   const changes = [...salaryByMe("approved"), ...salaryByMe("rejected")].map((p) => ({ status: p.status, date: localDateOf(p.decidedAt), auto: false, days: (Date.parse(p.decidedAt) - Date.parse(p.enteredAt)) / DAY_MS }));
   const homes = [...locDecided("approved"), ...locDecided("rejected")].map((r) => ({ status: r.status, date: localDateOf(r.decidedAt), auto: false, days: (Date.parse(r.decidedAt) - Date.parse(r.requestedAt)) / DAY_MS }));
-  if (showLeave || showCorr || showsExp || showsAssets || showsSalary || showsLoc) {
-    const decided = [...requests, ...claims, ...assets, ...changes, ...homes];
+  // FX1: decided trips and advances count like every other kind: the day of the decision, and the time since the step before it
+  const tripsAdvs = [...tripDecided("approved"), ...tripDecided("rejected"), ...advDecided("approved"), ...advDecided("rejected")].map(({ r, h }) => {
+    const i = r.history.indexOf(h);
+    return { status: h.what === "rejected" ? "rejected" : "approved", date: localDateOf(h.at), auto: false, days: (Date.parse(h.at) - Date.parse(i > 0 ? r.history[i - 1].at : (r.requestedAt ?? h.at))) / DAY_MS };
+  });
+  if (showLeave || showCorr || showsExp || showsAssets || showsSalary || showsLoc || tripsAdvs.length > 0) {
+    const decided = [...requests, ...claims, ...assets, ...changes, ...homes, ...tripsAdvs];
     const times = decided.filter((x) => !x.auto).map((x) => x.days);
     stats = [stats[0], String(decided.filter((x) => x.status === "approved" && x.date >= since).length), String(decided.filter((x) => x.status === "rejected" && x.date >= since).length),
       times.length ? `${(times.reduce((a, b) => a + b, 0) / times.length).toFixed(1)} days` : "—"];

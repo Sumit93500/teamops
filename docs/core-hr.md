@@ -28,8 +28,14 @@ rewritten (a job change goes through the store's own user edit, as any HR edit d
 - **Approvals follow the current manager.** `approverFor` (data/approvers.js, MG1) reads the person's `reportingManagerId` when it is
   asked, so a manager change that has applied moves their next request at once; one still waiting doesn't, until its day. Nothing in the
   resolver changed.
-- A designation change doesn't change the role. The employee form still edits these fields directly (not in the Job history); see the
-  parking lot.
+- A designation change doesn't change the role.
+- **FX1: the employee form is now seen by the Job history.** When the form saves a change to designation, department, reporting
+  manager, work location or employment type, `recordFormEdit(actorId, userId, before, only)` (data/employment-history.js) writes one
+  **applied** entry per changed field: dated today, reason "Edited on the employee form", recorded by the editor. `before` is
+  `employmentNow(user)` taken just before the save; `only` is the fields the editor really touched (the form shows a default for an
+  empty Work location and Employment type, and saving that default is not an edit). No pending entry, no audit event of its own (the
+  form's save and its audit are as before), a field that did not change writes nothing, and a person created on the form records
+  nothing. Existing entries are never rewritten.
 
 ## Change requests (E1, `data/employee-record.js`)
 
@@ -98,6 +104,8 @@ Employee 42, IT 57. None is overridable.
 | `app/src/pages/Letters.jsx`, `app/src/shell/peopleAccess.js` | the Letters page (issued, templates, the reminder rules, the back-dating limit) and who may open it |
 
 ## Checks
+
+FX1: `tests/live/fx1.mjs` (section B: the form's edits) and `tests/live/react/fx1.mjs` (section F).
 
 `tests/live/ch1.mjs` (the data layer, three time zones) and `tests/live/react/ch1.mjs` (the screens: A the inbox's decided trips and
 advances and Claim expense's breadcrumb, H job history, C change requests, D letters, R reminders, S who sees what, X the review set,

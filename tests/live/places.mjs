@@ -70,7 +70,7 @@ const TEMP = { address: "4 Lake View, Pune", lat: 18.52, lng: 73.85 };
 check("D1", "eligible but no home set: only the office counts", (L.setHomeEligible(PRIYA, ARJUN, true), j(L.placesFor(ARJUN).map((p) => p.place)) === j(["head"])) && !L.checkPlace(reading(HOME), ARJUN).ok);
 L.setOwnHome(ARJUN, "permanent", HOME);
 check("D2", "at his permanent home: ok, homePermanent, \"your permanent home\"", j(pick(L.checkPlace(reading(HOME), ARJUN))) === j([true, "ok", "homePermanent", "your permanent home", 0, ""]));
-check("D3", "149 m from home: ok; 151 m: outside, the nearest is home", L.checkPlace(reading(north(HOME, 149)), ARJUN).ok && L.checkPlace(reading(north(HOME, 151)), ARJUN).reason === "151 m from your permanent home");
+check("D3", "99 m from home: ok; 101 m: outside, the nearest is home (FX1: the radius is HR's Home radius, 100 m by default)", L.checkPlace(reading(north(HOME, 99)), ARJUN).ok && L.checkPlace(reading(north(HOME, 101)), ARJUN).reason === "101 m from your permanent home");
 L.setOwnHome(ARJUN, "temporary", TEMP);
 check("D4", "at the temporary home: homeTemporary", L.checkPlace(reading(TEMP), ARJUN).place === "homeTemporary");
 check("D5", "his places: office, permanent, temporary", j(L.placesFor(ARJUN).map((p) => p.place)) === j(["head", "homePermanent", "homeTemporary"]));

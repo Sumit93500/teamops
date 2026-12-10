@@ -26,6 +26,29 @@ Built in NOVA (2026-11-28). Nova answers questions about the signed-in person's 
 | `app/src/nova/chat.js` | the conversation, in memory only: cleared on sign out (`data/hooks.js` `signOutNow`) and whenever someone else is signed in |
 | `assets/js/data/demo-it.js` | the demo's IT person, made on first use (below) |
 
+## Voice (FX1)
+
+Browser speech only: `SpeechRecognition` (and the webkit-prefixed one) and `speechSynthesis`. No package, no backend, no request made by
+the app. **The backend stage will replace browser speech with a server provider** (the same adapter idea as `provider.js`); until then
+the browser may send the voice to its own speech service, and the first-use notice says so.
+
+- **Microphone (push to talk).** Press the mic, a "Listening" state shows (moving bars and a ring on the mic; still under reduced motion;
+  `aria-live`). A second tap, Esc, leaving the page, the tab losing focus or being hidden stops it. The words fill the text box and are
+  **never sent on their own**; voice alone never confirms a change (a Confirm card still needs a click).
+- **Listen.** Every reply has a Listen / Stop button. One utterance at a time; it stops on navigation and when a new reply arrives.
+- **Personal settings** (the gear in Nova's header; `app/src/nova/voicePrefs.js`, key `officeos:nova-voice:<id>`, nothing stored until
+  changed): Read replies aloud (off), Send when I stop speaking (off), Voice language (English (India) en-IN; Hindi hi-IN; English UK /
+  US). No voice for the language: "This device has no Hindi voice, so replies stay as text."
+- **First-use notice**, once per person (`officeos:nova-voice-notice:<id>`): "Your browser may send your voice to its own speech service
+  to turn it into text. The app does not record or store audio."
+- **No SpeechRecognition:** the mic is hidden and Nova's settings say so in one line; Listen still works where `speechSynthesis` exists.
+  A blocked or failing microphone: "The microphone is blocked. Allow it in the browser's site settings." under the box, no crash.
+- **Admin switch "Voice for Nova"** (Settings, Nova; `data/nova-settings.js`, key `officeos:nova-settings`; on by default; the existing
+  `settings:edit` permission, so no new one). Off: the mic, Listen and the gear are hidden for everyone. It is the **only** voice
+  event in the audit trail (kind `nova-voice-changed`); the personal settings and the speech itself are not audited.
+- Files: `app/src/nova/voice.js`, `voicePrefs.js`, `app/src/pages/NovaSettings.jsx`; checks `tests/live/fx1.mjs` (D) and
+  `tests/live/react/fx1.mjs` (V, with fake speech objects injected by `addInitScript`).
+
 ## What Nova answers
 
 Each answer is about the person asking, read for their id only:

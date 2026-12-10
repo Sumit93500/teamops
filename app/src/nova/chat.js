@@ -14,7 +14,9 @@ export function chatFor(userId) {
 }
 export function addMessage(userId, message) {
   chatFor(userId);
-  set({ messages: [...state.messages, { id: next++, ...message }] });
+  const id = next++;
+  set({ messages: [...state.messages, { id, ...message }] });
+  return id;   // FX1: Listen and "Read replies aloud" name the reply they read
 }
 export function updateMessage(userId, id, patch) {
   if (state.userId !== userId) return;

@@ -310,7 +310,7 @@ places.C12,places,"no usable location ({""lat"":""28.45"",""lng"":77.07,""accura
 places.C13,places,the accuracy limit is exported,x3 (3 zones)
 places.D1,places,eligible but no home set: only the office counts,x3 (3 zones)
 places.D2,places,"at his permanent home: ok, homePermanent, ""your permanent home""",x3 (3 zones)
-places.D3,places,"149 m from home: ok; 151 m: outside, the nearest is home",x3 (3 zones)
+places.D3,places,"99 m from home: ok; 101 m: outside, the nearest is home (FX1: the radius is HR's Home radius, 100 m by default)",x3 (3 zones)
 places.D4,places,at the temporary home: homeTemporary,x3 (3 zones)
 places.D5,places,"his places: office, permanent, temporary",x3 (3 zones)
 places.D6,places,not eligible any more: the homes are set but don't count,x3 (3 zones)
