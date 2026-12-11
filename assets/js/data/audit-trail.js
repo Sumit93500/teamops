@@ -50,9 +50,11 @@ export const AUDIT_KINDS = [
   "job-change-recorded", "job-change-applied", "job-change-cancelled", "job-change-refused", "job-rules-changed",
   "letter-template-set", "letter-issued", "letter-voided", "reminder-rules-changed",
   "nova-voice-changed",   // FX1: data/nova-settings.js (the Admin's switch for Nova's voice; nothing else about voice is audited)
+  "region-settings-changed",   // RS1: data/region-settings.js (an office's region, a pack's numbers, the longest session)
 ];
 export const AUDIT_LABEL = {
   "nova-voice-changed": "Nova voice switch changed",   // FX1
+  "region-settings-changed": "Region and overtime rules changed",   // RS1
   "job-change-recorded": "Job change recorded", "job-change-applied": "Job change applied", "job-change-cancelled": "Job change cancelled",   // CH1
   "job-change-refused": "Job change couldn't take effect", "job-rules-changed": "Job change rules changed", "letter-template-set": "Letter template changed",
   "letter-issued": "Letter issued", "letter-voided": "Letter voided", "reminder-rules-changed": "Reminder rules changed",

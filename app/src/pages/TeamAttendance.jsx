@@ -46,6 +46,9 @@ import { getOffices, officeIdOf } from "../../../assets/js/data/offices-store.js
 import { summaryOfDays } from "../../../assets/js/data/attendance-store.js";
 import { statusNodes, shiftCell, otCell, SwapShiftModal, CompleteDayModal } from "../ui/shifts.jsx";
 import { PlacesReview } from "../ui/places.jsx";   // CI2: new locations to check
+import { overtimeFor } from "../../../assets/js/data/overtime.js";   // RS1: overtime by region, the day's flags
+import { officeNow } from "../../../assets/js/data/shift-engine.js";
+import { otRegionCell, flagChips, OT_CSV_HEADERS, otCsv } from "../ui/overtime.js";
 import { withSessions } from "../ui/sessionsList.js";   // CI2: a day's sessions in the Hours cell
 
 csvColumns("team-attendance", { Employee: { split: "Employee ID" } });   // Round Data export part 2
@@ -109,6 +112,10 @@ function row(r, on) {
     status.append(" ", fix);
   }
   if (r.stamp?.flagged) { status.append(" ", flagNode(r.stamp.reasons)); csvValue(status, badge.textContent); }
+  // RS1: the flags and the overtime by region on screen; the export's row (on null) keeps its Status words and SH1's Overtime, and gets
+  // the region values as new trailing columns (exportFile)
+  const chips = on ? flagChips(r.ot?.flags) : null;
+  if (chips) status.append(" ", chips);
   const place = csvValue(el("td"), placeWords(r.stamp));
   place.append(placeNode(r.stamp));
   const who = personCell(r.day.userId, r.user, r.day.userId);
@@ -123,7 +130,7 @@ function row(r, on) {
   // CI2: a day of several sessions: the first check-in with the last check-out under it (the CSV keeps the first check-in), the sessions under the hours
   const inCell = checkInCell(r.day);
   if (r.day.sessions?.length > 1 && r.day.checkOut) { csvValue(inCell, r.day.checkIn); inCell.append(el("span", "table__user-sub", `last out ${r.day.checkOut}`)); }
-  tr.append(who, el("td", "", departmentName(r.user?.department)), shiftCell(r.day), inCell, place, withSessions(hoursCell(r.day), r.day), otCell(r.day), weekCell(r.week), status);
+  tr.append(who, el("td", "", departmentName(r.user?.department)), shiftCell(r.day), inCell, place, withSessions(hoursCell(r.day), r.day), on ? otRegionCell(r.ot) : otCell(r.day), weekCell(r.week), status);
   return tr;
 }
 function emptyRow(text) { const td = el("td", "text-muted", text); td.colSpan = 9; const tr = el("tr"); tr.append(td); return tr; }
@@ -184,10 +191,11 @@ export default function TeamAttendance() {
     const stamps = stampsBy();
     // SH1: the date's days by each person's shift; the week too once any of it is under the shift rules
     const shiftDays = new Map(shiftTeamFor(date).map((x) => [x.userId, x]));
+    const now = officeNow();   // RS1
     const rows = teamWeekFor(date).filter(({ day }) => scope === null || scope.has(day.userId)).map(({ day, week }) => {
       const sday = shiftDays.get(day.userId) ?? day;
       const sweek = shiftRulesApply(week.at(-1).date) ? shiftRangeFor(day.userId, week[0].date, week.at(-1).date) ?? week : week;
-      return { day: sday, week: sweek, user: people.get(day.userId), stamp: stamps.get(stampKey(day.userId, date)) ?? null, office: officeIdOf(day.userId) };
+      return { day: sday, week: sweek, user: people.get(day.userId), stamp: stamps.get(stampKey(day.userId, date)) ?? null, office: officeIdOf(day.userId), ot: overtimeFor(day.userId, date, { now }) };   // RS1: ot
     });
     const summary = { ...summaryOfDays(date, rows.map((r) => forSummary(r.day))), conflicts: summaryFor(date, scope).conflicts };
     const chartRows = rows.map((r) => ({ ...r, day: forSummary(r.day) }));
@@ -223,9 +231,9 @@ export default function TeamAttendance() {
     const live = document.querySelector('table[data-export-name="team-attendance"]');
     const copy = live.cloneNode(false);
     const head = live.tHead.cloneNode(true);
-    head.rows[head.rows.length - 1].append(el("th", "", "Flagged"));
+    head.rows[head.rows.length - 1].append(el("th", "", "Flagged"), ...OT_CSV_HEADERS.map((h) => el("th", "", h)));   // RS1: new trailing columns
     const body = el("tbody");
-    for (const r of shown) { const tr = row(r, null); tr.append(el("td", "", flaggedCell(r.stamp))); body.append(tr); }
+    for (const r of shown) { const tr = row(r, null); tr.append(el("td", "", flaggedCell(r.stamp)), ...otCsv(r.ot).map((v) => el("td", "", v))); body.append(tr); }
     copy.append(head, body);
     exportTableAsCsv(copy, "team-attendance");
   };

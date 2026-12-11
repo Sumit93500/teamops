@@ -20,6 +20,7 @@ import { hasPermission } from "../config/roles.js";
 import { exportReader } from "./employee-record.js";
 import { allRequests, LEAVE_POLICY } from "./leave-store.js";
 import { shiftRangeFor } from "./shift-days.js";
+import { overtimeForRange } from "./overtime.js";   // RS1: overtime by region, new trailing columns
 import { allExpenses } from "./expenses-store.js";
 import { CATEGORIES as EXPENSE_CATEGORIES } from "./expenses.js";
 import { visitsVisibleTo } from "./visits.js";
@@ -60,6 +61,10 @@ const monthsIn = (from, to) => {
   return out;
 };
 
+// RS1: a day's overtime by region as the attendance export's trailing columns (hours with two decimals; empty when none)
+const hours2 = (m) => (m ? (m / 60).toFixed(2) : "");
+const otColumns = (o) => ({ otRegular: o?.workedMin ? (o.regularMin / 60).toFixed(2) : "", otMinutes: hours2(o?.overtimeMin), otRate: o?.overtimeMin ? String(o.rate) : "",
+  otApproved: hours2(o?.approvedMin), otFlags: (o?.flags ?? []).map((f) => f.label).join("; ") });
 export const RECORD_MODULES = Object.freeze({
   leave: {
     label: "Leave", permission: "export:leave", maxDays: 366, noun: ["leave request", "leave requests"],
@@ -75,17 +80,21 @@ export const RECORD_MODULES = Object.freeze({
   attendance: {
     label: "Attendance", permission: "export:attendance", maxDays: 92, noun: ["day", "days"],
     columns: () => [...PERSON, { key: "date", header: "Date (YYYY-MM-DD)" }, { key: "status", header: "Status" }, { key: "shift", header: "Shift" }, { key: "checkIn", header: "Check-in" },
-      { key: "checkOut", header: "Check-out" }, { key: "hours", header: "Hours" }, { key: "late", header: "Minutes late" }, { key: "mode", header: "Mode" }, { key: "corrected", header: "Corrected" }],
+      { key: "checkOut", header: "Check-out" }, { key: "hours", header: "Hours" }, { key: "late", header: "Minutes late" }, { key: "mode", header: "Mode" }, { key: "corrected", header: "Corrected" },
+      // RS1: new trailing columns only (the columns above and files made before are unchanged)
+      { key: "otRegular", header: "Regular hours" }, { key: "otMinutes", header: "Overtime (region rules)" }, { key: "otRate", header: "Overtime rate" },
+      { key: "otApproved", header: "Overtime approved" }, { key: "otFlags", header: "Overtime flags" }],
     rows: (viewerId, { from, to }) => {
       const who = people(viewerId);
       const out = [];
       for (const u of getAllUsers().sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }))) {
         const p = who(u.id);
         if (!p) continue;
+        const ot = new Map((overtimeForRange(u.id, from, to) ?? []).map((o) => [o.date, o]));   // RS1
         for (const d of shiftRangeFor(u.id, from, to) ?? []) {
           if (!d || d.status === "not-joined" || d.status === "left") continue;
           out.push({ ...p, date: d.date, status: DAY_STATUS[d.status] ?? CAP(d.status), shift: d.shiftName ?? "", checkIn: d.checkIn ?? "", checkOut: d.checkOut ?? "", hours: d.hours == null ? "" : String(d.hours),
-            late: d.minutesLate ? String(d.minutesLate) : "", mode: d.checkIn ? (d.mode === "wfh" ? "Work from home" : d.onSite ? "On site" : "Office") : "", corrected: yesNo(d.regularized) });
+            late: d.minutesLate ? String(d.minutesLate) : "", mode: d.checkIn ? (d.mode === "wfh" ? "Work from home" : d.onSite ? "On site" : "Office") : "", corrected: yesNo(d.regularized), ...otColumns(ot.get(d.date)) });
         }
       }
       return out;

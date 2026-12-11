@@ -64,6 +64,9 @@ From the shift rules month, `payFor` (the new engine) **replaces** the old row's
 
 ## Overtime and comp-off
 
+RS1 adds **overtime by region** beside this (the office's India, UK or US pack, the day's rest, break and maximum flags; read only,
+`data/overtime.js`): see [regional-shifts.md](regional-shifts.md). The overtime below, its approval and comp-off are unchanged.
+
 - A day's overtime is pending until decided. **Who decides:** the person's manager; HR or an Admin for someone without one; nobody their own; `overtime:approve` (everyone holds it, it acts on direct reports). A rejection needs a reason. Only a stored record's day can be overtime.
 - **Decisions are stored once and never change:** the approved minutes of a month are fixed, whatever the record says later.
 - **The approval card:** overtime is an eighth kind in `app/src/data/waiting.js` (the inbox with type Overtime, the bell, the sidebar count, the Admin dashboard), decided through `OVERTIME_FLOW`.

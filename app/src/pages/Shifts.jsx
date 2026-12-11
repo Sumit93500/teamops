@@ -25,6 +25,7 @@ import { Field, Input, Select, Switch } from "../components/Form.jsx";
 import { DateRange, FilterBar, FilterSelect, FilterSearch } from "../components/Controls.jsx";
 import { EmptyState, NO_DATA } from "../components/Basics.jsx";
 import { AssignShiftModal, MOON } from "../ui/shifts.jsx";
+import RegionsCard from "../ui/regions.jsx";   // RS1: Regions and overtime
 import { usePhone } from "../ui/phone.jsx";
 
 const PAGE = "attendance/shifts.html";
@@ -314,6 +315,7 @@ function Content() {
       <Changes />
       {canSettings && <Settings />}
       {canManage && <NightFixWindow />}
+      {canManage && <RegionsCard />}
       {form && <ShiftForm editing={form.editing} onClose={() => setForm(null)} />}
       {canAssign && <AssignShiftModal open={bulk} onClose={() => setBulk(false)} />}
     </>

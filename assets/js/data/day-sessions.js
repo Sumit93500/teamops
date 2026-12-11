@@ -13,6 +13,17 @@
 //       opts: { start, end (minutes from the date's midnight), graceMin, nowMin (for the open session) }
 //   newSession(time, mode, stamp)           a session from a punch's stamp
 //   closeSession(session, time, stamp)      the same session with its check-out
+//
+// RS1 (2026-12-11), THE SHIFT-DAY: a working day belongs to the date its shift STARTS. On a night shift (22:00 to 07:00) a check-in at
+// 22:05 on the 10th and a check-out at 06:58 on the 11th are one day, the 10th (data/shift-punch.js writes both on the 10th's record).
+// These read a record on its shift-day; they take the shift's shape { crossesMidnight, opens } (data/shift-engine.js shiftShape) and
+// with none read the times as one calendar day. New exports only: nothing above changes.
+//   sessionSpans(record, shape?)            the sessions with inRel / outRel: minutes from the shift-day's midnight (the next morning
+//                                           is 1440 and on); a night shift's first check-in before its window opens is the next morning
+//   shiftDaySummary(record, shape?)         { spans, count, workedMinutes (closed sessions only), gapMinutes, longestGap, firstInRel,
+//                                           lastOutRel (null while one is open), open (the open span) }
+//   forgotCheckOut(record, nowRel, maxMin?, shape?)   true when a session is still open maxMin (MAX_SESSION_MIN, 16 h) or more after
+//                                           its check-in: "Forgot to check out", read at read time (nothing is closed or written)
 
 const DAY = 1440;
 const mins = (t) => { const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(t ?? "")); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
@@ -117,4 +128,38 @@ export function closeSession(session, time, stamp = null) {
     outsideByM: session.outsideByM ?? stamp?.outsideByM ?? null,
     flags: [...new Set([...(session.flags ?? []), ...(stamp?.flagReasons ?? [])])],
   };
+}
+
+// ---------- RS1: the shift-day ----------
+export const MAX_SESSION_MIN = 960;   // 16 h: the default of HR's setting (data/region-settings.js maxSessionMin)
+export function sessionSpans(record, shape = null) {
+  const night = Boolean(shape?.crossesMidnight);
+  let floor = null;
+  return sessionsOf(record).map((s) => {
+    let i = mins(s.in);
+    const o = mins(s.out);
+    if (i === null) return { ...s, inRel: null, outRel: null };
+    if (night && floor === null && i < shape.opens) i += DAY;
+    if (floor !== null) while (i < floor) i += DAY;
+    let outRel = null;
+    if (o !== null) { outRel = o; while (outRel < i) outRel += DAY; floor = outRel; } else floor = i;
+    return { ...s, inRel: i, outRel };
+  });
+}
+export function shiftDaySummary(record, shape = null) {
+  const spans = sessionSpans(record, shape).filter((s) => s.inRel !== null);
+  let worked = 0, gaps = 0, longest = 0;
+  for (let k = 0; k < spans.length; k++) {
+    if (spans[k].outRel !== null) worked += spans[k].outRel - spans[k].inRel;
+    if (k > 0 && spans[k - 1].outRel !== null) { const g = spans[k].inRel - spans[k - 1].outRel; gaps += g; longest = Math.max(longest, g); }
+  }
+  const open = spans.find((s) => s.outRel === null) ?? null;
+  return {
+    spans, count: spans.length, workedMinutes: worked, gapMinutes: gaps, longestGap: longest,
+    firstInRel: spans.length ? spans[0].inRel : null, lastOutRel: open || !spans.length ? null : spans[spans.length - 1].outRel, open,
+  };
+}
+export function forgotCheckOut(record, nowRel, maxMin = MAX_SESSION_MIN, shape = null) {
+  const open = shiftDaySummary(record, shape).open;
+  return Boolean(open) && Number.isFinite(nowRel) && nowRel - open.inRel >= maxMin;
 }

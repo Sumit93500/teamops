@@ -10,6 +10,9 @@
 // AT1: the modal asks for a day fix (data/attendance-requests.js requestDayFix): the person's manager decides, HR can too; a fourth
 // choice, Missed check-in and check-out, takes both times; a day with sample times (no stored record) offers no fix; Cancel cancels
 // a day fix through cancelDayFix (an older correction through cancelRegularization).
+// RS1: the Overtime column is overtime by the region rules of the person's office (data/overtime.js: the minutes, the rate, the part approved
+// and the regular time); the day's flags (Forgot to check out, Less than 11 h rest, ...) are small pills beside the status; a night
+// shift's day is one row, "10 Dec (night)".
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { getUser } from "../../../assets/js/data/store.js";
@@ -37,9 +40,12 @@ import { placeNode, flagNode } from "../ui/attendance.jsx";
 import { shiftMonthFor } from "../../../assets/js/data/shift-days.js";
 import { latePolicy } from "../../../assets/js/data/shift-settings.js";
 import { correctionContext } from "../../../assets/js/data/night-fix.js";   // CV1
-import { ShiftLine, statusNodes, shiftCell, otCell } from "../ui/shifts.jsx";
+import { ShiftLine, statusNodes, shiftCell } from "../ui/shifts.jsx";
 import { sessionChoices } from "../ui/sessionsList.js";   // CI2: which check-in a fix is for
 import { withSessions } from "../ui/sessionsList.js";   // CI2: a day's sessions in the Hours cell
+import { overtimeForRange } from "../../../assets/js/data/overtime.js";   // RS1
+import { officeNow } from "../../../assets/js/data/shift-engine.js";
+import { otRegionCell, flagChips, nightDate } from "../ui/overtime.js";
 
 const PAGE = "attendance/my-attendance.html";
 const PAGE_SIZE = 10, MONTHS_BACK = 3;
@@ -52,6 +58,11 @@ const ICONS = ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M8 12l3 3 5-6", "M12 21a9 9 
 const TONES = [1, 3, 2, 4];
 const SUMMARY_LABEL = { present: "On time", late: "Late", "half-day": "Half day", "on-leave": "On leave", absent: "Absent" };
 const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+// RS1: the month's overtime by region, by date
+const otMonth = (userId, year, month) => {
+  const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return new Map((overtimeForRange(userId, `${year}-${pad(month)}-01`, `${year}-${pad(month)}-${pad(last)}`, { now: officeNow() }) ?? []).map((o) => [o.date, o]));
+};
 
 function latestNote(request) {
   if (request.status === "pending") return `Latest: pending since ${formatDay(request.appliedOn)}`;
@@ -91,7 +102,7 @@ function fixableIssue(day, today) {
   return "";
 }
 // my-attendance.js logRow; its buttons call the page's current handlers (on.current)
-function logRow(day, today, on, canFix, stamp) {
+function logRow(day, today, on, canFix, stamp, ot = null) {   // RS1: ot, the day's overtime by region
   const tr = el("tr");
   tr.dataset.date = day.date;
   const status = el("td");
@@ -99,6 +110,8 @@ function logRow(day, today, on, canFix, stamp) {
   status.append(badge, ...more);
   showReason(badge, badge.title);
   if (stamp?.flagged) status.append(" ", flagNode(stamp.reasons));
+  const chips = flagChips(ot?.flags);   // RS1
+  if (chips) status.append(" ", chips);
   const actions = el("td", "table__actions");
   const pending = day.regularization?.status === "pending" ? day.regularization : null;
   const issue = fixableIssue(day, today);
@@ -118,8 +131,8 @@ function logRow(day, today, on, canFix, stamp) {
   }
   const place = el("td");
   place.append(placeNode(stamp));
-  tr.append(el("td", "", shortDate(day.date)), el("td", "", day.checkIn ? `${day.checkIn}${day.mode === "wfh" ? " (WFH)" : ""}` : "–"), place,
-    el("td", "", day.incomplete ? "Not recorded" : (day.checkOut ?? "–")), withSessions(el("td", "table__num", day.minutesWorked === null ? "–" : hoursText(day.minutesWorked)), day), shiftCell(day), otCell(day), status, actions);
+  tr.append(el("td", "", nightDate(shortDate(day.date), ot)), el("td", "", day.checkIn ? `${day.checkIn}${day.mode === "wfh" ? " (WFH)" : ""}` : "–"), place,
+    el("td", "", day.incomplete ? "Not recorded" : (day.checkOut ?? "–")), withSessions(el("td", "table__num", day.minutesWorked === null ? "–" : hoursText(day.minutesWorked)), day), shiftCell(day), otRegionCell(ot, { regular: true }), status, actions);
   return tr;
 }
 
@@ -142,7 +155,7 @@ export default function MyAttendance() {
   const [modal, setModal] = useState(null);   // the form while open
   const [error, setError] = useState(null);   // { field, message }
   const [flaggedOnly, setFlaggedOnly] = useState(false);
-  const d = useData(() => ({ summary: shiftMonthFor(userId, year, month), late: latePolicy(), requests: regularizationsFor(userId), user: getUser(userId), stamps: stampsBy() }), [userId, year, month]);
+  const d = useData(() => ({ summary: shiftMonthFor(userId, year, month), late: latePolicy(), requests: regularizationsFor(userId), user: getUser(userId), stamps: stampsBy(), ot: otMonth(userId, year, month) }), [userId, year, month]);
 
   const on = useRef({});
   on.current.cancel = async (id, date) => {
@@ -291,7 +304,7 @@ export default function MyAttendance() {
             <table className="table table--tight">
               <thead><tr><th>Date</th><th>Check-in</th><th>Place</th><th>Check-out</th><th className="table__num">Hours</th><th>Shift</th><th className="table__num">Overtime</th><th>Status</th><th className="table__actions">Actions</th></tr></thead>
               <Nodes as="tbody" deps={[d, year, month, current, canFix, flaggedOnly]} build={() => {
-                if (pageDays.length) return pageDays.map((x) => logRow(x, today, on, canFix, stampOf(x)));
+                if (pageDays.length) return pageDays.map((x) => logRow(x, today, on, canFix, stampOf(x), d.ot.get(x.date)));
                 const td = el("td", "text-muted", flaggedOnly && allLogDays.length ? "No flagged days this month." : NO_DATA); td.colSpan = 9;
                 const tr = el("tr"); tr.append(td); return [tr];
               }} />

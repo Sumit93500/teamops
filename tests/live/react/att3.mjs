@@ -347,7 +347,7 @@ if (ONLY.includes("X")) {
     const col = (name) => head.indexOf(name);
     const arjun = rows.find((r) => r[0] === "Arjun Kapoor");
     check(`X1.${who}`, `${who}: one file; its columns: Employee, Employee ID, Department, Shift, Check-in, Place, Hours, Overtime, This week, Status, Flagged (SH1: Shift and Overtime)`,
-      files.length === 1 && /^team-attendance-\d{4}-\d{2}-\d{2}\.csv$/.test(files[0][0]) && j(head) === j(["Employee", "Employee ID", "Department", "Shift", "Check-in", "Place", "Hours", "Overtime", "This week", "Status", "Flagged"]), j([files.map((f) => f[0]), head]));
+      files.length === 1 && /^team-attendance-\d{4}-\d{2}-\d{2}\.csv$/.test(files[0][0]) && j(head.slice(0, 11)) === j(["Employee", "Employee ID", "Department", "Shift", "Check-in", "Place", "Hours", "Overtime", "This week", "Status", "Flagged"]) && j(head.slice(11)) === j(["Regular hours", "Overtime (region rules)", "Overtime rate", "Overtime approved", "Overtime flags"]) /* RS1: five trailing columns */, j([files.map((f) => f[0]), head]));
     check(`X2.${who}`, `${who}: Arjun's row: Place in words (in at the office, out at home), Status without the flag (Absent: in and out at 09:20), Flagged with the reason (L5: "Yes: checked out from a different place")`,
       arjun && /^Head office, 40 m; out: Permanent home(, \d+ m)?$/.test(arjun[col("Place")]) && arjun[col("Status")] === "Absent" && arjun[col("Flagged")] === "Yes: checked out from a different place", j(arjun));
     const others = rows.slice(1).filter((r) => r[0] !== "Arjun Kapoor");

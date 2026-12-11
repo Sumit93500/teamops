@@ -63,16 +63,20 @@ Detail: [travel-expenses.md](travel-expenses.md), [check-in.md](check-in.md#ci3-
 
 Detail: [core-hr.md](core-hr.md).
 
-## 6. Regional shifts and overtime
+## 6. RS1: regional shifts and overtime
 
-- [ ] India, UK and US packs
-- [ ] Time zones and clock changes
-- [ ] Week start and holidays
-- [ ] Shift templates and night shifts
-- [ ] A multi-session day follows the shift's day, not the calendar day (CI2 used the calendar day)
-- [ ] Rest and weekly-hours alerts
-- [ ] Overtime rules: daily, weekly, weekend, holiday, multipliers, exempt flag, pay or comp-off, approval, caps
-- [ ] Payroll feed
+- [x] India, UK and US packs: editable defaults, not legal advice; an office with no pack uses India; only HR's changes are stored
+- [ ] Time zones and clock changes (office time is still India's; a later round)
+- [x] Holidays (a closed company holiday is overtime at the holiday rate); the week runs Monday to Sunday
+- [ ] A week start other than Monday
+- [x] Shift templates (SH1) and night shifts: a night is one day, its start date, one row "(night)"
+- [x] A multi-session day follows the shift's day, not the calendar day (CI2 used the calendar day)
+- [x] Rest and weekly-hours alerts: "Less than 11 h rest", "Break not taken", the daily and weekly maxima, "Forgot to check out" (16 h, HR's setting); flags never block
+- [x] Overtime rules: daily, weekly (US 40 h), weekly off, holiday, rates, the smallest overtime counted, approved minutes from SH1's requests
+- [ ] Overtime: exempt flag, pay or comp-off by region, caps
+- [ ] Payroll feed (`overtimeFor()` is ready; pay is unchanged)
+
+Detail: [regional-shifts.md](regional-shifts.md).
 
 ## 7. Calendar, directory, org chart, search and the reports engine
 

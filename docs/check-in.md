@@ -205,7 +205,9 @@ The consumers of hours, late and early leave, each through that rule:
 - At most **8 sessions** a day: HR's setting (1 to 20).
 - The device limit and `attendance:mark` still apply to every session.
 - A forgotten check-out uses the correction flow, per session (Attendance requests: "Which check-in?").
-- The day is the calendar day (the Regional shifts round revisits it).
+- The day is the **shift's day** (RS1): a night shift's sessions belong to the date it starts on, the time worked is the sum of the
+  sessions (gaps not worked) and late is judged on the first check-in; a day shift is the calendar day as before. A session open 16 h
+  (HR's setting) reads "Forgot to check out", read time only. See [regional-shifts.md](regional-shifts.md).
 
 ### Places
 

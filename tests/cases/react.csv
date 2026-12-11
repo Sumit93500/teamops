@@ -883,6 +883,20 @@ react-e1.K2,react-e1,Edit by keyboard puts focus in the first field,x1
 react-e1.K3,react-e1,the focused field shows a focus ring,x1
 react-e1.E1.light,react-e1,light: the sign-in page's text and its message are 4.5:1 or more,x1
 react-e1.E1.dark,react-e1,dark: the sign-in page's text and its message are 4.5:1 or more,x1
+react-e1.W1,react-e1,shots taken,x1
+react-e1.G0,react-e1,a build with demo mode off,x1
+react-e1.G1,react-e1,"off: the sign-in page has no demo hint, no role buttons and never names the demo password",x1
+react-e1.G2,react-e1,"off: the demo password signs nobody in (the usual words, still on the sign-in page)",x1
+react-e1.G3,react-e1,off: with nobody signed in the app still sends you to sign in,x1
+react-e1.G4,react-e1,on (the default build): the hint with the demo password and the six role buttons (SD1),x1
+react-e1.G5,react-e1,the Admin's card offers Disable sign-in (accounts:disable) beside the reset buttons,x1
+react-e1.G6,react-e1,HR's card has no Disable sign-in,x1
+react-e1.B1.Team,react-e1,"attendance mgr on Team attendance: 2 names, every one a profile link",x3 (3 roles)
+react-e1.B2,react-e1,the manager's links are their direct reports only (and never themself),x1
+react-e1.B3,react-e1,a name opens the person's profile through the router (no page load); the manager sees the team fields,x1
+react-e1.B1.Team#2,react-e1,"leave mgr on Team leave: 9 names, every one a profile link",x3 (3 roles)
+react-e1.B4,react-e1,an employee with no reports can't open Team attendance (403): no names to link,x1
+react-e1.X1,react-e1,no page or console errors,x1
 react-f1.B1.1440,react-f1,"1440: at least 30 open / close cycles across page changes, every one right",x1
 react-f1.B1.1280,react-f1,"1280: at least 30 open / close cycles across page changes, every one right",x1
 react-f1.B1.1024,react-f1,"1024: at least 30 open / close cycles across page changes, every one right",x1
@@ -2064,6 +2078,29 @@ react-rest.Ss.f2,react-rest,"Settings: no sample sections, no links to Backup or
 react-rest.Rj.rebuilt,react-rest,"admin on recruitment/job-openings.html: where the old site opens it, the app says ""This section is being rebuilt."" (F2)",x5 (5 roles)
 react-rest.Rc.rebuilt,react-rest,"admin on recruitment/candidates.html: where the old site opens it, the app says ""This section is being rebuilt."" (F2)",x5 (5 roles)
 react-rest.P.settings,react-rest,admin on system/settings.html at 412: the same cards,x1
+react-rs1.M1,react-rs1,the daily log keeps its nine columns (Overtime where it was),x1
+react-rs1.M2,react-rs1,"a night is ONE row on the date it started: ""8 Dec (night)""; the rows with a check-in are the four nights, each once (none for a next morning)",x1
+react-rs1.M3,react-rs1,"8 Dec's Overtime cell: 45m at ×2 (India, a working day), 30m approved (HR approved SH1's 30 min), Regular 9h",x1
+react-rs1.M4,react-rs1,"9 Dec: no overtime (510 min), the regular time only; no flag",x1
+react-rs1.M5,react-rs1,"10 Dec, never checked out (17 h ago): a red ""Forgot to check out"" pill; nothing written",x1
+react-rs1.M6,react-rs1,Tara (London: the UK rules): 9 Dec 14 h: 5h of overtime at ×1; a day shift's row has no (night),x1
+react-rs1.M7,react-rs1,"10 Dec: ""Less than 11 h rest"" (amber) and ""Break not taken"" (blue); 9 h 30 on a 9 h shift: 30m at ×1 (the UK minimum is 30)",x1
+react-rs1.T1,react-rs1,9 Dec: Tara's Overtime cell by the UK rules (5h ×1); Neel's night (510 min) has none,x1
+react-rs1.T2,react-rs1,10 Dec: the flag pills in the Status cell (Neel: Forgot to check out; Tara: rest and break),x1
+react-rs1.T3,react-rs1,"Export: every old column first, in its order and words, then the five new ones at the end",x1
+react-rs1.T4,react-rs1,"Tara's row: the old Overtime column keeps SH1's number (4h 30m), Status its words; the new columns: 9.00 regular, 5.00 overtime at 1, Break not taken (14 h in one go)",x1
+react-rs1.T5,react-rs1,"10 Dec's file: the flags in the new last column, never in Status",x1
+react-rs1.R1,react-rs1,"HR sees the card, with the not-legal-advice note, each office's region (London on UK) and the three packs",x1
+react-rs1.R2,react-rs1,"choose US for Austin: saved at once, said, audited; no pack is stored",x1
+react-rs1.R3,react-rs1,a rate of 5 is refused under its box; nothing is saved,x1
+react-rs1.R4,react-rs1,"Save rules: only the UK pack is stored (15 min, ×1.5), the modal closes, the pack shows Edited and its new words",x1
+react-rs1.R5,react-rs1,Reset to default (asked first): the UK pack leaves storage; the button goes,x1
+react-rs1.R6,react-rs1,the longest session: 3 refused in words; 12 saved (720 min),x1
+react-rs1.R7,react-rs1,"each change audited (office, pack, reset, session: 4 more)",x1
+react-rs1.R8,react-rs1,an Employee never sees the card,x1
+react-rs1.R9,react-rs1,the Admin sees it too,x1
+react-rs1.X1,react-rs1,"the review set: 16 screens at 1280 and 412, light and dark, none scrolls sideways",x1
+react-rs1.Z1,react-rs1,no page errors and no console errors,x1
 react-sd1.N1,react-sd1,"Aarav Mehta: the groups they may open, in order; empty ones not drawn",x5 (5 roles)
 react-sd1.N1.it,react-sd1,"Isha Kulkarni: the groups they may open, in order; empty ones not drawn",x1
 react-sd1.N2,react-sd1,"Main: Dashboard, Announcements and Help (no Approvals for someone with none)",x1
@@ -2202,7 +2239,57 @@ react-sd2.Z1.dark,react-sd2,dark: every word on the new pieces reaches 4.5:1 and
 react-sd2.Z2.dark,react-sd2,dark: every domain colour pair from the tokens (72) meets its contrast,x1
 react-sd2.Z9,react-sd2,no page or console errors,x1
 react-sh1.R,react-sh1,admin: opens the Shifts page,x2 (2 roles)
-react-sh1.R#2,react-sh1,fin: sent to 403 (shifts:manage),x2 (2 roles)
+react-sh1.R#2,react-sh1,fin: sent to 403 (shifts:manage),x3 (3 roles)
+react-sh1.S1,react-sh1,"four shifts: General (default), Early, Night (overnight), Part-time, each with its rules in words",x1
+react-sh1.S2,react-sh1,"who is on each today: Night 1 person (Arjun), Early 1 (Ananya, Sales' default)",x1
+react-sh1.S3,react-sh1,the rules apply note (since 1 Dec 2026),x1
+react-sh1.S4,react-sh1,typing night times: the night mark and the live preview in plain words,x1
+react-sh1.S5,react-sh1,"a bad threshold: its own message under the field, the preview names what to fix, nothing saved",x1
+react-sh1.S6,react-sh1,"saved: the new shift is in the list, marked overnight",x1
+react-sh1.S7,react-sh1,deactivating Night (Arjun is on it) is refused with who is on it,x1
+react-sh1.S8,react-sh1,Part-time (nobody on it) is deactivated after the question,x1
+react-sh1.S9,react-sh1,"SH1b: the Admin's shift settings: the late-mark rule is on, every 3rd late mark = half a day, and a change applies from today",x1
+react-sh1.A1,react-sh1,"before any assignment: 'No assignments yet' (an empty state, not an empty table)",x1
+react-sh1.A2,react-sh1,before the start date the note says when the shift rules start,x1
+react-sh1.A3,react-sh1,the dialog previews the chosen shift's rules and starts on the rules' start date,x1
+react-sh1.A4,react-sh1,"Arjun on Night from 1 Dec, no end, by Priya: in Assignments and swaps",x1
+react-sh1.A5,react-sh1,a date range it doesn't touch: 'No data in this range.',x1
+react-sh1.A6,react-sh1,"HR on Arjun's profile: the Shift card (General today, the rules start on 1 Dec), Assign shift, the history with Night from 1 Dec",x1
+react-sh1.A7,react-sh1,"the manager (Sneha) on Arjun: the Shift card on Night, no Assign shift",x1
+react-sh1.A8,react-sh1,"Arjun's own My profile: his shift and its history, no Assign",x1
+react-sh1.M1,react-sh1,"21:20: 'Your shift starts at 22:00, check-in opens at 21:30.' and the button can't be used",x1
+react-sh1.M2,react-sh1,"the hero's shift line: Night, 22:00 to 07:00",x1
+react-sh1.M3,react-sh1,the hero's chip says where the day stands: not checked in yet,x1
+react-sh1.M4,react-sh1,"21:45: check-in is open: no refusal, Check in from shown and the button on",x1
+react-sh1.D1,react-sh1,"the employee's dashboard: 'Your shift: Night, 22:00 to 07:00 (next morning)' and 'Next check-in: today, opens at 21:30.'",x1
+react-sh1.D2,react-sh1,the Admin's attendance table has a Shift column; Arjun's row says Night,x1
+react-sh1.D3,react-sh1,"HR's 'Shifts today': General, Early and Night with who is on them",x1
+react-sh1.T1,react-sh1,Shift and Overtime columns,x1
+react-sh1.T2,react-sh1,filters by shift (every active shift) and by office (every active office),x1
+react-sh1.T3,react-sh1,Night only: Arjun,x1
+react-sh1.T4,react-sh1,"7 Dec: Arjun's night, out 08:40 next morning: present, 1h of overtime",x1
+react-sh1.T5,react-sh1,a manager's swap: only their direct reports to choose from,x1
+react-sh1.T6,react-sh1,no reason: refused under the field,x1
+react-sh1.T6b,react-sh1,back-to-back: Early on the 10th (opens 05:30) after his Night swap on the 9th (ends 07:00) is refused as an overlap,x1
+react-sh1.T7,react-sh1,"saved: Rohan on Early on 11 Dec, by Sneha, with the reason",x1
+react-sh1.T8,react-sh1,"3 Dec, no check-out: Arjun's day is Incomplete with HR's Complete day",x1
+react-sh1.T9,react-sh1,completed: no longer incomplete; the record keeps the history,x1
+react-sh1.T10,react-sh1,"My attendance: the Shift and Overtime columns, Short leave on the 2nd, Incomplete on the 3rd",x1
+react-sh1.O1,react-sh1,"Arjun's 7 Dec overtime waits for Sneha: a row in the inbox (Overtime, 1h)",x1
+react-sh1.O2,react-sh1,the type filter Overtime shows only it,x1
+react-sh1.O3,react-sh1,"approved: stored once, 60 min, by Sneha",x1
+react-sh1.O4,react-sh1,HR doesn't get it (Arjun has a manager),x1
+react-sh1.L1,react-sh1,comp-off on: My leave says how comp-off works,x1
+react-sh1.L2,react-sh1,comp-off off (the default) and none earned: no comp-off line,x1
+react-sh1.K1,react-sh1,Enter on New shift opens the dialog with the name focused,x1
+react-sh1.K2,react-sh1,"Esc closes it (nothing typed), focus back on New shift",x1
+react-sh1.C1.light,react-sh1,"light: the shift texts, cells, pills and notes are 4.5:1 or more",x1
+react-sh1.C1.dark,react-sh1,"dark: the shift texts, cells, pills and notes are 4.5:1 or more",x1
+react-sh1.W.412.light,react-sh1,412 light: no sideways scroll on the 9 changed pages,x1
+react-sh1.W.1280.light,react-sh1,1280 light: no sideways scroll on the 9 changed pages,x1
+react-sh1.W.412.dark,react-sh1,412 dark: no sideways scroll on the 9 changed pages,x1
+react-sh1.W.1280.dark,react-sh1,1280 dark: no sideways scroll on the 9 changed pages,x1
+react-sh1.X1,react-sh1,no page or console errors,x1
 react-shell.D,react-shell,admin on dashboard/admin.html,x2 (2 roles)
 react-shell.D.my-leave,react-shell,admin on leave/my-leave.html,x5 (5 roles)
 react-shell.D.users-list,react-shell,admin on users/users-list.html,x1
