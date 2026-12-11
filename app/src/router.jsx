@@ -85,6 +85,11 @@ import Budgets from "./pages/Budgets.jsx";
 import { PETTY_CASH, BUDGETS } from "./routes.js";
 import Letters from "./pages/Letters.jsx";   // CH1
 import { LETTERS } from "./routes.js";
+import Calendar from "./pages/Calendar.jsx";   // CD1
+import Directory from "./pages/Directory.jsx";
+import OrgChart from "./pages/OrgChart.jsx";
+import Reports from "./pages/Reports.jsx";
+import { CALENDAR, DIRECTORY, ORG_CHART, REPORTS_PAGE } from "./routes.js";
 import TeamTasks from "./pages/TeamTasks.jsx";
 import CompleteDetails from "./pages/CompleteDetails.jsx";
 import { isPlaceholder } from "./shell/placeholders.js";
@@ -215,6 +220,10 @@ export const router = createBrowserRouter([{ element: <AccountGate />, children:
   { path: pageUrl(PETTY_CASH), element: <PettyCash /> },   // TE1: petty cash and budgets (each page carries its own guard)
   { path: pageUrl(BUDGETS), element: <Budgets /> },
   { path: pageUrl(LETTERS), element: <Letters /> },   // CH1: letters, templates and HR's rules (the page carries its own guard)
+  { path: pageUrl(CALENDAR), element: <Calendar /> },   // CD1: calendar, directory, org chart, reports (each page carries its own guard)
+  { path: pageUrl(DIRECTORY), element: <Directory /> },
+  { path: pageUrl(ORG_CHART), element: <OrgChart /> },
+  { path: pageUrl(REPORTS_PAGE), element: <Reports /> },
   { path: pageUrl(MY_TODO), element: <MyTodo /> },   // TD1: the to-do
   { path: pageUrl(TEAM_TASKS), element: <TeamTasks /> },
   ...ALL_PAGES.map((page) => ({ path: pageUrl(page), element: <RequireRoute page={page}>{pageElement(page)}</RequireRoute> })),

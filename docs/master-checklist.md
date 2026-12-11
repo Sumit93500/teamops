@@ -78,14 +78,17 @@ Detail: [core-hr.md](core-hr.md).
 
 Detail: [regional-shifts.md](regional-shifts.md).
 
-## 7. Calendar, directory, org chart, search and the reports engine
+## 7. CD1: calendar, directory, org chart, search and the reports engine
 
-- [ ] Calendar
-- [ ] Directory
-- [ ] Org chart
-- [ ] Search with scope
-- [ ] Reports engine: filters, column picker, CSV / Excel, drill-down, permission scoping
-- [ ] Reports for attendance, leave, approvals and expenses
+- [x] Calendar: month and week, layers Leave, Holidays, Birthdays and anniversaries (company switch, off by default), Trips, Client visits, Week off; a colleague sees only "Away"; pending and rejected only to the owner and approvers; team filter; day panel; keyboard; list by day on a phone
+- [x] Directory: search, filters, active people only (HR may include inactive), no personal detail, a profile link only where it may be opened, "Reports to" link, sort and page, CSV for HR and the Admin
+- [x] Org chart: tree from the reporting manager, safe against loops, at most 12 levels, collapsed past level 2, keys, search expands and highlights, "Show only my line", indented list on a phone, print
+- [x] Search with scope: header search, Ctrl+K; People, Pages, My requests, For approval, and for HR and the Admin Employees and Letters; recent searches per person (last 5, clearable)
+- [x] Reports engine (`data/reports.js`): definitions with a permission, filters, columns and a scope; CSV; "Save these filters" per person
+- [x] Reports: headcount, joiners and leavers, attendance summary, overtime, leave balances, expenses by category, trips over estimate, petty cash by fund, letters issued, job history
+- [ ] Reports: column picker, Excel, drill-down, approvals reports, the Admin's report catalog (a later round, on this engine)
+
+Detail: [calendar-directory-reports.md](calendar-directory-reports.md).
 
 ## 8. Onboarding and exit, documents, notifications
 

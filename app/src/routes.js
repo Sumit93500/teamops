@@ -83,5 +83,11 @@ export const BUDGETS = "finance/budgets.html";
 // CH1: the app's own People page (shell/peopleAccess.js): Letters (letters:issue or letters:manage: HR; the Admin)
 export const LETTERS = "users/letters.html";
 
+// CD1: the app's own Calendar (Time & Attendance), Directory and Org chart (People), Reports (Main): shell/cd1Access.js
+export const CALENDAR = "calendar/calendar.html";
+export const DIRECTORY = "users/directory.html";
+export const ORG_CHART = "users/org-chart.html";
+export const REPORTS_PAGE = "reports/reports.html";
+
 // "leave/holidays.html" -> "/pages/leave/holidays.html"
 export const pageUrl = (key) => `/pages/${key}`;

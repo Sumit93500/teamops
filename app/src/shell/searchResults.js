@@ -4,8 +4,7 @@
 //             direct reports), with their name and department read through the profile's own field rules (exportReader); never an id
 //   requests  the person's own: leave, attendance corrections, expense claims, asset requests (data/own-requests.js) and IT requests,
 //             in words with readable dates ("Casual leave, 3–5 Dec 2026"), matched on those words and the kind ("leave", "claim" ...)
-import { getAllUsers, getAllDepartments } from "../../../assets/js/data/store.js";
-import { exportReader, profileLinkable } from "../../../assets/js/data/employee-record.js";
+import { getUser } from "../../../assets/js/data/store.js";
 import { ownRequests } from "../../../assets/js/data/own-requests.js";
 import { requestsFor as itRequestsFor } from "../../../assets/js/data/it-desk.js";
 import { STATUSES as IT_STATUSES } from "../../../assets/js/data/it-rules.js";
@@ -14,9 +13,20 @@ import { typeLabel, requestDates, formatDay } from "../../../assets/js/ui/leave-
 import { assetTypeLabel } from "../../../assets/js/ui/inventory-view.js";
 import { pageUrl, IT_REQUEST } from "../routes.js";
 import { findablePages } from "./Sidebar.jsx";
+import { searchPeople, searchEmployees, searchLetters, myMore } from "../../../assets/js/data/search-data.js";   // CD1
+import { waitingFor } from "../data/waiting.js";
+const APPROVALS = "requests/approvals-inbox.html";
+const WAIT_WORDS = { leave: "Leave request", corrections: "Attendance correction", expenses: "Expense claim", assets: "Asset request", salary: "Salary change", locations: "Location change",
+  profile: "Profile change", overtime: "Overtime", unlock: "Unlock request", visits: "Visit", visitLocations: "Visit punch", itApprovals: "IT request", shiftChanges: "Shift change",
+  swapConsents: "Shift swap", places: "Place request", trips: "Trip", advances: "Advance" };
+const toLink = (r) => (r.to ? r : { ...r, to: `${pageUrl(r.page)}${r.id ? `?id=${encodeURIComponent(r.id)}` : r.q ? `?q=${encodeURIComponent(r.q)}` : ""}` });
 
+// CD1: the groups are People (the directory's fields, data/search-data.js), Pages, My requests (leave, corrections, claims, asset and IT requests, trips,
+// advances, letters issued to the person), For approval (what waits for their decision: data/waiting.js, only an approver has any) and, for HR and the
+// Admin, Employees (anyone on record, inactive too) and Letters. Each group is built from what the person may see, never fetched wide and filtered.
 export const MAX_EACH = 5;
-const PROFILE = "users/user-profile.html";
+export const GROUPS = { person: "People", page: "Pages", request: "My requests", approval: "For approval", employee: "Employees", letter: "Letters" };
+export const GROUP_ORDER = ["person", "page", "request", "approval", "employee", "letter"];
 const MY_REQUESTS = "requests/my-requests.html";
 const STATUS = { pending: "Pending", approved: "Approved", rejected: "Rejected", cancelled: "Cancelled", paid: "Paid", fulfilled: "Fulfilled", closed: "Closed" };
 const has = (text, q) => text.toLowerCase().includes(q);
@@ -26,21 +36,8 @@ export function pageResults(q, userId, role) {
     .map((p) => ({ kind: "page", label: p.label, meta: p.group, to: pageUrl(p.href) }));
 }
 
-export function peopleResults(q, userId) {
-  const read = exportReader(userId);
-  const deps = getAllDepartments();
-  const out = [];
-  for (const u of getAllUsers()) {
-    if (out.length === MAX_EACH) break;
-    if (!profileLinkable(userId, u.id)) continue;
-    const v = read(u, ["name", "department"]);
-    if (!v?.name) continue;
-    const dept = deps.find((d) => d.code === u.department)?.name ?? v.department ?? "";
-    if (!has(v.name, q) && !(dept && has(dept, q))) continue;
-    out.push({ kind: "person", label: v.name, meta: dept || "Person", to: `${pageUrl(PROFILE)}?id=${encodeURIComponent(u.id)}` });
-  }
-  return out;
-}
+// CD1: the directory's people (name, role, department, office, manager, work email), each linking to the profile only where the viewer may open it
+export const peopleResults = (q, userId) => searchPeople(userId, q).map(toLink);
 
 // One own request in words: { label, meta, words } (words: what a search may match, the kind's names included)
 export function requestWords({ kind, request: r, status }) {
@@ -55,8 +52,26 @@ export function requestResults(q, userId) {
   const own = ownRequests(userId).map((x) => ({ ...requestWords(x), to: pageUrl(MY_REQUESTS) }));
   const it = itRequestsFor(userId).filter((r) => r.requesterId === userId)
     .map((r) => ({ label: r.title, meta: `My IT request, ${IT_STATUSES[r.status]?.label ?? r.status}`, words: "it request", to: `${pageUrl(IT_REQUEST)}?id=${encodeURIComponent(r.id)}` }));
-  return [...own, ...it].filter((x) => has(`${x.label} ${x.meta} ${x.words}`, q)).slice(0, MAX_EACH)
+  const more = myMore(userId, q).map(toLink).map((x) => ({ ...x, words: "" }));
+  return [...own, ...it, ...more].filter((x) => has(`${x.label} ${x.meta} ${x.words}`, q)).slice(0, MAX_EACH)
     .map(({ label, meta, to }) => ({ kind: "request", label, meta, to }));
 }
 
-export const searchResults = (q, userId, role) => [...pageResults(q, userId, role), ...peopleResults(q, userId), ...requestResults(q, userId)];
+// CD1: what waits for this person's decision (the same lists the inbox, the bell and the sidebar count), matched on its words
+export function approvalResults(q, userId, role) {
+  const out = [];
+  for (const [kind, list] of Object.entries(waitingFor(userId, role?.key))) {
+    for (const r of list) {
+      const who = getUser(r.userId ?? r.requesterId ?? r.personId ?? r.subjectPersonId ?? r.requestedBy)?.name ?? "";
+      const word = WAIT_WORDS[kind] ?? kind;
+      const label = kind === "leave" && r.type ? `${typeLabel(r.type)}, ${requestDates(r)}${who ? ` from ${who}` : ""}` : `${word}${who ? ` from ${who}` : ""}`;
+      if (has(`${label} ${word}`, q)) out.push({ kind: "approval", label, meta: "Waiting for your decision", to: pageUrl(APPROVALS) });
+      if (out.length === MAX_EACH) return out;
+    }
+  }
+  return out;
+}
+export const employeeResults = (q, userId) => searchEmployees(userId, q).map(toLink);
+export const letterResults = (q, userId) => searchLetters(userId, q).map(toLink);
+
+export const searchResults = (q, userId, role) => [...peopleResults(q, userId), ...pageResults(q, userId, role), ...requestResults(q, userId), ...approvalResults(q, userId, role), ...employeeResults(q, userId), ...letterResults(q, userId)];

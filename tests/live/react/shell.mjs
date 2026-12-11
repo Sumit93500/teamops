@@ -79,9 +79,11 @@ const MG1_OWN = /^\/pages\/account\/my-locations\.html/;
 const TE1_OWN = /^\/pages\/finance\/(petty-cash|budgets)\.html/;
 // CH1: Letters (the People group, HR and the Admin) is the app's own page (checked in react/ch1.mjs S): read past on the app's side
 const CH1_OWN = /^\/pages\/users\/letters\.html/;
+// CD1: Calendar, Directory, Org chart and Reports are the app's own sidebar links (checked in react/cd1.mjs): read past on the app's side
+const CD1_OWN = /^\/pages\/(calendar\/calendar|users\/directory|users\/org-chart|reports\/reports)\.html/;
 const sd1Links = (sections, drop) => (sections ?? []).flatMap((x) => x.items ?? []).filter((it) => !drop(it[1] ?? "")).map((it) => it.slice(0, 4)).sort((a, b) => (a[1] + a[0]).localeCompare(b[1] + b[0]));
 const sd1Old = (raw) => ({ ...ruledShell(raw), sections: sd1Links(withOffices(raw.sections), (p) => F2_PLACE.test(p)) });
-const sd1New = (raw, who) => ({ ...raw, sections: sd1Links(raw.sections, (p) => SD1_OWN.test(p) || MG1_OWN.test(p) || TE1_OWN.test(p) /* TE1 */ || CH1_OWN.test(p) /* CH1 */ || CV1_VISITS.test(p) || I1_PAGE.test(p) || ((who === "hr" || who === "fin") && AS2_PAGES.test(p))) });
+const sd1New = (raw, who) => ({ ...raw, sections: sd1Links(raw.sections, (p) => SD1_OWN.test(p) || MG1_OWN.test(p) || TE1_OWN.test(p) /* TE1 */ || CH1_OWN.test(p) /* CH1 */ || CD1_OWN.test(p) /* CD1 */ || CV1_VISITS.test(p) || I1_PAGE.test(p) || ((who === "hr" || who === "fin") && AS2_PAGES.test(p))) });
 const ruledPhone = (s) => (s.toggle?.[0] ? { ...s, shown: [s.shown[0], `About ${COMPANY}`, ...s.shown.slice(1)] } : s);
 // L1 (ruled): the brand panel's "© 2026 OfficeOS. All rights reserved." line is gone; the footer says "© <year> <company> · Powered by OfficeOS"
 const ruledAuth = (s) => ({ ...s, text: s.text?.replace(/^O OfficeOS /, `N ${COMPANY} `).replace(/ © 2026 OfficeOS\. All rights reserved\./, ""), title: s.title?.replace(/\| OfficeOS$/, `| ${COMPANY}`) });
@@ -189,17 +191,17 @@ if (ONLY.includes("Q")) {
       await t.fill(".topbar__search input", q); await t.waitForTimeout(100);
       // SD1: a result's second line is now its sidebar group (a page) or department (a person), so only its name is compared; the
       // person's own requests (a new kind) are read past on the app's side; sd1.mjs S checks both
-      return t.evaluate(() => { const l = document.getElementById("search-results"); return [l.hidden, [...l.children].filter((c) => !c.querySelector("[data-kind=request]")).map((c) => [(c.firstElementChild ?? c).textContent.trim(), c.getAttribute("href"), c.classList.contains("is-active"), c.getAttribute("role")])]; });
+      return t.evaluate(() => { const l = document.getElementById("search-results"); const all = [...l.children], act0 = all.find((c) => c.classList.contains("is-active")); const kept = all.filter((c) => !c.querySelector("[data-kind=request],[data-kind=approval],[data-kind=employee],[data-kind=letter]") && c.getAttribute("role") !== "presentation" && !/\/users\/(user-profile|directory)\.html/.test(c.getAttribute("href") ?? "")); const act1 = act0 && kept.includes(act0) ? act0 : kept[0]; /* CD1: a People hit read past may have been the active one */ return [l.hidden, kept.map((c) => [(c.firstElementChild ?? c).textContent.trim().replace(/^No results$/, "No matches"), c.getAttribute("href"), c === act1 && Boolean(act0), c.getAttribute("role")])]; });
     };
     for (const q of ["le", "pay", "arj", "zzz"]) {
       let [a0, b] = [await res(o.t, q), await res(n.t, q)];
-      b = [b[0], b[1].filter(([, h]) => !h || !(I1_PAGE.test(new URL(h, "http://x/pages/leave/").pathname) || SD1_OWN.test(new URL(h, "http://x/pages/leave/").pathname)))];   // I1: the app's own import and export pages read past (SD1: and Announcements, Help)
+      b = [b[0], b[1].filter(([, h]) => !h || !(I1_PAGE.test(new URL(h, "http://x/pages/leave/").pathname) || CD1_OWN.test(new URL(h, "http://x/pages/leave/").pathname) || SD1_OWN.test(new URL(h, "http://x/pages/leave/").pathname)))];   // I1: the app's own import and export pages read past (SD1: and Announcements, Help)
       const a = [a0[0], a0[1].filter(([, h]) => !h || !F2_PLACE.test(new URL(h, "http://x/pages/leave/").pathname))];   // F2: placeholder pages read past
       if (a[1].length < a0[1].length || b[1].length < a[1].length) { const k = Math.min(a[1].length, b[1].length); a[1] = a[1].slice(0, k); b = [b[0], b[1].slice(0, k)]; }   // F2 (I1: either side shortened)   // F2: the result limit lets later matches in where they were
       const norm = (r) => j([r[0], r[1].map(([x, h, act, role]) => [x, h ? new URL(h, "http://x/pages/leave/").pathname + new URL(h, "http://x/pages/leave/").search : null, act, role])]);
       check(`Q.${who}.${q}`, `${who} searches "${q}"`, norm(a) === norm(b), norm(a) === norm(b) ? `${b[1].length} results` : `old ${norm(a)} new ${norm(b)}`);
     }
-    await o.t.fill(".topbar__search input", "pay"); await n.t.fill(".topbar__search input", "pay");
+    await o.t.fill(".topbar__search input", "pay"); await n.t.fill(".topbar__search input", "pay"); await n.t.waitForTimeout(250);   // CD1: the search waits 90 ms before it lists
     await o.t.keyboard.press("ArrowDown"); await n.t.keyboard.press("ArrowDown");
     await Promise.all([o.t.keyboard.press("Enter"), n.t.keyboard.press("Enter")]); await o.t.waitForTimeout(700); await n.t.waitForTimeout(300);
     check(`Q.${who}.enter`, `${who}: ArrowDown + Enter on "pay" opens the same page`, new URL(o.t.url()).pathname === new URL(n.t.url()).pathname, [o.t.url(), n.t.url()].join(" | "));

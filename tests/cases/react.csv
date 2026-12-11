@@ -246,6 +246,65 @@ react-att3.W.1280.dark,react-att3,"dashboard/hr.html at 1280, dark: no sideways 
 react-att3.W.412.light,react-att3,"dashboard/hr.html at 412, light: no sideways scroll",x1
 react-att3.W.412.dark,react-att3,"dashboard/hr.html at 412, dark: no sideways scroll",x1
 react-att3.E,react-att3,no page or console errors,x1
+react-cd1.C1,react-cd1,"Calendar is in the sidebar for an employee and is the page they opened (no back link, no breadcrumb)",x1
+react-cd1.C2,react-cd1,December 2026 is drawn; today (11) is marked; the layers are chips and the birthday layer is not offered while the switch is off,x1
+react-cd1.C3,react-cd1,"a teammate's leave shows only as ""Rohan: Away"" on 14 and 15 Dec; the type, the reason and the pending request are nowhere on the page",x1
+react-cd1.C4,react-cd1,"a trip and a visit of a teammate: ""On a trip"", ""Out of office""; no city, purpose or site on the page; the holiday is there",x1
+react-cd1.C5,react-cd1,the weekly off of the region is on Sundays,x1
+react-cd1.C6,react-cd1,"a layer chip toggles its items (aria-pressed false hides Leave, true brings it back)",x1
+react-cd1.C7,react-cd1,a day opens a small panel listing that day's items; Escape closes it,x1
+react-cd1.C8,react-cd1,Escape closed the panel,x1
+react-cd1.C9,react-cd1,"keys: arrows move the day (right a day, down a week: 12 then 19 Dec) and Enter opens its panel",x1
+react-cd1.C10,react-cd1,Next month: January 2027; Today comes back,x1
+react-cd1.C11,react-cd1,Week view shows seven days,x1
+react-cd1.C12,react-cd1,an employee has no Everyone choice and no birthday switch,x1
+react-cd1.C13,react-cd1,"the manager sees the type and, as an approver, the pending request flagged Pending; WFH and the trip's purpose in the panel",x1
+react-cd1.C14,react-cd1,HR has Everyone and the company switch; turning it on (audited) shows birthdays and the 4 year anniversary... never an age,x1
+react-cd1.C15,react-cd1,"birthdays on: a Birthday chip on 14 Dec for Rohan, the layer chip appears, audited; HR sees the type",x1
+react-cd1.C16,react-cd1,"at 412 the calendar is a list by day (no grid), with Away for the teammate, and no sideways scroll",x1
+react-cd1.D1,react-cd1,"Directory is in the sidebar's People group for an employee; it lists active people with name, role, department, office, manager and work email",x1
+react-cd1.D2,react-cd1,"no personal detail on screen: not the personal phone or email, address, date of birth, bank or ID (even Arjun's own)",x1
+react-cd1.D3,react-cd1,"an employee sees no inactive person, no Include inactive, no Employment type filter, no Export",x1
+react-cd1.D4,react-cd1,search narrows the table (one person: the senior engineer),x1
+react-cd1.D5,react-cd1,"""Reports to"" opens the manager's card; an employee gets no link to a profile",x1
+react-cd1.D6,react-cd1,"HR has Include inactive, the Employment type filter and Export CSV; Divya appears only when asked",x1
+react-cd1.D7,react-cd1,Include inactive shows Divya with the Inactive pill,x1
+react-cd1.D8,react-cd1,the export is a CSV with the directory's columns in order and no personal detail,x1
+react-cd1.D9,react-cd1,HR's card links to the profile (a person HR may open),x1
+react-cd1.O1,react-cd1,"Org chart is in People; levels 1 and 2 show (Vikram and Chandra), deeper levels (Dev, Esha) are collapsed",x1
+react-cd1.O2,react-cd1,"a box has the name, designation, department and a count of direct reports; nothing personal",x1
+react-cd1.O3,react-cd1,"keys: Right opens Chandra (Dev shows), Down moves to Dev, Left (closed) goes up to Chandra",x1
+react-cd1.O4,react-cd1,Left on an open node closes it (Dev hides again),x1
+react-cd1.O5,react-cd1,the search expands the way to Esha and highlights her (and says how many matches),x1
+react-cd1.O6,react-cd1,no match says No results,x1
+react-cd1.O7,react-cd1,"Show only my line: Arjun, his manager Sneha and nobody else (Rohan, Vikram are gone)",x1
+react-cd1.O8,react-cd1,Expand all opens everything; Collapse all closes it,x1
+react-cd1.O9,react-cd1,"at 412 it is an indented list, no sideways scroll",x1
+react-cd1.S1,react-cd1,People: typing a name lists the group heading and the person; the match is highlighted,x1
+react-cd1.S2,react-cd1,"Pages: a page the person may open is found by name, under its heading",x1
+react-cd1.S3,react-cd1,"a page the person may NOT open (Reports for an employee) is not found, not even as a title",x1
+react-cd1.S4,react-cd1,"Employees (HR only): an employee gets ""No results"" for an inactive person",x1
+react-cd1.S5,react-cd1,My requests: the letter issued to this person is found; nothing of anyone else's,x1
+react-cd1.S6,react-cd1,For approval: Arjun (no one to decide) gets none of Rohan's leave,x1
+react-cd1.S7,react-cd1,Escape closes the list,x1
+react-cd1.S8,react-cd1,"arrows and Enter open a result (Rohan: the directory, as the profile is not Arjun's to open)",x1
+react-cd1.S9,react-cd1,the search is kept as a recent search for this person only,x1
+react-cd1.S10,react-cd1,an empty box offers the recent searches and Clear; Clear empties them,x1
+react-cd1.S11,react-cd1,Clear recent searches removes only this person's list,x1
+react-cd1.S12,react-cd1,Ctrl+K focuses the search,x1
+react-cd1.S13,react-cd1,For approval: the manager finds the sick leave request waiting for them,x1
+react-cd1.S14,react-cd1,HR: Employees finds the inactive person with the id; Letters finds a letter by person,x1
+react-cd1.R1,react-cd1,an employee has no Reports in the sidebar and the page sends them to the 403 page,x1
+react-cd1.R2,react-cd1,"a manager sees the three team reports, grouped, each marked Your team",x1
+react-cd1.R3,react-cd1,"the run page: filters, a result table with only the team (Rohan, Arjun), Export CSV and Save",x1
+react-cd1.R4,react-cd1,Save these filters stores them for this person only,x1
+react-cd1.R5,react-cd1,reopening the report uses the saved filters,x1
+react-cd1.R6,react-cd1,"a report the person may not run says so (no table), never runs",x1
+react-cd1.R7,react-cd1,"HR's list is grouped People, Attendance, Leave, Documents (no Money)",x1
+react-cd1.R8,react-cd1,"Export CSV: the report's columns in order, one row per result",x1
+react-cd1.R9,react-cd1,Finance sees the Money group,x1
+react-cd1.X1,react-cd1,"the review set: 22 screens at 1280 and 412, light and dark, none scrolls sideways",x1
+react-cd1.Z1,react-cd1,no page errors and no console errors,x1
 react-ch1.A1,react-ch1,Sneha's Approved tab lists the trip she approved at the manager stage,x1
 react-ch1.A2,react-ch1,"her Rejected tab lists the advance she rejected, with her reason",x1
 react-ch1.A3,react-ch1,"the rejected advance isn't in Approved, nor the trip in Rejected",x1
@@ -375,7 +434,7 @@ react-ci1.G1#8,react-ci1,"it/request.html (emp): one link, ""Back to My IT reque
 react-ci1.G1#9,react-ci1,"it/request.html (admin): one link, ""Back to IT requests"", going to its parent",x1
 react-ci1.G2,react-ci1,the link goes to the parent page,x1
 react-ci1.G4,react-ci1,none of the 10 pages that are neither in the sidebar nor a child page shows one,x1
-react-ci1.G3,react-ci1,none of the 56 sidebar pages shows a back link,x5 (5 roles)
+react-ci1.G3,react-ci1,none of the 60 sidebar pages shows a back link,x5 (5 roles)
 react-ci1.H1,react-ci1,"a third device: the check-in is refused in words (the limit, ask an Admin), the button is still there, nothing is written",x1
 react-ci1.X1,react-ci1,checkin at 1280 light: no sideways scroll; the panel inside the window,x1
 react-ci1.X2,react-ci1,checkout at 1280 light: no sideways scroll; the panel inside the window,x1
@@ -2116,9 +2175,9 @@ react-sd1.S6,react-sd1,no match says so,x1
 react-sd1.S7,react-sd1,HR finds Leave approvals and Leave policy too,x1
 react-sd1.S8,react-sd1,"in the collapsed rail (no box) ""/"" goes to the top bar's search",x1
 react-sd1.B1,react-sd1,"HR finds Rohan Gupta, with the department, linking to the profile",x1
-react-sd1.B2,react-sd1,an employee finds no person (no profile they may open),x1
+react-sd1.B2,react-sd1,"an employee finds people only as the directory's card (CD1), never a profile they may not open",x1
 react-sd1.B3,react-sd1,a manager finds their direct report,x1
-react-sd1.B4,react-sd1,...but nobody else,x1
+react-sd1.B4,react-sd1,...but nobody else's profile (CD1: others open as the directory's card),x1
 react-sd1.B5,react-sd1,"the person's own requests, in words with readable dates: no ISO date, no id",x1
 react-sd1.B6,react-sd1,Esc closes the list,x1
 react-sd1.C1,react-sd1,Aarav Mehta: the greeting by office time and the date in words,x5 (5 roles)
@@ -2172,8 +2231,8 @@ react-sd1.X1.768.dark,react-sd1,"768px dark: 18 screens, none scrolls sideways, 
 react-sd1.X2.768.dark,react-sd1,768px dark: no ISO date or record id in what is read,x1
 react-sd1.X1.1280.dark,react-sd1,"1280px dark: 18 screens, none scrolls sideways, no table wider than its card",x1
 react-sd1.X2.1280.dark,react-sd1,1280px dark: no ISO date or record id in what is read,x1
-react-sd1.Z1.light,react-sd1,light: every new text pair reaches 4.5:1 (88 read),x1
-react-sd1.Z1.dark,react-sd1,dark: every new text pair reaches 4.5:1 (88 read),x1
+react-sd1.Z1.light,react-sd1,light: every new text pair reaches 4.5:1 (91 read),x1
+react-sd1.Z1.dark,react-sd1,dark: every new text pair reaches 4.5:1 (91 read),x1
 react-sd1.Z9,react-sd1,no page or console errors,x1
 react-sd2.A1,react-sd2,"Aarav Mehta: the greeting is on exactly one route, the home one (dashboard/admin.html)",x2 (2 roles)
 react-sd2.A1#2,react-sd2,"Kabir Shah: the greeting is on exactly one route, the home one (dashboard/finance.html)",x1
@@ -2352,7 +2411,7 @@ react-side.A2,react-side,"collapsed: the label shows as a chip on hover (""Atten
 react-side.A3,react-side,"collapsed: the active item is marked (aria-current, its own background)",x1
 react-side.A4,react-side,collapsed: no group headings; the brand is its mark only; the count is a small number on the icon; the person's avatar stays in the header,x1
 react-side.A5,react-side,expanded: every item shows its icon and label; the group headings; no section buttons; the brand's name; the avatar and name; the count; Dashboard current,x1
-react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (56), the same links as collapsed",x5 (5 roles)
+react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (60), the same links as collapsed",x5 (5 roles)
 react-side.K1.expanded,react-side,"expanded: Tab goes brand, the toggle, then Find a page (expanded) or the Main group (collapsed) (SD1)",x1
 react-side.K2.expanded,react-side,"expanded: Enter toggles, Space toggles back, focus stays on the toggle",x1
 react-side.K1.collapsed,react-side,"collapsed: Tab goes brand, the toggle, then Find a page (expanded) or the Main group (collapsed) (SD1)",x1

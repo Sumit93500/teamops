@@ -232,6 +232,8 @@ foreach ($tz in "Asia/Kolkata", "UTC", "America/Los_Angeles") {
   if (Test-Path "ch1.mjs") { Run "ch1-$t" @("ch1.mjs") }
   if (Test-Path "fx1.mjs") { Run "fx1-$t" @("fx1.mjs") }
   if (Test-Path "rs1.mjs") { Run "rs1-$t" @("rs1.mjs") }
+  # CD1: the team calendar, the directory, the org chart, search with scope and the reports engine
+  if (Test-Path "cd1.mjs") { Run "cd1-$t" @("cd1.mjs") }
   # P3: leave by tenure (data/leave-policy.js)
   if (Test-Path "leavebands.mjs") { Run "leavebands-$t" @("leavebands.mjs") }
   Run "leave-$t" @("leave.mjs")

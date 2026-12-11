@@ -92,10 +92,10 @@ if (ONLY.includes("N")) {
   const want = {
     admin: ["Main", "My work", "Time & Attendance", "Money", "People", "IT & Assets", "System"],
     hr: ["Main", "My work", "Time & Attendance", "People", "IT & Assets", "System"],
-    fin: ["Main", "My work", "Time & Attendance", "Money", "IT & Assets", "System"],
-    emp: ["Main", "My work", "Time & Attendance"],
-    mgr: ["Main", "My work", "Time & Attendance"],
-    it: ["Main", "My work", "Time & Attendance", "IT & Assets"],
+    fin: ["Main", "My work", "Time & Attendance", "Money", "People", "IT & Assets", "System"],   // CD1: People (the Directory and the Org chart) is for everyone
+    emp: ["Main", "My work", "Time & Attendance", "People"],
+    mgr: ["Main", "My work", "Time & Attendance", "People"],
+    it: ["Main", "My work", "Time & Attendance", "People", "IT & Assets"],
   };
   for (const who of Object.keys(want)) {
     await go(n, LANDING[who], who);
@@ -155,18 +155,18 @@ if (ONLY.includes("B")) {
   console.log("\n--- B. The top bar's search ---");
   const n = await make("hr");
   const search = async (q) => { await n.t.fill("#topbar-search input", ""); await n.t.type("#topbar-search input", q); await sleep(n.t, 300);
-    return n.t.evaluate(() => [...document.querySelectorAll("#search-results [role=option]")].map((o) => [o.querySelector("span")?.textContent ?? o.textContent, o.querySelector("[data-kind]")?.dataset.kind ?? "", o.querySelector("[data-kind]")?.textContent ?? ""])); };
+    return n.t.evaluate(() => [...document.querySelectorAll("#search-results [role=option]")].map((o) => [o.querySelector("span")?.textContent ?? o.textContent, o.querySelector("[data-kind]")?.dataset.kind ?? "", o.querySelector("[data-kind]")?.textContent ?? "", o.getAttribute("href") ?? o.closest("a")?.getAttribute("href") ?? ""])); };   // CD1: the link is the fourth
   await go(n, LANDING.hr, "hr");
   const hr = await search("rohan");
   check("B1", "HR finds Rohan Gupta, with the department, linking to the profile", hr.some(([l, k, m]) => l === "Rohan Gupta" && k === "person" && m.length > 0) && hr.every(([l, , m]) => !IDS.test(l + m)), j(hr));
   await go(n, LANDING.emp, "emp");
   const emp = await search("rohan");
-  check("B2", "an employee finds no person (no profile they may open)", !emp.some(([, k]) => k === "person"), j(emp));
+  check("B2", "an employee finds people only as the directory's card (CD1), never a profile they may not open", emp.some(([, k]) => k === "person") && emp.filter(([, k]) => k === "person").every(([, , , h]) => /directory\.html/.test(h) && !/user-profile/.test(h)), j(emp));
   await go(n, LANDING.mgr, "mgr");
   const mgr = await search("rohan");
   check("B3", "a manager finds their direct report", mgr.some(([l, k]) => l === "Rohan Gupta" && k === "person"), j(mgr));
   const mgr2 = await search("aarav");
-  check("B4", "...but nobody else", !mgr2.some(([, k]) => k === "person"), j(mgr2));
+  check("B4", "...but nobody else's profile (CD1: others open as the directory's card)", !mgr2.some(([, k, , h]) => k === "person" && /user-profile/.test(h)), j(mgr2));
   await go(n, LANDING.emp, "emp");
   const req = await search("leave");
   const reqs = req.filter(([, k]) => k === "request");

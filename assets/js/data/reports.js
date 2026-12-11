@@ -1,0 +1,203 @@
+// data/reports.js (CD1, 2026-12-11): the reports engine (docs/calendar-directory-reports.md). Pure functions over the existing stores; nothing is
+// stored per run. The Admin's report catalog (a later round) will list and run reports through this same engine.
+//
+// A report definition:
+//   { id, title, group ("People" | "Attendance" | "Leave" | "Money" | "Documents"), permission (an existing permission), alsoForReports (a manager
+//     may run it for their direct reports), about (one sentence),
+//     columns [{ key, label, type: "text" | "number" | "date" | "money" | "minutes" }],
+//     filters [{ key, label, type: "date" | "select", options? [{ value, label }] }],
+//     run(filters, viewer, scope) -> rows }       scope: null = everyone, else a Set of the user ids the viewer may see (their direct reports)
+// WHO MAY RUN A REPORT AND OVER WHOM (scopeFor): a person holding the report's permission runs it over everyone it covers (HR: the people
+// reports; Finance: the money reports); a person who only has direct reports runs the reports marked alsoForReports over those reports and
+// nobody else; anyone else does not see the report listed and runReport refuses it. Money and document reports have no team form.
+// Rows are plain objects keyed by the columns' keys; the CSV (reportCsv) writes the columns in the definition's order.
+//
+// Saved filters: "officeos:report-filters:<userId>" { version: 1, byReport: { "<reportId>": { <filter key>: "<value>" } } } (one box per person).
+//
+//   REPORT_GROUPS  reportsFor(viewerId) -> [{ id, title, group, about, columns, filters, scope: "everyone" | "your team" }]
+//   runReport(viewerId, id, filters) -> { ok, id, title, columns, rows, scope, filters } | { ok: false, error }
+//   reportCsv(viewerId, id, filters) -> { ok, name, text }   savedFilters(userId, id)   saveFilters(userId, id, filters)   clearSavedFilters(userId, id)
+import { load, save } from "../core/storage.js";
+import { getAllUsers, getUser, getAllDepartments, joiningDate, leavingDate } from "./store.js";
+import { hasPermission } from "../config/roles.js";
+import { directReportsOf } from "./reporting.js";
+import { officeOf } from "./offices-store.js";
+import { isValidDate, dayNumber } from "./holidays.js";
+import { todayLocal } from "./approvers.js";
+import { rangeFor } from "./attendance-store.js";
+import { leaveAccount } from "./leave-policy.js";
+import { overtimeForRange } from "./overtime.js";
+import { allExpenses } from "./expenses-store.js";
+import { CATEGORIES } from "./expenses.js";
+import { allTrips, claimedAgainst, estimateOf } from "./travel.js";
+import { budgetFlagFor } from "./budgets.js";
+import { allFunds, balanceOf, lowMarkOf, fundScopeWords } from "./petty-cash.js";
+import { issuedLetters } from "./letters.js";
+import { allJobChanges, changeWords } from "./employment-history.js";
+import { toCsv } from "./csv.js";
+
+export const REPORT_GROUPS = ["People", "Attendance", "Leave", "Money", "Documents"];
+export const MAX_RANGE_DAYS = 366;
+const fail = (error) => ({ ok: false, error });
+const active = (id) => { const u = id ? getUser(id) : null; return u && u.status !== "inactive" ? u : null; };
+const monthStart = (d) => `${d.slice(0, 7)}-01`;
+const col = (key, label, type = "text") => ({ key, label, type });
+const dateFilters = [{ key: "from", label: "From", type: "date" }, { key: "to", label: "To", type: "date" }];
+const deptFilter = () => ({ key: "department", label: "Department", type: "select", options: [{ value: "", label: "All departments" }, ...getAllDepartments().map((d) => ({ value: d.code, label: d.name }))] });
+const deptName = (code) => getAllDepartments().find((d) => d.code === code)?.name ?? code ?? "";
+const inScope = (scope, id) => scope === null || scope.has(id);
+// the people a report is about: active, in scope, optionally one department
+const people = (scope, f) => getAllUsers().filter((u) => u.status !== "inactive" && inScope(scope, u.id) && (!f.department || u.department === f.department))
+  .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+
+const DEFS = [
+  { id: "headcount", title: "Headcount", group: "People", permission: "users:view", about: "Active people by department, office and employment type.",
+    columns: [col("by", "By"), col("value", "Value"), col("count", "People", "number")], filters: [],
+    run: () => {
+      const list = getAllUsers().filter((u) => u.status !== "inactive");
+      const tally = (by, name) => { const m = new Map(); for (const u of list) { const k = name(u) || "Not set"; m.set(k, (m.get(k) ?? 0) + 1); } return [...m].sort((a, b) => a[0].localeCompare(b[0])).map(([value, count]) => ({ by, value, count })); };
+      return [...tally("Department", (u) => deptName(u.department)), ...tally("Office", (u) => officeOf(u.id)?.name ?? u.location), ...tally("Employment type", (u) => u.employmentType)];
+    } },
+  { id: "joiners-leavers", title: "Joiners and leavers", group: "People", permission: "users:view", about: "Who joined and who left in a period.",
+    columns: [col("person", "Person"), col("department", "Department"), col("event", "Event"), col("date", "Date", "date")], filters: dateFilters,
+    run: (f) => {
+      const rows = [];
+      for (const u of getAllUsers()) {
+        const joined = joiningDate(u.dateOfJoining), left = leavingDate(u);
+        if (joined && joined >= f.from && joined <= f.to) rows.push({ person: u.name, department: deptName(u.department), event: "Joined", date: joined });
+        if (left && left >= f.from && left <= f.to) rows.push({ person: u.name, department: deptName(u.department), event: "Left", date: left });
+      }
+      return rows.sort((a, b) => a.date.localeCompare(b.date) || a.person.localeCompare(b.person));
+    } },
+  { id: "attendance-summary", title: "Attendance summary", group: "Attendance", permission: "attendance:view-all", alsoForReports: true, about: "Days present, late, half days, absences and leave per person.",
+    columns: [col("person", "Person"), col("department", "Department"), col("present", "Present", "number"), col("late", "Late", "number"), col("halfDay", "Half days", "number"), col("absent", "Absent", "number"), col("onLeave", "On leave", "number")],
+    filters: [...dateFilters, deptFilter()],
+    run: (f, v, scope) => people(scope, f).map((u) => {
+      const days = rangeFor(u.id, f.from, f.to);
+      if (!days) return null;
+      const n = (...s) => days.filter((d) => s.includes(d.status)).length;
+      return { person: u.name, department: deptName(u.department), present: n("present", "late", "half-day"), late: n("late"), halfDay: n("half-day"), absent: n("absent"), onLeave: n("on-leave") };
+    }).filter(Boolean) },
+  { id: "overtime", title: "Overtime by person", group: "Attendance", permission: "attendance:view-all", alsoForReports: true, about: "Overtime worked and the part approved, by the region rules of each person's office.",
+    columns: [col("person", "Person"), col("department", "Department"), col("days", "Days with overtime", "number"), col("overtimeMin", "Overtime", "minutes"), col("approvedMin", "Approved", "minutes")],
+    filters: [...dateFilters, deptFilter()],
+    run: (f, v, scope) => people(scope, f).map((u) => {
+      const days = overtimeForRange(u.id, f.from, f.to) ?? [];
+      return { person: u.name, department: deptName(u.department), days: days.filter((d) => d.overtimeMin > 0).length, overtimeMin: days.reduce((s, d) => s + d.overtimeMin, 0), approvedMin: days.reduce((s, d) => s + d.approvedMin, 0) };
+    }) },
+  { id: "leave-balances", title: "Leave balances", group: "Leave", permission: "leave:approve", alsoForReports: true, about: "Leave left today, by type.",
+    columns: [col("person", "Person"), col("department", "Department"), col("casual", "Casual left", "number"), col("sick", "Sick left", "number"), col("earned", "Earned left", "number"), col("lop", "Loss of pay days", "number")],
+    filters: [deptFilter()],
+    run: (f, v, scope) => people(scope, f).map((u) => {
+      const a = leaveAccount(u.id, todayLocal());
+      if (!a) return null;
+      return { person: u.name, department: deptName(u.department), casual: a.types.casual.left ?? 0, sick: a.types.sick.left ?? 0, earned: a.types.earned.left ?? 0, lop: a.lop };
+    }).filter(Boolean) },
+  { id: "expenses-by-category", title: "Expenses by category and department", group: "Money", permission: "expenses:view", about: "Approved and paid claims in a period.",
+    columns: [col("department", "Department"), col("category", "Category"), col("claims", "Claims", "number"), col("amount", "Amount", "money")], filters: dateFilters,
+    run: (f) => {
+      const m = new Map();
+      for (const c of allExpenses()) {
+        if (!["approved", "paid"].includes(c.status) || c.date < f.from || c.date > f.to) continue;
+        const dept = deptName(getUser(c.userId)?.department) || "Not set", cat = CATEGORIES[c.category]?.label ?? c.category;
+        const k = `${dept}|${cat}`, row = m.get(k) ?? { department: dept, category: cat, claims: 0, amount: 0 };
+        row.claims += 1; row.amount += c.amount; m.set(k, row);
+      }
+      return [...m.values()].sort((a, b) => a.department.localeCompare(b.department) || a.category.localeCompare(b.category));
+    } },
+  { id: "trips-over", title: "Trips over estimate and over budget", group: "Money", permission: "advances:manage", about: "Approved trips that start in the period and went over their estimate or their department's budget.",
+    columns: [col("trip", "Trip"), col("person", "Person"), col("destination", "To"), col("start", "Starts", "date"), col("estimate", "Estimate", "money"), col("claimed", "Claimed", "money"), col("flags", "Flags")], filters: dateFilters,
+    run: (f) => {
+      const rows = [];
+      for (const t of allTrips()) {
+        if (!["approved", "closed"].includes(t.status) || t.start < f.from || t.start > f.to) continue;
+        const a = claimedAgainst(t), b = budgetFlagFor("trip", t.id);
+        const flags = [a.over && "Over estimate", b && "Over budget"].filter(Boolean);
+        if (flags.length) rows.push({ trip: t.id, person: getUser(t.userId)?.name ?? t.userId, destination: t.to, start: t.start, estimate: estimateOf(t), claimed: a.claimed, flags: flags.join(", ") });
+      }
+      return rows.sort((a, b) => a.start.localeCompare(b.start) || a.trip.localeCompare(b.trip));
+    } },
+  { id: "petty-cash-funds", title: "Petty cash by fund", group: "Money", permission: "pettycash:view", about: "Each fund's float and balance now.",
+    columns: [col("fund", "Fund"), col("scope", "Covers"), col("float", "Float", "money"), col("balance", "Balance", "money"), col("low", "Low")], filters: [],
+    run: () => allFunds().filter((x) => x.active).map((x) => ({ fund: x.name, scope: fundScopeWords(x), float: x.float, balance: balanceOf(x.id), low: balanceOf(x.id) <= lowMarkOf(x) ? "Low" : "" })).sort((a, b) => a.fund.localeCompare(b.fund)) },
+  { id: "letters-issued", title: "Letters issued", group: "Documents", permission: "letters:issue", about: "Letters issued in a period.",
+    columns: [col("number", "Number"), col("person", "Person"), col("template", "Letter"), col("issuedBy", "Issued by"), col("date", "Issued on", "date"), col("status", "Status")], filters: dateFilters,
+    run: (f, v) => (issuedLetters(v.id) ?? []).map((l) => ({ number: l.number, person: getUser(l.userId)?.name ?? l.userId, template: l.templateName, issuedBy: getUser(l.issuedBy)?.name ?? l.issuedBy, date: String(l.issuedAt).slice(0, 10), status: l.voidedAt ? "Voided" : "Issued" }))
+      .filter((r) => r.date >= f.from && r.date <= f.to).sort((a, b) => a.date.localeCompare(b.date) || a.number.localeCompare(b.number)) },
+  { id: "job-history", title: "Job history changes", group: "People", permission: "users:view", about: "Changes to designation, department, manager, work location and employment type that take effect in a period.",
+    columns: [col("person", "Person"), col("change", "Change"), col("effective", "Effective", "date"), col("status", "Status"), col("recordedBy", "Recorded by")], filters: dateFilters,
+    run: (f) => allJobChanges().filter((c) => c.status !== "cancelled" && c.effective >= f.from && c.effective <= f.to)
+      .map((c) => ({ person: getUser(c.userId)?.name ?? c.userId, change: changeWords(c), effective: c.effective, status: c.status === "applied" ? "Applied" : "Takes effect later", recordedBy: getUser(c.recordedBy)?.name ?? c.recordedBy }))
+      .sort((a, b) => a.effective.localeCompare(b.effective) || a.person.localeCompare(b.person)) },
+];
+
+// the viewer's scope for a report: { scope: null | Set } or null (not allowed)
+function scopeFor(v, def) {
+  if (hasPermission(v, def.permission)) return { scope: null, words: "everyone" };
+  if (def.alsoForReports) {
+    const team = new Set(directReportsOf(v.id).filter((u) => u.status !== "inactive").map((u) => u.id));
+    if (team.size) return { scope: team, words: "your team" };
+  }
+  return null;
+}
+const publicDef = (d, words) => ({ id: d.id, title: d.title, group: d.group, about: d.about, columns: d.columns.map((c) => ({ ...c })), filters: d.filters.map((x) => (x.key === "department" ? deptFilter() : { ...x })), scope: words });
+
+export function reportsFor(viewerId) {
+  const v = active(viewerId);
+  if (!v) return [];
+  return DEFS.map((d) => { const s = scopeFor(v, d); return s ? publicDef(d, s.words) : null; }).filter(Boolean);
+}
+
+// the filters as the report will use them: dates checked, the period defaulting to this month so far; an unknown filter is dropped
+export function cleanFilters(def, given = {}) {
+  const today = todayLocal(), out = {};
+  for (const x of def.filters) {
+    const raw = String(given[x.key] ?? "").trim();
+    if (x.type === "date") out[x.key] = raw || (x.key === "from" ? monthStart(today) : today);
+    else out[x.key] = raw;
+  }
+  return out;
+}
+export function runReport(viewerId, id, filters = {}) {
+  const v = active(viewerId), def = DEFS.find((d) => d.id === id);
+  if (!v || !def) return fail("That report wasn't found.");
+  const s = scopeFor(v, def);
+  if (!s) return fail("You can't run this report.");
+  const f = cleanFilters(def, filters);
+  if (def.filters.some((x) => x.key === "from")) {
+    if (!isValidDate(f.from) || !isValidDate(f.to)) return fail("Use real dates.");
+    if (f.from > f.to) return fail("The start date is after the end date.");
+    if (dayNumber(f.to) - dayNumber(f.from) + 1 > MAX_RANGE_DAYS) return fail(`Choose a period of at most ${MAX_RANGE_DAYS} days.`);
+  }
+  if (f.department && !getAllDepartments().some((d) => d.code === f.department)) return fail("That department wasn't found.");
+  const rows = def.run(f, v, s.scope);
+  return { ok: true, id: def.id, title: def.title, columns: def.columns.map((c) => ({ ...c })), rows, scope: s.words, filters: f };
+}
+export function reportCsv(viewerId, id, filters = {}) {
+  const r = runReport(viewerId, id, filters);
+  if (!r.ok) return r;
+  return { ok: true, name: `${id}.csv`, count: r.rows.length, text: toCsv([r.columns.map((c) => c.label), ...r.rows.map((row) => r.columns.map((c) => row[c.key] ?? ""))]) };
+}
+
+// ---------- saved filters (per person) ----------
+const key = (userId) => `report-filters:${userId}`;
+const readBox = (userId) => { const b = load(key(userId)); return b && b.version === 1 && b.byReport && typeof b.byReport === "object" ? b : { version: 1, byReport: {} }; };
+export function savedFilters(userId, id) {
+  const def = DEFS.find((d) => d.id === id);
+  if (!active(userId) || !def) return null;
+  const s = readBox(userId).byReport[id];
+  return s && typeof s === "object" ? Object.fromEntries(def.filters.filter((x) => typeof s[x.key] === "string").map((x) => [x.key, s[x.key]])) : null;
+}
+export function saveFilters(userId, id, filters = {}) {
+  const def = DEFS.find((d) => d.id === id);
+  if (!active(userId) || !def || !scopeFor(active(userId), def)) return fail("You can't save filters for this report.");
+  const b = readBox(userId);
+  b.byReport[id] = Object.fromEntries(def.filters.map((x) => [x.key, String(filters[x.key] ?? "").trim()]));
+  return save(key(userId), b) ? { ok: true } : fail("Couldn't save. Browser storage may be full or disabled.");
+}
+export function clearSavedFilters(userId, id) {
+  if (!active(userId)) return fail("Sign in first.");
+  const b = readBox(userId);
+  delete b.byReport[id];
+  return save(key(userId), b) ? { ok: true } : fail("Couldn't save. Browser storage may be full or disabled.");
+}

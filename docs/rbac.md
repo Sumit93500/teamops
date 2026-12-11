@@ -28,6 +28,16 @@ your own, your direct reports' as their manager, anyone's for HR and the Admin; 
 `reminders` (`reminders:manage`, HR: the rules and everyone's reminders). None is overridable. 155 -> 160 in 58 modules: Admin 156,
 HR 90, Finance 75, Employee 42, IT 57.
 
+## Calendar, directory, org chart, search and reports (CD1)
+
+**No new permission** (still 160 in 58 modules). The Calendar, Directory and Org chart open with `dashboard:view`; what a person sees on them
+is cut by relationship, not by permission (see [calendar-directory-reports.md](calendar-directory-reports.md)): a colleague sees only
+"Away", a request not yet approved is shown only to its owner and approvers, the directory holds no personal detail. The Reports page opens
+for anyone who may run at least one report: each report names an existing permission (`users:view`, `attendance:view-all`, `leave:approve`,
+`expenses:view`, `advances:manage`, `pettycash:view`, `letters:issue`), and a manager with direct reports also runs the attendance, overtime
+and leave-balance reports over those reports only. The birthday switch on the calendar is `holidays:manage`; the directory CSV is
+`export:employees`.
+
 ## Travel and expenses (TE1)
 
 TE1 (2026-12-08) added four modules (see [travel-expenses.md](travel-expenses.md)): `travel` (`travel:request` and `travel:approve`, every
