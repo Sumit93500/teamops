@@ -1,14 +1,16 @@
 // data/reminders.js (CH1, 2026-12-09): HR's reminder rules and the reminders worked out from them (docs/core-hr.md).
 //   "officeos:reminder-rules"      { version: 1, rules: { probationEnding: { on, days }, contractEnding: { on, days }, confirmationDue: { on, days },
-//                                    birthday: { on }, workAnniversary: { on } }, setBy, setAt }   (unset: probation and contract on, the rest off)
+//                                    birthday: { on }, workAnniversary: { on } }, setBy, setAt }   (unset: probation, contract and confirmation on, the rest off)
 //   "officeos:reminder-dismissed"  { version: 1, map: { "<viewerId>": { "<reminder key>": at } } }
 // Nothing is stored per reminder: each is worked out when read from the user records (a reminder's key is rule:userId:date, so next
-// year's birthday is a new one). A rule reads one field of the employee record; a rule whose field the record doesn't have (today:
-// probation end, contract end, confirmation date) is skipped and the rules card says so. Birthdays (date of birth) and work anniversaries
+// year's birthday is a new one). A rule reads one field of the employee record; a rule whose field the record doesn't have is skipped and
+// the rules card says so (OX1 added the probation, contract and confirmation dates, so none is today). Birthdays (date of birth) and work anniversaries
 // (date of joining) look WINDOW days ahead; the others their own days. Inactive people are left out. Who sees what:
 //   reminders:manage (HR, the Admin)  every active person's reminders, from every rule that is on
 //   a manager                         their direct reports' probation and contract reminders only
 //   anyone else                       none
+// OX1, besides the rules: a person's own document (data/my-documents.js) that expires within 30 days, for that person and for
+// reminders:manage (key documentExpiring:userId:date:documentId); it has no rule to switch and no manager sees it.
 // Dismissing hides one reminder for the person who dismissed it (the only write besides the rules). Reads never write.
 import { load, save } from "../core/storage.js";
 import { getUser, getAllUsers, joiningDate } from "./store.js";
@@ -16,6 +18,7 @@ import { hasPermission } from "../config/roles.js";
 import { managerOf } from "./reporting.js";
 import { FIELD } from "../config/employee-fields.js";
 import { dayNumber, isValidDate } from "./holidays.js";
+import { expiringDocuments } from "./my-documents.js";
 import { logEvent } from "./audit-trail.js";
 
 const RKEY = "reminder-rules", DKEY = "reminder-dismissed";
@@ -29,7 +32,7 @@ export const REMINDER_RULES = {
   workAnniversary: { label: "Work anniversary", field: "dateOfJoining", fieldWords: "date of joining", days: false },
 };
 export const MANAGER_RULES = ["probationEnding", "contractEnding"];
-export const DEFAULT_RULES = { probationEnding: { on: true, days: 15 }, contractEnding: { on: true, days: 30 }, confirmationDue: { on: false, days: 0 }, birthday: { on: false }, workAnniversary: { on: false } };
+export const DEFAULT_RULES = { probationEnding: { on: true, days: 15 }, contractEnding: { on: true, days: 30 }, confirmationDue: { on: true, days: 7 }, birthday: { on: false }, workAnniversary: { on: false } };
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
@@ -116,13 +119,20 @@ export function scopeReminders(viewerId, list) {
   return list.filter((r) => MANAGER_RULES.includes(r.rule) && managerOf(r.userId) === v.id);
 }
 
+// OX1: the documents about to expire that this viewer should hear of: their own; reminders:manage: every active person's
+export const DOC_RULE = "documentExpiring", DOC_LABEL = "Document expiring";
+function documentReminders(v, today) {
+  const ids = hasPermission(v, "reminders:manage") ? getAllUsers().filter((u) => u.status !== "inactive").map((u) => u.id) : [v.id];
+  return expiringDocuments(ids, today).map((d) => ({ key: `${DOC_RULE}:${d.userId}:${d.date}:${d.id}`, rule: DOC_RULE, userId: d.userId, date: d.date, days: d.days, docType: d.type, own: d.userId === v.id }));
+}
+
 // ---------- dismissing ----------
 const dBox = () => { const b = load(DKEY); return b && b.version === 1 && b.map && typeof b.map === "object" ? b : { version: 1, map: {} }; };
 export const dismissedBy = (viewerId) => ({ ...(dBox().map[viewerId] ?? {}) });
 export function dismissReminder(viewerId, key) {
   if (!active(viewerId)) return fail("You can't dismiss reminders.");
   const [rule, userId, date] = String(key ?? "").split(":");
-  if (!REMINDER_RULES[rule] || !userId || !isValidDate(date ?? "")) return fail("That reminder wasn't found.");
+  if (!(REMINDER_RULES[rule] || rule === DOC_RULE) || !userId || !isValidDate(date ?? "")) return fail("That reminder wasn't found.");
   const b = dBox();
   b.map[viewerId] = { ...(b.map[viewerId] ?? {}), [key]: iso() };
   if (!save(DKEY, b)) return fail(SAVE_FAILED);
@@ -136,7 +146,8 @@ export function remindersFor(viewerId, today = todayLocal()) {
   if (!v) return [];
   const mine = scopeReminders(viewerId, remindersOn(getAllUsers(), reminderRules(), today));
   const gone = dismissedBy(viewerId);
-  return mine.filter((r) => !gone[r.key]).map((r) => ({ ...r, label: REMINDER_RULES[r.rule].label, name: getUser(r.userId)?.name ?? r.userId, text: reminderText(r) }));
+  const docs = documentReminders(v, today);   // OX1
+  return (docs.length ? [...mine, ...docs].sort((a, b) => a.date.localeCompare(b.date)) : mine).filter((r) => !gone[r.key]).map((r) => ({ ...r, label: REMINDER_RULES[r.rule]?.label ?? DOC_LABEL, name: getUser(r.userId)?.name ?? r.userId, text: reminderText(r) }));
 }
 const when = (days) => (days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`);
 export function reminderText(r) {
@@ -144,6 +155,7 @@ export function reminderText(r) {
   switch (r.rule) {
     case "birthday": return `${name}'s birthday is ${when(r.days)}`;
     case "workAnniversary": return `${name} completes ${r.years} ${r.years === 1 ? "year" : "years"} ${when(r.days)}`;
+    case DOC_RULE: return `${r.own ? "Your" : `${name}'s`} document (${r.docType.toLowerCase()}) expires ${when(r.days)}`;   // OX1
     case "probationEnding": return `${name}'s probation ends ${when(r.days)}`;
     case "contractEnding": return `${name}'s contract ends ${when(r.days)}`;
     default: return `${name}'s confirmation is due ${when(r.days)}`;

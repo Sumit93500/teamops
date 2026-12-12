@@ -1,6 +1,6 @@
 // Directory (CD1): the app's own page at /pages/users/directory.html, in the sidebar's People group, for everyone signed in. Search and filters
 // (department, office, designation; employment type, status and "Include inactive" for HR and the Admin only), the people as a sortable, paged
-// table (cards on a phone) with name, designation, department, office, who they report to and their work email. Active people only; HR and the
+// table (cards on a phone) with name, designation, department, office, who they report to and their work email (OX1: the card has the work phone). Active people only; HR and the
 // Admin may include inactive ones. Personal details never appear (data/directory.js fixes what a row holds). A name opens the person's card; the
 // card links to their profile only when this viewer may open it. "Reports to" opens the manager's card. CSV export: HR and the Admin.
 import { useEffect, useState } from "react";
@@ -30,6 +30,7 @@ function PersonCard({ row, onClose, onPerson }) {
           <div className="kv__row"><dt>Office</dt><dd>{row.office || "Not set"}</dd></div>
           <div className="kv__row"><dt>Reports to</dt><dd>{row.managerId ? <button type="button" className="cd-linkbtn" data-manager={row.managerId} onClick={() => onPerson(row.managerId)}>{row.manager}</button> : "No one"}</dd></div>
           <div className="kv__row"><dt>Work email</dt><dd>{row.email ? <a href={`mailto:${row.email}`}>{row.email}</a> : "Not set"}</dd></div>
+          <div className="kv__row"><dt>Work phone</dt><dd>{row.workPhone ? <a href={`tel:${row.workPhone.replace(/[^+\d]/g, "")}`}>{row.workPhone}</a> : "Not set"}</dd></div>
           {row.status && <div className="kv__row"><dt>Status</dt><dd>{STATUS_WORDS[row.status] ?? row.status}</dd></div>}
         </dl>
         {row.linkable && <Link className="ds-btn ds-btn--primary" id="dir-profile" to={`${pageUrl(PROFILE_PAGE)}?id=${encodeURIComponent(row.id)}`}>Open profile</Link>}
@@ -79,7 +80,7 @@ export default function Directory() {
       {card && <PersonCard row={card} onClose={closeCard} onPerson={openPerson} />}
       <FilterBar label="Directory filters" active={active} onClearAll={() => setF({ ...NONE })}
         end={d.hr ? <Switch id="dir-inactive" label="Include inactive people" checked={f.includeInactive} onChange={set("includeInactive")} /> : null}>
-        <FilterSearch label="Search" value={f.q} onChange={set("q")} placeholder="Name, role, department, email" />
+        <FilterSearch label="Search" value={f.q} onChange={set("q")} placeholder="Name, role, email, work phone" />
         <FilterSelect label="Department" value={f.department} onChange={set("department")} options={d.choices.departments.map((x) => ({ value: x.code, label: x.name }))} allLabel="All departments" />
         <FilterSelect label="Office" value={f.office} onChange={set("office")} options={d.choices.offices} allLabel="All offices" />
         <FilterSelect label="Designation" value={f.designation} onChange={set("designation")} options={d.choices.designations} allLabel="All designations" />

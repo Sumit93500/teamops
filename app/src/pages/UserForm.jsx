@@ -14,7 +14,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useSearchParams } from "react-router-dom";
 import { getUser, getAllUsers, addUser, updateUser, peekNextId, getAllDepartments } from "../../../assets/js/data/store.js";
-import { employmentNow, recordFormEdit } from "../../../assets/js/data/employment-history.js";   // FX1
+import { employmentNow, extrasNow, recordFormEdit } from "../../../assets/js/data/employment-history.js";   // FX1
 import { newSignIn } from "../../../assets/js/data/it-desk.js";   // IT1: an Admin makes sign-in details directly; HR's go to IT as a request
 import { DESIGNATIONS } from "../../../assets/js/data/users.js";
 import { ROLES, OVERRIDABLE, overridesOf, permissionsOf } from "../../../assets/js/config/roles.js";
@@ -70,6 +70,11 @@ const RULES = [
   ["work-email", "contact", (f) => (!f.email.trim() ? "Enter the work email." : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim()) ? "" : "Enter a valid email address, like name@northwind.com.")],
   ["department", "employment", (f) => (f.department ? "" : "Choose a department.")],
   ["designation", "employment", (f) => (f.designation ? "" : "Choose a designation.")],
+  // OX1: the store's own words for these (data/store.js jobExtrasProblem) come back on save; here only what is plainly wrong
+  ["work-phone", "contact", (f) => (f.workPhone.trim() && f.workPhone.replace(/\D/g, "").length < 10 ? "Enter a work phone number with at least 10 digits, like +91 98765 43210." : "")],
+  ["probation-end", "employment", (f) => beforeJoining(f, "probationEnd", "The probation end date")],
+  ["confirmation-date", "employment", (f) => beforeJoining(f, "confirmationDate", "The confirmation date")],
+  ["contract-end", "employment", (f) => beforeJoining(f, "contractEnd", "The contract end date")],
   // F2: bank and statutory details, checked when they change (a value already on file isn't re-judged)
   ["bank-account", "pay", (f) => payCheck(f, "bank", "account")],
   ["bank-confirm", "pay", (f) => (f.bank.trim() && f.bank.trim() !== f.was.bank && f.bank.replace(/\s/g, "") !== f.bankConfirm.replace(/\s/g, "") ? "The two account numbers don't match. Type it again." : "")],
@@ -77,6 +82,8 @@ const RULES = [
   ["pan", "pay", (f) => payCheck(f, "pan", "pan")],
   ["aadhaar", "pay", (f) => payCheck(f, "aadhaar", "aadhaar")],
 ];
+const beforeJoining = (f, key, words) => (f[key] && f.joining && f[key] < f.joining ? `${words} can't be before the joining date.` : "");
+const EXTRA_IDS = { workPhone: "work-phone", probationEnd: "probation-end", confirmationDate: "confirmation-date", contractEnd: "contract-end" };
 // a changed value against the employee record's rule (config/employee-fields.js RULES); "" when it passes, is empty or unchanged
 function payCheck(f, key, rule) {
   const v = f[key].trim();
@@ -115,6 +122,7 @@ function Form({ editing, editId, startAt }) {
     manager: managerKey0, joining: toInputDate(editing?.dateOfJoining), empType: editing?.employmentType || "Full-time", location: editing?.location || (offices.find((o) => o.type === "head") ?? offices[0])?.name || "Remote",
     active: editing ? editing.status !== "inactive" : true,
     office: editing ? officeIdOf(editing.id) : officeIdOf(null), home: editing ? isHomeEligible(editing.id) : false, extras: extraOfficesStart(editing?.id),   // CI2
+    workPhone: editing?.workPhone ?? "", probationEnd: editing?.probationEnd ?? "", confirmationDate: editing?.confirmationDate ?? "", contractEnd: editing?.contractEnd ?? "",   // OX1
     peopleManager: editing ? isPeopleManager(editing.id) : false,   // MG1: the stored flag, else "someone reports to them"
   }));
   const [f, setF] = useState(f0);
@@ -216,14 +224,16 @@ function Form({ editing, editId, startAt }) {
     const record = {
       name: `${f.first.trim()} ${f.last.trim()}`, email: f.email.trim(), department: f.department, designation: f.designation, role: roleOnSave, status,
       phone: f.phone.trim(), dob: f.dob, dateOfJoining: toDisplayDate(f.joining || (editing ? "" : todayIso())), employmentType: f.empType, location: f.location,
+      ...Object.fromEntries(Object.keys(EXTRA_IDS).filter((k) => f[k].trim() !== f0[k]).map((k) => [k, f[k].trim()])),   // OX1: only the ones that changed
       ...manager, ...overrides, bankAccount: account || null, bankAccountLast4: digits ? digits.slice(-4) : null, pan: f.pan.trim().toUpperCase() || null,
     };
-    const jobBefore = editing ? employmentNow(getUser(editing.id) ?? editing) : null;   // FX1: the five job fields as they are just before this save
+    const jobBefore = editing ? { ...employmentNow(getUser(editing.id) ?? editing), ...extrasNow(getUser(editing.id) ?? editing) } : null;   // FX1: the five job fields as they are just before this save
     // FX1: what the editor changed on the form (a default the form filled in, such as Head office for an empty Work location, is not an edit)
-    const jobTouched = editing ? [["designation", "designation"], ["department", "department"], ["reportingManager", "manager"], ["employmentType", "empType"], ["office", "location"]].filter(([, k]) => f[k] !== f0[k]).map(([field]) => field) : [];
+    const jobTouched = editing ? [["designation", "designation"], ["department", "department"], ["reportingManager", "manager"], ["employmentType", "empType"], ["office", "location"], ...Object.keys(EXTRA_IDS).map((k) => [k, k])].filter(([, k]) => f[k] !== f0[k]).map(([field]) => field) : [];
     const result = editing ? updateUser(userId, editing.id, record) : addUser(userId, record);
     if (!result.ok) {
       if (result.field === "email") { setEmailError(result.error); go(sectionIndex("contact"), "work-email"); }
+      else if (EXTRA_IDS[result.field]) { toast(result.error, "danger"); go(sectionIndex(result.field === "workPhone" ? "contact" : "employment"), EXTRA_IDS[result.field]); }   // OX1
       else toast(result.error, "danger");
       return;
     }
@@ -262,9 +272,9 @@ function Form({ editing, editId, startAt }) {
   const shownValue = (v) => (v === "" || v == null ? <span className="ds-hint">Not given</span> : v);
   const review = {
     personal: [["First name", f.first.trim()], ["Last name", f.last.trim()], ["Date of birth", toDisplayDate(f.dob)], ["Employee ID", editing ? editing.id : peekNextId()]],
-    contact: [["Work email", f.email.trim()], ["Phone", f.phone.trim()]],
+    contact: [["Work email", f.email.trim()], ["Phone", f.phone.trim()], ["Work phone", f.workPhone.trim()]],
     employment: [["Department", label(deptOptions, f.department)], ["Designation", f.designation], ["Reporting manager", label(managerOptions, f.manager)], ["People manager", f.peopleManager ? "Yes: approves their team's requests" : "No"], ["Date of joining", f.joining || editing ? toDisplayDate(f.joining) : `${toDisplayDate(todayIso())} (today)`],
-      ["Employment type", f.empType], ["Work location", f.location], ["Office", label(officeOptions, f.office)], ["Home check-in", f.home ? "Can check in from home" : "Office only"]],
+      ["Employment type", f.empType], ["Probation ends", toDisplayDate(f.probationEnd)], ["Confirmation date", toDisplayDate(f.confirmationDate)], ["Contract ends", toDisplayDate(f.contractEnd)], ["Work location", f.location], ["Office", label(officeOptions, f.office)], ["Home check-in", f.home ? "Can check in from home" : "Office only"]],
     pay: [["Bank account number", f.bank.trim()], ["IFSC", f.ifsc.trim()], ["Bank name", f.bankName.trim()], ["Branch", f.branch.trim()], ["Account holder's name", f.holder.trim()], ["PAN", f.pan.trim().toUpperCase()],
       ["Aadhaar", f.aadhaar.trim() ? `•••• •••• ${f.aadhaar.replace(/\s/g, "").slice(-4)}` : onFile.aadhaarOnFile ? "On file" : ""]],
     access: [["Default role", ROLES[roleOnSave]?.label ?? roleOnSave], ["Extra permissions", offeredTicked("grant").join(", ") || "None"], ["Denied permissions", offeredTicked("deny").join(", ") || "None"],
@@ -331,6 +341,7 @@ function Form({ editing, editId, startAt }) {
           <div className="ds-form-grid">
             <Field id="work-email" label="Work email" required error={err("work-email")}><Input id="work-email" type="email" placeholder="name@northwind.com" required value={f.email} error={err("work-email")} onChange={(e) => { set("email")(e); setEmailError(null); }} /></Field>
             <Field id="phone" label="Phone"><Input id="phone" type="tel" placeholder="+91 98765 43210" value={f.phone} onChange={set("phone")} /></Field>
+            <Field id="work-phone" label="Work phone" hint="Shown in the Directory. The phone above stays private." error={err("work-phone")}><Input id="work-phone" type="tel" placeholder="+91 80 4567 8900" value={f.workPhone} hint="Shown in the Directory. The phone above stays private." error={err("work-phone")} onChange={set("workPhone")} /></Field>
           </div>
         ))}
         {sectionCard("employment", <>
@@ -345,6 +356,9 @@ function Form({ editing, editId, startAt }) {
             </div>
             <Field id="joining" label="Date of joining"><Input id="joining" type="date" value={f.joining} onChange={set("joining")} /></Field>
             <Field id="emp-type" label="Employment type" hint={leavePolicyOn() && editing ? `Leave band: ${bandText(editing.id)}. It follows the employment type and the joining date.` : undefined}><Select id="emp-type" options={empTypes} value={f.empType} onChange={set("empType")} /></Field>
+            <Field id="probation-end" label="Probation ends" error={err("probation-end")}><Input id="probation-end" type="date" value={f.probationEnd} error={err("probation-end")} onChange={set("probationEnd")} /></Field>
+            <Field id="confirmation-date" label="Confirmation date" error={err("confirmation-date")}><Input id="confirmation-date" type="date" value={f.confirmationDate} error={err("confirmation-date")} onChange={set("confirmationDate")} /></Field>
+            <Field id="contract-end" label="Contract ends" hint="For a fixed-term contract; leave it empty otherwise." error={err("contract-end")}><Input id="contract-end" type="date" value={f.contractEnd} hint="For a fixed-term contract; leave it empty otherwise." error={err("contract-end")} onChange={set("contractEnd")} /></Field>
             <Field id="location" label="Work location"><Select id="location" options={locations} value={f.location} onChange={set("location")} /></Field>
           </div>
           <h3 className="ds-form-section__title" id="s-office">Office and check-in places</h3>

@@ -18,7 +18,7 @@ import { waitingFor } from "../data/waiting.js";
 const APPROVALS = "requests/approvals-inbox.html";
 const WAIT_WORDS = { leave: "Leave request", corrections: "Attendance correction", expenses: "Expense claim", assets: "Asset request", salary: "Salary change", locations: "Location change",
   profile: "Profile change", overtime: "Overtime", unlock: "Unlock request", visits: "Visit", visitLocations: "Visit punch", itApprovals: "IT request", shiftChanges: "Shift change",
-  swapConsents: "Shift swap", places: "Place request", trips: "Trip", advances: "Advance" };
+  swapConsents: "Shift swap", places: "Place request", trips: "Trip", advances: "Advance", exits: "Resignation", exitWithdrawals: "Resignation withdrawal", planTasks: "Checklist task" };
 const toLink = (r) => (r.to ? r : { ...r, to: `${pageUrl(r.page)}${r.id ? `?id=${encodeURIComponent(r.id)}` : r.q ? `?q=${encodeURIComponent(r.q)}` : ""}` });
 
 // CD1: the groups are People (the directory's fields, data/search-data.js), Pages, My requests (leave, corrections, claims, asset and IT requests, trips,

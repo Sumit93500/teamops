@@ -563,6 +563,22 @@ export function activeHeadcount() {
 // (actorWith(), below; round 10Y): add users:create, edit users:edit, deactivate / reactivate users:deactivate,
 // delete users:delete (round 11N; Admin only: it used users:deactivate before there was one).
 
+// OX1: the probation, confirmation and contract dates ("YYYY-MM-DD" or empty) and the work phone: why a save can't keep them, or null. Only
+// what the save names is checked; the dates can't be before the joining date the save leaves.
+const JOB_DATES = { probationEnd: "The probation end date", confirmationDate: "The confirmation date", contractEnd: "The contract end date" };
+function jobExtrasProblem(record, changes) {
+  const joined = joiningDate(changes.dateOfJoining ?? record?.dateOfJoining);
+  for (const [key, words] of Object.entries(JOB_DATES)) {
+    const v = changes[key];
+    if (v === undefined || v === null || v === "") continue;
+    if (!isValidDate(v)) return fail(`${words} isn't a date.`, key);
+    if (joined && v < joined) return fail(`${words} can't be before the joining date (${showDate(joined)}).`, key);
+  }
+  const phone = changes.workPhone;
+  if (phone && !(/^\+?[0-9 ()-]{7,20}$/.test(phone) && phone.replace(/\D/g, "").length >= 10)) return fail("Enter a work phone number with at least 10 digits, like +91 98765 43210.", "workPhone");
+  return null;
+}
+
 export function addUser(actorUserId, fields = {}) {
   const actor = actorWith(actorUserId, "users:create");
   if (!actor) return fail("You can't add employees.");
@@ -593,6 +609,8 @@ export function addUser(actorUserId, fields = {}) {
   if (rest.department && !knownDepartment(rest.department)) {
     return fail(`Unknown department "${rest.department}".`);
   }
+  const extras = jobExtrasProblem(null, rest);   // OX1
+  if (extras) return extras;
   const manager = managerFields(box.records, null, rest) ?? { reportingManagerId: null };
   if (manager.error) return fail(manager.error, "manager");
   addItDepartment(rest.department);   // IT1: the IT department joins the list with its first person
@@ -739,6 +757,8 @@ function changeUser(actor, id, changes = {}) {
   if (changes.department && !knownDepartment(changes.department)) {
     return fail(`Unknown department "${changes.department}".`);
   }
+  const extras = jobExtrasProblem(record, changes);   // OX1
+  if (extras) return extras;
   const manager = managerFields(box.records, id, changes);
   if (manager?.error) return fail(manager.error, "manager");
   addItDepartment(changes.department);   // IT1

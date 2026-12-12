@@ -44,7 +44,7 @@ export function relationOf(viewerId, userId) {
   if (managerOf(user.id) === viewer.id) return "manager";
   return null;
 }
-const SEES = { self: ["team", "pay", "people"], people: ["team", "pay", "people"], finance: ["team", "pay"], manager: ["team"] };
+const SEES = { self: ["team", "pay", "people", "job"], people: ["team", "pay", "people", "job"], finance: ["team", "pay"], manager: ["team", "job"] };
 // E1b: may this viewer open this person's profile from a team page: HR / Admin (users:view) or the person's manager.
 // Direct reports only for a manager (managerOf); your own row links only when you may open the profile page (HR, Admin);
 // Finance and everyone else get no link (they can't open anyone's from a team page).
@@ -105,7 +105,7 @@ export function profileView(viewerId, userId) {
   const rec = read().people[userId] ?? {};
   const sections = PROFILE_SECTIONS.map((s) => ({
     ...s,
-    fields: FIELDS.filter((f) => f.section === s.key && canSee(relation, f)).map((f) => {
+    fields: FIELDS.filter((f) => f.section === s.key && canSee(relation, f) && !(f.whenSet && !rawValue(user, rec, f))).map((f) => {
       const raw = rawValue(user, rec, f);
       const out = { key: f.key, label: f.label, kind: f.kind, columns: f.columns ?? null, hint: f.hint ?? null, edit: editMode(viewerId, relation, f), canReveal: canReveal(viewerId, relation, f) };
       if (f.kind === "list") {

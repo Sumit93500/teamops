@@ -104,7 +104,7 @@ if (ONLY.includes("N")) {
   }
   await go(n, LANDING.emp, "emp");
   const main = await n.t.evaluate(() => [...document.querySelectorAll('[data-group="Main"] .nav__item')].map((a) => a.textContent.trim()));
-  check("N2", "Main: Dashboard, Announcements and Help (no Approvals for someone with none)", j(main) === j(["Dashboard", "Announcements", "Help"]), j(main));
+  check("N2", "Main: Dashboard, Announcements, Documents and Help (no Approvals for someone with none)", j(main) === j(["Dashboard", "Announcements", "Documents" /* OX1 (behaviour; was without it) */, "Help"]), j(main));
   const fold = n.t.locator('[data-group="My work"] .nav__group-fold');
   await fold.click(); await sleep(n.t, 200);
   const hiddenNow = await n.t.evaluate(() => document.querySelector('[data-group="My work"] .nav__items').hidden);
@@ -299,7 +299,8 @@ if (ONLY.includes("A")) {
   const bell = await n.t.evaluate(() => document.querySelector(".topbar__icon-btn--dot")?.getAttribute("aria-label") ?? null);
   check("A3", "the employee's bell shows (they have no inbox) and names the new announcement", /1 new announcement/.test(bell ?? ""), bell);
   await n.t.click(".topbar__icon-btn--dot"); await sleep(n.t, 400);
-  check("A4", "the bell lists it by title", /Parking changes from Monday/.test(await text(n.t, "#bell-post-updates") ?? ""));
+  // OX1 (behaviour; was: the bell lists it by title): the dashboard card names the post, so the bell gives a count only
+  check("A4", "the bell gives a count, not the title; the dashboard card names it", /1 new announcement\b/.test(await text(n.t, "#bell-post-updates") ?? "") && !/Parking changes/.test(await text(n.t, "#bell-post-updates") ?? "") && /Parking changes from Monday/.test(await text(n.t, "main") ?? ""));
   await n.t.keyboard.press("Escape");
   await go(n, "announcements/announcements.html", "emp"); await sleep(n.t, 400);
   await go(n, LANDING.emp, "emp");

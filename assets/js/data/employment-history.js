@@ -33,6 +33,17 @@ export const JOB_FIELDS = {
   office: { key: "location", label: "Work location" },
   employmentType: { key: "employmentType", label: "Employment type" },
 };
+// OX1: written as history rows too, but never part of employmentOn() (the five above) nor of the effective-dated form: the employee form
+// changes these (recordFormEdit), and an exit writes "status" (recordLeaving).
+export const EXTRA_JOB_FIELDS = {
+  probationEnd: { key: "probationEnd", label: "Probation ends", date: true },
+  confirmationDate: { key: "confirmationDate", label: "Confirmation date", date: true },
+  contractEnd: { key: "contractEnd", label: "Contract ends", date: true },
+  workPhone: { key: "workPhone", label: "Work phone" },
+};
+const ROW_FIELDS = { ...JOB_FIELDS, ...EXTRA_JOB_FIELDS, status: { key: "status", label: "Status" } };
+export const jobFieldLabel = (field) => ROW_FIELDS[field]?.label ?? field;
+export const extrasNow = (user) => Object.fromEntries(Object.keys(EXTRA_JOB_FIELDS).map((f) => [f, user?.[f] ?? ""]));
 export const EMPLOYMENT_TYPES = ["Full-time", "Contract", "Intern"];   // the employee form's list
 export const JOB_STATUS = { pending: "Takes effect later", applied: "Applied", cancelled: "Cancelled" };
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
@@ -57,15 +68,17 @@ export const allJobChanges = () => copy(box().list);
 export const getJobChange = (id) => { const c = box().list.find((x) => x.id === id); return c ? copy(c) : null; };
 const byDate = (a, b) => a.effective.localeCompare(b.effective) || a.id.localeCompare(b.id, "en", { numeric: true });
 // A field's value on a user record (the manager by id).
-export const currentValue = (user, field) => (user ? user[JOB_FIELDS[field].key] ?? "" : "");
+export const currentValue = (user, field) => (user ? user[ROW_FIELDS[field].key] ?? "" : "");
 // A value in words: a department's name, a manager's name; the rest as stored.
 export function valueWords(field, value) {
   if (value === "" || value == null) return "None";
   if (field === "department") return getAllDepartments().find((d) => d.code === value)?.name ?? String(value);
+  if (EXTRA_JOB_FIELDS[field]?.date) return dayWords(String(value));   // OX1
+  if (field === "status") return value === "inactive" ? "Left" : "Active";
   if (field === "reportingManager") return getUser(value)?.name ?? String(value);
   return String(value);
 }
-export const changeWords = (c) => `${JOB_FIELDS[c.field]?.label ?? c.field}: ${valueWords(c.field, c.from)} to ${valueWords(c.field, c.to)}`;
+export const changeWords = (c) => `${ROW_FIELDS[c.field]?.label ?? c.field}: ${valueWords(c.field, c.from)} to ${valueWords(c.field, c.to)}`;
 
 // Who may see a person's job history (employment:history): the person, their manager, HR and the Admin (users:view).
 export function mayViewJobHistory(viewerId, userId) {
@@ -260,7 +273,7 @@ export function recordFormEdit(actorId, userId, before, only = null, today = tod
   const stamp = iso();
   const rows = [];
   let next = b.next;
-  for (const field of Object.keys(JOB_FIELDS)) {
+  for (const field of [...Object.keys(JOB_FIELDS), ...Object.keys(EXTRA_JOB_FIELDS).filter((f) => f in before)]) {   // OX1: the extras when the caller read them
     if (only && !only.includes(field)) continue;
     const from = before[field] ?? "";
     const to = field === "reportingManager" ? clean(currentValue(user, field)) || null : currentValue(user, field);
@@ -278,6 +291,17 @@ export function recordFormEdit(actorId, userId, before, only = null, today = tod
   fresh.next = next;
   if (!save(KEY, fresh)) return fail(SAVE_FAILED);
   return { ok: true, recorded: rows.map((r) => r.id) };
+}
+
+// OX1: an exit's own row: the person's status from active to left, on their last working day (data/exits.js, right after deactivateUser).
+export function recordLeaving(actorId, userId, lastDay, reason) {
+  const b = box(), stamp = iso();
+  const row = { id: `EH-${b.next}`, userId, field: "status", from: "active", to: "inactive", effective: lastDay, reason, status: "applied", recordedBy: actorId, recordedAt: stamp, appliedAt: stamp, history: [] };
+  note(row, actorId, "recorded", reason);
+  note(row, actorId, "applied");
+  b.list.push(row);
+  b.next += 1;
+  return save(KEY, b) ? { ok: true, record: copy(row) } : fail(SAVE_FAILED);
 }
 
 // HR's back-dating limit (users:edit): 0 to 365 days.

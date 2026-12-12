@@ -45,6 +45,7 @@ kept as history.
 | `places` | `data/saved-places.js` | location changes (TE1: a temporary home is set by the person, with no approval; older temporary-place requests still waiting stay on this route) |
 | `travel` | `data/travel.js` | a trip's manager stage (then Finance, `advances:manage`, for an advance or an estimate above 25,000; HR when nobody is on the route) |
 | `advance` | `data/advances.js` | an advance's manager stage (then Finance) |
+| `exit` | `data/exits.js` | a resignation's manager stage (then HR, `exit:manage`; HR decides once when nobody is on the route) (OX1) |
 
 Overtime stays permission-based (`data/overtime-store.js`); the asset-request chain is closed and unchanged. Team scope (who sees whose
 records, `data/reporting.js`) is unchanged; the route's approver may also open the day fixes, shift requests and visits waiting for them.
@@ -71,7 +72,7 @@ Stored in `officeos:delegations` as `{ version: 1, next, list: [{ id "DG-n", fro
   took effect, so older requests don't all move at once), up to today. Weekends and national or company holidays don't count; optional
   holidays do.
 - More than the kind's SLA: it moves **one step up** the chain from whoever had it (the delegator for a delegated item), else to HR.
-- Defaults (working days): leave 2, attendance 2, expenses 3, visits 1, shifts 2, places 2, travel 2, advance 1 (TE1). HR or an Admin changes them, and the longest
+- Defaults (working days): leave 2, attendance 2, expenses 3, visits 1, shifts 2, places 2, travel 2, advance 1 (TE1), exit 2 (OX1). HR or an Admin changes them, and the longest
   delegation, on the inbox's **Approval rules** card (`officeos:approval-rules`; 1 to 20 days, 1 to 90 days). Audited:
   `approval-rules-changed`.
 - Both the new approver and the previous one may decide it. The item shows **Escalated** with "Escalated from X after N working days".

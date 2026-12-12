@@ -43,7 +43,7 @@ const SECRET = ["50100234567891", "ABCPK1234Q", "234567090123"];
 
 section("D. One list of fields");
 check("D1", "the profile's sections are the form's first five, in order; Review is the form's own sixth", j(F.PROFILE_SECTIONS.map((s) => s.key)) === j(["personal", "contact", "employment", "pay", "access"]) && F.SECTIONS.length === 6 && F.SECTIONS[5].key === "review");
-check("D2", "every field is in one profile section, with a known see / edit, and its rule exists", F.FIELDS.every((f) => F.PROFILE_SECTIONS.some((s) => s.key === f.section) && ["team", "pay", "people"].includes(f.see) && ["own", "finance", "hr", "form", "none"].includes(f.edit) && (!f.rule || F.RULES[f.rule]) && (f.columns ?? []).every((c) => !c.rule || F.RULES[c.rule])));
+check("D2", "every field is in one profile section, with a known see / edit, and its rule exists", F.FIELDS.every((f) => F.PROFILE_SECTIONS.some((s) => s.key === f.section) && ["team", "pay", "people", "job" /* OX1 (behaviour; the probation, confirmation and contract dates) */].includes(f.see) && ["own", "finance", "hr", "form", "none"].includes(f.edit) && (!f.rule || F.RULES[f.rule]) && (f.columns ?? []).every((c) => !c.rule || F.RULES[c.rule])));
 check("D3", "the keys are unique", new Set(F.FIELDS.map((f) => f.key)).size === F.FIELDS.length);
 check("D4", "the sensitive fields: Aadhaar, bank account, PAN (pii), salary (salary)", j(F.FIELDS.filter((f) => f.sensitive).map((f) => [f.key, f.sensitive])) === j([["aadhaar", "pii"], ["bankAccount", "pii"], ["pan", "pii"], ["salary", "salary"]]));
 
@@ -55,11 +55,11 @@ check("R2", "nobody, an unknown viewer or an unknown person: nothing", E.profile
 
 section("V. What each one sees");
 const vM = E.profileView(SNEHA, ARJUN), vF = E.profileView(KABIR, ARJUN), vH = E.profileView(PRIYA, ARJUN), vS = E.profileView(ARJUN, ARJUN);
-const teamKeys = F.FIELDS.filter((f) => f.see === "team").map((f) => f.key);
+const teamKeys = F.FIELDS.filter((f) => f.see === "team" && !f.whenSet /* OX1: listed only when set; nobody here has one */).map((f) => f.key);
 check("V1", "the manager: exactly the team fields", j(keys(vM)) === j(teamKeys), j(keys(vM)));
 check("V2", "...so no birth date, Aadhaar, addresses, emergency contacts, bank, PAN or salary, and no Pay or Role section", !["dob", "aadhaar", "address", "permanentAddress", "emergencyContacts", "bankAccount", "pan", "salary", "dependants"].some((k) => keys(vM).includes(k)) && !vM.sections.some((s) => s.key === "pay" || s.key === "access"));
-check("V3", "Finance: team and pay fields, not the private ones", j(keys(vF)) === j(F.FIELDS.filter((f) => f.see !== "people").map((f) => f.key)) && keys(vF).includes("bankAccount") && !keys(vF).includes("aadhaar"));
-check("V4", "HR and the person themself: every field", keys(vH).length === F.FIELDS.length && keys(vS).length === F.FIELDS.length);
+check("V3", "Finance: team and pay fields, not the private ones", j(keys(vF)) === j(F.FIELDS.filter((f) => f.see !== "people" && !f.whenSet /* OX1 */).map((f) => f.key)) && keys(vF).includes("bankAccount") && !keys(vF).includes("aadhaar"));
+check("V4", "HR and the person themself: every field", [vH, vS].every((v) => keys(v).length === F.FIELDS.filter((f) => !f.whenSet).length) /* OX1: without the four listed only when set */);
 const views = j([vM, vF, vH, vS]);
 check("V5", "no view holds a sensitive value in full", SECRET.every((s) => !views.includes(s)), SECRET.filter((s) => views.includes(s)));
 check("V6", "masked to the last 4: bank '•••• •••• 7891', PAN '••••••234Q', Aadhaar '•••• •••• 0123'", fieldOf(vH, "bankAccount").value === "•••• •••• 7891" && fieldOf(vH, "pan").value === "••••••234Q" && fieldOf(vH, "aadhaar").value === "•••• •••• 0123" && fieldOf(vH, "bankAccount").masked);

@@ -13,15 +13,15 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { getUser } from "../../../assets/js/data/store.js";
 import { jobHistoryFor, mayRecordJobChange, mayCancelJobChange, recordJobChange, cancelJobChange, jobChoices, currentValue, valueWords, backDays, dayWords,
-  JOB_FIELDS, todayLocal } from "../../../assets/js/data/employment-history.js";
+  JOB_FIELDS, jobFieldLabel, todayLocal } from "../../../assets/js/data/employment-history.js";
 import { lettersFor, LETTER_KINDS } from "../../../assets/js/data/letters.js";
-import { remindersFor, dismissReminder, mayManageReminders, REMINDER_RULES } from "../../../assets/js/data/reminders.js";
+import { remindersFor, dismissReminder, mayManageReminders, DOC_RULE } from "../../../assets/js/data/reminders.js";
 import { companyName } from "../../../assets/js/data/company-store.js";
 import { addDays } from "../../../assets/js/data/holidays.js";
 import { nameOf } from "../../../assets/js/ui/leave-view.js";
 import { useData, useSession } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
-import { pageUrl, LETTERS } from "../routes.js";
+import { pageUrl, LETTERS, DOCUMENTS } from "../routes.js";
 import { mayOpenPeoplePage } from "../shell/peopleAccess.js";
 import { Card, Pill } from "../components/Layout.jsx";
 import { Field, Input, Select, TextArea } from "../components/Form.jsx";
@@ -111,7 +111,7 @@ export function JobHistoryCard({ userId, id = "job-history" }) {
                     <span className="ch-timeline__date">{dayWords(c.effective)}</span>
                     {c.status === "pending" ? <Pill tone="warning">{`Takes effect on ${dayWords(c.effective)}`}</Pill> : <Pill tone={STATE[c.status][0]}>{STATE[c.status][1]}</Pill>}
                   </div>
-                  <p className="ch-timeline__what"><strong>{JOB_FIELDS[c.field]?.label ?? c.field}</strong>{": "}<span className="ch-from">{valueWords(c.field, c.from)}</span><span className="ch-arrow" aria-label="to"> → </span><span className="ch-to">{valueWords(c.field, c.to)}</span></p>
+                  <p className="ch-timeline__what"><strong>{jobFieldLabel(c.field)}</strong>{": "}<span className="ch-from">{valueWords(c.field, c.from)}</span><span className="ch-arrow" aria-label="to"> → </span><span className="ch-to">{valueWords(c.field, c.to)}</span></p>
                   <p className="ch-timeline__meta">{`By ${nameOf(c.recordedBy)}, ${issuedOn(c.recordedAt)}. ${c.reason}`}</p>
                   {refused && <p className="ch-timeline__warn" role="note">{refused}</p>}
                   {mayCancelJobChange(me, c, today) && <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" data-job-cancel={c.id} onClick={() => cancel(c)}>Cancel change</button>}
@@ -190,9 +190,9 @@ export function MyLettersCard({ userId }) {
 }
 
 // ---------- reminders ----------
-const RULE_TONE = { birthday: "violet", workAnniversary: "info", probationEnding: "warning", contractEnding: "warning", confirmationDue: "success" };
+const RULE_TONE = { birthday: "violet", workAnniversary: "info", probationEnding: "warning", contractEnding: "warning", confirmationDue: "success", [DOC_RULE]: "warning" };   // OX1: a document about to expire
 const RULE_ICON = { birthday: "M4 21h16M5 21v-7h14v7M12 14V9M12 6a1.5 1.5 0 0 1-1.5-1.5C10.5 3 12 2 12 2s1.5 1 1.5 2.5A1.5 1.5 0 0 1 12 6", workAnniversary: "M12 2l3 6 6 1-4.5 4.4 1 6.6L12 17l-5.5 3 1-6.6L3 9l6-1z",
-  probationEnding: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2", contractEnding: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2", confirmationDue: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M8 12l3 3 5-6" };
+  probationEnding: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2", contractEnding: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2", confirmationDue: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M8 12l3 3 5-6", [DOC_RULE]: "M6 2h9l5 5v15H6zM14 2v6h6M12 12v4M12 19h.01" };
 export function RemindersCard({ id = "reminders-card" }) {
   const { userId: me } = useSession();
   const toast = useToast();
@@ -213,7 +213,7 @@ export function RemindersCard({ id = "reminders-card" }) {
           {list.map((r) => (
             <li key={r.key} data-reminder={r.key} data-tone={RULE_TONE[r.rule]}>
               <span className="ch-reminders__icon" aria-hidden="true"><Icon d={RULE_ICON[r.rule]} /></span>
-              <span className="ch-reminders__text"><strong>{r.text}</strong><small>{`${REMINDER_RULES[r.rule].label}, ${dayWords(r.date)}`}</small></span>
+              <span className="ch-reminders__text"><strong>{r.text}</strong><small>{`${r.label}, ${dayWords(r.date)}`}</small></span>
               <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" data-dismiss={r.key} aria-label={`Dismiss: ${r.text}`} onClick={() => dismiss(r)}>Dismiss</button>
             </li>
           ))}
@@ -228,7 +228,7 @@ export const reminderCount = (userId) => (userId ? remindersFor(userId).length :
 export function BellReminders({ userId, shown = 5 }) {
   const list = useData(() => (userId ? remindersFor(userId) : []), [userId]);
   if (!list.length) return null;
-  const to = (r) => (mayOpenPeoplePage(LETTERS) || getUser(userId)?.id !== r.userId ? `${pageUrl("users/user-profile.html")}?id=${r.userId}` : pageUrl("account/my-profile.html"));
+  const to = (r) => (r.rule === DOC_RULE ? `${pageUrl(DOCUMENTS)}${r.own ? "?tab=mine" : `?tab=mine&person=${r.userId}`}` : mayOpenPeoplePage(LETTERS) || getUser(userId)?.id !== r.userId ? `${pageUrl("users/user-profile.html")}?id=${r.userId}` : pageUrl("account/my-profile.html"));
   return (
     <>
       <div className="bell-panel__header"><h3 className="bell-panel__title" id="bell-reminder-title">Reminders</h3></div>
@@ -236,7 +236,7 @@ export function BellReminders({ userId, shown = 5 }) {
         {list.slice(0, shown).map((r) => (
           <li key={r.key} data-bell-reminder={r.key}>
             <a className="bell-panel__item" href={to(r)}>
-              <span className="bell-panel__text"><span className="bell-panel__name">{REMINDER_RULES[r.rule].label}</span><span className="bell-panel__what">{r.text}</span></span>
+              <span className="bell-panel__text"><span className="bell-panel__name">{r.label}</span><span className="bell-panel__what">{r.text}</span></span>
             </a>
           </li>
         ))}

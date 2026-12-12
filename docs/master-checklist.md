@@ -90,14 +90,19 @@ Detail: [regional-shifts.md](regional-shifts.md).
 
 Detail: [calendar-directory-reports.md](calendar-directory-reports.md).
 
-## 8. Onboarding and exit, documents, notifications
+## 8. OX1: onboarding and exit, documents, announcements, employment fields
 
-- [ ] Onboarding and pre-boarding
-- [ ] Resignation, no-dues, asset clearance
-- [ ] Document centre with acknowledgement
+- [x] Employment fields: probation end, confirmation, contract end, work phone; job history rows; the three reminder rules on; work phone in the directory and the search
+- [x] Onboarding: templates (General joiner, Intern joiner), plans with owners, dates and states, Joining this week, My onboarding
+- [x] Exit: resignation (manager then HR through the resolver), notice period per employment type, clearances, asset return, exit interview for HR only, settlement record, Complete exit with the letters
+- [x] Document centre: company documents with versions, audience and acknowledgement, who has not read it, reminders in the bell; My documents with expiry
+- [x] Announcements: importance, office audience, start date, drafts, edits kept, read confirmation and read counts, search
+- [x] Report: Policy acknowledgements
 - [ ] Notification preferences
-- [ ] Announcement archive with categories and search
-- [ ] Reports
+- [ ] Onboarding and exit reports
+- [ ] An exit HR starts without a resignation (contract end, termination)
+
+Detail: [onboarding-exit-documents.md](onboarding-exit-documents.md).
 
 ## 9. HR helpdesk and light L&D
 

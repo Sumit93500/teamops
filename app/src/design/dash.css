@@ -207,3 +207,7 @@
   #it-numbers > .it-link:nth-child(even) { border-left: 1px solid var(--ds-border); }
   #it-numbers > .it-link:nth-child(n + 3) { border-top: 1px solid var(--ds-border); }
 }
+
+/* OX1: an announcement's importance */
+.dh-imp { flex: none; padding: 1px 8px; border-radius: 999px; font-size: var(--ds-text-xs); font-weight: 600; background: var(--dom-leave-soft); color: var(--dom-leave-ink); }
+.dh-post[data-importance="urgent"] .dh-imp { background: var(--dom-alert-soft); color: var(--dom-alert-ink); }

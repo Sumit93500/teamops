@@ -33,6 +33,8 @@ import { allTrips, claimedAgainst, estimateOf } from "./travel.js";
 import { budgetFlagFor } from "./budgets.js";
 import { allFunds, balanceOf, lowMarkOf, fundScopeWords } from "./petty-cash.js";
 import { issuedLetters } from "./letters.js";
+import { allCompanyDocuments, acknowledgementsOf } from "./company-documents.js";   // OX1
+import { officeNow } from "./shift-engine.js";
 import { allJobChanges, changeWords } from "./employment-history.js";
 import { toCsv } from "./csv.js";
 
@@ -124,6 +126,14 @@ const DEFS = [
     columns: [col("number", "Number"), col("person", "Person"), col("template", "Letter"), col("issuedBy", "Issued by"), col("date", "Issued on", "date"), col("status", "Status")], filters: dateFilters,
     run: (f, v) => (issuedLetters(v.id) ?? []).map((l) => ({ number: l.number, person: getUser(l.userId)?.name ?? l.userId, template: l.templateName, issuedBy: getUser(l.issuedBy)?.name ?? l.issuedBy, date: String(l.issuedAt).slice(0, 10), status: l.voidedAt ? "Voided" : "Issued" }))
       .filter((r) => r.date >= f.from && r.date <= f.to).sort((a, b) => a.date.localeCompare(b.date) || a.number.localeCompare(b.number)) },
+  { id: "policy-acknowledgements", title: "Policy acknowledgements", group: "Documents", permission: "documents:manage", about: "Who has and who has not acknowledged the current version of each company document that asks for it.",   // OX1
+    columns: [col("document", "Document"), col("version", "Version", "number"), col("person", "Person"), col("department", "Department"), col("status", "Status"), col("date", "Acknowledged on", "date")],
+    filters: [{ key: "status", label: "Status", type: "select", options: [{ value: "", label: "Everyone" }, { value: "waiting", label: "Not yet" }, { value: "done", label: "Acknowledged" }] }, deptFilter()],
+    run: (f, v) => (allCompanyDocuments(v.id) ?? []).filter((d) => d.ackRequired && !d.archived && d.current).sort((a, b) => a.title.localeCompare(b.title)).flatMap((d) => {
+      const a = acknowledgementsOf(v.id, d.id);
+      return a.people.filter((p) => !f.status || (f.status === "done") === Boolean(p.at)).filter((p) => !f.department || getUser(p.id)?.department === f.department)
+        .map((p) => ({ document: d.title, version: a.version, person: p.name, department: deptName(getUser(p.id)?.department), status: p.at ? "Acknowledged" : "Not yet", date: p.at ? officeNow(Date.parse(p.at)).date : "" }));
+    }) },
   { id: "job-history", title: "Job history changes", group: "People", permission: "users:view", about: "Changes to designation, department, manager, work location and employment type that take effect in a period.",
     columns: [col("person", "Person"), col("change", "Change"), col("effective", "Effective", "date"), col("status", "Status"), col("recordedBy", "Recorded by")], filters: dateFilters,
     run: (f) => allJobChanges().filter((c) => c.status !== "cancelled" && c.effective >= f.from && c.effective <= f.to)

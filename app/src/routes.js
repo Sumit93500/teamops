@@ -89,5 +89,14 @@ export const DIRECTORY = "users/directory.html";
 export const ORG_CHART = "users/org-chart.html";
 export const REPORTS_PAGE = "reports/reports.html";
 
+// OX1: the app's own pages (shell/ox1Access.js): Onboarding and Exit (People: onboarding:manage, exit:manage), one plan each (?id=; whoever has a
+// task in it), My onboarding (My work: while the person has a plan) and Documents (Main: everyone)
+export const ONBOARDING = "people/onboarding.html";
+export const ONBOARDING_PLAN = "people/onboarding-plan.html";
+export const MY_ONBOARDING = "account/my-onboarding.html";
+export const EXITS = "people/exits.html";
+export const EXIT_PLAN = "people/exit-plan.html";
+export const DOCUMENTS = "documents/documents.html";
+
 // "leave/holidays.html" -> "/pages/leave/holidays.html"
 export const pageUrl = (key) => `/pages/${key}`;

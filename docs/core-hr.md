@@ -37,6 +37,12 @@ rewritten (a job change goes through the store's own user edit, as any HR edit d
   form's save and its audit are as before), a field that did not change writes nothing, and a person created on the form records
   nothing. Existing entries are never rewritten.
 
+### Since OX1
+
+`probationEnd`, `confirmationDate`, `contractEnd` and `workPhone` are plain fields on the employee record, changed on the employee form; each
+real change is one applied row, as FX1's form edits are. `employmentOn` still returns its five values. Completing an exit adds a row on the
+field `status` ("Active to Left") dated the last working day. See [onboarding-exit-documents.md](onboarding-exit-documents.md).
+
 ## Change requests (E1, `data/employee-record.js`)
 
 E1's Profile change requests are the one system. Personal details (current and permanent address, phone, personal email, emergency
@@ -67,9 +73,11 @@ Marital status is not a field (parked); blood group is not included.
 ## Reminders (`data/reminders.js`, "officeos:reminder-rules", "officeos:reminder-dismissed")
 
 - **Rules** (`reminders:manage`, HR; the card sits on the Letters page): probation ending (15 days before, on), contract ending (30, on),
-  confirmation due (0, off), birthday (off), work anniversary (off). Birthday and anniversary look 7 days ahead.
-- **Worked out when read** from the employee record, nothing stored. A rule whose field the record doesn't have (probation end, contract
-  end and confirmation date don't exist yet) is **skipped**, and the rules card says so; it never reminds anyone until the field exists.
+  confirmation due (7, on since OX1), birthday (off), work anniversary (off). Birthday and anniversary look 7 days ahead.
+- **Worked out when read** from the employee record, nothing stored. OX1 added the fields the first three read (`probationEnd`,
+  `contractEnd`, `confirmationDate`), so no rule is skipped now; a rule whose field the record doesn't have would be, and the card would say so.
+- **Documents about to expire** (OX1, no switch): a person's own document with an expiry date in the next 30 days, for that person and for
+  `reminders:manage` holders; never for the manager. Dismissed like the rest.
 - **Who sees them:** HR and the Admin, everyone's (the dashboard's **Reminders** card and the bell); a manager only their direct reports'
   probation and contract reminders (no card when there are none). Dismissed per person (`officeos:reminder-dismissed`); someone who left
   has none.

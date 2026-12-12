@@ -87,6 +87,7 @@ export const ROLES = {
       "import:leave-balances", "import:attendance-corrections",   // I2: leave balances and attendance corrections from a file
       "export:leave", "export:attendance", "export:visits", "export:tasks", "export:payroll",   // I2: those lists as files (work tasks only)
       "letters:manage", "letters:issue", "reminders:manage",   // CH1: letter templates, issuing and voiding letters, the reminder rules
+      "onboarding:manage", "exit:manage", "documents:manage",   // OX1: onboarding and exit plans, the company documents
     ],
   },
 

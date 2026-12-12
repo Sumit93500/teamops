@@ -13,10 +13,10 @@
 //   KINDS  LIMITS  sniffType(bytes)  sanitizeName(name)  extensionOf(name)  checkFile(kind, name, bytes) -> { ok, type, mime, name } | { ok: false, code, error }
 //   sha256Hex(bytes) (async)  readBytes(file) (async: a Blob / File, an ArrayBuffer or a Uint8Array)  formatSize(bytes)
 
-export const KINDS = ["expense-payslip", "profile-photo", "employee-document"];
+export const KINDS = ["expense-payslip", "profile-photo", "employee-document", "company-document", "my-document"];   // OX1: the last two live in data/stored-file.js
 export const MB = 1024 * 1024;
-export const LIMITS = { "expense-payslip": 5 * MB, "profile-photo": 2 * MB, "employee-document": 5 * MB };
-export const TYPES_FOR = { "expense-payslip": ["pdf", "jpg", "png"], "profile-photo": ["jpg", "png"], "employee-document": ["pdf", "jpg", "png"] };
+export const LIMITS = { "expense-payslip": 5 * MB, "profile-photo": 2 * MB, "employee-document": 5 * MB, "company-document": MB, "my-document": MB };
+export const TYPES_FOR = { "expense-payslip": ["pdf", "jpg", "png"], "profile-photo": ["jpg", "png"], "employee-document": ["pdf", "jpg", "png"], "company-document": ["pdf", "jpg", "png"], "my-document": ["pdf", "jpg", "png"] };
 export const MIME = { pdf: "application/pdf", jpg: "image/jpeg", png: "image/png" };
 export const TYPE_WORD = { pdf: "PDF", jpg: "JPG", png: "PNG" };
 const EXT_TYPE = { pdf: "pdf", jpg: "jpg", jpeg: "jpg", png: "png" };

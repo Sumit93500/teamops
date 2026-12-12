@@ -168,8 +168,9 @@ export function AnnouncementsCard({ limit = POSTS_MAX }) {
       {d.posts.length === 0 ? <p className="dh-empty">No announcements right now.</p> : (
         <ul className="dh-posts">
           {d.posts.map((p) => (
-            <li key={p.id} className={`dh-post${p.pinned ? " is-pinned" : ""}`}>
+            <li key={p.id} className={`dh-post${p.pinned ? " is-pinned" : ""}`} data-importance={p.importance ?? "normal"}>
               <span className="dh-post__emoji" aria-hidden="true">📣</span>
+              {p.importance && p.importance !== "normal" && <span className="dh-imp">{p.importance === "urgent" ? "Urgent" : "Important"}</span>}{/* OX1 */}
               {p.pinned && <span className="dh-pin">Pinned</span>}
               <span className="dh-post__title" title={p.title}>{p.title}</span>
               <span className="dom-chip dh-post__date" data-dom="neutral">{formatDay(p.postedAt.slice(0, 10))}</span>

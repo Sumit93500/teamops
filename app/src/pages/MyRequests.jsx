@@ -29,6 +29,7 @@ import { useData, useSession, useCan } from "../data/hooks.js";
 import { countText } from "../data/counts.js";   // F2: one counter wording
 import { bump } from "../data/bus.js";
 import { pageUrl, IT_MINE, IT_REQUEST } from "../routes.js";
+import { ResignationCard } from "../ui/resignation.jsx";   // OX1
 
 const PAGE = "requests/my-requests.html";
 const TABS = [["all", "All"], ["pending", "Pending"], ["approved", "Approved"], ["rejected", "Rejected"]];
@@ -160,6 +161,7 @@ export default function MyRequests() {
             </div>
             <div className="card__body"><Stepper steps={steps} /></div>
           </section>
+          <ResignationCard />
           <div className="alert alert--info">You can cancel a request while it is still pending. Once it is approved or rejected, it can't be changed.</div>
         </aside>
       </div>

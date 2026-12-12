@@ -52,8 +52,28 @@ export const AUDIT_KINDS = [
   "nova-voice-changed",   // FX1: data/nova-settings.js (the Admin's switch for Nova's voice; nothing else about voice is audited)
   "region-settings-changed",   // RS1: data/region-settings.js (an office's region, a pack's numbers, the longest session)
   "calendar-setting-changed",   // CD1: data/calendar.js (the company switch for birthdays and anniversaries)
+  // OX1: data/checklists.js, onboarding.js, exits.js, company-documents.js, my-documents.js, announcements.js (ids, titles of tasks, dates; never
+  // what an interview says, a file's contents or an announcement's words)
+  "checklist-template-set", "onboarding-started", "onboarding-task-done", "onboarding-task-skipped", "onboarding-task-reopened", "onboarding-completed",
+  "exit-requested", "exit-approved", "exit-rejected", "exit-withdrawn", "exit-withdrawal-asked", "exit-withdrawal-declined", "exit-last-day-set",
+  "exit-settings-changed", "exit-plan-started", "exit-task-done", "exit-task-skipped", "exit-task-reopened", "exit-interview-saved", "exit-settlement-saved",
+  "exit-scheduled", "exit-completed", "exit-refused",
+  "company-document-added", "company-document-changed", "company-document-version", "company-document-archived", "document-acknowledged", "document-nudged",
+  "my-document-added", "my-document-removed", "my-document-viewed",
+  "announcement-drafted", "announcement-confirmed",
 ];
 export const AUDIT_LABEL = {
+  "checklist-template-set": "Checklist template changed", "onboarding-started": "Onboarding started", "onboarding-task-done": "Onboarding task done",   // OX1
+  "onboarding-task-skipped": "Onboarding task skipped", "onboarding-task-reopened": "Onboarding task opened again", "onboarding-completed": "Onboarding completed",
+  "exit-requested": "Resignation sent", "exit-approved": "Resignation approved", "exit-rejected": "Resignation rejected", "exit-withdrawn": "Resignation withdrawn",
+  "exit-withdrawal-asked": "Asked to withdraw a resignation", "exit-withdrawal-declined": "Withdrawal declined", "exit-last-day-set": "Last working day set",
+  "exit-settings-changed": "Notice period changed", "exit-plan-started": "Exit plan started", "exit-task-done": "Exit task done", "exit-task-skipped": "Exit task skipped",
+  "exit-task-reopened": "Exit task opened again", "exit-interview-saved": "Exit interview saved", "exit-settlement-saved": "Final settlement recorded",
+  "exit-scheduled": "Exit set to close on the last day", "exit-completed": "Exit completed", "exit-refused": "Exit couldn't close",
+  "company-document-added": "Company document added", "company-document-changed": "Company document changed", "company-document-version": "New version of a document",
+  "company-document-archived": "Company document archived or brought back", "document-acknowledged": "Document acknowledged", "document-nudged": "Readers nudged",
+  "my-document-added": "Own document added", "my-document-removed": "Own document removed", "my-document-viewed": "Someone's document opened",
+  "announcement-drafted": "Announcement draft saved", "announcement-confirmed": "Announcement confirmed as read",
   "nova-voice-changed": "Nova voice switch changed",   // FX1
   "region-settings-changed": "Region and overtime rules changed",   // RS1
   "calendar-setting-changed": "Calendar setting changed",   // CD1

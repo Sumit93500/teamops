@@ -222,6 +222,8 @@ export function assignmentHistory(viewerId, assetId) {
   if (can(v, "assets:view-all")) return rows;
   return can(v, "assets:view-own") ? rows.filter((r) => r.personId === v.id) : [];
 }
+// OX1: how many assets the register shows with this person now: a count only (no asset is named), for data/exits.js's asset-return task.
+export const assetsHeldBy = (personId) => { const box = store.read(); return box.assets.filter((a) => { const s = stateOf(box, a.id); return s.status === "assigned" && s.holderId === personId; }).length; };
 // Every asset a person has held, newest first, with the tag: for the person themself, or assets:view-all.
 export function assignmentsOf(viewerId, personId) {
   const v = active(viewerId);

@@ -29,3 +29,13 @@
 .help-faq p { margin: 0 0 var(--ds-space-3); font-size: var(--ds-text-sm); color: var(--ds-text-2); }
 .help-links { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .help-links a { font-size: var(--ds-text-sm); }
+
+/* OX1: importance (a soft fill and an edge), the confirmation, the earlier words */
+.post[data-importance="important"] { border-left: 4px solid var(--dom-leave); }
+.post[data-importance="urgent"] { border-left: 4px solid var(--dom-alert); }
+.post__body a { color: var(--ds-primary); overflow-wrap: anywhere; }
+.post__count { color: var(--ds-text); font-weight: 600; }
+.post__history { font-size: var(--ds-text-sm); color: var(--ds-text-2); }
+.post__history summary { cursor: pointer; width: max-content; }
+.post__history div { display: grid; gap: 2px; margin-top: var(--ds-space-2); }
+.post__history p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }

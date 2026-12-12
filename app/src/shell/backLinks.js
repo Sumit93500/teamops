@@ -4,9 +4,10 @@
 //
 // BACK_LINKS: the child page -> (ctx) => { page, label } of its parent. ctx: { userId, search: URLSearchParams, may(href) }.
 import { APP_NAV } from "./appNav.js";
+import { mayOpenOx1Page } from "./ox1Access.js";   // OX1
 import { getVisit } from "../../../assets/js/data/visits-store.js";
 import { getItRequest } from "../../../assets/js/data/it-desk.js";
-import { pageUrl, MY_VISITS, TEAM_VISITS, VISIT_PAGE, IT_REQUEST, IT_REQUESTS, IT_MINE, MY_LOCATIONS, PLACE_REQUEST } from "../routes.js";
+import { pageUrl, MY_VISITS, TEAM_VISITS, VISIT_PAGE, IT_REQUEST, IT_REQUESTS, IT_MINE, MY_LOCATIONS, PLACE_REQUEST, ONBOARDING, ONBOARDING_PLAN, EXITS, EXIT_PLAN } from "../routes.js";
 
 const PAGES = { myLeave: "leave/my-leave.html", users: "users/users-list.html", roles: "access/roles-list.html", profile: "account/my-profile.html" };
 
@@ -16,6 +17,8 @@ export const BACK_LINKS = {
   "users/user-profile.html": () => ({ page: PAGES.users, label: "Users" }),
   "access/role-editor.html": () => ({ page: PAGES.roles, label: "Roles & permissions" }),
   "account/change-password.html": () => ({ page: PAGES.profile, label: "My profile" }),
+  [ONBOARDING_PLAN]: () => (mayOpenOx1Page(ONBOARDING) ? { page: ONBOARDING, label: "Onboarding" } : null),   // OX1: HR comes from the list; an owner from their bell or inbox
+  [EXIT_PLAN]: () => (mayOpenOx1Page(EXITS) ? { page: EXITS, label: "Exit" } : null),
   [PLACE_REQUEST]: () => ({ page: MY_LOCATIONS, label: "My locations" }),   // CI2
   [VISIT_PAGE]: ({ userId, search }) => {
     const v = getVisit(search.get("id") ?? "");

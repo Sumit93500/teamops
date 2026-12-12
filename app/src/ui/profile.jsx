@@ -13,7 +13,7 @@ import { accountOf, issueReset, unlockAccount, setSignInEnabled } from "../../..
 import { openPasswordReset } from "../../../assets/js/data/it-desk.js";   // IT2
 import { newSignIn } from "../../../assets/js/data/it-desk.js";   // IT1
 import { eventsFor, AUDIT_LABEL } from "../../../assets/js/data/audit-trail.js";
-import { nameOf } from "../../../assets/js/ui/leave-view.js";
+import { nameOf, formatDay } from "../../../assets/js/ui/leave-view.js";
 import { rupees } from "../../../assets/js/ui/money.js";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
@@ -93,6 +93,7 @@ function Value({ userId, field }) {
   if (field.kind === "list") return <Rows userId={userId} field={field} />;
   if (empty(field.value)) return <span className="is-muted">Not given</span>;
   if (field.masked) return <Masked userId={userId} field={field} />;
+  if (["probationEnd", "confirmationDate", "contractEnd"].includes(field.key)) return <span className="pf-value">{formatDay(field.value, true)}</span>;   // OX1
   return <span className="pf-value">{String(field.value)}</span>;
 }
 

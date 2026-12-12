@@ -1,0 +1,95 @@
+/* ==========================================================================================================================
+   OX1: Onboarding, Exit, Documents and the resignation card. Soft surfaces (no 1px boxes), a state's colour on its dot and edge through the
+   --dom tokens, one column on a phone. Motion only where it is allowed (no-preference and not <html data-motion="reduce">).
+   ========================================================================================================================== */
+.ox-two { display: grid; gap: var(--ds-space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
+.ox-link { font-weight: 600; color: var(--ds-text); }
+a.ox-link { color: var(--ds-primary); text-decoration: none; }
+a.ox-link:hover { text-decoration: underline; }
+.ox-pills { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+
+/* a plan's bar */
+.ox-progress { display: grid; gap: 4px; min-width: 150px; --ox: var(--dom-approvals); }
+.ox-progress[data-tone="late"] { --ox: var(--dom-alert); }
+.ox-progress[data-tone="done"] { --ox: var(--dom-money); }
+.ox-progress__track { display: block; height: 8px; border-radius: 8px; background: var(--ds-surface-3); overflow: hidden; }
+.ox-progress__bar { display: block; height: 100%; border-radius: 8px; background: var(--ox); transform-origin: left; }
+.ox-progress__text { font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+
+/* tasks by owner */
+.ox-groups { display: grid; gap: var(--ds-space-5); margin-top: var(--ds-space-4); }
+.ox-group__head { display: flex; align-items: baseline; gap: 8px; margin-bottom: var(--ds-space-2); }
+.ox-group__title { margin: 0; font-size: var(--ds-text-base, 14px); font-weight: 650; color: var(--ds-text); }
+.ox-group__count { font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+.ox-tasks, .ox-list, .ox-docs, .ox-edit, .ox-people { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--ds-space-2); }
+.ox-task { display: flex; align-items: center; gap: 10px 12px; padding: 10px 12px; border-radius: var(--ds-radius-md); background: var(--ds-surface-2); --ox: var(--dom-approvals); --ox-ink: var(--dom-approvals-ink); --ox-soft: var(--dom-approvals-soft); }
+.ox-task[data-state="overdue"] { --ox: var(--dom-alert); --ox-ink: var(--dom-alert-ink); --ox-soft: var(--dom-alert-soft); background: var(--dom-alert-soft); }
+.ox-task[data-state="done"] { --ox: var(--dom-money); --ox-ink: var(--dom-money-ink); --ox-soft: var(--dom-money-soft); }
+.ox-task[data-state="skipped"] { --ox: var(--dom-neutral); --ox-ink: var(--dom-neutral-ink); --ox-soft: var(--dom-neutral-soft); }
+.ox-task__dot { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--ox-soft); color: var(--ox); }
+.ox-task[data-state="overdue"] .ox-task__dot { background: var(--ds-surface-1); }
+.ox-task__dot .icon { width: 18px; height: 18px; }
+.ox-task__text { flex: 1 1 200px; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.ox-task__title { font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-text); }
+.ox-task[data-state="done"] .ox-task__title, .ox-task[data-state="skipped"] .ox-task__title { font-weight: 500; }
+.ox-task__meta, .ox-task__note { font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+.ox-task__state { font-weight: 650; color: var(--ox-ink); }
+.ox-task__actions, .ox-row__actions { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+
+/* plain rows: templates, joiners, documents */
+.ox-row { display: flex; align-items: center; gap: 8px 12px; padding: 10px 12px; border-radius: var(--ds-radius-md); background: var(--ds-surface-2); }
+.ox-row__text { flex: 1 1 180px; min-width: 0; display: grid; gap: 2px; font-size: var(--ds-text-sm); color: var(--ds-text); overflow-wrap: anywhere; }
+.ox-row__text small { font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+.ox-list + .ds-hint { margin-top: var(--ds-space-3); }
+
+/* the template editor */
+.ox-edit { gap: var(--ds-space-3); }
+.ox-edit__row { display: grid; gap: var(--ds-space-2) var(--ds-space-3); grid-template-columns: minmax(0, 2.4fr) minmax(0, 1.1fr) minmax(0, 1.1fr) 88px; align-items: start; padding: var(--ds-space-3); border-radius: var(--ds-radius-md); background: var(--ds-surface-2); }
+.ox-edit__row > *, .ox-edit__row .ds-input, .ox-edit__row input[type="number"] { min-width: 0; }
+.ox-edit__row input[type="number"] { width: 100%; }
+#exit-list [role="tablist"], #onboarding-plans [role="tablist"] { margin-bottom: var(--ds-space-3); }
+.ox-edit__end { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* the exit interview and Complete exit */
+.ox-rating, .ox-checks { margin: 0; padding: 0; border: 0; min-width: 0; }
+.ox-rating legend, .ox-checks legend { padding: 0; margin-bottom: 6px; font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-text); }
+.ox-rating__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ox-rating__opt { position: relative; }
+.ox-rating__opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ox-rating__opt span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--ds-surface-3); color: var(--ds-text); font-weight: 600; }
+.ox-rating__opt input:checked + span { background: var(--ds-primary); color: var(--ds-on-primary); }
+.ox-rating__opt input:focus-visible + span { outline: 2px solid var(--ds-focus-color, var(--ds-primary)); outline-offset: 2px; }
+.ox-checks { display: grid; gap: 8px; }
+.ox-checks label { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: var(--ds-text-sm); color: var(--ds-text); }
+
+/* company documents: a card each, its category's colour on the paper */
+.ox-docs { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: var(--ds-space-3); }
+.ox-doc { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px 14px; align-content: space-between; padding: var(--ds-space-4); border-radius: var(--ds-radius-lg); background: var(--ds-surface-1); box-shadow: var(--ds-shadow-1); }
+.ox-doc[data-due] { box-shadow: var(--ds-shadow-1), inset 4px 0 0 var(--dom-leave); }
+.ox-doc__icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--ds-radius-md); background: var(--dom-soft); color: var(--dom-ink); }
+.ox-doc__icon .icon { width: 22px; height: 22px; }
+.ox-doc__text { min-width: 0; overflow-wrap: anywhere; }
+.ox-doc__title { margin: 0 0 2px; font-size: var(--ds-text-base, 14px); font-weight: 650; color: var(--ds-text); }
+.ox-doc__meta, .ox-doc__note { margin: 0; font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+.ox-doc__done { margin: 6px 0 0; }
+.ox-doc__actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.ox-versions { font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+.ox-versions summary { cursor: pointer; width: max-content; padding: 2px 0; }
+.ox-versions ul { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.ox-versions li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.ox-people { margin-top: var(--ds-space-3); gap: 0; max-height: 340px; overflow: auto; }
+.ox-people li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 2px; font-size: var(--ds-text-sm); color: var(--ds-text); }
+.ox-people small { color: var(--ds-text-2); }
+
+@media (max-width: 640px) {
+  .ox-task, .ox-row { flex-wrap: wrap; }
+  .ox-task__actions { width: 100%; padding-left: 44px; }
+  .ox-row--doc .ox-row__text { flex-basis: 100%; }
+  .ox-edit__row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ox-edit__row > :first-child { grid-column: 1 / -1; }
+  .ox-doc__actions > .ds-btn { flex: 1 1 auto; justify-content: center; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]):not([data-motion="off"]) .ox-progress__bar { animation: m-grow-x .5s ease-out both; }
+  html:not([data-motion="reduce"]):not([data-motion="off"]) .ox-task, html:not([data-motion="reduce"]):not([data-motion="off"]) .ox-row, html:not([data-motion="reduce"]):not([data-motion="off"]) .ox-doc { animation: m-rise .2s ease-out both; }
+}

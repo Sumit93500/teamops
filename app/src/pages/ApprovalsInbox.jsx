@@ -43,6 +43,8 @@ import { PLACE_FLOW, placeTitle, placeDetails } from "../ui/places.jsx";   // CI
 import { TRIP_FLOW, ADVANCE_FLOW, tripTitle, tripDetails, advanceTitle, advanceDetails } from "../ui/travel.jsx";   // TE1
 import { allTrips } from "../../../assets/js/data/travel.js";   // CH1 (A1)
 import { allAdvances } from "../../../assets/js/data/advances.js";
+import { decidedExits } from "../../../assets/js/data/exits.js";   // OX1
+import { EXIT_FLOW, WITHDRAWAL_FLOW, exitTitle, exitDetails, withdrawalTitle, withdrawalDetails, taskTitle, taskDetails, taskLink } from "../ui/exitflow.jsx";
 import { otText } from "../ui/shifts.jsx";
 import { RouteFlags, FlagChips, DelegationCard, RulesCard, HandedOnCard, flagWords } from "../ui/approvals.jsx";   // MG1
 import { itemFlags, handedOnFor } from "../data/approvalRoutes.js";
@@ -57,7 +59,7 @@ const PAGE = "requests/approvals-inbox.html";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TABS = [["pending", "Pending"], ["approved", "Approved"], ["rejected", "Rejected"]];
 const LOC_TAB = ["locations-view", "Location changes"];   // L4: HR's read-only tab
-const TYPES = ["Access", "Purchase", "System", "Leave", "Attendance", "Shift", "Expense", "Asset", "Salary", "Location", "Profile", "Overtime", "Sign-in", "Visit", "IT", "Trip", "Advance"];   // AT1: Shift   // E1: Profile, bank and tax changes; SH1: Overtime
+const TYPES = ["Access", "Purchase", "System", "Leave", "Attendance", "Shift", "Expense", "Asset", "Salary", "Location", "Profile", "Overtime", "Sign-in", "Visit", "IT", "Trip", "Advance", "Exit", "Task"];   // AT1: Shift   // E1: Profile, bank and tax changes; SH1: Overtime
 const STATS = [["Waiting for you", 3, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2"], ["Approved this week", 2, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M8 12l3 3 5-6"],
   ["Rejected this week", 4, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M9 9l6 6M15 9l-6 6"], ["Average response", 1, "M4 20V10M10 20V4M16 20v-7M22 20H2"]];
 // The old page's sample rows (data-static in its HTML): pending ones wait for nobody, their buttons are placeholders.
@@ -92,7 +94,7 @@ const reachedAt = (claim, entry) => claim.history[claim.history.indexOf(entry) -
 function readInbox(userId, role) {
   const user = getUser(userId);
   const allLeave = can("leave:approve"), allCorrections = can("attendance:approve"), showSalary = can("salary:view");
-  const waiting = user ? waitingFor(userId, role) : { leave: [], corrections: [], expenses: [], assets: [], salary: [], locations: [], profile: [], overtime: [], unlock: [], visits: [], visitLocations: [], itApprovals: [], shiftChanges: [], swapConsents: [], places: [], trips: [], advances: [] };
+  const waiting = user ? waitingFor(userId, role) : { leave: [], corrections: [], expenses: [], assets: [], salary: [], locations: [], profile: [], overtime: [], unlock: [], visits: [], visitLocations: [], itApprovals: [], shiftChanges: [], swapConsents: [], places: [], trips: [], advances: [], exits: [], exitWithdrawals: [], planTasks: [] };
   const asDecidedBy = (request) => {
     const i = request.history.map((h) => h.byUserId === userId && (h.decision === "approved" || h.decision === "rejected")).lastIndexOf(true);
     return i < 0 ? null : { ...request, status: request.history[i].decision, history: request.history.slice(0, i + 1) };
@@ -212,6 +214,16 @@ function readInbox(userId, role) {
   const youDid = (h) => `you ${h.what === "rejected" ? "rejected" : "approved"} it${h.what === "approved-manager" ? " at the manager stage" : ""}${h.what === "rejected" && h.note ? `: ${h.note}` : ""}`;
   const tripDoneRow = ({ r, h }) => ({ ...tripRow(r), details: `${tripDetails(r)}; ${youDid(h)}`, when: formatDay(localDateOf(h.at)), pending: false });
   const advDoneRow = ({ r, h }) => ({ ...advRow(r), details: `${advanceDetails(r)}; ${youDid(h)}`, when: formatDay(localDateOf(h.at)), pending: false });
+  // OX1: resignations (the manager, then HR), withdrawals HR agrees to, and the checklist tasks this person owns (opened, never approved)
+  const exPending = [...(waiting.exits ?? [])], wdPending = [...(waiting.exitWithdrawals ?? [])], ptPending = [...(waiting.planTasks ?? [])].sort((a, b) => a.due.localeCompare(b.due) || a.id.localeCompare(b.id));
+  const exRow = (r) => ({ type: "exit", kind: "exits", id: r.id, userId: r.userId, title: exitTitle(r), badge: "Exit", by: nameOf(r.userId), details: exitDetails(r),
+    attrs: { "data-exit": r.id }, when: waitingSince(r.history.filter((h) => h.what === "approved-manager").at(-1)?.at ?? r.requestedAt), pending: true, record: r, permission: undefined });
+  const wdRow = (r) => ({ type: "exit", kind: "exitWithdrawals", id: r.id, userId: r.userId, title: withdrawalTitle(r), badge: "Exit", by: nameOf(r.userId), details: withdrawalDetails(r),
+    attrs: { "data-withdrawal": r.id }, when: waitingSince(r.withdrawal.askedAt), pending: true, record: r, permission: "exit:manage", labels: WITHDRAWAL_FLOW.labels.buttons });
+  const ptRow = (t) => ({ type: "task", kind: "planTasks", id: t.id, userId: t.userId, title: taskTitle(t), badge: "Task", by: nameOf(t.userId), details: taskDetails(t),
+    attrs: { "data-plan-task": t.id }, when: waitingSince(t.requestedAt), pending: true, record: t, href: taskLink(t) });
+  const exDecided = (s) => teDecided(decidedExits(userId), s);
+  const exDoneRow = ({ r, h }) => ({ ...exRow(r), details: `${exitDetails(r)}; ${youDid(h)}`, when: formatDay(localDateOf(h.at)), pending: false });
   // IT2: IT requests waiting for this Admin (once each: the desk's own list) and the ones they approved or rejected
   const itPending = [...(waiting.itApprovals ?? [])].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id, "en", { numeric: true }));
   const itDecided = (s) => (user ? itDecidedBy(userId) : []).filter((x) => x.decision === s);
@@ -231,11 +243,11 @@ function readInbox(userId, role) {
   const real = (which) => {
     if (which === "pending") {
       return [...leavePending.map((r) => [r.appliedOn, leaveRow(r)]), ...corrPending.map((r) => [r.appliedOn, corrRow(r)]), ...expPending.map((c) => [c.appliedOn, expRow(c)]),
-        ...assetPending.map((r) => [r.appliedOn, assetRow(r)]), ...salaryPending.map((p) => [p.enteredAt, salaryRow(p)]), ...locPending.map((r) => [localDateOf(r.requestedAt), locRow(r)]), ...profPending.map((r) => [localDateOf(r.requestedAt), profRow(r)]), ...itPending.map((r) => [localDateOf(r.createdAt), itRow(r)]), ...placePending.map((p) => [localDateOf(p.requestedAt), placeRow(p)]), ...tripPending.map((t) => [localDateOf(t.requestedAt), tripRow(t)]), ...advPending.map((a) => [localDateOf(a.requestedAt), advRow(a)]), ...otPending.map((o) => [localDateOf(o.requestedAt), otRow(o)]), ...ulPending.map((q) => [localDateOf(q.requestedAt), ulRow(q)]), ...visitPending.map((v) => [localDateOf(v.requestedAt), visitRow(v)]), ...visitLocPending.map((v) => [localDateOf(v.requestedAt), visitLocRow(v)]), ...shPending.map((r) => [localDateOf(r.requestedAt), shRow(r)]), ...swPending.map((r) => [localDateOf(r.requestedAt), swRow(r)])].sort((a, b) => a[0].localeCompare(b[0])).map((x) => x[1]);
+        ...assetPending.map((r) => [r.appliedOn, assetRow(r)]), ...salaryPending.map((p) => [p.enteredAt, salaryRow(p)]), ...locPending.map((r) => [localDateOf(r.requestedAt), locRow(r)]), ...profPending.map((r) => [localDateOf(r.requestedAt), profRow(r)]), ...itPending.map((r) => [localDateOf(r.createdAt), itRow(r)]), ...placePending.map((p) => [localDateOf(p.requestedAt), placeRow(p)]), ...tripPending.map((t) => [localDateOf(t.requestedAt), tripRow(t)]), ...advPending.map((a) => [localDateOf(a.requestedAt), advRow(a)]), ...exPending.map((r) => [localDateOf(r.requestedAt), exRow(r)]), ...wdPending.map((r) => [localDateOf(r.withdrawal.askedAt), wdRow(r)]), ...ptPending.map((t) => [localDateOf(t.requestedAt), ptRow(t)]), ...otPending.map((o) => [localDateOf(o.requestedAt), otRow(o)]), ...ulPending.map((q) => [localDateOf(q.requestedAt), ulRow(q)]), ...visitPending.map((v) => [localDateOf(v.requestedAt), visitRow(v)]), ...visitLocPending.map((v) => [localDateOf(v.requestedAt), visitLocRow(v)]), ...shPending.map((r) => [localDateOf(r.requestedAt), shRow(r)]), ...swPending.map((r) => [localDateOf(r.requestedAt), swRow(r)])].sort((a, b) => a[0].localeCompare(b[0])).map((x) => x[1]);
     }
     return [...leaveDecided(which).map((r) => [decisionOf(r).at, leaveRow(r)]), ...corrDecided(which).map((r) => [decisionOf(r).at, corrRow(r)]),
       ...expDecided(which).map((x) => [x.entry.at, expRow(x.claim, x.entry)]), ...assetDecided(which).map((x) => [x.entry.at, assetRow(x.request, x.entry)]),
-      ...salaryDecided(which).map((p) => [new Date(p.decidedAt).toISOString(), salaryRow(p)]), ...locDecided(which).map((r) => [r.decidedAt, locRow(r)]), ...profDecided(which).map((r) => [r.decidedAt, profRow(r)]), ...itDecided(which).map((x) => [x.at, itRow(x.request, x)]), ...otDecided(which).map((o) => [o.decision.at, otRow(o)]), ...ulDecided(which).map((q) => [q.at, ulRow(q)]), ...visitDecided(which).map((v) => [v.approvedAt, visitRow(v)]), ...shDecided(which).map((x) => [x.h.at, shRow(x.r, x.h)]), ...tripDecided(which).map((x) => [x.h.at, tripDoneRow(x)]), ...advDecided(which).map((x) => [x.h.at, advDoneRow(x)])].sort((a, b) => b[0].localeCompare(a[0])).map((x) => x[1]);   // CH1: trips, advances
+      ...salaryDecided(which).map((p) => [new Date(p.decidedAt).toISOString(), salaryRow(p)]), ...locDecided(which).map((r) => [r.decidedAt, locRow(r)]), ...profDecided(which).map((r) => [r.decidedAt, profRow(r)]), ...itDecided(which).map((x) => [x.at, itRow(x.request, x)]), ...otDecided(which).map((o) => [o.decision.at, otRow(o)]), ...ulDecided(which).map((q) => [q.at, ulRow(q)]), ...visitDecided(which).map((v) => [v.approvedAt, visitRow(v)]), ...shDecided(which).map((x) => [x.h.at, shRow(x.r, x.h)]), ...tripDecided(which).map((x) => [x.h.at, tripDoneRow(x)]), ...exDecided(which).map((x) => [x.h.at, exDoneRow(x)]), ...advDecided(which).map((x) => [x.h.at, advDoneRow(x)])].sort((a, b) => b[0].localeCompare(a[0])).map((x) => x[1]);   // CH1: trips, advances
   };
   const samples = false;   // F2: the old page's sample rows (role change, purchase order, backup restore) are not shown
   const inbox = (which) => (which === "pending" ? [...(samples ? SAMPLE_PENDING.map((s) => ({ ...s, sample: true })) : []), ...real("pending")]
@@ -265,7 +277,7 @@ function readInbox(userId, role) {
   const changes = [...salaryByMe("approved"), ...salaryByMe("rejected")].map((p) => ({ status: p.status, date: localDateOf(p.decidedAt), auto: false, days: (Date.parse(p.decidedAt) - Date.parse(p.enteredAt)) / DAY_MS }));
   const homes = [...locDecided("approved"), ...locDecided("rejected")].map((r) => ({ status: r.status, date: localDateOf(r.decidedAt), auto: false, days: (Date.parse(r.decidedAt) - Date.parse(r.requestedAt)) / DAY_MS }));
   // FX1: decided trips and advances count like every other kind: the day of the decision, and the time since the step before it
-  const tripsAdvs = [...tripDecided("approved"), ...tripDecided("rejected"), ...advDecided("approved"), ...advDecided("rejected")].map(({ r, h }) => {
+  const tripsAdvs = [...tripDecided("approved"), ...tripDecided("rejected"), ...advDecided("approved"), ...advDecided("rejected"), ...exDecided("approved"), ...exDecided("rejected")].map(({ r, h }) => {
     const i = r.history.indexOf(h);
     return { status: h.what === "rejected" ? "rejected" : "approved", date: localDateOf(h.at), auto: false, days: (Date.parse(h.at) - Date.parse(i > 0 ? r.history[i - 1].at : (r.requestedAt ?? h.at))) / DAY_MS };
   });
@@ -290,6 +302,7 @@ function readInbox(userId, role) {
     ...[...itDecided("approved"), ...itDecided("rejected")].map((x) => ({ title: `IT: ${x.request.title}`, badge: "IT", by: nameOf(x.request.requesterId), status: x.decision, date: localDateOf(x.at) })).filter((x) => x.date >= since),
     ...[...tripDecided("approved"), ...tripDecided("rejected")].map(({ r, h }) => ({ title: tripTitle(r), badge: "Trip", by: nameOf(r.userId), status: h.what === "rejected" ? "rejected" : "approved", date: localDateOf(h.at) })).filter((x) => x.date >= since),   // CH1
     ...[...advDecided("approved"), ...advDecided("rejected")].map(({ r, h }) => ({ title: advanceTitle(r), badge: "Advance", by: nameOf(r.userId), status: h.what === "rejected" ? "rejected" : "approved", date: localDateOf(h.at) })).filter((x) => x.date >= since),
+    ...[...exDecided("approved"), ...exDecided("rejected")].map(({ r, h }) => ({ title: exitTitle(r), badge: "Exit", by: nameOf(r.userId), status: h.what === "rejected" ? "rejected" : "approved", date: localDateOf(h.at) })).filter((x) => x.date >= since),   // OX1
   ].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
   // L4: HR's read-only view of every home location change, newest request first
   const locView = user && can("users:edit") && !can("locations:review")
@@ -300,7 +313,7 @@ function readInbox(userId, role) {
 export default function ApprovalsInbox() {
   const { userId, role } = useSession();
   const canWorkflows = useCan("workflows:view"), canDecideSamples = useCan("approvals:decide");
-  const flows = { leave: useDecision(LEAVE_FLOW), corrections: useDecision(CORRECTION_FLOW), expenses: useDecision(EXPENSE_FLOW), assets: useDecision(ASSET_FLOW), salary: useDecision(SALARY_FLOW), locations: useDecision(LOCATION_FLOW), profile: useDecision(PROFILE_FLOW), overtime: useDecision(OVERTIME_FLOW), unlock: useDecision(UNLOCK_FLOW), visits: useDecision(VISIT_FLOW), visitLocations: useDecision(VISIT_LOCATION_FLOW), itApprovals: useDecision(IT_FLOW), shiftChanges: useDecision(SHIFT_FLOW), swapConsents: useDecision(SWAP_FLOW), places: useDecision(PLACE_FLOW), trips: useDecision(TRIP_FLOW), advances: useDecision(ADVANCE_FLOW) };
+  const flows = { leave: useDecision(LEAVE_FLOW), corrections: useDecision(CORRECTION_FLOW), expenses: useDecision(EXPENSE_FLOW), assets: useDecision(ASSET_FLOW), salary: useDecision(SALARY_FLOW), locations: useDecision(LOCATION_FLOW), profile: useDecision(PROFILE_FLOW), overtime: useDecision(OVERTIME_FLOW), unlock: useDecision(UNLOCK_FLOW), visits: useDecision(VISIT_FLOW), visitLocations: useDecision(VISIT_LOCATION_FLOW), itApprovals: useDecision(IT_FLOW), shiftChanges: useDecision(SHIFT_FLOW), swapConsents: useDecision(SWAP_FLOW), places: useDecision(PLACE_FLOW), trips: useDecision(TRIP_FLOW), advances: useDecision(ADVANCE_FLOW), exits: useDecision(EXIT_FLOW), exitWithdrawals: useDecision(WITHDRAWAL_FLOW) };
   const [tab, setTab] = useState(0);
   const [type, setType] = useState("");
   const [flag, setFlag] = useState("");   // MG1: "", "delegated", "escalated"
@@ -340,6 +353,7 @@ export default function ApprovalsInbox() {
     { key: "actions", label: "Actions", actions: true, render: (r) => {
       if (r.sample) return r.decidedClone ? null : sampleButtons;
       if (!r.pending) return null;
+      if (r.href) return <a className="btn btn--primary btn--sm" href={r.href} aria-label={`Open the checklist: ${r.title}`}>Open</a>;   // OX1
       const flow = flows[r.kind];
       return <DecisionButtons permission={r.permission} labels={r.kind === "unlock" ? UNLOCK_FLOW.labels.buttons : r.labels} onReject={() => flow.reject(r.record)} onApprove={() => flow.approve(r.record)} />;
     } },
@@ -361,7 +375,7 @@ export default function ApprovalsInbox() {
   ];
   const WHO = [["Expense claims", chain.always], ["", `Then ${chain.extra} too, above ${rupees(EXPENSE_POLICY.adminAbove)}`], ["Leave requests", "Manager, then HR or an Admin"],
     ["Attendance corrections", "Manager, then HR or an Admin"], ["Salary revisions", "Finance, then an Admin"],
-    ["Asset requests", "Manager, then an Admin"], ["Home location changes", "An Admin"], ["Overtime", "Manager; HR or an Admin for people without one"], ["Visits", "Manager; HR or an Admin for people without one"], ["Locked accounts", "An Admin"], ["IT requests", "An Admin: never IT, never the person it is about"]];
+    ["Asset requests", "Manager, then an Admin"], ["Home location changes", "An Admin"], ["Overtime", "Manager; HR or an Admin for people without one"], ["Visits", "Manager; HR or an Admin for people without one"], ["Resignations", "Manager, then HR"], ["Locked accounts", "An Admin"], ["IT requests", "An Admin: never IT, never the person it is about"]];
 
   return (
     <Frame page={PAGE}>

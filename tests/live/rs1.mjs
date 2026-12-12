@@ -62,7 +62,7 @@ const neelLoc = S.updateUser(AARAV, NEEL, { location: "Austin office" });   // N
 // ---------- P ----------
 section("P  no new permission; the audit kind");
 const counts = Object.fromEntries(RO.ROLE_KEYS.map((k) => [k, RO.ROLES[k].permissions.length]));
-check("P1", "still 160 permissions in 58 modules: Admin 156, HR 90, Finance 75, Employee 42, IT 57", PM.ALL_PERMISSIONS.length === 160 && Object.keys(PM.PERMISSIONS).length === 58 && j(counts) === j({ admin: 156, hr: 90, fin: 75, emp: 42, it: 57 }), j([PM.ALL_PERMISSIONS.length, counts]));
+check("P1", "still 163 permissions in 61 modules: Admin 159, HR 93, Finance 75, Employee 42, IT 57", PM.ALL_PERMISSIONS.length === 163 /* OX1 (behaviour; was 160: onboarding:manage, exit:manage, documents:manage) */ && Object.keys(PM.PERMISSIONS).length === 61 && j(counts) === j({ admin: 159, hr: 93, fin: 75, emp: 42, it: 57 }), j([PM.ALL_PERMISSIONS.length, counts]));
 check("P2", "the audit kind region-settings-changed exists with a label", AU.AUDIT_KINDS.includes("region-settings-changed") && AU.AUDIT_LABEL["region-settings-changed"] === "Region and overtime rules changed");
 check("P3", "the fixtures: Neel on Night from 1 Dec, two offices, Tara at London, Neel's Work location Austin", Boolean(NEEL && TARA && LON && AUS) && AS.shiftIdOn(NEEL, "2026-12-10") === "SH-3" && OF.officeIdOf(TARA) === LON && neelLoc.ok && S.getUser(NEEL).location === "Austin office", j([NEEL, TARA, LON, AUS, neelLoc.error]));
 

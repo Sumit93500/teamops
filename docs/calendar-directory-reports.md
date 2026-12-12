@@ -37,9 +37,9 @@ most 62 days a read.
 
 ## Directory
 
-Name, designation, department, office, who the person reports to and the work email. HR (`users:view`) also sees employment type and
+Name, designation, department, office, who the person reports to, the work email and the work phone (OX1). HR (`users:view`) also sees employment type and
 status. **No personal detail:** no personal phone or email, address, date of birth, bank detail, ID or pay. The record's `phone` is the
-person's own contact and there is no work phone field, so none is listed (a later round may add one). Only active people are listed; HR may
+person's own contact and is never listed; `workPhone` (OX1, set by HR) is, also in the CSV after Work email and in the people search. Only active people are listed; HR may
 include inactive ones. A name links to the profile only where the person may open it (`profileLinkable`), otherwise it opens the directory
 card. The CSV is for holders of `export:employees` (HR, Admin).
 
@@ -79,6 +79,7 @@ over everyone it covers; a person who only has direct reports runs the reports m
 | Trips over estimate and over budget | Money | `advances:manage` | no |
 | Petty cash by fund | Money | `pettycash:view` | no |
 | Letters issued | Documents | `letters:issue` | no |
+| Policy acknowledgements (OX1) | Documents | `documents:manage` | no |
 
 "Save these filters" keeps the filters per person and report. **Later rounds:** the Admin's report catalog (building a report from the
 screen) will use this engine; so will a column picker, Excel and drill-down. They are not in CD1.

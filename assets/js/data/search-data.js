@@ -33,7 +33,7 @@ export function searchPeople(viewerId, query) {
   const q = norm(query);
   const rows = q ? directoryRows(viewerId, { q }) : null;
   if (!rows) return [];
-  return rows.slice(0, MAX_EACH).map((r) => ({ kind: "person", label: r.name, meta: [r.designation, r.department].filter(Boolean).join(" · ") || "Person",
+  return rows.slice(0, MAX_EACH).map((r) => ({ kind: "person", label: r.name, meta: [r.designation, r.department, r.workPhone].filter(Boolean).join(" · ") || "Person",
     ...(r.linkable ? { page: PROFILE_PAGE, id: r.id } : { page: DIRECTORY_PAGE, q: r.name }) }));
 }
 

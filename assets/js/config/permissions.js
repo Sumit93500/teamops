@@ -125,6 +125,13 @@ export const PERMISSIONS = {
   employment:    ["history"],
   letters:       ["manage", "issue", "view-own"],
   reminders:     ["manage"],
+  // OX1 (2026-12-12): docs/onboarding-exit-documents.md. onboarding:manage the onboarding templates and everyone's plans; exit:manage resignations
+  // after the manager, exit plans, interviews and Complete exit; documents:manage the company documents and who has read them (HR; the Admin
+  // through every permission). What a person does for themself (their own tasks, a resignation, reading a document, their own files) needs none;
+  // announcements keep announcements:create. Not overridable. 160 -> 163 in 61 modules; Admin 159, HR 93, Finance 75, Employee 42, IT 57.
+  onboarding:    ["manage"],
+  exit:          ["manage"],
+  documents:     ["manage"],
 };
 
 // Flatten it into one list like dashboard:view, approvals:view, and so on.

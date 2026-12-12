@@ -15,6 +15,8 @@ import { pendingShiftDecisionsFor, pendingSwapConsentsFor } from "../../../asset
 import { placeDecisionsFor } from "../../../assets/js/data/saved-places.js";   // CI2
 import { tripsWaitingFor } from "../../../assets/js/data/travel.js";   // TE1
 import { advancesWaitingFor } from "../../../assets/js/data/advances.js";   // TE1
+import { exitsWaitingFor, exitTasksFor } from "../../../assets/js/data/exits.js";   // OX1
+import { onboardingTasksFor } from "../../../assets/js/data/onboarding.js";
 
 // { leave, corrections, expenses, assets, salary, locations, profile, overtime }: arrays, in store order. E1: profile, a person's own bank or
 // tax change waiting for Finance (salary:edit) or HR / Admin (users:edit), never for themself (data/employee-record.js).
@@ -31,12 +33,18 @@ import { advancesWaitingFor } from "../../../assets/js/data/advances.js";   // T
 // CI2: places, a temporary place or a location change waiting for the person's manager (HR for someone nobody manages; data/saved-places.js).
 // TE1: trips and advances, waiting for the person's manager, then Finance (advances:manage) where the trip or the advance needs it
 // (HR, approvals:settings, for someone nobody manages; data/travel.js, data/advances.js). Each carries requestedAt.
+// OX1: exits, a resignation at this person's stage (the manager, then HR); exitWithdrawals, a withdrawal of an approved one that HR agrees to;
+// planTasks, the open onboarding and exit tasks this person owns (worked on from the plan's page, never approved). Each carries requestedAt.
 const itItem = (r) => ({ ...r, userId: r.subjectPersonId ?? r.requesterId, requestedAt: r.createdAt });
 const shiftItem = (r) => ({ ...r, requestedAt: r.history[0].at });
+function ox1Waiting(userId) {
+  const all = userId ? exitsWaitingFor(userId) : [];
+  return { exits: all.filter((r) => r.stage !== "withdrawal"), exitWithdrawals: all.filter((r) => r.stage === "withdrawal").map((r) => ({ ...r, requestedAt: r.withdrawal.askedAt })), planTasks: userId ? [...onboardingTasksFor(userId), ...exitTasksFor(userId)] : [] };
+}
 export function waitingFor(userId, roleKey) {
   const known = Boolean(getUser(userId));
   const old = oldWaitingFor(userId, roleKey);
-  return { ...old, corrections: [...old.corrections.filter((r) => !r.at1), ...(known ? pendingDayFixesFor(userId) : [])], shiftChanges: known ? pendingShiftDecisionsFor(userId).map(shiftItem) : [], swapConsents: known ? pendingSwapConsentsFor(userId).map(shiftItem) : [], assets: [], itApprovals: known ? pendingItApprovals(userId).map(itItem) : [], locations: known ? pendingLocationChanges(userId, roleKey) : [], profile: known ? pendingProfileChanges(userId) : [], overtime: known ? pendingOvertime(userId) : [], unlock: known ? pendingUnlockRequests(userId) : [], visits: known ? pendingVisitItems(userId).filter((x) => x.kind === "visit") : [], visitLocations: known ? pendingVisitItems(userId).filter((x) => x.kind === "location") : [], places: known ? placeDecisionsFor(userId) : [], trips: known ? tripsWaitingFor(userId) : [], advances: known ? advancesWaitingFor(userId) : [] };
+  return { ...old, corrections: [...old.corrections.filter((r) => !r.at1), ...(known ? pendingDayFixesFor(userId) : [])], shiftChanges: known ? pendingShiftDecisionsFor(userId).map(shiftItem) : [], swapConsents: known ? pendingSwapConsentsFor(userId).map(shiftItem) : [], assets: [], itApprovals: known ? pendingItApprovals(userId).map(itItem) : [], locations: known ? pendingLocationChanges(userId, roleKey) : [], profile: known ? pendingProfileChanges(userId) : [], overtime: known ? pendingOvertime(userId) : [], unlock: known ? pendingUnlockRequests(userId) : [], visits: known ? pendingVisitItems(userId).filter((x) => x.kind === "visit") : [], visitLocations: known ? pendingVisitItems(userId).filter((x) => x.kind === "location") : [], places: known ? placeDecisionsFor(userId) : [], trips: known ? tripsWaitingFor(userId) : [], advances: known ? advancesWaitingFor(userId) : [], ...ox1Waiting(known ? userId : null) };
 }
 
 export function waitingCount(userId, roleKey) {

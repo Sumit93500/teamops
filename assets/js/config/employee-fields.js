@@ -8,6 +8,7 @@
 //         "team"   everyone who may open the profile: the person, HR / Admin (users:view), their manager, Finance
 //         "pay"    the person, HR / Admin, Finance (salary:edit)
 //         "people" the person and HR / Admin only
+//         "job"    the person, HR / Admin and their manager (OX1: the probation, confirmation and contract dates; not Finance)
 //   edit  who changes it on the profile:
 //         "own"     the person themself (profile:edit-own) and HR / Admin (users:edit)
 //         "finance" Finance (salary:edit) and HR / Admin; the person asks for the change (a change request, decided by
@@ -44,6 +45,7 @@ export const FIELDS = [
   // Contact details
   { key: "email", label: "Work email", section: "contact", from: "user", kind: "email", see: "team", edit: "form", counts: true },
   { key: "phone", label: "Phone", section: "contact", from: "user", kind: "tel", see: "team", edit: "own", rule: "phone", counts: true },
+  { key: "workPhone", label: "Work phone", section: "contact", from: "user", kind: "tel", see: "team", edit: "form", rule: "phone", whenSet: true },   // OX1: in the directory; whenSet: the profile lists it only when it holds a value
   { key: "personalEmail", label: "Personal email", section: "contact", from: "user", kind: "email", see: "people", edit: "own", rule: "email" },
   { key: "address", label: "Current address", section: "contact", from: "user", kind: "textarea", see: "people", edit: "own", counts: true },
   { key: "permanentAddress", label: "Permanent address", section: "contact", from: "record", kind: "textarea", see: "people", edit: "own" },
@@ -56,6 +58,9 @@ export const FIELDS = [
   { key: "dateOfJoining", label: "Date of joining", section: "employment", from: "user", kind: "text", see: "team", edit: "form", counts: true },
   { key: "employmentType", label: "Employment type", section: "employment", from: "user", kind: "text", see: "team", edit: "form" },
   { key: "location", label: "Work location", section: "employment", from: "user", kind: "text", see: "team", edit: "form" },
+  { key: "probationEnd", label: "Probation ends", section: "employment", from: "user", kind: "date", see: "job", edit: "form", whenSet: true },   // OX1
+  { key: "confirmationDate", label: "Confirmation date", section: "employment", from: "user", kind: "date", see: "job", edit: "form", whenSet: true },
+  { key: "contractEnd", label: "Contract ends", section: "employment", from: "user", kind: "date", see: "job", edit: "form", whenSet: true },
   { key: "previousEmployment", label: "Previous employment", section: "employment", from: "record", kind: "list", see: "people", edit: "hr",
     columns: [{ key: "company", label: "Company", required: true }, { key: "role", label: "Role", required: true }, { key: "from", label: "From", kind: "month" }, { key: "to", label: "To", kind: "month" }] },
   { key: "education", label: "Education", section: "employment", from: "record", kind: "list", see: "people", edit: "hr",

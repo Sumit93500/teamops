@@ -379,7 +379,7 @@ exppage.M10,exppage,who uses the store: the page script and users-list.js (reset
 exppage.M11,exppage,"changed and new files: CRLF only, no final newline (the tree's convention)",x3 (3 zones)
 exppage.ERR,exppage,no uncaught JS errors on the last page load,x3 (3 zones)
 te1.A1,te1,the resolver knows Trips (2 working days) and Advances (1),x3 (3 zones)
-te1.A2,te1,"160 permissions in 58 modules: Admin 156, HR 90, Finance 75, Employee 42, IT 57",x3 (3 zones)
+te1.A2,te1,"163 permissions in 61 modules: Admin 159, HR 93, Finance 75, Employee 42, IT 57",x3 (3 zones)
 te1.A3,te1,the 8 new permissions,x3 (3 zones)
 te1.A4,te1,everyone may ask for a trip and an advance and approve as a manager; Finance holds the rest,x3 (3 zones)
 te1.B1,te1,a trip can't start in the past,x3 (3 zones)

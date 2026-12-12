@@ -188,7 +188,7 @@ if (ONLY.includes("D")) {
   await n.t.locator("#dir-inactive").uncheck(); await sleep(n.t, 200);
   const [dl] = await Promise.all([n.t.waitForEvent("download"), n.t.click("#dir-export")]);
   const file = fs.readFileSync(await dl.path(), "utf8");
-  check("D8", "the export is a CSV with the directory's columns in order and no personal detail", dl.suggestedFilename() === "directory.csv" && file.replace(/^﻿/, "").split("\r\n")[0] === "Name,Designation,Department,Office,Reports to,Work email,Employment type,Status" && !/90000 11111|arjun\.private|Hidden Lane/.test(file));
+  check("D8", "the export is a CSV with the directory's columns in order and no personal detail", dl.suggestedFilename() === "directory.csv" && file.replace(/^﻿/, "").split("\r\n")[0] === "Name,Designation,Department,Office,Reports to,Work email,Work phone,Employment type,Status" /* OX1 (behaviour; was without Work phone) */ && !/90000 11111|arjun\.private|Hidden Lane/.test(file));
   await n.t.locator('[data-person="' + ROHAN + '"]').first().click(); await sleep(n.t, 300);
   check("D9", "HR's card links to the profile (a person HR may open)", (await n.t.locator("#dir-profile").count()) === 1 && /user-profile\.html\?id=EMP-1042/.test((await n.t.locator("#dir-profile").getAttribute("href")) ?? ""));
   await n.ctx.close();

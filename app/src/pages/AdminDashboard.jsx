@@ -47,6 +47,7 @@ import { pageUrl } from "../routes.js";
 import { withSessions } from "../ui/sessionsList.js";   // CI2: a day's sessions in the Hours cell
 import { tripDetails, advanceDetails } from "../ui/travel.jsx";   // TE1
 import { RemindersCard } from "../ui/corehr.jsx";   // CH1
+import { exitTitle, exitDetails, withdrawalTitle, withdrawalDetails, taskTitle, taskDetails } from "../ui/exitflow.jsx";   // OX1
 import DashFrame from "../ui/DashFrame.jsx";   // SD1: the shared dashboard (TD1's My tasks card is now its tiles and attention list)
 
 csvColumns("admin-dashboard-attendance", { Employee: { split: "Work email" } });   // Round Data export part 2
@@ -78,6 +79,7 @@ const APPROVAL_TEXT = {
   places: (p) => [p.kind === "temporary" ? `Temporary place: ${nameOf(p.userId)}` : `Location change: ${nameOf(p.userId)}`, `${p.name}: ${p.reason}`],   // CI2
   trips: (t) => [`Trip: ${nameOf(t.userId)}`, tripDetails(t)],   // TE1
   advances: (a) => [`Advance: ${nameOf(a.userId)}`, advanceDetails(a)],
+  exits: (r) => [exitTitle(r), exitDetails(r)], exitWithdrawals: (r) => [withdrawalTitle(r), withdrawalDetails(r)], planTasks: (t) => [taskTitle(t), taskDetails(t)],   // OX1
   visits: (v) => [`Visit: ${nameOf(v.userId)}`, `${v.siteName}, ${formatDay(v.date)}${v.toDate && v.toDate !== v.date ? ` to ${formatDay(v.toDate)}` : ""}${v.sameDay ? " (same day)" : ""}`],   // CV1
 };
 function approvalItems(waiting, refresh) {

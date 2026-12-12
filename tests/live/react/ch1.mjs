@@ -314,7 +314,7 @@ if (ONLY.includes("R")) {
   check("R6", "Sneha (a manager): no card (her team has no probation or contract reminders), nothing in her bell", !(await n.t.locator("#reminders-card").count()) && !/reminder/.test(await n.t.evaluate(() => document.querySelector(".topbar__icon-btn--dot")?.getAttribute("aria-label") ?? "")));
   await go(n, LETTERS, "hr");
   const rules = await n.t.evaluate(() => [...document.querySelectorAll("#reminder-rules li[data-rule]")].map((li) => [li.dataset.rule, li.hasAttribute("data-skipped"), li.querySelector("input[role=switch]").checked]));
-  check("R7", "the rules card: probation, contract and confirmation skipped (no such field), birthday and anniversary on", j(rules) === j([["probationEnding", true, true], ["contractEnding", true, true], ["confirmationDue", true, false], ["birthday", false, true], ["workAnniversary", false, true]]) && /Skipped: the employee record has no probation end date yet/.test((await txt(n.t, "#rule-probationEnding-note")) ?? ""), j(rules));
+  check("R7", "the rules card: every rule on and none skipped (OX1 added the dates)", j(rules) === j([["probationEnding", false, true], ["contractEnding", false, true], ["confirmationDue", false, true], /* OX1 (behaviour; were skipped: no such field) */ ["birthday", false, true], ["workAnniversary", false, true]]) && !/Skipped/.test((await txt(n.t, "#rule-probationEnding-note")) ?? ""), j(rules));
   await n.t.click("#rule-birthday"); await n.t.click("#rules-save"); await sleep(n.t, 400);
   check("R8", "turning birthday off saves (audited)", (await store(n.t, "reminder-rules")).rules.birthday.on === false && (await audit(n.t)).includes("reminder-rules-changed"));
   await go(n, DASH.admin, "admin");
@@ -340,7 +340,7 @@ if (ONLY.includes("S")) {
   const order = await n.t.evaluate(() => [...document.querySelectorAll('#sidebar__nav [data-group="People"] a[href]')].map((x) => new URL(x.href).pathname.replace("/pages/", "")));
   check("S2", "in the People group, after Users, Departments, Designations and Roles (those HR may open), before the imports", order.includes(LETTERS) && order.indexOf(LETTERS) > order.indexOf("users/users-list.html") && !order.slice(order.indexOf(LETTERS) + 1).some((h) => /departments|designations|roles-list/.test(h)), j(order));
   const p = n.info.perms;
-  check("S3", `160 permissions in 58 modules (Admin ${p.roles.admin}, HR ${p.roles.hr}, Finance ${p.roles.fin}, Employee ${p.roles.emp}, IT ${p.roles.it})`, p.all === 160 && p.modules === 58 && j(p.roles) === j({ admin: 156, hr: 90, fin: 75, emp: 42, it: 57 }), j(p));
+  check("S3", `163 permissions in 61 modules (Admin ${p.roles.admin}, HR ${p.roles.hr}, Finance ${p.roles.fin}, Employee ${p.roles.emp}, IT ${p.roles.it})`, p.all === 163 && p.modules === 61 /* OX1 (behaviour; was 160 / 58: onboarding:manage, exit:manage, documents:manage) */ && j(p.roles) === j({ admin: 159, hr: 93, fin: 75, emp: 42, it: 57 }), j(p));
   await n.ctx.close();
 }
 

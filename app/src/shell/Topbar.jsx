@@ -26,6 +26,7 @@ import { initialsFrom } from "./media.js";
 import { SelfAvatar } from "../ui/avatar.jsx";   // FS1: the photo, else the initials
 import { SIGN_OUT_ICON } from "./Sidebar.jsx";
 import { toggleBellPanel, useBellOpen } from "../ui/ApprovalCard.jsx";
+import { nudgesFor } from "../../../assets/js/data/company-documents.js";   // OX1
 import { motionMs } from "../ui/motion.js";   // SD2
 import { reminderCount } from "../ui/corehr.jsx";   // CH1
 
@@ -76,9 +77,10 @@ function Bell() {
   useEffect(() => { if (userId && syncAnnouncementNotices(userId, Date.now())) bump(); }, [userId]);   // SD1: made lazily, once per person and post
   const e = useData(() => movedUpNotices(userId, { unreadOnly: true }).length, [userId]);   // MG1: their own requests that moved up a step
   const rm = useData(() => reminderCount(userId), [userId]);   // CH1: reminders not dismissed (HR, the Admin; a manager their team's)
+  const dn = useData(() => nudgesFor(userId).length, [userId]);   // OX1: company documents HR asks them to read
   const open = useBellOpen();
   // SD2: a wiggle, once, when the count of new things goes up (not on the first draw)
-  const total = n + u + t + a + e + rm, seen = useRef(null), [wiggle, setWiggle] = useState(false);
+  const total = n + u + t + a + e + rm + dn, seen = useRef(null), [wiggle, setWiggle] = useState(false);
   useEffect(() => {
     const before = seen.current; seen.current = total;
     if (before === null || total <= before) return undefined;
@@ -89,13 +91,13 @@ function Bell() {
     return () => window.clearTimeout(timer);
   }, [total]);
   // F2: no bell for someone with no approvals inbox (it only said it wasn't available); SD1: unless they have something new to read
-  if (!inbox && !(u || t || a || e || rm)) return null;
+  if (!inbox && !(n || u || t || a || e || rm || dn)) return null;   // OX1: a checklist task counts too
   // The list of what waits, and each item's card (ui/ApprovalCard.jsx, round 13b: drawn on <body> by the shell's CardHost).
   // F1: open or not is one store (useBellOpen), so aria-expanded / -controls always say what's on screen.
   const onClick = (e) => toggleBellPanel(e.currentTarget);
   return (
     <button className={`topbar__icon-btn topbar__icon-btn--dot${wiggle ? " m-wiggle" : ""}`} type="button" aria-haspopup="dialog" aria-expanded={String(open)} aria-controls={open ? "bell-panel" : undefined}
-      aria-label={`Waiting for you: ${n}${u ? `, ${u} new ${u === 1 ? "update" : "updates"} on your IT requests` : ""}${t ? `, ${t} new ${t === 1 ? "update" : "updates"} on your tasks` : ""}${a ? `, ${a} new ${a === 1 ? "announcement" : "announcements"}` : ""}${e ? `, ${e} of your requests moved up` : ""}${rm ? `, ${rm} ${rm === 1 ? "reminder" : "reminders"}` : ""}`} title={`Waiting for you: ${n}${u ? `, ${u} new ${u === 1 ? "update" : "updates"} on your IT requests` : ""}`} data-waiting={n > 0 || u > 0 || a > 0 || e > 0 || rm > 0 ? "" : undefined}
+      aria-label={`Waiting for you: ${n}${u ? `, ${u} new ${u === 1 ? "update" : "updates"} on your IT requests` : ""}${t ? `, ${t} new ${t === 1 ? "update" : "updates"} on your tasks` : ""}${a ? `, ${a} new ${a === 1 ? "announcement" : "announcements"}` : ""}${e ? `, ${e} of your requests moved up` : ""}${rm ? `, ${rm} ${rm === 1 ? "reminder" : "reminders"}` : ""}${dn ? `, ${dn} ${dn === 1 ? "document" : "documents"} to read` : ""}`} title={`Waiting for you: ${n}${u ? `, ${u} new ${u === 1 ? "update" : "updates"} on your IT requests` : ""}`} data-waiting={n > 0 || u > 0 || a > 0 || e > 0 || rm > 0 || dn > 0 ? "" : undefined}
       onClick={onClick}><Icon d={BELL} /></button>
   );
 }

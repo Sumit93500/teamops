@@ -44,16 +44,19 @@ import { Attachment } from "./files.jsx";   // FS1
 import { useData } from "../data/hooks.js";
 import { getItRequest, needsBreakGlass, itNoticesFor, markNoticeRead } from "../../../assets/js/data/it-desk.js";   // IT2
 import { syncTaskNotices, taskNoticesFor, markTaskNoticeRead } from "../../../assets/js/data/tasks-store.js";   // TD1
-import { syncAnnouncementNotices, announcementNoticesFor, markAnnouncementRead } from "../../../assets/js/data/announcements.js";   // SD1
+import { syncAnnouncementNotices, announcementNoticesFor } from "../../../assets/js/data/announcements.js";   // SD1
 import { TYPES as IT_TYPES } from "../../../assets/js/data/it-rules.js";
 import { PRIORITY_LABEL } from "./it.jsx";
 import { PLACE_FLOW, placeRows } from "./places.jsx";   // CI2
 import { TRIP_FLOW, ADVANCE_FLOW, tripItem, tripRows, advanceItem, advanceRows } from "./travel.jsx";   // TE1
+import { EXIT_FLOW, WITHDRAWAL_FLOW, exitItem, withdrawalItem, planTaskItem, exitRows, withdrawalRows, taskRows, taskLink } from "./exitflow.jsx";   // OX1
+import { nudgesFor, markNudgeRead } from "../../../assets/js/data/company-documents.js";
+import { canOpenPage } from "../../../assets/js/core/guard.js";
 import { placeItem } from "../../../assets/js/data/saved-places.js";
 import { bump } from "../data/bus.js";
 import { itemFlags, movedUpNotices } from "../data/approvalRoutes.js";   // MG1
 import { markNoticeRead as markMovedRead } from "../../../assets/js/data/approvers.js";
-import { pageUrl, IT_REQUEST, MY_TODO, ANNOUNCEMENTS } from "../routes.js";
+import { pageUrl, IT_REQUEST, MY_TODO, ANNOUNCEMENTS, DOCUMENTS } from "../routes.js";
 
 const INBOX = pageUrl("requests/approvals-inbox.html");
 const BELL_SHOWN = 5;
@@ -73,15 +76,16 @@ const LOOKUP = { itApprovals: itLookup, leave: getRequest, corrections: getRegul
   shiftChanges: (id) => { const r = getShiftRequest(getCurrentUserId(), id); return r ? { ...r, status: r.status === "consent" ? "pending" : r.status } : null; },
   swapConsents: (id) => { const r = getShiftRequest(getCurrentUserId(), id); return r ? { ...r, status: r.status === "consent" ? "pending" : r.status === "declined" ? "rejected" : r.status } : null; },
   places: placeItem,   // CI2: a temporary place or a location change
-  trips: tripItem, advances: advanceItem };   // TE1
+  trips: tripItem, advances: advanceItem,   // TE1
+  exits: exitItem, exitWithdrawals: withdrawalItem, planTasks: planTaskItem };   // OX1
 const shiftName = (id) => getShift(id)?.name ?? "another shift";
-const WHAT = { itApprovals: (r) => `IT request: ${IT_TYPES[r.type]?.label ?? r.type}`, leave: (r) => typeLabel(r.type), corrections: (r) => (isDayFix(r) ? "Attendance fix" : "Regularization"), shiftChanges: (r) => (r.type === "swap" ? "Shift swap" : "Shift change"), swapConsents: () => "Shift swap: your agreement", expenses: () => "Expense claim", assets: () => "Asset request", salary: () => "Salary change", locations: (r) => `${capital(r.kind)} home location change`, profile: () => "Bank and tax details change", overtime: () => "Overtime", unlock: () => "Locked account", visits: (v) => (v.sameDay ? "Visit, started today" : "Client / official visit"), visitLocations: (v) => `Visit location: ${v.side === "out" ? "check-out" : "check-in"} without a location`, places: (p) => (p.kind === "temporary" ? "Temporary place" : "Location change"), trips: (t) => `Trip: ${t.from} to ${t.to}`, advances: (a) => (a.tripId ? `Trip advance (${a.tripId})` : "Advance") };
+const WHAT = { exits: () => "Resignation", exitWithdrawals: () => "Wants to withdraw the resignation", planTasks: (t) => `${t.what === "exit" ? "Exit" : "Onboarding"}: ${t.title}`, itApprovals: (r) => `IT request: ${IT_TYPES[r.type]?.label ?? r.type}`, leave: (r) => typeLabel(r.type), corrections: (r) => (isDayFix(r) ? "Attendance fix" : "Regularization"), shiftChanges: (r) => (r.type === "swap" ? "Shift swap" : "Shift change"), swapConsents: () => "Shift swap: your agreement", expenses: () => "Expense claim", assets: () => "Asset request", salary: () => "Salary change", locations: (r) => `${capital(r.kind)} home location change`, profile: () => "Bank and tax details change", overtime: () => "Overtime", unlock: () => "Locked account", visits: (v) => (v.sameDay ? "Visit, started today" : "Client / official visit"), visitLocations: (v) => `Visit location: ${v.side === "out" ? "check-out" : "check-in"} without a location`, places: (p) => (p.kind === "temporary" ? "Temporary place" : "Location change"), trips: (t) => `Trip: ${t.from} to ${t.to}`, advances: (a) => (a.tripId ? `Trip advance (${a.tripId})` : "Advance") };
 const CHAIN_STAGE = { manager: "Manager", hr: "HR" };
 const STAGE = {
   leave: (r) => CHAIN_STAGE[r.stage] ?? r.stage, corrections: (r) => CHAIN_STAGE[r.stage] ?? r.stage,
   expenses: (r) => capital(EXPENSE_STAGE[r.stage] ?? r.stage), assets: (r) => capital(ASSET_STAGE[r.stage] ?? r.stage),
 };
-const SINCE = { itApprovals: (r) => r.createdAt, leave: (r) => r.history[0].at, corrections: (r) => r.history[0].at, expenses: (r) => r.history.at(-1).at, assets: (r) => r.history.at(-1).at, salary: (p) => p.enteredAt, locations: (r) => r.requestedAt, profile: (r) => r.requestedAt, overtime: (o) => o.requestedAt, unlock: (q) => q.requestedAt, visits: (v) => v.requestedAt ?? v.createdAt, visitLocations: (v) => v.requestedAt, shiftChanges: (r) => r.history[0].at, swapConsents: (r) => r.history[0].at, places: (p) => p.requestedAt, trips: (t) => t.requestedAt, advances: (a) => a.requestedAt };
+const SINCE = { exits: (r) => r.history.filter((h) => h.what === "approved-manager").at(-1)?.at ?? r.requestedAt, exitWithdrawals: (r) => r.withdrawal.askedAt, planTasks: (t) => t.requestedAt, itApprovals: (r) => r.createdAt, leave: (r) => r.history[0].at, corrections: (r) => r.history[0].at, expenses: (r) => r.history.at(-1).at, assets: (r) => r.history.at(-1).at, salary: (p) => p.enteredAt, locations: (r) => r.requestedAt, profile: (r) => r.requestedAt, overtime: (o) => o.requestedAt, unlock: (q) => q.requestedAt, visits: (v) => v.requestedAt ?? v.createdAt, visitLocations: (v) => v.requestedAt, shiftChanges: (r) => r.history[0].at, swapConsents: (r) => r.history[0].at, places: (p) => p.requestedAt, trips: (t) => t.requestedAt, advances: (a) => a.requestedAt };
 const ROWS = {
   itApprovals: itRows,
   leave: (r) => [["Dates", requestDates(r)], ["Days", formatDays(r.days)], ["Applied", formatDay(r.appliedOn)]],
@@ -104,11 +108,12 @@ const ROWS = {
   visitLocations: (v) => [["Where", v.siteName], ["Day", formatDay(v.date)], ["Punch", v.side === "out" ? "Check-out" : "Check-in"], ["Why no location", v.reason]],   // CV1b
   places: placeRows,   // CI2
   trips: tripRows, advances: advanceRows,   // TE1
+  exits: exitRows, exitWithdrawals: withdrawalRows, planTasks: taskRows,   // OX1
   visits: (v) => [["Where", v.siteName], ["Dates", v.toDate && v.toDate !== v.date ? `${formatDay(v.date)} to ${formatDay(v.toDate)}` : formatDay(v.date)], ...(v.sameDay ? [["Started", "Today, before approval"]] : [])],   // CV1
   overtime: (o) => [["Date", formatDay(o.date)], ["Shift", `${o.shiftName}, ends ${o.shiftEnd}`], ["Checked out", o.checkOut], ["Overtime", [Math.floor(o.minutes / 60) ? `${Math.floor(o.minutes / 60)} h` : "", o.minutes % 60 ? `${o.minutes % 60} min` : ""].filter(Boolean).join(" ")]],   // SH1
 };
 // The buttons' permission, as the inbox's rows carry it: the manager stage and salary changes go by relationship / record.
-const PERMISSION = { shiftChanges: "shifts:view", swapConsents: "shifts:view", itApprovals: "it:approve", leave: "leave:approve", corrections: "attendance:approve", expenses: "expenses:approve", assets: "assets:approve", locations: "locations:review", overtime: "overtime:approve", unlock: "accounts:unlock", visits: "visits:approve", visitLocations: "visits:approve", places: "places:approve", trips: "travel:approve", advances: "travel:approve" };
+const PERMISSION = { exitWithdrawals: "exit:manage", shiftChanges: "shifts:view", swapConsents: "shifts:view", itApprovals: "it:approve", leave: "leave:approve", corrections: "attendance:approve", expenses: "expenses:approve", assets: "assets:approve", locations: "locations:review", overtime: "overtime:approve", unlock: "accounts:unlock", visits: "visits:approve", visitLocations: "visits:approve", places: "places:approve", trips: "travel:approve", advances: "travel:approve" };
 
 export function waitingSince(timestamp) {
   const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(timestamp)) / 60000));
@@ -216,11 +221,12 @@ function Card({ card, onClose, decide }) {
             </div>
             <div className="modal__body">
               <dl className="kv">{rows.map(([l, v]) => <div className="kv__row" key={l}><dt>{l}</dt><dd>{v}</dd></div>)}</dl>
-              {item.reason && <div className="approval-card__reason"><h3 className="approval-card__label">Reason</h3><p>{item.reason}</p></div>}
+              {item.reason && kind !== "exits" && kind !== "exitWithdrawals" && <div className="approval-card__reason"><h3 className="approval-card__label">Reason</h3><p>{item.reason}</p></div>}
             </div>
             <div className="modal__footer">
               {more && <InboxLink text="More" label="More in Approvals inbox" secondary />}
-              <DecisionButtons permission={permission} labels={kind === "unlock" ? UNLOCK_FLOW.labels.buttons : kind === "swapConsents" ? SWAP_FLOW.labels.buttons : undefined} onReject={() => decide("reject")} onApprove={() => decide("approve")} />
+              {kind === "planTasks" ? <a className="btn btn--primary btn--sm" id="card-task-open" href={taskLink(item)}>Open the checklist</a>
+                : <DecisionButtons permission={permission} labels={kind === "unlock" ? UNLOCK_FLOW.labels.buttons : kind === "swapConsents" ? SWAP_FLOW.labels.buttons : kind === "exitWithdrawals" ? WITHDRAWAL_FLOW.labels.buttons : undefined} onReject={() => decide("reject")} onApprove={() => decide("approve")} />}
             </div>
           </>
         ) : (
@@ -258,6 +264,8 @@ function BellPanel({ onClose }) {
   const taskUpdates = useData(() => taskNoticesFor(getCurrentUserId(), { unreadOnly: true }), []);   // TD1: drawn only for the person they are for
   useEffect(() => { if (syncTaskNotices(Date.now())) bump(); }, []);   // TD1: when the bell opens
   const posts = useData(() => announcementNoticesFor(getCurrentUserId(), { unreadOnly: true }), []);   // SD1: new announcements meant for the person
+  const nudges = useData(() => nudgesFor(getCurrentUserId()), []);   // OX1: HR asks them to read a company document
+  const inbox = useData(() => canOpenPage("requests/approvals-inbox.html"), []);
   const moved = useData(() => movedUpNotices(getCurrentUserId(), { unreadOnly: true }), []);   // MG1: their own requests that moved up a step
   useEffect(() => { if (syncAnnouncementNotices(getCurrentUserId(), Date.now())) bump(); }, []);   // SD1: made lazily, once per person and post
   const [pos] = useState(() => {
@@ -317,10 +325,23 @@ function BellPanel({ onClose }) {
           <>
             <div className="bell-panel__header"><h3 className="bell-panel__title" id="bell-post-title">Announcements</h3></div>
             <ul className="bell-panel__list" id="bell-post-updates" aria-labelledby="bell-post-title">
-              {posts.slice(0, BELL_SHOWN).map((n) => (
-                <li key={n.id} data-post-notice={n.postId}>
-                  <a className="bell-panel__item" href={pageUrl(ANNOUNCEMENTS)} onClick={() => { markAnnouncementRead(getCurrentUserId(), n.postId); bump(); }}>
-                    <span className="bell-panel__text"><span className="bell-panel__name">New announcement</span><span className="bell-panel__what">{n.text.replace(/^New announcement: /, "")}</span></span>
+              {/* OX1: a count only: the posts themselves are on the dashboard and the Announcements page */}
+              <li data-post-count={posts.length}>
+                <a className="bell-panel__item" href={pageUrl(ANNOUNCEMENTS)}>
+                  <span className="bell-panel__text"><span className="bell-panel__name">{`${posts.length} new ${posts.length === 1 ? "announcement" : "announcements"}`}</span><span className="bell-panel__what">Open Announcements to read</span></span>
+                </a>
+              </li>
+            </ul>
+          </>
+        )}
+        {nudges.length > 0 && (
+          <>
+            <div className="bell-panel__header"><h3 className="bell-panel__title" id="bell-doc-title">Documents to read</h3></div>
+            <ul className="bell-panel__list" id="bell-doc-updates" aria-labelledby="bell-doc-title">
+              {nudges.slice(0, BELL_SHOWN).map((n) => (
+                <li key={n.id} data-doc-nudge={n.id}>
+                  <a className="bell-panel__item" href={pageUrl(DOCUMENTS)} onClick={() => { markNudgeRead(getCurrentUserId(), n.id); bump(); }}>
+                    <span className="bell-panel__text"><span className="bell-panel__name">{n.title}</span><span className="bell-panel__what">HR asks you to read and acknowledge it</span></span>
                   </a>
                 </li>
               ))}
@@ -342,7 +363,7 @@ function BellPanel({ onClose }) {
           </>
         )}
         <BellReminders userId={getCurrentUserId()} shown={BELL_SHOWN} />{/* CH1: HR's (and a manager's team) reminders */}
-        <div className="bell-panel__footer"><InboxLink text="See all" /></div>
+        {inbox && <div className="bell-panel__footer"><InboxLink text="See all" /></div>}
       </div>
     </div>
   );
@@ -354,7 +375,7 @@ export function CardHost() {
   const open = useBellOpen();
   const { pathname } = useLocation();
   const opened = useRef({ opener: null, refresh: null, stale: false, width: 0 });
-  const flows = { shiftChanges: useDecision(SHIFT_FLOW), swapConsents: useDecision(SWAP_FLOW), itApprovals: useDecision(IT_FLOW), leave: useDecision(LEAVE_FLOW), corrections: useDecision(CORRECTION_FLOW), expenses: useDecision(EXPENSE_FLOW), assets: useDecision(ASSET_FLOW), salary: useDecision(SALARY_FLOW), locations: useDecision(LOCATION_FLOW), profile: useDecision(PROFILE_FLOW), overtime: useDecision(OVERTIME_FLOW), unlock: useDecision(UNLOCK_FLOW), visits: useDecision(VISIT_FLOW), visitLocations: useDecision(VISIT_LOCATION_FLOW), places: useDecision(PLACE_FLOW), trips: useDecision(TRIP_FLOW), advances: useDecision(ADVANCE_FLOW) };
+  const flows = { exits: useDecision(EXIT_FLOW), exitWithdrawals: useDecision(WITHDRAWAL_FLOW), shiftChanges: useDecision(SHIFT_FLOW), swapConsents: useDecision(SWAP_FLOW), itApprovals: useDecision(IT_FLOW), leave: useDecision(LEAVE_FLOW), corrections: useDecision(CORRECTION_FLOW), expenses: useDecision(EXPENSE_FLOW), assets: useDecision(ASSET_FLOW), salary: useDecision(SALARY_FLOW), locations: useDecision(LOCATION_FLOW), profile: useDecision(PROFILE_FLOW), overtime: useDecision(OVERTIME_FLOW), unlock: useDecision(UNLOCK_FLOW), visits: useDecision(VISIT_FLOW), visitLocations: useDecision(VISIT_LOCATION_FLOW), places: useDecision(PLACE_FLOW), trips: useDecision(TRIP_FLOW), advances: useDecision(ADVANCE_FLOW) };
   const focusBack = () => {
     const back = connected(opened.current.opener) ? opened.current.opener : currentBell();
     back?.focus?.();
