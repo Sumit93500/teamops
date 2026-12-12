@@ -87,12 +87,16 @@ import Letters from "./pages/Letters.jsx";   // CH1
 import { LETTERS } from "./routes.js";
 import Calendar from "./pages/Calendar.jsx";   // CD1
 import Onboarding from "./pages/Onboarding.jsx";   // OX1
+import Ticket from "./pages/Ticket.jsx";   // HD1
+import HelpdeskQueue from "./pages/HelpdeskQueue.jsx";
+import Learning from "./pages/Learning.jsx";
 import OnboardingPlan from "./pages/OnboardingPlan.jsx";
 import MyOnboarding from "./pages/MyOnboarding.jsx";
 import Exits from "./pages/Exits.jsx";
 import ExitPlan from "./pages/ExitPlan.jsx";
 import Documents from "./pages/Documents.jsx";
 import { ONBOARDING, ONBOARDING_PLAN, MY_ONBOARDING, EXITS, EXIT_PLAN, DOCUMENTS } from "./routes.js";
+import { HELPDESK_TICKET, HELPDESK_QUEUE, LEARNING } from "./routes.js";   // HD1
 import Directory from "./pages/Directory.jsx";
 import OrgChart from "./pages/OrgChart.jsx";
 import Reports from "./pages/Reports.jsx";
@@ -237,6 +241,9 @@ export const router = createBrowserRouter([{ element: <AccountGate />, children:
   { path: pageUrl(EXITS), element: <Exits /> },
   { path: pageUrl(EXIT_PLAN), element: <ExitPlan /> },
   { path: pageUrl(DOCUMENTS), element: <Documents /> },
+  { path: pageUrl(HELPDESK_TICKET), element: <Ticket /> },   // HD1: helpdesk and learning (each page carries its own guard)
+  { path: pageUrl(HELPDESK_QUEUE), element: <HelpdeskQueue /> },
+  { path: pageUrl(LEARNING), element: <Learning /> },
   { path: pageUrl(MY_TODO), element: <MyTodo /> },   // TD1: the to-do
   { path: pageUrl(TEAM_TASKS), element: <TeamTasks /> },
   ...ALL_PAGES.map((page) => ({ path: pageUrl(page), element: <RequireRoute page={page}>{pageElement(page)}</RequireRoute> })),

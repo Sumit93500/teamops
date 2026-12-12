@@ -100,3 +100,7 @@ export const DOCUMENTS = "documents/documents.html";
 
 // "leave/holidays.html" -> "/pages/leave/holidays.html"
 export const pageUrl = (key) => `/pages/${key}`;
+// HD1: the app's own pages (shell/hd1Access.js, docs/helpdesk-learning.md): one helpdesk ticket (?id=), HR's queue (helpdesk:manage), Learning (everyone)
+export const HELPDESK_TICKET = "helpdesk/ticket.html";
+export const HELPDESK_QUEUE = "helpdesk/queue.html";
+export const LEARNING = "learning/learning.html";

@@ -43,7 +43,7 @@ const box = (k) => JSON.parse(mem.get(`officeos:${k}`) ?? "null");
 section("A  the permissions and the audit kinds");
 fresh();
 const counts = Object.fromEntries(RO.ROLE_KEYS.map((k) => [k, RO.ROLES[k].permissions.length]));
-check("A1", "163 permissions in 61 modules: Admin 159, HR 93, Finance 75, Employee 42, IT 57", PM.ALL_PERMISSIONS.length === 163 /* OX1 (behaviour; was 160: onboarding:manage, exit:manage, documents:manage) */ && Object.keys(PM.PERMISSIONS).length === 61 && j(counts) === j({ admin: 159, hr: 93, fin: 75, emp: 42, it: 57 }), j([PM.ALL_PERMISSIONS.length, Object.keys(PM.PERMISSIONS).length, counts]));
+check("A1", "166 permissions in 63 modules: Admin 161, HR 96, Finance 75, Employee 42, IT 57", PM.ALL_PERMISSIONS.length === 166 /* HD1 (behaviour: helpdesk:manage, helpdesk:grievances, learning:manage) */ /* OX1 (behaviour; was 160: onboarding:manage, exit:manage, documents:manage) */ && Object.keys(PM.PERMISSIONS).length === 63 && j(counts) === j({ admin: 161, hr: 96, fin: 75, emp: 42, it: 57 }), j([PM.ALL_PERMISSIONS.length, Object.keys(PM.PERMISSIONS).length, counts]));
 const NEW = ["employment:history", "letters:manage", "letters:issue", "letters:view-own", "reminders:manage"];
 check("A2", "the 5 new permissions, none overridable", NEW.every((p) => PM.ALL_PERMISSIONS.includes(p) && !RO.OVERRIDABLE.includes(p)));
 check("A3", "everyone sees job history and their own letters; HR (and the Admin) manage letters and reminders; nobody else does",

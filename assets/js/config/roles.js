@@ -43,7 +43,8 @@ const SELF_SERVICE = [
 // FS1 (2026-11-22): the stored-file permissions the Admin role does NOT hold by default: seeing other people's expense files and employee
 // documents is HR's and Finance's. Held back until Sumit rules on it (the Admin still sees and changes profile photos through users:edit).
 // I2 (2026-11-28): the expenses file (export:expenses) too: the Admin has no expense-file access; it is Finance's.
-export const ADMIN_HELD_BACK = ["files:view-expense", "files:view-documents", "files:manage-documents", "export:expenses"];
+// HD1: helpdesk:grievances is HR's alone (a grievance may be about anyone, the Admin included).
+export const ADMIN_HELD_BACK = ["files:view-expense", "files:view-documents", "files:manage-documents", "export:expenses", "helpdesk:grievances"];
 
 export const ROLES = {
   admin: {
@@ -88,6 +89,7 @@ export const ROLES = {
       "export:leave", "export:attendance", "export:visits", "export:tasks", "export:payroll",   // I2: those lists as files (work tasks only)
       "letters:manage", "letters:issue", "reminders:manage",   // CH1: letter templates, issuing and voiding letters, the reminder rules
       "onboarding:manage", "exit:manage", "documents:manage",   // OX1: onboarding and exit plans, the company documents
+      "helpdesk:manage", "helpdesk:grievances", "learning:manage",   // HD1: the HR helpdesk and its grievances, courses and assignments
     ],
   },
 

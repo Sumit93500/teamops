@@ -83,9 +83,11 @@ const CH1_OWN = /^\/pages\/users\/letters\.html/;
 const CD1_OWN = /^\/pages\/(calendar\/calendar|users\/directory|users\/org-chart|reports\/reports)\.html/;
 // OX1: Documents, My onboarding, Onboarding and Exit are the app's own sidebar links (checked in react/ox1.mjs): read past on the app's side
 const OX1_OWN = /^\/pages\/(documents\/documents|account\/my-onboarding|people\/(onboarding|exits))\.html/;
+// HD1: Helpdesk queue and Learning are the app's own sidebar links (checked in react/hd1.mjs): read past on the app's side
+const HD1_OWN = /^\/pages\/(helpdesk\/queue|learning\/learning)\.html/;
 const sd1Links = (sections, drop) => (sections ?? []).flatMap((x) => x.items ?? []).filter((it) => !drop(it[1] ?? "")).map((it) => it.slice(0, 4)).sort((a, b) => (a[1] + a[0]).localeCompare(b[1] + b[0]));
 const sd1Old = (raw) => ({ ...ruledShell(raw), sections: sd1Links(withOffices(raw.sections), (p) => F2_PLACE.test(p)) });
-const sd1New = (raw, who) => ({ ...raw, sections: sd1Links(raw.sections, (p) => SD1_OWN.test(p) || MG1_OWN.test(p) || TE1_OWN.test(p) /* TE1 */ || CH1_OWN.test(p) /* CH1 */ || CD1_OWN.test(p) /* CD1 */ || OX1_OWN.test(p) /* OX1 */ || CV1_VISITS.test(p) || I1_PAGE.test(p) || ((who === "hr" || who === "fin") && AS2_PAGES.test(p))) });
+const sd1New = (raw, who) => ({ ...raw, sections: sd1Links(raw.sections, (p) => SD1_OWN.test(p) || MG1_OWN.test(p) || TE1_OWN.test(p) /* TE1 */ || CH1_OWN.test(p) /* CH1 */ || CD1_OWN.test(p) /* CD1 */ || OX1_OWN.test(p) /* OX1 */ || HD1_OWN.test(p) /* HD1 */ || CV1_VISITS.test(p) || I1_PAGE.test(p) || ((who === "hr" || who === "fin") && AS2_PAGES.test(p))) });
 const ruledPhone = (s) => (s.toggle?.[0] ? { ...s, shown: [s.shown[0], `About ${COMPANY}`, ...s.shown.slice(1)] } : s);
 // L1 (ruled): the brand panel's "© 2026 OfficeOS. All rights reserved." line is gone; the footer says "© <year> <company> · Powered by OfficeOS"
 const ruledAuth = (s) => ({ ...s, text: s.text?.replace(/^O OfficeOS /, `N ${COMPANY} `).replace(/ © 2026 OfficeOS\. All rights reserved\./, ""), title: s.title?.replace(/\| OfficeOS$/, `| ${COMPANY}`) });
@@ -190,14 +192,14 @@ if (ONLY.includes("Q")) {
   for (const who of ["admin", "emp"]) {
     const o = await open(O, who, "leave/my-leave.html"), n = await open(N, who, "leave/my-leave.html");
     const res = async (t, q) => {
-      await t.fill(".topbar__search input", q); await t.waitForTimeout(100);
+      await t.fill(".topbar__search input", q); await t.waitForTimeout(250);   // HD1: the search waits 90 ms before it lists; 100 ms read the last word's list under load
       // SD1: a result's second line is now its sidebar group (a page) or department (a person), so only its name is compared; the
       // person's own requests (a new kind) are read past on the app's side; sd1.mjs S checks both
       return t.evaluate(() => { const l = document.getElementById("search-results"); const all = [...l.children], act0 = all.find((c) => c.classList.contains("is-active")); const kept = all.filter((c) => !c.querySelector("[data-kind=request],[data-kind=approval],[data-kind=employee],[data-kind=letter]") && c.getAttribute("role") !== "presentation" && !/\/users\/(user-profile|directory)\.html/.test(c.getAttribute("href") ?? "")); const act1 = act0 && kept.includes(act0) ? act0 : kept[0]; /* CD1: a People hit read past may have been the active one */ return [l.hidden, kept.map((c) => [(c.firstElementChild ?? c).textContent.trim().replace(/^No results$/, "No matches"), c.getAttribute("href"), c === act1 && Boolean(act0), c.getAttribute("role")])]; });
     };
     for (const q of ["le", "pay", "arj", "zzz"]) {
       let [a0, b] = [await res(o.t, q), await res(n.t, q)];
-      b = [b[0], b[1].filter(([, h]) => !h || !(I1_PAGE.test(new URL(h, "http://x/pages/leave/").pathname) || CD1_OWN.test(new URL(h, "http://x/pages/leave/").pathname) || OX1_OWN.test(new URL(h, "http://x/pages/leave/").pathname) /* OX1 */ || SD1_OWN.test(new URL(h, "http://x/pages/leave/").pathname)))];   // I1: the app's own import and export pages read past (SD1: and Announcements, Help)
+      b = [b[0], b[1].filter(([, h]) => !h || !(I1_PAGE.test(new URL(h, "http://x/pages/leave/").pathname) || CD1_OWN.test(new URL(h, "http://x/pages/leave/").pathname) || OX1_OWN.test(new URL(h, "http://x/pages/leave/").pathname) /* OX1 */ || HD1_OWN.test(new URL(h, "http://x/pages/leave/").pathname) /* HD1 */ || SD1_OWN.test(new URL(h, "http://x/pages/leave/").pathname)))];   // I1: the app's own import and export pages read past (SD1: and Announcements, Help)
       const a = [a0[0], a0[1].filter(([, h]) => !h || !F2_PLACE.test(new URL(h, "http://x/pages/leave/").pathname))];   // F2: placeholder pages read past
       if (a[1].length < a0[1].length || b[1].length < a[1].length) { const k = Math.min(a[1].length, b[1].length); a[1] = a[1].slice(0, k); b = [b[0], b[1].slice(0, k)]; }   // F2 (I1: either side shortened)   // F2: the result limit lets later matches in where they were
       const norm = (r) => j([r[0], r[1].map(([x, h, act, role]) => [x, h ? new URL(h, "http://x/pages/leave/").pathname + new URL(h, "http://x/pages/leave/").search : null, act, role])]);

@@ -1,0 +1,85 @@
+/* ==========================================================================================================================
+   HD1: the helpdesk, the help articles and Learning, and the phone tab row on My requests. Soft surfaces (no 1px boxes), a state's
+   colour on its dot, edge and fill through the --dom tokens, one column on a phone. Motion only where it is allowed
+   (no-preference and not <html data-motion="reduce">).
+   ========================================================================================================================== */
+.hd-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ds-space-3); }
+.hd-bar .ds-hint { margin: 0; }
+.hd-tabs { margin-bottom: var(--ds-space-4); }
+.hd-link { font-weight: 650; color: var(--ds-primary); text-decoration: none; overflow-wrap: anywhere; }
+a.hd-link:hover { text-decoration: underline; }
+.hd-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--ds-text-sm); color: var(--ds-text); }
+.hd-meta { font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+.hd-pills { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+#ticket-pills { display: flex; margin-bottom: var(--ds-space-3); }
+#kb { margin-bottom: var(--ds-space-4); }
+.hd-late { display: none; font-weight: 650; color: var(--dom-alert-ink); }
+.hd-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2); }
+.hd-cell { display: grid; gap: 2px; min-width: 0; }
+.hd-cell small { font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+.hd-check { display: flex; align-items: flex-start; gap: 8px; font-size: var(--ds-text-sm); color: var(--ds-text); cursor: pointer; }
+.hd-check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--ds-primary); }
+
+/* lists of tickets */
+.hd-list, .hd-thread, .hd-courses, .hd-suggest ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--ds-space-2); }
+.hd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border-radius: var(--ds-radius-md); background: var(--ds-surface-2); box-shadow: inset 4px 0 0 var(--dom-approvals); }
+.hd-row[data-status="waiting"] { box-shadow: inset 4px 0 0 var(--dom-alert); background: var(--dom-alert-soft); }
+.hd-row[data-status="resolved"] { box-shadow: inset 4px 0 0 var(--dom-money); }
+.hd-row[data-status="closed"], .hd-row[data-status="withdrawn"] { box-shadow: inset 4px 0 0 var(--dom-neutral); }
+.hd-row__main { flex: 1 1 200px; min-width: 0; display: grid; gap: 2px; }
+.hd-row__meta { font-size: var(--ds-text-xs); color: var(--ds-text-2); overflow-wrap: anywhere; }
+.hd-row__pills { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+
+/* "Is this your answer?" */
+.hd-suggest { padding: var(--ds-space-3); border-radius: var(--ds-radius-md); background: var(--ds-primary-soft); }
+.hd-suggest__title { margin: 0 0 var(--ds-space-2); font-size: var(--ds-text-sm); font-weight: 700; color: var(--ds-text); }
+.hd-suggest li { padding: 8px 10px; border-radius: var(--ds-radius-sm); background: var(--ds-surface-1); }
+.hd-suggest summary { cursor: pointer; font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-text); }
+.hd-suggest .hd-body { margin: var(--ds-space-2) 0; }
+
+/* one ticket */
+.hd-split { display: grid; gap: var(--ds-space-4); grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: start; }
+.hd-split > * { min-width: 0; display: grid; gap: var(--ds-space-4); }
+.hd-msg { padding: 10px 12px; border-radius: var(--ds-radius-lg); background: var(--ds-surface-2); margin-right: var(--ds-space-6); }
+.hd-msg--me { background: var(--ds-primary-soft); margin-right: 0; margin-left: var(--ds-space-6); }
+.hd-msg--note { background: var(--dom-leave-soft); box-shadow: inset 4px 0 0 var(--dom-leave); margin-right: 0; }
+.hd-msg__head { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0 0 4px; font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+.hd-msg__head strong { color: var(--ds-text); }
+.hd-notes { box-shadow: var(--ds-shadow-1), inset 0 3px 0 var(--dom-leave); }
+.hd-resolved { box-shadow: var(--ds-shadow-1), inset 0 3px 0 var(--dom-money); }
+.hd-reply { margin-top: var(--ds-space-4); }
+
+/* HR's due days */
+.hd-due { display: grid; gap: var(--ds-space-3); grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-bottom: var(--ds-space-3); }
+
+/* help articles */
+.hd-articles { gap: var(--ds-space-2); }
+
+/* courses */
+.hd-courses { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: var(--ds-space-3); }
+.hd-course { display: flex; flex-direction: column; align-items: flex-start; gap: var(--ds-space-2); padding: var(--ds-space-4); border-radius: var(--ds-radius-lg); background: var(--ds-surface-2); box-shadow: inset 0 4px 0 var(--dom, var(--dom-approvals)); }
+.hd-course__title { margin: 0; font-size: var(--ds-text-base, 14px); font-weight: 650; color: var(--ds-text); overflow-wrap: anywhere; }
+.hd-course .hd-actions { margin-top: auto; }
+.hd-learn { box-shadow: inset 4px 0 0 var(--dom-approvals); }
+.hd-learn[data-state="overdue"], .hd-learn[data-state="lapsed"] { background: var(--dom-alert-soft); box-shadow: inset 4px 0 0 var(--dom-alert); }
+.hd-learn[data-state="done"] { box-shadow: inset 4px 0 0 var(--dom-money); }
+.hd-learn[data-state="in-progress"], .hd-learn[data-state="submitted"] { box-shadow: inset 4px 0 0 var(--dom-leave); }
+
+/* My requests on a phone: one row of tabs that scrolls, faded on the side where there is more */
+.rq-tabs { min-width: 0; max-width: 100%; }
+@media (max-width: 760px) {
+  .hd-cell .hd-late { display: inline; }   /* the queue's cards fold the Due column away */
+  .hd-split { grid-template-columns: minmax(0, 1fr); }
+  .hd-msg, .hd-msg--me { margin-left: 0; margin-right: 0; }
+  .rq-tabs { flex: 1 1 100%; }
+  .rq-tabs .tabs--pill { position: relative; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .rq-tabs .tabs__tab { flex: none; }
+  .rq-tabs.is-cut-right .tabs--pill { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent); }
+  .rq-tabs.is-cut-left .tabs--pill { -webkit-mask-image: linear-gradient(90deg, transparent, #000 44px); mask-image: linear-gradient(90deg, transparent, #000 44px); }
+  .rq-tabs.is-cut-left.is-cut-right .tabs--pill { -webkit-mask-image: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) :is(.hd-row, .hd-msg, .hd-course) { animation: hd-in 0.28s ease-out both; }
+}
+@keyframes hd-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

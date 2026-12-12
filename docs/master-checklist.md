@@ -106,13 +106,17 @@ Detail: [onboarding-exit-documents.md](onboarding-exit-documents.md).
 
 ## 9. HR helpdesk and light L&D
 
-- [ ] HR helpdesk: categories, response targets
-- [ ] Mandatory training, auto-assigned
-- [ ] Certificates with expiry
+- [x] HR helpdesk: categories, response targets, queue with internal notes and canned replies, grievances restricted, anonymous option, satisfaction rating (HD1)
+- [x] Knowledge base on Help, article suggestions while raising a ticket (HD1)
+- [x] Mandatory training, auto-assigned (an assignment to everyone, a department or an office follows who is in it) (HD1)
+- [x] Certificates with expiry: renewal reminder 30 days before (HD1)
 - [ ] Training requests with approval and budget
 - [ ] Anonymous feedback with a minimum number of responses
 - [ ] Skill gaps
-- [ ] Reports
+- [x] Reports: Helpdesk summary, Training status (HD1)
+- [x] Nova's button no longer covers the last row; My requests' tabs scroll on a phone (HD1)
+
+Detail: [helpdesk-learning.md](helpdesk-learning.md).
 
 ## 10. PMS part 1
 

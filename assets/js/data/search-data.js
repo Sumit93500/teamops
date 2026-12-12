@@ -21,8 +21,10 @@ import { directoryRows } from "./directory.js";
 import { issuedLetters, lettersFor } from "./letters.js";
 import { tripsFor, TRIP_STATUS } from "./travel.js";
 import { advancesFor, ADVANCE_STATUS } from "./advances.js";
+import { searchTickets, TICKET_STATUS } from "./helpdesk.js";   // HD1
 
 export const MAX_EACH = 5, RECENT_MAX = 5, QUERY_MAX = 60;
+export const TICKET_PAGE = "helpdesk/ticket.html";   // HD1
 export const PROFILE_PAGE = "users/user-profile.html", DIRECTORY_PAGE = "users/directory.html", LETTERS_PAGE = "users/letters.html";
 const active = (id) => { const u = id ? getUser(id) : null; return u && u.status !== "inactive" ? u : null; };
 const has = (text, q) => String(text ?? "").toLowerCase().includes(q);
@@ -61,7 +63,13 @@ export function myMore(viewerId, query) {
   const trips = tripsFor(v.id).map((t) => ({ kind: "request", label: `Trip to ${t.to}, ${t.start}`, meta: `My trip, ${TRIP_STATUS[t.status] ?? t.status}`, words: "trip travel request", page: "requests/my-requests.html" }));
   const advances = advancesFor(v.id).map((a) => ({ kind: "request", label: `Advance ${money(a.amount)}`, meta: `My advance, ${ADVANCE_STATUS[a.status] ?? a.status}`, words: "advance request", page: "requests/my-requests.html" }));
   const letters = (lettersFor(v.id, v.id) ?? []).map((l) => ({ kind: "request", label: `${l.templateName}, ${l.number}`, meta: "A letter issued to me", words: "letter", page: "account/my-profile.html" }));
-  return [...trips, ...advances, ...letters].filter((x) => has(`${x.label} ${x.meta} ${x.words}`, q)).slice(0, MAX_EACH).map(({ words, ...rest }) => rest);
+  const tickets = searchTickets(v.id, q).own.map((t) => ({ kind: "request", label: `${t.id}, ${t.subject}`, meta: `My helpdesk ticket, ${TICKET_STATUS[t.status]}`, words: `helpdesk ticket ${t.category}`, page: TICKET_PAGE, id: t.id }));   // HD1
+  return [...tickets, ...trips, ...advances, ...letters].filter((x) => has(`${x.label} ${x.meta} ${x.words}`, q)).slice(0, MAX_EACH).map(({ words, ...rest }) => rest);
+}
+
+// HD1: HR's helpdesk queue (only the tickets they may see: never a grievance without helpdesk:grievances, never a name on an anonymous one)
+export function searchHelpdesk(viewerId, query) {
+  return searchTickets(viewerId, query).queue.map((t) => ({ kind: "ticket", label: `${t.id}, ${t.subject}`, meta: `Helpdesk, ${t.requesterName}, ${TICKET_STATUS[t.status]}`, page: TICKET_PAGE, id: t.id }));
 }
 
 // ---------- recent searches ----------

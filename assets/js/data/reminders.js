@@ -11,6 +11,8 @@
 //   anyone else                       none
 // OX1, besides the rules: a person's own document (data/my-documents.js) that expires within 30 days, for that person and for
 // reminders:manage (key documentExpiring:userId:date:documentId); it has no rule to switch and no manager sees it.
+// HD1, besides the rules too: a course with a validity that lapses within 30 days (data/learning.js), for that person and reminders:manage
+// (key trainingRenewal:userId:date:recordId).
 // Dismissing hides one reminder for the person who dismissed it (the only write besides the rules). Reads never write.
 import { load, save } from "../core/storage.js";
 import { getUser, getAllUsers, joiningDate } from "./store.js";
@@ -19,6 +21,7 @@ import { managerOf } from "./reporting.js";
 import { FIELD } from "../config/employee-fields.js";
 import { dayNumber, isValidDate } from "./holidays.js";
 import { expiringDocuments } from "./my-documents.js";
+import { expiringTraining } from "./learning.js";   // HD1
 import { logEvent } from "./audit-trail.js";
 
 const RKEY = "reminder-rules", DKEY = "reminder-dismissed";
@@ -126,13 +129,19 @@ function documentReminders(v, today) {
   return expiringDocuments(ids, today).map((d) => ({ key: `${DOC_RULE}:${d.userId}:${d.date}:${d.id}`, rule: DOC_RULE, userId: d.userId, date: d.date, days: d.days, docType: d.type, own: d.userId === v.id }));
 }
 
+export const TRAINING_RULE = "trainingRenewal", TRAINING_LABEL = "Training renewal";   // HD1
+function trainingReminders(v, today) {
+  const ids = hasPermission(v, "reminders:manage") ? getAllUsers().filter((u) => u.status !== "inactive").map((u) => u.id) : [v.id];
+  return expiringTraining(ids, today).map((t) => ({ key: `${TRAINING_RULE}:${t.userId}:${t.date}:${t.id}`, rule: TRAINING_RULE, userId: t.userId, date: t.date, days: t.days, course: t.title, own: t.userId === v.id }));
+}
+
 // ---------- dismissing ----------
 const dBox = () => { const b = load(DKEY); return b && b.version === 1 && b.map && typeof b.map === "object" ? b : { version: 1, map: {} }; };
 export const dismissedBy = (viewerId) => ({ ...(dBox().map[viewerId] ?? {}) });
 export function dismissReminder(viewerId, key) {
   if (!active(viewerId)) return fail("You can't dismiss reminders.");
   const [rule, userId, date] = String(key ?? "").split(":");
-  if (!(REMINDER_RULES[rule] || rule === DOC_RULE) || !userId || !isValidDate(date ?? "")) return fail("That reminder wasn't found.");
+  if (!(REMINDER_RULES[rule] || rule === DOC_RULE || rule === TRAINING_RULE) || !userId || !isValidDate(date ?? "")) return fail("That reminder wasn't found.");
   const b = dBox();
   b.map[viewerId] = { ...(b.map[viewerId] ?? {}), [key]: iso() };
   if (!save(DKEY, b)) return fail(SAVE_FAILED);
@@ -146,8 +155,8 @@ export function remindersFor(viewerId, today = todayLocal()) {
   if (!v) return [];
   const mine = scopeReminders(viewerId, remindersOn(getAllUsers(), reminderRules(), today));
   const gone = dismissedBy(viewerId);
-  const docs = documentReminders(v, today);   // OX1
-  return (docs.length ? [...mine, ...docs].sort((a, b) => a.date.localeCompare(b.date)) : mine).filter((r) => !gone[r.key]).map((r) => ({ ...r, label: REMINDER_RULES[r.rule]?.label ?? DOC_LABEL, name: getUser(r.userId)?.name ?? r.userId, text: reminderText(r) }));
+  const docs = [...documentReminders(v, today), ...trainingReminders(v, today)];   // OX1; HD1
+  return (docs.length ? [...mine, ...docs].sort((a, b) => a.date.localeCompare(b.date)) : mine).filter((r) => !gone[r.key]).map((r) => ({ ...r, label: REMINDER_RULES[r.rule]?.label ?? (r.rule === TRAINING_RULE ? TRAINING_LABEL : DOC_LABEL), name: getUser(r.userId)?.name ?? r.userId, text: reminderText(r) }));
 }
 const when = (days) => (days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`);
 export function reminderText(r) {
@@ -156,6 +165,7 @@ export function reminderText(r) {
     case "birthday": return `${name}'s birthday is ${when(r.days)}`;
     case "workAnniversary": return `${name} completes ${r.years} ${r.years === 1 ? "year" : "years"} ${when(r.days)}`;
     case DOC_RULE: return `${r.own ? "Your" : `${name}'s`} document (${r.docType.toLowerCase()}) expires ${when(r.days)}`;   // OX1
+    case TRAINING_RULE: return `${r.own ? "Your" : `${name}'s`} training "${r.course}" lapses ${when(r.days)}`;   // HD1
     case "probationEnding": return `${name}'s probation ends ${when(r.days)}`;
     case "contractEnding": return `${name}'s contract ends ${when(r.days)}`;
     default: return `${name}'s confirmation is due ${when(r.days)}`;

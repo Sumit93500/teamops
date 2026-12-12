@@ -79,6 +79,7 @@ const APPROVAL_TEXT = {
   places: (p) => [p.kind === "temporary" ? `Temporary place: ${nameOf(p.userId)}` : `Location change: ${nameOf(p.userId)}`, `${p.name}: ${p.reason}`],   // CI2
   trips: (t) => [`Trip: ${nameOf(t.userId)}`, tripDetails(t)],   // TE1
   advances: (a) => [`Advance: ${nameOf(a.userId)}`, advanceDetails(a)],
+  tickets: (t) => [`Helpdesk: ${t.requesterName}`, `${t.id}, ${t.subject}`],   // HD1
   exits: (r) => [exitTitle(r), exitDetails(r)], exitWithdrawals: (r) => [withdrawalTitle(r), withdrawalDetails(r)], planTasks: (t) => [taskTitle(t), taskDetails(t)],   // OX1
   visits: (v) => [`Visit: ${nameOf(v.userId)}`, `${v.siteName}, ${formatDay(v.date)}${v.toDate && v.toDate !== v.date ? ` to ${formatDay(v.toDate)}` : ""}${v.sameDay ? " (same day)" : ""}`],   // CV1
 };
@@ -94,7 +95,7 @@ function approvalItems(waiting, refresh) {
     const open = el("a", "btn btn--sm", "Review");
     open.href = resolvePageLink("requests/approvals-inbox.html");
     cardLink(open, kind, request.id, { refresh });   // the approval card (round 14G); still a link to the inbox
-    item.append(el("div", avatarClass(request.userId), initials(nameOf(request.userId))), content, open);
+    item.append(el("div", avatarClass(request.userId), initials(kind === "tickets" ? request.requesterName : nameOf(request.userId))), content, open);
     return item;
   });
 }

@@ -4,8 +4,8 @@
 // newest pending request's progress. Components: Table, Tabs, Badge, Stepper; the progress steps' words come from the old
 // helpers (leave-view.js pendingSteps, expense-view.js expenseSteps, asset-request-view.js assetRequestSteps), read off the
 // steps they build and drawn by Stepper.
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { getUser } from "../../../assets/js/data/store.js";
 import { requestsFor, cancelLeave, currentApproverName } from "../../../assets/js/data/leave-store.js";
 import { regularizationsFor, cancelRegularization } from "../../../assets/js/data/attendance-store.js";
@@ -30,9 +30,12 @@ import { countText } from "../data/counts.js";   // F2: one counter wording
 import { bump } from "../data/bus.js";
 import { pageUrl, IT_MINE, IT_REQUEST } from "../routes.js";
 import { ResignationCard } from "../ui/resignation.jsx";   // OX1
+import { MyTickets } from "../ui/helpdesk.jsx";   // HD1
+import { ticketsFor } from "../../../assets/js/data/helpdesk.js";
 
 const PAGE = "requests/my-requests.html";
 const TABS = [["all", "All"], ["pending", "Pending"], ["approved", "Approved"], ["rejected", "Rejected"]];
+const HELPDESK_TAB = TABS.length;   // HD1: the fifth tab, the person's helpdesk tickets (?tab=helpdesk)
 const TYPES = [["", "All types"], ["leave", "Leave"], ["asset", "Asset"], ["it", "IT"], ["attendance", "Attendance"], ["expense", "Expense"]];
 const BADGE_TEXT = { leave: "Leave", attendance: "Attendance", expense: "Expense", asset: "Asset", it: "IT" };
 // AS2: an IT request's tab: open, in progress, awaiting approval and approved are pending; done is approved (carried out)
@@ -64,12 +67,38 @@ function withText(kind, r) {
   return getUser(decision?.byUserId)?.name ?? "HR";
 }
 
+// HD1: on a phone the tabs are one row that scrolls (design/hd1.css): the open one is scrolled into view and a fade shows there is more
+function useTabBar(tab) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const box = ref.current, list = box?.querySelector('[role="tablist"]');
+    if (!list) return undefined;
+    const show = () => { const on = list.querySelector('[aria-selected="true"]'); if (on) list.scrollLeft = Math.max(0, on.offsetLeft - (list.clientWidth - on.offsetWidth) / 2); };
+    let gone = false;
+    show();
+    document.fonts?.ready.then(() => { if (!gone) { show(); mark(); } });   // the tabs widen when the font arrives
+    const mark = () => {
+      box.classList.toggle("is-cut-left", list.scrollLeft > 1);
+      box.classList.toggle("is-cut-right", list.scrollLeft + list.clientWidth < list.scrollWidth - 1);
+    };
+    mark();
+    list.addEventListener("scroll", mark, { passive: true });
+    window.addEventListener("resize", mark);
+    return () => { gone = true; list.removeEventListener("scroll", mark); window.removeEventListener("resize", mark); };
+  }, [tab]);
+  return ref;
+}
+
 export default function MyRequests() {
   const { userId } = useSession();
   const canCancel = useCan("requests:cancel"), canLeave = useCan("leave:create"), canClaim = useCan("expenses:create"), canAsset = useCan("assets:request");
   const showToast = useToast();
   const confirm = useConfirm();
-  const [tab, setTab] = useState(0);
+  const [params] = useSearchParams(), asked = params.get("tab") === "helpdesk";
+  const [tab, setTab] = useState(asked ? HELPDESK_TAB : 0);
+  useEffect(() => { if (asked) setTab(HELPDESK_TAB); }, [asked]);
+  const tabBar = useTabBar(tab);
+  const tickets = useData(() => ticketsFor(userId).length, [userId]);
   const [type, setType] = useState("");
   const [asking, setAsking] = useState(false);
   const d = useData(() => {
@@ -98,7 +127,7 @@ export default function MyRequests() {
     if (kind === "asset") { const res = cancelAssetRequest(r.id, userId); showToast(res.ok ? "Asset request cancelled." : "Couldn't cancel the request. An asset may already have been handed over.", res.ok ? "success" : "danger"); }
     bump();
   };
-  const which = TABS[tab][0];
+  const helpdesk = tab === HELPDESK_TAB, which = helpdesk ? "" : TABS[tab][0];
   const counts = { all: d.rows.length };
   ["pending", "approved", "rejected"].forEach((s) => { counts[s] = d.rows.filter((x) => x.status === s).length; });
   const shown = d.rows.filter((x) => (which === "all" || x.status === which) && (!type || x.kind === type));
@@ -144,14 +173,18 @@ export default function MyRequests() {
       <div className="grid grid-main-aside">
         <section className="card">
           <div className="table__toolbar">
-            <Tabs pill active={tab} onChange={setTab} tabs={TABS.map(([k, label]) => ({ label, count: String(counts[k]) }))} />
-            <select className="select select--sm" aria-label="Filter by type" value={type} onChange={(e) => setType(e.target.value)}>
+            <div className="rq-tabs" ref={tabBar}>
+              <Tabs pill active={tab} onChange={setTab} tabs={[...TABS.map(([k, label]) => ({ label, count: String(counts[k]) })), { label: "Helpdesk", count: String(tickets) }]} />
+            </div>
+            <select className="select select--sm" hidden={helpdesk || undefined} aria-label="Filter by type" value={type} onChange={(e) => setType(e.target.value)}>
               {TYPES.map(([v, label]) => <option key={label} value={v}>{label}</option>)}
             </select>
           </div>
+          {helpdesk ? <div className="card__body"><MyTickets /></div> : <>
           <Table bare pager={false} tableClass="table table--fit" columns={columns} rows={shown} rowKey={(x) => `${x.kind}-${x.id}`}
             rowProps={(x) => (x.kind === "expense" ? { "data-claim-id": x.id } : x.kind === "asset" || x.kind === "it" ? { "data-request-id": x.id } : {})} empty="No requests match these filters." />
           <div className="card__footer"><span className="card__meta">{countText(shown.length, d.rows.length, "request", { filtered: shown.length !== d.rows.length })}</span></div>
+          </>}
         </section>
         <aside className="stack">
           <section className="card" id="request-progress" hidden={!p || undefined}>

@@ -35,6 +35,8 @@ import { allFunds, balanceOf, lowMarkOf, fundScopeWords } from "./petty-cash.js"
 import { issuedLetters } from "./letters.js";
 import { allCompanyDocuments, acknowledgementsOf } from "./company-documents.js";   // OX1
 import { officeNow } from "./shift-engine.js";
+import { queueTickets, HELPDESK_CATEGORIES } from "./helpdesk.js";   // HD1
+import { assignmentRows } from "./learning.js";
 import { allJobChanges, changeWords } from "./employment-history.js";
 import { toCsv } from "./csv.js";
 
@@ -134,6 +136,35 @@ const DEFS = [
       return a.people.filter((p) => !f.status || (f.status === "done") === Boolean(p.at)).filter((p) => !f.department || getUser(p.id)?.department === f.department)
         .map((p) => ({ document: d.title, version: a.version, person: p.name, department: deptName(getUser(p.id)?.department), status: p.at ? "Acknowledged" : "Not yet", date: p.at ? officeNow(Date.parse(p.at)).date : "" }));
     }) },
+  { id: "helpdesk-summary", title: "Helpdesk summary", group: "People", permission: "helpdesk:manage", about: "Tickets by category: how many, how long to resolve, overdue and satisfaction. Grievances only for those who may see them.",   // HD1
+    columns: [col("category", "Category"), col("total", "Tickets", "number"), col("open", "Open", "number"), col("overdue", "Overdue", "number"), col("resolved", "Resolved", "number"), col("days", "Days to resolve", "number"), col("rating", "Satisfaction", "number"), col("ratings", "Ratings", "number")],
+    filters: [],
+    run: (f, v) => {
+      const all = queueTickets(v.id) ?? [];
+      const round = (n) => Math.round(n * 10) / 10;
+      return HELPDESK_CATEGORIES.map((category) => {
+        const list = all.filter((t) => t.category === category), done = list.filter((t) => t.resolvedOn), rated = list.filter((t) => t.rating);
+        if (!list.length) return null;
+        return { category, total: list.length, open: list.filter((t) => ["open", "in-progress", "waiting"].includes(t.status)).length, overdue: list.filter((t) => t.overdue).length, resolved: done.length,
+          days: done.length ? round(done.reduce((n, t) => n + dayNumber(t.resolvedOn) - dayNumber(t.createdOn), 0) / done.length) : "", rating: rated.length ? round(rated.reduce((n, t) => n + t.rating.score, 0) / rated.length) : "", ratings: rated.length };
+      }).filter(Boolean);
+    } },
+  { id: "training-status", title: "Training status", group: "People", permission: "learning:manage", alsoForReports: true, about: "Courses assigned, done and overdue, by course and department.",   // HD1
+    columns: [col("course", "Course"), col("department", "Department"), col("assigned", "Assigned", "number"), col("done", "Done", "number"), col("overdue", "Overdue", "number")],
+    filters: [deptFilter()],
+    run: (f, v, scope) => {
+      const m = new Map();
+      for (const r of assignmentRows(scope)) {
+        if (f.department && r.department !== f.department) continue;
+        const k = `${r.title}|${r.department}`;
+        const row = m.get(k) ?? { course: r.title, department: deptName(r.department), assigned: 0, done: 0, overdue: 0 };
+        row.assigned += 1;
+        if (r.state === "done") row.done += 1;
+        if (r.overdue) row.overdue += 1;
+        m.set(k, row);
+      }
+      return [...m.values()].sort((a, b) => a.course.localeCompare(b.course) || a.department.localeCompare(b.department));
+    } },
   { id: "job-history", title: "Job history changes", group: "People", permission: "users:view", about: "Changes to designation, department, manager, work location and employment type that take effect in a period.",
     columns: [col("person", "Person"), col("change", "Change"), col("effective", "Effective", "date"), col("status", "Status"), col("recordedBy", "Recorded by")], filters: dateFilters,
     run: (f) => allJobChanges().filter((c) => c.status !== "cancelled" && c.effective >= f.from && c.effective <= f.to)

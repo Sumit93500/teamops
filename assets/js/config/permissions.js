@@ -132,6 +132,12 @@ export const PERMISSIONS = {
   onboarding:    ["manage"],
   exit:          ["manage"],
   documents:     ["manage"],
+  // HD1 (2026-12-12): docs/helpdesk-learning.md. helpdesk:manage the HR ticket queue, the help articles and the helpdesk settings (HR, the
+  // Admin); helpdesk:grievances see and work Grievance tickets (HR only: the Admin does not hold it); learning:manage courses, assignments,
+  // confirmations and everyone's training (HR, the Admin). Raising a ticket, reading articles and doing a course need none. Not overridable.
+  // 163 -> 166 in 63 modules; Admin 161, HR 96, Finance 75, Employee 42, IT 57.
+  helpdesk:      ["manage", "grievances"],
+  learning:      ["manage"],
 };
 
 // Flatten it into one list like dashboard:view, approvals:view, and so on.

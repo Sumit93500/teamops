@@ -61,6 +61,10 @@ export const AUDIT_KINDS = [
   "company-document-added", "company-document-changed", "company-document-version", "company-document-archived", "document-acknowledged", "document-nudged",
   "my-document-added", "my-document-removed", "my-document-viewed",
   "announcement-drafted", "announcement-confirmed",
+  // HD1: data/helpdesk.js, knowledge.js, learning.js (ids, categories and states; never the words of a ticket, note or comment)
+  "helpdesk-ticket-raised", "helpdesk-reply", "helpdesk-note", "helpdesk-assigned", "helpdesk-status-changed", "helpdesk-changed",
+  "helpdesk-resolved", "helpdesk-reopened", "helpdesk-withdrawn", "helpdesk-rated", "helpdesk-settings-changed", "kb-article-saved",
+  "course-saved", "course-assigned", "course-assignment-cancelled", "training-started", "training-submitted", "training-completed",
 ];
 export const AUDIT_LABEL = {
   "checklist-template-set": "Checklist template changed", "onboarding-started": "Onboarding started", "onboarding-task-done": "Onboarding task done",   // OX1
@@ -74,6 +78,12 @@ export const AUDIT_LABEL = {
   "company-document-archived": "Company document archived or brought back", "document-acknowledged": "Document acknowledged", "document-nudged": "Readers nudged",
   "my-document-added": "Own document added", "my-document-removed": "Own document removed", "my-document-viewed": "Someone's document opened",
   "announcement-drafted": "Announcement draft saved", "announcement-confirmed": "Announcement confirmed as read",
+  "helpdesk-ticket-raised": "Helpdesk ticket raised", "helpdesk-reply": "Helpdesk reply", "helpdesk-note": "Internal note added",   // HD1
+  "helpdesk-assigned": "Helpdesk ticket assigned", "helpdesk-status-changed": "Helpdesk status changed", "helpdesk-changed": "Helpdesk ticket changed",
+  "helpdesk-resolved": "Helpdesk ticket resolved", "helpdesk-reopened": "Helpdesk ticket reopened", "helpdesk-withdrawn": "Helpdesk ticket withdrawn",
+  "helpdesk-rated": "Helpdesk ticket rated", "helpdesk-settings-changed": "Helpdesk settings changed", "kb-article-saved": "Help article saved",
+  "course-saved": "Course saved", "course-assigned": "Course assigned", "course-assignment-cancelled": "Course assignment cancelled",
+  "training-started": "Course started", "training-submitted": "Course sent to HR", "training-completed": "Course completed",
   "nova-voice-changed": "Nova voice switch changed",   // FX1
   "region-settings-changed": "Region and overtime rules changed",   // RS1
   "calendar-setting-changed": "Calendar setting changed",   // CD1

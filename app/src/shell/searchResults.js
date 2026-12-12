@@ -13,20 +13,20 @@ import { typeLabel, requestDates, formatDay } from "../../../assets/js/ui/leave-
 import { assetTypeLabel } from "../../../assets/js/ui/inventory-view.js";
 import { pageUrl, IT_REQUEST } from "../routes.js";
 import { findablePages } from "./Sidebar.jsx";
-import { searchPeople, searchEmployees, searchLetters, myMore } from "../../../assets/js/data/search-data.js";   // CD1
+import { searchPeople, searchEmployees, searchLetters, myMore, searchHelpdesk } from "../../../assets/js/data/search-data.js";   // CD1
 import { waitingFor } from "../data/waiting.js";
 const APPROVALS = "requests/approvals-inbox.html";
 const WAIT_WORDS = { leave: "Leave request", corrections: "Attendance correction", expenses: "Expense claim", assets: "Asset request", salary: "Salary change", locations: "Location change",
   profile: "Profile change", overtime: "Overtime", unlock: "Unlock request", visits: "Visit", visitLocations: "Visit punch", itApprovals: "IT request", shiftChanges: "Shift change",
-  swapConsents: "Shift swap", places: "Place request", trips: "Trip", advances: "Advance", exits: "Resignation", exitWithdrawals: "Resignation withdrawal", planTasks: "Checklist task" };
+  swapConsents: "Shift swap", places: "Place request", trips: "Trip", advances: "Advance", exits: "Resignation", exitWithdrawals: "Resignation withdrawal", planTasks: "Checklist task", tickets: "Helpdesk ticket" };
 const toLink = (r) => (r.to ? r : { ...r, to: `${pageUrl(r.page)}${r.id ? `?id=${encodeURIComponent(r.id)}` : r.q ? `?q=${encodeURIComponent(r.q)}` : ""}` });
 
 // CD1: the groups are People (the directory's fields, data/search-data.js), Pages, My requests (leave, corrections, claims, asset and IT requests, trips,
 // advances, letters issued to the person), For approval (what waits for their decision: data/waiting.js, only an approver has any) and, for HR and the
 // Admin, Employees (anyone on record, inactive too) and Letters. Each group is built from what the person may see, never fetched wide and filtered.
 export const MAX_EACH = 5;
-export const GROUPS = { person: "People", page: "Pages", request: "My requests", approval: "For approval", employee: "Employees", letter: "Letters" };
-export const GROUP_ORDER = ["person", "page", "request", "approval", "employee", "letter"];
+export const GROUPS = { person: "People", page: "Pages", request: "My requests", approval: "For approval", ticket: "Helpdesk queue", employee: "Employees", letter: "Letters" };
+export const GROUP_ORDER = ["person", "page", "request", "approval", "ticket", "employee", "letter"];
 const MY_REQUESTS = "requests/my-requests.html";
 const STATUS = { pending: "Pending", approved: "Approved", rejected: "Rejected", cancelled: "Cancelled", paid: "Paid", fulfilled: "Fulfilled", closed: "Closed" };
 const has = (text, q) => text.toLowerCase().includes(q);
@@ -62,7 +62,7 @@ export function approvalResults(q, userId, role) {
   const out = [];
   for (const [kind, list] of Object.entries(waitingFor(userId, role?.key))) {
     for (const r of list) {
-      const who = getUser(r.userId ?? r.requesterId ?? r.personId ?? r.subjectPersonId ?? r.requestedBy)?.name ?? "";
+      const who = kind === "tickets" ? r.requesterName : getUser(r.userId ?? r.requesterId ?? r.personId ?? r.subjectPersonId ?? r.requestedBy)?.name ?? "";
       const word = WAIT_WORDS[kind] ?? kind;
       const label = kind === "leave" && r.type ? `${typeLabel(r.type)}, ${requestDates(r)}${who ? ` from ${who}` : ""}` : `${word}${who ? ` from ${who}` : ""}`;
       if (has(`${label} ${word}`, q)) out.push({ kind: "approval", label, meta: "Waiting for your decision", to: pageUrl(APPROVALS) });
@@ -73,5 +73,6 @@ export function approvalResults(q, userId, role) {
 }
 export const employeeResults = (q, userId) => searchEmployees(userId, q).map(toLink);
 export const letterResults = (q, userId) => searchLetters(userId, q).map(toLink);
+export const ticketResults = (q, userId) => searchHelpdesk(userId, q).slice(0, MAX_EACH).map(toLink);   // HD1: HR's queue
 
-export const searchResults = (q, userId, role) => [...peopleResults(q, userId), ...pageResults(q, userId, role), ...requestResults(q, userId), ...approvalResults(q, userId, role), ...employeeResults(q, userId), ...letterResults(q, userId)];
+export const searchResults = (q, userId, role) => [...peopleResults(q, userId), ...pageResults(q, userId, role), ...requestResults(q, userId), ...approvalResults(q, userId, role), ...ticketResults(q, userId), ...employeeResults(q, userId), ...letterResults(q, userId)];

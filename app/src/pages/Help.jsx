@@ -9,6 +9,7 @@ import { isManager } from "../../../assets/js/data/reporting.js";
 import { can } from "../../../assets/js/core/rbac.js";
 import { pageUrl, HELP, MY_TODO, TEAM_TASKS, IT_NEW, IT_MINE, IT_REQUESTS, IT_LICENCES, IT_OFFBOARDING, ANNOUNCEMENTS, APPEARANCE, IMPORT_EMPLOYEES, EXPORT_DATA } from "../routes.js";
 import "../design/posts.css";
+import { KnowledgeBase } from "../ui/knowledge.jsx";   // HD1
 
 const P = (label, href) => ({ label, href });
 // [group, [{ q, a, links }]]: a link is offered only when it can be opened; an answer with no link it may open isn't shown
@@ -67,6 +68,7 @@ function Content() {
   return (
     <>
       <PageHeader title="Help" subtitle={`Short answers for what you can do here${manager ? ", your team included" : ""}`} />
+      <KnowledgeBase />
       <div className="help-grid" id="help">
         {groups.map(([group, items]) => (
           <Card key={group} id={`help-${group.toLowerCase().replace(/[^a-z]+/g, "-")}`} title={group}>

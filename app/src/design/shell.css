@@ -41,6 +41,8 @@
 .main > .content { flex: 1 0 auto; }
 .app-footer { padding: var(--ds-space-4) var(--ds-space-6) var(--ds-space-6); text-align: center; font-size: var(--ds-text-xs); color: var(--ds-text-3); }
 .app-footer--auth { background: var(--ds-bg); }
+/* HD1: Nova's button floats over the bottom right corner: the page ends far enough above it that the last row's buttons are never under it */
+.app:has(.nova-launch) .app-footer { padding-bottom: 108px; }
 @media print { .app-footer { display: none; } }   /* a printed payslip is the payslip alone (print.css) */
 
 /* ---------- Sign-in and error pages: the company's mark in the brand panel ---------- */
