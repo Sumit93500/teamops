@@ -121,15 +121,19 @@ Detail: [helpdesk-learning.md](helpdesk-learning.md).
 ## 10. PMS part 1
 
 - [ ] KRA templates by role
-- [ ] KPI types: number, percent, milestone, rating-only
-- [ ] Weightage totalling 100%
-- [ ] Behaviour ratings
-- [ ] Goal setting with the employee's acceptance
+- [x] KPI types: number (percent is a unit), milestone, judged in percent (PM1)
+- [x] Weightage totalling 100%: a coloured meter, a warning until goal setting closes, refused above 100 after it (PM1)
+- [ ] Behaviour ratings by the manager (the self-review rates the competencies: PM1)
+- [x] Goal setting with the employee's acceptance: the manager approves, asks for changes or suggests one the person agrees to (PM1)
+- [x] Review cycles: phases, rating scale, competencies, who is included; company, team and individual goals as a tree (PM1)
+- [x] 1:1s with private notes, a rhythm and a reminder (PM1)
+
+Detail: [performance-1.md](performance-1.md).
 
 ## 11. PMS part 2
 
-- [ ] Mid-cycle check-in
-- [ ] Self and manager rating
+- [x] Mid-cycle check-in: progress updates with a colour worked out from time and progress (PM1)
+- [ ] Self and manager rating (the self-review is done: PM1; the manager's is part 2)
 - [ ] Weighted score and bands
 - [ ] Calibration and dispute
 - [ ] Outcome to increment, promotion or a PIP flag
@@ -138,8 +142,8 @@ Detail: [helpdesk-learning.md](helpdesk-learning.md).
 ## 12. Engagement
 
 - [ ] Surveys
-- [ ] Recognition
-- [ ] Feedback
+- [x] Recognition: public praise on every dashboard (PM1)
+- [x] Feedback: private, with the manager, or public praise; asking for it (PM1)
 - [ ] Celebrations card on every dashboard
 
 ## 13. Admin restore 1

@@ -138,6 +138,11 @@ export const PERMISSIONS = {
   // 163 -> 166 in 63 modules; Admin 161, HR 96, Finance 75, Employee 42, IT 57.
   helpdesk:      ["manage", "grievances"],
   learning:      ["manage"],
+
+  // PM1 (2026-12-12): docs/performance-1.md. performance:manage review cycles, company goals, who has sent a self-review and that 1:1s took place
+  // (HR, the Admin). Everything else in performance goes by relationship (the person, their manager) and needs none: it opens no private
+  // feedback, no 1:1 and no self-review's words. Not overridable. 166 -> 167 in 64 modules; Admin 162, HR 97, Finance 75, Employee 42, IT 57.
+  performance:   ["manage"],
 };
 
 // Flatten it into one list like dashboard:view, approvals:view, and so on.

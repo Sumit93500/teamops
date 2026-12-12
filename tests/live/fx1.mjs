@@ -45,7 +45,7 @@ const list = () => box("employment-history")?.list ?? [];
 section("A  no new permission; the audit kind");
 fresh();
 const counts = Object.fromEntries(RO.ROLE_KEYS.map((k) => [k, RO.ROLES[k].permissions.length]));
-check("A1", "still 166 permissions in 63 modules: Admin 161, HR 96, Finance 75, Employee 42, IT 57", PM.ALL_PERMISSIONS.length === 166 /* HD1 (behaviour: helpdesk:manage, helpdesk:grievances, learning:manage) */ /* OX1 (behaviour; was 160: onboarding:manage, exit:manage, documents:manage) */ && Object.keys(PM.PERMISSIONS).length === 63 && j(counts) === j({ admin: 161, hr: 96, fin: 75, emp: 42, it: 57 }), j([PM.ALL_PERMISSIONS.length, Object.keys(PM.PERMISSIONS).length, counts]));
+check("A1", "still 167 permissions in 64 modules: Admin 162, HR 97, Finance 75, Employee 42, IT 57", PM.ALL_PERMISSIONS.length === 167 /* PM1 (behaviour: performance:manage) */ /* HD1 (behaviour: helpdesk:manage, helpdesk:grievances, learning:manage) */ /* OX1 (behaviour; was 160: onboarding:manage, exit:manage, documents:manage) */ && Object.keys(PM.PERMISSIONS).length === 64 && j(counts) === j({ admin: 162, hr: 97, fin: 75, emp: 42, it: 57 }), j([PM.ALL_PERMISSIONS.length, Object.keys(PM.PERMISSIONS).length, counts]));
 check("A2", "the audit kind nova-voice-changed exists with a label", AU.AUDIT_KINDS.includes("nova-voice-changed") && Boolean(AU.AUDIT_LABEL["nova-voice-changed"]));
 
 section("B  the employee form's edits reach Job history");

@@ -13,6 +13,9 @@
 // reminders:manage (key documentExpiring:userId:date:documentId); it has no rule to switch and no manager sees it.
 // HD1, besides the rules too: a course with a validity that lapses within 30 days (data/learning.js), for that person and reminders:manage
 // (key trainingRenewal:userId:date:recordId).
+// PM1, besides the rules too, neither has a rule to switch (docs/performance-1.md):
+//   oneOnOneDue:<report>:<date>    for the manager: the last 1:1 with that direct report is older than the pair's cadence (date: the day it was due)
+//   selfReviewDue:<user>:<date>    for the person: their self-review isn't submitted and the phase ends within 7 days
 // Dismissing hides one reminder for the person who dismissed it (the only write besides the rules). Reads never write.
 import { load, save } from "../core/storage.js";
 import { getUser, getAllUsers, joiningDate } from "./store.js";
@@ -22,6 +25,8 @@ import { FIELD } from "../config/employee-fields.js";
 import { dayNumber, isValidDate } from "./holidays.js";
 import { expiringDocuments } from "./my-documents.js";
 import { expiringTraining } from "./learning.js";   // HD1
+import { oneOnOnesDue } from "./one-on-ones.js";   // PM1
+import { selfReviewDue } from "./self-reviews.js";
 import { logEvent } from "./audit-trail.js";
 
 const RKEY = "reminder-rules", DKEY = "reminder-dismissed";
@@ -135,13 +140,21 @@ function trainingReminders(v, today) {
   return expiringTraining(ids, today).map((t) => ({ key: `${TRAINING_RULE}:${t.userId}:${t.date}:${t.id}`, rule: TRAINING_RULE, userId: t.userId, date: t.date, days: t.days, course: t.title, own: t.userId === v.id }));
 }
 
+export const ONE_RULE = "oneOnOneDue", REVIEW_RULE = "selfReviewDue";   // PM1
+const EXTRA_LABELS = { [DOC_RULE]: DOC_LABEL, [TRAINING_RULE]: TRAINING_LABEL, [ONE_RULE]: "1:1 due", [REVIEW_RULE]: "Self-review due" };
+function performanceReminders(v, today) {
+  const due = selfReviewDue(v.id, today);
+  return [...oneOnOnesDue(v.id, today).map((o) => ({ key: `${ONE_RULE}:${o.reportId}:${o.date}`, rule: ONE_RULE, userId: o.reportId, date: o.date, days: -o.days })),
+    ...(due ? [{ key: `${REVIEW_RULE}:${v.id}:${due.date}`, rule: REVIEW_RULE, userId: v.id, date: due.date, days: due.days, own: true }] : [])];
+}
+
 // ---------- dismissing ----------
 const dBox = () => { const b = load(DKEY); return b && b.version === 1 && b.map && typeof b.map === "object" ? b : { version: 1, map: {} }; };
 export const dismissedBy = (viewerId) => ({ ...(dBox().map[viewerId] ?? {}) });
 export function dismissReminder(viewerId, key) {
   if (!active(viewerId)) return fail("You can't dismiss reminders.");
   const [rule, userId, date] = String(key ?? "").split(":");
-  if (!(REMINDER_RULES[rule] || rule === DOC_RULE || rule === TRAINING_RULE) || !userId || !isValidDate(date ?? "")) return fail("That reminder wasn't found.");
+  if (!(REMINDER_RULES[rule] || EXTRA_LABELS[rule]) || !userId || !isValidDate(date ?? "")) return fail("That reminder wasn't found.");
   const b = dBox();
   b.map[viewerId] = { ...(b.map[viewerId] ?? {}), [key]: iso() };
   if (!save(DKEY, b)) return fail(SAVE_FAILED);
@@ -155,8 +168,8 @@ export function remindersFor(viewerId, today = todayLocal()) {
   if (!v) return [];
   const mine = scopeReminders(viewerId, remindersOn(getAllUsers(), reminderRules(), today));
   const gone = dismissedBy(viewerId);
-  const docs = [...documentReminders(v, today), ...trainingReminders(v, today)];   // OX1; HD1
-  return (docs.length ? [...mine, ...docs].sort((a, b) => a.date.localeCompare(b.date)) : mine).filter((r) => !gone[r.key]).map((r) => ({ ...r, label: REMINDER_RULES[r.rule]?.label ?? (r.rule === TRAINING_RULE ? TRAINING_LABEL : DOC_LABEL), name: getUser(r.userId)?.name ?? r.userId, text: reminderText(r) }));
+  const docs = [...documentReminders(v, today), ...trainingReminders(v, today), ...performanceReminders(v, today)];   // OX1; HD1; PM1
+  return (docs.length ? [...mine, ...docs].sort((a, b) => a.date.localeCompare(b.date)) : mine).filter((r) => !gone[r.key]).map((r) => ({ ...r, label: REMINDER_RULES[r.rule]?.label ?? EXTRA_LABELS[r.rule], name: getUser(r.userId)?.name ?? r.userId, text: reminderText(r) }));
 }
 const when = (days) => (days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`);
 export function reminderText(r) {
@@ -166,6 +179,8 @@ export function reminderText(r) {
     case "workAnniversary": return `${name} completes ${r.years} ${r.years === 1 ? "year" : "years"} ${when(r.days)}`;
     case DOC_RULE: return `${r.own ? "Your" : `${name}'s`} document (${r.docType.toLowerCase()}) expires ${when(r.days)}`;   // OX1
     case TRAINING_RULE: return `${r.own ? "Your" : `${name}'s`} training "${r.course}" lapses ${when(r.days)}`;   // HD1
+    case ONE_RULE: return `1:1 with ${name} is due`;   // PM1
+    case REVIEW_RULE: return `Your self-review is due ${when(r.days)}`;
     case "probationEnding": return `${name}'s probation ends ${when(r.days)}`;
     case "contractEnding": return `${name}'s contract ends ${when(r.days)}`;
     default: return `${name}'s confirmation is due ${when(r.days)}`;

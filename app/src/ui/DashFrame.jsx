@@ -9,6 +9,7 @@
 //                    (QF1: My to-do always, with its open count and the overdue ones in red)
 //   My team today    for someone with direct reports: who is in, late, on leave or not in yet, and the team's overdue tasks
 //   Announcements    three one-line items at most (pinned first, a date chip), and View all
+//   Recognition      PM1: the latest three public praises, only when there are any (the bell never lists them)
 //   then the page's own cards and charts (children), on the same grid
 // ONE ACTION, ONE PLACE: dashConfig.js dashPlan() hands out each destination once (hero, then Needs you, then the cards' links, then
 // the tiles). The grid: one alignment, rows of equal height; 768 stacks in a fixed order, 412 in priority order (hero, Needs you,
@@ -28,6 +29,8 @@ import { ShiftLine } from "./shifts.jsx";
 import { initialsFrom } from "../shell/media.js";
 import { dashCounts, dashPlan, TEAM_ATTENDANCE, TONE_DOM } from "./dashConfig.js";
 import CheckInPanel from "./CheckInPanel.jsx";   // CI1
+import { RecognitionCard } from "./feedback.jsx";   // PM1
+import { recognition } from "../../../assets/js/data/feedback.js";
 import "../design/dash.css";
 
 const Icon = ({ d }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
@@ -229,6 +232,7 @@ export default function DashFrame({ kind, numbers = null, actions = null, title 
   const { today, words, showPanel } = useToday(userId);
   const c = useData(() => dashCounts(userId, role?.key), [userId, role?.key]);
   const team = kind === "emp" && c.manager;
+  const praise = useData(() => recognition(userId).length > 0, [userId]);
   const plan = dashPlan(kind, c, { hero: [], cards: [ANNOUNCEMENTS, ...(team ? [TEAM_ATTENDANCE] : [])] });
   return (
     <div className={`dh${home ? " dh--home" : ""}`} data-dash={kind} data-home={home ? "" : undefined}>
@@ -240,6 +244,7 @@ export default function DashFrame({ kind, numbers = null, actions = null, title 
         <div className="dh-cell dh-cell--next"><Tiles tiles={plan.tiles} /></div>
         {team && <div className="dh-cell dh-cell--team"><TeamToday taskOverdue={c.tasks?.team?.overdue ?? 0} /></div>}
         <div className="dh-cell dh-cell--posts"><AnnouncementsCard /></div>
+        {praise && <div className="dh-cell dh-cell--praise"><RecognitionCard /></div>}
       </div>
       <div className="dh-more m-stagger">{children}</div>
     </div>

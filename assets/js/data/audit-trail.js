@@ -65,6 +65,13 @@ export const AUDIT_KINDS = [
   "helpdesk-ticket-raised", "helpdesk-reply", "helpdesk-note", "helpdesk-assigned", "helpdesk-status-changed", "helpdesk-changed",
   "helpdesk-resolved", "helpdesk-reopened", "helpdesk-withdrawn", "helpdesk-rated", "helpdesk-settings-changed", "kb-article-saved",
   "course-saved", "course-assigned", "course-assignment-cancelled", "training-started", "training-submitted", "training-completed",
+  // PM1: data/perf-cycles.js, perf-goals.js, one-on-ones.js, feedback.js, self-reviews.js (ids and states only; a feedback row never names the receiver)
+  "perf-cycle-saved", "perf-cycle-opened", "perf-cycle-closed",
+  "goal-saved", "goal-sent", "goal-approved", "goal-changes-asked", "goal-change-suggested", "goal-change-answered", "goal-changed-by-manager",
+  "goal-progress", "goal-commented", "goal-completed", "goal-dropped",
+  "oneonone-planned", "oneonone-action", "oneonone-held", "oneonone-cancelled",
+  "feedback-given", "feedback-hidden", "feedback-requested", "feedback-declined",
+  "self-review-saved", "self-review-submitted", "self-review-reopen-asked", "self-review-reopened", "self-review-reopen-declined",
 ];
 export const AUDIT_LABEL = {
   "checklist-template-set": "Checklist template changed", "onboarding-started": "Onboarding started", "onboarding-task-done": "Onboarding task done",   // OX1
@@ -84,6 +91,14 @@ export const AUDIT_LABEL = {
   "helpdesk-rated": "Helpdesk ticket rated", "helpdesk-settings-changed": "Helpdesk settings changed", "kb-article-saved": "Help article saved",
   "course-saved": "Course saved", "course-assigned": "Course assigned", "course-assignment-cancelled": "Course assignment cancelled",
   "training-started": "Course started", "training-submitted": "Course sent to HR", "training-completed": "Course completed",
+  "perf-cycle-saved": "Review cycle saved", "perf-cycle-opened": "Review cycle opened", "perf-cycle-closed": "Review cycle closed",   // PM1
+  "goal-saved": "Goal saved", "goal-sent": "Goal sent for approval", "goal-approved": "Goal approved", "goal-changes-asked": "Changes asked to a goal",
+  "goal-change-suggested": "Change to a goal suggested", "goal-change-answered": "Suggested change answered", "goal-changed-by-manager": "Goal changed by the manager",
+  "goal-progress": "Goal progress updated", "goal-commented": "Comment on a goal", "goal-completed": "Goal completed", "goal-dropped": "Goal dropped",
+  "oneonone-planned": "1:1 planned", "oneonone-action": "1:1 action updated", "oneonone-held": "1:1 held", "oneonone-cancelled": "1:1 cancelled",
+  "feedback-given": "Feedback given", "feedback-hidden": "Public praise hidden or shown", "feedback-requested": "Feedback requested", "feedback-declined": "Feedback request declined",
+  "self-review-saved": "Self-review draft saved", "self-review-submitted": "Self-review submitted", "self-review-reopen-asked": "Asked to reopen a self-review",
+  "self-review-reopened": "Self-review reopened", "self-review-reopen-declined": "Reopening a self-review declined",
   "nova-voice-changed": "Nova voice switch changed",   // FX1
   "region-settings-changed": "Region and overtime rules changed",   // RS1
   "calendar-setting-changed": "Calendar setting changed",   // CD1

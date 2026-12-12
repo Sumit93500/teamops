@@ -90,6 +90,7 @@ export const ROLES = {
       "letters:manage", "letters:issue", "reminders:manage",   // CH1: letter templates, issuing and voiding letters, the reminder rules
       "onboarding:manage", "exit:manage", "documents:manage",   // OX1: onboarding and exit plans, the company documents
       "helpdesk:manage", "helpdesk:grievances", "learning:manage",   // HD1: the HR helpdesk and its grievances, courses and assignments
+      "performance:manage",   // PM1: review cycles, company goals, completion (never private feedback, a 1:1 or a private note)
     ],
   },
 

@@ -340,7 +340,7 @@ if (ONLY.includes("S")) {
   const order = await n.t.evaluate(() => [...document.querySelectorAll('#sidebar__nav [data-group="People"] a[href]')].map((x) => new URL(x.href).pathname.replace("/pages/", "")));
   check("S2", "in the People group, after Users, Departments, Designations and Roles (those HR may open), before the imports", order.includes(LETTERS) && order.indexOf(LETTERS) > order.indexOf("users/users-list.html") && !order.slice(order.indexOf(LETTERS) + 1).some((h) => /departments|designations|roles-list/.test(h)), j(order));
   const p = n.info.perms;
-  check("S3", `166 permissions in 63 modules (Admin ${p.roles.admin}, HR ${p.roles.hr}, Finance ${p.roles.fin}, Employee ${p.roles.emp}, IT ${p.roles.it})`, p.all === 166 && p.modules === 63 /* HD1 (behaviour; was 163 / 61: helpdesk:manage, helpdesk:grievances, learning:manage) */ /* OX1 (behaviour; was 160 / 58: onboarding:manage, exit:manage, documents:manage) */ && j(p.roles) === j({ admin: 161, hr: 96, fin: 75, emp: 42, it: 57 }), j(p));
+  check("S3", `167 permissions in 64 modules (Admin ${p.roles.admin}, HR ${p.roles.hr}, Finance ${p.roles.fin}, Employee ${p.roles.emp}, IT ${p.roles.it})`, p.all === 167 && p.modules === 64 /* PM1 (behaviour; was 166 / 63: performance:manage) */ /* HD1 (behaviour; was 163 / 61: helpdesk:manage, helpdesk:grievances, learning:manage) */ /* OX1 (behaviour; was 160 / 58: onboarding:manage, exit:manage, documents:manage) */ && j(p.roles) === j({ admin: 162, hr: 97, fin: 75, emp: 42, it: 57 }), j(p));
   await n.ctx.close();
 }
 

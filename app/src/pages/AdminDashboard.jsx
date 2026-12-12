@@ -80,6 +80,7 @@ const APPROVAL_TEXT = {
   trips: (t) => [`Trip: ${nameOf(t.userId)}`, tripDetails(t)],   // TE1
   advances: (a) => [`Advance: ${nameOf(a.userId)}`, advanceDetails(a)],
   tickets: (t) => [`Helpdesk: ${t.requesterName}`, `${t.id}, ${t.subject}`],   // HD1
+  goals: (g) => [`Goal: ${nameOf(g.userId)}`, g.title], reviewReopens: (r) => [`Self-review: ${nameOf(r.userId)}`, "Asks to reopen it"],   // PM1
   exits: (r) => [exitTitle(r), exitDetails(r)], exitWithdrawals: (r) => [withdrawalTitle(r), withdrawalDetails(r)], planTasks: (t) => [taskTitle(t), taskDetails(t)],   // OX1
   visits: (v) => [`Visit: ${nameOf(v.userId)}`, `${v.siteName}, ${formatDay(v.date)}${v.toDate && v.toDate !== v.date ? ` to ${formatDay(v.toDate)}` : ""}${v.sameDay ? " (same day)" : ""}`],   // CV1
 };

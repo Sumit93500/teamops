@@ -78,6 +78,7 @@ Marital status is not a field (parked); blood group is not included.
   `contractEnd`, `confirmationDate`), so no rule is skipped now; a rule whose field the record doesn't have would be, and the card would say so.
 - **Documents about to expire** (OX1, no switch): a person's own document with an expiry date in the next 30 days, for that person and for
   `reminders:manage` holders; never for the manager. Dismissed like the rest.
+- **1:1 due** (for the manager) and **Self-review due** (for the person), PM1, no switch: see [performance-1.md](performance-1.md).
 - **Who sees them:** HR and the Admin, everyone's (the dashboard's **Reminders** card and the bell); a manager only their direct reports'
   probation and contract reminders (no card when there are none). Dismissed per person (`officeos:reminder-dismissed`); someone who left
   has none.

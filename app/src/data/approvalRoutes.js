@@ -16,8 +16,9 @@ import { allSavedPlaces, allPlaceChanges, placeRoute } from "../../../assets/js/
 import { allTrips, getTrip, tripRoute } from "../../../assets/js/data/travel.js";   // TE1
 import { allAdvances, getAdvance, advanceRoute } from "../../../assets/js/data/advances.js";
 import { exitRoute, getExitRequest, exitsAtManager } from "../../../assets/js/data/exits.js";   // OX1
+import { goalRoute, goalsAtManager } from "../../../assets/js/data/perf-goals.js";   // PM1
 import { getUser } from "../../../assets/js/data/store.js";
-import { pageUrl, MY_VISITS, MY_LOCATIONS, ATT_REQUESTS } from "../routes.js";
+import { pageUrl, MY_VISITS, MY_LOCATIONS, ATT_REQUESTS, PERFORMANCE } from "../routes.js";
 
 const nameOf = (id) => getUser(id)?.name ?? id;
 const leaveRoute = (r) => routeFor({ userId: r.userId, kind: "leave", sentOn: r.appliedOn ?? null });
@@ -37,6 +38,7 @@ export function routeOfItem(kind, r) {
   if (kind === "trips") { const t = getTrip(r.id); return t?.status === "waiting-manager" ? tripRoute(t) : null; }   // TE1: the manager stage only
   if (kind === "advances") { const a = getAdvance(r.id); return a?.status === "waiting-manager" ? advanceRoute(a) : null; }
   if (kind === "exits") { const x = getExitRequest(r.id); return x?.status === "waiting-manager" ? exitRoute(x) : null; }   // OX1
+  if (kind === "goals") return goalRoute(r);   // PM1
   return null;
 }
 export function itemFlags(kind, r, viewerId) {
@@ -59,6 +61,7 @@ function waitingItems(only = null) {
   for (const t of allTrips()) if (t.status === "waiting-manager" && mine(t.userId)) add("trips", t.id, t.userId, "trip request", tripRoute(t), "requests/claim-expense.html");   // TE1
   for (const a of allAdvances()) if (a.status === "waiting-manager" && mine(a.userId)) add("advances", a.id, a.userId, "advance request", advanceRoute(a), "requests/claim-expense.html");
   for (const x of exitsAtManager()) if (mine(x.userId)) add("exits", x.id, x.userId, "resignation", exitRoute(x), "requests/my-requests.html");   // OX1
+  for (const g of goalsAtManager()) if (mine(g.ownerId)) add("goals", g.id, g.ownerId, "goal", goalRoute(g), PERFORMANCE);   // PM1
   return out;
 }
 

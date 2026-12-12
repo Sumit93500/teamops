@@ -43,7 +43,7 @@ const box = (k) => JSON.parse(mem.get(`officeos:${k}`) ?? "null");
 section("A  the permissions and the audit kinds");
 fresh();
 const counts = Object.fromEntries(RO.ROLE_KEYS.map((k) => [k, RO.ROLES[k].permissions.length]));
-check("A1", "166 permissions in 63 modules: Admin 161, HR 96, Finance 75, Employee 42, IT 57", PM.ALL_PERMISSIONS.length === 166 /* HD1 (behaviour: helpdesk:manage, helpdesk:grievances, learning:manage) */ /* OX1 (behaviour; was 160: onboarding:manage, exit:manage, documents:manage) */ && Object.keys(PM.PERMISSIONS).length === 63 && j(counts) === j({ admin: 161, hr: 96, fin: 75, emp: 42, it: 57 }), j([PM.ALL_PERMISSIONS.length, Object.keys(PM.PERMISSIONS).length, counts]));
+check("A1", "167 permissions in 64 modules: Admin 162, HR 97, Finance 75, Employee 42, IT 57", PM.ALL_PERMISSIONS.length === 167 /* PM1 (behaviour: performance:manage) */ /* HD1 (behaviour: helpdesk:manage, helpdesk:grievances, learning:manage) */ /* OX1 (behaviour; was 160: onboarding:manage, exit:manage, documents:manage) */ && Object.keys(PM.PERMISSIONS).length === 64 && j(counts) === j({ admin: 162, hr: 97, fin: 75, emp: 42, it: 57 }), j([PM.ALL_PERMISSIONS.length, Object.keys(PM.PERMISSIONS).length, counts]));
 const NEW = ["employment:history", "letters:manage", "letters:issue", "letters:view-own", "reminders:manage"];
 check("A2", "the 5 new permissions, none overridable", NEW.every((p) => PM.ALL_PERMISSIONS.includes(p) && !RO.OVERRIDABLE.includes(p)));
 check("A3", "everyone sees job history and their own letters; HR (and the Admin) manage letters and reminders; nobody else does",

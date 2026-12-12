@@ -15,13 +15,13 @@ import { getUser } from "../../../assets/js/data/store.js";
 import { jobHistoryFor, mayRecordJobChange, mayCancelJobChange, recordJobChange, cancelJobChange, jobChoices, currentValue, valueWords, backDays, dayWords,
   JOB_FIELDS, jobFieldLabel, todayLocal } from "../../../assets/js/data/employment-history.js";
 import { lettersFor, LETTER_KINDS } from "../../../assets/js/data/letters.js";
-import { remindersFor, dismissReminder, mayManageReminders, DOC_RULE } from "../../../assets/js/data/reminders.js";
+import { remindersFor, dismissReminder, mayManageReminders, DOC_RULE, ONE_RULE, REVIEW_RULE } from "../../../assets/js/data/reminders.js";
 import { companyName } from "../../../assets/js/data/company-store.js";
 import { addDays } from "../../../assets/js/data/holidays.js";
 import { nameOf } from "../../../assets/js/ui/leave-view.js";
 import { useData, useSession } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
-import { pageUrl, LETTERS, DOCUMENTS } from "../routes.js";
+import { pageUrl, LETTERS, DOCUMENTS, PERFORMANCE } from "../routes.js";
 import { mayOpenPeoplePage } from "../shell/peopleAccess.js";
 import { Card, Pill } from "../components/Layout.jsx";
 import { Field, Input, Select, TextArea } from "../components/Form.jsx";
@@ -190,8 +190,8 @@ export function MyLettersCard({ userId }) {
 }
 
 // ---------- reminders ----------
-const RULE_TONE = { birthday: "violet", workAnniversary: "info", probationEnding: "warning", contractEnding: "warning", confirmationDue: "success", [DOC_RULE]: "warning" };   // OX1: a document about to expire
-const RULE_ICON = { birthday: "M4 21h16M5 21v-7h14v7M12 14V9M12 6a1.5 1.5 0 0 1-1.5-1.5C10.5 3 12 2 12 2s1.5 1 1.5 2.5A1.5 1.5 0 0 1 12 6", workAnniversary: "M12 2l3 6 6 1-4.5 4.4 1 6.6L12 17l-5.5 3 1-6.6L3 9l6-1z",
+const RULE_TONE = { birthday: "violet", workAnniversary: "info", probationEnding: "warning", contractEnding: "warning", confirmationDue: "success", [DOC_RULE]: "warning", [ONE_RULE]: "warning", [REVIEW_RULE]: "info" };   // OX1: a document about to expire; PM1
+const RULE_ICON = { [ONE_RULE]: "M8 10h8M8 14h5M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5", [REVIEW_RULE]: "M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4", birthday: "M4 21h16M5 21v-7h14v7M12 14V9M12 6a1.5 1.5 0 0 1-1.5-1.5C10.5 3 12 2 12 2s1.5 1 1.5 2.5A1.5 1.5 0 0 1 12 6", workAnniversary: "M12 2l3 6 6 1-4.5 4.4 1 6.6L12 17l-5.5 3 1-6.6L3 9l6-1z",
   probationEnding: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2", contractEnding: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2", confirmationDue: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M8 12l3 3 5-6", [DOC_RULE]: "M6 2h9l5 5v15H6zM14 2v6h6M12 12v4M12 19h.01" };
 export function RemindersCard({ id = "reminders-card" }) {
   const { userId: me } = useSession();
@@ -211,8 +211,8 @@ export function RemindersCard({ id = "reminders-card" }) {
       {!list.length ? <p className="ds-hint" id="reminders-empty">Nothing coming up. Reminders follow HR's rules (birthdays, work anniversaries and more) and show here before the day.</p> : (
         <ul className="ch-reminders" id="reminders-list">
           {list.map((r) => (
-            <li key={r.key} data-reminder={r.key} data-tone={RULE_TONE[r.rule]}>
-              <span className="ch-reminders__icon" aria-hidden="true"><Icon d={RULE_ICON[r.rule]} /></span>
+            <li key={r.key} data-reminder={r.key} data-tone={RULE_TONE[r.rule] ?? "warning"}>
+              <span className="ch-reminders__icon" aria-hidden="true"><Icon d={RULE_ICON[r.rule] ?? RULE_ICON.contractEnding} /></span>
               <span className="ch-reminders__text"><strong>{r.text}</strong><small>{`${r.label}, ${dayWords(r.date)}`}</small></span>
               <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" data-dismiss={r.key} aria-label={`Dismiss: ${r.text}`} onClick={() => dismiss(r)}>Dismiss</button>
             </li>
@@ -228,7 +228,7 @@ export const reminderCount = (userId) => (userId ? remindersFor(userId).length :
 export function BellReminders({ userId, shown = 5 }) {
   const list = useData(() => (userId ? remindersFor(userId) : []), [userId]);
   if (!list.length) return null;
-  const to = (r) => (r.rule === DOC_RULE ? `${pageUrl(DOCUMENTS)}${r.own ? "?tab=mine" : `?tab=mine&person=${r.userId}`}` : mayOpenPeoplePage(LETTERS) || getUser(userId)?.id !== r.userId ? `${pageUrl("users/user-profile.html")}?id=${r.userId}` : pageUrl("account/my-profile.html"));
+  const to = (r) => (r.rule === ONE_RULE ? `${pageUrl(PERFORMANCE)}?section=ones` : r.rule === REVIEW_RULE ? `${pageUrl(PERFORMANCE)}?section=review` : r.rule === DOC_RULE ? `${pageUrl(DOCUMENTS)}${r.own ? "?tab=mine" : `?tab=mine&person=${r.userId}`}` : mayOpenPeoplePage(LETTERS) || getUser(userId)?.id !== r.userId ? `${pageUrl("users/user-profile.html")}?id=${r.userId}` : pageUrl("account/my-profile.html"));
   return (
     <>
       <div className="bell-panel__header"><h3 className="bell-panel__title" id="bell-reminder-title">Reminders</h3></div>

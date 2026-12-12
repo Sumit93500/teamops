@@ -13,6 +13,7 @@ import { FilterSelect } from "../components/Controls.jsx";
 import { EmptyState } from "../components/Basics.jsx";
 import Table from "../components/Table.jsx";
 import { downloadFile } from "../ui/impex.jsx";
+import "../design/perf.css";   // PM1: .rep-tone
 import { useToast } from "../ui/Toast.jsx";
 import { minutesText } from "../../../assets/js/data/overtime.js";
 import { useData, useSession } from "../data/hooks.js";
@@ -20,6 +21,7 @@ import { bump } from "../data/bus.js";
 import { REPORTS_PAGE, pageUrl } from "../routes.js";
 import "../design/cd1.css";
 
+const TONE_DOM = { good: "money", warn: "leave", bad: "alert" };   // PM1
 const cell = (type, v) => (v === "" || v == null ? "" : type === "money" ? `₹${Number(v).toLocaleString("en-IN")}` : type === "minutes" ? minutesText(v) : type === "date" ? formatDay(v, true) : String(v));
 
 function Run({ id }) {
@@ -36,7 +38,7 @@ function Run({ id }) {
   const csv = () => { const r = reportCsv(userId, id, filters); if (!r.ok) { toast(r.error, "error"); return; } downloadFile({ name: r.name, mime: "text/csv;charset=utf-8", text: r.text }); toast(`Exported ${r.count} ${r.count === 1 ? "row" : "rows"}.`, "success"); };
   const save = () => { const r = saveFilters(userId, id, filters); if (!r.ok) { toast(r.error, "error"); return; } bump(); toast("Filters saved for this report.", "success"); };
   const clear = () => { clearSavedFilters(userId, id); bump(); setF(null); toast("Saved filters cleared.", "success"); };
-  const columns = def.columns.map((c) => ({ key: c.key, label: c.label, num: c.type === "number" || c.type === "money" || c.type === "minutes", sort: (r) => (c.type === "text" ? r[c.key] ?? "" : r[c.key] ?? 0), render: (r) => cell(c.type, r[c.key]) }));
+  const columns = def.columns.map((c) => ({ key: c.key, label: c.label, num: c.type === "number" || c.type === "money" || c.type === "minutes", sort: (r) => (c.type === "text" ? r[c.key] ?? "" : r[c.key] ?? 0), render: (r) => (c.tone && r[c.key] ? <span className="rep-tone" data-dom={TONE_DOM[c.tone]}><i aria-hidden="true" />{cell(c.type, r[c.key])}</span> : cell(c.type, r[c.key])) }));   // PM1: a coloured dot beside a count that has a tone
   return (
     <>
       <PageHeader title={def.title} subtitle={def.about} back={null}

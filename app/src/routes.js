@@ -104,3 +104,5 @@ export const pageUrl = (key) => `/pages/${key}`;
 export const HELPDESK_TICKET = "helpdesk/ticket.html";
 export const HELPDESK_QUEUE = "helpdesk/queue.html";
 export const LEARNING = "learning/learning.html";
+// PM1: Performance (shell/pm1Access.js, docs/performance-1.md): everyone signed in; the team and cycles tabs have their own rules
+export const PERFORMANCE = "performance/performance.html";

@@ -282,7 +282,7 @@ if (ONLY.includes("R")) {
   n = await make("mgr");
   await go(n, REP);
   const cards = await n.t.evaluate(() => [...document.querySelectorAll(".cd-report")].map((a) => a.dataset.report));
-  check("R2", "a manager sees the four team reports, grouped, each marked Your team", j(cards) === j(["training-status", "attendance-summary", "overtime", "leave-balances"]) /* HD1 (behaviour: Training status is a team report too) */ && (await n.t.locator(".cd-report__scope", { hasText: "Your team" }).count()) === 4 && (await sidebarLinks(n.t)).includes("Reports"));
+  check("R2", "a manager sees the six team reports, grouped, each marked Your team", j(cards) === j(["training-status", "goal-progress", "oneonone-cadence", "attendance-summary", "overtime", "leave-balances"]) /* PM1 (behaviour: goals and 1:1s of their team) */ /* HD1 (behaviour: Training status is a team report too) */ && (await n.t.locator(".cd-report__scope", { hasText: "Your team" }).count()) === 6 && (await sidebarLinks(n.t)).includes("Reports"));
   await go(n, REP, "?id=attendance-summary");
   await sleep(n.t, 300);
   const rows = await n.t.locator("#rep-table tbody tr").count();

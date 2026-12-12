@@ -40,12 +40,12 @@ const pdf = (n = 40) => ({ name: "note.pdf", bytes: new Uint8Array([0x25, 0x50, 
 
 // ---------- P ----------
 const perms = PM.ALL_PERMISSIONS, mods = Object.keys(PM.PERMISSIONS);
-check("P1", "166 permissions in 63 modules", perms.length === 166 && mods.length === 63, `${perms.length}/${mods.length}`);
+check("P1", "167 permissions in 64 modules", perms.length === 167 /* PM1 (behaviour: performance:manage) */ && mods.length === 64, `${perms.length}/${mods.length}`);
 const R = RO.ROLES;
 check("P2", "HR holds all three; the Admin manage and learning but not grievances; nobody else any",
   ["helpdesk:manage", "helpdesk:grievances", "learning:manage"].every((p) => R.hr.permissions.includes(p)) && R.admin.permissions.includes("helpdesk:manage") && R.admin.permissions.includes("learning:manage") && !R.admin.permissions.includes("helpdesk:grievances")
   && [R.fin, R.emp, R.it].every((r) => !r.permissions.some((p) => /^(helpdesk|learning):/.test(p))));
-check("P3", "Admin 161, HR 96, Finance 75, Employee 42, IT 57", j([R.admin, R.hr, R.fin, R.emp, R.it].map((r) => r.permissions.length)) === j([161, 96, 75, 42, 57]), j([R.admin, R.hr, R.fin, R.emp, R.it].map((r) => r.permissions.length)));
+check("P3", "Admin 162, HR 97, Finance 75, Employee 42, IT 57", j([R.admin, R.hr, R.fin, R.emp, R.it].map((r) => r.permissions.length)) === j([162 /* PM1 (behaviour: performance:manage) */, 97, 75, 42, 57]), j([R.admin, R.hr, R.fin, R.emp, R.it].map((r) => r.permissions.length)));
 check("P4", "not overridable", !RO.OVERRIDABLE.some((p) => /^(helpdesk|learning):/.test(p)));
 const kinds = ["helpdesk-ticket-raised", "helpdesk-reply", "helpdesk-note", "helpdesk-assigned", "helpdesk-status-changed", "helpdesk-changed", "helpdesk-resolved", "helpdesk-reopened", "helpdesk-withdrawn", "helpdesk-rated", "helpdesk-settings-changed", "kb-article-saved", "course-saved", "course-assigned", "course-assignment-cancelled", "training-started", "training-submitted", "training-completed"];
 check("P5", "every new audit kind has words", kinds.every((k) => AU.AUDIT_KINDS.includes(k) && Boolean(AU.AUDIT_LABEL[k])));

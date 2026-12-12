@@ -42,6 +42,7 @@ import { leavePolicyOn, bandText } from "../ui/leaveband.jsx";
 import { approverFor, isPeopleManager, VIA_WORDS } from "../../../assets/js/data/approvers.js";   // MG1
 import { relationOf } from "../../../assets/js/data/employee-record.js";
 import { TrainingRecord } from "../ui/learning.jsx";   // HD1
+import { ProfileGoals } from "../ui/performance.jsx";   // PM1
 import { PROFILE_SECTIONS } from "../../../assets/js/config/employee-fields.js";
 import { ProfileRecord, ChangeRequests, Completeness, History, AccountCard } from "../ui/profile.jsx";
 import { ShiftCard } from "../ui/shifts.jsx";   // SH1
@@ -288,6 +289,7 @@ function Profile({ initial }) {
               </Card>
             )}
             {(people || relation === "manager") && <TrainingRecord userId={user.id} />}
+            {(people || relation === "manager") && <ProfileGoals userId={user.id} />}
             {(relation === "people" || relation === "manager") && (
               <Card id="profile-leave" title="Leave balance" meta={today.slice(0, 4)} footer="Days left this year; work from home, this month.">
                 <Kv rows={leave.map((r) => [LEAVE_SHORT[r.type] ?? r.type, String(r.left)])} />

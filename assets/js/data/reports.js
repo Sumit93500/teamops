@@ -4,7 +4,7 @@
 // A report definition:
 //   { id, title, group ("People" | "Attendance" | "Leave" | "Money" | "Documents"), permission (an existing permission), alsoForReports (a manager
 //     may run it for their direct reports), about (one sentence),
-//     columns [{ key, label, type: "text" | "number" | "date" | "money" | "minutes" }],
+//     columns [{ key, label, type: "text" | "number" | "date" | "money" | "minutes", tone? "good" | "warn" | "bad" (PM1) }],
 //     filters [{ key, label, type: "date" | "select", options? [{ value, label }] }],
 //     run(filters, viewer, scope) -> rows }       scope: null = everyone, else a Set of the user ids the viewer may see (their direct reports)
 // WHO MAY RUN A REPORT AND OVER WHOM (scopeFor): a person holding the report's permission runs it over everyone it covers (HR: the people
@@ -37,6 +37,10 @@ import { allCompanyDocuments, acknowledgementsOf } from "./company-documents.js"
 import { officeNow } from "./shift-engine.js";
 import { queueTickets, HELPDESK_CATEGORIES } from "./helpdesk.js";   // HD1
 import { assignmentRows } from "./learning.js";
+import { goalCounts } from "./perf-goals.js";   // PM1
+import { allCycles } from "./perf-cycles.js";
+import { selfReviewCounts } from "./self-reviews.js";
+import { oneOnOneCounts } from "./one-on-ones.js";
 import { allJobChanges, changeWords } from "./employment-history.js";
 import { toCsv } from "./csv.js";
 
@@ -164,6 +168,36 @@ const DEFS = [
         m.set(k, row);
       }
       return [...m.values()].sort((a, b) => a.course.localeCompare(b.course) || a.department.localeCompare(b.department));
+    } },
+  // PM1: counts only: no goal's words, no self-review's content, nothing from inside a 1:1. `tone` on a column: the dot the page draws beside it.
+  { id: "goal-progress", title: "Goal progress by team", group: "People", permission: "performance:manage", alsoForReports: true, about: "Each person's goals in their open cycle: how many are on track, at risk or behind. Counts only.",
+    columns: [col("team", "Team of"), col("person", "Person"), col("department", "Department"), col("goals", "Goals", "number"), { ...col("onTrack", "On track", "number"), tone: "good" }, { ...col("atRisk", "At risk", "number"), tone: "warn" }, { ...col("behind", "Behind", "number"), tone: "bad" }, col("waiting", "Not approved yet", "number"), col("completed", "Completed", "number")],
+    filters: [deptFilter()],
+    run: (f, v, scope) => goalCounts(scope).filter((r) => !f.department || r.department === f.department)
+      .map((r) => ({ team: r.managerId ? getUser(r.managerId)?.name ?? "" : "", person: getUser(r.userId)?.name ?? r.userId, department: deptName(r.department), goals: r.goals, onTrack: r.onTrack, atRisk: r.atRisk, behind: r.behind, waiting: r.waiting, completed: r.completed }))
+      .sort((a, b) => a.team.localeCompare(b.team) || a.person.localeCompare(b.person)) },
+  { id: "self-review-completion", title: "Self-review completion", group: "People", permission: "performance:manage", about: "How many self-reviews are submitted, in each open cycle, by department. Counts only.",
+    columns: [col("cycle", "Cycle"), col("department", "Department"), col("people", "People", "number"), { ...col("submitted", "Submitted", "number"), tone: "good" }, { ...col("draft", "Draft", "number"), tone: "warn" }, { ...col("none", "Not started", "number"), tone: "bad" }],
+    filters: [deptFilter()],
+    run: (f, v) => (allCycles(v.id) ?? []).filter((c) => c.status === "open").flatMap((c) => {
+      const m = new Map();
+      for (const r of selfReviewCounts(c.id)) {
+        if (f.department && r.department !== f.department) continue;
+        const row = m.get(r.department) ?? { cycle: c.name, department: deptName(r.department), people: 0, submitted: 0, draft: 0, none: 0 };
+        row.people += 1; row[r.status] += 1; m.set(r.department, row);
+      }
+      return [...m.values()].sort((a, b) => a.department.localeCompare(b.department));
+    }) },
+  { id: "oneonone-cadence", title: "1:1 cadence", group: "People", permission: "performance:manage", alsoForReports: true, about: "1:1s held in a period and the ones that are due. For HR, counts by department; for a manager, their own team.",
+    columns: [col("who", "Person or department"), col("people", "People", "number"), col("planned", "With a cadence", "number"), { ...col("held", "1:1s held", "number"), tone: "good" }, { ...col("late", "1:1s due", "number"), tone: "bad" }],
+    filters: [...dateFilters],
+    run: (f, v, scope) => {
+      const m = new Map();
+      for (const r of oneOnOneCounts(scope, f.from, f.to)) {
+        const who = scope ? getUser(r.userId)?.name ?? r.userId : deptName(r.department), row = m.get(scope ? r.userId : who) ?? { who, people: 0, planned: 0, held: 0, late: 0 };
+        row.people += 1; row.planned += r.cadence ? 1 : 0; row.held += r.held; row.late += r.late ? 1 : 0; m.set(scope ? r.userId : who, row);
+      }
+      return [...m.values()].sort((a, b) => a.who.localeCompare(b.who));
     } },
   { id: "job-history", title: "Job history changes", group: "People", permission: "users:view", about: "Changes to designation, department, manager, work location and employment type that take effect in a period.",
     columns: [col("person", "Person"), col("change", "Change"), col("effective", "Effective", "date"), col("status", "Status"), col("recordedBy", "Recorded by")], filters: dateFilters,
