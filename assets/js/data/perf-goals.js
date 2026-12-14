@@ -48,7 +48,7 @@ export const goalRoute = (g) => routeFor({ userId: g.ownerId, kind: KIND, sentOn
 export function mayDecideGoal(deciderId, g) {
   if (!active(deciderId) || !g || g.type !== "individual" || g.status !== "waiting" || g.proposal || g.ownerId === deciderId || !isOpen(g)) return false;
   const route = goalRoute(g);
-  return decidesRoute(route, deciderId) || (!route.approverId && mayManagePerformance(deciderId));   // gone up to HR: the manager it was with may still decide
+  return route.approverId ? decidesRoute(route, deciderId) : mayManagePerformance(deciderId);   // PM2: once it has gone up to HR, HR alone decides (as for advances and resignations)
 }
 export function maySeeGoal(viewerId, g) {
   if (!active(viewerId) || !g) return false;
@@ -110,6 +110,8 @@ function view(g, viewerId, today) {
     } };
 }
 export function getGoal(viewerId, id, today = todayLocal()) { const g = find(box(), id); return g && maySeeGoal(viewerId, g) ? view(g, viewerId, today) : null; }
+// PM2: the titles of a person's goals in a cycle, for data/review-results.js: the person's released result names the goals that were rated
+export const goalTitles = (userId, cycleId) => Object.fromEntries(mine(box(), userId, cycleId).map((g) => [g.id, g.title]));
 const order = (a, b) => ["waiting", "approved", "draft", "completed", "dropped"].indexOf(a.status) - ["waiting", "approved", "draft", "completed", "dropped"].indexOf(b.status) || a.id.localeCompare(b.id, "en", { numeric: true });
 // One person's individual goals in a cycle, as this viewer may see them ([] when none may be seen).
 export const goalsOf = (viewerId, userId, cycleId, today = todayLocal()) => mine(box(), userId, cycleId).filter((g) => maySeeGoal(viewerId, g)).sort(order).map((g) => view(g, viewerId, today));

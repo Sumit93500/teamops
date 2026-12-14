@@ -24,7 +24,7 @@ Links used elsewhere: `?goal=PG-n` opens one goal, `?section=ones&one=OO-n` one 
 
 Both hold `performance:manage` and may do the same: write cycles and company goals, read sent goals, read where each self-review stands, let one
 be reopened, run the three reports. Neither reads a private note, a 1:1, private feedback or the content of a self-review, unless they are a
-party to it or the person's direct manager.
+party to it or the person's direct manager. From calibration on they may open a submitted self-review, each opening audited (PM2).
 
 ## Cycles
 
@@ -37,7 +37,7 @@ the dates and the ratings' names may still change. Closed is read only, and so i
 - Who is in a cycle is worked out when read: active, in the audience, and joined by that day.
 - Two open cycles whose periods overlap can't share a person: opening the second is refused.
 - Someone who joins after goal setting began gets 30 days from joining, inside the cycle.
-- The manager review and results phases are dates only in this part.
+- What happens in the manager review and results phases: [performance-2.md](performance-2.md). HR may let ratings go in halves or tenths (`step`, PM2).
 
 ## Goals
 
@@ -62,6 +62,7 @@ goal setting is open, refused above 100 once it has closed.
 Company and team goals are `approved` at once.
 
 - The approver comes from `data/approvers.js`, kind `goal`, 3 working days (see [approvals.md](approvals.md)). Nobody decides their own goal.
+  Once it has moved up to HR, the manager it left can't decide it any more (PM2).
 - After goal setting closes only the direct manager changes a goal, with a reason kept in its history. HR does it when nobody manages the person.
 - Progress is written by the person: a day, a value, a note, an optional file (PDF, JPG or PNG up to 1 MB, through `checkFile`), and how it
   feels to them. The manager comments.
@@ -109,7 +110,7 @@ A rating and a comment for each competency and each approved goal, an overall co
 `submitted` -> (reopened) `draft`.
 
 - Written during the self-review phase, or after it when reopened. A draft is the person's alone. Submitting locks it; the direct manager reads
-  it from then. `performance:manage` reads the status only, until the manager phase of part 2.
+  it from then. `performance:manage` reads the status only, until calibration (PM2). The form says so before the person submits.
 - To change a submitted one the person asks with a reason; the manager or `performance:manage` allows or declines. It waits in the manager's
   inbox (HR's when nobody manages the person). Every step is audited.
 
@@ -159,6 +160,6 @@ change-suggested, change-answered, changed-by-manager, progress, commented, comp
 **For the backend:** this app checks the rules above in the browser, over data the browser holds. A server has to apply the same scope when it
 answers: private notes only to their author, 1:1s to the two people, feedback by the visibility the giver picked, self-reviews by status and relation.
 
-## Not in this part
+## Part 2
 
-The manager's rating, calibration, results and anonymous 360 feedback come in part 2.
+The manager's rating, calibration, results, anonymous 360 feedback, improvement plans and recommendations: [performance-2.md](performance-2.md).

@@ -26,6 +26,7 @@ import { JobHistoryCard, MyLettersCard } from "../ui/corehr.jsx";   // CH1: your
 import { Badge, badgeOf, NotBuilt } from "../components/Basics.jsx";
 import { Avatar } from "../ui/avatar.jsx";   // FS1
 import { useToast } from "../ui/Toast.jsx";
+import { PastReviews } from "../ui/results.jsx";   // PM2
 import { useData, useSession } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { usePerm } from "../ui/perm.js";
@@ -210,6 +211,7 @@ export default function MyProfile() {
               <ShiftCard userId={user.id} id="my-shift-card" />
               <JobHistoryCard userId={user.id} />
               <MyLettersCard userId={user.id} />
+              <PastReviews personId={user.id} id="my-past-reviews" />
             </div>
             <aside className="stack">
               <CheckInPlaces userId={user.id} />

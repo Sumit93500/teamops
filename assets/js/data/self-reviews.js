@@ -4,7 +4,8 @@
 //        history: [{ at, by, what }] }] }
 // draft (the person alone reads it) -> submitted (locked; the person and their manager read it) -> the person asks, the manager or HR allows -> draft.
 // Written only by the person, in an open cycle they are in, during the self-review phase (after that only if it was reopened). performance:manage reads
-// the STATUS only (the content waits for PM2's manager phase), unless they are the person's manager. A closed cycle is read only.
+// the STATUS only here, unless they are the person's manager; from calibration on they open the answers through openSelfReview() (data/manager-reviews.js,
+// PM2), which writes an audit row. A closed cycle is read only.
 //   reads  mySelfReview(userId, today)  readSelfReview(viewerId, userId, cycleId)  selfReviewStatus(viewerId, userId, cycleId)  reopensWaitingFor(viewerId)
 //          reopenAsk(viewerId, userId, cycleId)  selfReviewDue(userId, today)  selfReviewCounts(cycleId)
 //   writes saveSelfReview  submitSelfReview  askReopen  answerReopen
@@ -48,6 +49,8 @@ export function readSelfReview(viewerId, userId, cycleId) {
   if (viewerId === userId) return copy(row);
   return row.status === "submitted" && isBoss(viewerId, userId) ? copy(row) : null;
 }
+// PM2: the submitted answers, for data/manager-reviews.js and data/peer-360.js, which decide who reads them and when. Never a draft; never called by a screen.
+export const submittedAnswers = (userId, cycleId) => { const r = find(box(), userId, cycleId); return r?.status === "submitted" ? copy(r) : null; };
 // The manager and performance:manage: where it stands, no content. { status, submittedOn, asked }
 export function selfReviewStatus(viewerId, userId, cycleId) {
   if (!(viewerId === userId || isBoss(viewerId, userId) || mayManagePerformance(viewerId))) return null;

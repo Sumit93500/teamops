@@ -208,7 +208,7 @@ check("C35", "the choices: active people managers other than the person", j(AP.d
 
 section("D  escalation");
 fresh();
-check("D1", "the defaults: leave 2, attendance 2, expenses 3, visits 1, shifts 2, places 2", j(AP.approvalRules().sla) === j({ leave: 2, attendance: 2, expenses: 3, visits: 1, shifts: 2, places: 2, travel: 2, advance: 1, exit: 2 /* OX1 (behaviour; resignations) */, goal: 3 /* PM1 (behaviour; a person's goals) */ /* TE1 (behaviour; the trip and advance kinds) */ }) && AP.approvalRules().maxDelegationDays === 60);
+check("D1", "the defaults: leave 2, attendance 2, expenses 3, visits 1, shifts 2, places 2", j(AP.approvalRules().sla) === j({ leave: 2, attendance: 2, expenses: 3, visits: 1, shifts: 2, places: 2, travel: 2, advance: 1, exit: 2 /* OX1 (behaviour; resignations) */, goal: 3 /* PM1 (behaviour; a person's goals) */, appeal: 5, pip: 2 /* PM2 (behaviour; HR's two kinds) */ /* TE1 (behaviour; the trip and advance kinds) */ }) && AP.approvalRules().maxDelegationDays === 60);
 reportsTo(SNEHA, AARAV);
 const R = (sentOn, day, kind = "leave", who = ROHAN) => AP.routeFor({ userId: who, kind, sentOn }, day);
 check("D2", "sent Wed 9 Dec: Fri 11th is 2 working days, not yet", R("2026-12-09", "2026-12-11").escalated === null && R("2026-12-09", "2026-12-11").approverId === SNEHA);

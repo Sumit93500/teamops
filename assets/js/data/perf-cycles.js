@@ -1,7 +1,7 @@
 // data/perf-cycles.js (PM1, 2026-12-12): review cycles (docs/performance-1.md), the frame goals and self-reviews live in.
 //   "officeos:perf-cycles"  { version: 1, next, list: [{ id "PC-n", name, start, end, phases: { goals, self, manager, results: { from, to } },
 //                             scale: [{ value, label }], competencies: [{ id, name, description }], audience (data/audience.js's text),
-//                             status draft | open | closed, createdBy, createdAt, openedAt, closedAt, history: [{ at, by, what }] }] }
+//                             step? 0.5 | 0.1 (PM2: the overall rating's step; absent: whole numbers), status draft | open | closed, createdBy, createdAt, openedAt, closedAt, history: [{ at, by, what }] }] }
 // The rating scale and the competencies below are shipped as data: they are stored only inside a cycle HR saves.
 // draft -> open -> closed. Only performance:manage (HR, the Admin) writes. A closed cycle, and everything inside it, is read only.
 // Who is in a cycle is worked out when read: active, in the audience, and joined by that day (a later joiner is in from their joining day).
@@ -29,6 +29,7 @@ export const DEFAULT_COMPETENCIES = [
   { id: "problem-solving", name: "Problem solving", description: "Finds the cause and a workable answer." },
   { id: "learning", name: "Learning", description: "Picks up new skills and acts on feedback." },
 ];
+export const RATING_STEPS = [1, 0.5, 0.1];   // PM2: whole numbers, halves or tenths
 export const NAME_MAX = 80, COMPETENCY_MAX = 12, LABEL_MAX = 40, DESC_MAX = 200, JOINER_DAYS = 30;
 export const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
@@ -41,6 +42,8 @@ export const mayManagePerformance = (id) => { const u = active(id); return Boole
 
 // ---------- reads ----------
 export const getCycle = (id) => { const c = box().list.find((x) => x.id === id); return c ? copy(c) : null; };
+// PM2: the open ones, for the review modules (nothing in a cycle's frame is secret; who reads what is inside is decided there)
+export const openCycles = () => copy(box().list.filter((c) => c.status === "open"));
 // HR's list, newest first; null for anyone else (a person reads their own with cyclesOf)
 export const allCycles = (viewerId) => (mayManagePerformance(viewerId) ? copy(box().list).reverse() : null);
 const joined = (user) => joiningDate(user?.dateOfJoining) ?? null;
@@ -109,6 +112,7 @@ export function cycleProblem(f = {}) {
   if (labels.length !== DEFAULT_SCALE.length) return fail("The rating scale has five steps.", "scale");
   const bad = labels.findIndex((l) => l.length < 2 || l.length > LABEL_MAX || /[<>]/.test(l));
   if (bad >= 0) return fail(`Rating ${bad + 1}: 2 to ${LABEL_MAX} characters, no < or >.`, `scale-${bad + 1}`);
+  if (f.step != null && !RATING_STEPS.includes(Number(f.step))) return fail("Choose whole numbers, halves or tenths.", "step");
   const list = f.competencies ?? [];
   if (!list.length || list.length > COMPETENCY_MAX) return fail(`Keep 1 to ${COMPETENCY_MAX} competencies.`, "competencies");
   const seen = new Set();
@@ -144,9 +148,11 @@ export function saveCycle(actorId, f = {}) {
   if (bad) return bad;
   const values = { name: line(f.name), start: f.start, end: f.end, phases: Object.fromEntries(PHASES.map(([k]) => [k, { from: f.phases[k].from, to: f.phases[k].to }])),
     scale: DEFAULT_SCALE.map((s, i) => ({ value: s.value, label: line(f.scale[i].label) })), competencies: cleanCompetencies(f.competencies), audience: f.audience };
+  const step = Number(f.step ?? 1);
   if (was?.status === "open") {
     if (values.audience !== was.audience) return fail("Who is included can't change once the cycle is open.", "audience");
     if (JSON.stringify(values.competencies) !== JSON.stringify(was.competencies)) return fail("The competencies can't change once the cycle is open.", "competencies");
+    if (step !== (was.step ?? 1)) return fail("The rating step can't change once the cycle is open.", "step");
     const c = clash({ ...was, ...values }, b.list);
     if (c) return fail(clashWords(c), "start");
   }
@@ -158,6 +164,7 @@ export function saveCycle(actorId, f = {}) {
     b.list.push(row);
     b.next += 1;
   }
+  if (step !== 1) row.step = step; else delete row.step;
   row.history.push({ at, by: actorId, what: was ? "changed" : "created" });
   if (!save(KEY, b)) return fail(SAVE_FAILED);
   logEvent({ actorId, userId: null, kind: "perf-cycle-saved", detail: `${row.id}: ${row.status}` });

@@ -5,7 +5,7 @@
 //   RulesCard       "Approval rules": the working days before an item moves up, per kind, and the longest delegation (HR, an Admin)
 //   HandedOnCard    what waits on the person covering for you, read-only ("Delegated to X")
 import { useState } from "react";
-import { APPROVAL_KINDS, KIND_WORDS, SLA_MIN, SLA_MAX, DELEGATION_DAYS_MIN, DELEGATION_DAYS_MAX, approvalRules, setApprovalRules, mayChangeRules,
+import { APPROVAL_KINDS, HR_KINDS, KIND_WORDS, SLA_MIN, SLA_MAX, DELEGATION_DAYS_MIN, DELEGATION_DAYS_MAX, approvalRules, setApprovalRules, mayChangeRules,
   delegationsFor, delegationState, mayDelegateOwn, mayDelegateFor, delegateChoices, setDelegation, endDelegation, mayEndDelegation, isPeopleManager,
   todayLocal, escalationWords } from "../../../assets/js/data/approvers.js";
 import { getAllUsers, getUser } from "../../../assets/js/data/store.js";
@@ -113,7 +113,7 @@ export function DelegationCard() {
           <Segmented label="What is handed on" options={[{ value: "all", label: "All approvals" }, { value: "some", label: "Choose" }]} value={f.scope} onChange={set("scope")} />
           {f.scope === "some" && (
             <div className="ap-kinds" role="group" aria-labelledby="dg-scope-label">
-              {APPROVAL_KINDS.map((k) => <label key={k} className="ds-check"><input type="checkbox" data-kind={k} checked={f.kinds.includes(k)} onChange={() => toggleKind(k)} />{KIND_WORDS[k]}</label>)}
+              {APPROVAL_KINDS.filter((k) => !HR_KINDS.includes(k)).map((k) => <label key={k} className="ds-check"><input type="checkbox" data-kind={k} checked={f.kinds.includes(k)} onChange={() => toggleKind(k)} />{KIND_WORDS[k]}</label>)}
             </div>
           )}
           {err("kinds") && <span className="ds-field__error" role="alert">{err("kinds")}</span>}
@@ -143,7 +143,7 @@ export function RulesCard() {
   };
   return (
     <Card id="approval-rules" title="Approval rules">
-      <p className="ds-hint ap-hint">{`Working days a request waits with a manager before it moves one step up (weekends and holidays don't count), then to HR.`}</p>
+      <p className="ds-hint ap-hint">{`Working days a request waits with a manager before it moves one step up (weekends and holidays don't count), then to HR. Appeals and improvement plans go straight to HR: after their days they are marked late.`}</p>
       <form className="ap-rules" id="approval-rules-form" onSubmit={save} noValidate>
         {APPROVAL_KINDS.map((k) => (
           <Field key={k} id={`sla-${k}`} label={KIND_WORDS[k]} error={errors[`sla-${k}`]}>

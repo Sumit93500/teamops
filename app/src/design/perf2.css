@@ -1,0 +1,137 @@
+/* ==========================================================================================================================
+   PM2: manager reviews, calibration, results, 360 feedback, improvement plans. On top of perf.css: the same soft surfaces, rows and --dom
+   colours, always with words. One column on a phone. Motion only where it is allowed.
+   ========================================================================================================================== */
+.pf2-gap { margin-top: var(--ds-space-3); }
+.pf2-top { margin-bottom: var(--ds-space-4); }
+.pf2-sheet > .pf2-side { position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow: auto; }
+.pf2-filters { display: flex; flex-wrap: wrap; gap: var(--ds-space-3); margin-bottom: var(--ds-space-4); }
+.pf2-filters .ds-field { flex: 0 1 220px; min-width: 0; }
+.pf2-filters select { width: 100%; min-width: 0; }
+#calibration > .pf2-filters { margin-bottom: 0; }
+
+/* two facts side by side: what the manager gave, what it is now */
+.pf2-two { display: flex; flex-wrap: wrap; gap: var(--ds-space-3) var(--ds-space-8, 40px); margin: 0; }
+.pf2-two > div { min-width: 0; }
+.pf2-two dt { font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+.pf2-two dd { margin: 2px 0 0; font-size: var(--ds-text-md); font-weight: 650; color: var(--ds-text); overflow-wrap: anywhere; }
+.pf2-two dd.perf-body { font-size: var(--ds-text-sm); font-weight: 400; }
+.pf2-why { display: grid; gap: 2px; margin: var(--ds-space-3) 0 0; padding: 10px 14px; border-radius: var(--ds-radius-md); background: var(--dom-approvals-soft); font-size: var(--ds-text-sm); color: var(--dom-approvals-ink); overflow-wrap: anywhere; }
+
+/* the four steps after the reviews */
+.pf2-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.pf2-steps li { position: relative; display: grid; align-content: start; justify-items: start; gap: 2px; padding-top: 22px; font-size: var(--ds-text-sm); color: var(--ds-text); }
+.pf2-steps li::before { content: ""; position: absolute; top: 5px; left: 0; right: -14px; height: 4px; border-radius: 4px; background: var(--ds-surface-3); }
+.pf2-steps li:last-child::before { right: 0; }
+.pf2-steps li::after { content: ""; position: absolute; top: 0; left: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--ds-surface-3); box-shadow: 0 0 0 3px var(--ds-surface-1); }
+.pf2-steps li[data-state="past"]::before, .pf2-steps li[data-state="past"]::after { background: var(--dom-money); }
+.pf2-steps li[data-state="now"]::after { background: var(--dom-approvals); }
+.pf2-steps small { font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+.pf2-steps .perf-actions { margin-top: 8px; }
+
+/* the distribution: one hue, the count over each bar, the table beside it */
+.pf2-dist { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: var(--ds-space-5); }
+.pf2-bars { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; height: 190px; border-bottom: 1px solid var(--ds-border-strong); margin-bottom: 24px; }
+.pf2-bar { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; height: 100%; font-size: var(--ds-text-sm); color: var(--ds-text); }
+.pf2-bar b { font-weight: 650; }
+.pf2-bar i { display: block; flex: none; width: min(100%, 44px); max-height: calc(100% - 26px); border-radius: 4px 4px 0 0; background: var(--dom-approvals); transform-origin: bottom; }
+.pf2-bar:hover i { background: var(--dom-approvals-ink); }
+.pf2-bar > span { position: absolute; top: calc(100% + 4px); font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+.pf2-dist__table { width: 100%; border-collapse: collapse; font-size: var(--ds-text-sm); color: var(--ds-text); }
+.pf2-dist__table :is(th, td) { padding: 7px 8px; text-align: right; font-weight: 400; font-variant-numeric: tabular-nums; }
+.pf2-dist__table th:first-child { text-align: left; }
+.pf2-dist__table thead th { font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+.pf2-dist__table tbody tr:nth-child(odd) { background: var(--ds-surface-2); }
+.pf2-dist__table tbody :is(th, td):first-child { border-radius: var(--ds-radius-sm) 0 0 var(--ds-radius-sm); }
+.pf2-dist__table tbody :is(th, td):last-child { border-radius: 0 var(--ds-radius-sm) var(--ds-radius-sm) 0; }
+.pf2-final { font-weight: 650; }
+.pf2-final[data-move]::after { display: inline-block; margin-left: 5px; font-size: 0.75em; }
+.pf2-final[data-move="up"]::after { content: "\25B2"; color: var(--dom-money); }
+.pf2-final[data-move="down"]::after { content: "\25BC"; color: var(--dom-leave); }
+.pf2-adjust { display: grid; justify-items: start; gap: var(--ds-space-3); margin-top: var(--ds-space-4); padding: 14px; border-radius: var(--ds-radius-lg); background: var(--ds-surface-2); }
+.pf2-adjust .ds-field { width: 100%; }
+
+/* the result */
+.pf2-mark { display: flex; align-items: center; gap: 16px; margin: 0; color: var(--ds-text); }
+.pf2-mark > span:last-child { display: grid; }
+.pf2-mark strong { font-size: var(--ds-text-lg); }
+.pf2-mark small { font-size: var(--ds-text-sm); color: var(--ds-text-2); }
+.pf2-ring { position: relative; flex: none; display: grid; place-items: center; width: 76px; height: 76px; }
+.pf2-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.pf2-ring circle { fill: none; stroke: var(--ds-surface-3); stroke-width: 6; }
+.pf2-ring .pf2-ring__on { stroke: var(--dom-approvals); stroke-linecap: round; }
+.pf2-ring b { font-size: var(--ds-text-xl); }
+
+/* self, 360 and manager: a shape and a colour each, the numbers in the columns */
+.pf2-compare { width: 100%; border-collapse: collapse; font-size: var(--ds-text-sm); color: var(--ds-text); }
+.pf2-compare :is(th, td) { padding: 10px 8px; text-align: left; font-weight: 400; vertical-align: middle; }
+.pf2-compare thead th { font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+.pf2-compare tbody th { font-weight: 600; }
+.pf2-compare tbody tr + tr { box-shadow: inset 0 1px 0 var(--ds-border); }
+.pf2-track-cell { width: 34%; }
+.pf2-track, .pf2-scale { position: relative; display: block; margin: 0 8px; }
+.pf2-track { height: 4px; border-radius: 4px; background: var(--ds-surface-3); }
+.pf2-scale { display: flex; justify-content: space-between; }
+.pf2-track i { position: absolute; top: 50%; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; background: var(--dom); box-shadow: 0 0 0 2px var(--ds-surface-1); }
+.pf2-key { display: inline-flex; align-items: center; gap: 6px; }
+.pf2-key i { width: 11px; height: 11px; background: var(--dom); }
+[data-side="self"] i, i[data-side="self"] { border-radius: 50%; }
+[data-side="others"] i, i[data-side="others"] { border-radius: 2px; }
+[data-side="manager"] i, i[data-side="manager"] { border-radius: 2px; transform: rotate(45deg) scale(0.86); }
+
+/* 360 */
+.pf2-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 4px 12px; max-height: 300px; margin: 0; padding: 2px; overflow: auto; list-style: none; }
+.pf2-pick label { min-height: 44px; padding: 8px; border-radius: var(--ds-radius-md); }
+.pf2-pick label:has(input:checked) { background: var(--ds-primary-soft); }
+.pf2-pick span { display: grid; min-width: 0; }
+.pf2-pick small { color: var(--ds-text-2); }
+.pf2-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pf2-quote { flex-basis: 100%; padding-left: 12px; box-shadow: inset 2px 0 0 var(--ds-border-strong); }
+.pf2-few { display: grid; gap: 4px; padding: 16px; border-radius: var(--ds-radius-md); background: var(--ds-surface-2); text-align: center; font-size: var(--ds-text-sm); color: var(--ds-text); }
+.pf2-facts { gap: 12px 40px; }
+.pf2-facts dd { font-size: var(--ds-text-lg); font-weight: 650; }
+
+/* plans */
+.pf2-goal { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(0, 1fr) auto; align-items: end; gap: var(--ds-space-2); }
+.pf2-dates { display: flex; flex-wrap: wrap; gap: var(--ds-space-3); }
+.pf2-dates > span { display: flex; align-items: flex-end; gap: 6px; }
+.pf2-goal .ds-field, .pf2-goal input, .pf2-dates input, .pf2-numbers input { min-width: 0; max-width: 100%; }
+.pf2-mini { display: grid; justify-items: start; gap: var(--ds-space-2); margin-top: var(--ds-space-2); padding: 12px 14px; border-radius: var(--ds-radius-md); background: var(--ds-surface-2); }
+.pf2-mini .ds-field { width: 100%; }
+.pf2-checks { display: grid; margin: 0; padding: 0; list-style: none; }
+.pf2-checks li { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 0 0 16px 26px; font-size: var(--ds-text-sm); color: var(--ds-text); }
+.pf2-checks li::before { content: ""; position: absolute; left: 1px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--dom-neutral); }
+.pf2-checks li:not(:last-child)::after { content: ""; position: absolute; left: 6px; top: 20px; bottom: 0; width: 2px; border-radius: 2px; background: var(--ds-border-strong); }
+.pf2-checks li[data-state="on-track"]::before { background: var(--dom-money); }
+.pf2-checks li[data-state="needs-work"]::before { background: var(--dom-leave); }
+.pf2-checks li[data-state="due"]::before { background: var(--dom-approvals); }
+.pf2-checks li > span { color: var(--ds-text-2); }
+.pf2-checks li > :is(p, form) { flex-basis: 100%; }
+
+/* My to-do: the 1:1 actions, as a line */
+.pf2-ones { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; margin: 0; padding: 10px 14px; border-radius: var(--ds-radius-md); background: var(--ds-surface-2); box-shadow: inset 4px 0 0 var(--dom-tasks); font-size: var(--ds-text-sm); color: var(--ds-text); }
+
+@media (max-width: 900px) {
+  .pf2-sheet > .pf2-side { position: static; max-height: none; }
+}
+@media (max-width: 760px) {
+  .pf2-steps { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .pf2-steps li { padding: 0 0 18px 28px; }
+  .pf2-steps li::before { top: 4px; bottom: -4px; left: 5px; right: auto; width: 4px; height: auto; }
+  .pf2-steps li:last-child::before { display: none; }
+  .pf2-dist { grid-template-columns: minmax(0, 1fr); }
+  .pf2-goal { grid-template-columns: minmax(0, 1fr); padding-bottom: var(--ds-space-3); box-shadow: inset 0 -1px 0 var(--ds-border); }
+  .pf2-goal input, .pf2-dates input { font-size: 16px; }
+  .pf2-track-cell { display: none; }
+  .pf2-compare :is(th, td) { padding: 10px 4px; }
+  .pf2-filters .ds-field { flex-basis: 100%; }
+  :is(.perf-sections, .perf-tabs) .ds-segmented { border-radius: 22px; }
+  :is(.perf-sections, .perf-tabs) .ds-segmented__option { padding: 0 9px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .pf2-bar i { animation: pf2-rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 60ms); }
+  html:not([data-motion="reduce"]) .pf2-ring__on { animation: pf2-fill 0.8s ease-out both; }
+  html:not([data-motion="reduce"]) .pf2-steps li { animation: perf-in 0.28s ease-out both; animation-delay: calc(var(--i, 0) * 50ms); }
+}
+@keyframes pf2-rise { from { transform: scaleY(0); } }
+@keyframes pf2-fill { from { stroke-dasharray: 0 100; } }

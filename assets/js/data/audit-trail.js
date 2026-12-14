@@ -72,6 +72,13 @@ export const AUDIT_KINDS = [
   "oneonone-planned", "oneonone-action", "oneonone-held", "oneonone-cancelled",
   "feedback-given", "feedback-hidden", "feedback-requested", "feedback-declined",
   "self-review-saved", "self-review-submitted", "self-review-reopen-asked", "self-review-reopened", "self-review-reopen-declined",
+  // PM2: data/perf-stages.js, manager-reviews.js, calibration.js, review-results.js, peer-360.js, improvement-plans.js, pay-recommendations.js
+  // (ids and states only, never a word or a rating; a 360 answer names nobody)
+  "perf-calibration-dates", "perf-release-set", "perf-released", "perf-review-submitted", "perf-reviewer-set", "perf-self-review-opened",
+  "perf-rating-calibrated", "perf-calibration-locked", "perf-calibration-unlocked", "perf-result-acknowledged", "perf-appeal-sent", "perf-appeal-decided",
+  "perf-360-opened", "perf-360-list-sent", "perf-360-list-approved", "perf-360-list-added", "perf-360-answered", "perf-plan-proposed",
+  "perf-plan-started", "perf-plan-declined", "perf-plan-withdrawn", "perf-plan-acknowledged", "perf-plan-noted", "perf-plan-checkpoint",
+  "perf-plan-closed", "perf-recommendation-sent", "perf-recommendation-decided",
 ];
 export const AUDIT_LABEL = {
   "checklist-template-set": "Checklist template changed", "onboarding-started": "Onboarding started", "onboarding-task-done": "Onboarding task done",   // OX1
@@ -99,6 +106,16 @@ export const AUDIT_LABEL = {
   "feedback-given": "Feedback given", "feedback-hidden": "Public praise hidden or shown", "feedback-requested": "Feedback requested", "feedback-declined": "Feedback request declined",
   "self-review-saved": "Self-review draft saved", "self-review-submitted": "Self-review submitted", "self-review-reopen-asked": "Asked to reopen a self-review",
   "self-review-reopened": "Self-review reopened", "self-review-reopen-declined": "Reopening a self-review declined",
+  // PM2
+  "perf-calibration-dates": "Calibration dates set", "perf-release-set": "Release day of the results set", "perf-released": "Results released",
+  "perf-review-submitted": "Manager review submitted", "perf-reviewer-set": "Reviewer set", "perf-self-review-opened": "Self-review read by HR",
+  "perf-rating-calibrated": "Rating changed in calibration", "perf-calibration-locked": "Calibration locked", "perf-calibration-unlocked": "Calibration unlocked",
+  "perf-result-acknowledged": "Result acknowledged", "perf-appeal-sent": "Appeal sent", "perf-appeal-decided": "Appeal decided",
+  "perf-360-opened": "360 feedback opened", "perf-360-list-sent": "360 list sent", "perf-360-list-approved": "360 list approved",
+  "perf-360-list-added": "Someone added to a 360 list", "perf-360-answered": "360 answer sent", "perf-plan-proposed": "Improvement plan proposed",
+  "perf-plan-started": "Improvement plan started", "perf-plan-declined": "Improvement plan not started", "perf-plan-withdrawn": "Improvement plan withdrawn",
+  "perf-plan-acknowledged": "Improvement plan acknowledged", "perf-plan-noted": "Note on an improvement plan", "perf-plan-checkpoint": "Checkpoint of an improvement plan recorded",
+  "perf-plan-closed": "Improvement plan closed", "perf-recommendation-sent": "Recommendation sent", "perf-recommendation-decided": "Recommendation decided",
   "nova-voice-changed": "Nova voice switch changed",   // FX1
   "region-settings-changed": "Region and overtime rules changed",   // RS1
   "calendar-setting-changed": "Calendar setting changed",   // CD1

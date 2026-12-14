@@ -38,9 +38,14 @@ import { officeNow } from "./shift-engine.js";
 import { queueTickets, HELPDESK_CATEGORIES } from "./helpdesk.js";   // HD1
 import { assignmentRows } from "./learning.js";
 import { goalCounts } from "./perf-goals.js";   // PM1
-import { allCycles } from "./perf-cycles.js";
+import { allCycles, openCycles, participantsOf } from "./perf-cycles.js";
 import { selfReviewCounts } from "./self-reviews.js";
 import { oneOnOneCounts } from "./one-on-ones.js";
+import { completionOf } from "./manager-reviews.js";   // PM2
+import { ratingCounts, teamTotals } from "./calibration.js";
+import { status360 } from "./peer-360.js";
+import { appealCounts } from "./review-results.js";
+import { planCounts, PLAN_STATUS } from "./improvement-plans.js";
 import { allJobChanges, changeWords } from "./employment-history.js";
 import { toCsv } from "./csv.js";
 
@@ -199,6 +204,39 @@ const DEFS = [
       }
       return [...m.values()].sort((a, b) => a.who.localeCompare(b.who));
     } },
+  // PM2: numbers only: no name of a reviewed person, no word, no answer (docs/performance-2.md). Nothing of the viewer's own is counted.
+  { id: "rating-distribution", title: "Rating distribution", group: "People", permission: "performance:manage", about: "Final ratings in each cycle, from calibration on: how many people per rating and department. No names.",
+    columns: [col("cycle", "Cycle"), col("department", "Department"), col("people", "People", "number"), ...[1, 2, 3, 4, 5].map((n) => col(`r${n}`, `Rated ${n}`, "number"))],
+    filters: [deptFilter()],
+    run: (f, v) => (allCycles(v.id) ?? []).flatMap((c) => {
+      const m = new Map();
+      for (const r of ratingCounts(v.id, c.id)) {
+        if (f.department && r.department !== f.department) continue;
+        const row = m.get(r.department) ?? { cycle: c.name, department: deptName(r.department), people: 0, r1: 0, r2: 0, r3: 0, r4: 0, r5: 0 };
+        row.people += 1; row[`r${r.bucket}`] += 1; m.set(r.department, row);
+      }
+      return [...m.values()].sort((a, b) => a.department.localeCompare(b.department));
+    }) },
+  { id: "review-completion", title: "Review completion", group: "People", permission: "performance:manage", alsoForReports: true, about: "Manager reviews submitted in each open cycle. For HR by department; for a manager their own team, and the teams below it as totals. Counts only.",
+    columns: [col("cycle", "Cycle"), col("who", "Department or team"), col("people", "People", "number"), { ...col("submitted", "Submitted", "number"), tone: "good" }, { ...col("left", "Not submitted", "number"), tone: "warn" }],
+    filters: [],
+    run: (f, v, scope) => openCycles().flatMap((c) => {
+      const row = (who, n) => ({ cycle: c.name, who, people: n.people, submitted: n.submitted, left: n.people - n.submitted });
+      if (scope) return [row("Your team", completionOf(c.id, [...scope])), ...teamTotals(v.id, c.id).map((t) => row(`Team of ${t.leadName}`, t))].filter((r) => r.people);
+      const list = participantsOf(c).filter((u) => u.id !== v.id);
+      return [...new Set(list.map((u) => u.department))].map((d) => row(deptName(d), completionOf(c.id, list.filter((u) => u.department === d).map((u) => u.id)))).sort((a, b) => a.who.localeCompare(b.who));
+    }) },
+  { id: "status-360", title: "360 status", group: "People", permission: "performance:manage", about: "360 feedback in each cycle: lists sent and approved, people asked and answers. Never who answered.",
+    columns: [col("cycle", "Cycle"), col("people", "People in the cycle", "number"), col("lists", "Lists sent", "number"), col("approved", "Lists approved", "number"), col("asked", "Answers asked for", "number"), col("answers", "Answers", "number")],
+    filters: [],
+    run: (f, v) => status360(v.id).map((r) => ({ cycle: r.cycleName, people: r.people, lists: r.lists, approved: r.approved, asked: r.asked, answers: r.answers })) },
+  { id: "appeals", title: "Appeals", group: "People", permission: "performance:manage", about: "Disagreements with a released result, by cycle and state. Counts only.",
+    columns: [col("cycle", "Cycle"), col("total", "Appeals", "number"), { ...col("waiting", "Waiting", "number"), tone: "warn" }, { ...col("late", "Late", "number"), tone: "bad" }, col("kept", "Rating kept", "number"), col("changed", "Rating changed", "number")],
+    filters: [],
+    run: (f, v) => appealCounts(v.id).map((r) => ({ cycle: r.cycleName, total: r.total, waiting: r.waiting, late: r.late, kept: r.kept, changed: r.changed })) },
+  { id: "improvement-plans", title: "Plans", group: "People", permission: "performance:manage", about: "Improvement plans by state. A count and nothing else.",
+    columns: [col("state", "State"), col("count", "Plans", "number")], filters: [],
+    run: (f, v) => planCounts(v.id).map((r) => ({ state: PLAN_STATUS[r.status], count: r.count })) },
   { id: "job-history", title: "Job history changes", group: "People", permission: "users:view", about: "Changes to designation, department, manager, work location and employment type that take effect in a period.",
     columns: [col("person", "Person"), col("change", "Change"), col("effective", "Effective", "date"), col("status", "Status"), col("recordedBy", "Recorded by")], filters: dateFilters,
     run: (f) => allJobChanges().filter((c) => c.status !== "cancelled" && c.effective >= f.from && c.effective <= f.to)

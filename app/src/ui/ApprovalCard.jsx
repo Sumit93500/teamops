@@ -55,8 +55,10 @@ import { getTicket, helpdeskNoticesFor, markTicketRead, TICKET_STATUS } from "..
 import { ticketUrl, capital as cap1 } from "./helpdesk.jsx";
 import { getGoal } from "../../../assets/js/data/perf-goals.js";   // PM1
 import { reopensWaitingFor } from "../../../assets/js/data/self-reviews.js";
+import { getAppeal } from "../../../assets/js/data/review-results.js";   // PM2
+import { getPlan } from "../../../assets/js/data/improvement-plans.js";
 import { perfNews } from "../data/perfNews.js";
-import { goalUrl, reviewUrl } from "./performance.jsx";
+import { goalUrl, reviewUrl, appealUrl, planUrl } from "./performance.jsx";
 import { PERFORMANCE } from "../routes.js";
 import { canOpenPage } from "../../../assets/js/core/guard.js";
 import { placeItem } from "../../../assets/js/data/saved-places.js";
@@ -87,18 +89,20 @@ const LOOKUP = { itApprovals: itLookup, leave: getRequest, corrections: getRegul
   exits: exitItem, exitWithdrawals: withdrawalItem, planTasks: planTaskItem,   // OX1
   tickets: (id) => { const t = getTicket(getCurrentUserId(), id); return t ? { ...t, status: ["open", "in-progress"].includes(t.status) ? "pending" : t.status } : null; },   // HD1
   goals: (id) => { const g = getGoal(getCurrentUserId(), id); return g ? { ...g, userId: g.ownerId, status: g.can.decide ? "pending" : g.status } : null; },   // PM1
-  reviewReopens: (id) => { const r = reopensWaitingFor(getCurrentUserId()).find((x) => x.id === id); return r ? { ...r, status: "pending" } : null; } };
+  reviewReopens: (id) => { const r = reopensWaitingFor(getCurrentUserId()).find((x) => x.id === id); return r ? { ...r, status: "pending" } : null; },
+  appeals: (id) => { const a = getAppeal(getCurrentUserId(), id); return a ? { ...a, status: a.status === "waiting" ? "pending" : a.status } : null; },   // PM2
+  plans: (id) => { const p = getPlan(getCurrentUserId(), id); return p ? { ...p, status: p.status === "proposed" ? "pending" : p.status } : null; } };
 // HD1: whose it is: an anonymous ticket has no person, only the word
 const whoOf = (kind, r) => (kind === "tickets" ? r.requesterName : nameOf(r.userId));
 const NOTICE = { reply: "New reply", assigned: "Assigned to you", resolved: "Resolved" };
 const shiftName = (id) => getShift(id)?.name ?? "another shift";
-const WHAT = { goals: (g) => `Goal: ${g.title}`, reviewReopens: () => "Asks to reopen the self-review", tickets: (t) => `Helpdesk ${t.id}: ${t.subject}`, exits: () => "Resignation", exitWithdrawals: () => "Wants to withdraw the resignation", planTasks: (t) => `${t.what === "exit" ? "Exit" : "Onboarding"}: ${t.title}`, itApprovals: (r) => `IT request: ${IT_TYPES[r.type]?.label ?? r.type}`, leave: (r) => typeLabel(r.type), corrections: (r) => (isDayFix(r) ? "Attendance fix" : "Regularization"), shiftChanges: (r) => (r.type === "swap" ? "Shift swap" : "Shift change"), swapConsents: () => "Shift swap: your agreement", expenses: () => "Expense claim", assets: () => "Asset request", salary: () => "Salary change", locations: (r) => `${capital(r.kind)} home location change`, profile: () => "Bank and tax details change", overtime: () => "Overtime", unlock: () => "Locked account", visits: (v) => (v.sameDay ? "Visit, started today" : "Client / official visit"), visitLocations: (v) => `Visit location: ${v.side === "out" ? "check-out" : "check-in"} without a location`, places: (p) => (p.kind === "temporary" ? "Temporary place" : "Location change"), trips: (t) => `Trip: ${t.from} to ${t.to}`, advances: (a) => (a.tripId ? `Trip advance (${a.tripId})` : "Advance") };
+const WHAT = { appeals: () => "Appeal against a review result", plans: () => "Improvement plan to start", goals: (g) => `Goal: ${g.title}`, reviewReopens: () => "Asks to reopen the self-review", tickets: (t) => `Helpdesk ${t.id}: ${t.subject}`, exits: () => "Resignation", exitWithdrawals: () => "Wants to withdraw the resignation", planTasks: (t) => `${t.what === "exit" ? "Exit" : "Onboarding"}: ${t.title}`, itApprovals: (r) => `IT request: ${IT_TYPES[r.type]?.label ?? r.type}`, leave: (r) => typeLabel(r.type), corrections: (r) => (isDayFix(r) ? "Attendance fix" : "Regularization"), shiftChanges: (r) => (r.type === "swap" ? "Shift swap" : "Shift change"), swapConsents: () => "Shift swap: your agreement", expenses: () => "Expense claim", assets: () => "Asset request", salary: () => "Salary change", locations: (r) => `${capital(r.kind)} home location change`, profile: () => "Bank and tax details change", overtime: () => "Overtime", unlock: () => "Locked account", visits: (v) => (v.sameDay ? "Visit, started today" : "Client / official visit"), visitLocations: (v) => `Visit location: ${v.side === "out" ? "check-out" : "check-in"} without a location`, places: (p) => (p.kind === "temporary" ? "Temporary place" : "Location change"), trips: (t) => `Trip: ${t.from} to ${t.to}`, advances: (a) => (a.tripId ? `Trip advance (${a.tripId})` : "Advance") };
 const CHAIN_STAGE = { manager: "Manager", hr: "HR" };
 const STAGE = {
   leave: (r) => CHAIN_STAGE[r.stage] ?? r.stage, corrections: (r) => CHAIN_STAGE[r.stage] ?? r.stage,
   expenses: (r) => capital(EXPENSE_STAGE[r.stage] ?? r.stage), assets: (r) => capital(ASSET_STAGE[r.stage] ?? r.stage),
 };
-const SINCE = { goals: (g) => g.requestedAt ?? g.submittedAt, reviewReopens: (r) => r.requestedAt, tickets: (t) => t.requestedAt, exits: (r) => r.history.filter((h) => h.what === "approved-manager").at(-1)?.at ?? r.requestedAt, exitWithdrawals: (r) => r.withdrawal.askedAt, planTasks: (t) => t.requestedAt, itApprovals: (r) => r.createdAt, leave: (r) => r.history[0].at, corrections: (r) => r.history[0].at, expenses: (r) => r.history.at(-1).at, assets: (r) => r.history.at(-1).at, salary: (p) => p.enteredAt, locations: (r) => r.requestedAt, profile: (r) => r.requestedAt, overtime: (o) => o.requestedAt, unlock: (q) => q.requestedAt, visits: (v) => v.requestedAt ?? v.createdAt, visitLocations: (v) => v.requestedAt, shiftChanges: (r) => r.history[0].at, swapConsents: (r) => r.history[0].at, places: (p) => p.requestedAt, trips: (t) => t.requestedAt, advances: (a) => a.requestedAt };
+const SINCE = { appeals: (a) => a.requestedAt, plans: (p) => p.requestedAt, goals: (g) => g.requestedAt ?? g.submittedAt, reviewReopens: (r) => r.requestedAt, tickets: (t) => t.requestedAt, exits: (r) => r.history.filter((h) => h.what === "approved-manager").at(-1)?.at ?? r.requestedAt, exitWithdrawals: (r) => r.withdrawal.askedAt, planTasks: (t) => t.requestedAt, itApprovals: (r) => r.createdAt, leave: (r) => r.history[0].at, corrections: (r) => r.history[0].at, expenses: (r) => r.history.at(-1).at, assets: (r) => r.history.at(-1).at, salary: (p) => p.enteredAt, locations: (r) => r.requestedAt, profile: (r) => r.requestedAt, overtime: (o) => o.requestedAt, unlock: (q) => q.requestedAt, visits: (v) => v.requestedAt ?? v.createdAt, visitLocations: (v) => v.requestedAt, shiftChanges: (r) => r.history[0].at, swapConsents: (r) => r.history[0].at, places: (p) => p.requestedAt, trips: (t) => t.requestedAt, advances: (a) => a.requestedAt };
 const ROWS = {
   itApprovals: itRows,
   leave: (r) => [["Dates", requestDates(r)], ["Days", formatDays(r.days)], ["Applied", formatDay(r.appliedOn)]],
@@ -125,6 +129,8 @@ const ROWS = {
   tickets: (t) => [["Ticket", t.id], ["Category", t.category], ["Priority", cap1(t.priority)], ["Status", TICKET_STATUS[t.status]], ["Due", formatDay(t.dueOn)]],   // HD1
   goals: (g) => [["Goal", g.title], ["Weight", `${g.weight} of 100`], ["Due", formatDay(g.dueOn, true)], ["Cycle", g.cycleName]],   // PM1
   reviewReopens: (r) => [["Cycle", r.cycleName]],
+  appeals: (a) => [["Cycle", a.cycleName], ...(a.late ? [["Late", "Yes"]] : [])],   // PM2
+  plans: (p) => [["Proposed by", p.proposedByName], ["How long", `${p.days} days`], ...(p.late ? [["Late", "Yes"]] : [])],
   visits: (v) => [["Where", v.siteName], ["Dates", v.toDate && v.toDate !== v.date ? `${formatDay(v.date)} to ${formatDay(v.toDate)}` : formatDay(v.date)], ...(v.sameDay ? [["Started", "Today, before approval"]] : [])],   // CV1
   overtime: (o) => [["Date", formatDay(o.date)], ["Shift", `${o.shiftName}, ends ${o.shiftEnd}`], ["Checked out", o.checkOut], ["Overtime", [Math.floor(o.minutes / 60) ? `${Math.floor(o.minutes / 60)} h` : "", o.minutes % 60 ? `${o.minutes % 60} min` : ""].filter(Boolean).join(" ")]],   // SH1
 };
@@ -237,11 +243,12 @@ function Card({ card, onClose, decide }) {
             </div>
             <div className="modal__body">
               <dl className="kv">{rows.map(([l, v]) => <div className="kv__row" key={l}><dt>{l}</dt><dd>{v}</dd></div>)}</dl>
-              {item.reason && kind !== "exits" && kind !== "exitWithdrawals" && <div className="approval-card__reason"><h3 className="approval-card__label">Reason</h3><p>{item.reason}</p></div>}
+              {item.reason && !["exits", "exitWithdrawals", "appeals", "plans"].includes(kind) && <div className="approval-card__reason"><h3 className="approval-card__label">Reason</h3><p>{item.reason}</p></div>}
             </div>
             <div className="modal__footer">
               {more && <InboxLink text="More" label="More in Approvals inbox" secondary />}
-              {kind === "goals" || kind === "reviewReopens" ? <a className="btn btn--primary btn--sm" id="card-goal-open" href={kind === "goals" ? goalUrl(item.id) : reviewUrl(getCurrentUserId(), item.userId)}>{kind === "goals" ? "Open the goal" : "Open the review"}</a>
+              {kind === "appeals" || kind === "plans" ? <a className="btn btn--primary btn--sm" id="card-perf-open" href={kind === "appeals" ? appealUrl(item.id) : planUrl(item.id)}>{kind === "appeals" ? "Open the appeal" : "Open the plan"}</a>
+                : kind === "goals" || kind === "reviewReopens" ? <a className="btn btn--primary btn--sm" id="card-goal-open" href={kind === "goals" ? goalUrl(item.id) : reviewUrl(getCurrentUserId(), item.userId)}>{kind === "goals" ? "Open the goal" : "Open the review"}</a>
                 : kind === "tickets" ? <a className="btn btn--primary btn--sm" id="card-ticket-open" href={ticketUrl(item.id)}>Open the ticket</a>
                 : kind === "planTasks" ? <a className="btn btn--primary btn--sm" id="card-task-open" href={taskLink(item)}>Open the checklist</a>
                 : <DecisionButtons permission={permission} labels={kind === "unlock" ? UNLOCK_FLOW.labels.buttons : kind === "swapConsents" ? SWAP_FLOW.labels.buttons : kind === "exitWithdrawals" ? WITHDRAWAL_FLOW.labels.buttons : undefined} onReject={() => decide("reject")} onApprove={() => decide("approve")} />}

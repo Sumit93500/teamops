@@ -17,13 +17,15 @@ import { Tabs, EmptyState } from "../components/Basics.jsx";
 import { useConfirm } from "../components/Confirm.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
-import { MY_TODO, TEAM_TASKS, pageUrl } from "../routes.js";
+import { MY_TODO, TEAM_TASKS, PERFORMANCE, pageUrl } from "../routes.js";
+import { openActionsOf } from "../../../assets/js/data/one-on-ones.js";   // PM2
 import { useToast } from "../ui/Toast.jsx";
 import { AskDialog, nameOf } from "../ui/it.jsx";
 import { AssignDialog, WorkDetail, STATUS_OPTIONS, PRIORITY_OPTIONS } from "../ui/todo.jsx";
 import { mayOpenTeamTasks } from "../shell/taskAccess.js";
 import { can } from "../../../assets/js/core/rbac.js";
 import "../design/todo2.css";
+import "../design/perf2.css";
 import { motionMs } from "../ui/motion.js";   // SD2
 
 export const SECTIONS = [["overdue", "Overdue"], ["today", "Today"], ["upcoming", "Upcoming"], ["nodate", "No date"], ["done", "Done"]];
@@ -133,6 +135,7 @@ function Content() {
       byMe: workTasksFor(userId, { scope: "by-me" }).filter((t) => t.assigneeId !== userId),
       teamTasks: team ? workTasksFor(userId, { scope: can("tasks:view-all") ? "all" : "team" }).filter((t) => t.assigneeId !== userId) : [],
       updates: taskNoticesFor(userId, { unreadOnly: true }),
+      ones: openActionsOf(userId),   // PM2: the 1:1 actions this person owns, as a number: their words stay in the 1:1
     };
   }, [userId]);
   const tabs = [["mine", "Mine", d.mine], ["by-me", "Assigned by me", d.byMe], ...(d.team ? [["team", "Team", d.teamTasks]] : [])];
@@ -184,6 +187,7 @@ function Content() {
           <div className="ds-stack">
             <Tabs tabs={tabs.map(([, label, l]) => ({ label, count: openCount(l) }))} active={Math.min(tab, tabs.length - 1)} onChange={setTab} />
             {key === "mine" && <QuickAdd />}
+            {key === "mine" && d.ones.open > 0 && <p className="pf2-ones" id="todo-ones"><span>{`${d.ones.open} open ${d.ones.open === 1 ? "action" : "actions"} from your 1:1s${d.ones.overdue ? `, ${d.ones.overdue} overdue` : ""}`}</span><Link className="ds-btn ds-btn--sm" to={`${pageUrl(PERFORMANCE)}?section=ones`}>Open 1:1s</Link></p>}
             <Sections tasks={list} tab={key === "mine" ? "mine" : "others"} today={today} empty={empty} onOpen={setOpen} onEdit={setEdit} onRemove={onRemove} onTick={onTick} leaving={leaving} />
           </div>
         </Card>

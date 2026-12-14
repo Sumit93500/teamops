@@ -295,7 +295,7 @@ react-cd1.S12,react-cd1,Ctrl+K focuses the search,x1
 react-cd1.S13,react-cd1,For approval: the manager finds the sick leave request waiting for them,x1
 react-cd1.S14,react-cd1,HR: Employees finds the inactive person with the id; Letters finds a letter by person,x1
 react-cd1.R1,react-cd1,an employee has no Reports in the sidebar and the page sends them to the 403 page,x1
-react-cd1.R2,react-cd1,"a manager sees the six team reports, grouped, each marked Your team",x1
+react-cd1.R2,react-cd1,"a manager sees the seven team reports, grouped, each marked Your team",x1
 react-cd1.R3,react-cd1,"the run page: filters, a result table with only the team (Rohan, Arjun), Export CSV and Save",x1
 react-cd1.R4,react-cd1,Save these filters stores them for this person only,x1
 react-cd1.R5,react-cd1,reopening the report uses the saved filters,x1
@@ -2263,6 +2263,129 @@ react-pm1.K6,react-pm1,"on a phone: one column, no sideways scroll, buttons big 
 react-pm1.K7,react-pm1,a goal on a phone fits the screen,x1
 react-pm1.X1,react-pm1,"the review set: 92 screens at 1280 and 412, light and dark, none scrolls sideways",x1
 react-pm1.Z1,react-pm1,no page errors and no console errors,x1
+react-pm2.M1,react-pm2,"My team lists the reviews this manager writes, with the day they close",x1
+react-pm2.M2,react-pm2,"a draft says so, and offers to continue",x1
+react-pm2.M3,react-pm2,the person's submitted self-review is beside the form,x1
+react-pm2.M4,react-pm2,"every competency and every approved goal has a rating, and the overall goes in halves",x1
+react-pm2.M5,react-pm2,a draft is saved half done,x1
+react-pm2.M6,react-pm2,submitting asks first; a missing part is said at its field and nothing is sent,x1
+react-pm2.M7rep,react-pm2,"the draft is on no page for the person, by any address",x1
+react-pm2.M7hr,react-pm2,"the draft is on no page for HR, by any address",x1
+react-pm2.M7fin,react-pm2,"the draft is on no page for the manager above, by any address",x1
+react-pm2.M7admin,react-pm2,"the draft is on no page for an Admin, by any address",x1
+react-pm2.M8,react-pm2,"submitted: 3.5 of 5, locked, read only from now on",x1
+react-pm2.M9,react-pm2,the audit row has no words and no rating,x1
+react-pm2.M10,react-pm2,the person isn't told that a review is written,x1
+react-pm2.M11,react-pm2,"HR sees how many are in, no names with ratings, before calibration",x1
+react-pm2.M12,react-pm2,"HR hands a review to another manager, and the list says HR set it",x1
+react-pm2.M13,react-pm2,"the new reviewer has it, and their own list has no skip-level person",x1
+react-pm2.M14,react-pm2,the manager it left can't write it,x1
+react-pm2.S1,react-pm2,"before they submit, the form says HR sees it at calibration",x1
+react-pm2.S2,react-pm2,and the question before submitting says it again,x1
+react-pm2.S3,react-pm2,submitted,x1
+react-pm2.S4,react-pm2,HR doesn't read it before calibration,x1
+react-pm2.C1,react-pm2,calibration can't begin before the manager reviews end,x1
+react-pm2.C2,react-pm2,HR sets the dates; the step shows them,x1
+react-pm2.C3,react-pm2,the bars and the table beside them say the same counts,x1
+react-pm2.C4,react-pm2,names with both ratings; a changed one says which way,x1
+react-pm2.C5,react-pm2,"the department filter moves the bars, the table and the list",x1
+react-pm2.C6,react-pm2,the reviewer filter too,x1
+react-pm2.C7,react-pm2,"one person: the manager's rating, the review, the self-review still closed",x1
+react-pm2.C8,react-pm2,opening the self-review writes one audit row with ids only,x1
+react-pm2.C9,react-pm2,a change without a reason is refused at the field,x1
+react-pm2.C10,react-pm2,"with one: both ratings are kept, and the list says who, when and why",x1
+react-pm2.C11,react-pm2,the audit row has neither the ratings nor the reason,x1
+react-pm2.C12,react-pm2,before the lock the manager reads only their own rating,x1
+react-pm2.C13,react-pm2,"the lock asks, then everything is read only",x1
+react-pm2.C14,react-pm2,now the manager reads the final rating and why it changed,x1
+react-pm2.C15,react-pm2,"the manager above gets the team's totals, no person",x1
+react-pm2.C16,react-pm2,"the person sees nothing of it: no rating, no reason, no word that it exists",x1
+react-pm2.C17,react-pm2,"unlocking needs a reason, kept in the history and audited without it",x1
+react-pm2.C18,react-pm2,"HR can release early; it can't be undone, and there is no unlock after it",x1
+react-pm2.C19,react-pm2,and the person reads their result at once,x1
+react-pm2.C20,react-pm2,a manager asking for Calibration by address gets their own page,x1
+react-pm2.R1,react-pm2,locked but not released: nothing to read,x1
+react-pm2.R2,react-pm2,"released: the final rating, strengths, development, each goal and competency",x1
+react-pm2.R3,react-pm2,"never the manager's own rating, the reason, the calibration or what they are ready for",x1
+react-pm2.R4,react-pm2,"side by side: You, the 360 and the manager, with the numbers in the table",x1
+react-pm2.R5,react-pm2,two marks on one value stand side by side,x1
+react-pm2.R6,react-pm2,"acknowledged, with the day; disagreeing is still possible",x1
+react-pm2.R7,react-pm2,an earlier review opens in its place,x1
+react-pm2.R8,react-pm2,"one disagreement, in words; the button is gone afterwards",x1
+react-pm2.R9emp,react-pm2,a colleague can't read the appeal by address,x1
+react-pm2.R9sales,react-pm2,another manager can't read the appeal by address,x1
+react-pm2.R9fin,react-pm2,the manager above can't read the appeal by address,x1
+react-pm2.R10,react-pm2,their manager reads it and can't decide it,x1
+react-pm2.R11,react-pm2,"HR has it in the inbox, without its words there, and opens it on Performance",x1
+react-pm2.R12,react-pm2,a change needs a reason; then it is done,x1
+react-pm2.R13,react-pm2,"the bell counts the answer, and says none of it",x1
+react-pm2.R14,react-pm2,"the person reads the new rating and HR's words, and can't appeal again",x1
+react-pm2.R15,react-pm2,the manager opens the released review of somebody they reviewed,x1
+react-pm2.T1,react-pm2,"they search, tick and send a list; it waits for their manager",x1
+react-pm2.T2,react-pm2,"the manager finds it on My team, the bell counts it",x1
+react-pm2.T3,react-pm2,what the manager approves is the list,x1
+react-pm2.T4,react-pm2,somebody taken off is never asked,x1
+react-pm2.T5,react-pm2,an empty answer is refused; a sent one says it is anonymous and can't be changed,x1
+react-pm2.T6,react-pm2,"who answered is only in the separate key, and no audit row names them",x1
+react-pm2.T7emp,react-pm2,while it is open Arjun Kapoor reads no answer,x1
+react-pm2.T7mgr,react-pm2,while it is open Sneha Rao reads no answer,x1
+react-pm2.T7hr,react-pm2,while it is open Priya Nair reads no answer,x1
+react-pm2.T8,react-pm2,"three answers, the fewest that count: averages and comments, without names or days",x1
+react-pm2.T9,react-pm2,"one answer: not enough responses yet, and no count of how many",x1
+react-pm2.T10,react-pm2,HR's card has counts only,x1
+react-pm2.T11,react-pm2,nothing on these pages carries the id of who answered,x1
+react-pm2.T12,react-pm2,"after the release, with too few answers, the person's table says not enough",x1
+react-pm2.P1,react-pm2,an empty form stops at its first field; a full one goes to HR,x1
+react-pm2.P2,react-pm2,"the person isn't told of a proposal: no section, no plan",x1
+react-pm2.P3rep,react-pm2,a colleague gets nothing of a plan,x1
+react-pm2.P3fin,react-pm2,the manager above gets nothing of a plan,x1
+react-pm2.P3sales,react-pm2,another manager gets nothing of a plan,x1
+react-pm2.P4,react-pm2,"HR declines only with a reason, or approves the start",x1
+react-pm2.P5,react-pm2,the audit rows name no person and no words,x1
+react-pm2.P6,react-pm2,"now the person has it: counted in the bell, a section of their own",x1
+react-pm2.P7,react-pm2,they acknowledge it and add a note; they can't record or end it,x1
+react-pm2.P8,react-pm2,the manager records a checkpoint that has come,x1
+react-pm2.P9,react-pm2,"HR ends it, with a reason; it is closed",x1
+react-pm2.N1,react-pm2,no recommendation before the lock,x1
+react-pm2.N2,react-pm2,the range has to go up; then it is sent to HR,x1
+react-pm2.N3,react-pm2,HR changes it with a reason; what the manager asked stays beside it,x1
+react-pm2.N4,react-pm2,nobody's record and no pay store moved,x1
+react-pm2.N5,react-pm2,the audit rows have no number and no words,x1
+react-pm2.N6,react-pm2,"Finance, who is also the manager above, has no access",x1
+react-pm2.N7,react-pm2,"the person never sees one, not even after the release",x1
+react-pm2.B1,react-pm2,"the bell counts the manager's reviews and lists, in numbers",x1
+react-pm2.B2,react-pm2,"HR's inbox has the plan as a row, with no reason in it",x1
+react-pm2.B3mgr,react-pm2,Sneha Rao doesn't have it to decide,x1
+react-pm2.B3fin,react-pm2,Kabir Shah doesn't have it to decide,x1
+react-pm2.B4,react-pm2,"the search finds no plan, not even for HR",x1
+react-pm2.B5,react-pm2,the directory says nothing of a plan,x1
+react-pm2.B6,react-pm2,HR has the five reports,x1
+react-pm2.B7rating-distribution,react-pm2,"Rating distribution: counts, and nobody's name",x1
+react-pm2.B7review-completion,react-pm2,"Review completion: counts, and nobody's name",x1
+react-pm2.B7status-360,react-pm2,"360 status: counts, and nobody's name",x1
+react-pm2.B7appeals,react-pm2,"Appeals: counts, and nobody's name",x1
+react-pm2.B7improvement-plans,react-pm2,"Plans: counts, and nobody's name",x1
+react-pm2.B8,react-pm2,"a manager has Review completion for their team, and none of the others",x1
+react-pm2.B9,react-pm2,"My to-do counts the open 1:1 actions, with a way there",x1
+react-pm2.B10,react-pm2,the bell doesn't list them,x1
+react-pm2.B11,react-pm2,the profile has the past reviews,x1
+react-pm2.B12,react-pm2,their manager of each time sees them on the profile,x1
+react-pm2.B13emp,react-pm2,Arjun Kapoor doesn't,x1
+react-pm2.B13fin,react-pm2,Kabir Shah doesn't,x1
+react-pm2.B13sales,react-pm2,Ananya Iyer doesn't,x1
+react-pm2.B14,react-pm2,"the Admin's approvals card counts the appeal, without a word of it",x1
+react-pm2.B15,react-pm2,closing a cycle that isn't released says what is lost,x1
+react-pm2.K1,react-pm2,the ratings move with the arrow keys and say their words,x1
+react-pm2.K2,react-pm2,the focused rating has a ring,x1
+react-pm2.K3,react-pm2,Enter on Save draft saves,x1
+react-pm2.K4,react-pm2,"a person opens from the keyboard, and Back brings the list",x1
+react-pm2.K5,react-pm2,Escape closes a dialog and gives the focus back,x1
+react-pm2.K6,react-pm2,"on a phone the form and the self-review are one column, and the buttons are big enough",x1
+react-pm2.K7,react-pm2,the bars stand over their table,x1
+react-pm2.K8,react-pm2,"with less motion asked for, the bars stand still",x1
+react-pm2.X1,react-pm2,"the review set: 140 screens at 1280 and 412, light and dark, none scrolls sideways",x1
+react-pm2.X2,react-pm2,"every text on them reaches its contrast (4.5, large text 3)",x1
+react-pm2.Z1,react-pm2,no page errors and no console errors,x1
 react-prefs.S1,react-prefs,the menu's Dark: the page turns dark and Settings > Appearance shows Dark at once,x1
 react-prefs.S2,react-prefs,Settings' Teal: the page's accent is teal and the menu marks Teal,x1
 react-prefs.S3,react-prefs,"a choice applies at once and says ""Saved"" (no Save button)",x1

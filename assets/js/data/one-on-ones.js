@@ -58,6 +58,11 @@ function rhythm(managerId, reportId) {
   return { cadence, last, dueOn: cadence && last ? addDays(last, CADENCE_DAYS[cadence]) : null };
 }
 export const rhythmOf = (viewerId, managerId, reportId) => (active(viewerId) && [managerId, reportId].includes(viewerId) ? rhythm(managerId, reportId) : null);
+// PM2: how many actions from their 1:1s this person still has to do, for My to-do: two numbers, nothing else. They open the 1:1 to read them.
+export function openActionsOf(userId, today = todayLocal()) {
+  const list = active(userId) ? box().list.filter((x) => x.status !== "cancelled" && party(x, userId)).flatMap((x) => x.actions.filter((a) => a.ownerId === userId && !a.done)) : [];
+  return { open: list.length, overdue: list.filter((a) => a.due && a.due < today).length };
+}
 // performance:manage: that 1:1s took place, the day only
 export const heldDates = (viewerId) => (mayManagePerformance(viewerId) ? box().list.filter((x) => x.status === "held").map((x) => ({ managerId: x.managerId, reportId: x.reportId, on: x.on })).sort((a, b) => b.on.localeCompare(a.on)) : null);
 // For the manager's reminder: the last 1:1 is older than the cadence. [{ reportId, date (the day it was due), days (late), last }]

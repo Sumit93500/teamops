@@ -237,6 +237,7 @@ foreach ($tz in "Asia/Kolkata", "UTC", "America/Los_Angeles") {
   if (Test-Path "ox1.mjs") { Run "ox1-$t" @("ox1.mjs") }
   if (Test-Path "hd1.mjs") { Run "hd1-$t" @("hd1.mjs") }
   if (Test-Path "pm1.mjs") { Run "pm1-$t" @("pm1.mjs") }
+  if (Test-Path "pm2.mjs") { Run "pm2-$t" @("pm2.mjs") }
   # P3: leave by tenure (data/leave-policy.js)
   if (Test-Path "leavebands.mjs") { Run "leavebands-$t" @("leavebands.mjs") }
   Run "leave-$t" @("leave.mjs")

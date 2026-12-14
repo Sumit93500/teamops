@@ -20,6 +20,13 @@ Roles come from the configuration: they can't be created, edited or deleted in t
 - Examples: `payroll:create` (prepare a run), `payroll:approve`, `salary:view`, `dashboard:finance`, `users:delete` (Admin only), `pii:view` (bank account and PAN).
 - A page needs one permission (`config/routes.js`). A control on a page needs its own, through `data-permission="..."` on the static pages and `perm()` / `useCan()` in the React app.
 
+## Performance part 2 (PM2)
+
+PM2 (2026-12-14) added **no permission**: still 167 in 64 modules, the roles' counts unchanged. Calibration, the lock, the release, appeals,
+improvement plans and recommendations are HR's work on the same cycles, so `performance:manage` covers them (see
+[performance-2.md](performance-2.md)). The manager's side follows the relation: who led the person when the manager review began. Nobody uses
+`performance:manage` on themselves. Finance has no access to recommendations yet.
+
 ## Performance (PM1)
 
 PM1 (2026-12-12) added one module with one permission (see [performance-1.md](performance-1.md)): `performance:manage` (review cycles, company

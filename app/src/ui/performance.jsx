@@ -28,6 +28,9 @@ export const day = (iso) => formatDay(iso, true);
 export const dayOf = (at) => formatDay(localDateOf(at), true);
 export const goalUrl = (id) => `${pageUrl(PERFORMANCE)}?goal=${encodeURIComponent(id)}`;
 export const personUrl = (id, tab = "team") => `${pageUrl(PERFORMANCE)}?tab=${tab}&person=${encodeURIComponent(id)}`;
+// PM2: where HR answers an appeal, and decides a plan
+export const appealUrl = (id) => `${pageUrl(PERFORMANCE)}?tab=calibration&appeal=${encodeURIComponent(id)}`;
+export const planUrl = (id) => `${pageUrl(PERFORMANCE)}?tab=plans&plan=${encodeURIComponent(id)}`;
 // where this person answers an ask to reopen: their manager on My team, HR on Cycles
 export const reviewUrl = (me, id) => personUrl(id, managerOf(id) === me ? "team" : "cycles");
 const HEALTH_DOM = { "on-track": "money", "at-risk": "leave", behind: "alert" };

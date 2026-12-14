@@ -19,7 +19,7 @@ import "../design/perf.css";
 export const REVIEW_TONE = { none: "", draft: "warning", submitted: "success" };
 
 // one rating: five choices as a row of buttons (radio), the chosen label in words under it
-function Rating({ id, label, hint, cycle, value, onChange, comment, onComment, error }) {
+export function Rating({ id, label, hint, cycle, value, onChange, comment, onComment, error, max = COMMENT_MAX }) {
   return (
     <fieldset className="perf-rate" id={id} data-rated={value || undefined} tabIndex={-1}>
       <legend>{label}</legend>
@@ -28,7 +28,7 @@ function Rating({ id, label, hint, cycle, value, onChange, comment, onComment, e
         <label key={s.value} title={s.label}><input type="radio" name={id} value={s.value} checked={value === s.value} onChange={() => onChange(s.value)} /><span aria-hidden="true">{s.value}</span><span className="visually-hidden">{`${s.value}, ${s.label}`}</span></label>
       ))}<span className="perf-rate__words">{value ? scaleLabel(cycle, value) : "Not rated yet"}</span></div>
       {error && <p className="ds-hint perf-error" role="alert">{error}</p>}
-      <Field id={`${id}-comment`} label="Comment (optional)"><TextArea id={`${id}-comment`} rows={2} maxLength={COMMENT_MAX} value={comment} onChange={(e) => onComment(e.target.value)} /></Field>
+      <Field id={`${id}-comment`} label="Comment (optional)"><TextArea id={`${id}-comment`} rows={2} maxLength={max} value={comment} onChange={(e) => onComment(e.target.value)} /></Field>
     </fieldset>
   );
 }
@@ -71,14 +71,14 @@ function Form({ d }) {
   const err = (k) => (error?.field === k ? error.error : null);
   const finish = (r, words) => { if (!r.ok) { setError(r); document.getElementById(`review-${r.field}`)?.focus(); if (!r.field) toast(r.error, "danger"); return; } setDirty(false); bump(); toast(words, "success"); };
   const send = async () => {
-    if (!(await confirm({ message: "Submit your self-review? It is locked then, and your manager can read it.", confirmLabel: "Submit", cancelLabel: "Keep writing" }))) return;
+    if (!(await confirm({ message: "Submit your self-review?\nIt is locked then, and your manager can read it. HR sees this at calibration.", confirmLabel: "Submit", cancelLabel: "Keep writing" }))) return;
     finish(submitSelfReview(userId, v), "Submitted. Your manager can read it now.");
   };
   const total = cycle.competencies.length + goals.length + 2, filled = cycle.competencies.filter((c) => v.competencies[c.id]?.rating).length + goals.filter((g) => v.goals[g.id]?.rating).length + (v.overall.trim().length > 2) + (v.grow.trim().length > 2);
   const rate = (group, id, label, hint) => <Rating key={id} id={`review-${group}-${id}`} label={label} hint={hint} cycle={cycle} value={v[group][id]?.rating ?? null} comment={v[group][id]?.comment ?? ""} onChange={put(group, id, "rating")} onComment={put(group, id, "comment")} error={err(`${group}-${id}`)} />;
   return (
     <form className="ds-stack" id="review-form" noValidate onSubmit={(e) => { e.preventDefault(); finish(saveSelfReview(userId, v), "Draft saved. Only you can read it."); }}>
-      <div className="perf-weight" data-dom={filled === total ? "money" : "approvals"}><div className="perf-weight__head"><strong>{`${filled} of ${total} parts done`}</strong><span>{d.review?.reopened ? "Reopened for you: submit it again when you're done." : `Open until ${day(cycle.phases.self.to)}. Only you read it until you submit.`}</span></div><div className="perf-meter__track" aria-hidden="true"><span className="perf-meter__bar" style={{ width: `${(filled / total) * 100}%` }} /></div></div>
+      <div className="perf-weight" data-dom={filled === total ? "money" : "approvals"}><div className="perf-weight__head"><strong>{`${filled} of ${total} parts done`}</strong><span>{d.review?.reopened ? "Reopened for you: submit it again when you're done." : `Open until ${day(cycle.phases.self.to)}. Only you read it until you submit.`}</span><span id="review-who-reads">Then your manager reads it. HR sees this at calibration.</span></div><div className="perf-meter__track" aria-hidden="true"><span className="perf-meter__bar" style={{ width: `${(filled / total) * 100}%` }} /></div></div>
       <Card id="review-competencies" title="Competencies"><div className="perf-rates">{cycle.competencies.map((c) => rate("competencies", c.id, c.name, c.description))}</div></Card>
       {goals.length > 0 && <Card id="review-goals" title="Your goals"><div className="perf-rates">{goals.map((g) => rate("goals", g.id, g.title, `${g.percent}% done`))}</div></Card>}
       <Card id="review-words" title="In your words"><div className="ds-stack">
@@ -118,7 +118,7 @@ export function PersonReview({ personId, cycle }) {
   return (
     <Card id="person-review" title="Self-review" meta={d.status.submittedOn ? `Submitted on ${day(d.status.submittedOn)}` : undefined} actions={<Pill tone={REVIEW_TONE[d.status.status]}>{REVIEW_STATUS[d.status.status]}</Pill>}>
       {d.ask && <div className="perf-proposal" id="reopen-ask"><h3>{`${nameOf(personId)} asks to reopen it`}</h3><p>{d.ask.reason}</p><div className="perf-actions"><button type="button" className="ds-btn ds-btn--primary ds-btn--sm" id="reopen-allow" onClick={() => answer(true)}>Allow</button><button type="button" className="ds-btn ds-btn--sm" id="reopen-decline" onClick={() => answer(false)}>Decline</button></div></div>}
-      {d.review ? <ReviewAnswers review={d.review} viewerId={userId} /> : <p className="ds-hint">{d.status.status === "submitted" ? "Their manager reads it. HR sees that it is done." : "You can read it once they submit it."}</p>}
+      {d.review ? <ReviewAnswers review={d.review} viewerId={userId} /> : <p className="ds-hint">{d.status.status === "submitted" ? "Their manager reads it. HR can read it on the Calibration tab once calibration begins." : "You can read it once they submit it."}</p>}
     </Card>
   );
 }

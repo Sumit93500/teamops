@@ -35,9 +35,12 @@ import { logEvent } from "./audit-trail.js";
 
 // TE1: "travel" (trip requests, data/travel.js) and "advance" (cash advances, data/advances.js) added; "places" now means location
 // changes only (CI3: a temporary home is set by the person, with no approval; requests already waiting are still decided as before).
-export const APPROVAL_KINDS = ["leave", "attendance", "expenses", "visits", "shifts", "places", "travel", "advance", "exit", "goal"];   // OX1: exit = resignations (data/exits.js); PM1: goal = individual goals (data/perf-goals.js)
-export const KIND_WORDS = { leave: "Leave", attendance: "Attendance requests", expenses: "Expense claims", visits: "Client visits", shifts: "Shift changes", places: "Location changes", travel: "Trips", advance: "Advances", exit: "Resignations", goal: "Goals" };
-export const SLA_DEFAULTS = { leave: 2, attendance: 2, expenses: 3, visits: 1, shifts: 2, places: 2, travel: 2, advance: 1, exit: 2, goal: 3 };
+export const APPROVAL_KINDS = ["leave", "attendance", "expenses", "visits", "shifts", "places", "travel", "advance", "exit", "goal", "appeal", "pip"];   // OX1: exit = resignations (data/exits.js); PM1: goal = individual goals (data/perf-goals.js)
+// PM2: decided by HR alone (performance:manage), never by a manager: an appeal (data/review-results.js), the start of an improvement plan (data/improvement-plans.js).
+// They have working days to answer like every kind, but nobody hands them on and they don't move up: past the SLA they read "late".
+export const HR_KINDS = ["appeal", "pip"];
+export const KIND_WORDS = { leave: "Leave", attendance: "Attendance requests", expenses: "Expense claims", visits: "Client visits", shifts: "Shift changes", places: "Location changes", travel: "Trips", advance: "Advances", exit: "Resignations", goal: "Goals", appeal: "Appeals", pip: "Improvement plans" };
+export const SLA_DEFAULTS = { leave: 2, attendance: 2, expenses: 3, visits: 1, shifts: 2, places: 2, travel: 2, advance: 1, exit: 2, goal: 3, appeal: 5, pip: 2 };
 export const SLA_MIN = 1, SLA_MAX = 20;
 export const DELEGATION_DAYS_DEFAULT = 60, DELEGATION_DAYS_MIN = 1, DELEGATION_DAYS_MAX = 90;
 export const ESCALATION_FROM = "2026-12-08";
@@ -182,7 +185,7 @@ export function delegationProblem(actorId, fields = {}, today = todayLocal()) {
   const max = approvalRules().maxDelegationDays;
   if (dayNumber(end) - dayNumber(start) + 1 > max) return fail(`A delegation can cover at most ${max} days.`, "to");
   const kinds = fields.kinds ?? "all";
-  if (kinds !== "all" && (!Array.isArray(kinds) || !kinds.length || kinds.some((k) => !APPROVAL_KINDS.includes(k)))) return fail("Choose what is handed on.", "kinds");
+  if (kinds !== "all" && (!Array.isArray(kinds) || !kinds.length || kinds.some((k) => !APPROVAL_KINDS.includes(k) || HR_KINDS.includes(k)))) return fail("Choose what is handed on.", "kinds");
   const text = clean(fields.note);
   if (!own && text.length < NOTE_MIN) return fail(`Say why (${NOTE_MIN} to ${NOTE_MAX} characters).`, "note");
   if (text.length > NOTE_MAX) return fail(`Keep the note to ${NOTE_MAX} characters.`, "note");
@@ -296,6 +299,11 @@ export function routeFor(request, day = todayLocal()) {
   seen.add(base.approverId);
   const up = walk(getUser(from)?.reportingManagerId ?? null, request.userId, request.kind, day, chain, seen, "skip-level", awayCheck(day));
   return { ...(up ?? { approverId: null, via: "hr" }), chain, escalated: { fromId: base.approverId, days: sla, waited }, previousId: base.approverId };
+}
+// PM2: the route of an HR kind: HR from the first day, and late once more than its SLA of working days has passed since it was sent
+export function hrRoute(request, day = todayLocal()) {
+  const waited = request.sentOn ? workingDaysAfter(request.sentOn, day) : 0, days = approvalRules().sla[request.kind];
+  return { approverId: null, via: "hr", chain: [], escalated: null, previousId: null, waited, days, late: waited > days };
 }
 // may this person decide the manager stage on this route? The approver, or the previous one after an escalation. (A null approver:
 // the kind's own fallback decides, and the caller checks that.)

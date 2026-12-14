@@ -111,7 +111,7 @@ Detail: [onboarding-exit-documents.md](onboarding-exit-documents.md).
 - [x] Mandatory training, auto-assigned (an assignment to everyone, a department or an office follows who is in it) (HD1)
 - [x] Certificates with expiry: renewal reminder 30 days before (HD1)
 - [ ] Training requests with approval and budget
-- [ ] Anonymous feedback with a minimum number of responses
+- [x] Anonymous feedback with a minimum number of responses: the 360 of a review cycle (PM2)
 - [ ] Skill gaps
 - [x] Reports: Helpdesk summary, Training status (HD1)
 - [x] Nova's button no longer covers the last row; My requests' tabs scroll on a phone (HD1)
@@ -123,7 +123,7 @@ Detail: [helpdesk-learning.md](helpdesk-learning.md).
 - [ ] KRA templates by role
 - [x] KPI types: number (percent is a unit), milestone, judged in percent (PM1)
 - [x] Weightage totalling 100%: a coloured meter, a warning until goal setting closes, refused above 100 after it (PM1)
-- [ ] Behaviour ratings by the manager (the self-review rates the competencies: PM1)
+- [x] Behaviour ratings by the manager: the cycle's competencies, beside the self-review (PM2)
 - [x] Goal setting with the employee's acceptance: the manager approves, asks for changes or suggests one the person agrees to (PM1)
 - [x] Review cycles: phases, rating scale, competencies, who is included; company, team and individual goals as a tree (PM1)
 - [x] 1:1s with private notes, a rhythm and a reminder (PM1)
@@ -133,11 +133,15 @@ Detail: [performance-1.md](performance-1.md).
 ## 11. PMS part 2
 
 - [x] Mid-cycle check-in: progress updates with a colour worked out from time and progress (PM1)
-- [ ] Self and manager rating (the self-review is done: PM1; the manager's is part 2)
+- [x] Self and manager rating (PM1, PM2)
 - [ ] Weighted score and bands
-- [ ] Calibration and dispute
-- [ ] Outcome to increment, promotion or a PIP flag
-- [ ] Reports
+- [x] Calibration with reasons and a lock; release; acknowledge, and one appeal to HR (PM2)
+- [x] Anonymous 360 feedback, shown from three answers on (PM2)
+- [x] Improvement plans: proposal, HR's approval, checkpoints, outcome (PM2)
+- [x] Outcome to increment, promotion or bonus: a recommendation on record, for the Payroll round (PM2)
+- [x] Reports: Rating distribution, Review completion, 360 status, Appeals, Plans: counts only (PM2)
+
+Detail: [performance-2.md](performance-2.md).
 
 ## 12. Engagement
 
