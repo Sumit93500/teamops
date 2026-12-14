@@ -58,6 +58,8 @@ import { reopensWaitingFor } from "../../../assets/js/data/self-reviews.js";
 import { getAppeal } from "../../../assets/js/data/review-results.js";   // PM2
 import { getPlan } from "../../../assets/js/data/improvement-plans.js";
 import { perfNews } from "../data/perfNews.js";
+import { surveysWaiting } from "../../../assets/js/data/surveys.js";   // EN1
+import { ENGAGEMENT } from "../routes.js";
 import { goalUrl, reviewUrl, appealUrl, planUrl } from "./performance.jsx";
 import { PERFORMANCE } from "../routes.js";
 import { canOpenPage } from "../../../assets/js/core/guard.js";
@@ -292,6 +294,7 @@ function BellPanel({ onClose }) {
   const nudges = useData(() => nudgesFor(getCurrentUserId()), []);   // OX1: HR asks them to read a company document
   const help = useData(() => helpdeskNoticesFor(getCurrentUserId()), []);   // HD1: replies and results on helpdesk tickets
   const perf = useData(() => perfNews(getCurrentUserId()), []);   // PM1: counts only
+  const surveys = useData(() => surveysWaiting(getCurrentUserId()), []);   // EN1: one counted line
   const inbox = useData(() => canOpenPage("requests/approvals-inbox.html"), []);
   const moved = useData(() => movedUpNotices(getCurrentUserId(), { unreadOnly: true }), []);   // MG1: their own requests that moved up a step
   useEffect(() => { if (syncAnnouncementNotices(getCurrentUserId(), Date.now())) bump(); }, []);   // SD1: made lazily, once per person and post
@@ -374,6 +377,9 @@ function BellPanel({ onClose }) {
               ))}
             </ul>
           </>
+        )}
+        {surveys > 0 && (
+          <ul className="bell-panel__list" id="bell-surveys"><li data-surveys={surveys}><a className="bell-panel__item" href={`${pageUrl(ENGAGEMENT)}?tab=surveys`}><span className="bell-panel__text"><span className="bell-panel__name">{`${surveys} ${surveys === 1 ? "survey" : "surveys"} to answer`}</span></span></a></li></ul>
         )}
         {perf.length > 0 && (
           <>

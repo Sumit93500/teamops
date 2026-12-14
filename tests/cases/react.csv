@@ -355,7 +355,7 @@ react-ch1.R8,react-ch1,turning birthday off saves (audited),x1
 react-ch1.R9,react-ch1,a rule that is off shows nothing (the Admin's card has no birthday left),x1
 react-ch1.S1,react-ch1,Letters is in the sidebar for HR and the Admin only,x1
 react-ch1.S2,react-ch1,"in the People group, after Users, Departments, Designations and Roles (those HR may open), before the imports",x1
-react-ch1.S3,react-ch1,"167 permissions in 64 modules (Admin 162, HR 97, Finance 75, Employee 42, IT 57)",x1
+react-ch1.S3,react-ch1,"168 permissions in 65 modules (Admin 163, HR 98, Finance 75, Employee 42, IT 57)",x1
 react-ch1.X1,react-ch1,"the review set: 40 screens at 1280 and 412, light and dark, none scrolls sideways",x1
 react-ch1.Z1,react-ch1,no page errors and no console errors,x1
 react-charts.L.1280.light,react-charts,"every chart and the map drawn, named, read out, tabled; no sideways scroll",x1
@@ -434,7 +434,7 @@ react-ci1.G1#8,react-ci1,"it/request.html (emp): one link, ""Back to My IT reque
 react-ci1.G1#9,react-ci1,"it/request.html (admin): one link, ""Back to IT requests"", going to its parent",x1
 react-ci1.G2,react-ci1,the link goes to the parent page,x1
 react-ci1.G4,react-ci1,none of the 10 pages that are neither in the sidebar nor a child page shows one,x1
-react-ci1.G3,react-ci1,none of the 66 sidebar pages shows a back link,x5 (5 roles)
+react-ci1.G3,react-ci1,none of the 68 sidebar pages shows a back link,x5 (5 roles)
 react-ci1.H1,react-ci1,"a third device: the check-in is refused in words (the limit, ask an Admin), the button is still there, nothing is written",x1
 react-ci1.X1,react-ci1,checkin at 1280 light: no sideways scroll; the panel inside the window,x1
 react-ci1.X2,react-ci1,checkout at 1280 light: no sideways scroll; the panel inside the window,x1
@@ -956,6 +956,57 @@ react-e1.B3,react-e1,a name opens the person's profile through the router (no pa
 react-e1.B1.Team#2,react-e1,"leave mgr on Team leave: 9 names, every one a profile link",x3 (3 roles)
 react-e1.B4,react-e1,an employee with no reports can't open Team attendance (403): no names to link,x1
 react-e1.X1,react-e1,no page or console errors,x1
+react-en1.S1,react-en1,the bell has one counted line for the open survey,x1
+react-en1.S2,react-en1,"the survey waits on the page, and no HR side is drawn",x1
+react-en1.S3,react-en1,the form says it is anonymous,x1
+react-en1.S4,react-en1,"a required question that is empty is said, and nothing is saved",x1
+react-en1.S5,react-en1,"the answer is stored with no user id, and the person shows as answered",x1
+react-en1.S6,react-en1,HR sees the rate only while it is open,x1
+react-en1.S7,react-en1,"results draw bars with a table beside them, the score and the last time",x1
+react-en1.S8,react-en1,"comments are words only: no name, no time",x1
+react-en1.S9,react-en1,a hidden comment is gone,x1
+react-en1.S10,react-en1,the group picker offers only groups of 5 or more,x1
+react-en1.S11,react-en1,close the loop is saved,x1
+react-en1.S12,react-en1,HR saves a draft in the editor,x1
+react-en1.Q1,react-en1,one poll card on the dashboard,x1
+react-en1.Q2,react-en1,the bell says nothing about the poll,x1
+react-en1.Q3,react-en1,voting takes the card away,x1
+react-en1.Q4,react-en1,"after voting the counts show, with no name",x1
+react-en1.Q5,react-en1,a manager's poll is for their team only,x1
+react-en1.Q6,react-en1,it is saved for the team,x1
+react-en1.Q7,react-en1,somebody who hasn't voted sees no counts and can't start a poll,x1
+react-en1.R1,react-en1,the wall has the public praise with its value,x1
+react-en1.R2,react-en1,most appreciated counts this month's,x1
+react-en1.R3,react-en1,the value filter narrows it,x1
+react-en1.R4,react-en1,"no second way to give praise: a link to the one place, and no form",x1
+react-en1.R5,react-en1,the praise form offers the company values beside the competencies,x1
+react-en1.R6,react-en1,my tab shows what I received and gave,x1
+react-en1.R7,react-en1,HR saves the values,x1
+react-en1.G1,react-en1,the form points to the helpdesk for grievances,x1
+react-en1.G2,react-en1,"anonymous by default: a code, and a record with no id",x1
+react-en1.G3,react-en1,it is in my own list with its code,x1
+react-en1.G4,react-en1,"You said, we did has the shared words and no name",x1
+react-en1.G5,react-en1,no triage for an employee,x1
+react-en1.G6,react-en1,HR reads them; the anonymous one says so,x1
+react-en1.G7,react-en1,the reply is saved,x1
+react-en1.G8,react-en1,"the sender reads the reply, by the code in their own key",x1
+react-en1.G9,react-en1,and nobody else finds it among their own,x1
+react-en1.E1,react-en1,"I see the events for me, and the cancelled one I said yes to",x1
+react-en1.E2,react-en1,"going: saved, and the count goes up",x1
+react-en1.E3,react-en1,the calendar has an Events layer; the cancelled one is struck through,x1
+react-en1.E4,react-en1,the layer turns off,x1
+react-en1.E5,react-en1,HR saves a draft and publishes it,x1
+react-en1.E6,react-en1,and cancels it,x1
+react-en1.K1,react-en1,arrow keys move the rating,x1
+react-en1.K2,react-en1,Tab goes to the next question,x1
+react-en1.K3,react-en1,Escape closes the event dialog and gives the focus back,x1
+react-en1.K4,react-en1,on a phone the answer form fits and its buttons are big enough,x1
+react-en1.K5,react-en1,the wall fits a phone,x1
+react-en1.K6,react-en1,on a phone the bars stand over their table,x1
+react-en1.K7,react-en1,"with less motion asked for, the bars stand still",x1
+react-en1.X1,react-en1,"the review set: 80 screens at 1280 and 412, light and dark, none scrolls sideways",x1
+react-en1.X2,react-en1,"every text on them reaches its contrast (4.5, large text 3)",x1
+react-en1.Z1,react-en1,no page errors and no console errors,x1
 react-f1.B1.1440,react-f1,"1440: at least 30 open / close cycles across page changes, every one right",x1
 react-f1.B1.1280,react-f1,"1280: at least 30 open / close cycles across page changes, every one right",x1
 react-f1.B1.1024,react-f1,"1024: at least 30 open / close cycles across page changes, every one right",x1
@@ -2754,7 +2805,7 @@ react-side.A2,react-side,"collapsed: the label shows as a chip on hover (""Atten
 react-side.A3,react-side,"collapsed: the active item is marked (aria-current, its own background)",x1
 react-side.A4,react-side,collapsed: no group headings; the brand is its mark only; the count is a small number on the icon; the person's avatar stays in the header,x1
 react-side.A5,react-side,expanded: every item shows its icon and label; the group headings; no section buttons; the brand's name; the avatar and name; the count; Dashboard current,x1
-react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (66), the same links as collapsed",x5 (5 roles)
+react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (68), the same links as collapsed",x5 (5 roles)
 react-side.K1.expanded,react-side,"expanded: Tab goes brand, the toggle, then Find a page (expanded) or the Main group (collapsed) (SD1)",x1
 react-side.K2.expanded,react-side,"expanded: Enter toggles, Space toggles back, focus stays on the toggle",x1
 react-side.K1.collapsed,react-side,"collapsed: Tab goes brand, the toggle, then Find a page (expanded) or the Main group (collapsed) (SD1)",x1
@@ -2869,7 +2920,7 @@ react-te1.S1,react-te1,Petty cash and Budgets are in the Money group for Finance
 react-te1.S2,react-te1,they follow Expenses,x1
 react-te1.S3,react-te1,"finance/petty-cash.html: a sidebar page, no back link or breadcrumb",x1
 react-te1.S4,react-te1,"finance/budgets.html: a sidebar page, no back link or breadcrumb",x1
-react-te1.S5,react-te1,"167 permissions in 64 modules (Admin 162, HR 97, Finance 75, Employee 42, IT 57)",x1
+react-te1.S5,react-te1,"168 permissions in 65 modules (Admin 163, HR 98, Finance 75, Employee 42, IT 57)",x1
 react-te1.X1,react-te1,"the review set: 28 screens at 1280 and 412, light and dark, none scrolls sideways",x1
 react-te1.Z1,react-te1,no page errors and no console errors,x1
 react-users.R.users-list,react-users,admin opens users/users-list.html: the same outcome,x5 (5 roles)

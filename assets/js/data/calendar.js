@@ -31,10 +31,11 @@ import { allVisits, COUNTING, KIND_LABEL } from "./visits-store.js";
 import { packOn } from "./region-settings.js";
 import { weekdayOf } from "./shift-engine.js";
 import { logEvent } from "./audit-trail.js";
+import { calendarEvents } from "./company-events.js";   // EN1
 
 const KEY = "calendar-settings";
-export const LAYERS = ["leave", "holiday", "birthday", "trip", "visit", "weekoff"];
-export const LAYER_WORDS = { leave: "Leave", holiday: "Holidays", birthday: "Birthdays and anniversaries", trip: "Trips", visit: "Client visits", weekoff: "Week off" };
+export const LAYERS = ["leave", "holiday", "birthday", "trip", "visit", "weekoff", "events"];   // EN1: company events, by their audience
+export const LAYER_WORDS = { leave: "Leave", holiday: "Holidays", birthday: "Birthdays and anniversaries", trip: "Trips", visit: "Client visits", weekoff: "Week off", events: "Events" };
 export const MAX_DAYS = 62;
 const TYPE_WORDS = { casual: "Casual leave", sick: "Sick leave", earned: "Earned leave", wfh: "Work from home", unpaid: "Unpaid leave" };
 const LAYER_ORDER = Object.fromEntries(LAYERS.map((l, i) => [l, i]));
@@ -106,6 +107,7 @@ export function calendarItems(viewerId, from, to, { layers = LAYERS, scope = "te
   const mayShow = (p, status) => status === "approved" || rel.get(p.id) === "self" || isApprover(v, p.id);
   const byId = new Map(people.map((u) => [u.id, u]));
 
+  if (on.has("events")) for (const e of calendarEvents(v.id, from, to)) add("events", e.date, null, e.title, e.detail, e.cancelled ? "cancelled" : "approved");   // EN1
   if (on.has("leave")) {
     for (const r of allRequests()) {
       const p = byId.get(r.userId);

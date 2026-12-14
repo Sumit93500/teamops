@@ -79,6 +79,10 @@ export const AUDIT_KINDS = [
   "perf-360-opened", "perf-360-list-sent", "perf-360-list-approved", "perf-360-list-added", "perf-360-answered", "perf-plan-proposed",
   "perf-plan-started", "perf-plan-declined", "perf-plan-withdrawn", "perf-plan-acknowledged", "perf-plan-noted", "perf-plan-checkpoint",
   "perf-plan-closed", "perf-recommendation-sent", "perf-recommendation-decided",
+  // EN1: ids and states only, never an answer, a comment, a suggestion's words or who sent an anonymous one
+  "engagement-survey-saved", "engagement-survey-opened", "engagement-survey-closed", "engagement-survey-loop", "engagement-comment-hidden",
+  "engagement-poll-created", "engagement-poll-voted", "engagement-poll-closed", "engagement-values-saved", "engagement-suggestion-sent",
+  "engagement-suggestion-answered", "engagement-event-saved", "engagement-event-published", "engagement-event-cancelled", "engagement-rsvp",
 ];
 export const AUDIT_LABEL = {
   "checklist-template-set": "Checklist template changed", "onboarding-started": "Onboarding started", "onboarding-task-done": "Onboarding task done",   // OX1
@@ -116,6 +120,12 @@ export const AUDIT_LABEL = {
   "perf-plan-started": "Improvement plan started", "perf-plan-declined": "Improvement plan not started", "perf-plan-withdrawn": "Improvement plan withdrawn",
   "perf-plan-acknowledged": "Improvement plan acknowledged", "perf-plan-noted": "Note on an improvement plan", "perf-plan-checkpoint": "Checkpoint of an improvement plan recorded",
   "perf-plan-closed": "Improvement plan closed", "perf-recommendation-sent": "Recommendation sent", "perf-recommendation-decided": "Recommendation decided",
+  "engagement-survey-saved": "Survey saved", "engagement-survey-opened": "Survey opened", "engagement-survey-closed": "Survey closed",
+  "engagement-survey-loop": "What happens next written for a survey", "engagement-comment-hidden": "Survey comment hidden",
+  "engagement-poll-created": "Poll started", "engagement-poll-voted": "Poll vote", "engagement-poll-closed": "Poll closed",
+  "engagement-values-saved": "Company values changed", "engagement-suggestion-sent": "Suggestion sent", "engagement-suggestion-answered": "Suggestion answered",
+  "engagement-event-saved": "Event saved", "engagement-event-published": "Event published", "engagement-event-cancelled": "Event cancelled",
+  "engagement-rsvp": "Event answer",
   "nova-voice-changed": "Nova voice switch changed",   // FX1
   "region-settings-changed": "Region and overtime rules changed",   // RS1
   "calendar-setting-changed": "Calendar setting changed",   // CD1

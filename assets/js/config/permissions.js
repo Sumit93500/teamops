@@ -143,6 +143,11 @@ export const PERMISSIONS = {
   // (HR, the Admin). Everything else in performance goes by relationship (the person, their manager) and needs none: it opens no private
   // feedback, no 1:1 and no self-review's words. Not overridable. 166 -> 167 in 64 modules; Admin 162, HR 97, Finance 75, Employee 42, IT 57.
   performance:   ["manage"],
+
+  // EN1 (2026-12-14): docs/engagement.md. engagement:manage surveys and their results, polls for anyone, the company values, the suggestion
+  // box, company events (HR, the Admin). Everything else goes by audience or relationship. Not overridable. 167 -> 168 in 65 modules;
+  // Admin 163, HR 98, Finance 75, Employee 42, IT 57.
+  engagement:    ["manage"],
 };
 
 // Flatten it into one list like dashboard:view, approvals:view, and so on.

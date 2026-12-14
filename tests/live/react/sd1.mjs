@@ -104,7 +104,7 @@ if (ONLY.includes("N")) {
   }
   await go(n, LANDING.emp, "emp");
   const main = await n.t.evaluate(() => [...document.querySelectorAll('[data-group="Main"] .nav__item')].map((a) => a.textContent.trim()));
-  check("N2", "Main: Dashboard, Announcements, Documents and Help (no Approvals for someone with none)", j(main) === j(["Dashboard", "Announcements", "Documents" /* OX1 (behaviour; was without it) */, "Help"]), j(main));
+  check("N2", "Main: Dashboard, Announcements, Documents and Help (no Approvals for someone with none)", j(main) === j(["Dashboard", "Announcements", "Recognition", "Engagement" /* EN1 (behaviour; was without the two) */, "Documents" /* OX1 (behaviour; was without it) */, "Help"]), j(main));
   const fold = n.t.locator('[data-group="My work"] .nav__group-fold');
   await fold.click(); await sleep(n.t, 200);
   const hiddenNow = await n.t.evaluate(() => document.querySelector('[data-group="My work"] .nav__items').hidden);

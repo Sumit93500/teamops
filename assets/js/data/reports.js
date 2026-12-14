@@ -47,6 +47,7 @@ import { status360 } from "./peer-360.js";
 import { appealCounts } from "./review-results.js";
 import { planCounts, PLAN_STATUS } from "./improvement-plans.js";
 import { allJobChanges, changeWords } from "./employment-history.js";
+import { participationByDepartment, resultRows } from "./surveys.js";   // EN1
 import { toCsv } from "./csv.js";
 
 export const REPORT_GROUPS = ["People", "Attendance", "Leave", "Money", "Documents"];
@@ -237,6 +238,13 @@ const DEFS = [
   { id: "improvement-plans", title: "Plans", group: "People", permission: "performance:manage", about: "Improvement plans by state. A count and nothing else.",
     columns: [col("state", "State"), col("count", "Plans", "number")], filters: [],
     run: (f, v) => planCounts(v.id).map((r) => ({ state: PLAN_STATUS[r.status], count: r.count })) },
+  // EN1: totals only; a group of fewer than 5 is folded into Other (docs/engagement.md)
+  { id: "survey-participation", title: "Survey participation", group: "People", permission: "engagement:manage", about: "How many of each survey's audience have answered, by department. While a survey is open: the overall count. Never names.",
+    columns: [col("survey", "Survey"), col("department", "Department"), col("people", "People", "number"), col("answered", "Answered", "number")], filters: [],
+    run: (f, v) => participationByDepartment(v.id) },
+  { id: "engagement-results", title: "Engagement results", group: "People", permission: "engagement:manage", about: "Scores of closed surveys, only for groups of 5 answers or more.",
+    columns: [col("survey", "Survey"), col("group", "Group"), col("question", "Question"), col("answers", "Answers", "number"), col("score", "Score")], filters: [],
+    run: (f, v) => resultRows(v.id) },
   { id: "job-history", title: "Job history changes", group: "People", permission: "users:view", about: "Changes to designation, department, manager, work location and employment type that take effect in a period.",
     columns: [col("person", "Person"), col("change", "Change"), col("effective", "Effective", "date"), col("status", "Status"), col("recordedBy", "Recorded by")], filters: dateFilters,
     run: (f) => allJobChanges().filter((c) => c.status !== "cancelled" && c.effective >= f.from && c.effective <= f.to)

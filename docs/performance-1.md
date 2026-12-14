@@ -102,7 +102,8 @@ Praise or constructive, with a competency as a tag, from anyone active to anyone
 HR reads no private feedback. The audit rows name neither the receiver nor the words. A person may ask a colleague for feedback; the colleague
 answers or declines.
 
-The latest three public praises are on the dashboards' **Recognition** card and nowhere else. The bell shows a count only.
+The latest three public praises are on the dashboards' **Recognition** card; all of them are on the Recognition page ([engagement.md](engagement.md),
+EN1), where a praise may name a company value. The bell shows a count only.
 
 ## Self-review
 

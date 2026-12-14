@@ -49,9 +49,9 @@ const usersAtStart = j(S.getAllUsers());
 
 // ---------- P ----------
 const perms = PM.ALL_PERMISSIONS, mods = Object.keys(PM.PERMISSIONS), R = RO.ROLES;
-check("P1", "167 permissions in 64 modules", perms.length === 167 && mods.length === 64, `${perms.length}/${mods.length}`);
+check("P1", "168 permissions in 65 modules", perms.length === 168 /* EN1 (behaviour: engagement:manage) */ && mods.length === 65, `${perms.length}/${mods.length}`);
 check("P2", "performance has one permission, manage, held by HR and the Admin only", j(PM.PERMISSIONS.performance) === j(["manage"]) && R.hr.permissions.includes("performance:manage") && R.admin.permissions.includes("performance:manage") && [R.fin, R.emp, R.it].every((r) => !r.permissions.some((p) => p.startsWith("performance:"))));
-check("P3", "Admin 162, HR 97, Finance 75, Employee 42, IT 57", j([R.admin, R.hr, R.fin, R.emp, R.it].map((r) => r.permissions.length)) === j([162, 97, 75, 42, 57]), j([R.admin, R.hr, R.fin, R.emp, R.it].map((r) => r.permissions.length)));
+check("P3", "Admin 163, HR 98, Finance 75, Employee 42, IT 57", j([R.admin, R.hr, R.fin, R.emp, R.it].map((r) => r.permissions.length)) === j([163 /* EN1 (behaviour: engagement:manage) */, 98, 75, 42, 57]), j([R.admin, R.hr, R.fin, R.emp, R.it].map((r) => r.permissions.length)));
 check("P4", "not overridable", !RO.OVERRIDABLE.some((p) => p.startsWith("performance:")));
 const KINDS = AU.AUDIT_KINDS.filter((k) => /^(perf-cycle|goal|oneonone|feedback|self-review)-/.test(k));
 check("P5", "every new audit kind has words (27)", KINDS.length === 27 && KINDS.every((k) => Boolean(AU.AUDIT_LABEL[k])), `${KINDS.length}`);

@@ -98,6 +98,9 @@ import ExitPlan from "./pages/ExitPlan.jsx";
 import Documents from "./pages/Documents.jsx";
 import { ONBOARDING, ONBOARDING_PLAN, MY_ONBOARDING, EXITS, EXIT_PLAN, DOCUMENTS } from "./routes.js";
 import { HELPDESK_TICKET, HELPDESK_QUEUE, LEARNING, PERFORMANCE } from "./routes.js";   // HD1; PM1
+import { RECOGNITION, ENGAGEMENT } from "./routes.js";   // EN1
+import Recognition from "./pages/Recognition.jsx";
+import Engagement from "./pages/Engagement.jsx";
 import Directory from "./pages/Directory.jsx";
 import OrgChart from "./pages/OrgChart.jsx";
 import Reports from "./pages/Reports.jsx";
@@ -246,6 +249,8 @@ export const router = createBrowserRouter([{ element: <AccountGate />, children:
   { path: pageUrl(HELPDESK_QUEUE), element: <HelpdeskQueue /> },
   { path: pageUrl(LEARNING), element: <Learning /> },
   { path: pageUrl(PERFORMANCE), element: <Performance /> },   // PM1
+  { path: pageUrl(RECOGNITION), element: <Recognition /> },   // EN1
+  { path: pageUrl(ENGAGEMENT), element: <Engagement /> },
   { path: pageUrl(MY_TODO), element: <MyTodo /> },   // TD1: the to-do
   { path: pageUrl(TEAM_TASKS), element: <TeamTasks /> },
   ...ALL_PAGES.map((page) => ({ path: pageUrl(page), element: <RequireRoute page={page}>{pageElement(page)}</RequireRoute> })),

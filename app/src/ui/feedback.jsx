@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { feedbackFor, feedbackGivenBy, teamFeedback, requestsFor, recognition, giveFeedback, markFeedbackRead, setPraiseHidden, askForFeedback, declineRequest, colleagues, feedbackTags, visibilityWords, unreadFeedback,
   FEEDBACK_KINDS, VISIBILITIES, TEXT_MAX, ABOUT_MAX } from "../../../assets/js/data/feedback.js";
 import { managerOf } from "../../../assets/js/data/reporting.js";
+import { companyValues } from "../../../assets/js/data/company-values.js";   // EN1
 import { Card, Pill } from "../components/Layout.jsx";
 import { EmptyState } from "../components/Basics.jsx";
 import { Field, Select, TextArea, Input } from "../components/Form.jsx";
@@ -44,7 +45,7 @@ function GiveDialog({ request, onClose }) {
         <div className="ds-form-grid">
           {!request && <Field id="feedback-to" label="To" required error={err("to")}><Select id="feedback-to" value={v.to} onChange={set("to")} placeholder="Choose a colleague" options={people} error={err("to")} /></Field>}
           <Field id="feedback-kind" label="Kind" required error={err("kind")}><Select id="feedback-kind" value={v.kind} onChange={set("kind")} options={Object.entries(FEEDBACK_KINDS)} /></Field>
-          <Field id="feedback-tag" label="About" required error={err("tag")}><Select id="feedback-tag" value={v.tag} onChange={set("tag")} placeholder="Choose" options={tags.map((t) => [t, t])} error={err("tag")} /></Field>
+          <Field id="feedback-tag" label="About" required error={err("tag")}><Select id="feedback-tag" value={v.tag} onChange={set("tag")} placeholder="Choose" options={[...tags.map((t) => [t, t]), ...(v.kind === "praise" ? companyValues().map((x) => [x.name, `${x.name} (company value)`]) : [])]} error={err("tag")} /></Field>
         </div>
         <Field id="feedback-text" label={v.kind === "praise" ? "What did they do well?" : "What could be better, and how?"} required error={err("text")}><TextArea id="feedback-text" rows={4} maxLength={TEXT_MAX} value={v.text} onChange={set("text")} error={err("text")} /></Field>
         <fieldset className="perf-who" id="feedback-visibility" tabIndex={-1}><legend>Who can read it</legend>

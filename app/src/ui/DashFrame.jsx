@@ -30,6 +30,8 @@ import { initialsFrom } from "../shell/media.js";
 import { dashCounts, dashPlan, TEAM_ATTENDANCE, TONE_DOM } from "./dashConfig.js";
 import CheckInPanel from "./CheckInPanel.jsx";   // CI1
 import { RecognitionCard } from "./feedback.jsx";   // PM1
+import { PollCard } from "./polls.jsx";   // EN1
+import { dashboardPoll } from "../../../assets/js/data/polls.js";
 import { recognition } from "../../../assets/js/data/feedback.js";
 import "../design/dash.css";
 
@@ -233,6 +235,7 @@ export default function DashFrame({ kind, numbers = null, actions = null, title 
   const c = useData(() => dashCounts(userId, role?.key), [userId, role?.key]);
   const team = kind === "emp" && c.manager;
   const praise = useData(() => recognition(userId).length > 0, [userId]);
+  const poll = useData(() => Boolean(dashboardPoll(userId)), [userId]);   // EN1
   const plan = dashPlan(kind, c, { hero: [], cards: [ANNOUNCEMENTS, ...(team ? [TEAM_ATTENDANCE] : [])] });
   return (
     <div className={`dh${home ? " dh--home" : ""}`} data-dash={kind} data-home={home ? "" : undefined}>
@@ -245,6 +248,7 @@ export default function DashFrame({ kind, numbers = null, actions = null, title 
         {team && <div className="dh-cell dh-cell--team"><TeamToday taskOverdue={c.tasks?.team?.overdue ?? 0} /></div>}
         <div className="dh-cell dh-cell--posts"><AnnouncementsCard /></div>
         {praise && <div className="dh-cell dh-cell--praise"><RecognitionCard /></div>}
+        {poll && <div className="dh-cell dh-cell--praise"><PollCard /></div>}
       </div>
       <div className="dh-more m-stagger">{children}</div>
     </div>

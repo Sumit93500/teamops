@@ -10,6 +10,7 @@ import { dayNumber, isoFromDayNumber } from "../../../assets/js/data/holidays.js
 import { weekdayOf } from "../../../assets/js/data/shift-engine.js";
 import { formatDay, todayIso, monthName } from "../../../assets/js/ui/leave-view.js";
 import OwnPage from "../ui/OwnPage.jsx";
+import "../design/en1.css";   // EN1: a cancelled event is struck through
 import { PageHeader } from "../components/Layout.jsx";
 import { Segmented, SelectField } from "../components/Controls.jsx";
 import { Switch } from "../components/Form.jsx";
@@ -21,7 +22,7 @@ import { bump } from "../data/bus.js";
 import { CALENDAR } from "../routes.js";
 import "../design/cd1.css";
 
-const DOM = { leave: "leave", holiday: "alert", birthday: "approvals", trip: "it", visit: "tasks", weekoff: "neutral" };
+const DOM = { leave: "leave", holiday: "alert", birthday: "approvals", trip: "it", visit: "tasks", weekoff: "neutral", events: "money" };
 const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const LONG_DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MAX_CHIPS = 3;
@@ -32,7 +33,7 @@ const dayWords = (iso) => `${LONG_DAY[weekdayOf(iso)]}, ${formatDay(iso, true)}`
 
 // the chip's words: "Aarav: Away" (the person first name), "You: Casual leave", or just the title for a holiday
 const chipText = (it, selfId) => (it.who ? `${it.userId === selfId ? "You" : it.who.split(" ")[0]}: ${it.title}` : it.title);
-const statusWord = (it) => (it.status === "pending" ? "Pending" : it.status === "rejected" ? "Rejected" : "");
+const statusWord = (it) => (it.status === "pending" ? "Pending" : it.status === "rejected" ? "Rejected" : it.status === "cancelled" ? "Cancelled" : "");
 const itemWords = (it, selfId) => `${LAYER_WORDS[it.layer]}: ${chipText(it, selfId)}${it.detail ? `, ${it.detail}` : ""}${statusWord(it) ? `, ${statusWord(it).toLowerCase()}` : ""}`;
 
 function Chip({ it, selfId }) {

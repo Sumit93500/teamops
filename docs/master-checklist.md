@@ -145,10 +145,16 @@ Detail: [performance-2.md](performance-2.md).
 
 ## 12. Engagement
 
-- [ ] Surveys
+- [x] Pulse surveys: anonymous by default, groups of five or more, close the loop (EN1)
+- [x] Quick polls, for everyone or a manager's own team (EN1)
+- [x] Company values and the recognition wall (EN1)
+- [x] Suggestion box, anonymous with a receipt code, "You said, we did" (EN1)
+- [x] Company events with RSVP, on the calendar (EN1)
 - [x] Recognition: public praise on every dashboard (PM1)
 - [x] Feedback: private, with the manager, or public praise; asking for it (PM1)
 - [ ] Celebrations card on every dashboard
+
+Detail: [engagement.md](engagement.md).
 
 ## 13. Admin restore 1
 

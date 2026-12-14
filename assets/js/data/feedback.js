@@ -15,6 +15,7 @@ import { managerOf } from "./reporting.js";
 import { todayLocal } from "./approvers.js";
 import { cycleFor, DEFAULT_COMPETENCIES, SAVE_FAILED } from "./perf-cycles.js";
 import { logEvent } from "./audit-trail.js";
+import { companyValues } from "./company-values.js";   // EN1
 
 const KEY = "perf-feedback", RKEY = "perf-feedback-requests";
 export const FEEDBACK_KINDS = { praise: "Praise", constructive: "Constructive" };
@@ -60,13 +61,14 @@ export function giveFeedback(actorId, f = {}, today = todayLocal()) {
   const to = active(req ? req.from : f.to), text = String(f.text ?? "").trim();
   if (!to || to.id === me.id) return fail("Choose a colleague.", "to");
   if (!Object.hasOwn(FEEDBACK_KINDS, f.kind)) return fail("Choose praise or constructive.", "kind");
-  if (!feedbackTags(to.id, today).includes(f.tag)) return fail("Choose what it is about.", "tag");
+  const value = f.kind === "praise" ? companyValues().find((v) => v.name === f.tag) ?? null : null;   // EN1: praise may name a company value
+  if (!value && !feedbackTags(to.id, today).includes(f.tag)) return fail("Choose what it is about.", "tag");
   if (!VISIBILITIES.includes(f.visibility)) return fail("Choose who can read it.", "visibility");
   if (f.visibility === "public" && f.kind !== "praise") return fail("Constructive feedback is never public.", "visibility");
   const managerId = f.visibility === "manager" ? managerOf(to.id) : null;
   if (f.visibility === "manager" && !managerId) return fail(`${to.name} has no manager who could read it now.`, "visibility");
   if (text.length < TEXT_MIN || text.length > TEXT_MAX || /[<>]/.test(text)) return fail(`Write ${TEXT_MIN} to ${TEXT_MAX} characters, no < or >.`, "text");
-  const b = box(), row = { id: `FB-${b.next}`, from: me.id, to: to.id, kind: f.kind, tag: f.tag, text, visibility: f.visibility, managerId, at: iso(), readAt: null, hidden: false, requestId: req?.id ?? null };
+  const b = box(), row = { id: `FB-${b.next}`, from: me.id, to: to.id, kind: f.kind, tag: f.tag, text, visibility: f.visibility, managerId, at: iso(), readAt: null, hidden: false, requestId: req?.id ?? null, ...(value ? { valueId: value.id } : {}) };
   b.list.push(row);
   b.next += 1;
   if (!save(KEY, b)) return fail(SAVE_FAILED);
@@ -85,6 +87,10 @@ export function markFeedbackRead(userId) {
   for (const f of b.list) if (f.to === userId && !f.readAt) f.readAt = at;
   return save(KEY, b);
 }
+// EN1: every public praise the person it is about hasn't hidden, newest first (the Recognition wall)
+export const publicPraise = (viewerId) => (active(viewerId) ? box().list.filter((f) => f.visibility === "public" && !f.hidden && active(f.to)).sort(newest).map(view) : []);
+// EN1: who has ever hidden a public praise (they are left out of "Most appreciated")
+export const praiseHiders = () => new Set(box().list.filter((f) => f.visibility === "public" && f.hidden).map((f) => f.to));
 // only the person a public praise is about
 export function setPraiseHidden(userId, id, hidden) {
   const b = box(), f = b.list.find((x) => x.id === id);

@@ -6,8 +6,8 @@
 
 | key | label | permissions | landing page | Data scope (as the pages word it) |
 |---|---|---|---|---|
-| admin | Admin | 162 of 167 (not the three `files` ones nor `export:expenses`: FS1 and I2, held back with the expense files; nor `helpdesk:grievances`, HD1) | dashboard/admin.html | All records |
-| hr | HR Manager | 97 | dashboard/hr.html | All records |
+| admin | Admin | 163 of 168 (not the three `files` ones nor `export:expenses`: FS1 and I2, held back with the expense files; nor `helpdesk:grievances`, HD1) | dashboard/admin.html | All records |
+| hr | HR Manager | 98 | dashboard/hr.html | All records |
 | fin | Finance Manager | 75 | dashboard/finance.html | All finance records |
 | emp | Employee | 42 (self-service) | dashboard/employee.html | Own records, plus your direct reports if you manage people |
 | it | IT | 57 (IT1: nobody seeded) | dashboard/employee.html | Own records, plus IT requests, licences and the asset register |
@@ -16,9 +16,16 @@ Roles come from the configuration: they can't be created, edited or deleted in t
 
 ## Permissions
 
-- `module:action` strings, 64 modules, 167 in all (166 before PM1, 163 before HD1, 160 before OX1, 155 before CH1, 147 before TE1, 145 before MG1, 142 before CI2, 141 before AT1, 130 before I2, 126 before TD1, 122 before I1, 114 before IT1, 105 before AS1, 102 before FS1, 98 before CV1, 94 before SH1, 93 before E1b, 91 before E1, 90 before F1, 88 before P5, 86 before P4, 79 before L0). F1 (2026-11-14) added `attendance:any-office`: check in from any active office, not only your own (the Admin only, through every permission; not overridable), so Admin 91 and the others unchanged. P5 (2026-11-14) added the module `declarations`: `declarations:submit-own` (everyone, self-service: fill in and submit your own tax declaration) and `declarations:manage` (Finance and the Admin: edit anyone's, verify and lock, unlock, set the cutoff). Managers get neither for their team, so Admin 90, HR 49, Finance 42, Employee 24. P4 (2026-11-14) moved `payroll-rules:verify` (the Rates and rules page: verify a row, add a dated row) and `leave-policy:edit` (the Leave policy page: edit the numbers, close a leave year) here from their data modules: Admin only, not overridable, so Admin 88, HR 48, Finance 40, Employee 23.
+- `module:action` strings, 65 modules, 168 in all (167 before EN1, 166 before PM1, 163 before HD1, 160 before OX1, 155 before CH1, 147 before TE1, 145 before MG1, 142 before CI2, 141 before AT1, 130 before I2, 126 before TD1, 122 before I1, 114 before IT1, 105 before AS1, 102 before FS1, 98 before CV1, 94 before SH1, 93 before E1b, 91 before E1, 90 before F1, 88 before P5, 86 before P4, 79 before L0). F1 (2026-11-14) added `attendance:any-office`: check in from any active office, not only your own (the Admin only, through every permission; not overridable), so Admin 91 and the others unchanged. P5 (2026-11-14) added the module `declarations`: `declarations:submit-own` (everyone, self-service: fill in and submit your own tax declaration) and `declarations:manage` (Finance and the Admin: edit anyone's, verify and lock, unlock, set the cutoff). Managers get neither for their team, so Admin 90, HR 49, Finance 42, Employee 24. P4 (2026-11-14) moved `payroll-rules:verify` (the Rates and rules page: verify a row, add a dated row) and `leave-policy:edit` (the Leave policy page: edit the numbers, close a leave year) here from their data modules: Admin only, not overridable, so Admin 88, HR 48, Finance 40, Employee 23.
 - Examples: `payroll:create` (prepare a run), `payroll:approve`, `salary:view`, `dashboard:finance`, `users:delete` (Admin only), `pii:view` (bank account and PAN).
 - A page needs one permission (`config/routes.js`). A control on a page needs its own, through `data-permission="..."` on the static pages and `perm()` / `useCan()` in the React app.
+
+## Engagement (EN1)
+
+EN1 (2026-12-14) added one module with one permission (see [engagement.md](engagement.md)): `engagement:manage` (surveys and their results, polls for
+any audience, the company values, the suggestion box, company events), held by HR and the Admin, not overridable. 167 -> 168 in 65 modules:
+Admin 163, HR 98, Finance 75, Employee 42, IT 57. It never names who sent an anonymous answer or suggestion, or who voted for what. Answering,
+voting, recognition and RSVP need no permission: they follow the audience. A manager may poll their own direct reports.
 
 ## Performance part 2 (PM2)
 
