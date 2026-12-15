@@ -5,7 +5,7 @@
 //   RulesCard       "Approval rules": the longest delegation (HR, an Admin). AD2: the working days moved to the Approval workflows page (an Admin)
 //   HandedOnCard    what waits on the person covering for you, read-only ("Delegated to X")
 import { useState } from "react";
-import { APPROVAL_KINDS, HR_KINDS, KIND_WORDS, DELEGATION_DAYS_MIN, DELEGATION_DAYS_MAX, approvalRules, setApprovalRules, mayChangeRules,
+import { APPROVAL_KINDS, FIXED_KINDS, KIND_WORDS, DELEGATION_DAYS_MIN, DELEGATION_DAYS_MAX, approvalRules, setApprovalRules, mayChangeRules,
   delegationsFor, delegationState, mayDelegateOwn, mayDelegateFor, delegateChoices, setDelegation, endDelegation, mayEndDelegation, isPeopleManager,
   todayLocal, escalationWords } from "../../../assets/js/data/approvers.js";
 import { getAllUsers, getUser } from "../../../assets/js/data/store.js";
@@ -116,7 +116,7 @@ export function DelegationCard() {
           <Segmented label="What is handed on" options={[{ value: "all", label: "All approvals" }, { value: "some", label: "Choose" }]} value={f.scope} onChange={set("scope")} />
           {f.scope === "some" && (
             <div className="ap-kinds" role="group" aria-labelledby="dg-scope-label">
-              {APPROVAL_KINDS.filter((k) => !HR_KINDS.includes(k)).map((k) => <label key={k} className="ds-check"><input type="checkbox" data-kind={k} checked={f.kinds.includes(k)} onChange={() => toggleKind(k)} />{KIND_WORDS[k]}</label>)}
+              {APPROVAL_KINDS.filter((k) => !FIXED_KINDS.includes(k)).map((k) => <label key={k} className="ds-check"><input type="checkbox" data-kind={k} checked={f.kinds.includes(k)} onChange={() => toggleKind(k)} />{KIND_WORDS[k]}</label>)}
             </div>
           )}
           {err("kinds") && <span className="ds-field__error" role="alert">{err("kinds")}</span>}

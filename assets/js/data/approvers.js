@@ -35,11 +35,13 @@ import { logEvent } from "./audit-trail.js";
 
 // TE1: "travel" (trip requests, data/travel.js) and "advance" (cash advances, data/advances.js) added; "places" now means location
 // changes only (CI3: a temporary home is set by the person, with no approval; requests already waiting are still decided as before).
-export const APPROVAL_KINDS = ["leave", "attendance", "expenses", "visits", "shifts", "places", "travel", "advance", "exit", "goal", "appeal", "pip"];   // OX1: exit = resignations (data/exits.js); PM1: goal = individual goals (data/perf-goals.js)
+export const APPROVAL_KINDS = ["leave", "attendance", "expenses", "visits", "shifts", "places", "travel", "advance", "exit", "goal", "appeal", "pip", "requisition", "offer"];   // OX1: exit = resignations (data/exits.js); PM1: goal = individual goals (data/perf-goals.js); RC1: requisition = openings (data/rec-requisitions.js), offer (data/rec-offers.js)
 // PM2: decided by HR alone (performance:manage), never by a manager: an appeal (data/review-results.js), the start of an improvement plan (data/improvement-plans.js).
 // They have working days to answer like every kind, but nobody hands them on and they don't move up: past the SLA they read "late".
 export const HR_KINDS = ["appeal", "pip"];
-export const KIND_WORDS = { leave: "Leave", attendance: "Attendance requests", expenses: "Expense claims", visits: "Client visits", shifts: "Shift changes", places: "Location changes", travel: "Trips", advance: "Advances", exit: "Resignations", goal: "Goals", appeal: "Appeals", pip: "Improvement plans" };
+// RC1: kinds whose way is fixed in code and never includes a manager: HR's own, and offers (HR, then Finance). Nobody hands them on.
+export const FIXED_KINDS = [...HR_KINDS, "offer"];
+export const KIND_WORDS = { leave: "Leave", attendance: "Attendance requests", expenses: "Expense claims", visits: "Client visits", shifts: "Shift changes", places: "Location changes", travel: "Trips", advance: "Advances", exit: "Resignations", goal: "Goals", appeal: "Appeals", pip: "Improvement plans", requisition: "Openings", offer: "Offers" };
 // AD2: what each kind is and who decides it in turn, for the Approval workflows page (data/workflow-settings.js); every kind has an entry
 export const KIND_INFO = {
   leave: { about: "Leave and work from home", route: ["Manager", "HR"] },
@@ -54,8 +56,10 @@ export const KIND_INFO = {
   goal: { about: "A person's own goals", route: ["Manager"] },
   appeal: { about: "Disagreeing with a review result", route: ["HR"] },
   pip: { about: "Starting an improvement plan", route: ["HR"] },
+  requisition: { about: "A new opening on a team", route: ["Manager", "HR", "Finance"] },   // RC1
+  offer: { about: "An offer to a candidate", route: ["HR", "Finance"] },
 };
-export const SLA_DEFAULTS = { leave: 2, attendance: 2, expenses: 3, visits: 1, shifts: 2, places: 2, travel: 2, advance: 1, exit: 2, goal: 3, appeal: 5, pip: 2 };
+export const SLA_DEFAULTS = { leave: 2, attendance: 2, expenses: 3, visits: 1, shifts: 2, places: 2, travel: 2, advance: 1, exit: 2, goal: 3, appeal: 5, pip: 2, requisition: 3, offer: 2 };
 export const SLA_MIN = 1, SLA_MAX = 20;
 export const REMINDER_PCT = 50;   // AD2
 export const DELEGATION_DAYS_DEFAULT = 60, DELEGATION_DAYS_MIN = 1, DELEGATION_DAYS_MAX = 90;
@@ -201,7 +205,7 @@ export function delegationProblem(actorId, fields = {}, today = todayLocal()) {
   const max = approvalRules().maxDelegationDays;
   if (dayNumber(end) - dayNumber(start) + 1 > max) return fail(`A delegation can cover at most ${max} days.`, "to");
   const kinds = fields.kinds ?? "all";
-  if (kinds !== "all" && (!Array.isArray(kinds) || !kinds.length || kinds.some((k) => !APPROVAL_KINDS.includes(k) || HR_KINDS.includes(k)))) return fail("Choose what is handed on.", "kinds");
+  if (kinds !== "all" && (!Array.isArray(kinds) || !kinds.length || kinds.some((k) => !APPROVAL_KINDS.includes(k) || FIXED_KINDS.includes(k)))) return fail("Choose what is handed on.", "kinds");
   const text = clean(fields.note);
   if (!own && text.length < NOTE_MIN) return fail(`Say why (${NOTE_MIN} to ${NOTE_MAX} characters).`, "note");
   if (text.length > NOTE_MAX) return fail(`Keep the note to ${NOTE_MAX} characters.`, "note");

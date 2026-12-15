@@ -15,6 +15,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useSearchParams } from "react-router-dom";
 import { getUser, getAllUsers, addUser, updateUser, peekNextId, getAllDepartments } from "../../../assets/js/data/store.js";
 import { employmentNow, extrasNow, recordFormEdit } from "../../../assets/js/data/employment-history.js";   // FX1
+import { joinerPrefill, linkJoiner } from "../../../assets/js/data/rec-offers.js";   // RC1: an accepted offer's joiner draft fills the form in
+import { ONBOARDING } from "../routes.js";
 import { newSignIn } from "../../../assets/js/data/it-desk.js";   // IT1: an Admin makes sign-in details directly; HR's go to IT as a request
 import { DESIGNATIONS } from "../../../assets/js/data/users.js";
 import { ROLES, OVERRIDABLE, overridesOf, permissionsOf } from "../../../assets/js/config/roles.js";
@@ -95,7 +97,7 @@ function payCheck(f, key, rule) {
 const problemsOf = (f) => Object.fromEntries(RULES.map(([id, section, rule]) => [id, { section, text: rule(f) }]).filter(([, p]) => p.text));
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-function Form({ editing, editId, startAt }) {
+function Form({ editing, editId, startAt, joiner = null }) {
   const { role, userId } = useSession();
   const byRole = role?.key;
   const [photoOpen, setPhotoOpen] = useState(false);   // FS1
@@ -106,7 +108,8 @@ function Form({ editing, editId, startAt }) {
   const departments = useData(() => getAllDepartments());
   const users = useData(() => getAllUsers());
   const offices = useData(() => getOffices());
-  const [first, ...rest] = String(editing?.name ?? "").split(" ");
+  const [first, ...rest] = String(editing?.name ?? joiner?.name ?? "").split(" ");
+  const after = joiner ? null : LIST;   // RC1: once a joiner is saved, on to their onboarding
   const managerKey0 = editing ? editing.reportingManagerId ?? (editing.reportingManager ? `name:${editing.reportingManager}` : "") : "";
   // F2: the record's bank fields as this person sees them (Aadhaar is masked: left empty, it keeps the one on file)
   const [onFile] = useState(() => {
@@ -115,13 +118,13 @@ function Form({ editing, editId, startAt }) {
     return { ifsc: v.ifsc ?? "", bankName: v.bankName ?? "", branch: v.branch ?? "", holder: v.accountHolder ?? "", aadhaar: "", aadhaarOnFile: Boolean((view?.sections ?? []).flatMap((s) => s.fields).find((x) => x.key === "aadhaar")?.masked) };
   });
   const [f0] = useState(() => ({
-    first: editing ? first : "", last: editing ? rest.join(" ") : "", email: editing?.email ?? "", phone: editing?.phone ?? "", dob: editing?.dob ?? "",
-    bank: editing?.bankAccount ?? "", pan: editing?.pan ?? "", department: editing?.department ?? "", designation: editing?.designation ?? "",
+    first: first ?? "", last: rest.join(" "), email: editing?.email ?? "", phone: editing?.phone ?? "", dob: editing?.dob ?? "",
+    bank: editing?.bankAccount ?? "", pan: editing?.pan ?? "", department: editing?.department ?? joiner?.department ?? "", designation: editing?.designation ?? joiner?.designation ?? "",
     bankConfirm: "", ifsc: onFile.ifsc, bankName: onFile.bankName, branch: onFile.branch, holder: onFile.holder, aadhaar: "",
     was: { bank: editing?.bankAccount ?? "", pan: editing?.pan ?? "", ifsc: onFile.ifsc, bankName: onFile.bankName, branch: onFile.branch, holder: onFile.holder, aadhaar: "" },
-    manager: managerKey0, joining: toInputDate(editing?.dateOfJoining), empType: editing?.employmentType || "Full-time", location: editing?.location || (offices.find((o) => o.type === "head") ?? offices[0])?.name || "Remote",
+    manager: joiner?.hiringManagerId ?? managerKey0, joining: joiner?.joiningDate ?? toInputDate(editing?.dateOfJoining), empType: editing?.employmentType || joiner?.employmentType || "Full-time", location: editing?.location || joiner?.office || (offices.find((o) => o.type === "head") ?? offices[0])?.name || "Remote",
     active: editing ? editing.status !== "inactive" : true,
-    office: editing ? officeIdOf(editing.id) : officeIdOf(null), home: editing ? isHomeEligible(editing.id) : false, extras: extraOfficesStart(editing?.id),   // CI2
+    office: editing ? officeIdOf(editing.id) : joiner?.officeId ?? officeIdOf(null), home: editing ? isHomeEligible(editing.id) : false, extras: extraOfficesStart(editing?.id),   // CI2
     workPhone: editing?.workPhone ?? "", probationEnd: editing?.probationEnd ?? "", confirmationDate: editing?.confirmationDate ?? "", contractEnd: editing?.contractEnd ?? "",   // OX1
     peopleManager: editing ? isPeopleManager(editing.id) : false,   // MG1: the stored flag, else "someone reports to them"
   }));
@@ -249,6 +252,8 @@ function Form({ editing, editId, startAt }) {
     if (canEditPeople && f.home !== isHomeEligible(id)) setHomeEligible(userId, id, f.home);
     if (canEditPeople && f.peopleManager !== isPeopleManager(id)) { const pr = setPeopleManager(userId, id, f.peopleManager); if (!pr.ok) toast(pr.error, "danger"); }   // MG1
     if (canEditPeople) { const xr = setExtraOffices(userId, id, f.extras.filter((o) => o !== (f.office ?? officeIdOf(id)))); if (!xr.ok) toast(xr.error, "danger"); }   // CI2: unchanged ones write nothing
+    if (joiner) { const jr = linkJoiner(userId, joiner.id, id); if (!jr.ok) toast(jr.error, "danger"); }   // RC1
+    const next = after ?? `${pageUrl(ONBOARDING)}?start=${id}`;
     bump();
     setSaving(true);
     toast("Employee saved.", "success");
@@ -257,10 +262,10 @@ function Form({ editing, editId, startAt }) {
     // IT prepares it, the Admin approves, IT hands the details over.
     if (!editing) {
       newSignIn(userId, id).then((r) => {
-        if (!r.ok) { toast(r.error, "danger"); setTimeout(() => navigate(LIST), 1200); return; }
+        if (!r.ok) { toast(r.error, "danger"); setTimeout(() => navigate(next), 1200); return; }
         bump();
-        if (r.requested) { toast("IT will make the sign-in details once an Admin approves them.", "info"); setTimeout(() => navigate(LIST), 1200); return; }
-        setShare({ name: result.record.name, details: r });
+        if (r.requested) { toast("IT will make the sign-in details once an Admin approves them.", "info"); setTimeout(() => navigate(next), 1200); return; }
+        setShare({ name: result.record.name, details: r, next });
       });
       return;
     }
@@ -297,7 +302,7 @@ function Form({ editing, editId, startAt }) {
 
   return (
     <div className="uf">
-      {share && <ShareDetails name={share.name} details={share.details} onClose={() => navigate(LIST)} />}
+      {share && <ShareDetails name={share.name} details={share.details} onClose={() => navigate(share.next)} />}
       <nav className="uf-steps ds-card" aria-label="Form sections">
         <p className="uf-steps__now" id="uf-progress-text">{`Step ${at + 1} of ${SECTIONS.length}: ${SECTIONS[at].title}`}</p>
         <div className="uf-steps__bar" role="progressbar" aria-labelledby="uf-progress-text" aria-valuemin={1} aria-valuemax={SECTIONS.length} aria-valuenow={at + 1}>
@@ -461,17 +466,19 @@ function Content() {
   const [params] = useSearchParams();
   const editId = params.get("id");
   const editing = editId ? getUser(editId) : null;
+  const { userId } = useSession();
+  const [joiner] = useState(() => (editId || !params.get("joiner") ? null : joinerPrefill(userId, params.get("joiner"))));   // RC1
   const notFound = Boolean(editId && !editing);
   const heading = editId ? "Edit employee" : "Add employee";
   // after the route's own title (RequireRoute's layout effect: the page's static title), as the old script set it on load
   useEffect(() => { document.title = tabTitle(notFound ? "Employee not found" : editing ? "Edit employee" : "Add employee"); });
   return (
     <>
-      <PageHeader title={heading} subtitle={notFound ? null : editing ? "Change this person's details, section by section. Saved changes apply straight away." : "Create the account, choose a designation, and the role is set for you."}
+      <PageHeader title={heading} subtitle={notFound ? null : editing ? "Change this person's details, section by section. Saved changes apply straight away." : joiner ? `Filled in from ${joiner.name}'s accepted offer. Check it, add their work e-mail, and save.` : "Create the account, choose a designation, and the role is set for you."}
         breadcrumb={[{ label: "Users", to: LIST }, { label: notFound ? "Not found" : heading }]} />
       {notFound
         ? <Card id="not-found"><EmptyState title="Employee not found" text={`There's no employee with ID ${editId}. They may have been deleted, or the link is wrong.`} to={LIST} linkText="Back to users" /></Card>
-        : <Form key={editId ?? "new"} editing={editing} editId={editId} startAt={params.get("section")} />}
+        : <Form key={editId ?? "new"} joiner={joiner} editing={editing} editId={editId} startAt={params.get("section")} />}
     </>
   );
 }

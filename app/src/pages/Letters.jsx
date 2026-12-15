@@ -11,6 +11,7 @@ import { letterTemplates, issuedLetters, ensureDefaultTemplates, saveTemplate, s
 import { reminderRules, setReminderRules, ruleFieldExists, mayManageReminders, REMINDER_RULES, WINDOW, DAYS_MAX } from "../../../assets/js/data/reminders.js";
 import { backDays, setBackDays, mayRecordJobChange, BACK_DAYS_MAX } from "../../../assets/js/data/employment-history.js";
 import { nameOf } from "../../../assets/js/ui/leave-view.js";
+import { letterPerson } from "../../../assets/js/data/letters.js";   // RC1: a candidate's offer letter has no employee
 import { useData, useSession } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { LETTERS } from "../routes.js";
@@ -130,7 +131,7 @@ function VoidForm({ letter, onDone }) {
   };
   return (
     <form id="void-form" className="ch-form" noValidate onSubmit={save}>
-      <p className="ds-hint">{`${letter.templateName} for ${nameOf(letter.userId)}. It stays on record, marked voided; nothing is deleted.`}</p>
+      <p className="ds-hint">{`${letter.templateName} for ${letterPerson(letter)}. It stays on record, marked voided; nothing is deleted.`}</p>
       <Field id="void-reason" label="Why it is voided" required error={error}><TextArea id="void-reason" rows={3} maxLength={200} value={reason} onChange={(e) => { setReason(e.target.value); setError(null); }} error={error} /></Field>
     </form>
   );
@@ -224,7 +225,7 @@ function Content() {
   const toggle = (t) => { const r = setTemplateActive(userId, t.id, !t.active); if (!r.ok) { toast(r.error, "danger"); return; } bump(); toast(r.record.active ? `${t.name} turned back on.` : `${t.name} turned off.`, "success"); };
   const letterCols = [
     { key: "number", label: "Letter", render: (l) => <span className="te-cell"><strong>{l.number}</strong><small>{l.templateName}</small></span> },
-    { key: "person", label: "Person", render: (l) => nameOf(l.userId) },
+    { key: "person", label: "Person", render: (l) => (l.candidateId ? `${letterPerson(l)} (candidate)` : nameOf(l.userId)) },
     { key: "issued", label: "Issued", render: (l) => <span className="te-cell"><span>{issuedOn(l.issuedAt)}</span><small>{`by ${nameOf(l.issuedBy)}`}</small></span> },
     { key: "status", label: "Status", render: (l) => (l.voidedAt ? <Pill tone="danger" title={l.voidReason}>Voided</Pill> : <Pill tone="success">Issued</Pill>) },
     { key: "actions", label: "Actions", actions: true, render: (l) => (

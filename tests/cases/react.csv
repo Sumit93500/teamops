@@ -90,7 +90,7 @@ react-ad2.G2-emp,react-ad2,emp: no link to them and the pages don't open,x1
 react-ad2.G3-emp,react-ad2,"emp: My notifications opens, under My account",x1
 react-ad2.G4,react-ad2,the search finds My notifications once,x1
 react-ad2.W1,react-ad2,"every kind has a row: name, who decides, days",x1
-react-ad2.W2,react-ad2,the two HR-only kinds show a padlock with its reason and no button,x1
+react-ad2.W2,react-ad2,the three fixed kinds show a padlock with its reason and no button,x1
 react-ad2.W3,react-ad2,the page says plainly that waiting requests keep their rules,x1
 react-ad2.W4,react-ad2,"16 days is refused on the field, which takes focus; nothing is stored",x1
 react-ad2.W5,react-ad2,"saved: the row shows 5 working days, HR, 40% and no comment needed; the Change button is on screen at 1280",x1
@@ -101,7 +101,7 @@ react-ad2.W9,react-ad2,only the request sent afterwards carries the new rules,x1
 react-ad2.W10,react-ad2,"rejecting: the older request still needs a reason, the newer one doesn't",x1
 react-ad2.W11,react-ad2,"the inbox card: the longest delegation, no days of its own",x1
 react-ad2.N1,react-ad2,an announcement is in the bell to start with,x1
-react-ad2.N2,react-ad2,"approvals, security, checklist tasks and escalations are always on, with no switch",x1
+react-ad2.N2,react-ad2,"approvals, openings and offers to approve, security, checklist tasks and escalations are always on, with no switch",x1
 react-ad2.N3,react-ad2,keyboard: Space mutes it for me; the bell lets go of it at once,x1
 react-ad2.N4,react-ad2,muting left the announcement and its record alone,x1
 react-ad2.N5,react-ad2,nobody else's bell changed,x1
@@ -461,7 +461,7 @@ react-ch1.R8,react-ch1,turning birthday off saves (audited),x1
 react-ch1.R9,react-ch1,a rule that is off shows nothing (the Admin's card has no birthday left),x1
 react-ch1.S1,react-ch1,Letters is in the sidebar for HR and the Admin only,x1
 react-ch1.S2,react-ch1,"in the People group, after Users, Departments, Designations and Roles (those HR may open), before the imports",x1
-react-ch1.S3,react-ch1,"168 permissions in 65 modules (Admin 163, HR 98, Finance 75, Employee 42, IT 57)",x1
+react-ch1.S3,react-ch1,"169 permissions in 65 modules (Admin 164, HR 99, Finance 75, Employee 42, IT 57)",x1
 react-ch1.X1,react-ch1,"the review set: 40 screens at 1280 and 412, light and dark, none scrolls sideways",x1
 react-ch1.Z1,react-ch1,no page errors and no console errors,x1
 react-charts.L.1280.light,react-charts,"every chart and the map drawn, named, read out, tabled; no sideways scroll",x1
@@ -540,7 +540,7 @@ react-ci1.G1#8,react-ci1,"it/request.html (emp): one link, ""Back to My IT reque
 react-ci1.G1#9,react-ci1,"it/request.html (admin): one link, ""Back to IT requests"", going to its parent",x1
 react-ci1.G2,react-ci1,the link goes to the parent page,x1
 react-ci1.G4,react-ci1,none of the 10 pages that are neither in the sidebar nor a child page shows one,x1
-react-ci1.G3,react-ci1,none of the 73 sidebar pages shows a back link,x5 (5 roles)
+react-ci1.G3,react-ci1,none of the 76 sidebar pages shows a back link,x5 (5 roles)
 react-ci1.H1,react-ci1,"a third device: the check-in is refused in words (the limit, ask an Admin), the button is still there, nothing is written",x1
 react-ci1.X1,react-ci1,checkin at 1280 light: no sideways scroll; the panel inside the window,x1
 react-ci1.X2,react-ci1,checkout at 1280 light: no sideways scroll; the panel inside the window,x1
@@ -1246,7 +1246,7 @@ react-f2.O1,react-f2,"nothing filtered: ""N people, 1 joining soon"", every pers
 react-f2.O2,react-f2,"the joiner listed ""joins on 1 Dec 2026""; People working counts only those already working",x1
 react-f2.O3,react-f2,"a search on: ""Showing 1 of N people""",x1
 react-f2.P1,react-f2,no placeholder page is linked anywhere on any role's landing page (navigation included),x1
-react-f2.P2,react-f2,each of the 6 placeholder URLs shows the neutral page with Back to dashboard (the role's landing),x1
+react-f2.P2,react-f2,each of the 4 placeholder URLs shows the neutral page with Back to dashboard (the role's landing),x1
 react-f2.P3,react-f2,no placeholder or round wording in app/src outside comments (Gallery aside),x1
 react-f2.U1,react-f2,"the Admin's inbox: ""Locked account: Arjun Kapoor"", 5 failed sign-ins, with Dismiss and Unlock now",x1
 react-f2.U2,react-f2,the bell counts it,x1
@@ -2609,6 +2609,116 @@ react-qf1.X.1280.dark,react-qf1,"the 6 dashboards and the 3 Mark attendance stat
 react-qf1.Z1.light,react-qf1,"light: the overdue badge, the pill counts and labels, the task rows, the place line and the privacy line 4.5:1 or more; the rows' dots 3:1",x1
 react-qf1.Z1.dark,react-qf1,"dark: the overdue badge, the pill counts and labels, the task rows, the place line and the privacy line 4.5:1 or more; the rows' dots 3:1",x1
 react-qf1.Z2,react-qf1,no page or console errors,x1
+react-rc1.N1-hr,react-rc1,"hr: Recruitment, My openings, My interviews, My referrals in the sidebar as their relations say",x1
+react-rc1.N2-hr,react-rc1,hr: the Recruitment page opens,x1
+react-rc1.N1-admin,react-rc1,"admin: Recruitment, My openings, My interviews, My referrals in the sidebar as their relations say",x1
+react-rc1.N2-admin,react-rc1,admin: the Recruitment page opens,x1
+react-rc1.N1-mgr,react-rc1,"mgr: Recruitment, My openings, My interviews, My referrals in the sidebar as their relations say",x1
+react-rc1.N2-mgr,react-rc1,mgr: the Recruitment page goes to the 403 page,x1
+react-rc1.N1-emp,react-rc1,"emp: Recruitment, My openings, My interviews, My referrals in the sidebar as their relations say",x1
+react-rc1.N2-emp,react-rc1,emp: the Recruitment page goes to the 403 page,x1
+react-rc1.N1-fin,react-rc1,"fin: Recruitment, My openings, My interviews, My referrals in the sidebar as their relations say",x1
+react-rc1.N2-fin,react-rc1,fin: the Recruitment page goes to the 403 page,x1
+react-rc1.N1-rohan,react-rc1,"rohan: Recruitment, My openings, My interviews, My referrals in the sidebar as their relations say",x1
+react-rc1.N2-rohan,react-rc1,rohan: the Recruitment page goes to the 403 page,x1
+react-rc1.N3,react-rc1,the old Candidates address opens the Candidates tab,x1
+react-rc1.N4,react-rc1,a sidebar page has no back link and no breadcrumb,x1
+react-rc1.N5-hr-open,react-rc1,hr: the child page says Back to Recruitment,x1
+react-rc1.N5-mgr-open,react-rc1,mgr: the child page says Back to My openings,x1
+react-rc1.N5-fin-open,react-rc1,fin: the child page says Back to Approvals inbox,x1
+react-rc1.N5-hr-cand,react-rc1,hr: the child page says Back to Candidates,x1
+react-rc1.N5-mgr-cand,react-rc1,mgr: the child page says Back to My openings,x1
+react-rc1.N5-emp-cand,react-rc1,emp: the child page says Back to My interviews,x1
+react-rc1.N5-hr-offe,react-rc1,hr: the child page says Back to Offers,x1
+react-rc1.N5-fin-offe,react-rc1,fin: the child page says Back to Approvals inbox,x1
+react-rc1.N6,react-rc1,someone outside the scope gets 'not found' and nothing of the record,x1
+react-rc1.A1,react-rc1,"My openings lists only their own, the draft included, each with its state in words",x1
+react-rc1.A2,react-rc1,"an empty form: the first problem is said at its field, which gets the focus",x1
+react-rc1.A3,react-rc1,a budget that ends below its start is refused at that field,x1
+react-rc1.A4,react-rc1,"sent: its own page opens, waiting for their manager, with the budget for them",x1
+react-rc1.A5-admin,react-rc1,"the manager's inbox has it, with a way to open it",x1
+react-rc1.A6-admin,react-rc1,approved by the manager: waiting-hr,x1
+react-rc1.A5-hr,react-rc1,"HR's inbox has it, with a way to open it",x1
+react-rc1.A6-hr,react-rc1,approved by HR: waiting-finance,x1
+react-rc1.A5-fin,react-rc1,"Finance's inbox has it, with a way to open it",x1
+react-rc1.A6-fin,react-rc1,approved by Finance: approved,x1
+react-rc1.A7,react-rc1,it is in Finance's Approved tab,x1
+react-rc1.A8,react-rc1,a rejection needs its reason,x1
+react-rc1.A9,react-rc1,"rejected, with the words on record",x1
+react-rc1.A10,react-rc1,the hiring manager puts it on hold and opens it again,x1
+react-rc1.A11,react-rc1,"a draft is deleted after a question, back on My openings",x1
+react-rc1.A12,react-rc1,"the Recruitment list never has a draft, shows the counts per stage, and filters",x1
+react-rc1.A13,react-rc1,the State filter leaves the closed one,x1
+react-rc1.B1,react-rc1,the board has a column per stage with its count and each card in its stage,x1
+react-rc1.B2,react-rc1,Move opens on the next stage; Hired is never offered as the next one,x1
+react-rc1.B3,react-rc1,moved with the keyboard's button: the card is in Screening and focus isn't lost,x1
+react-rc1.B4,react-rc1,a rejection without a reason is refused at the reason,x1
+react-rc1.B5,react-rc1,Other needs its words,x1
+react-rc1.B6,react-rc1,"rejected with a reason, and the history keeps every step",x1
+react-rc1.B7,react-rc1,a card dragged to Interview is there,x1
+react-rc1.B8,react-rc1,"a drag to Hired without an accepted offer is refused, in words",x1
+react-rc1.B9,react-rc1,a drag to Rejected asks for the reason first,x1
+react-rc1.B10,react-rc1,the table has the same people,x1
+react-rc1.B11,react-rc1,the same e-mail warns and names the other record; nothing is saved yet,x1
+react-rc1.B12,react-rc1,"Save anyway keeps two records, with the note",x1
+react-rc1.B13,react-rc1,"the candidate page: the twin is named, the resume opens, the notes and interviews are there",x1
+react-rc1.B14,react-rc1,someone rejected over a year ago is marked To purge and nothing is deleted,x1
+react-rc1.B15,react-rc1,the hiring manager sees the board without a Move button,x1
+react-rc1.B16,react-rc1,"...and the candidate's details, without the recruiter's actions",x1
+react-rc1.B17,react-rc1,"an interviewer: the card and the resume, no e-mail, phone, notes, stage or opening history",x1
+react-rc1.B18,react-rc1,"at 412 the board is a list by stage, open where somebody is",x1
+react-rc1.B19,react-rc1,...and a card moves from there,x1
+react-rc1.I1,react-rc1,"My interviews: the scorecard due first, then what is to come",x1
+react-rc1.I2,react-rc1,blind: how many are in is said; nothing of Vikram's scorecard is on the page,x1
+react-rc1.I3,react-rc1,...and the bell says one is due,x1
+react-rc1.I4,react-rc1,a missing rating is said at its question,x1
+react-rc1.I5,react-rc1,the scale works from the keyboard,x1
+react-rc1.I6,react-rc1,submitted: now both scorecards are readable,x1
+react-rc1.I7,react-rc1,a correction needs its reason,x1
+react-rc1.I8,react-rc1,it is a second revision; the first is kept and shown,x1
+react-rc1.I9,react-rc1,"the panelist's calendar has both, with the candidate's name, and the Interviews layer",x1
+react-rc1.I10,react-rc1,a colleague's calendar has neither the layer nor the name,x1
+react-rc1.I11,react-rc1,the hiring manager reads the submitted scorecards and records the outcome,x1
+react-rc1.I12,react-rc1,the outcome is on the round; the stage hasn't moved by itself,x1
+react-rc1.I13,react-rc1,scheduling: the first problem is said at its field,x1
+react-rc1.I14,react-rc1,a time that has passed is refused,x1
+react-rc1.I15,react-rc1,scheduled as round 3 with the panel as chosen,x1
+react-rc1.I16,react-rc1,the panel hears it: cancelled for Rohan,x1
+react-rc1.I17,react-rc1,"moved, with the new day, for Arjun; a press opens the candidate and the line is gone",x1
+react-rc1.I18,react-rc1,...it opened their page,x1
+react-rc1.D1,react-rc1,"Finance's inbox has the offer by the candidate's number, never the name",x1
+react-rc1.D2,react-rc1,"Finance reads the pay to approve it, and still no name or link to the candidate",x1
+react-rc1.D3,react-rc1,approved: ready to send,x1
+react-rc1.D4,react-rc1,"the hiring manager reads the offer without the pay, and is told nothing about it",x1
+react-rc1.D5,react-rc1,"the letter is issued for the candidate, without the pay",x1
+react-rc1.D6,react-rc1,a decline needs its reason,x1
+react-rc1.D7,react-rc1,accepted: a joiner draft is made and no employee,x1
+react-rc1.D8,react-rc1,now Hired is possible,x1
+react-rc1.D9,react-rc1,the Letters page names the candidate,x1
+react-rc1.D10,react-rc1,"Onboarding has the accepted offer, waiting for HR",x1
+react-rc1.D11,react-rc1,Create employee opens the form filled in from the draft,x1
+react-rc1.D12,react-rc1,"...the designation, department, manager, joining date and office too",x1
+react-rc1.D13,react-rc1,"saved: HR made the employee, the draft remembers who",x1
+react-rc1.D14,react-rc1,...and Start onboarding opens with that person chosen,x1
+react-rc1.D15,react-rc1,onboarding is started the usual way,x1
+react-rc1.D16,react-rc1,a new offer is filled in from the opening and says the budget,x1
+react-rc1.D17,react-rc1,sent for approval; over the budget is marked; whoever prepared it can't approve it,x1
+react-rc1.F1,react-rc1,"open positions without the budget or the reason, and the status of their own referral",x1
+react-rc1.F2,react-rc1,a missing name is said at its field,x1
+react-rc1.F3,react-rc1,"referred: on their list, and a candidate with their name as the referrer",x1
+react-rc1.F4,react-rc1,recruiters see who referred whom,x1
+react-rc1.F5,react-rc1,"the referrer reads only 'Not moving forward': no reason, no stage",x1
+react-rc1.S1,react-rc1,a wrong number is said at its field and nothing is saved,x1
+react-rc1.S2,react-rc1,"saved: the new word is on the board, the fifth question is kept",x1
+react-rc1.S3,react-rc1,the scorecard asks the new question,x1
+react-rc1.G1,react-rc1,"the search finds a candidate for recruiters, the hiring manager and the interviewer, in their own group",x1
+react-rc1.G2,react-rc1,...and for nobody else,x1
+react-rc1.G3,react-rc1,the five recruitment reports are offered to HR,x1
+react-rc1.G4,react-rc1,the funnel has counts and no names or pay,x1
+react-rc1.G5,react-rc1,someone with no opening isn't offered them,x1
+react-rc1.X1,react-rc1,"the review set: 128 screens at 1280 and 412, light and dark, none scrolls sideways",x1
+react-rc1.X2,react-rc1,"every text on them reaches its contrast (4.5, large text 3)",x1
+react-rc1.Z1,react-rc1,no page errors and no console errors,x1
 react-req.I1,react-req,admin on requests/approvals-inbox.html: as it opens,x5 (5 roles)
 react-req.I2,react-req,"admin: each tab, each type",x5 (5 roles)
 react-req.I3,react-req,"admin: a pending title opens the card (text, focus); Escape closes it, focus back to the title",x5 (5 roles)
@@ -2632,8 +2742,6 @@ react-rest.As.rebuilt,react-rest,"admin on account/sessions.html: where the old 
 react-rest.Sr.rebuilt,react-rest,"admin on system/reports.html: where the old site opens it, the app says ""This section is being rebuilt."" (F2)",x5 (5 roles)
 react-rest.Sb.rebuilt,react-rest,"admin on system/backup.html: where the old site opens it, the app says ""This section is being rebuilt."" (F2)",x5 (5 roles)
 react-rest.Ss.f2,react-rest,"Settings: no sample sections, no links to Backup or the Audit log (F2)",x1
-react-rest.Rj.rebuilt,react-rest,"admin on recruitment/job-openings.html: where the old site opens it, the app says ""This section is being rebuilt."" (F2)",x5 (5 roles)
-react-rest.Rc.rebuilt,react-rest,"admin on recruitment/candidates.html: where the old site opens it, the app says ""This section is being rebuilt."" (F2)",x5 (5 roles)
 react-rest.P.settings,react-rest,admin on system/settings.html at 412: the same cards,x1
 react-rs1.M1,react-rs1,the daily log keeps its nine columns (Overtime where it was),x1
 react-rs1.M2,react-rs1,"a night is ONE row on the date it started: ""8 Dec (night)""; the rows with a check-in are the four nights, each once (none for a next morning)",x1
@@ -2909,7 +3017,7 @@ react-side.A2,react-side,"collapsed: the label shows as a chip on hover (""Atten
 react-side.A3,react-side,"collapsed: the active item is marked (aria-current, its own background)",x1
 react-side.A4,react-side,collapsed: no group headings; the brand is its mark only; the count is a small number on the icon; the person's avatar stays in the header,x1
 react-side.A5,react-side,expanded: every item shows its icon and label; the group headings; no section buttons; the brand's name; the avatar and name; the count; Dashboard current,x1
-react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (73), the same links as collapsed",x5 (5 roles)
+react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (76), the same links as collapsed",x5 (5 roles)
 react-side.K1.expanded,react-side,"expanded: Tab goes brand, the toggle, then Find a page (expanded) or the Main group (collapsed) (SD1)",x1
 react-side.K2.expanded,react-side,"expanded: Enter toggles, Space toggles back, focus stays on the toggle",x1
 react-side.K1.collapsed,react-side,"collapsed: Tab goes brand, the toggle, then Find a page (expanded) or the Main group (collapsed) (SD1)",x1
@@ -3024,7 +3132,7 @@ react-te1.S1,react-te1,Petty cash and Budgets are in the Money group for Finance
 react-te1.S2,react-te1,they follow Expenses,x1
 react-te1.S3,react-te1,"finance/petty-cash.html: a sidebar page, no back link or breadcrumb",x1
 react-te1.S4,react-te1,"finance/budgets.html: a sidebar page, no back link or breadcrumb",x1
-react-te1.S5,react-te1,"168 permissions in 65 modules (Admin 163, HR 98, Finance 75, Employee 42, IT 57)",x1
+react-te1.S5,react-te1,"169 permissions in 65 modules (Admin 164, HR 99, Finance 75, Employee 42, IT 57)",x1
 react-te1.X1,react-te1,"the review set: 28 screens at 1280 and 412, light and dark, none scrolls sideways",x1
 react-te1.Z1,react-te1,no page errors and no console errors,x1
 react-users.R.users-list,react-users,admin opens users/users-list.html: the same outcome,x5 (5 roles)

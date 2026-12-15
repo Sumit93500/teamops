@@ -66,6 +66,12 @@ import { ENGAGEMENT } from "../routes.js";
 import { goalUrl, reviewUrl, appealUrl, planUrl } from "./performance.jsx";
 import { PERFORMANCE } from "../routes.js";
 import { canOpenPage } from "../../../assets/js/core/guard.js";
+import { recNews } from "../data/recNews.js";   // RC1
+import { markRecNoticeRead } from "../../../assets/js/data/rec-notices.js";
+import { requisitionFor } from "../../../assets/js/data/rec-requisitions.js";
+import { offerFor } from "../../../assets/js/data/rec-offers.js";
+import { MY_INTERVIEWS } from "../routes.js";
+import { openingUrl, offerUrl } from "./rec-parts.jsx";
 import { placeItem } from "../../../assets/js/data/saved-places.js";
 import { bump } from "../data/bus.js";
 import { itemFlags, movedUpNotices } from "../data/approvalRoutes.js";   // MG1
@@ -96,19 +102,24 @@ const LOOKUP = { itApprovals: itLookup, leave: getRequest, corrections: getRegul
   goals: (id) => { const g = getGoal(getCurrentUserId(), id); return g ? { ...g, userId: g.ownerId, status: g.can.decide ? "pending" : g.status } : null; },   // PM1
   reviewReopens: (id) => { const r = reopensWaitingFor(getCurrentUserId()).find((x) => x.id === id); return r ? { ...r, status: "pending" } : null; },
   appeals: (id) => { const a = getAppeal(getCurrentUserId(), id); return a ? { ...a, status: a.status === "waiting" ? "pending" : a.status } : null; },   // PM2
+  // RC1: an opening and an offer: opened on their own page
+  requisitions: (id) => { const r = requisitionFor(getCurrentUserId(), id); return r ? { ...r, userId: r.hiringManagerId, status: r.status.startsWith("waiting") ? "pending" : r.status } : null; },
+  offers: (id) => { const o = offerFor(getCurrentUserId(), id); return o ? { ...o, userId: o.preparedBy, status: o.status.startsWith("waiting") ? "pending" : o.status } : null; },
   plans: (id) => { const p = getPlan(getCurrentUserId(), id); return p ? { ...p, status: p.status === "proposed" ? "pending" : p.status } : null; } };
 // HD1: whose it is: an anonymous ticket has no person, only the word
 const whoOf = (kind, r) => (kind === "tickets" ? r.requesterName : nameOf(r.userId));
 const NOTICE = { reply: "New reply", assigned: "Assigned to you", resolved: "Resolved" };
 const shiftName = (id) => getShift(id)?.name ?? "another shift";
-const WHAT = { appeals: () => "Appeal against a review result", plans: () => "Improvement plan to start", goals: (g) => `Goal: ${g.title}`, reviewReopens: () => "Asks to reopen the self-review", tickets: (t) => `Helpdesk ${t.id}: ${t.subject}`, exits: () => "Resignation", exitWithdrawals: () => "Wants to withdraw the resignation", planTasks: (t) => `${t.what === "exit" ? "Exit" : "Onboarding"}: ${t.title}`, itApprovals: (r) => `IT request: ${IT_TYPES[r.type]?.label ?? r.type}`, leave: (r) => typeLabel(r.type), corrections: (r) => (isDayFix(r) ? "Attendance fix" : "Regularization"), shiftChanges: (r) => (r.type === "swap" ? "Shift swap" : "Shift change"), swapConsents: () => "Shift swap: your agreement", expenses: () => "Expense claim", assets: () => "Asset request", salary: () => "Salary change", locations: (r) => `${capital(r.kind)} home location change`, profile: () => "Bank and tax details change", overtime: () => "Overtime", unlock: () => "Locked account", visits: (v) => (v.sameDay ? "Visit, started today" : "Client / official visit"), visitLocations: (v) => `Visit location: ${v.side === "out" ? "check-out" : "check-in"} without a location`, places: (p) => (p.kind === "temporary" ? "Temporary place" : "Location change"), trips: (t) => `Trip: ${t.from} to ${t.to}`, advances: (a) => (a.tripId ? `Trip advance (${a.tripId})` : "Advance") };
+const WHAT = { requisitions: (r) => `Opening: ${r.designation}`, offers: (o) => `Offer: ${o.candidate}`, appeals: () => "Appeal against a review result", plans: () => "Improvement plan to start", goals: (g) => `Goal: ${g.title}`, reviewReopens: () => "Asks to reopen the self-review", tickets: (t) => `Helpdesk ${t.id}: ${t.subject}`, exits: () => "Resignation", exitWithdrawals: () => "Wants to withdraw the resignation", planTasks: (t) => `${t.what === "exit" ? "Exit" : "Onboarding"}: ${t.title}`, itApprovals: (r) => `IT request: ${IT_TYPES[r.type]?.label ?? r.type}`, leave: (r) => typeLabel(r.type), corrections: (r) => (isDayFix(r) ? "Attendance fix" : "Regularization"), shiftChanges: (r) => (r.type === "swap" ? "Shift swap" : "Shift change"), swapConsents: () => "Shift swap: your agreement", expenses: () => "Expense claim", assets: () => "Asset request", salary: () => "Salary change", locations: (r) => `${capital(r.kind)} home location change`, profile: () => "Bank and tax details change", overtime: () => "Overtime", unlock: () => "Locked account", visits: (v) => (v.sameDay ? "Visit, started today" : "Client / official visit"), visitLocations: (v) => `Visit location: ${v.side === "out" ? "check-out" : "check-in"} without a location`, places: (p) => (p.kind === "temporary" ? "Temporary place" : "Location change"), trips: (t) => `Trip: ${t.from} to ${t.to}`, advances: (a) => (a.tripId ? `Trip advance (${a.tripId})` : "Advance") };
 const CHAIN_STAGE = { manager: "Manager", hr: "HR" };
 const STAGE = {
   leave: (r) => CHAIN_STAGE[r.stage] ?? r.stage, corrections: (r) => CHAIN_STAGE[r.stage] ?? r.stage,
   expenses: (r) => capital(EXPENSE_STAGE[r.stage] ?? r.stage), assets: (r) => capital(ASSET_STAGE[r.stage] ?? r.stage),
 };
-const SINCE = { appeals: (a) => a.requestedAt, plans: (p) => p.requestedAt, goals: (g) => g.requestedAt ?? g.submittedAt, reviewReopens: (r) => r.requestedAt, tickets: (t) => t.requestedAt, exits: (r) => r.history.filter((h) => h.what === "approved-manager").at(-1)?.at ?? r.requestedAt, exitWithdrawals: (r) => r.withdrawal.askedAt, planTasks: (t) => t.requestedAt, itApprovals: (r) => r.createdAt, leave: (r) => r.history[0].at, corrections: (r) => r.history[0].at, expenses: (r) => r.history.at(-1).at, assets: (r) => r.history.at(-1).at, salary: (p) => p.enteredAt, locations: (r) => r.requestedAt, profile: (r) => r.requestedAt, overtime: (o) => o.requestedAt, unlock: (q) => q.requestedAt, visits: (v) => v.requestedAt ?? v.createdAt, visitLocations: (v) => v.requestedAt, shiftChanges: (r) => r.history[0].at, swapConsents: (r) => r.history[0].at, places: (p) => p.requestedAt, trips: (t) => t.requestedAt, advances: (a) => a.requestedAt };
+const SINCE = { requisitions: (r) => r.requestedAt, offers: (o) => o.requestedAt, appeals: (a) => a.requestedAt, plans: (p) => p.requestedAt, goals: (g) => g.requestedAt ?? g.submittedAt, reviewReopens: (r) => r.requestedAt, tickets: (t) => t.requestedAt, exits: (r) => r.history.filter((h) => h.what === "approved-manager").at(-1)?.at ?? r.requestedAt, exitWithdrawals: (r) => r.withdrawal.askedAt, planTasks: (t) => t.requestedAt, itApprovals: (r) => r.createdAt, leave: (r) => r.history[0].at, corrections: (r) => r.history[0].at, expenses: (r) => r.history.at(-1).at, assets: (r) => r.history.at(-1).at, salary: (p) => p.enteredAt, locations: (r) => r.requestedAt, profile: (r) => r.requestedAt, overtime: (o) => o.requestedAt, unlock: (q) => q.requestedAt, visits: (v) => v.requestedAt ?? v.createdAt, visitLocations: (v) => v.requestedAt, shiftChanges: (r) => r.history[0].at, swapConsents: (r) => r.history[0].at, places: (p) => p.requestedAt, trips: (t) => t.requestedAt, advances: (a) => a.requestedAt };
 const ROWS = {
+  requisitions: (r) => [["How many", String(r.headcount)], ["Department", r.departmentName], ["Office", r.office], ["Start by", formatDay(r.startDate, true)]],   // RC1
+  offers: (o) => [["Designation", o.designation], ["Joins", formatDay(o.joiningDate, true)], ...(o.late ? [["Late", "Yes"]] : [])],
   itApprovals: itRows,
   leave: (r) => [["Dates", requestDates(r)], ["Days", formatDays(r.days)], ["Applied", formatDay(r.appliedOn)]],
   // AT1: a day fix: what went wrong and the times asked for
@@ -248,11 +259,12 @@ function Card({ card, onClose, decide }) {
             </div>
             <div className="modal__body">
               <dl className="kv">{rows.map(([l, v]) => <div className="kv__row" key={l}><dt>{l}</dt><dd>{v}</dd></div>)}</dl>
-              {item.reason && !["exits", "exitWithdrawals", "appeals", "plans"].includes(kind) && <div className="approval-card__reason"><h3 className="approval-card__label">Reason</h3><p>{item.reason}</p></div>}
+              {item.reason && !["exits", "exitWithdrawals", "appeals", "plans", "requisitions"].includes(kind) && <div className="approval-card__reason"><h3 className="approval-card__label">Reason</h3><p>{item.reason}</p></div>}
             </div>
             <div className="modal__footer">
               {more && <InboxLink text="More" label="More in Approvals inbox" secondary />}
-              {kind === "appeals" || kind === "plans" ? <a className="btn btn--primary btn--sm" id="card-perf-open" href={kind === "appeals" ? appealUrl(item.id) : planUrl(item.id)}>{kind === "appeals" ? "Open the appeal" : "Open the plan"}</a>
+              {kind === "requisitions" || kind === "offers" ? <a className="btn btn--primary btn--sm" id="card-rec-open" href={kind === "offers" ? offerUrl(item.id) : openingUrl(item.id)}>{kind === "offers" ? "Open the offer" : "Open the opening"}</a>
+                : kind === "appeals" || kind === "plans" ? <a className="btn btn--primary btn--sm" id="card-perf-open" href={kind === "appeals" ? appealUrl(item.id) : planUrl(item.id)}>{kind === "appeals" ? "Open the appeal" : "Open the plan"}</a>
                 : kind === "goals" || kind === "reviewReopens" ? <a className="btn btn--primary btn--sm" id="card-goal-open" href={kind === "goals" ? goalUrl(item.id) : reviewUrl(getCurrentUserId(), item.userId)}>{kind === "goals" ? "Open the goal" : "Open the review"}</a>
                 : kind === "tickets" ? <a className="btn btn--primary btn--sm" id="card-ticket-open" href={ticketUrl(item.id)}>Open the ticket</a>
                 : kind === "planTasks" ? <a className="btn btn--primary btn--sm" id="card-task-open" href={taskLink(item)}>Open the checklist</a>
@@ -290,7 +302,7 @@ function bellWhat(kind, r) {
 
 // AD2: "Counts only": one line for each kind of update instead of naming them (what waits for you and what moved up stay listed)
 const COUNT_WORDS = { it: ["update on your IT requests", "updates on your IT requests"], task: ["update on your tasks", "updates on your tasks"], post: ["new announcement", "new announcements"], help: ["helpdesk update", "helpdesk updates"],
-  survey: ["survey to answer", "surveys to answer"], perf: ["performance update", "performance updates"], doc: ["document to read", "documents to read"], reminder: ["reminder", "reminders"] };
+  survey: ["survey to answer", "surveys to answer"], perf: ["performance update", "performance updates"], doc: ["document to read", "documents to read"], reminder: ["reminder", "reminders"], rec: ["recruitment update", "recruitment updates"] };
 function BellCounts({ counts }) {
   const shown = counts.filter(([, n]) => n > 0);
   if (!shown.length) return null;
@@ -316,9 +328,10 @@ function BellPanel({ onClose }) {
   const helpAll = useData(() => (bellOn(getCurrentUserId(), "helpdesk") ? helpdeskNoticesFor(getCurrentUserId()) : []), []);   // HD1: replies and results on helpdesk tickets
   const perfAll = useData(() => (bellOn(getCurrentUserId(), "performance") ? perfNews(getCurrentUserId()) : []), []);   // PM1: counts only
   const surveysAll = useData(() => (bellOn(getCurrentUserId(), "surveys") ? surveysWaiting(getCurrentUserId()) : 0), []);   // EN1: one counted line
+  const recAll = useData(() => recNews(getCurrentUserId()), []);   // RC1: interviews, scorecards due, decisions
   const reminders = useData(() => (bellOn(getCurrentUserId(), "reminders") ? reminderCount(getCurrentUserId()) : 0), []);
   const pick = (list) => (counts ? [] : list);
-  const updates = pick(updatesAll), taskUpdates = pick(taskUpdatesAll), posts = pick(postsAll), nudges = pick(nudgesAll), help = pick(helpAll), perf = pick(perfAll), surveys = counts ? 0 : surveysAll;
+  const updates = pick(updatesAll), taskUpdates = pick(taskUpdatesAll), posts = pick(postsAll), nudges = pick(nudgesAll), help = pick(helpAll), perf = pick(perfAll), rec = pick(recAll), surveys = counts ? 0 : surveysAll;
   const inbox = useData(() => canOpenPage("requests/approvals-inbox.html"), []);
   const moved = useData(() => movedUpNotices(getCurrentUserId(), { unreadOnly: true }), []);   // MG1: their own requests that moved up a step
   useEffect(() => { if (syncAnnouncementNotices(getCurrentUserId(), Date.now())) bump(); }, []);   // SD1: made lazily, once per person and post
@@ -429,6 +442,20 @@ function BellPanel({ onClose }) {
             </ul>
           </>
         )}
+        {rec.length > 0 && (
+          <>
+            <div className="bell-panel__header"><h3 className="bell-panel__title" id="bell-rec-title">Recruitment</h3></div>
+            <ul className="bell-panel__list" id="bell-rec-updates" aria-labelledby="bell-rec-title">
+              {rec.slice(0, BELL_SHOWN).map((n) => (
+                <li key={n.key} data-rec-notice={n.key}>
+                  <a className="bell-panel__item" href={n.to} onClick={() => { if (markRecNoticeRead(getCurrentUserId(), n.key)) bump(); }}>
+                    <span className="bell-panel__text"><span className="bell-panel__name">{n.text}</span><span className="bell-panel__what">{n.date ? `${formatDay(n.date, true)}, ${n.time}` : n.about}</span></span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         {moved.length > 0 && (
           <>
             <div className="bell-panel__header"><h3 className="bell-panel__title" id="bell-moved-title">Your requests</h3></div>
@@ -444,7 +471,7 @@ function BellPanel({ onClose }) {
           </>
         )}
         {counts && <BellCounts counts={[["it", updatesAll.length, pageUrl(IT_MINE)], ["task", taskUpdatesAll.length, pageUrl(MY_TODO)], ["post", postsAll.length, pageUrl(ANNOUNCEMENTS)], ["help", helpAll.length, pageUrl(HELP)],
-          ["survey", surveysAll, `${pageUrl(ENGAGEMENT)}?tab=surveys`], ["perf", perfAll.length, pageUrl(PERFORMANCE)], ["doc", nudgesAll.length, pageUrl(DOCUMENTS)], ["reminder", reminders, pageUrl(getCurrentRole()?.landing ?? "account/my-profile.html")]]} />}
+          ["survey", surveysAll, `${pageUrl(ENGAGEMENT)}?tab=surveys`], ["perf", perfAll.length, pageUrl(PERFORMANCE)], ["doc", nudgesAll.length, pageUrl(DOCUMENTS)], ["rec", recAll.length, recAll[0]?.to ?? pageUrl(MY_INTERVIEWS)], ["reminder", reminders, pageUrl(getCurrentRole()?.landing ?? "account/my-profile.html")]]} />}
         {!counts && reminders > 0 && <BellReminders userId={getCurrentUserId()} shown={BELL_SHOWN} />}{/* CH1: HR's (and a manager's team) reminders */}
         {inbox && <div className="bell-panel__footer"><InboxLink text="See all" /></div>}
       </div>

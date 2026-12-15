@@ -7,6 +7,11 @@ import { APP_NAV } from "./appNav.js";
 import { mayOpenOx1Page } from "./ox1Access.js";   // OX1
 import { getTicket } from "../../../assets/js/data/helpdesk.js";   // HD1
 import { HELPDESK_TICKET, HELPDESK_QUEUE } from "../routes.js";
+import { isRecruiter, isHiringManager } from "../../../assets/js/data/rec-store.js";   // RC1
+import { candidateFor } from "../../../assets/js/data/rec-candidates.js";
+import { offerFor } from "../../../assets/js/data/rec-offers.js";
+import { RECRUITMENT, MY_OPENINGS, MY_INTERVIEWS, OPENING, CANDIDATE, OFFER } from "../routes.js";
+const INBOX_LINK = { page: "requests/approvals-inbox.html", label: "Approvals inbox" };
 import { getVisit } from "../../../assets/js/data/visits-store.js";
 import { getItRequest } from "../../../assets/js/data/it-desk.js";
 import { pageUrl, MY_VISITS, TEAM_VISITS, VISIT_PAGE, IT_REQUEST, IT_REQUESTS, IT_MINE, MY_LOCATIONS, PLACE_REQUEST, ONBOARDING, ONBOARDING_PLAN, EXITS, EXIT_PLAN } from "../routes.js";
@@ -25,6 +30,17 @@ export const BACK_LINKS = {
   [HELPDESK_TICKET]: ({ userId, search }) => {   // HD1: HR back to the queue, the raiser to their own tickets
     const t = getTicket(userId, search.get("id") ?? "");
     return t && !t.own ? { page: HELPDESK_QUEUE, label: "Helpdesk" } : { page: "requests/my-requests.html?tab=helpdesk", label: "My requests" };
+  },
+  // RC1: a recruiter back to Recruitment, the hiring manager to their openings, an interviewer to their interviews, an approver to the inbox
+  [OPENING]: ({ userId, search }) => (isRecruiter(userId) ? { page: RECRUITMENT, label: "Recruitment" } : isHiringManager(userId, search.get("id") ?? "") ? { page: MY_OPENINGS, label: "My openings" } : INBOX_LINK),
+  [CANDIDATE]: ({ userId, search }) => {
+    const rel = candidateFor(userId, search.get("id") ?? "")?.relation, opening = search.get("opening");
+    if (opening && (rel === "recruiter" || rel === "manager")) return { page: `${OPENING}?id=${opening}`, label: "the opening" };
+    return rel === "recruiter" ? { page: `${RECRUITMENT}?tab=candidates`, label: "Candidates" } : rel === "manager" ? { page: MY_OPENINGS, label: "My openings" } : { page: MY_INTERVIEWS, label: "My interviews" };
+  },
+  [OFFER]: ({ userId, search }) => {
+    const rel = offerFor(userId, search.get("id") ?? "")?.relation;
+    return rel === "all" ? { page: `${RECRUITMENT}?tab=offers`, label: "Offers" } : rel === "manager" ? { page: MY_OPENINGS, label: "My openings" } : INBOX_LINK;
   },
   [VISIT_PAGE]: ({ userId, search }) => {
     const v = getVisit(search.get("id") ?? "");

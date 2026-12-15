@@ -22,7 +22,7 @@ The old placeholder `system/reports.html` is left as it was.
 
 ## Calendar
 
-Layers: Leave, Holidays, Birthdays and anniversaries, Trips, Client visits and Week off (by the person's region). Month and week views, at
+Layers: Leave, Holidays, Birthdays and anniversaries, Trips, Client visits and Week off (by the person's region), company events (EN1) and Interviews (RC1: only for whoever is on the panel, and recruiters). Month and week views, at
 most 62 days a read.
 
 - **Scope** (what the person may read about whom): *self* sees their own items in full; *types* (a holder of `users:view`, or the person's
@@ -55,7 +55,7 @@ line" shows the way up to the top and the people under the viewer. A phone shows
 The header search (and Ctrl+K) groups its results: **People** (the directory's fields), **Pages** (only pages the person may open),
 **My requests** (their own leave, corrections, claims, asset and IT requests, trips, advances and letters), **For approval** (what waits for
 their decision: `waitingFor`, so an approver sees it and nobody else), and for HR and the Admin **Employees** (anyone on record) and
-**Letters**. Each group is built from what the person may see, not fetched wide and filtered. Arrows, Enter and Esc work; a short debounce;
+**Letters**. **Candidates** (RC1) are found only by recruiters, the hiring manager of their opening and their interviewers. Each group is built from what the person may see, not fetched wide and filtered. Arrows, Enter and Esc work; a short debounce;
 the match is highlighted; "No results" when nothing matches. **Recent searches:** the last 5 per person, newest first, cleared by the person.
 The "/" key stays the sidebar's "Find a page" (SD1).
 

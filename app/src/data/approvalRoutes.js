@@ -17,8 +17,9 @@ import { allTrips, getTrip, tripRoute } from "../../../assets/js/data/travel.js"
 import { allAdvances, getAdvance, advanceRoute } from "../../../assets/js/data/advances.js";
 import { exitRoute, getExitRequest, exitsAtManager } from "../../../assets/js/data/exits.js";   // OX1
 import { goalRoute, goalsAtManager } from "../../../assets/js/data/perf-goals.js";   // PM1
+import { requisitionRoute, requisitionsAtManager } from "../../../assets/js/data/rec-requisitions.js";   // RC1
 import { getUser } from "../../../assets/js/data/store.js";
-import { pageUrl, MY_VISITS, MY_LOCATIONS, ATT_REQUESTS, PERFORMANCE } from "../routes.js";
+import { pageUrl, MY_OPENINGS, MY_VISITS, MY_LOCATIONS, ATT_REQUESTS, PERFORMANCE } from "../routes.js";
 
 const nameOf = (id) => getUser(id)?.name ?? id;
 // AD2: workflow is the rules the request was sent under, when an Admin had changed them (data/workflow-settings.js)
@@ -40,6 +41,7 @@ export function routeOfItem(kind, r) {
   if (kind === "advances") { const a = getAdvance(r.id); return a?.status === "waiting-manager" ? advanceRoute(a) : null; }
   if (kind === "exits") { const x = getExitRequest(r.id); return x?.status === "waiting-manager" ? exitRoute(x) : null; }   // OX1
   if (kind === "goals") return goalRoute(r);   // PM1
+  if (kind === "requisitions") return r.status === "waiting-manager" ? requisitionRoute(r) : null;   // RC1: the manager stage only
   return null;
 }
 export function itemFlags(kind, r, viewerId) {
@@ -63,6 +65,7 @@ function waitingItems(only = null) {
   for (const a of allAdvances()) if (a.status === "waiting-manager" && mine(a.userId)) add("advances", a.id, a.userId, "advance request", advanceRoute(a), "requests/claim-expense.html");
   for (const x of exitsAtManager()) if (mine(x.userId)) add("exits", x.id, x.userId, "resignation", exitRoute(x), "requests/my-requests.html");   // OX1
   for (const g of goalsAtManager()) if (mine(g.ownerId)) add("goals", g.id, g.ownerId, "goal", goalRoute(g), PERFORMANCE);   // PM1
+  for (const r of requisitionsAtManager()) if (mine(r.hiringManagerId)) add("requisitions", r.id, r.hiringManagerId, "opening", requisitionRoute(r), MY_OPENINGS);   // RC1
   return out;
 }
 

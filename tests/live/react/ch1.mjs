@@ -340,7 +340,7 @@ if (ONLY.includes("S")) {
   const order = await n.t.evaluate(() => [...document.querySelectorAll('#sidebar__nav [data-group="People"] a[href]')].map((x) => new URL(x.href).pathname.replace("/pages/", "")));
   check("S2", "in the People group, after Users, Departments, Designations and Roles (those HR may open), before the imports", order.includes(LETTERS) && order.indexOf(LETTERS) > order.indexOf("users/users-list.html") && !order.slice(order.indexOf(LETTERS) + 1).some((h) => /departments|designations|roles-list/.test(h)), j(order));
   const p = n.info.perms;
-  check("S3", `168 permissions in 65 modules (Admin ${p.roles.admin}, HR ${p.roles.hr}, Finance ${p.roles.fin}, Employee ${p.roles.emp}, IT ${p.roles.it})`, p.all === 168 && p.modules === 65 /* EN1 (behaviour; was 167 / 64: engagement:manage) */ /* PM1 (behaviour; was 166 / 63: performance:manage) */ /* HD1 (behaviour; was 163 / 61: helpdesk:manage, helpdesk:grievances, learning:manage) */ /* OX1 (behaviour; was 160 / 58: onboarding:manage, exit:manage, documents:manage) */ && j(p.roles) === j({ admin: 163, hr: 98, fin: 75, emp: 42, it: 57 }), j(p));
+  check("S3", `169 permissions in 65 modules (Admin ${p.roles.admin}, HR ${p.roles.hr}, Finance ${p.roles.fin}, Employee ${p.roles.emp}, IT ${p.roles.it})`, p.all === 169 && p.modules === 65 /* RC1 (behaviour; was 168: recruitment:manage) */ /* EN1 (behaviour; was 167 / 64: engagement:manage) */ /* PM1 (behaviour; was 166 / 63: performance:manage) */ /* HD1 (behaviour; was 163 / 61: helpdesk:manage, helpdesk:grievances, learning:manage) */ /* OX1 (behaviour; was 160 / 58: onboarding:manage, exit:manage, documents:manage) */ && j(p.roles) === j({ admin: 164, hr: 99, /* RC1 */ fin: 75, emp: 42, it: 57 }), j(p));
   await n.ctx.close();
 }
 

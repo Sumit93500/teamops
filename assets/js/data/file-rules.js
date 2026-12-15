@@ -13,10 +13,10 @@
 //   KINDS  LIMITS  sniffType(bytes)  sanitizeName(name)  extensionOf(name)  checkFile(kind, name, bytes) -> { ok, type, mime, name } | { ok: false, code, error }
 //   sha256Hex(bytes) (async)  readBytes(file) (async: a Blob / File, an ArrayBuffer or a Uint8Array)  formatSize(bytes)
 
-export const KINDS = ["expense-payslip", "profile-photo", "employee-document", "company-document", "my-document", "helpdesk-attachment", "training-certificate", "goal-attachment"];   // OX1, HD1, PM1: the last five live in data/stored-file.js
+export const KINDS = ["expense-payslip", "profile-photo", "employee-document", "company-document", "my-document", "helpdesk-attachment", "training-certificate", "goal-attachment", "candidate-resume"];   // OX1, HD1, PM1, RC1: the last six live in data/stored-file.js
 export const MB = 1024 * 1024;
-export const LIMITS = { "expense-payslip": 5 * MB, "profile-photo": 2 * MB, "employee-document": 5 * MB, "company-document": MB, "my-document": MB, "helpdesk-attachment": MB, "training-certificate": MB, "goal-attachment": MB };
-export const TYPES_FOR = { "expense-payslip": ["pdf", "jpg", "png"], "profile-photo": ["jpg", "png"], "employee-document": ["pdf", "jpg", "png"], "company-document": ["pdf", "jpg", "png"], "my-document": ["pdf", "jpg", "png"], "helpdesk-attachment": ["pdf", "jpg", "png"], "training-certificate": ["pdf", "jpg", "png"], "goal-attachment": ["pdf", "jpg", "png"] };
+export const LIMITS = { "expense-payslip": 5 * MB, "profile-photo": 2 * MB, "employee-document": 5 * MB, "company-document": MB, "my-document": MB, "helpdesk-attachment": MB, "training-certificate": MB, "goal-attachment": MB, "candidate-resume": MB };
+export const TYPES_FOR = { "expense-payslip": ["pdf", "jpg", "png"], "profile-photo": ["jpg", "png"], "employee-document": ["pdf", "jpg", "png"], "company-document": ["pdf", "jpg", "png"], "my-document": ["pdf", "jpg", "png"], "helpdesk-attachment": ["pdf", "jpg", "png"], "training-certificate": ["pdf", "jpg", "png"], "goal-attachment": ["pdf", "jpg", "png"], "candidate-resume": ["pdf", "jpg", "png"] };
 export const MIME = { pdf: "application/pdf", jpg: "image/jpeg", png: "image/png" };
 export const TYPE_WORD = { pdf: "PDF", jpg: "JPG", png: "PNG" };
 const EXT_TYPE = { pdf: "pdf", jpg: "jpg", jpeg: "jpg", png: "png" };

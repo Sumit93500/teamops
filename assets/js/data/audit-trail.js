@@ -89,6 +89,14 @@ export const AUDIT_KINDS = [
   // AD2: data/workflow-settings.js, notification-settings.js, company-settings.js, attendance-sources.js (ids, field names and counts; never a key or a logo)
   "workflow-changed", "workflow-reset", "notification-setting-changed", "notification-prefs-changed", "company-settings-changed",
   "attendance-source-added", "attendance-source-changed", "attendance-source-key-changed", "attendance-source-removed", "attendance-source-imported",
+  // RC1: data/rec-*.js (ids and states only; never a candidate's name, a score, a comment, pay or a reason)
+  "rec-requisition-saved", "rec-requisition-deleted", "rec-requisition-sent", "rec-requisition-approved", "rec-requisition-rejected",
+  "rec-requisition-held", "rec-requisition-resumed", "rec-requisition-closed", "rec-candidate-added", "rec-candidate-changed",
+  "rec-candidate-linked", "rec-candidate-moved", "rec-referral-made", "rec-interview-scheduled", "rec-interview-rescheduled",
+  "rec-interview-cancelled", "rec-interview-outcome", "rec-scorecard-submitted", "rec-scorecard-corrected", "rec-offer-prepared",
+  "rec-offer-approved", "rec-offer-rejected", "rec-offer-sent", "rec-offer-accepted", "rec-offer-declined",
+  "rec-offer-expired", "rec-offer-cancelled", "rec-joiner-drafted", "rec-joiner-created", "rec-joiner-cancelled",
+  "rec-settings-changed",
 ];
 export const AUDIT_LABEL = {
   "report-disabled": "Report turned off", "report-enabled": "Report turned on", "report-recommended": "Report marked recommended",   // AD1
@@ -189,6 +197,17 @@ export const AUDIT_LABEL = {
   "shift-change-requested": "Shift change asked for", "shift-swap-agreed": "Shift swap agreed to", "shift-swap-declined": "Shift swap declined",
   "shift-change-approved": "Shift change approved", "shift-change-rejected": "Shift change rejected", "shift-change-cancelled": "Shift change cancelled",
   "attendance-bulk-marked": "Attendance marked in bulk",
+  "rec-requisition-saved": "Opening draft saved", "rec-requisition-deleted": "Opening draft deleted", "rec-requisition-sent": "Opening sent for approval",
+  "rec-requisition-approved": "Opening approved at a stage", "rec-requisition-rejected": "Opening not approved", "rec-requisition-held": "Opening put on hold",
+  "rec-requisition-resumed": "Opening opened again", "rec-requisition-closed": "Opening closed", "rec-candidate-added": "Candidate added",
+  "rec-candidate-changed": "Candidate changed", "rec-candidate-linked": "Candidate added to an opening", "rec-candidate-moved": "Candidate moved to a stage",
+  "rec-referral-made": "Candidate referred", "rec-interview-scheduled": "Interview scheduled", "rec-interview-rescheduled": "Interview moved",
+  "rec-interview-cancelled": "Interview cancelled", "rec-interview-outcome": "Interview outcome recorded", "rec-scorecard-submitted": "Scorecard submitted",
+  "rec-scorecard-corrected": "Scorecard corrected", "rec-offer-prepared": "Offer prepared", "rec-offer-approved": "Offer approved at a stage",
+  "rec-offer-rejected": "Offer not approved", "rec-offer-sent": "Offer sent", "rec-offer-accepted": "Offer accepted",
+  "rec-offer-declined": "Offer declined", "rec-offer-expired": "Offer expired", "rec-offer-cancelled": "Offer cancelled",
+  "rec-joiner-drafted": "Joiner draft made", "rec-joiner-created": "Employee created from a joiner draft", "rec-joiner-cancelled": "Joiner draft cancelled",
+  "rec-settings-changed": "Recruitment settings changed",
 };
 
 const empty = () => ({ version: 1, nextNum: 1, events: [] });

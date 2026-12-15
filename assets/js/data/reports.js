@@ -4,7 +4,7 @@
 //
 // A report definition:
 //   { id, title, group ("People" | "Attendance" | "Leave" | "Money" | "Documents"), permission (an existing permission), alsoForReports (a manager
-//     may run it for their direct reports), about (one sentence),
+//     may run it for their direct reports), alsoForOpenings (RC1: a hiring manager may run it for the openings they asked for), about (one sentence),
 //     columns [{ key, label, type: "text" | "number" | "date" | "money" | "minutes", tone? "good" | "warn" | "bad" (PM1) }],
 //     filters [{ key, label, type: "date" | "select", options? [{ value, label }] }],
 //     run(filters, viewer, scope) -> rows }       scope: null = everyone, else a Set of the user ids the viewer may see (their direct reports)
@@ -33,7 +33,8 @@ import { CATEGORIES } from "./expenses.js";
 import { allTrips, claimedAgainst, estimateOf } from "./travel.js";
 import { budgetFlagFor } from "./budgets.js";
 import { allFunds, balanceOf, lowMarkOf, fundScopeWords } from "./petty-cash.js";
-import { issuedLetters } from "./letters.js";
+import { issuedLetters, letterPerson } from "./letters.js";   // RC1: letterPerson
+import { openingScope, hiringFunnel, timeToHire, sourceQuality, offerAcceptance, openPositions } from "./rec-reports.js";
 import { allCompanyDocuments, acknowledgementsOf } from "./company-documents.js";   // OX1
 import { officeNow } from "./shift-engine.js";
 import { queueTickets, HELPDESK_CATEGORIES } from "./helpdesk.js";   // HD1
@@ -62,6 +63,7 @@ const col = (key, label, type = "text") => ({ key, label, type });
 const dateFilters = [{ key: "from", label: "From", type: "date" }, { key: "to", label: "To", type: "date" }];
 const deptFilter = () => ({ key: "department", label: "Department", type: "select", options: [{ value: "", label: "All departments" }, ...getAllDepartments().map((d) => ({ value: d.code, label: d.name }))] });
 const deptName = (code) => getAllDepartments().find((d) => d.code === code)?.name ?? code ?? "";
+const withDept = (r) => ({ ...r, department: deptName(r.department) });   // RC1
 const inScope = (scope, id) => scope === null || scope.has(id);
 // the people a report is about: active, in scope, optionally one department
 const people = (scope, f) => getAllUsers().filter((u) => u.status !== "inactive" && inScope(scope, u.id) && (!f.department || u.department === f.department))
@@ -139,7 +141,7 @@ const DEFS = [
     run: () => allFunds().filter((x) => x.active).map((x) => ({ fund: x.name, scope: fundScopeWords(x), float: x.float, balance: balanceOf(x.id), low: balanceOf(x.id) <= lowMarkOf(x) ? "Low" : "" })).sort((a, b) => a.fund.localeCompare(b.fund)) },
   { id: "letters-issued", title: "Letters issued", group: "Documents", permission: "letters:issue", about: "Letters issued in a period.",
     columns: [col("number", "Number"), col("person", "Person"), col("template", "Letter"), col("issuedBy", "Issued by"), col("date", "Issued on", "date"), col("status", "Status")], filters: dateFilters,
-    run: (f, v) => (issuedLetters(v.id) ?? []).map((l) => ({ number: l.number, person: getUser(l.userId)?.name ?? l.userId, template: l.templateName, issuedBy: getUser(l.issuedBy)?.name ?? l.issuedBy, date: String(l.issuedAt).slice(0, 10), status: l.voidedAt ? "Voided" : "Issued" }))
+    run: (f, v) => (issuedLetters(v.id) ?? []).map((l) => ({ number: l.number, person: l.candidateId ? `Candidate ${l.candidateId}` : letterPerson(l), template: l.templateName, issuedBy: getUser(l.issuedBy)?.name ?? l.issuedBy, date: String(l.issuedAt).slice(0, 10), status: l.voidedAt ? "Voided" : "Issued" }))
       .filter((r) => r.date >= f.from && r.date <= f.to).sort((a, b) => a.date.localeCompare(b.date) || a.number.localeCompare(b.number)) },
   { id: "policy-acknowledgements", title: "Policy acknowledgements", group: "Documents", permission: "documents:manage", about: "Who has and who has not acknowledged the current version of each company document that asks for it.",   // OX1
     columns: [col("document", "Document"), col("version", "Version", "number"), col("person", "Person"), col("department", "Department"), col("status", "Status"), col("date", "Acknowledged on", "date")],
@@ -253,6 +255,22 @@ const DEFS = [
     run: (f) => allJobChanges().filter((c) => c.status !== "cancelled" && c.effective >= f.from && c.effective <= f.to)
       .map((c) => ({ person: getUser(c.userId)?.name ?? c.userId, change: changeWords(c), effective: c.effective, status: c.status === "applied" ? "Applied" : "Takes effect later", recordedBy: getUser(c.recordedBy)?.name ?? c.recordedBy }))
       .sort((a, b) => a.effective.localeCompare(b.effective) || a.person.localeCompare(b.person)) },
+  // RC1: hiring (data/rec-reports.js). Counts only: no candidate, no pay. A hiring manager runs them over the openings they asked for.
+  { id: "hiring-funnel", title: "Hiring funnel", group: "People", permission: "recruitment:manage", alsoForOpenings: true, about: "Candidates in each stage, for every opening. Counts only.",
+    columns: [col("opening", "Opening"), col("designation", "Role"), col("department", "Department"), col("applied", "Applied", "number"), col("screening", "Screening", "number"), col("interview", "Interview", "number"), col("offer", "Offer", "number"), { ...col("hired", "Hired", "number"), tone: "good" }, col("rejected", "Rejected", "number"), col("withdrawn", "Withdrawn", "number"), col("total", "All", "number")], filters: [deptFilter()],
+    run: (f, v, scope) => hiringFunnel(scope, f.department).map(withDept) },
+  { id: "time-to-hire", title: "Time to hire", group: "People", permission: "recruitment:manage", alsoForOpenings: true, about: "Average days from an approved opening to an accepted offer.",
+    columns: [col("opening", "Opening"), col("designation", "Role"), col("department", "Department"), col("accepted", "Offers accepted", "number"), col("days", "Average days", "number")], filters: [deptFilter()],
+    run: (f, v, scope) => timeToHire(scope, f.department).map(withDept) },
+  { id: "source-quality", title: "Source quality", group: "People", permission: "recruitment:manage", alsoForOpenings: true, about: "Where candidates come from, and how many reach an interview or are hired.",
+    columns: [col("source", "Source"), col("candidates", "Candidates", "number"), col("interviewed", "Interviewed", "number"), { ...col("hires", "Hired", "number"), tone: "good" }], filters: [],
+    run: (f, v, scope) => sourceQuality(scope) },
+  { id: "offer-acceptance", title: "Offer acceptance", group: "People", permission: "recruitment:manage", alsoForOpenings: true, about: "Offers sent, accepted and declined, by department.",
+    columns: [col("department", "Department"), col("sent", "Sent", "number"), { ...col("accepted", "Accepted", "number"), tone: "good" }, { ...col("declined", "Declined", "number"), tone: "warn" }, col("expired", "Expired", "number"), col("waiting", "No answer yet", "number")], filters: [deptFilter()],
+    run: (f, v, scope) => offerAcceptance(scope, f.department).map(withDept) },
+  { id: "open-positions", title: "Open positions", group: "People", permission: "recruitment:manage", alsoForOpenings: true, about: "Openings that still need people, and how long they have been open.",
+    columns: [col("opening", "Opening"), col("designation", "Role"), col("department", "Department"), col("state", "Status"), col("headcount", "Needed", "number"), col("hired", "Hired", "number"), col("left", "Still needed", "number"), col("inProcess", "In process", "number"), col("ageDays", "Days open", "number")], filters: [deptFilter()],
+    run: (f, v, scope) => openPositions(scope, f.department).map(withDept) },
 ];
 
 // the viewer's scope for a report: { scope: null | Set } or null (not allowed)
@@ -261,6 +279,10 @@ function scopeFor(v, def) {
   if (def.alsoForReports) {
     const team = new Set(directReportsOf(v.id).filter((u) => u.status !== "inactive").map((u) => u.id));
     if (team.size) return { scope: team, words: "your team" };
+  }
+  if (def.alsoForOpenings) {   // RC1: the openings a hiring manager asked for (ids of openings, not of people)
+    const mine = openingScope(v.id);
+    if (mine.size) return { scope: mine, words: "your openings" };
   }
   return null;
 }
@@ -275,7 +297,7 @@ export function reportsFor(viewerId) {
 }
 
 // AD1: every definition (no rows, no rows run) for the Admin's catalog, and the people who may run one today
-export const reportDefinitions = () => DEFS.map((d) => ({ id: d.id, title: d.title, group: d.group, about: d.about, permission: d.permission, alsoForReports: Boolean(d.alsoForReports), columns: d.columns.map((c) => ({ ...c })) }));
+export const reportDefinitions = () => DEFS.map((d) => ({ id: d.id, title: d.title, group: d.group, about: d.about, permission: d.permission, alsoForReports: Boolean(d.alsoForReports), ...(d.alsoForOpenings ? { alsoForOpenings: true } : {}), columns: d.columns.map((c) => ({ ...c })) }));
 export function reportAccess(id) {
   const def = DEFS.find((d) => d.id === id);
   const out = { everyone: [], team: [] };

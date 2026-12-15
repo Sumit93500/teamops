@@ -13,22 +13,22 @@ import { typeLabel, requestDates, formatDay } from "../../../assets/js/ui/leave-
 import { assetTypeLabel } from "../../../assets/js/ui/inventory-view.js";
 import { pageUrl, IT_REQUEST } from "../routes.js";
 import { findablePages } from "./Sidebar.jsx";
-import { searchPeople, searchEmployees, searchLetters, myMore, searchHelpdesk } from "../../../assets/js/data/search-data.js";   // CD1
+import { searchPeople, searchEmployees, searchLetters, myMore, searchHelpdesk, searchCandidateRows } from "../../../assets/js/data/search-data.js";   // CD1
 import { waitingFor } from "../data/waiting.js";
 import { reportsFor } from "../../../assets/js/data/reports.js";   // AD1
 import { REPORTS_PAGE } from "../routes.js";
 const APPROVALS = "requests/approvals-inbox.html";
 const WAIT_WORDS = { leave: "Leave request", corrections: "Attendance correction", expenses: "Expense claim", assets: "Asset request", salary: "Salary change", locations: "Location change",
   profile: "Profile change", overtime: "Overtime", unlock: "Unlock request", visits: "Visit", visitLocations: "Visit punch", itApprovals: "IT request", shiftChanges: "Shift change",
-  swapConsents: "Shift swap", places: "Place request", trips: "Trip", advances: "Advance", exits: "Resignation", exitWithdrawals: "Resignation withdrawal", planTasks: "Checklist task", tickets: "Helpdesk ticket", goals: "Goal", reviewReopens: "Self-review to reopen", appeals: "Appeal" };   // HD1; PM1; PM2
+  swapConsents: "Shift swap", places: "Place request", trips: "Trip", advances: "Advance", exits: "Resignation", exitWithdrawals: "Resignation withdrawal", planTasks: "Checklist task", tickets: "Helpdesk ticket", goals: "Goal", reviewReopens: "Self-review to reopen", appeals: "Appeal", requisitions: "Opening", offers: "Offer" };   // HD1; PM1; PM2; RC1
 const toLink = (r) => (r.to ? r : { ...r, to: `${pageUrl(r.page)}${r.id ? `?id=${encodeURIComponent(r.id)}` : r.q ? `?q=${encodeURIComponent(r.q)}` : ""}` });
 
 // CD1: the groups are People (the directory's fields, data/search-data.js), Pages, My requests (leave, corrections, claims, asset and IT requests, trips,
 // advances, letters issued to the person), For approval (what waits for their decision: data/waiting.js, only an approver has any) and, for HR and the
 // Admin, Employees (anyone on record, inactive too) and Letters. Each group is built from what the person may see, never fetched wide and filtered.
 export const MAX_EACH = 5;
-export const GROUPS = { person: "People", page: "Pages", report: "Reports", request: "My requests", approval: "For approval", ticket: "Helpdesk queue", employee: "Employees", letter: "Letters" };
-export const GROUP_ORDER = ["person", "page", "report", "request", "approval", "ticket", "employee", "letter"];
+export const GROUPS = { person: "People", page: "Pages", report: "Reports", request: "My requests", approval: "For approval", ticket: "Helpdesk queue", employee: "Employees", letter: "Letters", candidate: "Candidates" };   // RC1: Candidates, from data/rec-candidates.js's own scope
+export const GROUP_ORDER = ["person", "page", "report", "request", "approval", "ticket", "candidate", "employee", "letter"];
 const MY_REQUESTS = "requests/my-requests.html";
 const STATUS = { pending: "Pending", approved: "Approved", rejected: "Rejected", cancelled: "Cancelled", paid: "Paid", fulfilled: "Fulfilled", closed: "Closed" };
 const has = (text, q) => text.toLowerCase().includes(q);
@@ -82,4 +82,5 @@ export const employeeResults = (q, userId) => searchEmployees(userId, q).map(toL
 export const letterResults = (q, userId) => searchLetters(userId, q).map(toLink);
 export const ticketResults = (q, userId) => searchHelpdesk(userId, q).slice(0, MAX_EACH).map(toLink);   // HD1: HR's queue
 
-export const searchResults = (q, userId, role) => [...peopleResults(q, userId), ...pageResults(q, userId, role), ...reportResults(q, userId), ...requestResults(q, userId), ...approvalResults(q, userId, role), ...ticketResults(q, userId), ...employeeResults(q, userId), ...letterResults(q, userId)];
+export const candidateResults = (q, userId) => searchCandidateRows(userId, q).map(toLink);   // RC1: a recruiter's, a hiring manager's or a panelist's own
+export const searchResults = (q, userId, role) => [...peopleResults(q, userId), ...pageResults(q, userId, role), ...reportResults(q, userId), ...requestResults(q, userId), ...approvalResults(q, userId, role), ...ticketResults(q, userId), ...candidateResults(q, userId), ...employeeResults(q, userId), ...letterResults(q, userId)];

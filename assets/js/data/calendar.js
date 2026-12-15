@@ -32,10 +32,11 @@ import { packOn } from "./region-settings.js";
 import { weekdayOf } from "./shift-engine.js";
 import { logEvent } from "./audit-trail.js";
 import { calendarEvents } from "./company-events.js";   // EN1
+import { calendarInterviews } from "./rec-interviews.js";   // RC1: for a panelist and for recruiters, nobody else
 
 const KEY = "calendar-settings";
-export const LAYERS = ["leave", "holiday", "birthday", "trip", "visit", "weekoff", "events"];   // EN1: company events, by their audience
-export const LAYER_WORDS = { leave: "Leave", holiday: "Holidays", birthday: "Birthdays and anniversaries", trip: "Trips", visit: "Client visits", weekoff: "Week off", events: "Events" };
+export const LAYERS = ["leave", "holiday", "birthday", "trip", "visit", "weekoff", "events", "interview"];   // EN1: company events, by their audience; RC1: interviews
+export const LAYER_WORDS = { leave: "Leave", holiday: "Holidays", birthday: "Birthdays and anniversaries", trip: "Trips", visit: "Client visits", weekoff: "Week off", events: "Events", interview: "Interviews" };
 export const MAX_DAYS = 62;
 const TYPE_WORDS = { casual: "Casual leave", sick: "Sick leave", earned: "Earned leave", wfh: "Work from home", unpaid: "Unpaid leave" };
 const LAYER_ORDER = Object.fromEntries(LAYERS.map((l, i) => [l, i]));
@@ -108,6 +109,7 @@ export function calendarItems(viewerId, from, to, { layers = LAYERS, scope = "te
   const byId = new Map(people.map((u) => [u.id, u]));
 
   if (on.has("events")) for (const e of calendarEvents(v.id, from, to)) add("events", e.date, null, e.title, e.detail, e.cancelled ? "cancelled" : "approved");   // EN1
+  if (on.has("interview")) for (const i of calendarInterviews(v.id, from, to)) { add("interview", i.date, null, i.title, i.detail); out.at(-1).key += `|${i.id}`; out.at(-1).candidateId = i.candidateId; }   // RC1
   if (on.has("leave")) {
     for (const r of allRequests()) {
       const p = byId.get(r.userId);

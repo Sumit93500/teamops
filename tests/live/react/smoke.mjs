@@ -69,7 +69,9 @@ async function worker() {
     const as2 = (who === "hr" || who === "fin") && ["inventory/items.html", "inventory/asset-assignment.html", "inventory/stock-movements.html", "inventory/vendors.html"].includes(p) && o.at === "errors/403.html" && n.at === p;
     // CI1: the Mark attendance page is gone: its old route opens the person's own dashboard, inside the shell
     const ci1 = p === "attendance/mark-attendance.html" && who !== "out" && o.at === p && /^dashboard\//.test(n.at) && n.shell;
-    const ok = (e1 || as2 || ci1 || (n.at === o.at && n.shell === o.shell)) && !n.errs.length && n.main > 0; if (n.shell) shells++;
+    // RC1: the Candidates page is a tab of the app's Recruitment page; its old address opens that tab (react/rc1.mjs N3)
+    const rc1 = p === "recruitment/candidates.html" && o.at === p && n.at === "recruitment/job-openings.html" && n.shell;
+    const ok = (e1 || as2 || ci1 || rc1 || (n.at === o.at && n.shell === o.shell)) && !n.errs.length && n.main > 0; if (n.shell) shells++;
     const kind = n.at === "auth/login.html" && p !== n.at ? "to sign-in" : n.at === "errors/403.html" && p !== n.at ? "to 403" : n.at === p ? "opened" : "elsewhere";
     tally[`${who} ${kind}`] = (tally[`${who} ${kind}`] ?? 0) + 1;
     if (ok) passed++; else { failed++; fails.push(`FAIL  ${who.padEnd(5)} ${p}  old->${o.at}  new->${n.at}  main=${n.main}  shell old ${o.shell} new ${n.shell}  ${n.errs.join(" | ")}`); }

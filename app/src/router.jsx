@@ -101,6 +101,12 @@ import { HELPDESK_TICKET, HELPDESK_QUEUE, LEARNING, PERFORMANCE } from "./routes
 import { RECOGNITION, ENGAGEMENT } from "./routes.js";   // EN1
 import Recognition from "./pages/Recognition.jsx";
 import Engagement from "./pages/Engagement.jsx";
+import Recruitment from "./pages/Recruitment.jsx";   // RC1
+import RecruitmentOpening from "./pages/RecruitmentOpening.jsx";
+import Candidate from "./pages/Candidate.jsx";
+import RecruitmentOffer from "./pages/RecruitmentOffer.jsx";
+import { MyOpenings, MyInterviews, MyReferrals } from "./pages/MyRecruitment.jsx";
+import { RECRUITMENT, OLD_CANDIDATES, MY_OPENINGS, MY_INTERVIEWS, MY_REFERRALS, OPENING, CANDIDATE, OFFER } from "./routes.js";
 import Directory from "./pages/Directory.jsx";
 import OrgChart from "./pages/OrgChart.jsx";
 import Reports from "./pages/Reports.jsx";
@@ -265,6 +271,14 @@ export const router = createBrowserRouter([{ element: <AccountGate />, children:
   { path: pageUrl(PERFORMANCE), element: <Performance /> },   // PM1
   { path: pageUrl(RECOGNITION), element: <Recognition /> },   // EN1
   { path: pageUrl(ENGAGEMENT), element: <Engagement /> },
+  { path: pageUrl(RECRUITMENT), element: <Recruitment /> },   // RC1: recruitment (each page carries its own guard)
+  { path: pageUrl(OLD_CANDIDATES), element: <Navigate to={`${pageUrl(RECRUITMENT)}?tab=candidates`} replace /> },
+  { path: pageUrl(MY_OPENINGS), element: <MyOpenings /> },
+  { path: pageUrl(MY_INTERVIEWS), element: <MyInterviews /> },
+  { path: pageUrl(MY_REFERRALS), element: <MyReferrals /> },
+  { path: pageUrl(OPENING), element: <RecruitmentOpening /> },
+  { path: pageUrl(CANDIDATE), element: <Candidate /> },
+  { path: pageUrl(OFFER), element: <RecruitmentOffer /> },
   { path: pageUrl(MY_TODO), element: <MyTodo /> },   // TD1: the to-do
   { path: pageUrl(TEAM_TASKS), element: <TeamTasks /> },
   ...ALL_PAGES.map((page) => ({ path: pageUrl(page), element: <RequireRoute page={page}>{pageElement(page)}</RequireRoute> })),

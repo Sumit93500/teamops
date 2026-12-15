@@ -18,11 +18,12 @@ import { getUser, getAllUsers } from "./store.js";
 import { hasPermission } from "../config/roles.js";
 import { profileLinkable } from "./employee-record.js";
 import { directoryRows } from "./directory.js";
-import { issuedLetters, lettersFor } from "./letters.js";
+import { issuedLetters, lettersFor, letterPerson } from "./letters.js";
 import { tripsFor, TRIP_STATUS } from "./travel.js";
 import { advancesFor, ADVANCE_STATUS } from "./advances.js";
 import { searchTickets, TICKET_STATUS } from "./helpdesk.js";   // HD1
 import { searchOwnGoals, GOAL_STATUS } from "./perf-goals.js";   // PM1
+import { searchCandidates } from "./rec-candidates.js";   // RC1
 
 export const MAX_EACH = 5, RECENT_MAX = 5, QUERY_MAX = 60;
 export const TICKET_PAGE = "helpdesk/ticket.html";   // HD1
@@ -54,9 +55,8 @@ export function searchLetters(viewerId, query) {
   const q = norm(query);
   const list = q ? issuedLetters(viewerId) : null;   // null for anyone without letters:issue
   if (!list) return [];
-  const name = (id) => getUser(id)?.name ?? id;
-  return list.filter((l) => has(l.number, q) || has(l.templateName, q) || has(name(l.userId), q)).slice(0, MAX_EACH)
-    .map((l) => ({ kind: "letter", label: `${l.number}, ${l.templateName}`, meta: `Letter to ${name(l.userId)}${l.voidedAt ? ", voided" : ""}`, page: LETTERS_PAGE }));
+  return list.filter((l) => has(l.number, q) || has(l.templateName, q) || has(letterPerson(l), q)).slice(0, MAX_EACH)
+    .map((l) => ({ kind: "letter", label: `${l.number}, ${l.templateName}`, meta: `Letter to ${letterPerson(l)}${l.voidedAt ? ", voided" : ""}`, page: LETTERS_PAGE }));
 }
 
 export function myMore(viewerId, query) {
@@ -74,6 +74,10 @@ export function myMore(viewerId, query) {
 export function searchHelpdesk(viewerId, query) {
   return searchTickets(viewerId, query).queue.map((t) => ({ kind: "ticket", label: `${t.id}, ${t.subject}`, meta: `Helpdesk, ${t.requesterName}, ${TICKET_STATUS[t.status]}`, page: TICKET_PAGE, id: t.id }));
 }
+
+// RC1: candidates, by the recruitment scope (rec-store.js relationTo): recruiters, the opening's hiring manager, an interviewer of theirs; empty for anyone else
+export const CANDIDATE_PAGE = "recruitment/candidate.html";
+export const searchCandidateRows = (viewerId, query) => searchCandidates(viewerId, query).slice(0, MAX_EACH).map((c) => ({ kind: "candidate", label: c.name, meta: ["Candidate", c.currentRole].filter(Boolean).join(", "), page: CANDIDATE_PAGE, id: c.id }));
 
 // ---------- recent searches ----------
 const rkey = (userId) => `search-recent:${userId}`;

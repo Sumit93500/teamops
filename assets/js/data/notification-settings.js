@@ -3,7 +3,7 @@
 //   "officeos:notification-settings"      { version: 1, events: { <id>: { bell, locked } }, channels: ["bell"], setBy, setAt }
 //   "officeos:notification-prefs:<userId>" { version: 1, muted: [ids], bellMode: "list" | "count" }
 // Nothing is stored until someone changes something: until then every event is on and the bell lists.
-// MANDATORY (locked here, in the code): approvals waiting, locked accounts, checklist tasks and requests that moved up. Neither the Admin nor a
+// MANDATORY (locked here, in the code): approvals waiting (RC1: openings and offers too), locked accounts, checklist tasks and requests that moved up. Neither the Admin nor a
 // person can turn them off, whatever is stored. `channels` is there for the server (e-mail and the rest come with it); this build only has the bell.
 //   NOTIFICATION_EVENTS   eventsFor(actorId) (Admin)   setEventBell(actorId, id, on)   bellOn(userId, id)
 //   myNotifications(userId) -> { bellMode, events: [{ id, label, about, locked, off (by the Admin), muted }] }
@@ -27,6 +27,11 @@ export const NOTIFICATION_EVENTS = Object.freeze([
   { id: "surveys", label: "Surveys to answer", about: "Open surveys you haven't answered", audience: "Everyone asked" },
   { id: "performance", label: "Performance updates", about: "Goals, feedback, reviews, results and plans, as counts", audience: "The person, or their manager" },
   { id: "documents", label: "Documents to read", about: "HR asks you to read and acknowledge one", audience: "The people asked" },
+  // RC1: recruitment (data/rec-notices.js); openings and offers waiting come with the approvals above
+  { id: "hiring-approvals", label: "Openings and offers to approve", about: "A new opening or an offer waits for your decision", audience: "Whoever decides them", locked: "Someone is waiting for an answer." },
+  { id: "interviews", label: "Interviews", about: "An interview you are on is scheduled, moved or cancelled", audience: "The interviewers" },
+  { id: "scorecards", label: "Scorecards due", about: "An interview took place and your scorecard isn't in", audience: "The interviewers" },
+  { id: "rec-decisions", label: "Hiring decisions", about: "Your opening or an offer you prepared was decided, or an offer was answered", audience: "Whoever asked for it" },
   { id: "reminders", label: "People reminders", about: "Birthdays, work anniversaries, probation, contracts and document expiry", audience: "HR, Admins and managers" },
 ].map(Object.freeze));
 export const BELL_MODES = ["list", "count"];

@@ -102,6 +102,17 @@ A person sees only posts for their audience. Opening the page marks them read; t
 audience now, the poster left out, each person once. The dashboard card shows the latest three, pinned first; the bell shows only how many
 are new, never the list.
 
+## From an accepted offer (RC1)
+
+When a candidate accepts an offer, Recruitment makes a **joiner draft**: the name, designation, department, office, joining date and hiring manager. It is
+not a person: no account, no employee ID. HR (`onboarding:manage`) sees it at the top of the Onboarding page under **Accepted offers**.
+
+1. **Create employee** opens the employee form filled in from the draft (`users/user-form.html?joiner=JD-n`). HR completes it and saves as usual.
+2. The draft then says **Employee created** and can't be used again.
+3. **Start onboarding** opens the usual dialog with that person chosen (`?start=<userId>`).
+
+See [recruitment.md](recruitment.md).
+
 ## Stored keys
 
 All version 1, prefix `officeos:`.

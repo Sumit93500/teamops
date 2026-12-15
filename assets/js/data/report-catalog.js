@@ -33,7 +33,7 @@ export function catalogFor(actorId) {
   const s = catalogSettings(), events = allEvents();
   return reportDefinitions().map((d) => ({
     id: d.id, title: d.title, about: d.about, group: d.group, groupLabel: s.groupNames[d.group] ?? d.group,
-    permission: d.permission, alsoForReports: Boolean(d.alsoForReports),
+    permission: d.permission, alsoForReports: Boolean(d.alsoForReports), ...(d.alsoForOpenings ? { alsoForOpenings: true } : {}),
     enabled: !s.disabled.includes(d.id), recommended: s.recommended.includes(d.id),
     who: whoCanRun(d.id), lastChanged: lastChanged(events, d),
   }));

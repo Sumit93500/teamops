@@ -65,7 +65,8 @@ Marital status is not a field (parked); blood group is not included.
 - **Issuing** (`letters:issue`): a person and a template; the preview is filled from the record; a value the record lacks (an active
   person's last working day, a missing joining date) is **listed** and the letter can't be issued until it is filled in on the record. An
   issued letter keeps its own text and gets a number **LTR-YYYY-NNNN** (per year). It is never edited; a wrong one is **voided** with a
-  reason (kept, marked Voided). Audited: `letter-template-set`, `letter-issued`, `letter-voided`.
+  reason (kept, marked Voided). RC1: an offer letter to a candidate has `userId: null`, `candidateId` and `personName`, and only
+  `recruitment:manage` reads it ([recruitment.md](recruitment.md)). Audited: `letter-template-set`, `letter-issued`, `letter-voided`.
 - **Print or save as PDF:** the browser's print with the letter alone (corehr.css's print rules: the company and the number at the top,
   no app chrome).
 - **The person's own letters** (`letters:view-own`): My profile's **Letters** card, View and Print, read only. A manager doesn't see them.

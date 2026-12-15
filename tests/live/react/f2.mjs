@@ -154,8 +154,8 @@ if (ONLY.includes("O")) {
 // ---------- P ----------
 if (ONLY.includes("P")) {
   console.log("\n--- P. Rebuilt sections ---");
-  const PLACE = [   // SD1: Announcements is restored (no longer a placeholder); AD1: so is the Audit log; AD2: so are Approval workflows and My notifications (react/ad2.mjs)
-    "recruitment/job-openings.html", "recruitment/candidates.html", "system/reports.html", "system/backup.html", "access/delegation.html", "account/sessions.html"];
+  const PLACE = [   // SD1: Announcements is restored (no longer a placeholder); AD1: so is the Audit log; AD2: so are Approval workflows and My notifications (react/ad2.mjs); RC1: so is Recruitment (react/rc1.mjs)
+    "system/reports.html", "system/backup.html", "access/delegation.html", "account/sessions.html"];
   const inNav = [];
   for (const who of ["admin", "hr", "fin", "emp", "mgr"]) {
     const n = await open(who, LANDING[who].replace("/pages/", ""));

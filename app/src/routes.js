@@ -113,5 +113,14 @@ export const HELPDESK_QUEUE = "helpdesk/queue.html";
 export const LEARNING = "learning/learning.html";
 // PM1: Performance (shell/pm1Access.js, docs/performance-1.md): everyone signed in; the team and cycles tabs have their own rules
 export const PERFORMANCE = "performance/performance.html";
+// RC1: recruitment (shell/rc1Access.js, docs/recruitment.md). Recruitment keeps the old page's address; the old Candidates address opens its Candidates tab
+export const RECRUITMENT = "recruitment/job-openings.html";
+export const OLD_CANDIDATES = "recruitment/candidates.html";
+export const MY_OPENINGS = "recruitment/my-openings.html";
+export const MY_INTERVIEWS = "recruitment/my-interviews.html";
+export const MY_REFERRALS = "recruitment/my-referrals.html";
+export const OPENING = "recruitment/opening.html";
+export const CANDIDATE = "recruitment/candidate.html";
+export const OFFER = "recruitment/offer.html";
 export const RECOGNITION = "recognition/recognition.html";   // EN1
 export const ENGAGEMENT = "engagement/engagement.html";

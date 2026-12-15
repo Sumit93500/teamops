@@ -28,7 +28,7 @@ Every data function checks again. HR could change the working days on the inbox 
 | `delegation` the approver may hand it on | yes, no | yes |
 | `rejectNeedsComment` | yes, no | yes |
 
-- **Locked:** `appeal` and `pip`. HR alone decides them; an edit or a reset is refused, and the page shows a padlock and the reason.
+- **Locked:** `appeal` and `pip` (HR alone decides them) and `offer` (RC1: always HR, then Finance). An edit or a reset is refused, and the page shows a padlock and the reason.
 - **Only requests sent afterwards.** From a kind's first change on, the store that makes a request keeps the rules in force on it, in a new field
   `workflow` (the five rules above). `routeFor` reads them there. A request without the field keeps the old rule (`approval-rules`, else the code's
   default), and nothing stored is rewritten. Before a kind's first change nothing is added to a request, so records made without any change look
@@ -41,9 +41,9 @@ Every data function checks again. HR could change the working days on the inbox 
 
 `data/notification-settings.js`. The events are the sources the bell has today:
 
-- **Always on** (no switch, whatever is stored): approvals waiting for you, locked accounts, onboarding and exit tasks, requests that moved up.
+- **Always on** (no switch, whatever is stored): approvals waiting for you, openings and offers to approve (RC1), locked accounts, onboarding and exit tasks, requests that moved up.
 - **Optional:** due soon marks, IT request updates, task updates, announcements, helpdesk replies, surveys, performance updates, documents to read,
-  people reminders.
+  people reminders; and from Recruitment (RC1) interviews, scorecards due, and decided openings and offers.
 
 The Admin turns an optional one off for everyone; a person mutes it for themselves. `bellOn(userId, eventId)` is the one question the bell and its
 badge ask. Notices are still written, the pages and the Approvals inbox don't change. **Counts only** folds the optional sections into one counted

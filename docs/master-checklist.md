@@ -179,9 +179,18 @@ Detail: [admin-settings.md](admin-settings.md).
 
 ## 15. Recruitment
 
-- [ ] Recruitment
-- [ ] A hire creates the employee and their onboarding
-- [ ] Reports
+- [x] Openings: asking for one, the route manager, HR, Finance, the budget kept to those who need it (RC1)
+- [x] Candidates: board and table, stages with reasons and history, duplicate warning, resume, retention marker (RC1)
+- [x] Interviews on the panel's calendar, blind scorecards with revisions, outcomes (RC1)
+- [x] Offers: HR then Finance, the pay kept apart, the offer letter, the answer (RC1)
+- [x] An accepted offer makes a joiner draft; HR creates the employee and starts onboarding from it (RC1)
+- [x] Referrals: refer, follow the status, the bonus as a record (RC1)
+- [x] Reports: funnel, time to hire, sources, offers, open positions; counts only (RC1)
+- [ ] Deleting what is marked To purge, and e-mail to candidates (with the server)
+- [ ] The referral bonus paid through payroll
+- [ ] A careers page
+
+Detail: [recruitment.md](recruitment.md).
 
 ## 16. Payroll
 

@@ -92,6 +92,7 @@ export const ROLES = {
       "helpdesk:manage", "helpdesk:grievances", "learning:manage",   // HD1: the HR helpdesk and its grievances, courses and assignments
       "performance:manage",   // PM1: review cycles, company goals, completion (never private feedback, a 1:1 or a private note)
       "engagement:manage",   // EN1: surveys and results, polls, company values, the suggestion box, events
+      "recruitment:manage",   // RC1: candidates, the pipeline, interviews, offers, referrals
     ],
   },
 

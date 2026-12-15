@@ -8,6 +8,8 @@
 // text). Until HR first opens the Letters page the five defaults are read from here, unsaved; that first visit writes them
 // (ensureDefaultTemplates), never over anything stored. A letter is a record: issued once with its text filled in, never edited
 // (a later template change doesn't touch it); a wrong one is voided with a reason, never deleted. Every write is audited.
+// RC1: an offer letter to a candidate has userId null, candidateId "CN-n" and personName (docs/recruitment.md); only recruitment:manage reads, prints or
+// voids one, whoever else may issue letters. letterPerson(letter) gives the name to show for either kind.
 // Who: letters:manage the templates; letters:issue issue and void (HR, Admin); letters:view-own a person's own letters (everyone).
 import { load, save } from "../core/storage.js";
 import { getUser, getAllDepartments, joiningDate, reportingManagerName } from "./store.js";
@@ -163,34 +165,51 @@ export function previewLetter(actorId, userId, templateId, today = todayLocal())
 }
 
 // ---------- issued letters ----------
-export const allLetters = () => copy(lBox().list);
-export const getLetter = (id) => { const l = lBox().list.find((x) => x.id === id); return l ? copy(l) : null; };
-export function issueLetter(actorId, userId, templateId, noteText = "", today = todayLocal()) {
-  const p = previewLetter(actorId, userId, templateId, today);
-  if (!p.ok) return p;
-  if (p.missing.length) return fail(`Fill these in first: ${p.missing.map((m) => PLACEHOLDERS[m]).join(", ")}.`, "missing", { missing: p.missing });
-  const b = lBox();
-  const year = today.slice(0, 4);
+// RC1
+const mayCandidates = (actorId) => { const a = active(actorId); return Boolean(a) && hasPermission(a, "recruitment:manage"); };
+export const letterPerson = (l) => l.personName ?? getUser(l.userId)?.name ?? l.userId;
+// values: { name, designation, department, office, manager, joiningDate (a date), company }; no placeholder carries pay, and none is added
+export function issueCandidateLetter(actorId, candidateId, templateId, values, noteText = "", today = todayLocal()) {
+  if (!mayIssueLetters(actorId) || !mayCandidates(actorId)) return fail("You can't issue this letter.");
+  const t = getTemplate(templateId);
+  if (!t || !t.active || t.kind !== "offer") return fail("Choose an offer letter template that is on.", "template");
+  const problem = templateProblem(t);
+  if (problem) return fail(`The template can't be used: ${problem.error}`, "template");
+  const p = fillLetter(t.body, { ...values, employeeId: "", lastWorkingDay: "", joiningDate: longDate(values.joiningDate), today: longDate(today) });
+  if (p.missing.length) return fail(`This letter needs something a candidate doesn't have: ${p.missing.map((m) => PLACEHOLDERS[m]).join(", ")}.`, "missing", { missing: p.missing });
+  return addLetter(actorId, { userId: null, candidateId, personName: values.name }, t, p.text, noteText, today);
+}
+function addLetter(actorId, who, t, text, noteText, today) {
+  const b = lBox(), year = today.slice(0, 4);
   const seq = b.list.filter((l) => l.number.startsWith(`LTR-${year}-`)).length + 1;
-  const row = { id: `LTR-${b.next}`, number: `LTR-${year}-${String(seq).padStart(4, "0")}`, userId, templateId, templateName: p.template.name, kind: p.template.kind,
-    text: p.text, issuedBy: actorId, issuedAt: iso(), note: clean(noteText) };
+  const { userId, ...more } = who;
+  const row = { id: `LTR-${b.next}`, number: `LTR-${year}-${String(seq).padStart(4, "0")}`, userId, templateId: t.id, templateName: t.name, kind: t.kind,
+    text, issuedBy: actorId, issuedAt: iso(), note: clean(noteText), ...more };
   b.list.push(row);
   b.next += 1;
   if (!save(LKEY, b)) return fail(SAVE_FAILED);
   logEvent({ actorId, userId, kind: "letter-issued", detail: `${row.number}: ${row.templateName}.` });
   return { ok: true, record: copy(row) };
 }
+export const allLetters = () => copy(lBox().list);
+export const getLetter = (id) => { const l = lBox().list.find((x) => x.id === id); return l ? copy(l) : null; };
+export function issueLetter(actorId, userId, templateId, noteText = "", today = todayLocal()) {
+  const p = previewLetter(actorId, userId, templateId, today);
+  if (!p.ok) return p;
+  if (p.missing.length) return fail(`Fill these in first: ${p.missing.map((m) => PLACEHOLDERS[m]).join(", ")}.`, "missing", { missing: p.missing });
+  return addLetter(actorId, { userId }, p.template, p.text, noteText, today);   // RC1: one writer for both kinds
+}
 export function voidLetter(actorId, id, reasonText = "") {
   if (!mayIssueLetters(actorId)) return fail("You can't void letters.");
   const b = lBox();
   const row = b.list.find((l) => l.id === id);
-  if (!row) return fail("That letter wasn't found.");
+  if (!row || (row.candidateId && !mayCandidates(actorId))) return fail("That letter wasn't found.");
   if (row.voidedAt) return fail("It was already voided.");
   const reason = clean(reasonText);
   if (reason.length < REASON_MIN) return fail(`Say why it is voided (${REASON_MIN} characters or more).`, "reason");
   Object.assign(row, { voidedBy: actorId, voidedAt: iso(), voidReason: reason });
   if (!save(LKEY, b)) return fail(SAVE_FAILED);
-  logEvent({ actorId, userId: row.userId, kind: "letter-voided", detail: `${row.number}: ${reason}` });
+  logEvent({ actorId, userId: row.userId, kind: "letter-voided", detail: row.candidateId ? row.number : `${row.number}: ${reason}` });   // RC1: ids only for a candidate
   return { ok: true, record: copy(row) };
 }
 // The letters this viewer may see of a person, newest first: their own (letters:view-own), or anyone's for letters:issue; else null.
@@ -202,4 +221,4 @@ export function lettersFor(viewerId, userId) {
   return copy(lBox().list.filter((l) => l.userId === userId).reverse());
 }
 // Every letter issued, newest first (letters:issue); else null.
-export const issuedLetters = (viewerId) => (mayIssueLetters(viewerId) ? copy(lBox().list).reverse() : null);
+export const issuedLetters = (viewerId) => (mayIssueLetters(viewerId) ? copy(lBox().list.filter((l) => !l.candidateId || mayCandidates(viewerId))).reverse() : null);

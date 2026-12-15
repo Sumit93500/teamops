@@ -191,6 +191,13 @@ Attendance sources and the Dates and money and Sign-in settings need `settings:e
 My notifications is everyone's, for themselves. `approvals:settings` (HR, Admin) now sets only the longest delegation. The app's Approval workflows
 page no longer uses the old site's `workflows:view`. See [admin-settings.md](admin-settings.md).
 
+## Recruitment (RC1)
+
+RC1 (2026-12-15) added `recruitment:manage`: 168 -> **169** in 65 modules (the module is the old site's). Admin 164, HR 99; Finance 75, Employee 42
+and IT 57 as before. It opens the Recruitment page, and it is the "HR" stage of an opening and of an offer. It can't be given to one person. The hiring manager, the
+interviewers and the referrer have no permission: they read by what they are to the record. Finance (`budgets:manage`) decides the last stage.
+Joiner drafts need `onboarding:manage`. See [recruitment.md](recruitment.md).
+
 ## Not built yet
 
 - Custom roles; editing a role.

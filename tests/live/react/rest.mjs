@@ -251,18 +251,7 @@ if (ONLY.includes("S")) {
 
 if (ONLY.includes("R")) {
   console.log("--- R. Recruitment and announcements ---");
-  await pages("Rj", "recruitment/job-openings.html", async (who, x) => {
-    const flow = async (t) => {
-      const out = [];
-      await t.click('main .tabs__tab:has-text("Closed")'); await settle(t, 150);
-      out.push(await t.evaluate(() => [...document.querySelectorAll("main .tabs__tab")].map((b) => b.classList.contains("is-active"))));
-      for (const q of ["design", "zzz", ""]) { await t.fill('input[aria-label="Search jobs"]', q); await settle(t, 150); out.push(await read(t)); }
-      out.push(await toastAfter(t, firstPlaceholder));
-      return out;
-    };
-    same(`Rj2.${who}`, `${who}: the Closed tab marked; search design, zzz, cleared; a placeholder`, await flow(x.o.t), await flow(x.n.t));
-  });
-  await sample("Rc", "recruitment/candidates.html");
+  // RC1 (behaviour): Recruitment is the app's own page (react/rc1.mjs), no longer "being rebuilt" beside the old samples
   // SD1: Announcements is restored as the app's own page (react/sd1.mjs A checks it), so it is no longer "being rebuilt"
 }
 

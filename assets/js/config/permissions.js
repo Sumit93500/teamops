@@ -27,7 +27,7 @@ export const PERMISSIONS = {
   inventory:     ["view", "create", "edit"],
   assets:        ["view-own", "assign", "approve", "report", "request", "view", "view-all", "view-values", "manage", "issue", "maintain"],   // view: see who holds what (asset-assignment.html); Admin only for now. AS1: the fixed-asset register's (data/asset-register.js), below
   vendors:       ["create", "edit", "view", "manage"],   // view: the vendor list (vendors.html); Admin only for now. AS1: manage: the register's vendors
-  recruitment:   ["view", "create", "edit"],
+  recruitment:   ["view", "create", "edit", "manage"],   // RC1: manage (below)
   announcements: ["view", "create"],
   requests:      ["view-own", "cancel"],
   workflows:     ["view", "manage"],
@@ -148,6 +148,10 @@ export const PERMISSIONS = {
   // box, company events (HR, the Admin). Everything else goes by audience or relationship. Not overridable. 167 -> 168 in 65 modules;
   // Admin 163, HR 98, Finance 75, Employee 42, IT 57.
   engagement:    ["manage"],
+
+  // RC1 (2026-12-15): docs/recruitment.md. recruitment:manage candidates, the pipeline, interviews, offers, referrals and the recruitment settings
+  // (HR, the Admin), and the HR stage of openings and offers. Hiring managers, interviewers and referrers get theirs by the record, not by a
+  // permission. Not overridable. 168 -> 169 in 65 modules; Admin 164, HR 99, Finance 75, Employee 42, IT 57.
 };
 
 // Flatten it into one list like dashboard:view, approvals:view, and so on.

@@ -40,12 +40,12 @@ const pdf = (n = 40) => ({ name: "note.pdf", bytes: new Uint8Array([0x25, 0x50, 
 
 // ---------- P ----------
 const perms = PM.ALL_PERMISSIONS, mods = Object.keys(PM.PERMISSIONS);
-check("P1", "168 permissions in 65 modules", perms.length === 168 /* EN1 (behaviour: engagement:manage) */ /* PM1 (behaviour: performance:manage) */ && mods.length === 65, `${perms.length}/${mods.length}`);
+check("P1", "169 permissions in 65 modules", perms.length === 169 /* RC1 (behaviour: recruitment:manage) */ /* EN1 (behaviour: engagement:manage) */ /* PM1 (behaviour: performance:manage) */ && mods.length === 65, `${perms.length}/${mods.length}`);
 const R = RO.ROLES;
 check("P2", "HR holds all three; the Admin manage and learning but not grievances; nobody else any",
   ["helpdesk:manage", "helpdesk:grievances", "learning:manage"].every((p) => R.hr.permissions.includes(p)) && R.admin.permissions.includes("helpdesk:manage") && R.admin.permissions.includes("learning:manage") && !R.admin.permissions.includes("helpdesk:grievances")
   && [R.fin, R.emp, R.it].every((r) => !r.permissions.some((p) => /^(helpdesk|learning):/.test(p))));
-check("P3", "Admin 163, HR 98, Finance 75, Employee 42, IT 57", j([R.admin, R.hr, R.fin, R.emp, R.it].map((r) => r.permissions.length)) === j([163 /* EN1 (behaviour: engagement:manage) */ /* PM1 (behaviour: performance:manage) */, 98, 75, 42, 57]), j([R.admin, R.hr, R.fin, R.emp, R.it].map((r) => r.permissions.length)));
+check("P3", "Admin 164, HR 99, Finance 75, Employee 42, IT 57", j([R.admin, R.hr, R.fin, R.emp, R.it].map((r) => r.permissions.length)) === j([164 /* RC1 (behaviour: recruitment:manage) */ /* EN1 (behaviour: engagement:manage) */ /* PM1 (behaviour: performance:manage) */, 99, 75, 42, 57]), j([R.admin, R.hr, R.fin, R.emp, R.it].map((r) => r.permissions.length)));
 check("P4", "not overridable", !RO.OVERRIDABLE.some((p) => /^(helpdesk|learning):/.test(p)));
 const kinds = ["helpdesk-ticket-raised", "helpdesk-reply", "helpdesk-note", "helpdesk-assigned", "helpdesk-status-changed", "helpdesk-changed", "helpdesk-resolved", "helpdesk-reopened", "helpdesk-withdrawn", "helpdesk-rated", "helpdesk-settings-changed", "kb-article-saved", "course-saved", "course-assigned", "course-assignment-cancelled", "training-started", "training-submitted", "training-completed"];
 check("P5", "every new audit kind has words", kinds.every((k) => AU.AUDIT_KINDS.includes(k) && Boolean(AU.AUDIT_LABEL[k])));

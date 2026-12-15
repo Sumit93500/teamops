@@ -1,7 +1,8 @@
 // Onboarding (OX1): the app's own page at /pages/people/onboarding.html, in People, for onboarding:manage (HR; the Admin). Who joins this week,
 // the plans with their progress, starting one from a template, and the templates. Data: data/onboarding.js, data/checklists.js.
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { JoinerDrafts } from "../ui/rec-offers.jsx";   // RC1
 import { onboardingPlans, onboardingCandidates, joiningThisWeek, startOnboarding, RECENT_DAYS } from "../../../assets/js/data/onboarding.js";
 import { checklistTemplates, suggestChecklist, overdueIn } from "../../../assets/js/data/checklists.js";
 import { todayLocal } from "../../../assets/js/data/approvers.js";
@@ -54,14 +55,15 @@ function StartForm({ first, onDone }) {
 
 function Content() {
   const { userId } = useSession();
-  const [start, setStart] = useState(null);   // null | { person }
+  const [params, setParams] = useSearchParams();
+  const [start, setStart] = useState(() => (params.get("start") ? { person: params.get("start") } : null));   // null | { person }; RC1: ?start=<id>, straight from a joiner's new record
   const [tab, setTab] = useState(0);
   const d = useData(() => ({ plans: onboardingPlans(userId) ?? [], week: joiningThisWeek(userId) }), [userId]);
   const today = todayLocal();
   const open = d.plans.filter((p) => p.status === "open"), done = d.plans.filter((p) => p.status === "complete");
   const late = open.reduce((n, p) => n + overdueIn(p, today), 0);
   const rows = tab === 0 ? open : done;
-  const close = () => setStart(null);
+  const close = () => { setStart(null); if (params.get("start")) setParams({}, { replace: true }); };
   const columns = [
     { key: "person", label: "Person", render: (p) => <Link className="ox-link" to={planUrl(p.id)}>{nameOf(p.userId)}</Link> },
     { key: "joining", label: "Joining", sort: (p) => p.baseDate, render: (p) => formatDay(p.baseDate, true) },
@@ -78,6 +80,7 @@ function Content() {
           <StatCard icon={ICON.week} tone={2} label="Joining this week" value={String(d.week.length)} id="week" />
           <StatCard icon={ICON.late} tone={4} label="Overdue tasks" value={String(late)} id="late" />
         </StatStrip>
+        <JoinerDrafts />
         {d.week.length > 0 && (
           <Card id="joining-week" title="Joining this week" meta={String(d.week.length)}>
             <ul className="ox-list">

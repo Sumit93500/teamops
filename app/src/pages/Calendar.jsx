@@ -20,9 +20,13 @@ import { usePhone } from "../ui/phone.jsx";
 import { useData, useSession } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { CALENDAR } from "../routes.js";
+import { isRecruiter } from "../../../assets/js/data/rec-store.js";   // RC1
+import { myInterviews } from "../../../assets/js/data/rec-interviews.js";
+import { candidateUrl } from "../ui/rec-parts.jsx";
+import { Link } from "react-router-dom";
 import "../design/cd1.css";
 
-const DOM = { leave: "leave", holiday: "alert", birthday: "approvals", trip: "it", visit: "tasks", weekoff: "neutral", events: "money" };
+const DOM = { leave: "leave", holiday: "alert", birthday: "approvals", trip: "it", visit: "tasks", weekoff: "neutral", events: "money", interview: "approvals" };   // RC1: interview
 const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const LONG_DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MAX_CHIPS = 3;
@@ -60,7 +64,8 @@ function DayPanel({ date, items, selfId, onClose }) {
             <li key={it.key + it.status} className="cd-day__item" data-dom={DOM[it.layer]}>
               <span className="cd-day__dot" aria-hidden="true" />
               <div><p className="cd-day__what">{chipText(it, selfId)}{statusWord(it) && <span className="cd-chip__flag">{statusWord(it)}</span>}</p>
-                <p className="cd-day__sub">{LAYER_WORDS[it.layer]}{it.detail ? `, ${it.detail}` : ""}</p></div>
+                <p className="cd-day__sub">{LAYER_WORDS[it.layer]}{it.detail ? `, ${it.detail}` : ""}</p>
+                {it.candidateId && <Link className="rc-link" to={candidateUrl(it.candidateId)}>Open the candidate</Link>}</div>
             </li>
           ))}
         </ul>
@@ -140,12 +145,12 @@ export default function Calendar() {
   const days = Array.from({ length: count }, (_, i) => addDays(gridStart, i));
   const from = days[0], to = days[days.length - 1];
   const d = useData(() => ({
-    scopes: calendarScopes(userId), settings: calendarSettings(), may: mayChangeCalendar(userId),
+    interviews: isRecruiter(userId) || myInterviews(userId).length > 0, scopes: calendarScopes(userId), settings: calendarSettings(), may: mayChangeCalendar(userId),
     items: calendarItems(userId, from, to, { layers, scope }) ?? [],
   }), [userId, from, to, layers.join(), scope]);
   const byDate = new Map();
   for (const it of d.items) byDate.set(it.date, [...(byDate.get(it.date) ?? []), it]);
-  const shownLayers = LAYERS.filter((l) => l !== "birthday" || d.settings.showBirthdays);
+  const shownLayers = LAYERS.filter((l) => (l !== "birthday" || d.settings.showBirthdays) && (l !== "interview" || d.interviews));   // RC1: Interviews only for a panelist or a recruiter
   const title = view === "month" ? `${monthName(Number(anchor.slice(5, 7)))} ${anchor.slice(0, 4)}` : `${formatDay(from)} to ${formatDay(to, true)}`;
 
   const move = (n) => {
