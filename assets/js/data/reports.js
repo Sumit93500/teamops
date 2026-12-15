@@ -1,5 +1,6 @@
 // data/reports.js (CD1, 2026-12-11): the reports engine (docs/calendar-directory-reports.md). Pure functions over the existing stores; nothing is
-// stored per run. The Admin's report catalog (a later round) will list and run reports through this same engine.
+// stored per run. The Admin's report catalog (AD1, data/report-catalog.js) lists these definitions and can turn one off, mark one recommended or
+// rename a group's label (data/report-settings.js); it can't change who runs a report or over whom.
 //
 // A report definition:
 //   { id, title, group ("People" | "Attendance" | "Leave" | "Money" | "Documents"), permission (an existing permission), alsoForReports (a manager
@@ -16,7 +17,7 @@
 //
 //   REPORT_GROUPS  reportsFor(viewerId) -> [{ id, title, group, about, columns, filters, scope: "everyone" | "your team" }]
 //   runReport(viewerId, id, filters) -> { ok, id, title, columns, rows, scope, filters } | { ok: false, error }
-//   reportCsv(viewerId, id, filters) -> { ok, name, text }   savedFilters(userId, id)   saveFilters(userId, id, filters)   clearSavedFilters(userId, id)
+//   reportCsv(viewerId, id, filters, columns?) -> { ok, name, count, text } and an audit row "report-exported" (AD1)   savedFilters(userId, id)   saveFilters(userId, id, filters)   clearSavedFilters(userId, id)
 import { load, save } from "../core/storage.js";
 import { getAllUsers, getUser, getAllDepartments, joiningDate, leavingDate } from "./store.js";
 import { hasPermission } from "../config/roles.js";
@@ -49,6 +50,8 @@ import { planCounts, PLAN_STATUS } from "./improvement-plans.js";
 import { allJobChanges, changeWords } from "./employment-history.js";
 import { participationByDepartment, resultRows } from "./surveys.js";   // EN1
 import { toCsv } from "./csv.js";
+import { catalogSettings, isDisabled } from "./report-settings.js";   // AD1
+import { logEvent } from "./audit-trail.js";
 
 export const REPORT_GROUPS = ["People", "Attendance", "Leave", "Money", "Documents"];
 export const MAX_RANGE_DAYS = 366;
@@ -261,12 +264,28 @@ function scopeFor(v, def) {
   }
   return null;
 }
-const publicDef = (d, words) => ({ id: d.id, title: d.title, group: d.group, about: d.about, columns: d.columns.map((c) => ({ ...c })), filters: d.filters.map((x) => (x.key === "department" ? deptFilter() : { ...x })), scope: words });
+const publicDef = (d, words, s = catalogSettings()) => ({ id: d.id, title: d.title, group: d.group, about: d.about, columns: d.columns.map((c) => ({ ...c })), filters: d.filters.map((x) => (x.key === "department" ? deptFilter() : { ...x })), scope: words,
+  ...(s.groupNames[d.group] ? { groupLabel: s.groupNames[d.group] } : {}), ...(s.recommended.includes(d.id) ? { recommended: true } : {}) });   // AD1: only when set
 
 export function reportsFor(viewerId) {
   const v = active(viewerId);
   if (!v) return [];
-  return DEFS.map((d) => { const s = scopeFor(v, d); return s ? publicDef(d, s.words) : null; }).filter(Boolean);
+  const set = catalogSettings();
+  return DEFS.map((d) => { const s = set.disabled.includes(d.id) ? null : scopeFor(v, d); return s ? publicDef(d, s.words, set) : null; }).filter(Boolean);
+}
+
+// AD1: every definition (no rows, no rows run) for the Admin's catalog, and the people who may run one today
+export const reportDefinitions = () => DEFS.map((d) => ({ id: d.id, title: d.title, group: d.group, about: d.about, permission: d.permission, alsoForReports: Boolean(d.alsoForReports), columns: d.columns.map((c) => ({ ...c })) }));
+export function reportAccess(id) {
+  const def = DEFS.find((d) => d.id === id);
+  const out = { everyone: [], team: [] };
+  if (!def) return out;
+  for (const u of getAllUsers()) {
+    if (u.status === "inactive") continue;
+    const s = scopeFor(u, def);
+    if (s) out[s.scope === null ? "everyone" : "team"].push(u.id);
+  }
+  return out;
 }
 
 // the filters as the report will use them: dates checked, the period defaulting to this month so far; an unknown filter is dropped
@@ -284,6 +303,7 @@ export function runReport(viewerId, id, filters = {}) {
   if (!v || !def) return fail("That report wasn't found.");
   const s = scopeFor(v, def);
   if (!s) return fail("You can't run this report.");
+  if (isDisabled(def.id)) return fail("This report is turned off.");   // AD1
   const f = cleanFilters(def, filters);
   if (def.filters.some((x) => x.key === "from")) {
     if (!isValidDate(f.from) || !isValidDate(f.to)) return fail("Use real dates.");
@@ -294,10 +314,15 @@ export function runReport(viewerId, id, filters = {}) {
   const rows = def.run(f, v, s.scope);
   return { ok: true, id: def.id, title: def.title, columns: def.columns.map((c) => ({ ...c })), rows, scope: s.words, filters: f };
 }
-export function reportCsv(viewerId, id, filters = {}) {
+// AD1: columns (a saved view's): a subset of this report's own columns, in that order; anything else in the list is dropped, and a list with
+// none of them means every column. Each export writes an audit row: the report id and the row count, never the data.
+export function reportCsv(viewerId, id, filters = {}, columns = null, now = Date.now()) {
   const r = runReport(viewerId, id, filters);
   if (!r.ok) return r;
-  return { ok: true, name: `${id}.csv`, count: r.rows.length, text: toCsv([r.columns.map((c) => c.label), ...r.rows.map((row) => r.columns.map((c) => row[c.key] ?? ""))]) };
+  const picked = [...new Set(Array.isArray(columns) ? columns : [])].map((k) => r.columns.find((c) => c.key === k)).filter(Boolean);
+  const cols = picked.length ? picked : r.columns;
+  logEvent({ actorId: viewerId, kind: "report-exported", detail: `report ${id}: ${r.rows.length} rows` }, now);
+  return { ok: true, name: `${id}.csv`, count: r.rows.length, text: toCsv([cols.map((c) => c.label), ...r.rows.map((row) => cols.map((c) => row[c.key] ?? ""))]) };
 }
 
 // ---------- saved filters (per person) ----------
@@ -311,7 +336,7 @@ export function savedFilters(userId, id) {
 }
 export function saveFilters(userId, id, filters = {}) {
   const def = DEFS.find((d) => d.id === id);
-  if (!active(userId) || !def || !scopeFor(active(userId), def)) return fail("You can't save filters for this report.");
+  if (!active(userId) || !def || !scopeFor(active(userId), def) || isDisabled(id)) return fail("You can't save filters for this report.");
   const b = readBox(userId);
   b.byReport[id] = Object.fromEntries(def.filters.map((x) => [x.key, String(filters[x.key] ?? "").trim()]));
   return save(key(userId), b) ? { ok: true } : fail("Couldn't save. Browser storage may be full or disabled.");

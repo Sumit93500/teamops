@@ -104,6 +104,9 @@ import Engagement from "./pages/Engagement.jsx";
 import Directory from "./pages/Directory.jsx";
 import OrgChart from "./pages/OrgChart.jsx";
 import Reports from "./pages/Reports.jsx";
+import ReportCatalog from "./pages/ReportCatalog.jsx";   // AD1
+import AuditLog from "./pages/AuditLog.jsx";
+import { REPORT_CATALOG } from "./routes.js";
 import { CALENDAR, DIRECTORY, ORG_CHART, REPORTS_PAGE } from "./routes.js";
 import TeamTasks from "./pages/TeamTasks.jsx";
 import CompleteDetails from "./pages/CompleteDetails.jsx";
@@ -146,6 +149,7 @@ const PORTED = {
   "account/my-profile.html": MyProfile,
   "account/change-password.html": ChangePassword,
   "system/settings.html": Settings,
+  "system/audit-log.html": AuditLog,   // AD1: the real log (was a placeholder)
   // L1: the users pages, built in the design system
   "users/users-list.html": UsersList,
   "users/user-form.html": UserForm,
@@ -239,6 +243,7 @@ export const router = createBrowserRouter([{ element: <AccountGate />, children:
   { path: pageUrl(DIRECTORY), element: <Directory /> },
   { path: pageUrl(ORG_CHART), element: <OrgChart /> },
   { path: pageUrl(REPORTS_PAGE), element: <Reports /> },
+  { path: pageUrl(REPORT_CATALOG), element: <ReportCatalog /> },   // AD1
   { path: pageUrl(ONBOARDING), element: <Onboarding /> },   // OX1: onboarding, exit, documents (each page carries its own guard)
   { path: pageUrl(ONBOARDING_PLAN), element: <OnboardingPlan /> },
   { path: pageUrl(MY_ONBOARDING), element: <MyOnboarding /> },

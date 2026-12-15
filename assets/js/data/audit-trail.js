@@ -83,8 +83,15 @@ export const AUDIT_KINDS = [
   "engagement-survey-saved", "engagement-survey-opened", "engagement-survey-closed", "engagement-survey-loop", "engagement-comment-hidden",
   "engagement-poll-created", "engagement-poll-voted", "engagement-poll-closed", "engagement-values-saved", "engagement-suggestion-sent",
   "engagement-suggestion-answered", "engagement-event-saved", "engagement-event-published", "engagement-event-cancelled", "engagement-rsvp",
+  // AD1: data/report-catalog.js, report-views.js, reports.js, audit-log.js (ids, states and counts; never a row of data or a searched word)
+  "report-disabled", "report-enabled", "report-recommended", "report-unrecommended", "report-group-renamed", "report-view-saved",
+  "report-view-shared", "report-view-deleted", "report-exported", "audit-viewed", "audit-exported",
 ];
 export const AUDIT_LABEL = {
+  "report-disabled": "Report turned off", "report-enabled": "Report turned on", "report-recommended": "Report marked recommended",   // AD1
+  "report-unrecommended": "Report no longer recommended", "report-group-renamed": "Report group renamed", "report-view-saved": "Report view saved",
+  "report-view-shared": "Report view shared", "report-view-deleted": "Report view deleted", "report-exported": "Report exported",
+  "audit-viewed": "Audit log opened", "audit-exported": "Audit log exported",
   "checklist-template-set": "Checklist template changed", "onboarding-started": "Onboarding started", "onboarding-task-done": "Onboarding task done",   // OX1
   "onboarding-task-skipped": "Onboarding task skipped", "onboarding-task-reopened": "Onboarding task opened again", "onboarding-completed": "Onboarding completed",
   "exit-requested": "Resignation sent", "exit-approved": "Resignation approved", "exit-rejected": "Resignation rejected", "exit-withdrawn": "Resignation withdrawn",

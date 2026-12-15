@@ -297,8 +297,17 @@ function readInbox(userId, role) {
     const i = r.history.indexOf(h);
     return { status: h.what === "rejected" ? "rejected" : "approved", date: localDateOf(h.at), auto: false, days: (Date.parse(h.at) - Date.parse(i > 0 ? r.history[i - 1].at : (r.requestedAt ?? h.at))) / DAY_MS };
   });
-  if (showLeave || showCorr || showsExp || showsAssets || showsSalary || showsLoc || tripsAdvs.length > 0) {
-    const decided = [...requests, ...claims, ...assets, ...changes, ...homes, ...tripsAdvs];
+  // AD1: the other kinds decided here count the same way: profile changes, IT requests, overtime, visits and shift changes
+  const counted = (status, at, from) => ({ status, date: localDateOf(at), auto: false, days: (Date.parse(at) - Date.parse(from ?? at)) / DAY_MS });
+  const others = [
+    ...[...profDecided("approved"), ...profDecided("rejected")].map((r) => counted(r.status, r.decidedAt, r.requestedAt)),
+    ...[...itDecided("approved"), ...itDecided("rejected")].map((x) => counted(x.decision, x.at, x.request.createdAt)),
+    ...[...otDecided("approved"), ...otDecided("rejected")].map((o) => counted(o.status, o.decision.at, o.requestedAt)),
+    ...[...visitDecided("approved"), ...visitDecided("rejected")].map((v) => counted(v.status === "rejected" ? "rejected" : "approved", v.approvedAt, v.requestedAt ?? v.createdAt)),
+    ...[...shDecided("approved"), ...shDecided("rejected")].map(({ r, h }) => counted(h.action, h.at, r.history[0].at)),
+  ];
+  if (showLeave || showCorr || showsExp || showsAssets || showsSalary || showsLoc || tripsAdvs.length > 0 || others.length > 0) {
+    const decided = [...requests, ...claims, ...assets, ...changes, ...homes, ...tripsAdvs, ...others];
     const times = decided.filter((x) => !x.auto).map((x) => x.days);
     stats = [stats[0], String(decided.filter((x) => x.status === "approved" && x.date >= since).length), String(decided.filter((x) => x.status === "rejected" && x.date >= since).length),
       times.length ? `${(times.reduce((a, b) => a + b, 0) / times.length).toFixed(1)} days` : "—"];

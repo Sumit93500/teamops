@@ -26,6 +26,59 @@ react-access.D,react-access,fin: lands where the old site does,x3 (3 roles)
 react-access.P.roles-list,react-access,admin on access/roles-list.html at 412: the same cards,x1
 react-access.P.role-editor?role=hr,react-access,admin on access/role-editor.html?role=hr at 412: the same cards,x1
 react-access.X1,react-access,shots written,x1
+react-ad1.C1,react-ad1,"the Admin opens it from the sidebar's System group, with no back link",x1
+react-ad1.C2,react-ad1,it says it can't widen a report,x1
+react-ad1.C3,react-ad1,"a row shows the group, the permission, who can run it today and when it last changed",x1
+react-ad1.C4,react-ad1,turning it off saves it and writes one row,x1
+react-ad1.C5,react-ad1,the row says it was changed by the Admin,x1
+react-ad1.C6,react-ad1,recommended is a pressed star,x1
+react-ad1.C7,react-ad1,a group renamed is saved,x1
+react-ad1.C8,react-ad1,HR: the report is gone from the Reports page,x1
+react-ad1.C9,react-ad1,the group has its new name and the recommended report a star,x1
+react-ad1.C10,react-ad1,and from the search: its name finds no report; another report is found,x1
+react-ad1.C11,react-ad1,its own address says it isn't available,x1
+react-ad1.C12,react-ad1,HR has no catalog: the address is refused and the sidebar has no link,x1
+react-ad1.C13,react-ad1,no sidebar link to it for HR,x1
+react-ad1.C14,react-ad1,turned on again it comes back,x1
+react-ad1.V1,react-ad1,the dialog offers the report's own columns only,x1
+react-ad1.V2,react-ad1,"saved: columns in the chosen order, shared with Employee, no data in it",x1
+react-ad1.V3,react-ad1,the table follows it,x1
+react-ad1.V4,react-ad1,the CSV has the view's columns in that order,x1
+react-ad1.V5,react-ad1,"one export row: the report, the row count and the viewer",x1
+react-ad1.V6,react-ad1,"a manager (Employee role) sees the shared view, named with its owner",x1
+react-ad1.V7,react-ad1,using it they still see only their team,x1
+react-ad1.V8,react-ad1,a view that isn't theirs can't be changed or deleted: only a new one,x1
+react-ad1.V9,react-ad1,an employee who can't run it sees no view,x1
+react-ad1.V10,react-ad1,"the owner deletes it after confirming, and the table is standard again",x1
+react-ad1.A1,react-ad1,opening it writes one audit-viewed row with the filters and no result,x1
+react-ad1.A2,react-ad1,"the Admin's page: in the System group, no back link, and no limited note",x1
+react-ad1.A3,react-ad1,"columns: when, who, whom, action, detail",x1
+react-ad1.A4,react-ad1,the default is the last 7 days,x1
+react-ad1.A5,react-ad1,"all dates shows the older row, newest first, with pages",x1
+react-ad1.A6,react-ad1,kinds are grouped by area; an area can be chosen,x1
+react-ad1.A7,react-ad1,the words search the action and the detail,x1
+react-ad1.A8,react-ad1,the panel opens by keyboard with the full row,x1
+react-ad1.A9,react-ad1,Esc closes it and focus goes back to the button,x1
+react-ad1.A10,react-ad1,Clear All returns to the last 7 days,x1
+react-ad1.A11,react-ad1,the CSV has the filtered rows and writes one audit-exported row,x1
+react-ad1.A12,react-ad1,"the log check card gives rows, first, last and days with none, and claims nothing",x1
+react-ad1.A13,react-ad1,nothing on the page edits or deletes a row,x1
+react-ad1.A14,react-ad1,HR sees the note and only rows about people: no Admin kinds,x1
+react-ad1.A15,react-ad1,HR may export,x1
+react-ad1.A16-fin,react-ad1,"fin: refused, with no audit-viewed row",x1
+react-ad1.A16-mgr,react-ad1,"mgr: refused, with no audit-viewed row",x1
+react-ad1.A16-emp,react-ad1,"emp: refused, with no audit-viewed row",x1
+react-ad1.I1,react-ad1,"approved this week counts a visit, a shift change and overtime (3 more than before them)",x1
+react-ad1.I2,react-ad1,approved this week counts a profile change (1 more than before them),x1
+react-ad1.I3,react-ad1,approved this week counts an IT request (1 more than before them),x1
+react-ad1.B-light,react-ad1,today's number is at least 4.5:1 in light (4.94),x1
+react-ad1.B-dark,react-ad1,today's number is at least 4.5:1 in dark (10.98),x1
+react-ad1.K1,react-ad1,the catalog does not scroll the page sideways at 412,x1
+react-ad1.K2,react-ad1,a switch works from the keyboard,x1
+react-ad1.K3,react-ad1,the log does not scroll the page sideways at 412; its table scrolls inside its own container or draws cards,x1
+react-ad1.X1,react-ad1,"the review set: 36 screens at 1280 and 412, light and dark, none scrolls sideways",x1
+react-ad1.X2,react-ad1,"every text on them reaches its contrast (4.5, large text 3)",x1
+react-ad1.Z1,react-ad1,no page errors and no console errors,x1
 react-as2.A1,react-as2,"admin: opens 5 of the 5 pages, the others show the 403 page",x5 (5 roles)
 react-as2.A2,react-as2,"admin: the sidebar lists My assets, Inventory, Stock movements, Asset assignment, Vendors",x3 (3 roles)
 react-as2.A3,react-as2,"admin: no ""being rebuilt"" page for the five",x5 (5 roles)
@@ -434,7 +487,7 @@ react-ci1.G1#8,react-ci1,"it/request.html (emp): one link, ""Back to My IT reque
 react-ci1.G1#9,react-ci1,"it/request.html (admin): one link, ""Back to IT requests"", going to its parent",x1
 react-ci1.G2,react-ci1,the link goes to the parent page,x1
 react-ci1.G4,react-ci1,none of the 10 pages that are neither in the sidebar nor a child page shows one,x1
-react-ci1.G3,react-ci1,none of the 68 sidebar pages shows a back link,x5 (5 roles)
+react-ci1.G3,react-ci1,none of the 70 sidebar pages shows a back link,x5 (5 roles)
 react-ci1.H1,react-ci1,"a third device: the check-in is refused in words (the limit, ask an Admin), the button is still there, nothing is written",x1
 react-ci1.X1,react-ci1,checkin at 1280 light: no sideways scroll; the panel inside the window,x1
 react-ci1.X2,react-ci1,checkout at 1280 light: no sideways scroll; the panel inside the window,x1
@@ -1140,7 +1193,7 @@ react-f2.O1,react-f2,"nothing filtered: ""N people, 1 joining soon"", every pers
 react-f2.O2,react-f2,"the joiner listed ""joins on 1 Dec 2026""; People working counts only those already working",x1
 react-f2.O3,react-f2,"a search on: ""Showing 1 of N people""",x1
 react-f2.P1,react-f2,no placeholder page is linked anywhere on any role's landing page (navigation included),x1
-react-f2.P2,react-f2,each of the 9 placeholder URLs shows the neutral page with Back to dashboard (the role's landing),x1
+react-f2.P2,react-f2,each of the 8 placeholder URLs shows the neutral page with Back to dashboard (the role's landing),x1
 react-f2.P3,react-f2,no placeholder or round wording in app/src outside comments (Gallery aside),x1
 react-f2.U1,react-f2,"the Admin's inbox: ""Locked account: Arjun Kapoor"", 5 failed sign-ins, with Dismiss and Unlock now",x1
 react-f2.U2,react-f2,the bell counts it,x1
@@ -2526,7 +2579,6 @@ react-rest.As.rebuilt,react-rest,"admin on account/sessions.html: where the old 
 react-rest.An.rebuilt,react-rest,"admin on account/notifications.html: where the old site opens it, the app says ""This section is being rebuilt."" (F2)",x5 (5 roles)
 react-rest.Sr.rebuilt,react-rest,"admin on system/reports.html: where the old site opens it, the app says ""This section is being rebuilt."" (F2)",x5 (5 roles)
 react-rest.Sb.rebuilt,react-rest,"admin on system/backup.html: where the old site opens it, the app says ""This section is being rebuilt."" (F2)",x5 (5 roles)
-react-rest.Sa.rebuilt,react-rest,"admin on system/audit-log.html: where the old site opens it, the app says ""This section is being rebuilt."" (F2)",x5 (5 roles)
 react-rest.Ss.f2,react-rest,"Settings: no sample sections, no links to Backup or the Audit log (F2)",x1
 react-rest.Rj.rebuilt,react-rest,"admin on recruitment/job-openings.html: where the old site opens it, the app says ""This section is being rebuilt."" (F2)",x5 (5 roles)
 react-rest.Rc.rebuilt,react-rest,"admin on recruitment/candidates.html: where the old site opens it, the app says ""This section is being rebuilt."" (F2)",x5 (5 roles)
@@ -2625,8 +2677,8 @@ react-sd1.X1.768.dark,react-sd1,"768px dark: 18 screens, none scrolls sideways, 
 react-sd1.X2.768.dark,react-sd1,768px dark: no ISO date or record id in what is read,x1
 react-sd1.X1.1280.dark,react-sd1,"1280px dark: 18 screens, none scrolls sideways, no table wider than its card",x1
 react-sd1.X2.1280.dark,react-sd1,1280px dark: no ISO date or record id in what is read,x1
-react-sd1.Z1.light,react-sd1,light: every new text pair reaches 4.5:1 (92 read),x1
-react-sd1.Z1.dark,react-sd1,dark: every new text pair reaches 4.5:1 (92 read),x1
+react-sd1.Z1.light,react-sd1,light: every new text pair reaches 4.5:1 (94 read),x1
+react-sd1.Z1.dark,react-sd1,dark: every new text pair reaches 4.5:1 (94 read),x1
 react-sd1.Z9,react-sd1,no page or console errors,x1
 react-sd2.A1,react-sd2,"Aarav Mehta: the greeting is on exactly one route, the home one (dashboard/admin.html)",x2 (2 roles)
 react-sd2.A1#2,react-sd2,"Kabir Shah: the greeting is on exactly one route, the home one (dashboard/finance.html)",x1
@@ -2805,7 +2857,7 @@ react-side.A2,react-side,"collapsed: the label shows as a chip on hover (""Atten
 react-side.A3,react-side,"collapsed: the active item is marked (aria-current, its own background)",x1
 react-side.A4,react-side,collapsed: no group headings; the brand is its mark only; the count is a small number on the icon; the person's avatar stays in the header,x1
 react-side.A5,react-side,expanded: every item shows its icon and label; the group headings; no section buttons; the brand's name; the avatar and name; the count; Dashboard current,x1
-react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (68), the same links as collapsed",x5 (5 roles)
+react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (70), the same links as collapsed",x5 (5 roles)
 react-side.K1.expanded,react-side,"expanded: Tab goes brand, the toggle, then Find a page (expanded) or the Main group (collapsed) (SD1)",x1
 react-side.K2.expanded,react-side,"expanded: Enter toggles, Space toggles back, focus stays on the toggle",x1
 react-side.K1.collapsed,react-side,"collapsed: Tab goes brand, the toggle, then Find a page (expanded) or the Main group (collapsed) (SD1)",x1

@@ -21,6 +21,8 @@ import { MONEY_ITEMS, isMoneyPage, mayOpenMoneyPage } from "./moneyAccess.js";
 import { LETTERS } from "../routes.js";   // CH1
 import { PEOPLE_PAGE_ITEMS, isPeoplePage, mayOpenPeoplePage } from "./peopleAccess.js";
 import { CD1_ITEMS, isCd1Page, mayOpenCd1Page } from "./cd1Access.js";   // CD1
+import { AD1_ITEMS, isAd1Page, mayOpenAd1Page } from "./ad1Access.js";   // AD1
+import { REPORT_CATALOG } from "../routes.js";
 import { CALENDAR, DIRECTORY, ORG_CHART, REPORTS_PAGE, ONBOARDING, MY_ONBOARDING, EXITS, DOCUMENTS } from "../routes.js";
 import { OX1_ITEMS, isOx1Page, mayOpenOx1Page } from "./ox1Access.js";   // OX1
 import { HD1_ITEMS, isHd1Page, mayOpenHd1Page } from "./hd1Access.js";   // HD1
@@ -70,10 +72,10 @@ export const SD1_GROUPS = [
   { group: "People", icon: "people", hrefs: [DIRECTORY, ORG_CHART, "users/users-list.html", "users/departments.html", "access/designations.html", "access/roles-list.html", LETTERS, ONBOARDING, EXITS, HELPDESK_QUEUE, LEARNING, PERFORMANCE, IMPORT_EMPLOYEES, IMPORT_HISTORY] },   // CH1: Letters; OX1: Onboarding, Exit; HD1: Helpdesk, Learning; PM1: Performance
   { group: "IT & Assets", icon: "assets", hrefs: [IT_DASHBOARD, IT_REQUESTS, IT_LICENCES, IT_OFFBOARDING, IT_REVIEW, "inventory/items.html", "inventory/asset-assignment.html",
     "inventory/stock-movements.html", "inventory/vendors.html", COMPLETE_DETAILS, IMPORT_ASSETS, IMPORT_STOCK, IMPORT_LICENCES] },
-  { group: "System", icon: "system", hrefs: ["system/settings.html", EXPORT_DATA] },
+  { group: "System", icon: "system", hrefs: ["system/settings.html", EXPORT_DATA, REPORT_CATALOG, "system/audit-log.html"] },   // AD1
 ];
 const BASE_ITEMS = BASE_NAV.flatMap((g) => g.items);
-const itemFor = (href) => (isEn1Page(href) ? EN1_ITEMS.find((i) => i.href === href) : isPm1Page(href) ? PM1_ITEMS[0] : isHd1Page(href) ? HD1_ITEMS.find((i) => i.href === href) : isOx1Page(href) ? OX1_ITEMS.find((i) => i.href === href) : isCd1Page(href) ? CD1_ITEMS.find((i) => i.href === href) : href === ANNOUNCEMENTS ? ANNOUNCEMENTS_ITEM : href === HELP ? HELP_ITEM : href === MY_LOCATIONS ? MY_LOCATIONS_ITEM : ATT_ITEMS.find((i) => i.href === href) ?? MONEY_ITEMS.find((i) => i.href === href) ?? PEOPLE_PAGE_ITEMS.find((i) => i.href === href) ?? BASE_ITEMS.find((i) => i.href === href));   // AT1: its own pages; TE1 the Money ones; CH1 Letters
+const itemFor = (href) => (isAd1Page(href) ? AD1_ITEMS[0] : isEn1Page(href) ? EN1_ITEMS.find((i) => i.href === href) : isPm1Page(href) ? PM1_ITEMS[0] : isHd1Page(href) ? HD1_ITEMS.find((i) => i.href === href) : isOx1Page(href) ? OX1_ITEMS.find((i) => i.href === href) : isCd1Page(href) ? CD1_ITEMS.find((i) => i.href === href) : href === ANNOUNCEMENTS ? ANNOUNCEMENTS_ITEM : href === HELP ? HELP_ITEM : href === MY_LOCATIONS ? MY_LOCATIONS_ITEM : ATT_ITEMS.find((i) => i.href === href) ?? MONEY_ITEMS.find((i) => i.href === href) ?? PEOPLE_PAGE_ITEMS.find((i) => i.href === href) ?? BASE_ITEMS.find((i) => i.href === href));   // AT1: its own pages; TE1 the Money ones; CH1 Letters
 export const APP_NAV = SD1_GROUPS.map(({ hrefs, ...g }) => ({ ...g, items: hrefs.map(itemFor).filter(Boolean) })).filter((g) => g.items.length > 0);
 export const UNPLACED = BASE_ITEMS.filter((i) => !SD1_GROUPS.some((g) => g.hrefs.includes(i.href))).map((i) => i.href);
 export const APP_OTHER_PAGES = [...OTHER_PAGES, { label: "Appearance", group: "My account", href: APPEARANCE },   // MG1: My locations is in the sidebar now
@@ -85,4 +87,4 @@ export const mayOpenRates = () => can("tax:view") || can("payroll-rules:verify")
 export const mayOpenLeavePolicy = () => can("leave:approve") || can("leave-policy:edit");
 export const mayOpenOutbox = () => can("accounts:unlock");
 export const mayOpenTeamVisits = () => can("visits:view-all") || isManager(getCurrentUserId());
-export const openable = (href) => (isEn1Page(href) ? mayOpenEn1Page(href) : isPm1Page(href) ? mayOpenPm1Page(href) : isHd1Page(href) ? mayOpenHd1Page(href) : isOx1Page(href) ? mayOpenOx1Page(href) : isCd1Page(href) ? mayOpenCd1Page(href) : isAttPage(href) ? mayOpenAttPage(href) : isMoneyPage(href) ? mayOpenMoneyPage(href) : isPeoplePage(href) ? mayOpenPeoplePage(href) : isAssetPage(href) ? mayOpenAssetPage(href) : isImportPage(href) ? mayOpenImportPage(href) : isTaskPage(href) ? mayOpenTaskPage(href) : isItPage(href) ? mayOpenItPage(href) : href === RATES_RULES ? mayOpenRates() : href === LEAVE_POLICY_PAGE ? mayOpenLeavePolicy() : href === MAIL_OUTBOX ? mayOpenOutbox() : href === TEAM_VISITS ? mayOpenTeamVisits() : APP_OWN.includes(href) || canOpenPage(href));
+export const openable = (href) => (isAd1Page(href) ? mayOpenAd1Page(href) : isEn1Page(href) ? mayOpenEn1Page(href) : isPm1Page(href) ? mayOpenPm1Page(href) : isHd1Page(href) ? mayOpenHd1Page(href) : isOx1Page(href) ? mayOpenOx1Page(href) : isCd1Page(href) ? mayOpenCd1Page(href) : isAttPage(href) ? mayOpenAttPage(href) : isMoneyPage(href) ? mayOpenMoneyPage(href) : isPeoplePage(href) ? mayOpenPeoplePage(href) : isAssetPage(href) ? mayOpenAssetPage(href) : isImportPage(href) ? mayOpenImportPage(href) : isTaskPage(href) ? mayOpenTaskPage(href) : isItPage(href) ? mayOpenItPage(href) : href === RATES_RULES ? mayOpenRates() : href === LEAVE_POLICY_PAGE ? mayOpenLeavePolicy() : href === MAIL_OUTBOX ? mayOpenOutbox() : href === TEAM_VISITS ? mayOpenTeamVisits() : APP_OWN.includes(href) || canOpenPage(href));

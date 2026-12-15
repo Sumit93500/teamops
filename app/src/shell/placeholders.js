@@ -4,7 +4,7 @@
 // inventory pages: they are real pages now, behind shell/assetAccess.js.)
 export const PLACEHOLDER_PAGES = [
   "recruitment/job-openings.html", "recruitment/candidates.html",
-  "system/reports.html", "system/audit-log.html", "system/backup.html",
+  "system/reports.html", "system/backup.html",
   "access/delegation.html", "access/approval-workflows.html",
   "account/notifications.html", "account/sessions.html",
 ];

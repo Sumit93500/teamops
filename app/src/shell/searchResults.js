@@ -15,6 +15,8 @@ import { pageUrl, IT_REQUEST } from "../routes.js";
 import { findablePages } from "./Sidebar.jsx";
 import { searchPeople, searchEmployees, searchLetters, myMore, searchHelpdesk } from "../../../assets/js/data/search-data.js";   // CD1
 import { waitingFor } from "../data/waiting.js";
+import { reportsFor } from "../../../assets/js/data/reports.js";   // AD1
+import { REPORTS_PAGE } from "../routes.js";
 const APPROVALS = "requests/approvals-inbox.html";
 const WAIT_WORDS = { leave: "Leave request", corrections: "Attendance correction", expenses: "Expense claim", assets: "Asset request", salary: "Salary change", locations: "Location change",
   profile: "Profile change", overtime: "Overtime", unlock: "Unlock request", visits: "Visit", visitLocations: "Visit punch", itApprovals: "IT request", shiftChanges: "Shift change",
@@ -25,8 +27,8 @@ const toLink = (r) => (r.to ? r : { ...r, to: `${pageUrl(r.page)}${r.id ? `?id=$
 // advances, letters issued to the person), For approval (what waits for their decision: data/waiting.js, only an approver has any) and, for HR and the
 // Admin, Employees (anyone on record, inactive too) and Letters. Each group is built from what the person may see, never fetched wide and filtered.
 export const MAX_EACH = 5;
-export const GROUPS = { person: "People", page: "Pages", request: "My requests", approval: "For approval", ticket: "Helpdesk queue", employee: "Employees", letter: "Letters" };
-export const GROUP_ORDER = ["person", "page", "request", "approval", "ticket", "employee", "letter"];
+export const GROUPS = { person: "People", page: "Pages", report: "Reports", request: "My requests", approval: "For approval", ticket: "Helpdesk queue", employee: "Employees", letter: "Letters" };
+export const GROUP_ORDER = ["person", "page", "report", "request", "approval", "ticket", "employee", "letter"];
 const MY_REQUESTS = "requests/my-requests.html";
 const STATUS = { pending: "Pending", approved: "Approved", rejected: "Rejected", cancelled: "Cancelled", paid: "Paid", fulfilled: "Fulfilled", closed: "Closed" };
 const has = (text, q) => text.toLowerCase().includes(q);
@@ -35,6 +37,10 @@ export function pageResults(q, userId, role) {
   return findablePages(userId, role).filter((p) => has(p.label, q)).slice(0, MAX_EACH)
     .map((p) => ({ kind: "page", label: p.label, meta: p.group, to: pageUrl(p.href) }));
 }
+
+// AD1: the reports the person may run, by title (a report turned off in the catalog is in no one's list)
+export const reportResults = (q, userId) => reportsFor(userId).filter((r) => has(r.title, q)).slice(0, MAX_EACH)
+  .map((r) => ({ kind: "report", label: r.title, meta: `${r.groupLabel ?? r.group} report`, to: `${pageUrl(REPORTS_PAGE)}?id=${encodeURIComponent(r.id)}` }));
 
 // CD1: the directory's people (name, role, department, office, manager, work email), each linking to the profile only where the viewer may open it
 export const peopleResults = (q, userId) => searchPeople(userId, q).map(toLink);
@@ -76,4 +82,4 @@ export const employeeResults = (q, userId) => searchEmployees(userId, q).map(toL
 export const letterResults = (q, userId) => searchLetters(userId, q).map(toLink);
 export const ticketResults = (q, userId) => searchHelpdesk(userId, q).slice(0, MAX_EACH).map(toLink);   // HD1: HR's queue
 
-export const searchResults = (q, userId, role) => [...peopleResults(q, userId), ...pageResults(q, userId, role), ...requestResults(q, userId), ...approvalResults(q, userId, role), ...ticketResults(q, userId), ...employeeResults(q, userId), ...letterResults(q, userId)];
+export const searchResults = (q, userId, role) => [...peopleResults(q, userId), ...pageResults(q, userId, role), ...reportResults(q, userId), ...requestResults(q, userId), ...approvalResults(q, userId, role), ...ticketResults(q, userId), ...employeeResults(q, userId), ...letterResults(q, userId)];

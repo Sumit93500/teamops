@@ -65,7 +65,9 @@ The "/" key stays the sidebar's "Find a page" (SD1).
 [{ key, label, type }], run(filters, viewer, scope) -> rows }`. **Who runs it and over whom:** a holder of the report's `permission` runs it
 over everyone it covers; a person who only has direct reports runs the reports marked `alsoForReports` over those reports (the scope is a
 `Set` of their ids). Anyone else gets "You can't run this report." The default period is the 1st of the month to today; a period is at most
-366 days. The CSV has the columns in the definition's order, a BOM first.
+366 days. The CSV has the columns in the definition's order, a BOM first; a saved view (AD1) picks a subset and order of them, and each export
+writes one audit row. The Admin can turn a report off, mark it recommended or rename its group's heading, never change who runs it
+([admin-reports-audit.md](admin-reports-audit.md)).
 
 | report | group | permission | manager's team |
 |---|---|---|---|
@@ -81,8 +83,8 @@ over everyone it covers; a person who only has direct reports runs the reports m
 | Letters issued | Documents | `letters:issue` | no |
 | Policy acknowledgements (OX1) | Documents | `documents:manage` | no |
 
-"Save these filters" keeps the filters per person and report. **Later rounds:** the Admin's report catalog (building a report from the
-screen) will use this engine; so will a column picker, Excel and drill-down. They are not in CD1.
+"Save these filters" keeps the filters per person and report. The Admin's report catalog, the column picker and saved views
+came in AD1. **Later rounds:** building a new report from the screen, Excel and drill-down.
 
 ## Stored keys
 

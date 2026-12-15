@@ -220,7 +220,7 @@ if (ONLY.includes("S")) {
     await x.o.ctx.close(); await x.n.ctx.close();
   }
   await sample("Sb", "system/backup.html");
-  await searching("Sa", "system/audit-log.html", 'input[aria-label="Search the log"]', ["fail", "payroll", "zzz"]);
+  // AD1: the Audit log is the app's own page now (react/ad1.mjs A checks it), no longer "being rebuilt" beside the old sample
   // F2 (the brief, item 5): Settings keeps the company profile, payroll and appearance; its sample sections (company hours,
   // security, modules) and its links to Backup and the Audit log are gone, so the old page's flow runs only with F2_OLD_SETTINGS
   {

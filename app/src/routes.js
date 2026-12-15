@@ -88,6 +88,8 @@ export const CALENDAR = "calendar/calendar.html";
 export const DIRECTORY = "users/directory.html";
 export const ORG_CHART = "users/org-chart.html";
 export const REPORTS_PAGE = "reports/reports.html";
+// AD1: the Admin's report catalog (settings:edit; shell/ad1Access.js). The audit log is the old route system/audit-log.html
+export const REPORT_CATALOG = "system/report-catalog.html";
 
 // OX1: the app's own pages (shell/ox1Access.js): Onboarding and Exit (People: onboarding:manage, exit:manage), one plan each (?id=; whoever has a
 // task in it), My onboarding (My work: while the person has a plan) and Documents (Main: everyone)

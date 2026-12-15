@@ -154,8 +154,8 @@ if (ONLY.includes("O")) {
 // ---------- P ----------
 if (ONLY.includes("P")) {
   console.log("\n--- P. Rebuilt sections ---");
-  const PLACE = [   // SD1: Announcements is restored (no longer a placeholder)
-    "recruitment/job-openings.html", "recruitment/candidates.html", "system/reports.html", "system/audit-log.html", "system/backup.html", "access/delegation.html", "access/approval-workflows.html",
+  const PLACE = [   // SD1: Announcements is restored (no longer a placeholder); AD1: so is the Audit log
+    "recruitment/job-openings.html", "recruitment/candidates.html", "system/reports.html", "system/backup.html", "access/delegation.html", "access/approval-workflows.html",
     "account/notifications.html", "account/sessions.html"];
   const inNav = [];
   for (const who of ["admin", "hr", "fin", "emp", "mgr"]) {

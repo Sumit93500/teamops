@@ -86,7 +86,8 @@ Detail: [regional-shifts.md](regional-shifts.md).
 - [x] Search with scope: header search, Ctrl+K; People, Pages, My requests, For approval, and for HR and the Admin Employees and Letters; recent searches per person (last 5, clearable)
 - [x] Reports engine (`data/reports.js`): definitions with a permission, filters, columns and a scope; CSV; "Save these filters" per person
 - [x] Reports: headcount, joiners and leavers, attendance summary, overtime, leave balances, expenses by category, trips over estimate, petty cash by fund, letters issued, job history
-- [ ] Reports: column picker, Excel, drill-down, approvals reports, the Admin's report catalog (a later round, on this engine)
+- [x] Reports: column picker and saved, shareable views; the Admin's report catalog (AD1)
+- [ ] Reports: Excel, drill-down, approvals reports
 
 Detail: [calendar-directory-reports.md](calendar-directory-reports.md).
 
@@ -158,8 +159,11 @@ Detail: [engagement.md](engagement.md).
 
 ## 13. Admin restore 1
 
-- [ ] Report catalog
-- [ ] Audit log
+- [x] Report catalog: every report, who can run it, turn off, recommend, rename a group (AD1)
+- [x] Saved report views and an audit row per report export (AD1)
+- [x] Audit log: filters, row detail, CSV, "Log check"; opening it is itself logged (AD1)
+
+Detail: [admin-reports-audit.md](admin-reports-audit.md).
 
 ## 14. Admin restore 2
 

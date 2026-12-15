@@ -177,6 +177,13 @@ Round 14 added seven permissions for its data layer. L0 moved them into `PERMISS
 - Direct reports only. Someone stops being a manager while on leave or inactive; their reports' requests then go to HR.
 - Managers see their direct reports' attendance and leave (Manager scoping, 2026-11-09). They don't see pay, assets or exports.
 
+## Report catalog and audit log (AD1)
+
+AD1 (2026-12-15) added no permission: 168 in 65 modules (Admin 163, HR 98, Finance 75, Employee 42, IT 57). The report catalog needs
+`settings:edit` (Admin). The audit log opens with `audit:view` (Admin, HR); the whole log needs `settings:edit` too, so HR sees only rows about
+a person outside the Admin area; its CSV also needs `users:view` and `reports:export`. A saved report view never changes who may run a report
+or over whom. See [admin-reports-audit.md](admin-reports-audit.md).
+
 ## Not built yet
 
 - Custom roles; editing a role.

@@ -1,0 +1,40 @@
+/* ==========================================================================================================================
+   AD1: the Report catalog, the Audit log and report views. The design system's surfaces and area colours (data-dom: -soft fill with its -ink
+   text); tables scroll inside their own container; phone rules at 640px.
+   ========================================================================================================================== */
+.al-page { display: flex; flex-direction: column; gap: var(--ds-space-4); min-width: 0; }
+/* the long names in the lists must not widen the filter row */
+#al-filters .ds-filterbar > * { min-width: 0; }
+#al-filters select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+#al-check .ds-kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--ds-space-3); }
+#al-check .ds-kv > div { display: flex; flex-direction: column; gap: 2px; border: 0; padding: 0; }
+#al-check .ds-kv dd { margin: 0; text-align: left; }
+.al-note { margin: 0; color: var(--ds-text-2); font-size: var(--ds-text-sm); }
+.al-error { margin: 0; color: var(--dom-alert-ink); font-size: var(--ds-text-sm); font-weight: 600; }
+.al-code { font-size: var(--ds-text-xs, .75rem); color: var(--ds-text-2); white-space: nowrap; }
+.al-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.al-groups { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--ds-space-4); }
+.al-group { display: flex; align-items: flex-end; gap: var(--ds-space-2); }
+.al-group .ds-field { flex: 1; min-width: 0; }
+.al-report { display: flex; flex-direction: column; gap: 2px; min-width: 180px; }
+.al-report span { color: var(--ds-text-2); font-size: var(--ds-text-sm); }
+.al-star { display: inline-grid; place-items: center; min-width: 36px; height: 36px; border: 0; border-radius: 999px; background: transparent; color: var(--ds-text-2); font-size: 1.25rem; cursor: pointer; }
+.al-star[aria-pressed="true"] { background: var(--dom-leave-soft); color: var(--dom-leave-ink); }
+.al-star:focus-visible { outline: 2px solid var(--ds-focus, var(--dom-attendance)); outline-offset: 2px; }
+.al-action { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.al-area { display: inline-block; border-radius: 999px; padding: 2px 9px; font-size: var(--ds-text-xs, .75rem); font-weight: 600; background: var(--dom-soft); color: var(--dom-ink); white-space: nowrap; }
+.al-when { white-space: nowrap; }
+.al-detail { display: inline-block; max-width: 340px; overflow-wrap: anywhere; }
+.al-detail--full { max-width: 100%; white-space: pre-wrap; }
+.al-cols { list-style: none; margin: 0 0 var(--ds-space-4); padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.al-cols li { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-3); padding: 4px 8px; border-radius: var(--ds-radius-md, 12px); background: var(--ds-surface-2, var(--ds-surface-1)); }
+.al-cols__pick { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
+.al-cols__move { display: flex; gap: 4px; flex: none; }
+.al-move { min-width: 36px; padding-inline: 8px; }
+.al-save { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--ds-space-3); }
+.al-recommended { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; border-radius: 999px; padding: 2px 9px; font-size: var(--ds-text-xs, .75rem); font-weight: 600; background: var(--dom-leave-soft); color: var(--dom-leave-ink); }
+@media (max-width: 640px) {
+  .al-save { grid-template-columns: minmax(0, 1fr); }
+  .al-detail, .al-report { max-width: 100%; min-width: 0; }
+  .al-when { white-space: normal; }
+}

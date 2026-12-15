@@ -200,8 +200,13 @@ check("R15", "saved filters: refused for a report the person can't run; kept per
 check("R16", "clearing saved filters removes only that report's, only for that person; an unknown filter key is never stored", RP.saveFilters(SNEHA, "overtime", { from: "2026-12-03", bogus: "x" }).ok && !("bogus" in box(`report-filters:${SNEHA}`).byReport.overtime) && RP.clearSavedFilters(SNEHA, "attendance-summary").ok && RP.savedFilters(SNEHA, "attendance-summary") === null && RP.savedFilters(SNEHA, "overtime") !== null);
 const before3 = snapshot();
 for (const r of RP.reportsFor(AARAV)) RP.runReport(AARAV, r.id, { from: "2026-12-01", to: "2026-12-31" });
-RP.reportCsv(PRIYA, "headcount"); RP.savedFilters(SNEHA, "overtime");
-check("R17", "running and exporting every report write nothing", snapshot() === before3);
+RP.savedFilters(SNEHA, "overtime");
+const ranOnly = snapshot() === before3;
+RP.reportCsv(PRIYA, "headcount");
+// AD1: an export writes one audit row (report id and row count) and nothing else
+const was = Object.fromEntries(JSON.parse(before3)), is = Object.fromEntries(JSON.parse(snapshot()));
+const moved = Object.keys({ ...was, ...is }).filter((k) => was[k] !== is[k]);
+check("R17", "running every report writes nothing; exporting one writes only its audit row (AD1)", ranOnly && moved.length === 1 && /audit/.test(moved[0]));
 
 console.log(`\ncd1: passed ${passed}, failed ${failed}`);
 console.log(`${passed} passed, ${failed} failed`);

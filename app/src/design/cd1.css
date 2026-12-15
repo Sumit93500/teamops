@@ -31,7 +31,7 @@
 .cd-cell[data-open="1"] { background: var(--dom-attendance-soft); }
 .cd-cell__btn { all: unset; box-sizing: border-box; cursor: pointer; align-self: flex-start; min-width: 28px; height: 28px; display: grid; place-items: center; border-radius: 999px; font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-text); }
 .cd-cell__btn:hover { background: var(--dom-neutral-soft); }
-.cd-cell[data-today="1"] .cd-cell__btn { background: var(--dom-attendance); color: var(--ds-on-accent, #fff); }
+.cd-cell[data-today="1"] .cd-cell__btn { background: var(--dom-attendance); color: var(--ds-bg); }   /* AD1: 1.76:1 in dark with white; the page's own canvas colour is readable on the area colour in both */
 .cd-cell__items { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .cd-chip { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 2px 8px; border-radius: 6px; font-size: var(--ds-text-xs); font-weight: 600; background: var(--dom-soft); color: var(--dom-ink); }
 .cd-chip__text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
