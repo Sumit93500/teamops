@@ -33,5 +33,6 @@ export const WITHDRAWAL_FLOW = {
   decide: (id, actorUserId, _role, action, note) => decideWithdrawal(id, actorUserId, action === "approve" ? "agree" : "decline", note ?? ""),
   describe: (r) => `${nameOf(r.userId)}: last working day ${lastDay(r)}`,
   noteId: "withdrawal-note",
+  ownNote: true,   // AD2: a withdrawal isn't the resignation's approval: declining it always needs a reason
   labels: { buttons: ["Decline", "Agree"], title: "Decline the withdrawal", placeholder: "The employee sees this", submit: "Decline", question: "Agree to the withdrawal?", confirm: "Agree", approved: "The resignation is withdrawn.", rejected: "Withdrawal declined: the resignation stands." },
 };

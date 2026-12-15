@@ -31,6 +31,7 @@ import { shiftRulesFrom } from "./shift-settings.js";
 import { officeNow, dayNo } from "./shift-engine.js";
 import { logEvent } from "./audit-trail.js";
 import { routeFor, decidesRoute, noteEscalatedDecision, localDay } from "./approvers.js";   // MG1
+import { workflowStamp, needsRejectNote } from "./workflow-settings.js";   // AD2: the rules in force when a request is sent
 
 const KEY = "shift-requests";
 const store = pureBox(KEY, 1, () => ({ seq: 1, requests: [] }), (b) => Number.isInteger(b.seq) && Array.isArray(b.requests));
@@ -118,7 +119,7 @@ export function requestShiftChange(userId, fields = {}, now = officeNow()) {
     shiftId: swap ? shiftIdOn(fields.colleagueId, date) : fields.shiftId,
     colleagueId: swap ? fields.colleagueId : null, colleagueShiftId: swap ? shiftIdOn(fields.colleagueId, date) : null,
     reason: String(fields.reason).trim(), status: swap ? "consent" : "pending", managerId: managerOf(userId), swapIds: [],
-    history: [{ at: new Date().toISOString(), by: userId, action: "requested", note: "" }],
+    history: [{ at: new Date().toISOString(), by: userId, action: "requested", note: "" }], ...workflowStamp("shifts"),
   };
   box.seq += 1;
   box.requests.push(row);
@@ -149,7 +150,7 @@ export function answerSwap(colleagueId, requestId, agree, note = "", now = offic
 // "manager", "hr" (shifts:assign; nobody manages them), "override" (shifts:assign while a manager could decide), or null. Never the asker
 // or the teammate.
 // MG1: the manager is the live route (data/approvers.js), counted from when the request started waiting for a decision
-export const shiftRoute = (r) => routeFor({ userId: r.userId, kind: "shifts", sentOn: r.status === "pending" ? localDay(r.history.at(-1)?.at ?? null) : null });
+export const shiftRoute = (r) => routeFor({ userId: r.userId, kind: "shifts", sentOn: r.status === "pending" ? localDay(r.history.at(-1)?.at ?? null) : null, workflow: r.workflow });
 export function shiftChangeRole(viewerId, r) {
   const viewer = active(viewerId);
   if (!viewer || !r || viewer.id === r.userId || viewer.id === r.colleagueId) return null;
@@ -174,7 +175,7 @@ export function decideShiftChange(deciderId, requestId, decision, note = "", now
   if (decision !== "approve" && decision !== "reject") return fail('Decision must be "approve" or "reject".');
   const text = String(note ?? "").trim();
   if (text.length > REASON_MAX) return fail(`Keep the note to ${REASON_MAX} characters.`, "note");
-  if (decision === "reject" && !text) return fail("Add a note saying why the request is rejected.", "note");
+  if (decision === "reject" && !text && needsRejectNote(r)) return fail("Add a note saying why the request is rejected.", "note");
   if (role === "override" && text.length < REASON_MIN) return fail("Say why you're deciding in place of their manager (3 to 200 characters).", "note");
   if (decision === "approve") {
     const p = check(box, r, deciderId, now.date, r.id);

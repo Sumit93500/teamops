@@ -21,6 +21,7 @@ import { useToast } from "./Toast.jsx";
 import { FilePicker } from "./files.jsx";
 import { downloadFile } from "./impex.jsx";
 import { PERFORMANCE, pageUrl } from "../routes.js";
+import { needsRejectNote } from "../../../assets/js/data/workflow-settings.js";   // AD2
 import "../design/perf.css";
 
 export const nameOf = (id) => getUser(id)?.name ?? id;
@@ -232,7 +233,7 @@ export function GoalDialog({ id, onClose }) {
   const done = (r, words) => { if (!r.ok) { toast(r.error, "danger"); return r; } bump(); if (words) toast(words, "success"); return r; };
   if (["edit", "suggest", "change"].includes(mode)) return <GoalForm mode={mode} goal={g} onClose={back} />;
   if (mode === "update") return <UpdateForm goal={g} onClose={back} />;
-  if (mode === "ask") return <WordsDialog title="Ask for changes" label="What should change?" button="Send back" onClose={back} onSend={(t) => { const r = decideGoal(userId, id, "changes", t); if (r.ok) { bump(); toast("Sent back with your comment.", "success"); back(); } return r; }} />;
+  if (mode === "ask") return <WordsDialog title="Ask for changes" label="What should change?" button="Send back" required={needsRejectNote(g)} onClose={back} onSend={(t) => { const r = decideGoal(userId, id, "changes", t); if (r.ok) { bump(); toast("Sent back with your comment.", "success"); back(); } return r; }} />;
   if (mode === "drop") return <WordsDialog title="Drop the goal" label="Why is it dropped?" button="Drop it" danger onClose={back} onSend={(t) => { const r = dropGoal(userId, id, t); if (r.ok) { bump(); toast("Goal dropped.", "success"); back(); } return r; }} />;
   const drop = async () => { if (g.can.dropNeedsReason) { setMode("drop"); return; } if (await confirm({ message: `Drop "${g.title}"?`, confirmLabel: "Drop it", danger: true })) done(dropGoal(userId, id), "Goal dropped."); };
   const addComment = (e) => { e.preventDefault(); const r = addGoalComment(userId, id, comment); if (!r.ok) { setError(r.error); document.getElementById("goal-comment")?.focus(); return; } setComment(""); bump(); toast("Comment added.", "success"); };

@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AutoBackLink } from "../shell/BackLink.jsx";   // CI1: "Back to <parent>" on a child page
+import AccountTabs from "../ui/AccountTabs.jsx";   // AD2: one list of the account sections
 import Frame from "../ui/Frame.jsx";
 import { useToast } from "../ui/Toast.jsx";
 import { usePerm } from "../ui/perm.js";
@@ -61,13 +62,7 @@ export default function ChangePassword() {
           <p className="page-header__subtitle">Your profile, password and sign-in security</p>
         </div>
       </div>
-      <nav className="tabs acct-tabs" aria-label="Account sections">
-        <Link to={pageUrl("account/my-profile.html")} className="tabs__tab">Profile</Link>
-        {" "}
-        <Link to={pageUrl("account/change-password.html")} className="tabs__tab is-active">Password</Link>
-        {" "}
-        <Link to={pageUrl(APPEARANCE)} className="tabs__tab">Appearance</Link>
-      </nav>
+      <AccountTabs current="account/change-password.html" />
       <div className="grid grid-main-aside">
         <form className="card" method="post" onSubmit={submit} onInput={(e) => { if (e.target.name === "confirm") setError(null); }}>
           <section className="form-section">

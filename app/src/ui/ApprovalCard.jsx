@@ -17,6 +17,9 @@ import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
 import { getCurrentUserId, getCurrentRole } from "../../../assets/js/core/auth.js";
 import { can } from "../../../assets/js/core/rbac.js";
+import { reminderCount } from "./corehr.jsx";
+import { IT_MINE, HELP } from "../routes.js";
+import { bellOn, bellMode } from "../../../assets/js/data/notification-settings.js";   // AD2: what may show in the bell, and how
 import { getRequest } from "../../../assets/js/data/leave-store.js";
 import { getRegularization } from "../../../assets/js/data/attendance-store.js";
 import { getExpense, STAGE_NAME as EXPENSE_STAGE } from "../../../assets/js/data/expenses-store.js";
@@ -281,20 +284,41 @@ function waitingList() {
 function bellWhat(kind, r) {
   const me = getCurrentUserId(), w = WHAT[kind](r), f = itemFlags(kind, r, me);
   if (f?.escalated && f.route.previousId !== me) return <><span className="bell-panel__flag">Moved up to you: </span>{w}</>;
-  return f?.delegated ? `Covering for ${nameOf(f.route.delegatorId)}: ${w}` : w;
+  const words = f?.delegated ? `Covering for ${nameOf(f.route.delegatorId)}: ${w}` : w;
+  return f?.route.remind && bellOn(me, "sla-reminders") ? <><span className="bell-panel__flag" data-due-soon="">Due soon: </span>{words}</> : words;   // AD2
+}
+
+// AD2: "Counts only": one line for each kind of update instead of naming them (what waits for you and what moved up stay listed)
+const COUNT_WORDS = { it: ["update on your IT requests", "updates on your IT requests"], task: ["update on your tasks", "updates on your tasks"], post: ["new announcement", "new announcements"], help: ["helpdesk update", "helpdesk updates"],
+  survey: ["survey to answer", "surveys to answer"], perf: ["performance update", "performance updates"], doc: ["document to read", "documents to read"], reminder: ["reminder", "reminders"] };
+function BellCounts({ counts }) {
+  const shown = counts.filter(([, n]) => n > 0);
+  if (!shown.length) return null;
+  return (
+    <>
+      <div className="bell-panel__header"><h3 className="bell-panel__title" id="bell-count-title">Updates</h3></div>
+      <ul className="bell-panel__list" id="bell-counts" aria-labelledby="bell-count-title">
+        {shown.map(([key, n, href]) => <li key={key} data-count={key}><a className="bell-panel__item" href={href}><span className="bell-panel__text"><span className="bell-panel__name">{`${n} ${COUNT_WORDS[key][n === 1 ? 0 : 1]}`}</span></span></a></li>)}
+      </ul>
+    </>
+  );
 }
 
 function BellPanel({ onClose }) {
   const ref = useRef(null);
   const d = useData(waitingList, []);
-  const updates = useData(() => itNoticesFor(getCurrentUserId(), { unreadOnly: true }), []);
-  const taskUpdates = useData(() => taskNoticesFor(getCurrentUserId(), { unreadOnly: true }), []);   // TD1: drawn only for the person they are for
+  const counts = useData(() => bellMode(getCurrentUserId()) === "count", []);   // AD2
+  const updatesAll = useData(() => (bellOn(getCurrentUserId(), "it-requests") ? itNoticesFor(getCurrentUserId(), { unreadOnly: true }) : []), []);
+  const taskUpdatesAll = useData(() => (bellOn(getCurrentUserId(), "tasks") ? taskNoticesFor(getCurrentUserId(), { unreadOnly: true }) : []), []);   // TD1: drawn only for the person they are for
   useEffect(() => { if (syncTaskNotices(Date.now())) bump(); }, []);   // TD1: when the bell opens
-  const posts = useData(() => announcementNoticesFor(getCurrentUserId(), { unreadOnly: true }), []);   // SD1: new announcements meant for the person
-  const nudges = useData(() => nudgesFor(getCurrentUserId()), []);   // OX1: HR asks them to read a company document
-  const help = useData(() => helpdeskNoticesFor(getCurrentUserId()), []);   // HD1: replies and results on helpdesk tickets
-  const perf = useData(() => perfNews(getCurrentUserId()), []);   // PM1: counts only
-  const surveys = useData(() => surveysWaiting(getCurrentUserId()), []);   // EN1: one counted line
+  const postsAll = useData(() => (bellOn(getCurrentUserId(), "announcements") ? announcementNoticesFor(getCurrentUserId(), { unreadOnly: true }) : []), []);   // SD1: new announcements meant for the person
+  const nudgesAll = useData(() => (bellOn(getCurrentUserId(), "documents") ? nudgesFor(getCurrentUserId()) : []), []);   // OX1: HR asks them to read a company document
+  const helpAll = useData(() => (bellOn(getCurrentUserId(), "helpdesk") ? helpdeskNoticesFor(getCurrentUserId()) : []), []);   // HD1: replies and results on helpdesk tickets
+  const perfAll = useData(() => (bellOn(getCurrentUserId(), "performance") ? perfNews(getCurrentUserId()) : []), []);   // PM1: counts only
+  const surveysAll = useData(() => (bellOn(getCurrentUserId(), "surveys") ? surveysWaiting(getCurrentUserId()) : 0), []);   // EN1: one counted line
+  const reminders = useData(() => (bellOn(getCurrentUserId(), "reminders") ? reminderCount(getCurrentUserId()) : 0), []);
+  const pick = (list) => (counts ? [] : list);
+  const updates = pick(updatesAll), taskUpdates = pick(taskUpdatesAll), posts = pick(postsAll), nudges = pick(nudgesAll), help = pick(helpAll), perf = pick(perfAll), surveys = counts ? 0 : surveysAll;
   const inbox = useData(() => canOpenPage("requests/approvals-inbox.html"), []);
   const moved = useData(() => movedUpNotices(getCurrentUserId(), { unreadOnly: true }), []);   // MG1: their own requests that moved up a step
   useEffect(() => { if (syncAnnouncementNotices(getCurrentUserId(), Date.now())) bump(); }, []);   // SD1: made lazily, once per person and post
@@ -419,7 +443,9 @@ function BellPanel({ onClose }) {
             </ul>
           </>
         )}
-        <BellReminders userId={getCurrentUserId()} shown={BELL_SHOWN} />{/* CH1: HR's (and a manager's team) reminders */}
+        {counts && <BellCounts counts={[["it", updatesAll.length, pageUrl(IT_MINE)], ["task", taskUpdatesAll.length, pageUrl(MY_TODO)], ["post", postsAll.length, pageUrl(ANNOUNCEMENTS)], ["help", helpAll.length, pageUrl(HELP)],
+          ["survey", surveysAll, `${pageUrl(ENGAGEMENT)}?tab=surveys`], ["perf", perfAll.length, pageUrl(PERFORMANCE)], ["doc", nudgesAll.length, pageUrl(DOCUMENTS)], ["reminder", reminders, pageUrl(getCurrentRole()?.landing ?? "account/my-profile.html")]]} />}
+        {!counts && reminders > 0 && <BellReminders userId={getCurrentUserId()} shown={BELL_SHOWN} />}{/* CH1: HR's (and a manager's team) reminders */}
         {inbox && <div className="bell-panel__footer"><InboxLink text="See all" /></div>}
       </div>
     </div>

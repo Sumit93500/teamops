@@ -16,6 +16,7 @@ import { load, save } from "../core/storage.js";
 import { getUser } from "./store.js";
 import { hasPermission } from "../config/roles.js";
 import { routeFor, decidesRoute, noteEscalatedDecision, todayLocal } from "./approvers.js";
+import { workflowStamp, needsRejectNote } from "./workflow-settings.js";   // AD2: the rules in force when a request is sent
 import { dayNumber, isValidDate } from "./holidays.js";
 import { logEvent } from "./audit-trail.js";
 import { expenseSettings, cityTier, TRAVEL_MODES, MODE_WORDS } from "./expense-settings.js";
@@ -43,7 +44,7 @@ export const tripDays = (trip) => dayNumber(trip.end) - dayNumber(trip.start) + 
 export const allTrips = () => copy(box().list);
 export const getTrip = (id) => { const t = box().list.find((x) => x.id === id); return t ? copy(t) : null; };
 export const tripsFor = (userId) => copy(box().list.filter((t) => t.userId === userId));
-export const tripRoute = (t) => routeFor({ userId: t.userId, kind: "travel", sentOn: t.appliedOn ?? null });
+export const tripRoute = (t) => routeFor({ userId: t.userId, kind: "travel", sentOn: t.appliedOn ?? null, workflow: t.workflow });
 // the status to show: an approved trip whose dates include today is "in-trip"
 export function tripStatus(t, today = todayLocal()) {
   return t.status === "approved" && t.start <= today && today <= t.end ? "in-trip" : t.status;
@@ -113,7 +114,7 @@ export function requestTrip(userId, fields = {}, today = todayLocal()) {
   const v = tripProblem(userId, fields, today);
   if (!v.ok) return v;
   const b = box();
-  const row = { id: `TR-${b.next}`, userId, ...v.trip, status: "waiting-manager", appliedOn: today, requestedAt: iso(), advanceId: null, history: [] };
+  const row = { id: `TR-${b.next}`, userId, ...v.trip, status: "waiting-manager", appliedOn: today, requestedAt: iso(), advanceId: null, history: [], ...workflowStamp("travel") };
   note(row, userId, "requested", row.purpose);
   b.next += 1;
   b.list.push(row);
@@ -130,7 +131,7 @@ export function decideTrip(tripId, deciderId, decision, noteText = "", today = t
   if (!mayDecideTrip(deciderId, row)) return fail("You can't decide this trip.");
   if (decision !== "approve" && decision !== "reject") return fail("Approve or reject it.");
   const text = clean(noteText);
-  if (decision === "reject" && text.length < 3) return fail("Say why it is rejected (3 characters or more).", "note");
+  if (decision === "reject" && text.length < 3 && (text || needsRejectNote(row))) return fail("Say why it is rejected (3 characters or more).", "note");
   const stage = row.status;
   const route = stage === "waiting-manager" ? tripRoute(row) : null;
   if (decision === "reject") row.status = "rejected";

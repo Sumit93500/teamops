@@ -28,6 +28,8 @@ import { correctionContext } from "../../../assets/js/data/night-fix.js";
 import { approveRequest, rejectRequest, needsBreakGlass } from "../../../assets/js/data/it-desk.js";   // IT2
 import { TYPES as IT_TYPES, BREAK_GLASS_MIN } from "../../../assets/js/data/it-rules.js";
 import { getCurrentUserId, getCurrentRole } from "../../../assets/js/core/auth.js";
+import { needsRejectNote } from "../../../assets/js/data/workflow-settings.js";   // AD2
+import { getVisit } from "../../../assets/js/data/visits-store.js";
 import { bump } from "../data/bus.js";
 import { useToast } from "../ui/Toast.jsx";
 import { useConfirm } from "./Confirm.jsx";
@@ -241,6 +243,10 @@ export const IT_FLOW = {
   },
 };
 
+// AD2: a request sent under rules that don't ask for a comment is rejected without one (data/workflow-settings.js). A flow that asks for a note to
+// approve too (an override, a punch) or that isn't the request's own approval (ownNote) keeps its own rule.
+const noteFree = (flow, r) => Boolean(flow.noteOptional) || (Boolean(r) && !flow.approveNote && !flow.ownNote && !needsRejectNote(getVisit(r.visitId ?? r.id) ?? r));
+
 const decider = () => ({ id: getCurrentUserId(), role: getCurrentRole()?.key });
 
 export function useDecision(flow) {
@@ -284,8 +290,8 @@ export function useDecision(flow) {
       <form noValidate onSubmit={submit} id={`${flow.noteId}-form`}>
         <div className="form">
           <div className="form-field">
-            <label className={`form-label${(rejecting?.mode === "approve" ? flow.approveNote.optional : flow.noteOptional) ? "" : " form-label--required"}`} htmlFor={flow.noteId}>{(rejecting?.mode === "approve" ? flow.approveNote.optional : flow.noteOptional) ? "Note (optional)" : "Reason"}</label>
-            <textarea className="textarea" id={flow.noteId} required={!(rejecting?.mode === "approve" ? flow.approveNote.optional : flow.noteOptional)} placeholder={(rejecting?.mode === "approve" ? flow.approveNote.placeholder : flow.labels.placeholder) ?? "The employee sees this note"} value={note}
+            <label className={`form-label${(rejecting?.mode === "approve" ? flow.approveNote.optional : noteFree(flow, rejecting?.request)) ? "" : " form-label--required"}`} htmlFor={flow.noteId}>{(rejecting?.mode === "approve" ? flow.approveNote.optional : noteFree(flow, rejecting?.request)) ? "Note (optional)" : "Reason"}</label>
+            <textarea className="textarea" id={flow.noteId} required={!(rejecting?.mode === "approve" ? flow.approveNote.optional : noteFree(flow, rejecting?.request))} placeholder={(rejecting?.mode === "approve" ? flow.approveNote.placeholder : flow.labels.placeholder) ?? "The employee sees this note"} value={note}
               aria-describedby={error ? `${flow.noteId}-error` : undefined} onChange={(e) => { setNote(e.target.value); setError(null); }} />
             {error && <span className="form-error" id={`${flow.noteId}-error`}>{error}</span>}
           </div>

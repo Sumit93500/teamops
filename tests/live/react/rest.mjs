@@ -64,8 +64,8 @@ const read = (t) => t.evaluate(() => {
   // L2 (ruled): My profile's new Check-in places and My devices cards (checked in locs.mjs) are read past, so the rest still
   // matches the old page; they're shown again after the read.
   // A1 (ruled): Settings' Appearance card is the new panel (prefs.mjs), read past too.
-  // E1 (ruled): the account pages' Appearance tab is new (e1.mjs M), read past too.
-  const added = [...m.querySelectorAll('#my-places, #my-devices, #appearance, .acct-tabs a[href$="appearance.html"]')];
+  // E1 (ruled): the account pages' Appearance tab is new (e1.mjs M), read past too. AD2 (ruled): so is their Notifications tab (ad2.mjs G).
+  const added = [...m.querySelectorAll('#my-places, #my-devices, #appearance, .acct-tabs a[href$="appearance.html"], .acct-tabs a[href$="notifications.html"]')];
   added.forEach((e) => { e.style.display = "none"; });
   try { return read2(); } finally { added.forEach((e) => { e.style.display = ""; }); }
   function read2() { return {
@@ -197,7 +197,7 @@ if (ONLY.includes("A")) {
     same(`Ac2.${who}`, `${who}: the eye; different passwords (error, focus); typing clears it; the same (the toast)`, await flow(x.o.t), await flow(x.n.t));
   });
   await sample("As", "account/sessions.html");
-  await sample("An", "account/notifications.html");
+  // AD2: My notifications is the app's own page now (react/ad2.mjs N), no longer "being rebuilt" beside the old sample
 }
 
 if (ONLY.includes("S")) {
@@ -226,7 +226,7 @@ if (ONLY.includes("S")) {
   {
     const n = await open(N, "admin", "system/settings.html");
     const s = await n.t.evaluate(() => ({ security: Boolean(document.querySelector('#security, a[href="#security"]')), links: [...document.querySelectorAll("main a[href]")].map((a) => new URL(a.href).pathname).filter((p) => /backup|audit-log/.test(p)), sub: document.querySelector(".page-header__subtitle, .ds-page-header__subtitle")?.textContent }));
-    check("Ss.f2", "Settings: no sample sections, no links to Backup or the Audit log (F2)", !s.security && !s.links.length && /company profile, payroll and appearance/.test(s.sub ?? ""), j(s));
+    check("Ss.f2", "Settings: no sample sections, no links to Backup or the Audit log (F2)", !s.security && !s.links.length && /^The company, payroll, sign-in and appearance/.test(s.sub ?? "") /* AD2 (wording; the page has sections now, react/ad2.mjs S; was "company profile, payroll and appearance") */, j(s));
     await n.ctx.close();
   }
   if (process.env.F2_OLD_SETTINGS) await pages("Ss", "system/settings.html", async (who, x) => {

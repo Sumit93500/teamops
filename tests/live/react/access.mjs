@@ -88,8 +88,10 @@ const F2_PLACE = /^(inventory\/(my-assets|items|stock-movements|asset-assignment
 async function rebuiltAll(letter, page) {
   for (const who of ROLES) {
     const x = await both(who, page);
-    const title = await x.n.t.evaluate(() => document.getElementById("rebuilding-title")?.textContent ?? null);
-    check(`${letter}.${who}.rebuilt`, `${who} on ${page}: where the old site opens it, the app says "This section is being rebuilt." (F2)`, x.o.at.endsWith(page) ? title === "This section is being rebuilt." : x.o.at === x.n.at, `${x.o.at} | ${x.n.at} | ${title}`);
+    // AD2 (behaviour): Approval workflows is the app's own page now (react/ad2.mjs W), no longer "being rebuilt"
+    const own = page === "access/approval-workflows.html";
+    const title = await x.n.t.evaluate((own) => (own ? document.querySelector("main h1") : document.getElementById("rebuilding-title"))?.textContent ?? null, own);
+    check(`${letter}.${who}.rebuilt`, `${who} on ${page}: where the old site opens it, the app ${own ? "opens its own page (AD2)" : 'says "This section is being rebuilt." (F2)'}`, x.o.at.endsWith(page) ? title === (own ? "Approval workflows" : "This section is being rebuilt.") : x.o.at === x.n.at, `${x.o.at} | ${x.n.at} | ${title}`);
     await x.o.ctx.close(); await x.n.ctx.close();
   }
 }

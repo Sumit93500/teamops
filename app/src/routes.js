@@ -90,6 +90,11 @@ export const ORG_CHART = "users/org-chart.html";
 export const REPORTS_PAGE = "reports/reports.html";
 // AD1: the Admin's report catalog (settings:edit; shell/ad1Access.js). The audit log is the old route system/audit-log.html
 export const REPORT_CATALOG = "system/report-catalog.html";
+// AD2 (shell/ad2Access.js): Approval workflows and My notifications take back the old routes; Notifications (the Admin's) and Attendance sources are new
+export const WORKFLOWS = "access/approval-workflows.html";
+export const MY_NOTIFICATIONS = "account/notifications.html";
+export const NOTIFICATIONS_ADMIN = "system/notifications.html";
+export const ATTENDANCE_SOURCES = "attendance/attendance-sources.html";
 
 // OX1: the app's own pages (shell/ox1Access.js): Onboarding and Exit (People: onboarding:manage, exit:manage), one plan each (?id=; whoever has a
 // task in it), My onboarding (My work: while the person has a plan) and Documents (Main: everyone)

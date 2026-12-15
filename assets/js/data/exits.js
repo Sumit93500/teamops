@@ -20,6 +20,7 @@ import { getUser, deactivateUser } from "./store.js";
 import { hasPermission } from "../config/roles.js";
 import { dayNumber, isValidDate, addDays } from "./holidays.js";
 import { routeFor, decidesRoute, noteEscalatedDecision, todayLocal } from "./approvers.js";
+import { workflowStamp, needsRejectNote } from "./workflow-settings.js";   // AD2: the rules in force when a request is sent
 import { getChecklist, tasksFrom, changeTask, visibleTasks, requiredOpen, ownersOf, runsPlan, mayManage, activeUser, EMPLOYMENT_TYPES } from "./checklists.js";
 import { assetsHeldBy } from "./asset-register.js";
 import { openAdvancesOf, settlementOf } from "./advances.js";
@@ -67,7 +68,7 @@ export function setNoticeDays(actorId, values = {}) {
 }
 
 // ---------- the resignation ----------
-export const exitRoute = (r) => routeFor({ userId: r.userId, kind: KIND, sentOn: r.appliedOn ?? null });
+export const exitRoute = (r) => routeFor({ userId: r.userId, kind: KIND, sentOn: r.appliedOn ?? null, workflow: r.workflow });
 // may this person decide the stage the resignation is at now?
 export function mayDecideExit(deciderId, r) {
   const d = activeUser(deciderId);
@@ -104,7 +105,7 @@ export function requestExit(userId, f = {}, today = todayLocal()) {
   if (lastDay < today) return fail("The last working day can't be in the past.", "lastDay");
   if (lastDay > addDays(today, LAST_DAY_MAX)) return fail("The last working day can be at most a year away.", "lastDay");
   const b = rBox();
-  const row = { id: `RS-${b.next}`, userId: u.id, reason: f.reason, note: text, lastDay, askedLastDay: lastDay, noticeDays: noticeDaysFor(u.id), status: "waiting-manager", appliedOn: today, requestedAt: iso(), withdrawal: null, history: [] };
+  const row = { id: `RS-${b.next}`, userId: u.id, reason: f.reason, note: text, lastDay, askedLastDay: lastDay, noticeDays: noticeDaysFor(u.id), status: "waiting-manager", appliedOn: today, requestedAt: iso(), withdrawal: null, history: [], ...workflowStamp(KIND) };
   note(row, u.id, "requested");
   b.list.push(row);
   b.next += 1;
@@ -125,7 +126,7 @@ export function decideExit(id, deciderId, decision, noteText = "", { lastDay } =
   if (!mayDecideExit(deciderId, row)) return fail("You can't decide this resignation.");
   if (decision !== "approve" && decision !== "reject") return fail("Approve or reject it.");
   const text = clean(noteText);
-  if (decision === "reject" && text.length < 3) return fail("Say why it is rejected (3 characters or more).", "note");
+  if (decision === "reject" && text.length < 3 && (text || needsRejectNote(row))) return fail("Say why it is rejected (3 characters or more).", "note");
   const route = row.status === "waiting-manager" ? exitRoute(row) : null, managerStage = Boolean(route?.approverId);
   if (decision === "approve" && !managerStage && lastDay) { const p = lastDayProblem(row, lastDay); if (p) return p; row.lastDay = lastDay; }
   row.status = decision === "reject" ? "rejected" : managerStage ? "waiting-hr" : "approved";

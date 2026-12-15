@@ -40,13 +40,29 @@ export const APPROVAL_KINDS = ["leave", "attendance", "expenses", "visits", "shi
 // They have working days to answer like every kind, but nobody hands them on and they don't move up: past the SLA they read "late".
 export const HR_KINDS = ["appeal", "pip"];
 export const KIND_WORDS = { leave: "Leave", attendance: "Attendance requests", expenses: "Expense claims", visits: "Client visits", shifts: "Shift changes", places: "Location changes", travel: "Trips", advance: "Advances", exit: "Resignations", goal: "Goals", appeal: "Appeals", pip: "Improvement plans" };
+// AD2: what each kind is and who decides it in turn, for the Approval workflows page (data/workflow-settings.js); every kind has an entry
+export const KIND_INFO = {
+  leave: { about: "Leave and work from home", route: ["Manager", "HR"] },
+  attendance: { about: "Corrections and day fixes", route: ["Manager", "HR"] },
+  expenses: { about: "Money claimed back", route: ["Manager", "Finance", "Admin for large claims"] },
+  visits: { about: "Visits to a client or another site", route: ["Manager"] },
+  shifts: { about: "Another shift, or a swap with a teammate", route: ["Manager"] },
+  places: { about: "A saved place that has to move", route: ["Manager", "IT"] },
+  travel: { about: "A trip and its estimate", route: ["Manager", "Finance, with an advance or over the limit"] },
+  advance: { about: "Money before it is spent", route: ["Manager", "Finance"] },
+  exit: { about: "Leaving the company", route: ["Manager", "HR"] },
+  goal: { about: "A person's own goals", route: ["Manager"] },
+  appeal: { about: "Disagreeing with a review result", route: ["HR"] },
+  pip: { about: "Starting an improvement plan", route: ["HR"] },
+};
 export const SLA_DEFAULTS = { leave: 2, attendance: 2, expenses: 3, visits: 1, shifts: 2, places: 2, travel: 2, advance: 1, exit: 2, goal: 3, appeal: 5, pip: 2 };
 export const SLA_MIN = 1, SLA_MAX = 20;
+export const REMINDER_PCT = 50;   // AD2
 export const DELEGATION_DAYS_DEFAULT = 60, DELEGATION_DAYS_MIN = 1, DELEGATION_DAYS_MAX = 90;
 export const ESCALATION_FROM = "2026-12-08";
 export const MAX_DEPTH = 10;
 export const NOTE_MIN = 3, NOTE_MAX = 200;
-export const VIA_WORDS = { manager: "manager", "skip-level": "next manager up", delegate: "delegate", hr: "HR" };
+export const VIA_WORDS = { manager: "manager", "skip-level": "next manager up", delegate: "delegate", hr: "HR", admin: "Admin" };   // AD2: admin
 
 const FLAGS = "manager-flags", DELEGATIONS = "delegations", RULES = "approval-rules";
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
@@ -248,7 +264,7 @@ function cannotDecide(u, requesterId) {
   return null;
 }
 // walk up from startId: the first person who can decide (or their delegate), or null; chain gets each step
-function walk(startId, requesterId, kind, day, chain, seen, firstVia, isAway) {
+function walk(startId, requesterId, kind, day, chain, seen, firstVia, isAway, mayHandOn = true) {   // AD2: mayHandOn false = delegations are ignored
   let id = startId, via = firstVia, steps = 0;
   while (id && steps < MAX_DEPTH && !seen.has(id)) {
     seen.add(id); steps += 1;
@@ -256,7 +272,7 @@ function walk(startId, requesterId, kind, day, chain, seen, firstVia, isAway) {
     const why = cannotDecide(u, requesterId);
     if (why) chain.push({ id, step: why });
     else {
-      const d = liveDelegationOf(id, kind, day);
+      const d = mayHandOn ? liveDelegationOf(id, kind, day) : null;
       const t = d ? getUser(d.toId) : null;
       const tWhy = d ? (t?.id === requesterId ? "requester" : !t || t.status === "inactive" || !isPeopleManager(t.id) || isAway(t) ? "cannot" : null) : null;
       if (d && !tWhy) { chain.push({ id, step: "delegated" }); return { approverId: t.id, via: "delegate", delegatorId: id, delegationId: d.id }; }
@@ -269,10 +285,10 @@ function walk(startId, requesterId, kind, day, chain, seen, firstVia, isAway) {
   }
   return null;
 }
-export function approverFor(requesterId, kind, day = todayLocal()) {
+export function approverFor(requesterId, kind, day = todayLocal(), mayHandOn = true) {
   const chain = [];
   const r = getUser(requesterId);
-  const found = r ? walk(r.reportingManagerId ?? null, requesterId, kind, day, chain, new Set(), "manager", awayCheck(day)) : null;
+  const found = r ? walk(r.reportingManagerId ?? null, requesterId, kind, day, chain, new Set(), "manager", awayCheck(day), mayHandOn) : null;
   return found ? { ...found, chain } : { approverId: null, via: "hr", chain };
 }
 
@@ -286,18 +302,26 @@ export function workingDaysAfter(start, end) {
   return n;
 }
 // request: { userId, kind, sentOn } (sentOn: the local day it reached the manager stage; none = never escalates)
+// AD2: request.workflow, the rules stored on a request when it was sent (data/workflow-settings.js workflowStamp), decides its days, whether a
+// delegation counts and where it goes when late: "manager" (the next one up, then HR: the only way without stored rules), "hr" / "finance"
+// (nobody up the chain: the kind's own fallback) or "admin" (an active Admin, not the person or whoever it was with; none: the fallback).
+// `remind` is true on a route whose time to answer is running out (reminderPct of the days, at least one day), never on one that moved up.
+const adminFor = (...notThese) => getAllUsers().find((u) => u.role === "admin" && u.status !== "inactive" && !notThese.includes(u.id)) ?? null;
 export function routeFor(request, day = todayLocal()) {
-  const base = approverFor(request.userId, request.kind, day);
+  const w = request.workflow ?? null, mayHandOn = w?.delegation !== false;   // AD2
+  const base = approverFor(request.userId, request.kind, day, mayHandOn);
   const plain = { ...base, escalated: null, previousId: null };
   if (!base.approverId || !request.sentOn) return plain;
   const start = request.sentOn > ESCALATION_FROM ? request.sentOn : ESCALATION_FROM;
-  const waited = workingDaysAfter(start, day), sla = approvalRules().sla[request.kind] ?? SLA_DEFAULTS[request.kind] ?? 2;
-  if (waited <= sla) return plain;
+  const waited = workingDaysAfter(start, day), sla = w?.slaDays ?? approvalRules().sla[request.kind] ?? SLA_DEFAULTS[request.kind] ?? 2;
+  if (waited <= sla) return waited >= Math.max(1, Math.ceil((sla * (w?.reminderPct ?? REMINDER_PCT)) / 100)) ? { ...plain, remind: true } : plain;
   const from = base.delegatorId ?? base.approverId;
   const chain = [...base.chain];
   const seen = new Set(chain.map((c) => c.id));
   seen.add(base.approverId);
-  const up = walk(getUser(from)?.reportingManagerId ?? null, request.userId, request.kind, day, chain, seen, "skip-level", awayCheck(day));
+  const to = w?.escalateTo ?? "manager", admin = to === "admin" ? adminFor(request.userId, from, base.approverId) : null;   // AD2
+  if (admin) chain.push({ id: admin.id, step: "approver" });
+  const up = to === "manager" ? walk(getUser(from)?.reportingManagerId ?? null, request.userId, request.kind, day, chain, seen, "skip-level", awayCheck(day), mayHandOn) : admin ? { approverId: admin.id, via: "admin" } : null;
   return { ...(up ?? { approverId: null, via: "hr" }), chain, escalated: { fromId: base.approverId, days: sla, waited }, previousId: base.approverId };
 }
 // PM2: the route of an HR kind: HR from the first day, and late once more than its SLA of working days has passed since it was sent

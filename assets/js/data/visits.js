@@ -34,6 +34,7 @@ import { openSessionOf } from "./day-sessions.js";   // CI2
 import { officeNow, addDays, dayNo, toMin, hhmm } from "./shift-engine.js";
 import { logEvent } from "./audit-trail.js";
 import { approverFor, routeFor, decidesRoute, noteEscalatedDecision, localDay } from "./approvers.js";   // MG1
+import { workflowStamp, needsRejectNote } from "./workflow-settings.js";   // AD2: the rules in force when a request is sent
 import { readBox, writeBox, allVisits, getVisit, VISIT_KINDS, LIVE, COUNTING } from "./visits-store.js";
 
 export const MAX_DAYS = 31;
@@ -51,7 +52,7 @@ const stamp = () => new Date().toISOString();
 
 // MG1: the manager is the live route (data/approvers.js); a visit waiting for its approval (pass it) escalates after the SLA
 export const visitRoute = (personId, visit = null) => (visit && (visit.status === "pending" || visit.approvalPending)
-  ? routeFor({ userId: personId, kind: "visits", sentOn: localDay(visit.createdAt ?? null) }) : { ...approverFor(personId, "visits"), escalated: null, previousId: null });
+  ? routeFor({ userId: personId, kind: "visits", sentOn: localDay(visit.createdAt ?? null), workflow: visit.workflow }) : { ...approverFor(personId, "visits"), escalated: null, previousId: null });
 export function mayDecideVisit(deciderId, personId, visit = null) {
   const d = active(deciderId);
   if (!d || d.id === personId || !hasPermission(d, "visits:approve")) return false;
@@ -121,7 +122,7 @@ function build(box, v, base) {
   const row = { id: `VS-${box.seq}`, personId: v.personId, kind: base.fields.kind, siteName: base.fields.siteName, address: base.fields.address, purpose: base.fields.purpose,
     fromDate: base.fields.fromDate, toDate: base.fields.toDate, dates: base.dates, allowOffDay: base.allowOff, source: v.source, assignedBy: v.assignedBy ?? null,
     sameDay: Boolean(v.sameDay), approvalPending: Boolean(v.approvalPending), managerId: managerOf(v.personId), status: v.status,
-    approvedBy: v.approvedBy ?? null, approvedAt: v.approvedAt ?? null, decisionReason: "", createdAt: stamp(), days: {}, history: [] };
+    approvedBy: v.approvedBy ?? null, approvedAt: v.approvedAt ?? null, decisionReason: "", createdAt: stamp(), days: {}, history: [], ...(v.source === "self" ? workflowStamp("visits") : {}) };
   box.seq += 1;
   return row;
 }
@@ -186,7 +187,7 @@ export function decideVisit(deciderId, visitId, decision, noteText = "", now = o
   const waiting = row.status === "pending" || (row.status === "in-progress" && row.approvalPending);
   if (!waiting) return fail(`This visit is already ${row.status}.`);
   const why = text(noteText);
-  if (decision === "rejected" && (why.length < NOTE_MIN || why.length > NOTE_MAX)) return fail(`Give a reason of ${NOTE_MIN} to ${NOTE_MAX} characters.`, "note");
+  if (decision === "rejected" && (why || needsRejectNote(row)) && (why.length < NOTE_MIN || why.length > NOTE_MAX)) return fail(`Give a reason of ${NOTE_MIN} to ${NOTE_MAX} characters.`, "note");
   row.approvedBy = deciderId; row.approvedAt = stamp(); row.decisionReason = why.slice(0, NOTE_MAX);
   row.approvalPending = false;
   row.status = decision === "rejected" ? "rejected" : row.status === "pending" ? "approved" : row.status;

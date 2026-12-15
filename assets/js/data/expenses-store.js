@@ -45,6 +45,7 @@ import { isManager } from "./reporting.js";
 import { EXPENSE_POLICY, CATEGORIES, CATEGORY_KEYS, chainFor, nextStage, firstStage, needsReceipt } from "./expenses.js";
 import { permissionsOf } from "../config/roles.js";
 import { routeFor, decidesRoute, noteEscalatedDecision } from "./approvers.js";   // MG1
+import { workflowStamp, needsRejectNote } from "./workflow-settings.js";   // AD2: the rules in force when a request is sent
 
 // ---------- seed ----------
 
@@ -115,7 +116,7 @@ function managerCanDecide(claim) {
   return Boolean(routeOf(claim).approverId);   // MG1: anyone on the live route (data/approvers.js)
 }
 // MG1: the live route of the manager stage, from the day the claim was sent
-const routeOf = (claim) => routeFor({ userId: claim.userId, kind: "expenses", sentOn: claim.appliedOn ?? null });
+const routeOf = (claim) => routeFor({ userId: claim.userId, kind: "expenses", sentOn: claim.appliedOn ?? null, workflow: claim.workflow });
 
 // May this user (a stored user record) decide the claim at its current stage?
 // Never their own claim; otherwise the stage's rule above. If the manager can
@@ -203,7 +204,7 @@ export function submitExpense(userId, fields = {}) {
   const managerId = managerFor(user.id);
   const chain = chainFor(amount);
   const now = new Date().toISOString();
-  const draft = { userId: user.id, category, amount, date, reason, receipt, managerId, appliedOn: today };
+  const draft = { userId: user.id, category, amount, date, reason, receipt, managerId, appliedOn: today, ...workflowStamp("expenses") };
   const history = [{ stage: chain[0], byUserId: user.id, decision: "applied", at: now, note: "" }];
 
   let status = "pending";
@@ -241,7 +242,7 @@ export function decideExpense(claimId, deciderUserId, deciderRole, decision, not
   }
   if (decision !== "approve" && decision !== "reject") return fail('Decision must be "approve" or "reject".');
   const text = String(note ?? "").trim();
-  if (decision === "reject" && !text) return fail("Add a note saying why the claim is rejected.", "note");
+  if (decision === "reject" && !text && needsRejectNote(claim)) return fail("Add a note saying why the claim is rejected.", "note");
   // MG1: an escalated item decided by the new approver is recorded (approval-escalated)
   const route = claim.stage === "manager" ? routeOf(claim) : null;
   const logged = (res) => { if (res.ok) noteEscalatedDecision(route, deciderUserId, claim.userId, `Expense claim ${claim.id}`); return res; };

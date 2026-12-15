@@ -10,7 +10,7 @@ react-access.Eboss,react-access,admin on access/role-editor.html?role=boss: land
 react-access.Enone1,react-access,admin on access/role-editor.html: as it opens,x1
 react-access.Enone2,react-access,admin: the tab's title and the crumb,x1
 react-access.Enone,react-access,hr on access/role-editor.html: lands where the old site does,x4 (4 roles)
-react-access.W.rebuilt,react-access,"admin on access/approval-workflows.html: where the old site opens it, the app says ""This section is being rebuilt."" (F2)",x5 (5 roles)
+react-access.W.rebuilt,react-access,"admin on access/approval-workflows.html: where the old site opens it, the app opens its own page (AD2)",x5 (5 roles)
 react-access.G.rebuilt,react-access,"admin on access/delegation.html: where the old site opens it, the app says ""This section is being rebuilt."" (F2)",x5 (5 roles)
 react-access.D1,react-access,"admin: every designation, its department, default role and people holding it",x2 (2 roles)
 react-access.D2,react-access,admin: Engineering only,x2 (2 roles)
@@ -79,6 +79,59 @@ react-ad1.K3,react-ad1,the log does not scroll the page sideways at 412; its tab
 react-ad1.X1,react-ad1,"the review set: 36 screens at 1280 and 412, light and dark, none scrolls sideways",x1
 react-ad1.X2,react-ad1,"every text on them reaches its contrast (4.5, large text 3)",x1
 react-ad1.Z1,react-ad1,no page errors and no console errors,x1
+react-ad2.G1,react-ad2,"an Admin's sidebar has the three new pages, once each",x1
+react-ad2.G2-hr,react-ad2,hr: no link to them and the pages don't open,x1
+react-ad2.G3-hr,react-ad2,"hr: My notifications opens, under My account",x1
+react-ad2.G2-fin,react-ad2,fin: no link to them and the pages don't open,x1
+react-ad2.G3-fin,react-ad2,"fin: My notifications opens, under My account",x1
+react-ad2.G2-mgr,react-ad2,mgr: no link to them and the pages don't open,x1
+react-ad2.G3-mgr,react-ad2,"mgr: My notifications opens, under My account",x1
+react-ad2.G2-emp,react-ad2,emp: no link to them and the pages don't open,x1
+react-ad2.G3-emp,react-ad2,"emp: My notifications opens, under My account",x1
+react-ad2.G4,react-ad2,the search finds My notifications once,x1
+react-ad2.W1,react-ad2,"every kind has a row: name, who decides, days",x1
+react-ad2.W2,react-ad2,the two HR-only kinds show a padlock with its reason and no button,x1
+react-ad2.W3,react-ad2,the page says plainly that waiting requests keep their rules,x1
+react-ad2.W4,react-ad2,"16 days is refused on the field, which takes focus; nothing is stored",x1
+react-ad2.W5,react-ad2,"saved: the row shows 5 working days, HR, 40% and no comment needed; the Change button is on screen at 1280",x1
+react-ad2.W6,react-ad2,one history line and one audit row say who and what,x1
+react-ad2.W7,react-ad2,Reset brings the default back and is written down,x1
+react-ad2.W8,react-ad2,"keyboard: Enter opens, focus goes in, Escape closes and focus returns",x1
+react-ad2.W9,react-ad2,only the request sent afterwards carries the new rules,x1
+react-ad2.W10,react-ad2,"rejecting: the older request still needs a reason, the newer one doesn't",x1
+react-ad2.W11,react-ad2,"the inbox card: the longest delegation, no days of its own",x1
+react-ad2.N1,react-ad2,an announcement is in the bell to start with,x1
+react-ad2.N2,react-ad2,"approvals, security, checklist tasks and escalations are always on, with no switch",x1
+react-ad2.N3,react-ad2,keyboard: Space mutes it for me; the bell lets go of it at once,x1
+react-ad2.N4,react-ad2,muting left the announcement and its record alone,x1
+react-ad2.N5,react-ad2,nobody else's bell changed,x1
+react-ad2.N6,react-ad2,"Counts only: one counted line, no titles",x1
+react-ad2.N7,react-ad2,the Admin's page: mandatory ones have no switch; e-mail in one calm line,x1
+react-ad2.N8,react-ad2,"turned off for everyone: stored, audited",x1
+react-ad2.N9,react-ad2,now nobody's bell shows it,x1
+react-ad2.N10,react-ad2,"a person's page says it is off for everyone, with no switch",x1
+react-ad2.N11,react-ad2,a request past its reminder point is marked due soon in the approver's bell,x1
+react-ad2.N12,react-ad2,"muting due soon removes the mark, never the waiting request",x1
+react-ad2.S1,react-ad2,"the five sections are on the Settings page, each with its link",x1
+react-ad2.S2,react-ad2,"sign-in settings say they are settings only, and the version is the app's",x1
+react-ad2.S3,react-ad2,company details save: stored and audited by field name only,x1
+react-ad2.S4,react-ad2,a file that isn't a picture is refused under the field,x1
+react-ad2.S5,react-ad2,"a real picture previews, saves and shows in the sidebar",x1
+react-ad2.S6,react-ad2,"a shortest password of 4 is refused, and focus is on it",x1
+react-ad2.S7,react-ad2,About shows the saved address and financial year,x1
+react-ad2.T1,react-ad2,the app's own check-in is the first source and can't be turned off; the page says devices wait for the server,x1
+react-ad2.T2,react-ad2,a source needs a name and a kind,x1
+react-ad2.T3,react-ad2,a device's key is shown once; only its hash is stored,x1
+react-ad2.T4,react-ad2,afterwards the page can't show it again,x1
+react-ad2.T5,react-ad2,a file source has no key and two sources have two ids,x1
+react-ad2.T6,react-ad2,"the check lists what is ready and what is left out, and writes nothing",x1
+react-ad2.T7,react-ad2,"added: one day, tagged with its source",x1
+react-ad2.T8,react-ad2,"a day already recorded is left out, and Add stays off",x1
+react-ad2.T9,react-ad2,turned off: it takes no file,x1
+react-ad2.T10,react-ad2,"removed: gone from the page, its record kept",x1
+react-ad2.X1,react-ad2,"the review set: 48 screens at 1280 and 412, light and dark, none scrolls sideways",x1
+react-ad2.X2,react-ad2,"every text on them reaches its contrast (4.5, large text 3)",x1
+react-ad2.Z1,react-ad2,no page errors and no console errors,x1
 react-as2.A1,react-as2,"admin: opens 5 of the 5 pages, the others show the 403 page",x5 (5 roles)
 react-as2.A2,react-as2,"admin: the sidebar lists My assets, Inventory, Stock movements, Asset assignment, Vendors",x3 (3 roles)
 react-as2.A3,react-as2,"admin: no ""being rebuilt"" page for the five",x5 (5 roles)
@@ -487,7 +540,7 @@ react-ci1.G1#8,react-ci1,"it/request.html (emp): one link, ""Back to My IT reque
 react-ci1.G1#9,react-ci1,"it/request.html (admin): one link, ""Back to IT requests"", going to its parent",x1
 react-ci1.G2,react-ci1,the link goes to the parent page,x1
 react-ci1.G4,react-ci1,none of the 10 pages that are neither in the sidebar nor a child page shows one,x1
-react-ci1.G3,react-ci1,none of the 70 sidebar pages shows a back link,x5 (5 roles)
+react-ci1.G3,react-ci1,none of the 73 sidebar pages shows a back link,x5 (5 roles)
 react-ci1.H1,react-ci1,"a third device: the check-in is refused in words (the limit, ask an Admin), the button is still there, nothing is written",x1
 react-ci1.X1,react-ci1,checkin at 1280 light: no sideways scroll; the panel inside the window,x1
 react-ci1.X2,react-ci1,checkout at 1280 light: no sideways scroll; the panel inside the window,x1
@@ -1193,7 +1246,7 @@ react-f2.O1,react-f2,"nothing filtered: ""N people, 1 joining soon"", every pers
 react-f2.O2,react-f2,"the joiner listed ""joins on 1 Dec 2026""; People working counts only those already working",x1
 react-f2.O3,react-f2,"a search on: ""Showing 1 of N people""",x1
 react-f2.P1,react-f2,no placeholder page is linked anywhere on any role's landing page (navigation included),x1
-react-f2.P2,react-f2,each of the 8 placeholder URLs shows the neutral page with Back to dashboard (the role's landing),x1
+react-f2.P2,react-f2,each of the 6 placeholder URLs shows the neutral page with Back to dashboard (the role's landing),x1
 react-f2.P3,react-f2,no placeholder or round wording in app/src outside comments (Gallery aside),x1
 react-f2.U1,react-f2,"the Admin's inbox: ""Locked account: Arjun Kapoor"", 5 failed sign-ins, with Dismiss and Unlock now",x1
 react-f2.U2,react-f2,the bell counts it,x1
@@ -2008,9 +2061,9 @@ react-mg1.C7,react-mg1,the bell says it: 'Your leave request ... moved up to Aar
 react-mg1.C8,react-mg1,opening one marks it read (only then); the bell counts one fewer,x1
 react-mg1.C9,react-mg1,Rohan's dashboard: 'Waiting for Aarav Mehta',x1
 react-mg1.C10,react-mg1,on the 11th (2 working days) it hasn't moved: not in Aarav's list,x1
-react-mg1.C11,react-mg1,"HR's Approval rules card: leave 2, attendance 2, expenses 3, visits 1, shifts 2, places 2; delegation up to 60",x1
+react-mg1.C11,react-mg1,"HR's Approval rules card: delegation up to 60 days, no working days of its own",x1
 react-mg1.C12,react-mg1,0 is refused on its field,x1
-react-mg1.C13,react-mg1,"3 is saved, audited approval-rules-changed",x1
+react-mg1.C13,react-mg1,"45 is saved, audited approval-rules-changed",x1
 react-mg1.C14,react-mg1,a manager (Kabir) has no rules card,x1
 react-mg1.D1.1280,react-mg1,My locations: no Temporary home card (the permanent one only while no Home is saved),x1
 react-mg1.D2.1280,react-mg1,"a way to ask for a temporary place, with how it works",x1
@@ -2576,7 +2629,6 @@ react-req.P.my-requests,react-req,emp on requests/my-requests.html at 412: the s
 react-req.P.claim-expense,react-req,emp on requests/claim-expense.html at 412: the same cards,x1
 react-req.X1,react-req,shots written,x1
 react-rest.As.rebuilt,react-rest,"admin on account/sessions.html: where the old site opens it, the app says ""This section is being rebuilt."" (F2)",x5 (5 roles)
-react-rest.An.rebuilt,react-rest,"admin on account/notifications.html: where the old site opens it, the app says ""This section is being rebuilt."" (F2)",x5 (5 roles)
 react-rest.Sr.rebuilt,react-rest,"admin on system/reports.html: where the old site opens it, the app says ""This section is being rebuilt."" (F2)",x5 (5 roles)
 react-rest.Sb.rebuilt,react-rest,"admin on system/backup.html: where the old site opens it, the app says ""This section is being rebuilt."" (F2)",x5 (5 roles)
 react-rest.Ss.f2,react-rest,"Settings: no sample sections, no links to Backup or the Audit log (F2)",x1
@@ -2857,7 +2909,7 @@ react-side.A2,react-side,"collapsed: the label shows as a chip on hover (""Atten
 react-side.A3,react-side,"collapsed: the active item is marked (aria-current, its own background)",x1
 react-side.A4,react-side,collapsed: no group headings; the brand is its mark only; the count is a small number on the icon; the person's avatar stays in the header,x1
 react-side.A5,react-side,expanded: every item shows its icon and label; the group headings; no section buttons; the brand's name; the avatar and name; the count; Dashboard current,x1
-react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (70), the same links as collapsed",x5 (5 roles)
+react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (73), the same links as collapsed",x5 (5 roles)
 react-side.K1.expanded,react-side,"expanded: Tab goes brand, the toggle, then Find a page (expanded) or the Main group (collapsed) (SD1)",x1
 react-side.K2.expanded,react-side,"expanded: Enter toggles, Space toggles back, focus stays on the toggle",x1
 react-side.K1.collapsed,react-side,"collapsed: Tab goes brand, the toggle, then Find a page (expanded) or the Main group (collapsed) (SD1)",x1

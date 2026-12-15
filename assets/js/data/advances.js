@@ -15,6 +15,7 @@ import { load, save } from "../core/storage.js";
 import { getUser } from "./store.js";
 import { hasPermission } from "../config/roles.js";
 import { routeFor, decidesRoute, noteEscalatedDecision, todayLocal } from "./approvers.js";
+import { workflowStamp, needsRejectNote } from "./workflow-settings.js";   // AD2: the rules in force when a request is sent
 import { dayNumber, isValidDate } from "./holidays.js";
 import { logEvent } from "./audit-trail.js";
 import { expenseSettings } from "./expense-settings.js";
@@ -39,7 +40,7 @@ const money = (n) => `₹${Number(n).toLocaleString("en-IN")}`;
 export const allAdvances = () => copy(box().list);
 export const getAdvance = (id) => { const a = box().list.find((x) => x.id === id); return a ? copy(a) : null; };
 export const advancesFor = (userId) => copy(box().list.filter((a) => a.userId === userId));
-export const advanceRoute = (a) => routeFor({ userId: a.userId, kind: "advance", sentOn: a.appliedOn ?? null });
+export const advanceRoute = (a) => routeFor({ userId: a.userId, kind: "advance", sentOn: a.appliedOn ?? null, workflow: a.workflow });
 
 export const mayRequestAdvance = (userId) => { const u = active(userId); return Boolean(u) && hasPermission(u, "advances:request"); };
 export const mayManageAdvances = (userId) => { const u = active(userId); return Boolean(u) && hasPermission(u, "advances:manage"); };
@@ -69,7 +70,7 @@ export function requestAdvance(userId, fields = {}, today = todayLocal()) {
   if (reason.length < 3 || reason.length > 200) return fail("Give a reason of 3 to 200 characters.", "reason");
   if (/[<>]/.test(reason)) return fail("The reason can't contain < or >.", "reason");
   const row = add({ id: null, userId, amount, reason, tripId, status: "waiting-manager", appliedOn: today, requestedAt: iso(), viaTrip: false, payout: null, recoveries: [],
-    history: [{ at: iso(), by: userId, what: "requested", note: reason }] });
+    history: [{ at: iso(), by: userId, what: "requested", note: reason }], ...workflowStamp("advance") });
   if (!row) return fail(SAVE_FAILED);
   logEvent({ actorId: userId, userId, kind: "advance-requested", detail: `${row.id} ${money(amount)}${tripId ? ` for ${tripId}` : ""}: ${reason}` });
   return { ok: true, record: copy(row) };
@@ -89,7 +90,7 @@ export function decideAdvance(advanceId, deciderId, decision, noteText = "") {
   if (!row) return fail("That advance wasn't found.");
   if (!mayDecideAdvance(deciderId, row)) return fail("You can't decide this advance.");
   const text = clean(noteText);
-  if (decision === "reject" && text.length < 3) return fail("Say why it is rejected (3 characters or more).", "note");
+  if (decision === "reject" && text.length < 3 && (text || needsRejectNote(row))) return fail("Say why it is rejected (3 characters or more).", "note");
   if (decision !== "approve" && decision !== "reject") return fail("Approve or reject it.");
   const route = row.status === "waiting-manager" ? advanceRoute(row) : null;
   const stage = row.status;

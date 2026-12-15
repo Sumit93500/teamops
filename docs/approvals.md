@@ -76,14 +76,23 @@ Stored in `officeos:delegations` as `{ version: 1, next, list: [{ id "DG-n", fro
   took effect, so older requests don't all move at once), up to today. Weekends and national or company holidays don't count; optional
   holidays do.
 - More than the kind's SLA: it moves **one step up** the chain from whoever had it (the delegator for a delegated item), else to HR.
-- Defaults (working days): leave 2, attendance 2, expenses 3, visits 1, shifts 2, places 2, travel 2, advance 1 (TE1), exit 2 (OX1), goal 3 (PM1), appeal 5 and pip 2 (PM2). HR or an Admin changes them, and the longest
-  delegation, on the inbox's **Approval rules** card (`officeos:approval-rules`; 1 to 20 days, 1 to 90 days). Audited:
-  `approval-rules-changed`.
+- Defaults (working days): leave 2, attendance 2, expenses 3, visits 1, shifts 2, places 2, travel 2, advance 1 (TE1), exit 2 (OX1), goal 3 (PM1), appeal 5 and pip 2 (PM2). An Admin changes them on
+  **Approval workflows** (AD2, below); HR or an Admin sets the longest delegation on the inbox's **Approval rules** card
+  (`officeos:approval-rules`; 1 to 90 days). Audited: `approval-rules-changed`. Days saved there before AD2 still count until a kind is changed
+  on the new page.
 - Both the new approver and the previous one may decide it. The item shows **Escalated** with "Escalated from X after N working days".
 - The bell tells the new approver ("Moved up to you") and the requester ("Your leave request LV-1 moved up to Y"). The requester's notice
   is marked read only when they open it (`officeos:approval-notices`).
 - Worked out at read time: a read never writes. The audit entry `approval-escalated` is written by the store that records the decision,
   when the new approver decides.
+
+## Rules kept on a request (AD2)
+
+From the first change an Admin makes to a kind, each new request of that kind stores the rules it was sent under, in `workflow`
+(`slaDays`, `escalateTo`, `reminderPct`, `delegation`, `rejectNeedsComment`), and the resolver reads them from the request. Older requests have no
+such field and keep the rule above. `escalateTo` adds two ways besides one step up: straight to HR (Finance for a claim) or to an Admin (`via`
+`admin`). `routeFor` also answers `remind: true` once the share `reminderPct` of the days has passed (50 % without stored rules): the bell marks the
+item **Due soon**. `appeal` and `pip` are fixed. See [admin-settings.md](admin-settings.md).
 
 ## The screens
 

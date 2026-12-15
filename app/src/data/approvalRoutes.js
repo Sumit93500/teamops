@@ -21,9 +21,10 @@ import { getUser } from "../../../assets/js/data/store.js";
 import { pageUrl, MY_VISITS, MY_LOCATIONS, ATT_REQUESTS, PERFORMANCE } from "../routes.js";
 
 const nameOf = (id) => getUser(id)?.name ?? id;
-const leaveRoute = (r) => routeFor({ userId: r.userId, kind: "leave", sentOn: r.appliedOn ?? null });
-const corrRoute = (r) => (isDayFix(r) ? fixRoute(r) : routeFor({ userId: r.userId, kind: "attendance", sentOn: r.appliedOn ?? null }));
-const expRoute = (c) => routeFor({ userId: c.userId, kind: "expenses", sentOn: c.appliedOn ?? null });
+// AD2: workflow is the rules the request was sent under, when an Admin had changed them (data/workflow-settings.js)
+const leaveRoute = (r) => routeFor({ userId: r.userId, kind: "leave", sentOn: r.appliedOn ?? null, workflow: r.workflow });
+const corrRoute = (r) => (isDayFix(r) ? fixRoute(r) : routeFor({ userId: r.userId, kind: "attendance", sentOn: r.appliedOn ?? null, workflow: r.workflow }));
+const expRoute = (c) => routeFor({ userId: c.userId, kind: "expenses", sentOn: c.appliedOn ?? null, workflow: c.workflow });
 const waitingVisit = (v) => v.status === "pending" || (v.status === "in-progress" && v.approvalPending);
 
 export function routeOfItem(kind, r) {

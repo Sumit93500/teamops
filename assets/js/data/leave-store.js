@@ -12,6 +12,7 @@ import { dayNumber, isoFromDayNumber, dayOffChecker, isWeekend, resetHolidays } 
 import { createChain, skippedEntry, CHAIN_STAGES } from "./approval-chain.js";
 import { joinedOn } from "./employment-period.js";   // F2b
 import { approverFor, noteEscalatedDecision } from "./approvers.js";   // MG1: used only inside functions (it reads this file back)
+import { workflowStamp, needsRejectNote } from "./workflow-settings.js";   // AD2: the rules in force when a request is sent (inside functions too)
 
 // allowance: days per period; null = no limit.
 export const LEAVE_POLICY = {
@@ -331,7 +332,7 @@ export function applyLeave(userId, fields = {}, opts = {}) {
   const underPolicy = opts.policy ? { underPolicy: true, policyBand: opts.policy.band ?? null, lopDays: Math.min(days, Math.max(0, Number(opts.policy.lopDays) || 0)) } : {};
   const result = leave.add({
     userId, type, from, to, duration, days, reason, contactPhone,
-    status, stage: finalStage, managerId, appliedOn: today, history, ...underPolicy,
+    status, stage: finalStage, managerId, appliedOn: today, history, ...underPolicy, ...workflowStamp("leave"),
   });
   return result.ok ? { ...result, advisories } : result;
 }
@@ -372,7 +373,7 @@ export function decideLeave(requestId, deciderUserId, deciderRole, decision, not
   if (!chain.holds(request, request.stage, decider)) return fail(chain.refusal(request));
   if (decision !== "approve" && decision !== "reject") return fail('Decision must be "approve" or "reject".');
   const text = String(note ?? "").trim();
-  if (decision === "reject" && !text) return fail("Add a note saying why the request is rejected.", "note");
+  if (decision === "reject" && !text && needsRejectNote(request)) return fail("Add a note saying why the request is rejected.", "note");
   // MG1: an escalated item decided by the new approver is recorded (approval-escalated)
   const route = request.stage === "manager" ? chain.routeOf(request) : null;
   const logged = (res) => { if (res.ok) noteEscalatedDecision(route, deciderUserId, request.userId, `Leave request ${request.id}`); return res; };

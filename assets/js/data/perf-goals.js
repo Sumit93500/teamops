@@ -20,6 +20,7 @@ import { getUser, getAllUsers } from "./store.js";
 import { isValidDate, dayNumber } from "./holidays.js";
 import { managerOf, directReportsOf } from "./reporting.js";
 import { routeFor, decidesRoute, noteEscalatedDecision, todayLocal } from "./approvers.js";
+import { workflowStamp, needsRejectNote } from "./workflow-settings.js";   // AD2: the rules in force when a request is sent
 import { getCycle, cycleFor, isIncluded, goalSettingOpen, goalSettingClosed, periodFor, mayManagePerformance, SAVE_FAILED } from "./perf-cycles.js";
 import { toStored, fileMeta, FULL } from "./stored-file.js";
 import { logEvent } from "./audit-trail.js";
@@ -44,7 +45,9 @@ const LIVE = ["approved", "completed"];
 const reportsTo = (userId, managerId) => Boolean(managerId) && userId !== managerId && managerOf(userId) === managerId;
 // their manager; HR when nobody manages them now
 const leads = (actorId, userId) => actorId !== userId && Boolean(active(actorId)) && (managerOf(userId) ? managerOf(userId) === actorId : mayManagePerformance(actorId));
-export const goalRoute = (g) => routeFor({ userId: g.ownerId, kind: KIND, sentOn: g.submittedOn ?? null });
+export const goalRoute = (g) => routeFor({ userId: g.ownerId, kind: KIND, sentOn: g.submittedOn ?? null, workflow: g.workflow });
+// AD2: each time a goal is sent it takes the rules in force then; before a first change there are none to keep
+const sendWith = (g) => { delete g.workflow; Object.assign(g, workflowStamp(KIND)); };
 export function mayDecideGoal(deciderId, g) {
   if (!active(deciderId) || !g || g.type !== "individual" || g.status !== "waiting" || g.proposal || g.ownerId === deciderId || !isOpen(g)) return false;
   const route = goalRoute(g);
@@ -217,7 +220,7 @@ export function changeGoal(actorId, id, f = {}, today = todayLocal()) {
   if (c.error) return c;
   Object.assign(g, c.values);
   const again = g.type === "individual" && g.status === "approved";
-  if (again) Object.assign(g, { status: "waiting", submittedOn: today, submittedAt: iso(), decidedBy: null });
+  if (again) { Object.assign(g, { status: "waiting", submittedOn: today, submittedAt: iso(), decidedBy: null }); sendWith(g); }
   note(g, actorId, again ? "changed-sent-again" : "changed");
   return commit(b, g, actorId, "goal-saved");
 }
@@ -225,6 +228,7 @@ export function sendGoal(userId, id, today = todayLocal()) {
   const b = box(), g = find(b, id);
   if (!g || g.ownerId !== userId || !active(userId) || !view(g, userId, today).can.send) return fail("You can't send this goal now.");
   Object.assign(g, { status: "waiting", submittedOn: today, submittedAt: iso() });
+  sendWith(g);
   note(g, userId, "sent");
   return commit(b, g, userId, "goal-sent");
 }
@@ -247,7 +251,7 @@ export function decideGoal(deciderId, id, decision, text = "", today = todayLoca
     note(g, deciderId, "approved", line(text).slice(0, NOTE_MAX));
   } else if (decision === "changes") {
     if (!goalSettingOpen(getCycle(g.cycleId), g.ownerId, today)) return fail("Goal setting is closed: change the goal yourself, with a reason.");
-    const r = reasonOf(text, "Say what should change");
+    const r = needsRejectNote(g) || line(text) ? reasonOf(text, "Say what should change") : { text: "" };   // AD2
     if (r.error) return r;
     g.status = "draft";
     note(g, deciderId, "changes-asked", r.text);
@@ -291,6 +295,7 @@ export function changeAfterClose(actorId, id, f = {}, text = "", today = todayLo
   if (r.error) return r;
   const over = overWeight(b, g, c.values.weight, today);
   if (over) return over;
+  if (g.status === "draft") sendWith(g);
   Object.assign(g, c.values, g.status === "draft" ? { status: "waiting", submittedOn: today, submittedAt: iso() } : {});
   note(g, actorId, "changed-after-close", r.text);
   return commit(b, g, actorId, "goal-changed-by-manager");

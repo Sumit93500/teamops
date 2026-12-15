@@ -31,6 +31,7 @@ import { sessionsOf } from "./day-sessions.js";   // CI2
 import { hasPermission } from "../config/roles.js";
 import { logEvent } from "./audit-trail.js";
 import { approverFor, routeFor, decidesRoute, noteEscalatedDecision, localDay } from "./approvers.js";   // MG1
+import { workflowStamp, needsRejectNote } from "./workflow-settings.js";   // AD2: the rules in force when a request is sent
 import { ISSUE_LABEL } from "../ui/attendance-view.js";   // the three issues' words are written there only
 
 export const DAY_FIX_KINDS = ["late-arrival", "missed-check-in", "missed-check-out", "missed-both"];
@@ -142,7 +143,7 @@ export function requestDayFix(userId, fields = {}) {
   const s = shape(v);
   const added = addDayFix({
     userId, date: v.date, ...s, recordedTime: v.kind === "late-arrival" ? (later ?? record).in ?? record.checkIn : null, reason: v.reason,
-    status: "pending", stage, managerId, appliedOn: localToday(), history: [{ stage, byUserId: userId, decision: "applied", at: new Date().toISOString(), note: "" }],
+    status: "pending", stage, managerId, appliedOn: localToday(), history: [{ stage, byUserId: userId, decision: "applied", at: new Date().toISOString(), note: "" }], ...workflowStamp("attendance"),
   });
   if (!added.ok) return added;
   logEvent({ actorId: userId, userId, kind: "day-fix-requested", detail: `${added.record.id}, ${dayWords(v.date)}: ${KIND_WORDS[v.kind]}` });
@@ -153,7 +154,7 @@ export function requestDayFix(userId, fields = {}) {
 // (attendance:approve while a manager could decide), or null. Never their own.
 // MG1: "the person's manager" is the live route (data/approvers.js): the nearest flagged manager who can act, their delegate, or after
 // the SLA the next one up (the previous one may still decide).
-export const fixRoute = (r) => routeFor({ userId: r.userId, kind: "attendance", sentOn: r.appliedOn ?? localDay(r.history?.[0]?.at ?? null) });
+export const fixRoute = (r) => routeFor({ userId: r.userId, kind: "attendance", sentOn: r.appliedOn ?? localDay(r.history?.[0]?.at ?? null), workflow: r.workflow });
 export function dayFixRole(viewerId, r) {
   const viewer = active(viewerId);
   if (!viewer || !r || viewer.id === r.userId) return null;
@@ -177,7 +178,7 @@ export function decideDayFix(deciderId, requestId, decision, note = "") {
   if (decision !== "approve" && decision !== "reject") return fail('Decision must be "approve" or "reject".');
   const text = String(note ?? "").trim();
   if (text.length > 200) return fail("Keep the note to 200 characters.", "note");
-  if (decision === "reject" && !text) return fail("Add a note saying why the request is rejected.", "note");
+  if (decision === "reject" && !text && needsRejectNote(r)) return fail("Add a note saying why the request is rejected.", "note");
   if (role === "override" && text.length < 3) return fail("Say why you're deciding in place of their manager (3 to 200 characters).", "note");
   const user = getUser(r.userId);
   const at = new Date().toISOString();

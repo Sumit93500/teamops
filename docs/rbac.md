@@ -184,6 +184,13 @@ AD1 (2026-12-15) added no permission: 168 in 65 modules (Admin 163, HR 98, Finan
 a person outside the Admin area; its CSV also needs `users:view` and `reports:export`. A saved report view never changes who may run a report
 or over whom. See [admin-reports-audit.md](admin-reports-audit.md).
 
+## Workflows, notifications, settings and attendance sources (AD2)
+
+AD2 (2026-12-15) added no permission: 168 in 65 modules (Admin 163, HR 98, Finance 75, Employee 42, IT 57). Approval workflows, Notifications,
+Attendance sources and the Dates and money and Sign-in settings need `settings:edit` (Admin); Company details needs `company:edit` (Admin).
+My notifications is everyone's, for themselves. `approvals:settings` (HR, Admin) now sets only the longest delegation. The app's Approval workflows
+page no longer uses the old site's `workflows:view`. See [admin-settings.md](admin-settings.md).
+
 ## Not built yet
 
 - Custom roles; editing a role.

@@ -253,12 +253,13 @@ if (ONLY.includes("C")) {
   await n.ctx.close();
   n = await make("hr");
   await go(n, INBOX);
-  const vals = await n.t.evaluate(() => ["leave", "attendance", "expenses", "visits", "shifts", "places"].map((k) => document.getElementById(`sla-${k}`)?.value).concat(document.getElementById("max-delegation")?.value));
-  check("C11", "HR's Approval rules card: leave 2, attendance 2, expenses 3, visits 1, shifts 2, places 2; delegation up to 60", j(vals) === j(["2", "2", "3", "1", "2", "2", "60"]), j(vals));
-  await n.t.fill("#sla-leave", "0"); await n.t.click("#approval-rules-save"); await sleep(n.t, 300);
-  check("C12", "0 is refused on its field", /whole number of working days from 1 to 20/.test(await txt(n.t, "#approval-rules") ?? "") && !(await store(n.t, "approval-rules")));
-  await n.t.fill("#sla-leave", "3"); await n.t.click("#approval-rules-save"); await sleep(n.t, 400);
-  check("C13", "3 is saved, audited approval-rules-changed", (await store(n.t, "approval-rules"))?.sla?.leave === 3 && (await audit(n.t)).includes("approval-rules-changed"));
+  // AD2 (behaviour; the working days moved to the Admin's Approval workflows page, react/ad2.mjs W): the card keeps the longest delegation
+  const vals = await n.t.evaluate(() => [document.querySelectorAll('#approval-rules [id^="sla-"]').length, document.getElementById("max-delegation")?.value]);
+  check("C11", "HR's Approval rules card: delegation up to 60 days, no working days of its own", j(vals) === j([0, "60"]), j(vals));
+  await n.t.fill("#max-delegation", "0"); await n.t.click("#approval-rules-save"); await sleep(n.t, 300);
+  check("C12", "0 is refused on its field", /whole number of days from 1 to \d+/.test(await txt(n.t, "#approval-rules") ?? "") && !(await store(n.t, "approval-rules")));
+  await n.t.fill("#max-delegation", "45"); await n.t.click("#approval-rules-save"); await sleep(n.t, 400);
+  check("C13", "45 is saved, audited approval-rules-changed", (await store(n.t, "approval-rules"))?.maxDelegationDays === 45 && (await audit(n.t)).includes("approval-rules-changed"));
   await go(n, INBOX, "kabir");
   check("C14", "a manager (Kabir) has no rules card", !(await n.t.$("#approval-rules")));
   await n.ctx.close();

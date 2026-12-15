@@ -27,6 +27,7 @@ import { allRequests, managerFor, PAST_DAY_WINDOW } from "./leave-store.js";
 import { joinedOn } from "./employment-period.js";   // F2b
 import { createChain, skippedEntry, CHAIN_STAGES } from "./approval-chain.js";
 import { approverFor, noteEscalatedDecision } from "./approvers.js";   // MG1
+import { workflowStamp, needsRejectNote } from "./workflow-settings.js";   // AD2: the rules in force when a request is sent
 import { nightCheckOutJudge } from "./night-fix.js";   // CV1
 import { oldDayWithVisit } from "./visit-days.js";   // CV1b
 import { sessionsOf, openSessionOf, gapMinutes, daySummary, newSession, closeSession } from "./day-sessions.js";   // CI2
@@ -901,7 +902,7 @@ export function requestRegularization(userId, fields = {}) {
   const added = regularizations.add({
     userId: user.id, date, issue, time, recordedTime, reason,
     status: autoApprove ? "approved" : "pending", stage: autoApprove ? "done" : stage, managerId,
-    appliedOn: ctx.today, history,
+    appliedOn: ctx.today, history, ...workflowStamp("attendance"),
   });
   if (!added.ok || !autoApprove) return added;
   const applied = applyCorrection(added.record, user.id);
@@ -929,7 +930,7 @@ export function decideRegularization(requestId, deciderUserId, deciderRole, deci
   if (!chain.holds(request, request.stage, decider)) return fail(chain.refusal(request));
   if (decision !== "approve" && decision !== "reject") return fail('Decision must be "approve" or "reject".');
   const text = String(note ?? "").trim();
-  if (decision === "reject" && !text) return fail("Add a note saying why the request is rejected.", "note");
+  if (decision === "reject" && !text && needsRejectNote(request)) return fail("Add a note saying why the request is rejected.", "note");
   // MG1: an escalated item decided by the new approver is recorded (approval-escalated)
   const route = request.stage === "manager" ? chain.routeOf(request) : null;
   const logged = (res) => { if (res.ok) noteEscalatedDecision(route, deciderUserId, request.userId, `Attendance correction ${request.id}`); return res; };
@@ -975,6 +976,8 @@ export function storedRecord(userId, date) {
   const r = recordOf(userId, date);
   return r ? JSON.parse(JSON.stringify(r)) : null;
 }
+// AD2: the stored records of one date (copies); a stamp may name who recorded it and why (byUserId, note: data/attendance-sources.js imports)
+export const recordsOn = (date) => attendance.getAll().filter((r) => r.date === date).map((r) => ({ ...r }));
 export function writeShiftCheckIn(userId, date, time, mode, stamp, more = false) {   // CI2: more
   if (!getUser(userId) || !isValidDate(date) || !isValidTime(time) || !MODES.includes(mode)) return fail("That check-in isn't valid.");
   const stored = recordOf(userId, date);
@@ -986,7 +989,7 @@ export function writeShiftCheckIn(userId, date, time, mode, stamp, more = false)
   return attendance.add({
     userId, date, checkIn: time, checkOut: null, mode, source: "punch",
     originalCheckIn: null, originalCheckOut: null,
-    history: [{ at: new Date().toISOString(), byUserId: userId, action: "checked-in", note: "" }],
+    history: [{ at: new Date().toISOString(), byUserId: stamp?.byUserId ?? userId, action: "checked-in", note: stamp?.note ?? "" }],
     ...stampFields("checkIn", stamp), ...firstSessions(time, mode, stamp),
   });
 }
@@ -997,7 +1000,7 @@ export function writeShiftCheckOut(userId, date, time, stamp) {
   if (!isValidTime(time)) return fail("That check-out isn't valid.");
   return attendance.update(record.id, {
     checkOut: time,
-    history: [...record.history, { at: new Date().toISOString(), byUserId: userId, action: "checked-out", note: "" }],
+    history: [...record.history, { at: new Date().toISOString(), byUserId: stamp?.byUserId ?? userId, action: "checked-out", note: stamp?.note ?? "" }],
     ...stampFields("checkOut", stamp, asOpened(record)), ...closeOpen(record, time, stamp),
   });
 }

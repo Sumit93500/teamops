@@ -26,6 +26,7 @@ import { initialsFrom } from "./media.js";
 import { SelfAvatar } from "../ui/avatar.jsx";   // FS1: the photo, else the initials
 import { SIGN_OUT_ICON } from "./Sidebar.jsx";
 import { toggleBellPanel, useBellOpen } from "../ui/ApprovalCard.jsx";
+import { bellOn } from "../../../assets/js/data/notification-settings.js";   // AD2
 import { helpdeskNoticesFor } from "../../../assets/js/data/helpdesk.js";   // HD1
 import { perfNewsCount } from "../data/perfNews.js";   // PM1
 import { surveysWaiting } from "../../../assets/js/data/surveys.js";   // EN1
@@ -73,17 +74,18 @@ function Bell() {
   const showToast = useToast();
   const inbox = useData(() => canOpenPage(INBOX), [userId, role?.key]);
   const n = useData(() => waitingCount(userId, role?.key), [userId, role?.key]);
-  const u = useData(() => itNoticesFor(userId, { unreadOnly: true }).length, [userId]);   // IT2: updates on their own IT requests, counted apart from what waits for a decision
-  const t = useData(() => taskNoticesFor(userId, { unreadOnly: true }).length, [userId]);   // TD1: updates on their tasks
+  // AD2: each optional source counts only while it may show in this person's bell (data/notification-settings.js); the notices are still written
+  const u = useData(() => (bellOn(userId, "it-requests") ? itNoticesFor(userId, { unreadOnly: true }).length : 0), [userId]);   // IT2: updates on their own IT requests, counted apart from what waits for a decision
+  const t = useData(() => (bellOn(userId, "tasks") ? taskNoticesFor(userId, { unreadOnly: true }).length : 0), [userId]);   // TD1: updates on their tasks
   useEffect(() => { if (userId && syncTaskNotices(Date.now())) bump(); }, [userId]);   // TD1: made lazily, once per task, kind and date
-  const a = useData(() => announcementNoticesFor(userId, { unreadOnly: true }).length, [userId]);   // SD1: new announcements
+  const a = useData(() => (bellOn(userId, "announcements") ? announcementNoticesFor(userId, { unreadOnly: true }).length : 0), [userId]);   // SD1: new announcements
   useEffect(() => { if (userId && syncAnnouncementNotices(userId, Date.now())) bump(); }, [userId]);   // SD1: made lazily, once per person and post
   const e = useData(() => movedUpNotices(userId, { unreadOnly: true }).length, [userId]);   // MG1: their own requests that moved up a step
-  const rm = useData(() => reminderCount(userId), [userId]);   // CH1: reminders not dismissed (HR, the Admin; a manager their team's)
-  const dn = useData(() => nudgesFor(userId).length, [userId]);   // OX1: company documents HR asks them to read
-  const hd = useData(() => helpdeskNoticesFor(userId).length, [userId]);   // HD1: replies and results on helpdesk tickets
-  const pf = useData(() => perfNewsCount(userId), [userId]);   // PM1: feedback, requests for it and goals to answer, as a number
-  const sv = useData(() => surveysWaiting(userId), [userId]);   // EN1: open surveys not yet answered
+  const rm = useData(() => (bellOn(userId, "reminders") ? reminderCount(userId) : 0), [userId]);   // CH1: reminders not dismissed (HR, the Admin; a manager their team's)
+  const dn = useData(() => (bellOn(userId, "documents") ? nudgesFor(userId).length : 0), [userId]);   // OX1: company documents HR asks them to read
+  const hd = useData(() => (bellOn(userId, "helpdesk") ? helpdeskNoticesFor(userId).length : 0), [userId]);   // HD1: replies and results on helpdesk tickets
+  const pf = useData(() => (bellOn(userId, "performance") ? perfNewsCount(userId) : 0), [userId]);   // PM1: feedback, requests for it and goals to answer, as a number
+  const sv = useData(() => (bellOn(userId, "surveys") ? surveysWaiting(userId) : 0), [userId]);   // EN1: open surveys not yet answered
   const open = useBellOpen();
   // SD2: a wiggle, once, when the count of new things goes up (not on the first draw)
   const total = n + u + t + a + e + rm + dn + hd + pf + sv, seen = useRef(null), [wiggle, setWiggle] = useState(false);

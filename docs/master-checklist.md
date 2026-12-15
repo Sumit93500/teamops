@@ -167,10 +167,15 @@ Detail: [admin-reports-audit.md](admin-reports-audit.md).
 
 ## 14. Admin restore 2
 
-- [ ] Approval workflow settings
-- [ ] Notifications page
-- [ ] Real Settings sections
-- [ ] Attendance Sources page: priority, device mapping, conflict rule, simulated feed
+- [x] Approval workflow settings: days, where a late request goes, due soon, delegation, comment on reject, history, reset (AD2)
+- [x] Notifications: the Admin's switches and everyone's own mutes; mandatory ones locked (AD2)
+- [x] Real Settings sections: company details, dates and money, sign-in, data kept, about (AD2)
+- [x] Attendance Sources page: kinds, keys, matching, on and off, CSV import with a check first (AD2)
+- [ ] Attendance sources: priority between sources, a conflict rule and a live feed (with the server)
+- [ ] E-mail and phone notifications (with the server)
+- [ ] The saved date, number and sign-in settings take effect (with the server)
+
+Detail: [admin-settings.md](admin-settings.md).
 
 ## 15. Recruitment
 

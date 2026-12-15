@@ -2,10 +2,10 @@
 //   RouteFlags      an item's "Delegated" and "Escalated" marks
 //   FlagChips       the Pending list's filter: All, Delegated to you, Escalated (shown when something is either)
 //   DelegationCard  "Delegate my approvals" for a people manager; "Delegations" for HR and an Admin (every one, End, set one for someone)
-//   RulesCard       "Approval rules": the working days before an item moves up, per kind, and the longest delegation (HR, an Admin)
+//   RulesCard       "Approval rules": the longest delegation (HR, an Admin). AD2: the working days moved to the Approval workflows page (an Admin)
 //   HandedOnCard    what waits on the person covering for you, read-only ("Delegated to X")
 import { useState } from "react";
-import { APPROVAL_KINDS, HR_KINDS, KIND_WORDS, SLA_MIN, SLA_MAX, DELEGATION_DAYS_MIN, DELEGATION_DAYS_MAX, approvalRules, setApprovalRules, mayChangeRules,
+import { APPROVAL_KINDS, HR_KINDS, KIND_WORDS, DELEGATION_DAYS_MIN, DELEGATION_DAYS_MAX, approvalRules, setApprovalRules, mayChangeRules,
   delegationsFor, delegationState, mayDelegateOwn, mayDelegateFor, delegateChoices, setDelegation, endDelegation, mayEndDelegation, isPeopleManager,
   todayLocal, escalationWords } from "../../../assets/js/data/approvers.js";
 import { getAllUsers, getUser } from "../../../assets/js/data/store.js";
@@ -16,6 +16,9 @@ import { Segmented } from "../components/Controls.jsx";
 import { useData, useSession } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { useToast } from "./Toast.jsx";
+import { Link } from "react-router-dom";
+import { mayManageWorkflows } from "../../../assets/js/data/workflow-settings.js";   // AD2
+import { pageUrl, WORKFLOWS } from "../routes.js";
 import "../design/approvals.css";
 
 const nameOf = (id) => getUser(id)?.name ?? id;
@@ -128,28 +131,22 @@ export function DelegationCard() {
 export function RulesCard() {
   const { userId } = useSession();
   const toast = useToast();
-  const d = useData(() => ({ can: mayChangeRules(userId), rules: approvalRules() }), [userId]);
-  const start = () => ({ ...Object.fromEntries(APPROVAL_KINDS.map((k) => [k, String(d.rules.sla[k])])), max: String(d.rules.maxDelegationDays) });
-  const [f, setF] = useState(start);
+  const d = useData(() => ({ can: mayChangeRules(userId), days: mayManageWorkflows(userId), rules: approvalRules() }), [userId]);
+  const [f, setF] = useState(() => ({ max: String(d.rules.maxDelegationDays) }));
   const [errors, setErrors] = useState({});
   if (!d.can) return null;
   const set = (k) => (e) => { setF((s) => ({ ...s, [k]: e.target.value })); setErrors({}); };
   const save = (e) => {
     e.preventDefault();
-    const r = setApprovalRules(userId, { sla: Object.fromEntries(APPROVAL_KINDS.map((k) => [k, f[k] === "" ? NaN : Number(f[k])])), maxDelegationDays: f.max === "" ? NaN : Number(f.max) });
+    const r = setApprovalRules(userId, { maxDelegationDays: f.max === "" ? NaN : Number(f.max) });
     if (!r.ok) { setErrors({ [r.field ?? "form"]: r.error }); return; }
     toast(r.changed ? "Approval rules saved." : "Nothing changed.", "success");
     bump();
   };
   return (
     <Card id="approval-rules" title="Approval rules">
-      <p className="ds-hint ap-hint">{`Working days a request waits with a manager before it moves one step up (weekends and holidays don't count), then to HR. Appeals and improvement plans go straight to HR: after their days they are marked late.`}</p>
+      <p className="ds-hint ap-hint">How many days an approver may hand approvals on for.{d.days ? <>{" "}How long each request may wait is set on <Link to={pageUrl(WORKFLOWS)} id="rules-workflows">Approval workflows</Link>.</> : " How long each request may wait is set by an Admin."}</p>
       <form className="ap-rules" id="approval-rules-form" onSubmit={save} noValidate>
-        {APPROVAL_KINDS.map((k) => (
-          <Field key={k} id={`sla-${k}`} label={KIND_WORDS[k]} error={errors[`sla-${k}`]}>
-            <Input id={`sla-${k}`} type="number" inputMode="numeric" min={SLA_MIN} max={SLA_MAX} value={f[k]} error={errors[`sla-${k}`]} onChange={set(k)} />
-          </Field>
-        ))}
         <Field id="max-delegation" label="Longest delegation (days)" error={errors["max-delegation"]}>
           <Input id="max-delegation" type="number" inputMode="numeric" min={DELEGATION_DAYS_MIN} max={DELEGATION_DAYS_MAX} value={f.max} error={errors["max-delegation"]} onChange={set("max")} />
         </Field>

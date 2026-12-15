@@ -19,7 +19,7 @@ import { toCsv } from "./csv.js";
 export const AREAS = ["People", "Sign-in", "Attendance", "Leave", "Money", "Documents", "Performance", "Engagement", "Helpdesk and learning", "Assets and IT", "Tasks and news", "Admin", "Other"];
 // the first rule that matches a kind gives its area
 const RULES = [
-  ["Admin", /^(approval-rules-changed|job-rules-changed|reminder-rules-changed|travel-policy-changed|region-settings-changed|calendar-setting-changed|nova-voice-changed|helpdesk-settings-changed|exit-settings-changed|place-settings-changed|it-sla-changed|depreciation-changed|letter-template-set|checklist-template-set|import-|export-|inventory-imported|it-override|report-|audit-)/],
+  ["Admin", /^(workflow-|notification-|company-settings-changed|attendance-source-|approval-rules-changed|job-rules-changed|reminder-rules-changed|travel-policy-changed|region-settings-changed|calendar-setting-changed|nova-voice-changed|helpdesk-settings-changed|exit-settings-changed|place-settings-changed|it-sla-changed|depreciation-changed|letter-template-set|checklist-template-set|import-|export-|inventory-imported|it-override|report-|audit-)/],
   ["Sign-in", /^(account-created|link-used|password-|reset-|temp-issued|signin|locked|unlocked|disabled|enabled)/],
   ["People", /^(field-|change-|job-change|onboarding-|exit-|delegation-|people-manager-set|approval-escalated|letter-|my-document-)/],
   ["Attendance", /^(day-fix-|shift-|attendance-|place-|visit-)/],

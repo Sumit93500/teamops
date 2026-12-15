@@ -19,6 +19,7 @@ import { hasPermission } from "../config/roles.js";
 import { managerOf } from "./reporting.js";
 import { createChain } from "./approval-chain.js";
 import { approverFor, noteEscalatedDecision, localDay } from "./approvers.js";   // MG1
+import { workflowStamp, needsRejectNote } from "./workflow-settings.js";   // AD2: the rules in force when a request is sent
 import { homeOf, isHomeEligible, placesFor } from "./locations-store.js";
 import { placeSettings, mayManagePlaces, temporaryMaxDays } from "./place-settings.js";
 import { flagSessions } from "./attendance-store.js";
@@ -45,7 +46,7 @@ const round5 = (n) => Math.round(Number(n) * 10 ** SAVE_DECIMALS) / 10 ** SAVE_D
 const pointWords = (p) => (p && p.lat !== null && p.lat !== undefined ? `${p.lat}, ${p.lng}` : "none");
 const note = (row, by, action, text = "", extra = {}) => { row.history.push({ at: iso(), byUserId: by, action, note: text, ...extra }); };
 const chain = createChain("users:edit", "places");   // the manager (MG1: the live route, data/approvers.js), else HR / an Admin
-const asRequest = (row) => ({ userId: row.userId, managerId: row.managerId, sentOn: localDay(row.requestedAt ?? row.createdAt ?? null) });
+const asRequest = (row) => ({ userId: row.userId, managerId: row.managerId, sentOn: localDay(row.requestedAt ?? row.createdAt ?? null), workflow: row.workflow });
 export const placeRoute = (row) => chain.routeOf(asRequest(row));   // MG1
 
 // ---------- reading places ----------
@@ -371,7 +372,7 @@ export function requestPlaceChange(userId, placeId, reasonText) {
   const box = store.read();
   const managerId = managerOf(userId);
   const row = { id: `PC-${box.nextChange}`, userId, placeId: place.id, placeType: place.type, placeName: place.name, reason, status: "waiting-manager", managerId, stage: managerId || approverFor(userId, "places").approverId ? "manager" : "hr", itRequestId: null, armedUntil: null,
-    from: place.lat === null ? null : { lat: place.lat, lng: place.lng }, to: null, note: "", createdAt: iso(), history: [] };
+    from: place.lat === null ? null : { lat: place.lat, lng: place.lng }, to: null, note: "", createdAt: iso(), history: [], ...workflowStamp("places") };
   note(row, userId, "requested", reason);
   box.nextChange += 1;
   box.changes.push(row);
@@ -389,7 +390,7 @@ export function decidePlaceChange(viewerId, changeId, decision, text = "") {
   const route = row.stage === "manager" ? placeRoute(row) : null;   // MG1
   const why = clean(text);
   if (decision !== "approve" && decision !== "reject") return fail("Approve or reject.");
-  if (decision === "reject" && (why.length < 3 || why.length > 200)) return fail("Give a reason of 3 to 200 characters.", "note");
+  if (decision === "reject" && (why || needsRejectNote(row)) && (why.length < 3 || why.length > 200)) return fail("Give a reason of 3 to 200 characters.", "note");
   if (decision === "approve") {
     const it = openPlaceChangeRequest(row.userId, row.id, `Location change: ${row.placeName} (${getUser(row.userId)?.name ?? row.userId})`, row.reason);
     if (!it.ok) return it;

@@ -19,6 +19,7 @@ import { homeOf } from "../../../assets/js/data/locations-store.js";
 import { currentTemporaryHome } from "../../../assets/js/data/saved-places.js";   // TE1
 import { formatDay, localDateOf } from "../../../assets/js/ui/leave-view.js";
 import { maskAccount, maskPan } from "../../../assets/js/ui/pii.js";
+import AccountTabs from "../ui/AccountTabs.jsx";   // AD2: one list of the account sections
 import Frame from "../ui/Frame.jsx";
 import { ProfileRecord, ChangeRequests } from "../ui/profile.jsx";
 import { ShiftCard } from "../ui/shifts.jsx";   // SH1: your shift and its history
@@ -179,13 +180,7 @@ export default function MyProfile() {
           <p className="page-header__subtitle">Your profile, password and sign-in security</p>
         </div>
       </div>
-      <nav className="tabs acct-tabs" aria-label="Account sections">
-        <Link to={pageUrl("account/my-profile.html")} className="tabs__tab is-active">Profile</Link>
-        {" "}
-        <Link to={pageUrl("account/change-password.html")} className="tabs__tab">Password</Link>
-        {" "}
-        <Link to={pageUrl(APPEARANCE)} className="tabs__tab">Appearance</Link>
-      </nav>
+      <AccountTabs current="account/my-profile.html" />
       <div className="stack">
         <section className="card profile">
           <Avatar userId={userId} cls="avatar avatar--xl" initials={p.initials} />

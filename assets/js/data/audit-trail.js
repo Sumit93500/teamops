@@ -86,6 +86,9 @@ export const AUDIT_KINDS = [
   // AD1: data/report-catalog.js, report-views.js, reports.js, audit-log.js (ids, states and counts; never a row of data or a searched word)
   "report-disabled", "report-enabled", "report-recommended", "report-unrecommended", "report-group-renamed", "report-view-saved",
   "report-view-shared", "report-view-deleted", "report-exported", "audit-viewed", "audit-exported",
+  // AD2: data/workflow-settings.js, notification-settings.js, company-settings.js, attendance-sources.js (ids, field names and counts; never a key or a logo)
+  "workflow-changed", "workflow-reset", "notification-setting-changed", "notification-prefs-changed", "company-settings-changed",
+  "attendance-source-added", "attendance-source-changed", "attendance-source-key-changed", "attendance-source-removed", "attendance-source-imported",
 ];
 export const AUDIT_LABEL = {
   "report-disabled": "Report turned off", "report-enabled": "Report turned on", "report-recommended": "Report marked recommended",   // AD1
@@ -133,6 +136,10 @@ export const AUDIT_LABEL = {
   "engagement-values-saved": "Company values changed", "engagement-suggestion-sent": "Suggestion sent", "engagement-suggestion-answered": "Suggestion answered",
   "engagement-event-saved": "Event saved", "engagement-event-published": "Event published", "engagement-event-cancelled": "Event cancelled",
   "engagement-rsvp": "Event answer",
+  "workflow-changed": "Approval workflow changed", "workflow-reset": "Approval workflow reset", "notification-setting-changed": "Notification changed",
+  "notification-prefs-changed": "Own notifications changed", "company-settings-changed": "Settings changed",
+  "attendance-source-added": "Attendance source added", "attendance-source-changed": "Attendance source changed", "attendance-source-key-changed": "Attendance source key changed",
+  "attendance-source-removed": "Attendance source removed", "attendance-source-imported": "Attendance imported from a source",
   "nova-voice-changed": "Nova voice switch changed",   // FX1
   "region-settings-changed": "Region and overtime rules changed",   // RS1
   "calendar-setting-changed": "Calendar setting changed",   // CD1

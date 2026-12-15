@@ -36,7 +36,7 @@ export function createChain(permission, kind = null) {
   const holdsHr = (user) => permissionsOf(user).includes(permission);
 
   // MG1: the live route of the manager stage (request.sentOn, else the day it was sent); null without a kind
-  const routeOf = (request) => (kind ? routeFor({ userId: request.userId, kind, sentOn: request.sentOn ?? localDay(request.appliedOn ?? request.history?.[0]?.at ?? null) }) : null);
+  const routeOf = (request) => (kind ? routeFor({ userId: request.userId, kind, sentOn: request.sentOn ?? localDay(request.appliedOn ?? request.history?.[0]?.at ?? null), workflow: request.workflow }) : null);
 
   // Can the request's manager still decide it? Active, and not the requester. MG1: with a kind, does anyone on the route?
   function managerCanDecide(request) {
