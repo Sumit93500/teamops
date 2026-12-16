@@ -8,8 +8,9 @@
 // person with the office's state, the employer's cost, the statutory totals (the challan and filing figures stay samples) and
 // an Unverified banner; earlier months are as they were. Components: StatCard, Stepper, Table, Badge,
 // PersonCell, EmptyState, NotBuilt, Reason. PY1: the Variance card (Finance only) and the lines the payroll inputs made, each only when there are any.
+// PY2: the Payment tab (?tab=payment) of an approved month, for Finance (ui/pay-payment.jsx): bank files, who is paid, what came back; the loss-of-pay check reads the engine's days.
 import { useEffect, useId, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { payrollRun, storedRun, approversFor, canApprove, runProblems, prepareProblem, approveProblem, prepareRun, approveRun, runTotals, runMonth, waitingSalaryChanges, runMonthState } from "../../../assets/js/data/payroll-store.js";
 import { ATTENDANCE_RULES } from "../../../assets/js/data/attendance-store.js";
 import { getUser } from "../../../assets/js/data/store.js";
@@ -22,11 +23,15 @@ import { nameOf, plural, departmentName, todayIso, monthName, formatRange, forma
 import Frame from "../ui/Frame.jsx";
 import Table from "../components/Table.jsx";
 import { useToast } from "../ui/Toast.jsx";
-import { StatStrip, StatCard, Stepper, Badge, badgeOf, PersonCell, EmptyState, NotBuilt, Reason, NO_DATA } from "../components/Basics.jsx";
+import { StatStrip, StatCard, Stepper, Badge, badgeOf, PersonCell, EmptyState, Reason, NO_DATA } from "../components/Basics.jsx";
 import { KeepWhole, rupees, UnverifiedNote } from "../ui/payroll.jsx";
 import { Card } from "../components/Layout.jsx";
 import { runFlags } from "../../../assets/js/data/pay-variance.js";   // PY1
 import { VarianceCard, AddedLinesCard } from "../ui/pay-run-parts.jsx";
+import { paymentView } from "../../../assets/js/data/payroll-payments.js";   // PY2
+import { lopOf } from "../data/payview.js";
+import { Segmented } from "../components/Controls.jsx";
+import PaymentTab from "../ui/pay-payment.jsx";
 import { useData, useCan } from "../data/hooks.js";
 import { countText } from "../data/counts.js";   // F2: one counter wording
 import { bump } from "../data/bus.js";
@@ -38,7 +43,7 @@ const ROW_STATUS = { draft: { label: "Draft", badge: "badge badge--warning badge
 const RUN_STATUS = {
   draft: { label: "Draft", badge: "badge badge--warning badge--dot", done: 1, current: 2, net: "Draft, not paid yet" },
   prepared: { label: "Prepared", badge: "badge badge--info badge--dot", done: 2, current: 3, net: "Prepared, not approved yet" },
-  approved: { label: "Approved", badge: "badge badge--success badge--dot", done: 3, current: 0, net: "Approved, not paid yet" },
+  approved: { label: "Approved", badge: "badge badge--success badge--dot", done: 3, current: 4, net: "Approved, not paid yet" },
 };
 const NO_BANK = "No bank account on file", NO_SALARY = "No salary on file for this month";
 const STATS = [
@@ -77,7 +82,7 @@ function openAbsencesText(open) {
 }
 const DONE = ["badge badge--success", "Done"];
 // The checks before approval (payroll-run.js renderChecks): [title, sub, badge class, badge text, kind]
-function checks(run) {
+function checks(run, lopFor) {
   const label = monthLabel(run.month);
   const most = (key) => Math.max(0, ...run.rows.map((r) => r.attendance[key]));
   const noData = most("noData"), notYet = most("notYet");
@@ -96,7 +101,7 @@ function checks(run) {
   const joiners = run.rows.filter((r) => r.attendance.beforeJoining > 0);
   if (joiners.length) parts.push(`Joined during ${label}: ${joiners.map((r) => `${rowName(r)} (joined ${formatDay(r.attendance.joined)}, ${workingDays(r.attendance.beforeJoining)} before)`).join(", ")}. The month is paid from the joining date.`);
   const leavers = run.rows.filter((r) => r.attendance.lastDay);
-  if (leavers.length) parts.push(`Left during ${label}: ${leavers.map((r) => `${rowName(r)} (last working day ${formatDay(r.attendance.lastDay)}, ${workingDays(r.lop.leftDays ?? 0)} after)`).join(", ")}. The month is paid up to the last working day.`);
+  if (leavers.length) parts.push(`Left during ${label}: ${leavers.map((r) => `${rowName(r)} (last working day ${formatDay(r.attendance.lastDay)}, ${workingDays(lopFor(r).leftDays ?? 0)} after)`).join(", ")}. The month is paid up to the last working day.`);
   const attBadge = noData || uncounted.length || joiners.length || leavers.length ? ["badge badge--warning", "Review"] : notYet || open.length || paused.length ? ["badge badge--info", "In progress"] : DONE;
 
   const waiting = waitingSalaryChanges(Number(run.month.slice(0, 4)), Number(run.month.slice(5, 7)));
@@ -105,23 +110,23 @@ function checks(run) {
     : [`No salary change for ${label} is waiting for a decision`, ...DONE];
   const noBank = run.rows.filter((r) => r.holdReason === NO_BANK).length;
   const noSalary = run.rows.filter((r) => r.holdReason === NO_SALARY).length;
-  const lopRows = run.rows.filter((r) => r.lop.days > 0);
-  const lopDays = lopRows.reduce((sum, r) => sum + r.lop.days, 0);
+  const lops = run.rows.map(lopFor), lopRows = lops.filter((l) => l.days > 0);   // PY2: the engine's days and money
+  const lopDays = lopRows.reduce((sum, l) => sum + l.days, 0), lopMoney = lopRows.reduce((sum, l) => sum + l.amount, 0);
   const month = monthName(Number(run.month.slice(5, 7)));
   return [
     ["Attendance recorded", parts.join(" ") || `Every working day of ${label} is recorded`, ...attBadge, "computed"],
     ["Bank details missing", noBank ? `${people(noBank)} can't be paid until a bank account is added` : "Everyone in this run has a bank account on file", ...(noBank ? ["badge badge--danger", "Fix"] : DONE), "computed"],
     ["No salary on file", noSalary ? `${people(noSalary)} on hold with no salary for ${month}` : `Everyone in this run has a salary for ${month}`, ...(noSalary ? ["badge badge--danger", "Fix"] : DONE), "computed"],
     ["Salary changes waiting", ...salary, "computed"],
-    ["Loss-of-pay days", lopRows.length ? `${plural(lopRows.length, "employee has", "employees have")} unpaid days (${plural(lopDays, "day", "days")}, ${rupees((run.totals ?? runTotals(run)).lossOfPay)})` : "No one has unpaid days this month",
+    ["Loss-of-pay days", lopRows.length ? `${plural(lopRows.length, "employee has", "employees have")} unpaid days (${plural(lopDays, "day", "days")}, ${rupees(lopMoney)})` : "No one has unpaid days this month",
       ...(lopRows.length ? ["badge badge--info", "Review"] : DONE), "computed"],
     ["Approved leave included", "Approved unpaid leave is deducted; pending requests aren't counted", ...DONE, "rule"],
     ["Unexplained absences", `A working day with no check-in and no approved leave costs a day's pay once its ${ATTENDANCE_RULES.requestWindowDays}-day correction window has closed and no correction or leave request for it is waiting; days before someone's joining date aren't counted`, ...DONE, "rule"],
   ];
 }
-function alertText(run, me, approveBlock) {
+function alertText(run, me, approveBlock, pay) {
   const label = monthLabel(run.month);
-  if (run.status === "approved") return `${nameOf(run.approvedBy)} approved this run on ${dayOf(run.approvedAt)}. Its figures are final: the payslips for ${label} show them, and they can't be changed. The salaries are paid outside OfficeOS for now.`;
+  if (run.status === "approved") return `${nameOf(run.approvedBy)} approved this run on ${dayOf(run.approvedAt)}. Its figures are final: the payslips for ${label} show them, and they can't be changed.${pay ? (pay.paid ? " It is paid." : " Pay it on the Payment tab.") : ""}`;
   if (run.status === "prepared") {
     const preparer = nameOf(run.preparedBy);
     let lead;
@@ -139,7 +144,7 @@ function alertText(run, me, approveBlock) {
 // The page without a run: a link whose month isn't one, or a month with no data. The heading stays; the actions are hidden
 // (as the old page hid its .page-header__actions, buttons and all).
 function NoRun({ title, months, card }) {
-  const canPrepare = useCan("payroll:create"), canApproveIt = useCan("payroll:approve"), canExport = useCan("payroll:export");
+  const canPrepare = useCan("payroll:create"), canApproveIt = useCan("payroll:approve");
   return (
     <>
       <div className="page-header">
@@ -149,7 +154,6 @@ function NoRun({ title, months, card }) {
           {months ? <Months month={months} /> : <p className="page-header__subtitle" id="run-months"></p>}
         </div>
         <div className="page-header__actions" hidden>
-          <NotBuilt what="Export bank file" data-permission="payroll:export" hidden={!canExport || undefined} />
           <button className="btn" type="button" id="prepare-run" data-permission="payroll:create" hidden={!canPrepare || undefined} disabled>Prepare run</button>
           <button className="btn btn--primary" type="button" id="approve-run" data-permission="payroll:approve" hidden={!canApproveIt || undefined} disabled>Approve run</button>
         </div>
@@ -161,8 +165,9 @@ function NoRun({ title, months, card }) {
 
 function Run({ asked }) {
   const showToast = useToast();
-  const canPrepare = useCan("payroll:create"), canApproveIt = useCan("payroll:approve"), canExport = useCan("payroll:export"), canSlips = useCan("payslips:view");
+  const canPrepare = useCan("payroll:create"), canApproveIt = useCan("payroll:approve"), canSlips = useCan("payslips:view");
   const ids = { prepare: useId(), approve: useId() };
+  const [params, setParams] = useSearchParams();   // PY2: ?tab=payment
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const match = /^(\d{4})-(\d{2})$/.exec(asked);
@@ -177,7 +182,8 @@ function Run({ asked }) {
     const finals = usesNewRules(key) ? Object.fromEntries(run.rows.map((r) => [r.userId, payForFinal(r.userId, viewed.year, viewed.month)])) : null;
     const newPay = finals ? Object.fromEntries(Object.entries(finals).map(([id, f]) => [id, f?.pay ?? null])) : null;
     const final = Boolean(finals) && Object.values(finals).every((f) => f?.final);
-    return { flags: runFlags(me, viewed.year, viewed.month), run, me, newPay, final, approvers: run.status === "approved" ? [] : approverNames(run), prepareBlock: prepareProblem(me, viewed.year, viewed.month), approveBlock: approveSnapshotProblem(me, viewed.year, viewed.month) };
+    const pay = paymentView(me, key);   // PY2: null for anybody but Finance
+    return { payment: pay?.rows.length ? pay : null, flags: runFlags(me, viewed.year, viewed.month), run, me, newPay, final, approvers: run.status === "approved" ? [] : approverNames(run), prepareBlock: prepareProblem(me, viewed.year, viewed.month), approveBlock: approveSnapshotProblem(me, viewed.year, viewed.month) };
   }, [asked]);
   const emptyKey = viewed && `${viewed.year}-${String(viewed.month).padStart(2, "0")}`;
   const title = d ? `Payroll run, ${monthLabel(d.run.month)}` : state?.empty ? `Payroll run, ${monthLabel(emptyKey)}` : "Payroll run";
@@ -193,9 +199,10 @@ function Run({ asked }) {
     else if (state.firstMonth) why = `Attendance records start in ${monthLabel(state.firstMonth)}, so there's no run before that.`;
     return <NoRun title={title} months={emptyKey} card={<EmptyState title={NO_DATA} text={<KeepWhole text={why} />} to={RUN_URL} linkText="Back to this month's run" />} />;
   }
-  const { run, me, approvers, prepareBlock, approveBlock, newPay, final } = d;
+  const { run, me, approvers, prepareBlock, approveBlock, newPay, final, payment } = d;
+  const paying = Boolean(payment) && params.get("tab") === "payment", lopFor = (r) => lopOf(newPay?.[r.userId], r.lop), checked = checks(run, lopFor);   // PY2
   const label = monthLabel(run.month);
-  const st = RUN_STATUS[run.status];
+  const st = run.status === "approved" && payment?.paid ? { ...RUN_STATUS.approved, done: 4, current: 0, net: "Paid" } : RUN_STATUS[run.status];
   const totals = run.totals ?? runTotals(run);
   const onHold = run.rows.filter((r) => r.status === "on-hold").length;
   const values = {
@@ -214,7 +221,7 @@ function Run({ asked }) {
   const steps = [["Draft", "Worked out from the live records"],
     ["Prepared", run.status === "draft" ? "Not prepared yet" : `By ${nameOf(run.preparedBy)} on ${dayOf(run.preparedAt)}`],
     ["Approval", run.status === "approved" ? `By ${nameOf(run.approvedBy)} on ${dayOf(run.approvedAt)}` : approvers.join("; ") || "No one can approve it yet"],
-    ["Payment", "Made outside OfficeOS for now"]].map(([t, detail], i) => ({ state: stepState(i + 1), title: t, detail }));
+    ["Payment", run.status !== "approved" ? "After the approval" : !payment ? "Finance pays it" : payment.paid ? "Done" : `${payment.paidSoFar.count} of ${payment.total.count} paid`]].map(([t, detail], i) => ({ state: stepState(i + 1), title: t, detail }));
   const query = search.trim().toLowerCase();
   const shown = run.rows.filter((r) => (!status || r.status === status) && (!query || rowName(r).toLowerCase().includes(query)));
   const columns = [
@@ -243,18 +250,17 @@ function Run({ asked }) {
     showToast(done(monthLabel(result.record.month)), "success");
     bump();
   };
-  const stored = run.status !== "draft";
+  const stored = run.status !== "draft", lastPaid = payment?.rows.map((r) => r.paidOn).filter(Boolean).sort().at(-1) ?? null;
 
   return (
     <>
       <div className="page-header">
         <div>
           <h1 id="run-title">{title}</h1>
-          <p className="page-header__subtitle" id="run-subtitle">{period ? `Pay period ${formatRange(period.from, period.to)} ${run.month.slice(0, 4)}; no pay date set` : "No pay date set"}</p>
+          <p className="page-header__subtitle" id="run-subtitle">{period ? `Pay period ${formatRange(period.from, period.to)} ${run.month.slice(0, 4)}${payment?.paid ? "" : "; no pay date set"}` : "No pay date set"}</p>
           <Months month={run.month} />
         </div>
         <div className="page-header__actions">
-          <NotBuilt what="Export bank file" data-permission="payroll:export" hidden={!canExport || undefined} />
           <button className="btn" type="button" id="prepare-run" data-permission="payroll:create" hidden={!canPrepare || undefined} disabled={Boolean(prepareBlock)}
             title={prepareBlock || (run.status === "prepared" ? `Fix ${label}'s figures again, as they are now` : `Fix ${label}'s figures for approval`)}
             aria-describedby={prepareBlock ? ids.prepare : undefined} onClick={decide(prepareRunWithSnapshot, (l) => `${l}'s run is prepared: its figures are fixed for approval.`)}>
@@ -267,6 +273,8 @@ function Run({ asked }) {
           <Reason id={ids.approve} text={approveBlock} permission="payroll:approve" hidden={!canApproveIt} />
         </div>
       </div>
+      {payment && <div className="pp-tabs"><Segmented label="This run" value={paying ? "payment" : "run"} onChange={(t) => setParams((p) => { const q = new URLSearchParams(p); q.set("month", run.month); if (t === "payment") q.set("tab", t); else q.delete("tab"); return q; })} options={[{ value: "run", label: "Run" }, { value: "payment", label: "Payment" }]} /></div>}
+      {paying ? <PaymentTab view={payment} /> : (
       <div className="stack">
         <StatStrip label="Key numbers">
           {[...STATS, ...(nt ? [["employer", "Employer cost", 1, STATS[1][3]]] : [])].map(([key, l, tone, icon]) => <StatCard key={key} id={key} icon={icon} tone={tone} label={l} value={values[key][0]} note={values[key][1]} />)}
@@ -311,10 +319,10 @@ function Run({ asked }) {
             <section className="card">
               <div className="card__header">
                 <h3 className="card__title">Checks before approval</h3>
-                <span className="card__meta" id="run-checks-meta">{`${checks(run).length} checks`}</span>
+                <span className="card__meta" id="run-checks-meta">{`${checked.length} checks`}</span>
               </div>
               <div className="list" id="run-checks">
-                {checks(run).map(([t, sub, cls, text, kind]) => (
+                {checked.map(([t, sub, cls, text, kind]) => (
                   <div className="list__item" data-check={kind} key={t}>
                     <div className="list__content"><span className="list__title">{t}</span><span className="list__sub">{sub}</span></div>
                     <B cls={cls}>{text}</B>
@@ -330,15 +338,16 @@ function Run({ asked }) {
                   <div className="kv__row"><dt>Approver</dt><dd id="run-approver">{run.status === "approved" ? `Approved by ${nameOf(run.approvedBy)} on ${dayOf(run.approvedAt)}` : approvers.join("; ") || "No one"}</dd></div>
                   <div className="kv__row"><dt>Figures fixed on</dt><dd className={stored ? undefined : "text-muted"} id="run-fixed-on">{stored ? dayOf(run.preparedAt) : "Not fixed: worked out live"}</dd></div>
                   {newPay && <div className="kv__row"><dt>Figures</dt><dd id="run-rules-note">{final ? "Final: frozen when the run was approved. Later rule, template or declaration changes don't alter them." : "Draft, not final: worked out from the live records. Preparing stores them; approving freezes them."}</dd></div>}
-                  <div className="kv__row"><dt>Pay date</dt><dd className="text-muted">Not set</dd></div>
-                  <div className="kv__row"><dt>Bank file</dt><dd className="text-muted">Prepared outside OfficeOS for now</dd></div>
+                  <div className="kv__row"><dt>Pay date</dt><dd className={lastPaid ? undefined : "text-muted"} id="run-pay-date">{lastPaid ? formatDay(lastPaid, true) : "Not set"}</dd></div>
+                  <div className="kv__row"><dt>Bank file</dt><dd className={payment?.files.length ? undefined : "text-muted"} id="run-bank-file">{payment?.files.length ? payment.files.map((f) => f.id).join(", ") : "None yet"}</dd></div>
                 </dl>
               </div>
             </section>
-            <div className="alert alert--warning" id="run-alert">{alertText(run, me, approveBlock)}</div>
+            <div className="alert alert--warning" id="run-alert">{alertText(run, me, approveBlock, payment)}</div>
           </aside>
         </div>
       </div>
+      )}
     </>
   );
 }

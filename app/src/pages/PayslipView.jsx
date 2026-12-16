@@ -7,7 +7,8 @@
 // the template's earnings, PF, ESI, professional tax, LWF and TDS, the regime, the day its rules were taken as of, the
 // Unverified label, and the employer contributions box (the person themself and anyone with payslips:view only). Earlier
 // months are the payslip they always were. PY1: overtime, one-time items and advances paid back are lines of their own, each with how it was worked out, and one
-// plain line when PF is not applicable or voluntary (never why: the reason is for HR and Finance).
+// plain line when PF is not applicable or voluntary (never why: the reason is for HR and Finance). PY2: "Paid on <date>" once the month is paid (never the bank
+// reference or the file), and the loss-of-pay days are the ones the money was worked out with (data/payview.js lopOf).
 import { useEffect } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { slipsFor, showEmployerBox } from "../data/payview.js";
@@ -37,7 +38,7 @@ const REGIME = { new: "New regime", old: "Old regime" };
 const orDash = (value) => (value ? String(value) : "—");
 const monthLabel = (month) => `${monthName(Number(month.slice(5, 7)))} ${month.slice(0, 4)}`;
 const approved = (slip) => slip.runStatus === "approved";
-const statusLine = (slip) => (slip.status === "on-hold" ? `${approved(slip) ? "On hold when approved" : "On hold"}: ${slip.holdReason}` : approved(slip) ? "Approved: not paid yet" : "Draft: not approved or paid yet");
+const statusLine = (slip) => (slip.paidOn ? `Paid on ${formatDay(slip.paidOn, true)}` : slip.inSettlement ? "Paid in the final settlement" : slip.status === "on-hold" ? `${approved(slip) ? "On hold when approved" : "On hold"}: ${slip.holdReason}` : approved(slip) ? "Approved: not paid yet" : "Draft: not approved or paid yet");
 const listed = (items) => (items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : items[0] ?? "");
 const openAbsence = (a) => `${formatDay(a.date)}${a.days === 0.5 ? ", half a day" : ""} (${a.waiting ? "a correction or leave request is waiting for a decision" : `can still be corrected until ${formatDay(a.until)}`})`;
 
@@ -59,10 +60,13 @@ function notesOf(slip) {
       slip.lop.penaltyHalfDays ? plural(slip.lop.penaltyHalfDays, "late-mark half day", "late-mark half days") : "",
       slip.lop.unpaidLeaveDays ? `${formatDays(slip.lop.unpaidLeaveDays)} of unpaid leave` : "",
       slip.lop.absenceDays ? `${formatDays(slip.lop.absenceDays)} of unexplained absence` : "",
+      slip.lop.halfDays ? `${formatDays(slip.lop.halfDays)} for half days worked` : "",
+      slip.lop.shortLeaveDays ? `${formatDays(slip.lop.shortLeaveDays)} of short leave` : "",
+      slip.lop.policyDays ? `${formatDays(slip.lop.policyDays)} of leave beyond the balance` : "",
       slip.lop.leftDays ? `${formatDays(slip.lop.leftDays)} after the last working day` : "",
       slip.lop.notJoinedDays ? `${formatDays(slip.lop.notJoinedDays)} before the joining date` : "",
     ].filter(Boolean));
-    notes.push(`Loss of pay: ${rupees(slip.lop.amount)} for ${formatDays(slip.lop.days)} (${why}), out of ${slip.workingDays} working days, taken off the monthly salary of ${rupees(slip.monthlyGross)}. The earnings above are on the ${rupees(slip.gross)} left.`);
+    notes.push(`Loss of pay: ${rupees(slip.lop.amount)} for ${formatDays(slip.lop.days)} (${why}), out of ${slip.workingDays} working days, taken off the monthly salary of ${rupees(slip.monthlyGross)}. The earnings above are on the ${rupees(slip.monthlyGross - slip.lop.amount)} left.`);
   }
   if (slip.engine === "new") notes.push(slip.final ? "Final: these are the figures frozen when the month's payroll run was approved." : "Draft, not final: worked out from the live records until the month's payroll run is approved.");
   if (slip.engine === "new") notes.push(`Rules as of ${formatDay(slip.pay.rulesAsOf, true)}: a month uses the rates in force on its first day. Tax regime: ${REGIME[slip.regime] ?? slip.regime}. Income tax is under section ${slip.pay.tax.section} of the ${slip.pay.tax.act}.`);
@@ -171,7 +175,7 @@ export default function PayslipView() {
               <div><dt>Designation</dt>{dd("designation", orDash(user.designation))}</div>
               <div><dt>Department</dt>{dd("department", orDash(departmentName(user.department)))}</div>
               <div><dt>Date of joining</dt>{dd("joined", orDash(user.dateOfJoining))}</div>
-              <div><dt>Pay date</dt>{dd("pay-date", "Not set", "text-muted")}</div>
+              <div><dt>Pay date</dt>{slip.paidOn ? dd("pay-date", `Paid on ${formatDay(slip.paidOn, true)}`) : slip.inSettlement ? dd("pay-date", "In the final settlement") : dd("pay-date", "Not set", "text-muted")}</div>
               <div><dt>Bank account</dt><Sensitive name="bank" masked={maskAccount(user.bankAccountLast4)} /></div>
               <div><dt>PAN</dt><Sensitive name="pan" masked={maskPan(user.pan)} /></div>
               <div><dt>Tax regime</dt>{dd("regime", REGIME[slip.regime] ?? orDash(slip.regime))}</div>

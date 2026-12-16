@@ -511,12 +511,24 @@ function reactivationProblem(record) {
 // ---------- reads (always deep copies) ----------
 
 export function getAllUsers() {
-  return copy(loadUsers().records);
+  return copy(loadUsers().records).map(asLeaver);
 }
 
 export function getUser(id) {
   const user = loadUsers().records.find((u) => u.id === id);
-  return user ? copy(user) : null;
+  return user ? asLeaver(copy(user)) : null;
+}
+
+// PY2: f() reads this person as if they had already left on `date`, so a final settlement (data/settlements.js) is worked out the same before and after the exit is completed.
+// Reads only, never across an await; nothing is stored, and someone who has really left is read as they are.
+let leaver = null;
+function asLeaver(u) {
+  return leaver && u.id === leaver.userId && u.status !== "inactive" ? Object.assign(u, { status: "inactive", dateOfLeaving: leaver.date }) : u;
+}
+export function withLeaving(userId, date, f) {
+  const before = leaver;
+  leaver = { userId, date };
+  try { return f(); } finally { leaver = before; }
 }
 
 export function getAllDepartments() {

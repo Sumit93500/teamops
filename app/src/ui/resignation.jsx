@@ -9,6 +9,8 @@ import { useData, useSession } from "../data/hooks.js";
 import { useToast } from "./Toast.jsx";
 import { AskDialog } from "./it.jsx";
 import { EXIT_PLAN, pageUrl } from "../routes.js";
+import { settlementOfRequest } from "../../../assets/js/data/settlements.js";   // PY2
+import { settlementUrl } from "../data/payNews.js";
 import "../design/ox1.css";
 
 const TONE = { "waiting-manager": "info", "waiting-hr": "info", approved: "success", rejected: "danger", withdrawn: "", completed: "" };
@@ -17,7 +19,7 @@ export function ResignationCard() {
   const { userId } = useSession();
   const toast = useToast();
   const [ask, setAsk] = useState(null);   // null | "send" | "withdraw"
-  const d = useData(() => { const r = exitRequestsOf(userId)[0] ?? null; const plan = r ? getExitPlan(userId, planOfRequest(r.id)) : null; return { r, plan: plan?.status === "open" ? plan : null, day: proposedLastDay(userId), notice: noticeDaysFor(userId) }; }, [userId]);
+  const d = useData(() => { const r = exitRequestsOf(userId)[0] ?? null; const plan = r ? getExitPlan(userId, planOfRequest(r.id)) : null; return { r, fs: r ? settlementOfRequest(userId, r.id) : null, plan: plan?.status === "open" ? plan : null, day: proposedLastDay(userId), notice: noticeDaysFor(userId) }; }, [userId]);
   const r = d.r, live = r && ["waiting-manager", "waiting-hr", "approved"].includes(r.status), declined = r?.history.at(-1)?.what === "withdrawal-declined" ? r.history.at(-1).note : "";
   const why = r && LAST[r.status] ? r.history.filter((h) => h.what === LAST[r.status]).at(-1)?.note : "";
   return (
@@ -27,6 +29,7 @@ export function ResignationCard() {
           : <p className="ds-hint">Your manager approves it first, then HR.</p>}
         <div className="ox-row__actions">
           {d.plan && <Link className="ds-btn ds-btn--primary ds-btn--sm" id="my-exit-tasks" to={`${pageUrl(EXIT_PLAN)}?id=${d.plan.id}`}>Your exit tasks</Link>}
+          {d.fs && <Link className="ds-btn ds-btn--sm" id="my-settlement" to={settlementUrl(d.fs.id)}>Your final settlement</Link>}
           {live && mayWithdrawExit(r) && <button type="button" className="ds-btn ds-btn--sm" id="resignation-withdraw" onClick={() => setAsk("withdraw")}>Withdraw</button>}
           {!live && <button type="button" className="ds-btn ds-btn--sm" id="resignation-new" onClick={() => setAsk("send")}>Submit a resignation</button>}
         </div>

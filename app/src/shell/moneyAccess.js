@@ -2,15 +2,16 @@
 // search use these too. The data functions check the permissions again.
 //   Petty cash   pettycash:view (Finance; the Admin), or the custodian of a fund (data/petty-cash.js mayOpenPetty)
 //   Budgets      budgets:manage (Finance; the Admin)
+//   Final settlement   PY2: everyone signed in: the page shows one only to HR, Finance and, once approved, the person
 //   Payroll inputs   PY1: payroll:settings (HR) or payroll:create (Finance); the Admin holds both
 import { can } from "../../../assets/js/core/rbac.js";
 import { getCurrentUserId } from "../../../assets/js/core/auth.js";
 import { mayOpenPetty } from "../../../assets/js/data/petty-cash.js";
-import { PETTY_CASH, BUDGETS, PAYROLL_INPUTS } from "../routes.js";
+import { PETTY_CASH, BUDGETS, PAYROLL_INPUTS, SETTLEMENT } from "../routes.js";
 import { maySetPay } from "../../../assets/js/data/pay-inputs-store.js";   // PY1
 
 const custodian = (userId) => Boolean(userId) && mayOpenPetty(userId);
-export const MONEY_PAGES = { [PETTY_CASH]: () => can("pettycash:view") || custodian(getCurrentUserId()), [BUDGETS]: () => can("budgets:manage"), [PAYROLL_INPUTS]: () => can("payroll:create") || can("payroll:settings") };
+export const MONEY_PAGES = { [PETTY_CASH]: () => can("pettycash:view") || custodian(getCurrentUserId()), [BUDGETS]: () => can("budgets:manage"), [PAYROLL_INPUTS]: () => can("payroll:create") || can("payroll:settings"), [SETTLEMENT]: () => Boolean(getCurrentUserId()) };
 export const isMoneyPage = (page) => Object.hasOwn(MONEY_PAGES, page);
 export const mayOpenMoneyPage = (page) => isMoneyPage(page) && MONEY_PAGES[page]();
 

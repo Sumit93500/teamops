@@ -19,6 +19,7 @@
 //   professionalTaxFor({ gross }, date, state)              -> { amount, ... }
 //   labourWelfareFor({ gross }, date, state)                -> { employee, employer, ... }
 //   gratuityAccrualFor({ wages, employmentType }, date)     -> { applies, employer, ... }   employer cost only
+//   gratuityPayoutFor({ wages, years, employmentType }, date) -> { applies, amount, ... }   PY2: what a leaver is paid, in a final settlement
 //   statutoryFor({ gross, basic, da, retaining, employmentType, dailyWage, coverageGross }, date, state, { onFullWages })
 //                                                           -> all of the above in one object, with the totals
 //
@@ -148,6 +149,19 @@ export function gratuityAccrualFor({ wages = 0, employmentType = null } = {}, da
   const rule = ruleOn("gratuity", date);
   if (!rule || typeof rule.employerRate !== "number") return { applies: false, employer: 0, reason: "no-rule", ...trace(rule) };
   return { applies: true, employer: rupees(money(wages) * rule.employerRate), ...trace(rule) };
+}
+
+// PY2: what is paid when someone leaves: the rule's days of wages (15 of a 26-day month) for each completed year, at most its ceiling. Only from GRATUITY_YEARS completed years of
+// service, for everyone (the rule row's note also names 1 year for fixed-term work: not applied, see docs/payroll-payment-settlement.md); an intern has none. Whole rupees, one rounding.
+export const GRATUITY_YEARS = 5;
+export function gratuityPayoutFor({ wages = 0, years = 0, employmentType = null } = {}, date) {
+  const none = { applies: false, amount: 0, years };
+  if (isIntern(employmentType)) return { ...none, reason: "intern", ...trace() };
+  const rule = ruleOn("gratuity", date), v = rule?.value;
+  if (!v) return { ...none, reason: "no-rule", ...trace(rule) };
+  if (!(years >= GRATUITY_YEARS)) return { ...none, reason: "too-short", ...trace(rule) };
+  const w = Math.round(money(wages)), full = Math.floor((2 * w * v.daysPerYear * years + v.monthDays) / (2 * v.monthDays));
+  return { applies: true, amount: Math.min(full, v.ceiling), years, daysPerYear: v.daysPerYear, monthDays: v.monthDays, ceiling: v.ceiling, capped: full > v.ceiling, ...trace(rule) };
 }
 
 // ---------- all of them ----------

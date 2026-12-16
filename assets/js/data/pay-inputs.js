@@ -11,6 +11,7 @@ import { instalmentsFor, recoverySettings, recordRunRecoveries, advanceSource } 
 import { itemsForRun, itemStillGood, markItemsPaid } from "./pay-items.js";
 import { getAdvance, settlementOf } from "./advances.js";
 import { monthKey } from "./pay-inputs-store.js";
+import { settledOf } from "./pay-payment-store.js";   // PY2
 
 export function inputsFor(userId, year, month, monthlyGross) {
   const key = monthKey(year, month), mode = pfModeOn(userId, key), overtime = overtimeLineFor(userId, year, month, monthlyGross), items = itemsForRun(userId, key), advances = instalmentsFor(userId, key);
@@ -28,6 +29,7 @@ export function inputsProblem(month, rows) {
     if (!i) continue;
     if (i.overtime && overtimePaidMinutes(userId, month) !== null) return GONE;
     if ((i.items ?? []).some((x) => !itemStillGood(x.id))) return GONE;
+    if ((i.advances ?? []).length && settledOf(userId)) return GONE;   // PY2: a final settlement took what was still out
     if ((i.advances ?? []).some((x) => { const a = getAdvance(x.advanceId); return !a || taken(row, advanceSource(x.advanceId)) > settlementOf(a).balance; })) return GONE;
   }
   return null;

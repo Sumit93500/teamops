@@ -71,7 +71,7 @@ check("P2", "the ten new audit kinds have a label and sit in the Admin area", KI
 // ---------- W ----------
 section("W  approval workflows");
 const t = WF.workflowTable(AARAV);
-check("W1", "the table is the resolver's own list, in its order: every kind, none twice", j(t.map((r) => r.kind)) === j(AP.APPROVAL_KINDS) && t.length === 15 /* PY1 (behaviour; one-time pay items) */ /* RC1 (behaviour; openings and offers) */);
+check("W1", "the table is the resolver's own list, in its order: every kind, none twice", j(t.map((r) => r.kind)) === j(AP.APPROVAL_KINDS) && t.length === 16 /* PY2 (behaviour; final settlements) */ /* PY1 (behaviour; one-time pay items) */ /* RC1 (behaviour; openings and offers) */);
 check("W2", "every kind has a name, what it is, a route and its days", t.every((r) => r.name && r.about && r.route.length && Number.isInteger(r.rules.slaDays)) && j(Object.keys(AP.KIND_INFO)) === j(AP.APPROVAL_KINDS));
 check("W3", "untouched: every kind reads the code's defaults, nothing is stored", t.every((r) => r.isDefault && r.rules.slaDays === AP.SLA_DEFAULTS[r.kind] && r.rules.reminderPct === 50 && r.rules.rejectNeedsComment && r.history.length === 0) && box("workflow-settings") === null);
 check("W4", "only the Admin sees or saves it: HR, Finance, a manager and an employee can't", OTHERS.every((u) => WF.workflowTable(u) === null && !WF.saveWorkflow(u, "leave", { slaDays: 5 }).ok && !WF.resetWorkflow(u, "leave").ok) && box("workflow-settings") === null);
@@ -79,7 +79,7 @@ check("W5", "days from 1 to 15, whole; the reminder from 25 to 90", [0, 16, 2.5,
 check("W6", "who gets it next comes from the kind's own list: Finance for expense claims only", WF.saveWorkflow(AARAV, "leave", { escalateTo: "finance" }).field === "escalateTo" && j(WF.targetsFor("expenses")) === j(["manager", "finance", "admin"]) && WF.saveWorkflow(AARAV, "leave", { escalateTo: "EMP-1042" }).field === "escalateTo");
 check("W7", "an unknown kind or field is refused", !WF.saveWorkflow(AARAV, "overtime", { slaDays: 2 }).ok && WF.saveWorkflow(AARAV, "leave", { route: [] }).field === "route");
 const n0 = events().length;
-check("W8", "appeals and improvement plans are locked, with the reason; a change and a reset are refused and write nothing", ["appeal", "pip", "offer" /* RC1 (behaviour; openings and offers) */, "payitem" /* PY1 (behaviour; one-time pay items) */].every((k) => { const row = t.find((r) => r.kind === k); return row?.locked && row.rules.delegation === false && !WF.saveWorkflow(AARAV, k, { slaDays: 3 }).ok && !WF.saveWorkflow(AARAV, k, { delegation: true }).ok && !WF.resetWorkflow(AARAV, k).ok; }) && t.filter((r) => r.locked).length === 4 && box("workflow-settings") === null && events().length === n0);
+check("W8", "appeals and improvement plans are locked, with the reason; a change and a reset are refused and write nothing", ["appeal", "pip", "offer" /* RC1 (behaviour; openings and offers) */, "payitem" /* PY1 (behaviour; one-time pay items) */, "settlement" /* PY2 (behaviour; final settlements) */].every((k) => { const row = t.find((r) => r.kind === k); return row?.locked && row.rules.delegation === false && !WF.saveWorkflow(AARAV, k, { slaDays: 3 }).ok && !WF.saveWorkflow(AARAV, k, { delegation: true }).ok && !WF.resetWorkflow(AARAV, k).ok; }) && t.filter((r) => r.locked).length === 5 && box("workflow-settings") === null && events().length === n0);
 
 fresh("2026-12-08");
 const oldLeave = leave(ROHAN, "2026-12-28"), oldRaw = holding(oldLeave.id);
@@ -188,7 +188,7 @@ section("N  notifications");
 fresh();
 const E = NO.NOTIFICATION_EVENTS, LOCKED = E.filter((e) => e.locked).map((e) => e.id), FREE = E.filter((e) => !e.locked).map((e) => e.id);
 check("N1", "untouched: everything is on, the bell lists, nothing is stored", E.every((e) => NO.bellOn(ROHAN, e.id)) && NO.bellMode(ROHAN) === "list" && box("notification-settings") === null && NO.eventsFor(AARAV).every((e) => e.bell));
-check("N2", "mandatory: waiting approvals, security, checklist tasks and requests that moved up", j(LOCKED) === j(["approvals", "security", "checklist-tasks", "escalations", "hiring-approvals" /* RC1 (behaviour; openings and offers) */]) && FREE.length === 12 /* RC1 (behaviour; openings and offers) */);
+check("N2", "mandatory: waiting approvals, security, checklist tasks and requests that moved up", j(LOCKED) === j(["approvals", "security", "checklist-tasks", "escalations", "hiring-approvals" /* RC1 (behaviour; openings and offers) */, "settlement-waiting" /* PY2 (behaviour; final settlements) */]) && FREE.length === 14 /* PY2 (behaviour; settlement approved, payment failed) */ /* RC1 (behaviour; openings and offers) */);
 check("N3", "the Admin can't turn a mandatory one off, whatever is stored", LOCKED.every((id) => !NO.setEventBell(AARAV, id, false).ok) && box("notification-settings") === null && (() => { mem.set("officeos:notification-settings", j({ version: 1, events: { approvals: { bell: false, locked: false } }, channels: ["bell"] })); const on = NO.bellOn(ROHAN, "approvals"); mem.delete("officeos:notification-settings"); return on; })());
 check("N4", "only the Admin changes them: HR, Finance, a manager and an employee can't", OTHERS.every((u) => NO.eventsFor(u) === null && !NO.setEventBell(u, "tasks", false).ok) && box("notification-settings") === null);
 n = events().length;

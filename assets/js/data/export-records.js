@@ -11,7 +11,8 @@
 //                                               task is never read: the store gives none to anyone but its owner, and any row not a
 //                                               work task is dropped all the same
 //   payroll     export:payroll (Finance, HR; Admin)  the payroll register: every person's row of each month in the range (at most 12),
-//                                               the stored run where there is one (prepared or approved), else the draft
+//                                               the stored run where there is one (prepared or approved), else the draft. PY2: from the new pay rules' first month the
+//                                               figures are the payslips' (the run's frozen snapshot, prepared or approved, else data/pay-engine.js payFor), no longer the old engine's
 //   pettycash   pettycash:view (Finance; Admin)  TE1: every petty cash voucher dated in the range, of every fund (data/petty-cash.js):
 //                                               the fund, the date, category, amount, note, whether a receipt is noted, the status and who
 // Dates in a file are YYYY-MM-DD and money is whole rupees, as the column names say.
@@ -27,6 +28,9 @@ import { visitsVisibleTo } from "./visits.js";
 import { KIND_LABEL, STATUS_LABEL as VISIT_STATUS } from "./visits-store.js";
 import { workTasksFor } from "./tasks-store.js";
 import { payrollRun, storedRun } from "./payroll-store.js";
+import { payFor } from "./pay-engine.js";   // PY2
+import { snapshotMonth } from "./pay-snapshots.js";
+import { usesNewRules } from "./pay-settings.js";
 import { allFunds, allVouchers, VOUCHER_CATEGORIES } from "./petty-cash.js";   // TE1
 
 const DURATION = { full: "Full day", "first-half": "First half", "second-half": "Second half" };
@@ -141,19 +145,24 @@ export const RECORD_MODULES = Object.freeze({
     columns: () => [{ key: "month", header: "Month (YYYY-MM)" }, ...PERSON, { key: "monthlyGross", header: "Monthly gross (₹)" }, { key: "lopDays", header: "Loss of pay days" },
       { key: "lopAmount", header: "Loss of pay (₹)" }, { key: "gross", header: "Gross paid (₹)" }, { key: "pf", header: "PF (₹)" }, { key: "pt", header: "Professional tax (₹)" }, { key: "tds", header: "TDS (₹)" },
       { key: "deductions", header: "Deductions (₹)" }, { key: "net", header: "Net pay (₹)" }, { key: "run", header: "Run" }, { key: "hold", header: "On hold" },
-      { key: "bankAccount", header: "Bank account", sensitive: true }, { key: "pan", header: "PAN", sensitive: true }],
+      { key: "bankAccount", header: "Bank account", sensitive: true }, { key: "pan", header: "PAN", sensitive: true },
+      // PY2: new trailing columns only
+      { key: "esi", header: "ESI (₹)" }, { key: "lwf", header: "Labour welfare fund (₹)" }, { key: "other", header: "One-time deductions and advances (₹)" }],
     rows: (viewerId, { from, to, full = false }) => {
       const who = people(viewerId);
       const out = [];
       for (const [y, m] of monthsIn(from, to)) {
         const run = storedRun(y, m) ?? payrollRun(y, m);
+        const key = `${y}-${pad(m)}`, fresh = usesNewRules(key), snap = fresh ? snapshotMonth(key) : null;
         for (const r of run?.rows ?? []) {
           const p = who(r.userId);
           if (!p) continue;
+          const pay = (fresh ? (snap ? snap.rows[r.userId] : payFor(r.userId, y, m)) : null) ?? r, less = pay.deductions?.pf !== undefined ? pay.deductions : r.deductionLines ?? {};   // PY2
           const bank = full ? p.full : p.masked;
-          out.push({ month: `${y}-${pad(m)}`, ...p, monthlyGross: String(r.monthlyGross ?? ""), lopDays: String(r.lop?.days ?? 0), lopAmount: String(r.lop?.amount ?? 0), gross: String(r.gross ?? ""),
-            pf: String(r.deductionLines?.pf ?? ""), pt: String(r.deductionLines?.pt ?? ""), tds: String(r.deductionLines?.tds ?? ""), deductions: String(r.deductions ?? ""), net: String(r.net ?? ""),
-            run: CAP(run.status), hold: r.holdReason ?? "", bankAccount: bank?.bankAccount ?? "", pan: bank?.pan ?? "" });
+          out.push({ month: `${y}-${pad(m)}`, ...p, monthlyGross: String(pay.monthlyGross ?? ""), lopDays: String(pay.lop?.days ?? 0), lopAmount: String(pay.lop?.amount ?? 0), gross: String(pay.gross ?? ""),
+            pf: String(less.pf ?? ""), pt: String(less.pt ?? ""), tds: String(less.tds ?? ""), deductions: String(pay.deductionsTotal ?? r.deductions ?? ""), net: String(pay.net ?? ""),
+            run: CAP(run.status), hold: r.holdReason ?? "", bankAccount: bank?.bankAccount ?? "", pan: bank?.pan ?? "",
+            esi: String(less.esi ?? 0), lwf: String(less.lwf ?? 0), other: String((pay.otherDeductions ?? []).reduce((s, l) => s + l.amount, 0)) });
         }
       }
       return out;

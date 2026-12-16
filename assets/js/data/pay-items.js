@@ -6,6 +6,8 @@
 // labour welfare fund. A deduction needs a reason and falls under the limit in data/advance-recovery.js.
 // A REFERRAL BONUS (data/rec-referrals.js) that is due is listed for Finance; adding it makes an item with the source "referral:RF-n" and the bonus's own amount. One live
 // item per referral; a bonus that isn't due is refused here and left out of a run.
+// PY2: items made from something else carry its source ("arrears:SP-n" from data/pay-arrears.js, "recommendation:RC-n" from data/pay-increments.js: addLinkedItem) and are decided and
+// paid like any other. A final settlement (data/settlements.js) takes the approved items of its month and later (itemsFromMonth); after it is approved nothing more can be added.
 //   reads  payItems(viewerId, { month })  payItemsWaitingFor(viewerId)  payItemFor(viewerId, id)  itemsForRun(userId, month)  referralsDue(viewerId)
 //   writes addPayItem  decidePayItem  cancelPayItem  addReferralBonus  markItemsPaid (data/pay-inputs.js, at approval)
 import { logEvent } from "./audit-trail.js";
@@ -14,6 +16,7 @@ import { rowsOf, rowOf } from "./rec-store.js";
 import { bonusEarned } from "./rec-referrals.js";
 import { load } from "../core/storage.js";
 import { boxOf, keep, itemOfSource, firstOpenMonth, monthProblem, maySetPay, isPayFinance, active, nameOf, badReason, clean, copy, iso, fail, SAVE_FAILED } from "./pay-inputs-store.js";
+import { settledOf } from "./pay-payment-store.js";   // PY2
 
 const KEY = "payitems";
 export const ITEM_MAX = 10000000;
@@ -44,7 +47,11 @@ export const payItemsWaitingFor = (viewerId) => boxOf(KEY).list.filter((i) => ma
 export const payItemsDecidedBy = (viewerId) => (isPayFinance(viewerId) ? boxOf(KEY).list.filter((i) => i.decidedBy === viewerId && i.userId !== viewerId).map((i) => view(viewerId, i)).reverse() : []);
 export function payItemFor(viewerId, id) { const i = boxOf(KEY).list.find((x) => x.id === id); return i && i.userId !== viewerId && mayAddItems(viewerId) ? view(viewerId, i) : null; }
 // what a run of the month takes for this person: approved, not in another run, and a referral bonus only while it is due
-export const itemsForRun = (userId, month) => boxOf(KEY).list.filter((i) => i.userId === userId && i.month === month && i.status === "approved" && !i.runMonth && stillDue(i)).map((i) => ({ id: i.id, side: i.side, kind: i.kind, name: itemName(i), amount: i.amount, taxable: ITEM_KINDS[i.kind].taxable && i.side === "earning", reason: i.reason, source: itemSource(i) }));
+export const itemsForRun = (userId, month) => itemsFromMonth(userId, month).filter((i) => i.month === month).map(({ month: _month, ...i }) => i);
+// PY2: the same from a month on, for a final settlement; and whether one of the person's is still waiting for a decision
+export const itemsWaitingOf = (userId) => boxOf(KEY).list.some((i) => i.userId === userId && i.status === "waiting");
+export const linkedItems = (ids) => copy(boxOf(KEY).list.filter((i) => ids.includes(i.id)));
+export const itemsFromMonth = (userId, month) => boxOf(KEY).list.filter((i) => i.userId === userId && i.month >= month && i.status === "approved" && !i.runMonth && stillDue(i)).map((i) => ({ month: i.month, id: i.id, side: i.side, kind: i.kind, name: itemName(i), amount: i.amount, taxable: ITEM_KINDS[i.kind].taxable && i.side === "earning", reason: i.reason, source: itemSource(i) }));
 // is it still one that a run may take? (asked again at approval)
 export const itemStillGood = (id) => { const i = boxOf(KEY).list.find((x) => x.id === id); return Boolean(i && i.status === "approved" && !i.runMonth && stillDue(i)); };
 
@@ -56,19 +63,34 @@ export function referralsDue(viewerId) {
 }
 
 // ---------- writes ----------
-function add(actorId, row) {
-  const b = boxOf(KEY), item = { id: `PI-${b.next}`, ...row, status: "waiting", addedBy: actorId, addedAt: iso(), decidedBy: null, decidedAt: null, note: "", runMonth: null };
-  b.list.push(item);
-  b.next += 1;
+const SETTLED = "Their final settlement is approved, so nothing more can be added.";   // PY2
+function addAll(actorId, rows) {
+  const b = boxOf(KEY), items = rows.map((row) => ({ id: `PI-${b.next++}`, ...row, status: "waiting", addedBy: actorId, addedAt: iso(), decidedBy: null, decidedAt: null, note: "", runMonth: null }));
+  b.list.push(...items);
   if (!keep(KEY, b)) return fail(SAVE_FAILED);
-  logEvent({ actorId, userId: item.userId, kind: "payitem-added", detail: `${item.id}: ${item.kind} for ${item.month}` });
-  return { ok: true, record: copy(item) };
+  for (const item of items) logEvent({ actorId, userId: item.userId, kind: "payitem-added", detail: `${item.id}: ${item.kind} for ${item.month}` });
+  return { ok: true, records: copy(items) };
+}
+function add(actorId, row) { const r = addAll(actorId, [row]); return r.ok ? { ok: true, record: r.records[0] } : r; }
+// PY2: Finance's items from a source that worked the amount out: rows [{ userId, month, kind, amount, reason, source }], all earnings, all or none
+export function addLinkedItem(actorId, rows) {
+  for (const r of rows) {
+    const bad = monthProblem(r.month);
+    if (!isPayFinance(actorId)) return fail("Only Finance can add this.");
+    if (r.userId === actorId) return fail("Someone else in Finance adds your own.");
+    if (!active(r.userId)) return fail("They have left, so no run will pay it.");
+    if (settledOf(r.userId)) return fail(SETTLED);
+    if (bad) return bad;
+    if (!Number.isSafeInteger(r.amount) || r.amount < 1 || r.amount > ITEM_MAX) return fail("Enter whole rupees, more than 0.", "amount");
+  }
+  return addAll(actorId, rows.map((r) => ({ userId: r.userId, month: r.month, side: "earning", kind: r.kind, amount: r.amount, reason: r.reason, source: r.source })));
 }
 // fields { userId, month, kind, side ("other" only), amount, reason }
 export function addPayItem(actorId, f = {}) {
   if (!mayAddItems(actorId)) return fail("Only Finance or HR can add a one-time item.");
   if (!active(f.userId)) return fail("Choose a person.", "userId");
   if (f.userId === actorId) return fail("Someone else adds an item for you.", "userId");
+  if (settledOf(f.userId)) return fail(SETTLED, "userId");   // PY2
   if (!ADDABLE_KINDS.includes(f.kind)) return fail("Choose what it is.", "kind");
   const side = ITEM_KINDS[f.kind].side ?? f.side, amount = Number(f.amount), reason = clean(f.reason), bad = monthProblem(f.month);
   if (!["earning", "deduction"].includes(side)) return fail("Choose an earning or a deduction.", "side");
@@ -85,6 +107,7 @@ export function addReferralBonus(actorId, referralId, month = firstOpenMonth()) 
   if (bonus.state !== "due") return fail("This bonus isn't due.");
   if (f.referredBy === actorId) return fail("Someone else adds your own bonus.");
   if (!active(f.referredBy)) return fail("They have left, so no run will pay it.");
+  if (settledOf(f.referredBy)) return fail(SETTLED);   // PY2
   if (bad) return bad;
   return add(actorId, { userId: f.referredBy, month, side: "earning", kind: "referral", amount: bonus.amount, reason: "", source: `referral:${f.id}` });
 }
@@ -110,6 +133,7 @@ export const decidePayItem = (actorId, id, decision, noteText = "") => change(id
     const bad = monthProblem(i.month);
     if (bad) return fail(`${bad.error.split(":")[0]}: reject it and add it again for a later month.`);
     if (!stillDue(i)) return fail("This bonus isn't due any more: reject it.");
+    if (settledOf(i.userId)) return fail("Their final settlement is approved, so no run will pay it: reject it.");   // PY2
   }
   Object.assign(i, { status: decision === "approve" ? "approved" : "rejected", decidedBy: actorId, decidedAt: iso(), note });
   return { by: actorId };
@@ -119,17 +143,17 @@ export const cancelPayItem = (actorId, id) => change(id, (i) => {
   i.status = "cancelled";
   return { by: actorId };
 });
-// rows [{ id, taken }]: taken is what the limit let a deduction take
-export function markItemsPaid(actorId, month, rows) {
+// rows [{ id, taken }]: taken is what the limit let a deduction take. PY2: settlement "FS-n" when a final settlement paid them
+export function markItemsPaid(actorId, month, rows, settlement = null) {
   const b = boxOf(KEY), done = [];
   for (const x of rows) {
     const i = b.list.find((y) => y.id === x.id);
     if (!i || i.status !== "approved" || i.runMonth) continue;
-    Object.assign(i, { status: "paid", runMonth: month }, x.taken < i.amount ? { taken: x.taken } : {});
+    Object.assign(i, { status: "paid", runMonth: month }, settlement ? { settlement } : {}, x.taken < i.amount ? { taken: x.taken } : {});
     done.push(i);
   }
   if (!done.length) return true;
   if (!keep(KEY, b)) return false;
-  for (const i of done) logEvent({ actorId, userId: i.userId, kind: "payitem-paid", detail: `${i.id}: ${month}` });
+  for (const i of done) logEvent({ actorId, userId: i.userId, kind: "payitem-paid", detail: `${i.id}: ${settlement ?? month}` });
   return true;
 }

@@ -24,7 +24,7 @@ import { hasPermission } from "../config/roles.js";
 import { directReportsOf } from "./reporting.js";
 import { officeOf } from "./offices-store.js";
 import { isValidDate, dayNumber } from "./holidays.js";
-import { todayLocal } from "./approvers.js";
+import { todayLocal, localDay } from "./approvers.js";
 import { rangeFor } from "./attendance-store.js";
 import { leaveAccount } from "./leave-policy.js";
 import { overtimeForRange } from "./overtime.js";
@@ -50,6 +50,11 @@ import { appealCounts } from "./review-results.js";
 import { planCounts, PLAN_STATUS } from "./improvement-plans.js";
 import { allJobChanges, changeWords } from "./employment-history.js";
 import { participationByDepartment, resultRows } from "./surveys.js";   // EN1
+import { paymentMonths, paymentCounts, PAY_STATE } from "./payroll-payments.js";   // PY2
+import { payBox } from "./pay-payment-store.js";
+import { settlementCounts, SETTLEMENT_STATUS } from "./settlements.js";
+import { arrearsCounts } from "./pay-arrears.js";
+import { monthWords } from "./pay-inputs-store.js";
 import { toCsv } from "./csv.js";
 import { catalogSettings, isDisabled } from "./report-settings.js";   // AD1
 import { logEvent } from "./audit-trail.js";
@@ -271,6 +276,19 @@ const DEFS = [
   { id: "open-positions", title: "Open positions", group: "People", permission: "recruitment:manage", alsoForOpenings: true, about: "Openings that still need people, and how long they have been open.",
     columns: [col("opening", "Opening"), col("designation", "Role"), col("department", "Department"), col("state", "Status"), col("headcount", "Needed", "number"), col("hired", "Hired", "number"), col("left", "Still needed", "number"), col("inProcess", "In process", "number"), col("ageDays", "Days open", "number")], filters: [deptFilter()],
     run: (f, v, scope) => openPositions(scope, f.department).map(withDept) },
+  // PY2: payment, settlements and arrears (docs/payroll-payment-settlement.md): counts and totals, never a name or an account number
+  { id: "payment-status", title: "Payment status", group: "Money", permission: "payroll:create", about: "Each approved run's payments by state. Counts and totals only.",
+    columns: [col("run", "Run"), col("kind", "Kind"), col("state", "State"), col("count", "Payments", "number"), col("total", "Total", "money")], filters: [],
+    run: () => paymentMonths().flatMap((m) => Object.entries(paymentCounts(m)).flatMap(([kind, states]) => Object.entries(states).map(([s, c]) => ({ run: monthWords(m), kind: kind === "settlement" ? "Settlement" : "Salary", state: PAY_STATE[s], count: c.count, total: c.total })))) },
+  { id: "bank-files", title: "Bank files", group: "Money", permission: "payroll:create", about: "Every bank file made: how many payments, the total and its SHA-256. Never who is in it.",
+    columns: [col("file", "File"), col("run", "Run"), col("count", "Payments", "number"), col("total", "Total", "money"), col("hash", "SHA-256"), col("by", "Made by"), col("on", "Made on", "date")], filters: [],
+    run: () => payBox("payroll-files").list.map((x) => ({ file: x.id, run: monthWords(x.run), count: x.count, total: x.total, hash: x.hash, by: getUser(x.by)?.name ?? x.by, on: localDay(x.at) })).reverse() },
+  { id: "settlements", title: "Settlements", group: "Money", permission: "payroll:create", about: "Final settlements by state. Counts and totals only.",
+    columns: [col("state", "State"), col("count", "Settlements", "number"), col("total", "To pay", "money"), col("toRecover", "To recover", "money")], filters: [],
+    run: () => { const c = settlementCounts(); return Object.keys(SETTLEMENT_STATUS).filter((s) => c[s]).map((s) => ({ state: SETTLEMENT_STATUS[s], ...c[s] })); } },
+  { id: "arrears", title: "Arrears", group: "Money", permission: "payroll:create", about: "Backdated salary changes and what is owed for months already approved. Counts and totals only.",
+    columns: [col("state", "State"), col("count", "Salary changes", "number"), col("total", "Total", "money")], filters: [],
+    run: () => { const c = arrearsCounts(), words = { waiting: "Waiting for a run", ready: "Ready to add", added: "Added as one-time items", none: "Nothing owed" }; return Object.keys(words).filter((k) => c[k].count).map((k) => ({ state: words[k], ...c[k] })); } },
 ];
 
 // the viewer's scope for a report: { scope: null | Set } or null (not allowed)

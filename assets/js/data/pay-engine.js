@@ -204,10 +204,12 @@ export function payMonth({ gross = 0, monthlyGross = gross, template, lta = fals
 // Their months of the tax year up to this one, each from the gross the existing payroll pays that month (after loss of
 // pay; payrollRunFor), so TDS is on what was actually paid. null when the existing payroll has no row for the month
 // (unknown or inactive person, before joining, after leaving, a bad month).
+// PY2: settle { inputs }: the month as a final settlement takes it (data/settlements.js): these inputs instead of the stored ones, and the year's tax settled in it. When the month's
+// run is approved with the person in it, only what the settlement adds is worked out (gross 0), on top of the year that run fixed. Nothing is stored either way.
 // PY1: a month that isn't prepared reads the payroll inputs as they are now; a prepared one the ones its snapshot kept, so a later input never moves it.
 // fresh: preparing this month (again) reads them anew.
 const taxedOf = (row) => row.taxableGross ?? row.gross;
-export function payFor(userId, year, month, { fresh = false } = {}) {
+export function payFor(userId, year, month, { fresh = false, settle = null } = {}) {
   const y = Number(year), m = Number(month);
   if (!Number.isInteger(y) || !Number.isInteger(m) || m < 1 || m > 12) return null;
   const employment = employmentOf(userId);
@@ -222,15 +224,19 @@ export function payFor(userId, year, month, { fresh = false } = {}) {
   for (const [i, [yy, mm]] of taxYearMonths(y, m).slice(0, upto + 1).entries()) {
     // P5: an approved month is its frozen snapshot (data/pay-snapshots.js): it is what was paid, and the year goes on from it
     const key = `${yy}-${String(mm).padStart(2, "0")}`, snap = snapshotMonth(key), frozen = snap?.status === "approved" ? snap.rows?.[userId] : null;
-    if (frozen) { incomeSoFar += taxedOf(frozen); tdsSoFar += frozen.deductions.tds; out = frozen; continue; }
+    if (frozen) { incomeSoFar += taxedOf(frozen); tdsSoFar += frozen.deductions.tds; out = frozen;
+      if (settle && yy === y && mm === m) out = { userId, workingDays: frozen.workingDays, lop: { days: 0, amount: 0 }, ...payMonth({ gross: 0, monthlyGross: frozen.monthlyGross, template, lta: structure.lta, state, year: yy, month: mm, regime, declaration,
+        soFar: { incomeSoFar, tdsSoFar, monthsBefore: i, monthsLeft: 12 - i }, finalMonth: true, inputs: settle.inputs }) };   // PY2
+      continue;
+    }
     const row = payrollRunFor(userId, yy, mm);
     if (!row) { out = null; continue; }
     const sh = shiftLossOfPay(userId, yy, mm, row);   // SH1: null before the shift rules month
     const old = sh ? { ...row, lop: sh.lop, gross: sh.gross } : row;
     const lop = policyLossOfPay(userId, yy, mm, old);
-    const inputs = snap && !(fresh && yy === y && mm === m) ? snap.rows?.[userId]?.inputs ?? null : key >= statutoryFrom() ? inputsFor(userId, yy, mm, old.monthlyGross) : null;   // PY1
+    const inputs = settle && yy === y && mm === m ? settle.inputs : snap && !(fresh && yy === y && mm === m) ? snap.rows?.[userId]?.inputs ?? null : key >= statutoryFrom() ? inputsFor(userId, yy, mm, old.monthlyGross) : null;   // PY1
     const pay = payMonth({ gross: Math.max(0, old.gross - lop.amount), monthlyGross: old.monthlyGross, template, lta: structure.lta, state, year: yy, month: mm, regime, declaration,
-      soFar: { incomeSoFar, tdsSoFar, monthsBefore: i, monthsLeft: 12 - i }, finalMonth: Boolean(old.attendance?.lastDay), inputs });
+      soFar: { incomeSoFar, tdsSoFar, monthsBefore: i, monthsLeft: 12 - i }, finalMonth: Boolean(old.attendance?.lastDay) || Boolean(settle && yy === y && mm === m), inputs });
     incomeSoFar += taxedOf(pay);
     tdsSoFar += pay.deductions.tds;
     out = { userId, employmentType: employment.employmentType, joiningDate: employment.joiningDate, salaryId: old.salaryId, status: old.status, holdReason: old.holdReason, period: old.period, workingDays: old.workingDays,

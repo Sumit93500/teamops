@@ -18,6 +18,8 @@ import Modal from "../components/Modal.jsx";
 import Table from "../components/Table.jsx";
 import { useData, useSession } from "../data/hooks.js";
 import { useConfirm } from "../components/Confirm.jsx";
+import { RecommendedBonuses } from "./pay-arrears.jsx";   // PY2
+import { bonusesFor } from "../../../assets/js/data/pay-increments.js";
 import { Tag, useDo, Decide, History, dayOf, plural, rupees } from "./rec-parts.jsx";
 import "../design/py1.css";
 
@@ -156,7 +158,7 @@ export function OvertimeTab() {
 
 // ---------- advances ----------
 export const planWords = (plan) => (!plan ? "No plan yet" : `${rupees(plan.amount)} a month${plan.mode === "months" ? `, over ${plural(plan.months, "month")}` : ""}, from ${monthWords(plan.from)}`);
-const advancePast = (a) => [...a.instalments.map((i) => ({ at: i.runMonth, words: `${rupees(i.amount)} taken in ${monthWords(i.runMonth)}`, meta: "Payroll run approved" })),
+const advancePast = (a) => [...a.instalments.map((i) => (i.settlement ? { at: "9999", words: `${rupees(i.amount)} taken in the final settlement`, meta: i.settlement } : { at: i.runMonth, words: `${rupees(i.amount)} taken in ${monthWords(i.runMonth)}`, meta: "Payroll run approved" })),
   ...a.skipped.map((s) => ({ at: s.month, words: `${monthWords(s.month)} skipped`, meta: "", text: s.reason }))].sort((x, y) => (x.at < y.at ? 1 : -1)).map((x, key) => ({ ...x, key }));
 function PlanDialog({ a, onClose }) {
   const { userId } = useSession();
@@ -280,7 +282,7 @@ export function ItemsTab() {
             </span>
             <span className="rc-row__tags">
               <strong className="pi-amount" data-side={i.side}>{`${i.side === "earning" ? "+" : "−"} ${rupees(i.amount)}`}</strong>
-              <Tag dom={ITEM_DOM[i.status]}>{ITEM_STATUS[i.status]}</Tag>
+              <Tag dom={ITEM_DOM[i.status]}>{i.settlement ? `In settlement ${i.settlement}` : ITEM_STATUS[i.status]}</Tag>
               {i.late && <Tag dom="alert">Late</Tag>}
               {i.mayDecide && <Decide id={i.id.toLowerCase()} what={i.id} act={(decision, text) => decidePayItem(userId, i.id, decision, text)} />}
               {i.mayCancel && <button type="button" className="ds-btn ds-btn--sm" data-cancel-item={i.id} onClick={() => cancel(i)}>Cancel item</button>}
@@ -297,14 +299,15 @@ export function BonusesTab() {
   const { userId } = useSession();
   const run = useDo();
   const list = useData(() => referralsDue(userId) ?? [], [userId]), month = firstOpenMonth();
-  if (!list.length) return <Card id="bonuses-card"><EmptyState icon={ICON.gift} title="No bonus is due" text="One shows here once the new person has stayed long enough, until you add it to a run." /></Card>;
+  const recommended = useData(() => (bonusesFor(userId) ?? []).length, [userId]);   // PY2
+  if (!list.length) return recommended ? <RecommendedBonuses /> : <Card id="bonuses-card"><EmptyState icon={ICON.gift} title="No bonus is due" text="Referral bonuses that are due and bonuses HR approved show here." /></Card>;
   const columns = [
     { key: "name", label: "Referred by", sort: (f) => f.name, render: (f) => who(f, `${f.id}, candidate ${f.candidateId}`) },
     { key: "amount", label: "Bonus", num: true, sort: (f) => f.amount, render: (f) => rupees(f.amount) },
     { key: "due", label: "Due since", sort: (f) => f.dueOn, render: (f) => formatDay(f.dueOn, true) },
     { key: "actions", label: "Actions", actions: true, render: (f) => (f.canAdd ? <button type="button" className="ds-btn ds-btn--sm ds-btn--primary" data-bonus={f.id} onClick={() => run(addReferralBonus(userId, f.id, month), "Added. Someone else in Finance approves it under One-time items.")}>{`Add to ${monthWords(month)}`}</button> : <small>{f.userId === userId ? "Someone else adds yours" : "They have left"}</small>) },
   ];
-  return <Card id="bonuses-card" title="Referral bonuses due" meta={plural(list.length, "bonus", "bonuses")}><Table bare tableId="bonuses-table" columns={columns} rows={list} rowProps={(f) => ({ "data-referral": f.id })} /></Card>;
+  return <><Card id="bonuses-card" title="Referral bonuses due" meta={plural(list.length, "bonus", "bonuses")}><Table bare tableId="bonuses-table" columns={columns} rows={list} rowProps={(f) => ({ "data-referral": f.id })} /></Card><RecommendedBonuses /></>;
 }
 
 // ---------- increments ----------

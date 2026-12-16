@@ -3,7 +3,7 @@
 //   "officeos:notification-settings"      { version: 1, events: { <id>: { bell, locked } }, channels: ["bell"], setBy, setAt }
 //   "officeos:notification-prefs:<userId>" { version: 1, muted: [ids], bellMode: "list" | "count" }
 // Nothing is stored until someone changes something: until then every event is on and the bell lists.
-// MANDATORY (locked here, in the code): approvals waiting (RC1: openings and offers too), locked accounts, checklist tasks and requests that moved up. Neither the Admin nor a
+// MANDATORY (locked here, in the code): approvals waiting (RC1: openings and offers too; PY2: final settlements), locked accounts, checklist tasks and requests that moved up. Neither the Admin nor a
 // person can turn them off, whatever is stored. `channels` is there for the server (e-mail and the rest come with it); this build only has the bell.
 //   NOTIFICATION_EVENTS   eventsFor(actorId) (Admin)   setEventBell(actorId, id, on)   bellOn(userId, id)
 //   myNotifications(userId) -> { bellMode, events: [{ id, label, about, locked, off (by the Admin), muted }] }
@@ -32,6 +32,10 @@ export const NOTIFICATION_EVENTS = Object.freeze([
   { id: "interviews", label: "Interviews", about: "An interview you are on is scheduled, moved or cancelled", audience: "The interviewers" },
   { id: "scorecards", label: "Scorecards due", about: "An interview took place and your scorecard isn't in", audience: "The interviewers" },
   { id: "rec-decisions", label: "Hiring decisions", about: "Your opening or an offer you prepared was decided, or an offer was answered", audience: "Whoever asked for it" },
+  // PY2: payroll (data/pay-notices.js); settlements waiting come with the approvals above
+  { id: "settlement-waiting", label: "Settlements to approve", about: "A final settlement waits for your decision", audience: "HR, then Finance", locked: "Someone is waiting for an answer." },
+  { id: "settlement-approved", label: "Settlement approved", about: "A final settlement was approved", audience: "The person, and whoever built it" },
+  { id: "payment-failed", label: "Failed payments", about: "A bank payment came back", audience: "Finance" },
   { id: "reminders", label: "People reminders", about: "Birthdays, work anniversaries, probation, contracts and document expiry", audience: "HR, Admins and managers" },
 ].map(Object.freeze));
 export const BELL_MODES = ["list", "count"];

@@ -97,3 +97,4 @@ AD1,2026-12-15,721bd56,31266,0,31266,Report catalog; report views; export audit 
 AD2,2026-12-15,53882a4,31596,0,31596,Admin restore 2: approval workflows; notifications; Settings sections; attendance sources; 168 permissions unchanged; 31 mutants; dumps identical
 RC1,2026-12-16,70dbf85,31993,0,31993,recruitment: openings; candidates; interviews; scorecards; offers; referrals; reports; 34/34 mutants; dumps identical
 PY1,2026-12-16,3fdb959,32390,0,32390,payroll inputs: PF and ESI per person; overtime; advance recovery; one-time items; increments; variance; 170 permissions; 41/41 mutants; dumps identical
+PY2,2026-12-16,25983d1,32854,0,32854,payroll payment: payment states; bank file; final settlement; arrears; four older bug fixes; 170 permissions; 66/66 mutants; dumps identical

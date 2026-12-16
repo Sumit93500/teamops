@@ -1,5 +1,5 @@
 // data/pay-recommendations.js (PM2, 2026-12-14): what a manager recommends after calibration (docs/performance-2.md). A RECORD ONLY: it changes no salary, no
-// payroll and no job record, and this file imports none of those stores. PY1: data/pay-increments.js reads approvedIncrements().
+// payroll and no job record, and this file imports none of those stores. PY1: data/pay-increments.js reads approvedIncrements(); PY2: and approvedBonuses().
 //   "officeos:perf-recommendations"  { version: 1, next, list: [{ id "RC-n", cycleId, userId, by, kind none | increment | promotion | bonus, percentFrom, percentTo,
 //        amount, note, status sent | approved | changed | rejected, final null | { kind, percentFrom, percentTo, amount }, reason, decidedBy, decidedAt, savedAt,
 //        history: [{ at, by, what }] }] }
@@ -43,6 +43,13 @@ export const recommendationsWaiting = (viewerId) => (mayManagePerformance(viewer
 // For the Payroll round: what HR settled, in numbers. performance:manage only, and never their own.
 export const settledRecommendations = (viewerId, cycleId) => (recommendationsIn(viewerId, cycleId) ?? []).filter((r) => ["approved", "changed"].includes(r.status)).map((r) => ({ userId: r.userId, cycleId, ...(r.final ?? { kind: r.kind, percentFrom: r.percentFrom, percentTo: r.percentTo, amount: r.amount }) }));
 
+// PY2: an approved bonus, for payroll:create, the same way: the person, the percents or the amount and the cycle, never the note or the reason; never their own. null for anyone else
+export function approvedBonuses(viewerId) {
+  const v = viewerId ? getUser(viewerId) : null;
+  if (!v || v.status === "inactive" || !hasPermission(v, "payroll:create")) return null;
+  return box().list.filter((r) => ["approved", "changed"].includes(r.status) && r.userId !== viewerId).map((r) => ({ r, n: r.final ?? r })).filter(({ n }) => n.kind === "bonus")
+    .map(({ r, n }) => ({ id: r.id, userId: r.userId, cycleId: r.cycleId, cycle: getCycle(r.cycleId)?.name ?? "", kind: n.kind, percentFrom: n.percentFrom, percentTo: n.percentTo, amount: n.amount, decidedAt: r.decidedAt })).reverse();
+}
 // PY1: what HR approved (as it was, or changed), an increment or a promotion, for salary:edit: no note, no reason, nobody's name who wrote it; never their own. null for anyone else
 export function approvedIncrements(viewerId) {
   const v = viewerId ? getUser(viewerId) : null;

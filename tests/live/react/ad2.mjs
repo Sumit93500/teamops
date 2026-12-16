@@ -136,8 +136,8 @@ if (ONLY.includes("W")) {
   const n = await make("admin"), t = n.t;
   await go(n, FLOWS);
   const kinds = await t.evaluate(() => [...document.querySelectorAll("#wf-table tbody tr")].map((r) => r.dataset.kind));
-  check("W1", "every kind has a row: name, who decides, days", kinds.length === 15 /* PY1 (behaviour; was 14: payitem) */ /* RC1 (behaviour; was 12: requisition and offer) */ && new Set(kinds).size === kinds.length && (await texts(t, "#wf-table .a2-days")).every((x) => /^\d+ working days?$/.test(x)), j(kinds));
-  check("W2", "the four fixed kinds show a padlock with its reason and no button", (await texts(t, "#wf-table tr[data-locked] .a2-lock")).length === 4 /* PY1 (behaviour; was 3: payitem) */ /* RC1 (behaviour; was 2: offer) */ && !(await has(t, "#wf-table tr[data-locked] button")) && /HR/.test(await t.evaluate(() => document.querySelector("#wf-locked")?.innerText ?? "")));
+  check("W1", "every kind has a row: name, who decides, days", kinds.length === 16 /* PY2 (behaviour; was 15: settlement) */ /* PY1 (behaviour; was 14: payitem) */ /* RC1 (behaviour; was 12: requisition and offer) */ && new Set(kinds).size === kinds.length && (await texts(t, "#wf-table .a2-days")).every((x) => /^\d+ working days?$/.test(x)), j(kinds));
+  check("W2", "the five fixed kinds show a padlock with its reason and no button", (await texts(t, "#wf-table tr[data-locked] .a2-lock")).length === 5 /* PY2 (behaviour; was 4: settlement) */ /* PY1 (behaviour; was 3: payitem) */ /* RC1 (behaviour; was 2: offer) */ && !(await has(t, "#wf-table tr[data-locked] button")) && /HR/.test(await t.evaluate(() => document.querySelector("#wf-locked")?.innerText ?? "")));
   check("W3", "the page says plainly that waiting requests keep their rules", /only for requests sent after it/.test(await t.innerText("#wf-note")));
   await clip(t, '[data-edit="leave"]');
   await t.fill("#wf-slaDays", "16"); await t.keyboard.press("Enter"); await sleep(t);
@@ -190,7 +190,7 @@ if (ONLY.includes("N")) {
   await go(n, HOME);
   check("N1", "an announcement is in the bell to start with", /1 new announcement/.test(await bellWords(t)) && /Open Announcements to read/.test(await bell(t)));
   await go(n, MINE);
-  check("N2", "approvals, openings and offers to approve, security, checklist tasks and escalations are always on, with no switch", (await t.evaluate(() => [...document.querySelectorAll("#mn-events li[data-locked]")].map((l) => [l.dataset.event, l.querySelectorAll("input").length]))).map((x) => x.join(":")).sort().join() === "approvals:0,checklist-tasks:0,escalations:0,hiring-approvals:0,security:0" /* RC1: hiring-approvals */);
+  check("N2", "approvals, openings and offers to approve, security, checklist tasks and escalations are always on, with no switch", (await t.evaluate(() => [...document.querySelectorAll("#mn-events li[data-locked]")].map((l) => [l.dataset.event, l.querySelectorAll("input").length]))).map((x) => x.join(":")).sort().join() === "approvals:0,checklist-tasks:0,escalations:0,hiring-approvals:0,security:0,settlement-waiting:0" /* PY2: settlement-waiting */ /* RC1: hiring-approvals */);
   await t.locator("#mn-announcements").focus(); await t.keyboard.press("Space"); await sleep(t, 450);
   check("N3", "keyboard: Space mutes it for me; the bell lets go of it at once", (await store(t, `notification-prefs:${ARJUN}`)).muted.join() === "announcements" && !/announcement/.test(await bellWords(t)), await bellWords(t));
   check("N4", "muting left the announcement and its record alone", (await store(t, "announcements")).posts.length >= 1 && (await events(t)).at(-1).kind === "notification-prefs-changed");
@@ -202,7 +202,7 @@ if (ONLY.includes("N")) {
   check("N6", "Counts only: one counted line, no titles", /1 new announcement/.test(b) && !/Open Announcements/.test(b) && (await has(t, '#bell-counts [data-count="post"]')), b);
   await t.keyboard.press("Escape");
   await as(n, "admin"); await go(n, NOTES);
-  check("N7", "the Admin's page: mandatory ones have no switch; e-mail in one calm line", (await t.locator("#nt-mandatory input").count()) === 0 && (await t.locator("#nt-mandatory li").count()) === 5 /* RC1 (behaviour; was 4: hiring-approvals) */ && (await main(t)).split("E-mail comes with the server").length === 2);
+  check("N7", "the Admin's page: mandatory ones have no switch; e-mail in one calm line", (await t.locator("#nt-mandatory input").count()) === 0 && (await t.locator("#nt-mandatory li").count()) === 6 /* PY2 (behaviour; was 5: settlement-waiting) */ /* RC1 (behaviour; was 4: hiring-approvals) */ && (await main(t)).split("E-mail comes with the server").length === 2);
   await t.locator("#nt-announcements").press("Space"); await sleep(t, 450);
   check("N8", "turned off for everyone: stored, audited", (await store(t, "notification-settings")).events.announcements.bell === false && (await events(t)).at(-1).kind === "notification-setting-changed");
   await as(n, "rohan"); await go(n, HOME);

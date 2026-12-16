@@ -1,0 +1,31 @@
+/* ==========================================================================================================================
+   PY2: payment, final settlements and arrears. Built on RC1's rows and tags and PY1's lines (rc1.css, py1.css). A wide table scrolls inside .pp-scroll.
+   ========================================================================================================================== */
+.pp-scroll { width: 100%; overflow-x: auto; contain: inline-size; border-radius: var(--ds-radius-md); }
+.pp-scroll:focus-visible { outline: 2px solid var(--ds-focus-color); outline-offset: 2px; }
+.pp-table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: var(--ds-text-sm); color: var(--ds-text); }
+.pp-table th, .pp-table td { padding: var(--ds-space-3); text-align: left; vertical-align: top; border-bottom: 1px solid var(--ds-border); }
+.pp-table thead th { color: var(--ds-text-2); font-weight: 600; font-size: var(--ds-text-xs); white-space: nowrap; }
+.pp-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pp-table tbody tr:last-child > * { border-bottom: 0; }
+.pp-table tfoot th, .pp-table tfoot td { border-top: 2px solid var(--ds-border); border-bottom: 0; font-weight: 700; }
+.pp-table small { font-weight: 400; }
+.pp-table .rc-actions { flex-wrap: nowrap; }
+.pp-table .ds-btn { white-space: nowrap; }
+.pp-none { color: var(--ds-text-2); }
+.pp-hash { font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+.pp-state { justify-items: start; }
+.pp-state small { max-width: 260px; overflow-wrap: anywhere; }
+.pp-left { display: grid; gap: var(--ds-space-2); margin: 0 0 var(--ds-space-3); padding: 0; list-style: none; font-size: var(--ds-text-sm); }
+.pp-left li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px var(--ds-space-4); }
+.pp-left strong { color: var(--ds-text); }
+.pp-left span { color: var(--ds-text-2); }
+.pp-tabs { margin-bottom: var(--ds-space-4); }
+.rc-warn ul { margin: 0; padding-left: 1.2em; }
+.payslip__words.pp-recover { color: var(--ds-danger); font-weight: 600; }
+#payments-table .te-cell { justify-items: inherit; }
+@media (max-width: 640px) { #payments-table .te-cell, #settlements-table .te-cell, #recommended-table .te-cell { justify-items: start; text-align: left; } }
+@media print {
+  .fs-noprint, .fs-page .ds-page-header, .ds-backlink { display: none !important; }
+  .payslip__words.pp-recover { color: #b42318; }
+}

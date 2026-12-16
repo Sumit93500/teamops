@@ -134,8 +134,8 @@ if (ONLY.includes("N")) {
   const n = await make("hr");
   const see = {};
   for (const w of ["hr", "fin", "admin", "mgr", "emp"]) { await as(n, w); await go(n, HOME); const inNav = (await links(n.t)).some((h) => h?.endsWith(PI)); await go(n, PI); see[w] = [inNav, /errors\/403/.test(n.t.url()) ? "403" : (await n.t.getByRole("radio").allInnerTexts()).join("|")]; }
-  const all = "PF and ESI|Overtime|Advances|One-time items|Referral bonuses|Increments";
-  check("N1", "HR: PF and ESI, overtime and one-time items, in the sidebar", j(see.hr) === j([true, "PF and ESI|Overtime|One-time items"]), j(see.hr));
+  const all = "PF and ESI|Overtime|Advances|One-time items|Bonuses|Increments|Arrears|Settlements"; /* PY2 (layout; approved bonuses with the referral ones, two new tabs) */
+  check("N1", "HR: PF and ESI, overtime and one-time items, in the sidebar", j(see.hr) === j([true, "PF and ESI|Overtime|One-time items|Settlements" /* PY2 (layout) */]), j(see.hr));
   check("N2", "Finance and the Admin: every tab", j(see.fin) === j([true, all]) && j(see.admin) === j([true, all]), j(see));
   check("N3", "a manager or an employee: no link, the 403 page", j(see.mgr) === j([false, "403"]) && j(see.emp) === j([false, "403"]), j(see));
   await as(n, "hr"); await go(n, PI, "?tab=advances"); check("N4", "a tab that isn't theirs shows the first one", await has(n.t, "#pf-card") && !(await has(n.t, "#recovery-card")));

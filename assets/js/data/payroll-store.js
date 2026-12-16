@@ -28,6 +28,7 @@ import { allRequests, PAST_DAY_WINDOW } from "./leave-store.js";
 import { monthFor, allRegularizations, ATTENDANCE_RULES, recordsStart } from "./attendance-store.js";
 import { computePay, taxYearMonths } from "./payroll.js";
 import { joinedOn } from "./employment-period.js";   // F2b
+import { statutoryFrom } from "./pay-settings.js";   // PY2
 
 // ---------- seed ----------
 
@@ -753,13 +754,22 @@ export function proposalDecidersFor(proposal) {
 // for an Admin who didn't propose it and isn't the person it would pay; if
 // nobody could decide it (a change to the only Admin's salary), it's refused,
 // as preparing a run nobody else could approve is.
+// PY2: fields.arrearsFrom ("YYYY-MM-01", optional): the change should have counted from this earlier month. It moves no month by itself: once the
+// change is approved, Finance sees what those months were short of (data/pay-arrears.js). Kept on the proposal only when given.
 // -> { ok, record (the proposal) } or a fail() naming the field.
+function arrearsProblem(fields) {
+  const from = String(fields.arrearsFrom ?? "");
+  if (!from) return null;
+  if (!/^\d{4}-\d{2}-01$/.test(from) || !isValidDate(from)) return fail("Arrears start on the 1st of a month.", "arrearsFrom");
+  if (from >= String(fields.effectiveFrom)) return fail("Arrears start before the new salary does.", "arrearsFrom");
+  return from.slice(0, 7) < statutoryFrom() ? fail(`Arrears can go back to ${monthLabel(Number(statutoryFrom().slice(0, 4)), Number(statutoryFrom().slice(5, 7)))} at most.`, "arrearsFrom") : null;
+}
 export function proposeSalary(actorUserId, userId, fields = {}) {
   const actor = actorWith(actorUserId, "salary:edit");
   if (!actor) return fail("You can't change salaries.");
   const person = getUser(String(userId ?? ""));
   if (!person) return fail(`No employee with id ${userId}.`);
-  const problem = salaryProblem(actor, person, fields);
+  const problem = salaryProblem(actor, person, fields) ?? arrearsProblem(fields);
   if (problem) return problem;
   const waiting = pendingSalaryProposal(person.id);
   if (waiting) return fail(`${person.name} already has a salary change waiting for a decision (${waiting.id}).`);
@@ -768,6 +778,7 @@ export function proposeSalary(actorUserId, userId, fields = {}) {
     userId: person.id, gross: fields.gross, effectiveFrom: String(fields.effectiveFrom), status: "pending",
     enteredBy: actor.id, enteredAt: at, decidedBy: null, decidedAt: null, salaryId: null,
     history: [{ byUserId: actor.id, decision: "proposed", at, note: "" }],
+    ...(fields.arrearsFrom ? { arrearsFrom: String(fields.arrearsFrom) } : {}),   // PY2
   };
   if (permissionsOf(actor).includes("payroll:approve")) {
     const saved = setSalary(actor.id, person.id, fields);

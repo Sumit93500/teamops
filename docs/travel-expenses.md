@@ -33,6 +33,8 @@ over budget are **flagged, never blocked**; only the fuel cap and a petty cash v
   (`advance-recovered`).
 - **Back from pay** (PY1): Finance can set a plan of monthly instalments. Each one is recorded when that month's payroll run is approved, and it counts as
   settled like money given back (`settlementOf` `inPay`). Without a plan nothing is taken. See [payroll-inputs.md](payroll-inputs.md).
+- **In a final settlement** (PY2): when someone leaves, all that is still out is taken, plan or not (`settlement` on the instalment). What the settlement can't cover stays on the
+  advance as to recover. See [payroll-payment-settlement.md](payroll-payment-settlement.md).
 - The person's ledger: issued, settled (against claims, plus money given back), still out.
 
 ## Mileage and fuel (`data/mileage.js`, "officeos:mileage")

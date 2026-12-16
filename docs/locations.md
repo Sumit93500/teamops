@@ -140,7 +140,7 @@ Each store writes its key on its first change. Reading never writes, so a page t
 | `officeos:devices` | registered devices |
 | `officeos:device-token` | this browser's token |
 
-The users page's "Reset demo data" clears all of these back to the seed (L0): `resetLocationData()` calls `resetCompanyProfile`, `resetOffices`, `resetLocations` and `resetAllDevices`. This browser's own device token stays; it isn't demo data.
+The users page's "Reset demo data" clears all of these back to the seed (since PY2 through `data/demo-reset.js`, with every other store; a misplaced comment had skipped them) (L0): `resetLocationData()` calls `resetCompanyProfile`, `resetOffices`, `resetLocations` and `resetAllDevices`. This browser's own device token stays; it isn't demo data.
 
 ## Tests
 

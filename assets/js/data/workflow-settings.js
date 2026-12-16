@@ -28,7 +28,7 @@ export const mayManageWorkflows = (actorId) => { const a = active(actorId); retu
 
 // where a late request may go: an expense claim's own fallback is Finance, everyone else's is HR
 export const targetsFor = (kind) => ["manager", kind === "expenses" ? "finance" : "hr", "admin"];
-export const lockReason = (kind) => (HR_KINDS.includes(kind) ? "HR alone decides these. They can't be handed on and don't move up: past their days they are marked late." : kind === "payitem" ? "Finance decides these, never the person who added it or the one it is for. They can't be handed on and don't move up: past their days they are marked late." : FIXED_KINDS.includes(kind) ? "HR and then Finance decide these, so that nobody approves pay alone. They can't be handed on and don't move up: past their days they are marked late." : null);
+export const lockReason = (kind) => (HR_KINDS.includes(kind) ? "HR alone decides these. They can't be handed on and don't move up: past their days they are marked late." : kind === "payitem" ? "Finance decides these, never the person who added it or the one it is for. They can't be handed on and don't move up: past their days they are marked late." : kind === "settlement" ? "HR and then Finance decide these, never the person who built it or the one it is for. They can't be handed on and don't move up: past their days they are marked late." : FIXED_KINDS.includes(kind) ? "HR and then Finance decide these, so that nobody approves pay alone. They can't be handed on and don't move up: past their days they are marked late." : null);
 export const defaultRules = (kind) => ({ slaDays: SLA_DEFAULTS[kind], escalateTo: "manager", reminderPct: 50, delegation: !FIXED_KINDS.includes(kind), rejectNeedsComment: true });
 
 function read() {

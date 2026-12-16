@@ -202,15 +202,17 @@ Detail: [recruitment.md](recruitment.md).
 - [x] Salary proposals from approved recommendations (PY1)
 - [x] Variance table for Finance: what changed and why (PY1)
 - [ ] Loss of pay
-- [ ] Arrears
-- [ ] Full and final settlement
+- [x] Arrears: a salary change that reaches back into approved months, added as one-time items, once (PY2)
+- [x] Full and final settlement: last month, leave paid out, gratuity, notice, advances, tax; HR then Finance; paid like a run (PY2)
 - [ ] Payslip PDF
-- [ ] Bank file (later)
+- [x] Bank file: a general CSV, hashed, for people with full bank details (PY2)
 - [x] Overtime lines (PY1)
-- [ ] Payment status (PY2)
-- [ ] Reports
+- [x] Payment status: in a file, paid, failed, held; a paid run is locked (PY2)
+- [x] Bonus recommendations to one-time items (PY2)
+- [ ] Each bank's own file layout
+- [ ] Reports: payment status, bank files, settlements and arrears done (PY2)
 
-Detail: [payroll-inputs.md](payroll-inputs.md).
+Detail: [payroll-inputs.md](payroll-inputs.md), [payroll-payment-settlement.md](payroll-payment-settlement.md).
 
 ## 17. Master data
 

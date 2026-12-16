@@ -70,7 +70,9 @@ person; the exit interview and the final settlement are done by saving them.
 - **Exit interview:** a reason, five ratings from 1 to 5, comments. Read by `exit:manage` holders only, never by the person, their manager
   or Finance. The audit trail records that it was saved, not what it says.
 - **Final settlement:** a record only (last day, notice served, leave balance days, advances to recover, a note), filled in from the leave
-  account and the open advances. No money is worked out; the payroll round will.
+  account and the open advances. Since PY2 the money is worked out from it in a
+  settlement statement, which HR and then Finance approve: [payroll-payment-settlement.md](payroll-payment-settlement.md). Once that is approved the last working day can't
+  move and the resignation can't be withdrawn. An unpaid settlement doesn't stop Complete exit; the plan shows where it stands.
 
 **Complete exit** needs every required task done and no withdrawal waiting. On or after the last working day the person becomes inactive
 through `store.js deactivateUser` (never deleted), the job history gets a row, and the chosen letters (relieving, experience; CH1's templates)
@@ -134,4 +136,4 @@ A task in a plan is `{ id "T1", title, ownerRole, offset, due, required, kind, s
 
 ## Not here
 
-An exit HR starts without a resignation, the end of a contract as an exit, and money in the settlement: see the parking lot and the Payroll round.
+An exit HR starts without a resignation, and the end of a contract as an exit: see the parking lot.

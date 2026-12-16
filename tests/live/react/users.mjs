@@ -202,7 +202,9 @@ if (ONLY.includes("L")) {
     const [of, nf] = [await file(x.o.t), await fileNew(x.n.t)];
     check("L5", "Export: the same people in the same order (I1: the app's file is the shared export, employees-<date>.csv, with the BOM)", j(ids(of[1])) === j(ids(nf[1])) && /^users-\d{4}-\d{2}-\d{2}\.csv$/.test(of[0]) && /^employees-\d{4}-\d{2}-\d{2}\.csv$/.test(nf[0]) && nf[1].startsWith("\uFEFFEmployee ID,"), j([of[0], nf[0], ids(of[1]).length, ids(nf[1]).length]));
     const askReset = async (x2) => { await x2.t.click('main button:has-text("Reset demo data")'); return asked(x2, false); };
-    same("L6", "Reset demo data asks the same question (answered no: nothing reset)", [await askReset(x.o)], [await askReset(x.n)]);
+    // PY2 (behaviour; every store goes, so the question says so; it was the old site's list of stores)
+    const [q6, n6] = [await askReset(x.o), await askReset(x.n)], said6 = JSON.stringify(n6);
+    check("L6", "Reset demo data asks first, and says everything goes (answered no: nothing reset)", JSON.stringify(q6).includes("This discards every change") && said6.includes("This discards everything added or changed in this browser") && said6.includes("You stay signed in"), said6.slice(0, 400));
     await x.close();
   }
   for (const who of ["fin", "emp"]) { /* they get the 403 (R) */ }

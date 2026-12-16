@@ -142,7 +142,7 @@ const files = async (t, n = 1) => {
 const fileCheck = (n, label, fa, fb, count) => check(n, label, j(fa) === j(fb) && fa.length === count,
   j([typeof fa === "string" ? fa : fa.map((f) => [f[0], f[1].length]), typeof fb === "string" ? fb : fb.map((f) => [f[0], f[1].length])]));
 const switchTo = async (t, label, id) => { await t.evaluate(([l, i]) => localStorage.setItem("officeos:session", JSON.stringify({ userLabel: l, employeeId: i, signedInAt: 1790000000000 })), [label, id]); await t.reload(); await t.waitForLoadState("load"); await settle(t, 500); };
-const modalState = (t) => t.evaluate(() => { const m = document.querySelector(".modal.is-open"); return m ? [m.querySelector(".modal__title")?.textContent, m.querySelector(".modal__desc")?.textContent, document.activeElement.id, [...m.querySelectorAll(".form-error")].map((e) => [e.id, e.textContent]), [...m.querySelectorAll("input,textarea")].map((i) => i.value)] : null; });
+const modalState = (t) => t.evaluate(() => { const m = document.querySelector(".modal.is-open"); return m ? [m.querySelector(".modal__title")?.textContent, m.querySelector(".modal__desc")?.textContent, document.activeElement.id, [...m.querySelectorAll(".form-error")].map((e) => [e.id, e.textContent]), [...m.querySelectorAll("input:not(#salary-arrears),textarea")].map((i) => i.value) /* PY2 (layout; "Pay arrears from", optional: react/py2.mjs A1) */] : null; });
 const rowOf = (t, name) => t.evaluate((nm) => { const r = [...document.querySelectorAll("#salary-rows tr")].find((tr) => tr.innerText.includes(nm)); return r ? r.innerText.replace(/\s+/g, " ").trim() : null; }, name);
 
 if (ONLY.includes("G")) {

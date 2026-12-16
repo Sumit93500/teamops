@@ -204,6 +204,12 @@ PY1 (2026-12-16) added `payroll:settings`: 169 -> **170** in 65 modules. Admin 1
 applicability, the overtime limit and who can be paid overtime, and add one-time items. It can't be given to one person. Finance uses `payroll:create`,
 `advances:manage` and `salary:edit`. See [payroll-inputs.md](payroll-inputs.md).
 
+## Payroll payment, settlements and arrears (PY2)
+
+PY2 (2026-12-16) added no permission: still **170** in 65 modules. `payroll:create` (Finance, the Admin) pays a run, makes bank files, decides a settlement after HR, and adds
+arrears and bonuses. `exit:manage` (HR, the Admin) builds settlements, waives notice and decides first; `payroll:settings` sets which leave is paid out. Keeping the duties
+apart is a rule on the records, not a permission. Nobody pays, decides or sees their own before it is approved. See [payroll-payment-settlement.md](payroll-payment-settlement.md).
+
 ## Not built yet
 
 - Custom roles; editing a role.

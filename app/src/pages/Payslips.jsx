@@ -43,7 +43,7 @@ function spanWithYear(slips) {
 const amount = (slip, n) => (slip.holdReason === NO_SALARY ? "—" : rupees(n));
 const approved = (slip) => slip.runStatus === "approved";
 const statusKey = (slip) => (approved(slip) && slip.status === "draft" ? "approved" : slip.status);
-const statusNote = (slip) => (slip.status === "on-hold" ? `${approved(slip) ? "On hold when approved" : "On hold"}: ${slip.holdReason}` : approved(slip) ? "Approved, not paid yet" : "Draft, not paid yet");
+const statusNote = (slip) => (slip.paidOn ? `Paid on ${formatDay(slip.paidOn, true)}` : slip.inSettlement ? "Paid in the final settlement" : slip.status === "on-hold" ? `${approved(slip) ? "On hold when approved" : "On hold"}: ${slip.holdReason}` : approved(slip) ? "Approved, not paid yet" : "Draft, not paid yet");
 function joinedNote(all, slips, joined, today) {
   if (!joined) return null;
   if (!all.length && joined > today) return `No payslips yet: you join on ${formatDay(joined, true)}.`;
@@ -87,7 +87,7 @@ export default function Payslips() {
       latest: latest ? [`Net pay, ${monthName(monthOf(latest))}`, amount(latest, latest.net), statusNote(latest)] : ["Net pay", "—", "No payslips yet"],
       "ytd-net": ["Net pay this year", rupees(totals.net), slips.length ? `${span(slips)}, ${plural(slips.length, "payslip", "payslips")}` : "No payslips"],
       "ytd-tds": ["Tax deducted this year", rupees(totals.tds), slips.length ? `TDS on sample tax rates, ${span(slips)}` : "TDS, no payslips"],
-      next: ["Next payslip", next ? `${short(next)} ${yearOf(next)}` : "—", next ? `${statusNote(next)}; no pay date set` : "No payslip yet"],
+      next: ["Next payslip", next ? `${short(next)} ${yearOf(next)}` : "—", next ? (next.paidOn || next.inSettlement ? statusNote(next) : `${statusNote(next)}; no pay date set`) : "No payslip yet"],
     };
     if (!slips.length) {   // the financial year has no payslips (13c, rer's empty range: the one message)
       stats["ytd-net"] = ["Net pay this year", "–", NO_DATA];

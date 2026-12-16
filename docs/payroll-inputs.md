@@ -2,10 +2,10 @@
 
 Built in PY1 (2026-12-16). What a payroll run takes besides the salaries: PF and ESI applicability per person, overtime, advances paid back,
 one-time items (with referral bonuses) and salary proposals from approved recommendations. Payment, the bank file, the final settlement and
-arrears are **not** here (PY2). The old static site is untouched, and no stored record is rewritten.
+arrears came with PY2: [payroll-payment-settlement.md](payroll-payment-settlement.md). The old static site is untouched, and no stored record is rewritten.
 
-**Page:** Payroll inputs (`payroll/payroll-inputs.html`), in Money. HR sees PF and ESI, Overtime and One-time items; Finance and the Admin see
-every tab. On the run page: **Variance** (Finance only) and **Added and taken in this run**, each only when there is something to show.
+**Page:** Payroll inputs (`payroll/payroll-inputs.html`), in Money. HR sees PF and ESI, Overtime, One-time items and Settlements (PY2);
+Finance and the Admin see every tab. On the run page: **Variance** (Finance only) and **Added and taken in this run**, each only when there is something to show.
 
 **Files:** `assets/js/data/` `pay-inputs-store.js` (the stores, the months), `pf-applicability.js`, `pay-overtime.js`, `advance-recovery.js`,
 `pay-items.js`, `pay-lines.js` (the lines, pure), `pay-inputs.js` (what a month takes; what an approval writes), `pay-variance.js`,
@@ -74,6 +74,9 @@ prepared says so and has to be added again for a later month.
 click adds it as an item with the bonus's own amount, and somebody else in Finance approves it. One live item for each referral. One that
 stopped being due is left out of the run. It reads **Paid** once the run is approved.
 
+**From PY2** an item can also come from arrears (`arrears:SP-n`) or an approved bonus recommendation (`recommendation:RC-n`). Finance adds those and somebody else in
+Finance approves them. A final settlement takes the approved items of its month and later. See [payroll-payment-settlement.md](payroll-payment-settlement.md).
+
 ## Increments
 
 Finance (`salary:edit`) reads a recommendation only after HR approved it: who, increment or promotion, the percent range. Never the note, the reason or
@@ -123,5 +126,4 @@ On a snapshot row (`pay-snapshots`), only when there is something: `inputs`, `ea
 
 ## Not built yet
 
-- Paying: the bank file, the payment status, the final settlement and arrears (PY2).
 - Comp-off instead of overtime pay.

@@ -90,7 +90,7 @@ react-ad2.G2-emp,react-ad2,emp: no link to them and the pages don't open,x1
 react-ad2.G3-emp,react-ad2,"emp: My notifications opens, under My account",x1
 react-ad2.G4,react-ad2,the search finds My notifications once,x1
 react-ad2.W1,react-ad2,"every kind has a row: name, who decides, days",x1
-react-ad2.W2,react-ad2,the four fixed kinds show a padlock with its reason and no button,x1
+react-ad2.W2,react-ad2,the five fixed kinds show a padlock with its reason and no button,x1
 react-ad2.W3,react-ad2,the page says plainly that waiting requests keep their rules,x1
 react-ad2.W4,react-ad2,"16 days is refused on the field, which takes focus; nothing is stored",x1
 react-ad2.W5,react-ad2,"saved: the row shows 5 working days, HR, 40% and no comment needed; the Change button is on screen at 1280",x1
@@ -2644,6 +2644,71 @@ react-py1.S4,react-py1,Reset demo data is still there,x1
 react-py1.X1,react-py1,"the review set: 80 screens at 1280 and 412, light and dark, none scrolls sideways",x1
 react-py1.X2,react-py1,"every text on them reaches its contrast (4.5, large text 3)",x1
 react-py1.Z1,react-py1,no page errors and no console errors,x1
+react-py2.N1,react-py2,"Finance: an approved month has Run and Payment, Run first",x1
+react-py2.N2,react-py2,"the run page says how far payment is, not that it happens elsewhere",x1
+react-py2.N3,react-py2,the tab is in the address and shows the payments,x1
+react-py2.N4,react-py2,the arrow keys move between them,x1
+react-py2.N5,react-py2,"an open month has no Payment tab, whatever the address says",x1
+react-py2.N6,react-py2,"Payroll inputs: Arrears and Settlements for Finance, Settlements alone for HR",x1
+react-py2.N7,react-py2,HR doesn't get the payments,x1
+react-py2.N8,react-py2,someone else's settlement isn't theirs to see,x1
+react-py2.N9,react-py2,a payslip not paid yet says so,x1
+react-py2.R1,react-py2,"nothing is left of the six stores it used to skip, the prepared runs, PY1's and PY2's stores or one it has never heard of",x1
+react-py2.R2,react-py2,"the sign-in, this device, the screen choices and the old site's inventory stay",x1
+react-py2.R3,react-py2,the question says all of it goes,x1
+react-py2.R4,react-py2,November's run isn't approved any more,x1
+react-py2.L0,react-py2,"the case: the old count says none, the pay was cut",x1
+react-py2.L1,react-py2,the payslip says the days the money was worked out with,x1
+react-py2.L2,react-py2,and the note says the same days and the same money,x1
+react-py2.L3,react-py2,the run page's check counts them too,x1
+react-py2.P1,react-py2,"who can be paid, and who can't, with why",x1
+react-py2.P2,react-py2,accounts show the last four digits only,x1
+react-py2.P3,react-py2,"holding needs a reason, on the field",x1
+react-py2.P4,react-py2,"held, with the reason, and out of the next file",x1
+react-py2.P5,react-py2,"the question names the count, the total and who is left out",x1
+react-py2.P6,react-py2,"the file: its columns, five people, full account numbers, paise, and the total",x1
+react-py2.P7,react-py2,nothing kept holds an account number,x1
+react-py2.P8,react-py2,downloading it again gives the same bytes,x1
+react-py2.P9,react-py2,nobody marks their own pay,x1
+react-py2.P10,react-py2,a day in the future is refused on its field,x1
+react-py2.P11,react-py2,and a day before the approval,x1
+react-py2.P12,react-py2,"the whole file is marked paid, but for their own and the one that failed",x1
+react-py2.P13,react-py2,the next file holds only the failed one,x1
+react-py2.P14,react-py2,an Admin marks Finance's,x1
+react-py2.P15,react-py2,"the payslip says the day, never the reference or the file",x1
+react-py2.P16,react-py2,and so does the list of payslips,x1
+react-py2.S1,react-py2,the exit plan offers the statement,x1
+react-py2.S2,react-py2,it opens as a draft with every line's source and how,x1
+react-py2.S3,react-py2,waiving the notice needs a reason,x1
+react-py2.S4,react-py2,waived: the line says so and takes nothing,x1
+react-py2.S5,react-py2,sent: whoever built it can't decide it,x1
+react-py2.S6,react-py2,it waits in the next approver's inbox,x1
+react-py2.S7,react-py2,HR's step is done,x1
+react-py2.S8,react-py2,Finance's bell names it,x1
+react-py2.S9,react-py2,the card shows the net and opens the statement,x1
+react-py2.S10,react-py2,approved: the advance is closed and the statement is kept,x1
+react-py2.S11,react-py2,"the same Payment tab, the settlement as a row of its own, even before that month's run is approved",x1
+react-py2.S12,react-py2,its file says Settlement,x1
+react-py2.S13,react-py2,paid,x1
+react-py2.S14,react-py2,"the person reads their own: the figures and the day, no notes, no steps",x1
+react-py2.S15,react-py2,"printed, it is the statement alone",x1
+react-py2.S16,react-py2,the exit plan shows where it stands,x1
+react-py2.S17,react-py2,HR chooses the leave that is paid out,x1
+react-py2.S18,react-py2,Finance reads it and can't change it,x1
+react-py2.S19,react-py2,"an unfinished settlement doesn't stop the exit, and is said there",x1
+react-py2.A1,react-py2,arrears can't start after the salary does: said on the field,x1
+react-py2.A2,react-py2,the month goes with the proposal,x1
+react-py2.A3,react-py2,an approved change shows its months and the total,x1
+react-py2.A4,react-py2,"added once, as one item that waits",x1
+react-py2.A5,react-py2,it is an ordinary one-time item: whoever added it can't approve it,x1
+react-py2.B1,react-py2,"the person and the amount or the range, never the note or the reason",x1
+react-py2.B2,react-py2,outside the range is refused on the field,x1
+react-py2.B3,react-py2,"one bonus item that waits, once",x1
+react-py2.X0-light,react-py2,"on a phone the bank files scroll inside their own box, not the page",x1
+react-py2.X0-dark,react-py2,"on a phone the bank files scroll inside their own box, not the page",x1
+react-py2.X1,react-py2,"the review set: 84 screens at 1280 and 412, light and dark, none scrolls sideways",x1
+react-py2.X2,react-py2,"every text on them reaches its contrast (4.5, large text 3)",x1
+react-py2.Z1,react-py2,no page errors and no console errors,x1
 react-qf1.B1,react-qf1,"Aarav Mehta: My to-do once in Do next, to the list itself",x5 (5 roles)
 react-qf1.B2,react-qf1,Aarav Mehta: its count is the open tasks (2) and the overdue ones in red (1),x5 (5 roles)
 react-qf1.B3,react-qf1,"Aarav Mehta: Needs you has a row per overdue / due-today task (at most 3), each opening THAT task; none goes to the list",x5 (5 roles)
@@ -3214,7 +3279,7 @@ react-users.L3.5,react-users,"admin: step 5 of Active, Inactive, search ""ka"", 
 react-users.L3.6,react-users,"admin: step 6 of Active, Inactive, search ""ka"", Engineering, Employee, ""zzz"" (No employees match these filters.)",x2 (2 roles)
 react-users.L4,react-users,?dept=FIN (Departments' View people): the Finance filter is set,x1
 react-users.L5,react-users,"Export: the same people in the same order (I1: the app's file is the shared export, employees-<date>.csv, with the BOM)",x1
-react-users.L6,react-users,Reset demo data asks the same question (answered no: nothing reset),x1
+react-users.L6,react-users,"Reset demo data asks first, and says everything goes (answered no: nothing reset)",x1
 react-users.F1,react-users,"admin (add): heading, crumbs, tab title",x2 (2 roles)
 react-users.F2,react-users,"admin (add): every field, access summary, effective permissions, overrides and their lock, Account, the submit button",x2 (2 roles)
 react-users.F1.admin?id=EMP-1105,react-users,"admin ?id=EMP-1105: heading, crumbs, tab title",x1

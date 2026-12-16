@@ -56,6 +56,7 @@ export function memoryBackend({ quota = Infinity } = {}) {
     async put(id, bytes, mime) { if (used() + bytes.length > quota) { const e = new Error("quota"); e.name = "QuotaExceededError"; throw e; } m.set(id, { bytes: new Uint8Array(bytes), mime }); },
     async get(id) { const v = m.get(id); return v ? { bytes: new Uint8Array(v.bytes), mime: v.mime } : null; },
     async delete(id) { m.delete(id); },
+    async clear() { m.clear(); },   // PY2
     has: (id) => m.has(id),
     size: () => m.size,
   };
@@ -87,6 +88,7 @@ export function indexedDbBackend() {
     put: (id, bytes, mime) => run("readwrite", (st) => st.put({ bytes, mime }, id)),
     get: (id) => run("readonly", (st, set) => { const r = st.get(id); r.onsuccess = () => set(r.result ? { bytes: new Uint8Array(r.result.bytes), mime: r.result.mime } : null); }),
     delete: (id) => run("readwrite", (st) => st.delete(id)),
+    clear: () => run("readwrite", (st) => st.clear()),   // PY2
   };
 }
 let backend = null;
@@ -227,3 +229,5 @@ export function fileInfo(viewerId, id) {
 export const hasFileOn = (linkTo) => store.read().files.some((f) => f.status === "active" && sameLink(f.linkTo, linkTo));
 export const allFileMeta = () => copy(store.read().files);
 export function resetFiles() { remove(KEY); }
+// PY2: with Reset demo data (data/demo-reset.js): the bytes of every file. A browser that keeps no files has none to clear
+export async function clearFileBytes() { try { await theBackend().clear(); return true; } catch { return false; } }

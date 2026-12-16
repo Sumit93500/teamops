@@ -11,6 +11,8 @@ import { isRecruiter, isHiringManager } from "../../../assets/js/data/rec-store.
 import { candidateFor } from "../../../assets/js/data/rec-candidates.js";
 import { offerFor } from "../../../assets/js/data/rec-offers.js";
 import { RECRUITMENT, MY_OPENINGS, MY_INTERVIEWS, OPENING, CANDIDATE, OFFER } from "../routes.js";
+import { isPayFinance, maySetPay } from "../../../assets/js/data/pay-inputs-store.js";   // PY2
+import { PAYROLL_INPUTS, SETTLEMENT } from "../routes.js";
 const INBOX_LINK = { page: "requests/approvals-inbox.html", label: "Approvals inbox" };
 import { getVisit } from "../../../assets/js/data/visits-store.js";
 import { getItRequest } from "../../../assets/js/data/it-desk.js";
@@ -42,6 +44,7 @@ export const BACK_LINKS = {
     const rel = offerFor(userId, search.get("id") ?? "")?.relation;
     return rel === "all" ? { page: `${RECRUITMENT}?tab=offers`, label: "Offers" } : rel === "manager" ? { page: MY_OPENINGS, label: "My openings" } : INBOX_LINK;
   },
+  [SETTLEMENT]: ({ userId }) => (isPayFinance(userId) || maySetPay(userId) ? { page: `${PAYROLL_INPUTS}?tab=settlements`, label: "Settlements" } : { page: "requests/my-requests.html", label: "My requests" }),   // PY2
   [VISIT_PAGE]: ({ userId, search }) => {
     const v = getVisit(search.get("id") ?? "");
     return v && v.personId !== userId ? { page: TEAM_VISITS, label: "Team visits" } : { page: MY_VISITS, label: "My visits" };

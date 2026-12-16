@@ -30,6 +30,9 @@ This page is generated from the table's seed rows (P1, 2026-11-14).
 
 Interns (ruled): no PF, no ESI, no gratuity. Professional tax and LWF apply to them as to anyone. Rounding: whole rupees, half up (how the PF and ESI portals round is not confirmed).
 
+**PY2:** `gratuityPayoutFor({ wages, years, employmentType }, date)` is what a leaver is paid: the gratuity row's days and month (15 of 26) for each completed year, from 5
+completed years, at most its ceiling, rounded once. The monthly accrual is unchanged. Used by the final settlement only: [payroll-payment-settlement.md](payroll-payment-settlement.md).
+
 ## Every row
 
 | key | scope | from | employee | employer | value | confidence | source | note |

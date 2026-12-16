@@ -138,8 +138,8 @@ export default function SalaryStructure() {
     setError(null);
     const amount = dialog.gross.trim() === "" ? undefined : Number(dialog.gross);
     const from = /^\d{4}-\d{2}$/.test(dialog.month) ? `${dialog.month}-01` : dialog.month;
-    const result = proposeSalary(getCurrentUserId(), dialog.row.user.id, { gross: amount, effectiveFrom: from });
-    const fieldId = { gross: "salary-gross", effectiveFrom: "salary-month" }[result.field];
+    const result = proposeSalary(getCurrentUserId(), dialog.row.user.id, { gross: amount, effectiveFrom: from, ...(dialog.arrears ? { arrearsFrom: /^\d{4}-\d{2}$/.test(dialog.arrears) ? `${dialog.arrears}-01` : dialog.arrears } : {}) });
+    const fieldId = { gross: "salary-gross", effectiveFrom: "salary-month", arrearsFrom: "salary-arrears" }[result.field];
     if (!result.ok && fieldId) { setError({ field: result.field, message: result.error }); document.getElementById(fieldId)?.focus(); return; }
     const name = dialog.row.user.name;
     setDialog(null);
@@ -261,6 +261,13 @@ export default function SalaryStructure() {
               <input className="input" id="salary-month" type="month" value={dialog.month} aria-describedby={error?.field === "effectiveFrom" ? "salary-month-error" : undefined}
                 onChange={(e) => setDialog({ ...dialog, month: e.target.value })} />
               {fieldError("effectiveFrom", "salary-month")}
+            </div>
+            {/* PY2: the months in between are worked out on Payroll inputs > Arrears once the change is approved */}
+            <div className="form-field mt-4">
+              <label className="form-label" htmlFor="salary-arrears">Pay arrears from (optional)</label>
+              <input className="input" id="salary-arrears" type="month" value={dialog.arrears ?? ""} aria-describedby={error?.field === "arrearsFrom" ? "salary-arrears-error" : "salary-arrears-hint"}
+                onChange={(e) => setDialog({ ...dialog, arrears: e.target.value })} />
+              {fieldError("arrearsFrom", "salary-arrears") || <span className="form-hint" id="salary-arrears-hint">If it should have started earlier. Finance adds what is owed under Payroll inputs.</span>}
             </div>
           </form>
         )}

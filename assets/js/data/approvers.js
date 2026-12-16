@@ -35,13 +35,13 @@ import { logEvent } from "./audit-trail.js";
 
 // TE1: "travel" (trip requests, data/travel.js) and "advance" (cash advances, data/advances.js) added; "places" now means location
 // changes only (CI3: a temporary home is set by the person, with no approval; requests already waiting are still decided as before).
-export const APPROVAL_KINDS = ["leave", "attendance", "expenses", "visits", "shifts", "places", "travel", "advance", "exit", "goal", "appeal", "pip", "requisition", "offer", "payitem"];   // OX1: exit = resignations (data/exits.js); PM1: goal = individual goals (data/perf-goals.js); RC1: requisition = openings (data/rec-requisitions.js), offer (data/rec-offers.js); PY1: payitem = one-time pay items (data/pay-items.js)
+export const APPROVAL_KINDS = ["leave", "attendance", "expenses", "visits", "shifts", "places", "travel", "advance", "exit", "goal", "appeal", "pip", "requisition", "offer", "payitem", "settlement"];   // OX1: exit = resignations (data/exits.js); PM1: goal = individual goals (data/perf-goals.js); RC1: requisition = openings (data/rec-requisitions.js), offer (data/rec-offers.js); PY1: payitem = one-time pay items (data/pay-items.js); PY2: settlement = final settlements (data/settlements.js)
 // PM2: decided by HR alone (performance:manage), never by a manager: an appeal (data/review-results.js), the start of an improvement plan (data/improvement-plans.js).
 // They have working days to answer like every kind, but nobody hands them on and they don't move up: past the SLA they read "late".
 export const HR_KINDS = ["appeal", "pip"];
-// RC1: kinds whose way is fixed in code and never includes a manager: HR's own, offers (HR, then Finance) and, PY1, one-time pay items (Finance). Nobody hands them on.
-export const FIXED_KINDS = [...HR_KINDS, "offer", "payitem"];
-export const KIND_WORDS = { leave: "Leave", attendance: "Attendance requests", expenses: "Expense claims", visits: "Client visits", shifts: "Shift changes", places: "Location changes", travel: "Trips", advance: "Advances", exit: "Resignations", goal: "Goals", appeal: "Appeals", pip: "Improvement plans", requisition: "Openings", offer: "Offers", payitem: "One-time pay items" };
+// RC1: kinds whose way is fixed in code and never includes a manager: HR's own, offers (HR, then Finance) and, PY1, one-time pay items (Finance), PY2: final settlements (HR, then Finance). Nobody hands them on.
+export const FIXED_KINDS = [...HR_KINDS, "offer", "payitem", "settlement"];
+export const KIND_WORDS = { leave: "Leave", attendance: "Attendance requests", expenses: "Expense claims", visits: "Client visits", shifts: "Shift changes", places: "Location changes", travel: "Trips", advance: "Advances", exit: "Resignations", goal: "Goals", appeal: "Appeals", pip: "Improvement plans", requisition: "Openings", offer: "Offers", payitem: "One-time pay items", settlement: "Final settlements" };
 // AD2: what each kind is and who decides it in turn, for the Approval workflows page (data/workflow-settings.js); every kind has an entry
 export const KIND_INFO = {
   leave: { about: "Leave and work from home", route: ["Manager", "HR"] },
@@ -59,8 +59,9 @@ export const KIND_INFO = {
   requisition: { about: "A new opening on a team", route: ["Manager", "HR", "Finance"] },   // RC1
   offer: { about: "An offer to a candidate", route: ["HR", "Finance"] },
   payitem: { about: "An amount paid or deducted once", route: ["Finance"] },   // PY1
+  settlement: { about: "What someone who leaves is paid", route: ["HR", "Finance"] },   // PY2
 };
-export const SLA_DEFAULTS = { leave: 2, attendance: 2, expenses: 3, visits: 1, shifts: 2, places: 2, travel: 2, advance: 1, exit: 2, goal: 3, appeal: 5, pip: 2, requisition: 3, offer: 2, payitem: 2 };
+export const SLA_DEFAULTS = { leave: 2, attendance: 2, expenses: 3, visits: 1, shifts: 2, places: 2, travel: 2, advance: 1, exit: 2, goal: 3, appeal: 5, pip: 2, requisition: 3, offer: 2, payitem: 2, settlement: 3 };
 export const SLA_MIN = 1, SLA_MAX = 20;
 export const REMINDER_PCT = 50;   // AD2
 export const DELEGATION_DAYS_DEFAULT = 60, DELEGATION_DAYS_MIN = 1, DELEGATION_DAYS_MAX = 90;

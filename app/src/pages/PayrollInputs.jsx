@@ -13,10 +13,12 @@ import { StatStrip, StatCard } from "../components/Basics.jsx";
 import { Segmented } from "../components/Controls.jsx";
 import { useData, useSession } from "../data/hooks.js";
 import { PfTab, OvertimeTab, AdvancesPayTab, ItemsTab, ItemDialog, BonusesTab, IncrementsTab } from "../ui/pay-inputs.jsx";
+import { SettlementsTab } from "../ui/settlement.jsx";   // PY2
+import { ArrearsTab } from "../ui/pay-arrears.jsx";
 import { plural, rupees } from "../ui/rec-parts.jsx";
 import { PAYROLL_INPUTS } from "../routes.js";
 
-const TABS = [["pf", "PF and ESI", PfTab], ["overtime", "Overtime", OvertimeTab], ["advances", "Advances", AdvancesPayTab, true], ["items", "One-time items", ItemsTab], ["bonuses", "Referral bonuses", BonusesTab, true], ["increments", "Increments", IncrementsTab, true]];
+const TABS = [["pf", "PF and ESI", PfTab], ["overtime", "Overtime", OvertimeTab], ["advances", "Advances", AdvancesPayTab, true], ["items", "One-time items", ItemsTab], ["bonuses", "Bonuses", BonusesTab, true], ["increments", "Increments", IncrementsTab, true], ["arrears", "Arrears", ArrearsTab, true], ["settlements", "Settlements", SettlementsTab]];   // PY2: Arrears, Settlements; Bonuses also has the ones HR approved
 const ICON = { month: "M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2", shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z", clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2", item: "M4 5h16v14H4zM8 9h8M8 13h5", money: "M3 7h18v10H3zM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5" };
 
 function Content() {

@@ -194,7 +194,7 @@ check("D3", "permissions.js says what it's for and where it's checked (prepareRu
 const walk = (dir) => fs.readdirSync(dir, { recursive: true }).filter((f) => /\.(js|html)$/.test(f)).map((f) => path.join(dir, f));
 const users = [...walk(path.join(HERE, "js")).filter((f) => !/config[\\/](roles|permissions)\.js$/.test(f)), ...walk(DIR)].filter((f) => fs.readFileSync(f, "utf8").includes('"payroll:create"'));
 // Round 11T (invariant; was used by nothing; round 11T's Prepare uses it in exactly one data function and one page (payruns.mjs X6))
-check("D4", "used by exactly payroll-store.js (prepareProblem) and payroll-run.html's Prepare button, config aside (round 11T)", j(users.map((f) => path.relative(HERE, f).replaceAll("\\", "/").replace(/^.*pages\//, "pages/")).sort()) === j(["js/data/pay-inputs-store.js" /* PY1 (behaviour; Finance's side of the payroll inputs) */, "js/data/payroll-store.js", "pages/payroll/payroll-run.html"]), j(users));
+check("D4", "used by exactly payroll-store.js (prepareProblem) and payroll-run.html's Prepare button, config aside (round 11T)", j(users.map((f) => path.relative(HERE, f).replaceAll("\\", "/").replace(/^.*pages\//, "pages/")).sort()) === j(["js/data/pay-inputs-store.js" /* PY1 (behaviour; Finance's side of the payroll inputs) */, "js/data/pay-recommendations.js" /* PY2 (behaviour; approved bonuses) */, "js/data/payroll-store.js", "js/data/reports.js" /* PY2 (behaviour; the four payment reports) */, "pages/payroll/payroll-run.html"]), j(users));
 
 // =====================================================================
 section("E. Source: only the expected files changed");

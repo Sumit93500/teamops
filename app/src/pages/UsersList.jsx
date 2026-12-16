@@ -6,30 +6,11 @@
 // Reset demo data for Admin and HR only, after the same question, then a reload. New with the design: Clear All.
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { getAllUsers, getAllDepartments, resetDemoData } from "../../../assets/js/data/store.js";
+import { getAllUsers, getAllDepartments } from "../../../assets/js/data/store.js";
 import { DEPARTMENTS } from "../../../assets/js/data/users.js";
 import { ROLES } from "../../../assets/js/config/roles.js";
-import { resetLeaveData } from "../../../assets/js/data/leave-store.js";
-import { resetAttendanceData } from "../../../assets/js/data/attendance-store.js";
-import { resetPayrollData } from "../../../assets/js/data/payroll-store.js";
-import { resetExpenseData } from "../../../assets/js/data/expenses-store.js";
-import { resetAssetRegister } from "../../../assets/js/data/asset-register.js";   // AS2: the new register, ledger, licences and IT desk
-import { resetStockData } from "../../../assets/js/data/stock-ledger.js";
-import { resetLicences } from "../../../assets/js/data/licences.js";
-import { resetItDesk } from "../../../assets/js/data/it-store.js";
-import { resetAssetRequestData } from "../../../assets/js/data/asset-requests-store.js";
-import { resetLocationData } from "../../../assets/js/data/locations-store.js";
-import { resetShiftData } from "../../../assets/js/data/overtime-store.js";   // SH1
-import { resetCredentials, accountOf } from "../../../assets/js/data/credentials.js";
-import { resetUnlockRequests } from "../../../assets/js/data/unlock-requests.js";   // F2
-import { resetMailOutbox } from "../../../assets/js/data/mail-outbox.js";
-import { resetPayInputs } from "../../../assets/js/data/pay-inputs-store.js";   // PY1
-import { resetAuditTrail } from "../../../assets/js/data/audit-trail.js";
-import { resetEmployeeRecords } from "../../../assets/js/data/employee-record.js";
-import { resetPayRules } from "../../../assets/js/data/pay-rules.js";
-import { resetPayStructures } from "../../../assets/js/data/pay-structure.js";
-import { resetPaySettings } from "../../../assets/js/data/pay-settings.js";
-import { resetLeavePolicy } from "../../../assets/js/data/leave-policy.js";   // P4: the pay rules, templates, start dates and the leave policy are demo data too
+import { resetEverything } from "../../../assets/js/data/demo-reset.js";   // PY2
+import { accountOf } from "../../../assets/js/data/credentials.js";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { pageUrl, IMPORT_EMPLOYEES } from "../routes.js";
 import { ExportDialog } from "../ui/impex.jsx";   // I1
@@ -45,7 +26,7 @@ import { Icon } from "../components/icons.jsx";
 const PAGE = "users/users-list.html";
 export const STATUS = { "active": { label: "Active", tone: "success" }, "on-leave": { label: "On leave", tone: "info" }, "inactive": { label: "Inactive", tone: "" } };
 const TABS = [["all", "All"], ["active", "Active"], ["on-leave", "On leave"], ["inactive", "Inactive"]];
-export const RESET_CONFIRM = "This discards every change made to users, departments, leave, holidays, attendance, salaries, salary changes, payroll runs, expense claims, inventory, asset requests, deleted people's names, the company profile, offices, home locations and registered devices in this browser. Continue?";
+export const RESET_CONFIRM = "This discards everything added or changed in this browser: people, departments, leave, attendance, pay, claims, assets, approvals, files and every other record. You stay signed in and keep your appearance choices. Continue?";
 const PLUS = "M12 5v14M5 12h14";
 const UPLOAD = "M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3", DOWNLOAD = "M12 4v12M7 11l5 5 5-5M4 20h16";   // I1
 
@@ -87,9 +68,7 @@ function Content() {
     signIn && "Sign-in: locked", query.trim() && `Search: "${query.trim()}"`].filter(Boolean).join("; ");
   const resetAll = async () => {
     if (!(await confirm({ message: RESET_CONFIRM, confirmLabel: "Reset demo data", danger: true }))) return;
-    resetDemoData(); resetLeaveData(); resetAttendanceData(); resetPayrollData(); resetExpenseData(); resetAssetRegister(); resetStockData(); resetLicences(); resetItDesk(); resetAssetRequestData();   // AS2: the new register, ledger and IT desk (the old inventory store is the old site's: not touched) resetLocationData(); resetShiftData(); resetPayRules(); resetPayStructures(); resetPaySettings(); resetLeavePolicy();
-    resetPayInputs();   // PY1
-    resetCredentials(); resetUnlockRequests(); resetMailOutbox(); resetAuditTrail(); resetEmployeeRecords();   // E1: sign-in accounts, the outbox, the audit trail, the extra record fields
+    await resetEverything();   // PY2: every store, the ones added since too (data/demo-reset.js); it was a list here, and a comment in the middle of a line had switched six of its calls off
     window.location.reload();
   };
 

@@ -102,6 +102,11 @@ export const AUDIT_KINDS = [
   "payroll-limit-changed", "payroll-rec-proposed", "advance-plan-set", "advance-plan-stopped", "advance-month-skipped",
   "advance-recovered-in-pay", "payitem-added", "payitem-approved", "payitem-rejected", "payitem-cancelled",
   "payitem-paid",
+  // PY2: data/payroll-payments.js, settlements.js, pay-arrears.js (ids, states, months, counts and totals; never a name, a reason or an account number)
+  "payroll-file-made", "payroll-file-downloaded", "payroll-paid", "payroll-failed", "payroll-held",
+  "payroll-released", "payroll-arrears-added", "advance-recovered-in-settlement", "settlement-built", "settlement-sent",
+  "settlement-notice-waived", "settlement-approved-hr", "settlement-approved", "settlement-rejected", "settlement-paid",
+  "settlement-setting-changed",
 ];
 export const AUDIT_LABEL = {
   "report-disabled": "Report turned off", "report-enabled": "Report turned on", "report-recommended": "Report marked recommended",   // AD1
@@ -219,6 +224,12 @@ export const AUDIT_LABEL = {
   "advance-month-skipped": "Advance: a month skipped", "advance-recovered-in-pay": "Advance paid back in a run", "payitem-added": "One-time item added",
   "payitem-approved": "One-time item approved", "payitem-rejected": "One-time item not approved", "payitem-cancelled": "One-time item cancelled",
   "payitem-paid": "One-time item in an approved run",
+  "payroll-file-made": "Bank file made", "payroll-file-downloaded": "Bank file downloaded", "payroll-paid": "Payments marked paid",
+  "payroll-failed": "Payment marked failed", "payroll-held": "Payment held", "payroll-released": "Payment released",
+  "payroll-arrears-added": "Arrears added as one-time items", "advance-recovered-in-settlement": "Advance closed in a final settlement", "settlement-built": "Final settlement built",
+  "settlement-sent": "Final settlement sent for approval", "settlement-notice-waived": "Final settlement: notice waived or charged", "settlement-approved-hr": "Final settlement approved by HR",
+  "settlement-approved": "Final settlement approved", "settlement-rejected": "Final settlement not approved", "settlement-paid": "Final settlement paid",
+  "settlement-setting-changed": "Leave paid out on leaving changed",
 };
 
 const empty = () => ({ version: 1, nextNum: 1, events: [] });

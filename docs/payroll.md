@@ -83,6 +83,12 @@ Only a submitted declaration's figures apply to tax; a draft doesn't. Every chan
 
 Tests: `tests/live/binding.mjs` (60 checks, 3 time zones; mutants all caught), `tests/live/lopalloc.mjs` (P5-fix: the allocation per day, the start-month boundaries, the frozen month, the rulings on ESI / PF / PT / TDS; 32 checks, 3 time zones; 14 mutants, all caught) and the React harness `p5`.
 
+## PY2 (2026-12-16): payment, final settlement, arrears
+
+An approved run is paid through bank files on its Payment tab. Someone who leaves gets a final settlement, approved by HR and then Finance. A salary
+change can owe arrears for months already approved. The payroll register now reads the payslips' figures, and the payslip's loss-of-pay days are the
+ones the money was worked out with. See [payroll-payment-settlement.md](payroll-payment-settlement.md).
+
 ## PY1 (2026-12-16): payroll inputs
 
 A run also takes PF and ESI applicability per person, approved overtime, advances paid back and one-time items. They are fixed when the run is prepared and

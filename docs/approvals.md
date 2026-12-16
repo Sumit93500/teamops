@@ -52,8 +52,9 @@ kept as history.
 | `requisition` | `data/rec-requisitions.js` | a new opening's manager stage (then HR, `recruitment:manage`, then Finance, `budgets:manage`; HR decides the first stage when nobody is on the route) (RC1) |
 | `offer` | `data/rec-offers.js` | no manager stage: HR, never whoever prepared it, then Finance (RC1) |
 | `payitem` | `data/pay-items.js` | a one-time pay item: straight to Finance (`payroll:create`), never whoever added it or the person it is for (PY1) |
+| `settlement` | `data/settlements.js` | a final settlement: HR (`exit:manage`), then Finance (`payroll:create`); never whoever built or sent it, never the person, and not one person for both steps unless nobody else can (PY2) |
 
-`appeal`, `pip`, `offer` and `payitem` can't be handed on in a delegation. They have nowhere to move up to: after their days they are marked late.
+`appeal`, `pip`, `offer`, `payitem` and `settlement` can't be handed on in a delegation. They have nowhere to move up to: after their days they are marked late.
 Overtime stays permission-based (`data/overtime-store.js`); the asset-request chain is closed and unchanged. Team scope (who sees whose
 records, `data/reporting.js`) is unchanged; the route's approver may also open the day fixes, shift requests and visits waiting for them.
 
@@ -79,7 +80,7 @@ Stored in `officeos:delegations` as `{ version: 1, next, list: [{ id "DG-n", fro
   took effect, so older requests don't all move at once), up to today. Weekends and national or company holidays don't count; optional
   holidays do.
 - More than the kind's SLA: it moves **one step up** the chain from whoever had it (the delegator for a delegated item), else to HR.
-- Defaults (working days): leave 2, attendance 2, expenses 3, visits 1, shifts 2, places 2, travel 2, advance 1 (TE1), exit 2 (OX1), goal 3 (PM1), appeal 5 and pip 2 (PM2), requisition 3 and offer 2 (RC1), payitem 2 (PY1). An Admin changes them on
+- Defaults (working days): leave 2, attendance 2, expenses 3, visits 1, shifts 2, places 2, travel 2, advance 1 (TE1), exit 2 (OX1), goal 3 (PM1), appeal 5 and pip 2 (PM2), requisition 3 and offer 2 (RC1), payitem 2 (PY1), settlement 3 (PY2). An Admin changes them on
   **Approval workflows** (AD2, below); HR or an Admin sets the longest delegation on the inbox's **Approval rules** card
   (`officeos:approval-rules`; 1 to 90 days). Audited: `approval-rules-changed`. Days saved there before AD2 still count until a kind is changed
   on the new page.

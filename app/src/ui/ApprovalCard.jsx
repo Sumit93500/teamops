@@ -73,6 +73,9 @@ import { offerFor } from "../../../assets/js/data/rec-offers.js";
 import { MY_INTERVIEWS } from "../routes.js";
 import { openingUrl, offerUrl } from "./rec-parts.jsx";
 import { payItemFor } from "../../../assets/js/data/pay-items.js";   // PY1
+import { settlementFor } from "../../../assets/js/data/settlements.js";   // PY2
+import { markPayNoticeRead } from "../../../assets/js/data/pay-notices.js";
+import { payNews, settlementUrl } from "../data/payNews.js";
 import { monthWords } from "../../../assets/js/data/pay-inputs-store.js";
 import { PAYROLL_INPUTS } from "../routes.js";
 import { placeItem } from "../../../assets/js/data/saved-places.js";
@@ -105,6 +108,8 @@ const LOOKUP = { itApprovals: itLookup, leave: getRequest, corrections: getRegul
   goals: (id) => { const g = getGoal(getCurrentUserId(), id); return g ? { ...g, userId: g.ownerId, status: g.can.decide ? "pending" : g.status } : null; },   // PM1
   reviewReopens: (id) => { const r = reopensWaitingFor(getCurrentUserId()).find((x) => x.id === id); return r ? { ...r, status: "pending" } : null; },
   appeals: (id) => { const a = getAppeal(getCurrentUserId(), id); return a ? { ...a, status: a.status === "waiting" ? "pending" : a.status } : null; },   // PM2
+  // PY2: a final settlement: opened on its own page
+  settlements: (id) => { const s = settlementFor(getCurrentUserId(), id); return s ? { ...s, requestedAt: s.history.filter((h) => ["sent", "approved-hr"].includes(h.what)).at(-1)?.at, status: s.status.startsWith("waiting") ? "pending" : s.status === "paid" ? "approved" : s.status } : null; },
   // PY1: a one-time pay item: opened on Payroll inputs
   payitems: (id) => { const i = payItemFor(getCurrentUserId(), id); return i ? { ...i, requestedAt: i.addedAt, status: i.status === "waiting" ? "pending" : i.status === "paid" ? "approved" : i.status } : null; },
   // RC1: an opening and an offer: opened on their own page
@@ -115,14 +120,15 @@ const LOOKUP = { itApprovals: itLookup, leave: getRequest, corrections: getRegul
 const whoOf = (kind, r) => (kind === "tickets" ? r.requesterName : nameOf(r.userId));
 const NOTICE = { reply: "New reply", assigned: "Assigned to you", resolved: "Resolved" };
 const shiftName = (id) => getShift(id)?.name ?? "another shift";
-const WHAT = { payitems: (i) => `${i.label}: ${i.name}`, requisitions: (r) => `Opening: ${r.designation}`, offers: (o) => `Offer: ${o.candidate}`, appeals: () => "Appeal against a review result", plans: () => "Improvement plan to start", goals: (g) => `Goal: ${g.title}`, reviewReopens: () => "Asks to reopen the self-review", tickets: (t) => `Helpdesk ${t.id}: ${t.subject}`, exits: () => "Resignation", exitWithdrawals: () => "Wants to withdraw the resignation", planTasks: (t) => `${t.what === "exit" ? "Exit" : "Onboarding"}: ${t.title}`, itApprovals: (r) => `IT request: ${IT_TYPES[r.type]?.label ?? r.type}`, leave: (r) => typeLabel(r.type), corrections: (r) => (isDayFix(r) ? "Attendance fix" : "Regularization"), shiftChanges: (r) => (r.type === "swap" ? "Shift swap" : "Shift change"), swapConsents: () => "Shift swap: your agreement", expenses: () => "Expense claim", assets: () => "Asset request", salary: () => "Salary change", locations: (r) => `${capital(r.kind)} home location change`, profile: () => "Bank and tax details change", overtime: () => "Overtime", unlock: () => "Locked account", visits: (v) => (v.sameDay ? "Visit, started today" : "Client / official visit"), visitLocations: (v) => `Visit location: ${v.side === "out" ? "check-out" : "check-in"} without a location`, places: (p) => (p.kind === "temporary" ? "Temporary place" : "Location change"), trips: (t) => `Trip: ${t.from} to ${t.to}`, advances: (a) => (a.tripId ? `Trip advance (${a.tripId})` : "Advance") };
+const WHAT = { settlements: () => "Final settlement", payitems: (i) => `${i.label}: ${i.name}`, requisitions: (r) => `Opening: ${r.designation}`, offers: (o) => `Offer: ${o.candidate}`, appeals: () => "Appeal against a review result", plans: () => "Improvement plan to start", goals: (g) => `Goal: ${g.title}`, reviewReopens: () => "Asks to reopen the self-review", tickets: (t) => `Helpdesk ${t.id}: ${t.subject}`, exits: () => "Resignation", exitWithdrawals: () => "Wants to withdraw the resignation", planTasks: (t) => `${t.what === "exit" ? "Exit" : "Onboarding"}: ${t.title}`, itApprovals: (r) => `IT request: ${IT_TYPES[r.type]?.label ?? r.type}`, leave: (r) => typeLabel(r.type), corrections: (r) => (isDayFix(r) ? "Attendance fix" : "Regularization"), shiftChanges: (r) => (r.type === "swap" ? "Shift swap" : "Shift change"), swapConsents: () => "Shift swap: your agreement", expenses: () => "Expense claim", assets: () => "Asset request", salary: () => "Salary change", locations: (r) => `${capital(r.kind)} home location change`, profile: () => "Bank and tax details change", overtime: () => "Overtime", unlock: () => "Locked account", visits: (v) => (v.sameDay ? "Visit, started today" : "Client / official visit"), visitLocations: (v) => `Visit location: ${v.side === "out" ? "check-out" : "check-in"} without a location`, places: (p) => (p.kind === "temporary" ? "Temporary place" : "Location change"), trips: (t) => `Trip: ${t.from} to ${t.to}`, advances: (a) => (a.tripId ? `Trip advance (${a.tripId})` : "Advance") };
 const CHAIN_STAGE = { manager: "Manager", hr: "HR" };
 const STAGE = {
   leave: (r) => CHAIN_STAGE[r.stage] ?? r.stage, corrections: (r) => CHAIN_STAGE[r.stage] ?? r.stage,
   expenses: (r) => capital(EXPENSE_STAGE[r.stage] ?? r.stage), assets: (r) => capital(ASSET_STAGE[r.stage] ?? r.stage),
 };
-const SINCE = { payitems: (i) => i.requestedAt, requisitions: (r) => r.requestedAt, offers: (o) => o.requestedAt, appeals: (a) => a.requestedAt, plans: (p) => p.requestedAt, goals: (g) => g.requestedAt ?? g.submittedAt, reviewReopens: (r) => r.requestedAt, tickets: (t) => t.requestedAt, exits: (r) => r.history.filter((h) => h.what === "approved-manager").at(-1)?.at ?? r.requestedAt, exitWithdrawals: (r) => r.withdrawal.askedAt, planTasks: (t) => t.requestedAt, itApprovals: (r) => r.createdAt, leave: (r) => r.history[0].at, corrections: (r) => r.history[0].at, expenses: (r) => r.history.at(-1).at, assets: (r) => r.history.at(-1).at, salary: (p) => p.enteredAt, locations: (r) => r.requestedAt, profile: (r) => r.requestedAt, overtime: (o) => o.requestedAt, unlock: (q) => q.requestedAt, visits: (v) => v.requestedAt ?? v.createdAt, visitLocations: (v) => v.requestedAt, shiftChanges: (r) => r.history[0].at, swapConsents: (r) => r.history[0].at, places: (p) => p.requestedAt, trips: (t) => t.requestedAt, advances: (a) => a.requestedAt };
+const SINCE = { settlements: (s) => s.requestedAt, payitems: (i) => i.requestedAt, requisitions: (r) => r.requestedAt, offers: (o) => o.requestedAt, appeals: (a) => a.requestedAt, plans: (p) => p.requestedAt, goals: (g) => g.requestedAt ?? g.submittedAt, reviewReopens: (r) => r.requestedAt, tickets: (t) => t.requestedAt, exits: (r) => r.history.filter((h) => h.what === "approved-manager").at(-1)?.at ?? r.requestedAt, exitWithdrawals: (r) => r.withdrawal.askedAt, planTasks: (t) => t.requestedAt, itApprovals: (r) => r.createdAt, leave: (r) => r.history[0].at, corrections: (r) => r.history[0].at, expenses: (r) => r.history.at(-1).at, assets: (r) => r.history.at(-1).at, salary: (p) => p.enteredAt, locations: (r) => r.requestedAt, profile: (r) => r.requestedAt, overtime: (o) => o.requestedAt, unlock: (q) => q.requestedAt, visits: (v) => v.requestedAt ?? v.createdAt, visitLocations: (v) => v.requestedAt, shiftChanges: (r) => r.history[0].at, swapConsents: (r) => r.history[0].at, places: (p) => p.requestedAt, trips: (t) => t.requestedAt, advances: (a) => a.requestedAt };
 const ROWS = {
+  settlements: (s) => [["Net payable", `₹${s.statement.net.toLocaleString("en-IN")}`], ...(s.statement.toRecover ? [["To recover", `₹${s.statement.toRecover.toLocaleString("en-IN")}`]] : []), ["Last day", formatDay(s.lastDay, true)], ["Built by", s.preparedByName], ...(s.late ? [["Late", "Yes"]] : [])],   // PY2
   payitems: (i) => [["Amount", `${i.side === "earning" ? "" : "−"}₹${i.amount.toLocaleString("en-IN")}`], ["Month", monthWords(i.month)], ["Added by", i.addedByName], ...(i.late ? [["Late", "Yes"]] : [])],   // PY1
   requisitions: (r) => [["How many", String(r.headcount)], ["Department", r.departmentName], ["Office", r.office], ["Start by", formatDay(r.startDate, true)]],   // RC1
   offers: (o) => [["Designation", o.designation], ["Joins", formatDay(o.joiningDate, true)], ...(o.late ? [["Late", "Yes"]] : [])],
@@ -269,7 +275,8 @@ function Card({ card, onClose, decide }) {
             </div>
             <div className="modal__footer">
               {more && <InboxLink text="More" label="More in Approvals inbox" secondary />}
-              {kind === "payitems" ? <a className="btn btn--primary btn--sm" id="card-payitem-open" href={`${pageUrl(PAYROLL_INPUTS)}?tab=items`}>Open the item</a>
+              {kind === "settlements" ? <a className="btn btn--primary btn--sm" id="card-settlement-open" href={settlementUrl(item.id)}>Open the settlement</a>
+                : kind === "payitems" ? <a className="btn btn--primary btn--sm" id="card-payitem-open" href={`${pageUrl(PAYROLL_INPUTS)}?tab=items`}>Open the item</a>
                 : kind === "requisitions" || kind === "offers" ? <a className="btn btn--primary btn--sm" id="card-rec-open" href={kind === "offers" ? offerUrl(item.id) : openingUrl(item.id)}>{kind === "offers" ? "Open the offer" : "Open the opening"}</a>
                 : kind === "appeals" || kind === "plans" ? <a className="btn btn--primary btn--sm" id="card-perf-open" href={kind === "appeals" ? appealUrl(item.id) : planUrl(item.id)}>{kind === "appeals" ? "Open the appeal" : "Open the plan"}</a>
                 : kind === "goals" || kind === "reviewReopens" ? <a className="btn btn--primary btn--sm" id="card-goal-open" href={kind === "goals" ? goalUrl(item.id) : reviewUrl(getCurrentUserId(), item.userId)}>{kind === "goals" ? "Open the goal" : "Open the review"}</a>
@@ -309,7 +316,7 @@ function bellWhat(kind, r) {
 
 // AD2: "Counts only": one line for each kind of update instead of naming them (what waits for you and what moved up stay listed)
 const COUNT_WORDS = { it: ["update on your IT requests", "updates on your IT requests"], task: ["update on your tasks", "updates on your tasks"], post: ["new announcement", "new announcements"], help: ["helpdesk update", "helpdesk updates"],
-  survey: ["survey to answer", "surveys to answer"], perf: ["performance update", "performance updates"], doc: ["document to read", "documents to read"], reminder: ["reminder", "reminders"], rec: ["recruitment update", "recruitment updates"] };
+  survey: ["survey to answer", "surveys to answer"], perf: ["performance update", "performance updates"], doc: ["document to read", "documents to read"], reminder: ["reminder", "reminders"], rec: ["recruitment update", "recruitment updates"], pay: ["payroll update", "payroll updates"] };
 function BellCounts({ counts }) {
   const shown = counts.filter(([, n]) => n > 0);
   if (!shown.length) return null;
@@ -336,9 +343,10 @@ function BellPanel({ onClose }) {
   const perfAll = useData(() => (bellOn(getCurrentUserId(), "performance") ? perfNews(getCurrentUserId()) : []), []);   // PM1: counts only
   const surveysAll = useData(() => (bellOn(getCurrentUserId(), "surveys") ? surveysWaiting(getCurrentUserId()) : 0), []);   // EN1: one counted line
   const recAll = useData(() => recNews(getCurrentUserId()), []);   // RC1: interviews, scorecards due, decisions
+  const payAll = useData(() => payNews(getCurrentUserId()), []);   // PY2: failed payments, approved settlements
   const reminders = useData(() => (bellOn(getCurrentUserId(), "reminders") ? reminderCount(getCurrentUserId()) : 0), []);
   const pick = (list) => (counts ? [] : list);
-  const updates = pick(updatesAll), taskUpdates = pick(taskUpdatesAll), posts = pick(postsAll), nudges = pick(nudgesAll), help = pick(helpAll), perf = pick(perfAll), rec = pick(recAll), surveys = counts ? 0 : surveysAll;
+  const updates = pick(updatesAll), taskUpdates = pick(taskUpdatesAll), posts = pick(postsAll), nudges = pick(nudgesAll), help = pick(helpAll), perf = pick(perfAll), rec = pick(recAll), pay = pick(payAll), surveys = counts ? 0 : surveysAll;
   const inbox = useData(() => canOpenPage("requests/approvals-inbox.html"), []);
   const moved = useData(() => movedUpNotices(getCurrentUserId(), { unreadOnly: true }), []);   // MG1: their own requests that moved up a step
   useEffect(() => { if (syncAnnouncementNotices(getCurrentUserId(), Date.now())) bump(); }, []);   // SD1: made lazily, once per person and post
@@ -463,6 +471,20 @@ function BellPanel({ onClose }) {
             </ul>
           </>
         )}
+        {pay.length > 0 && (
+          <>
+            <div className="bell-panel__header"><h3 className="bell-panel__title" id="bell-pay-title">Payroll</h3></div>
+            <ul className="bell-panel__list" id="bell-pay-updates" aria-labelledby="bell-pay-title">
+              {pay.slice(0, BELL_SHOWN).map((n) => (
+                <li key={n.key} data-pay-notice={n.key}>
+                  <a className="bell-panel__item" href={n.to} onClick={() => { if (markPayNoticeRead(getCurrentUserId(), n.key)) bump(); }}>
+                    <span className="bell-panel__text"><span className="bell-panel__name">{n.text}</span><span className="bell-panel__what">{n.about}</span></span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         {moved.length > 0 && (
           <>
             <div className="bell-panel__header"><h3 className="bell-panel__title" id="bell-moved-title">Your requests</h3></div>
@@ -478,7 +500,7 @@ function BellPanel({ onClose }) {
           </>
         )}
         {counts && <BellCounts counts={[["it", updatesAll.length, pageUrl(IT_MINE)], ["task", taskUpdatesAll.length, pageUrl(MY_TODO)], ["post", postsAll.length, pageUrl(ANNOUNCEMENTS)], ["help", helpAll.length, pageUrl(HELP)],
-          ["survey", surveysAll, `${pageUrl(ENGAGEMENT)}?tab=surveys`], ["perf", perfAll.length, pageUrl(PERFORMANCE)], ["doc", nudgesAll.length, pageUrl(DOCUMENTS)], ["rec", recAll.length, recAll[0]?.to ?? pageUrl(MY_INTERVIEWS)], ["reminder", reminders, pageUrl(getCurrentRole()?.landing ?? "account/my-profile.html")]]} />}
+          ["survey", surveysAll, `${pageUrl(ENGAGEMENT)}?tab=surveys`], ["perf", perfAll.length, pageUrl(PERFORMANCE)], ["doc", nudgesAll.length, pageUrl(DOCUMENTS)], ["rec", recAll.length, recAll[0]?.to ?? pageUrl(MY_INTERVIEWS)], ["pay", payAll.length, payAll[0]?.to ?? pageUrl("payroll/payslips.html")], ["reminder", reminders, pageUrl(getCurrentRole()?.landing ?? "account/my-profile.html")]]} />}
         {!counts && reminders > 0 && <BellReminders userId={getCurrentUserId()} shown={BELL_SHOWN} />}{/* CH1: HR's (and a manager's team) reminders */}
         {inbox && <div className="bell-panel__footer"><InboxLink text="See all" /></div>}
       </div>

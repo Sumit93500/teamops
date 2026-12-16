@@ -7,7 +7,8 @@
 //   "officeos:exit-plans"       { version: 1, next, list: [plan] }
 //     plan { id "XP-n", requestId, userId, templateId, templateName, baseDate (the last working day), startedBy, startedAt,
 //            status open | scheduled | complete | cancelled, completedBy, completedAt, letters [templateId], lettersIssued [number], settlement | null, tasks }
-//     settlement { lastDay, noticeServed, leaveDays, advancesDue, note, by, at }: a record only (no money is worked out here)
+//     settlement { lastDay, noticeServed, leaveDays, advancesDue, note, by, at }: a record only (no money is worked out here). PY2: the money is data/settlements.js's; once that
+//     statement is approved the last working day and the resignation can't change any more.
 //   "officeos:exit-interviews"  { version: 1, list: [{ planId, userId, reason, ratings { role, manager, growth, pay, culture } (1 to 5), comments, by, at }] }
 // Who decides: the approver from approverFor(person, "exit") (SLA, escalation and delegation as everywhere), then HR (exit:manage), who may set
 // the last working day. Nobody on the route: HR decides once. Nobody decides their own. Withdrawing is free until it is approved; after that,
@@ -28,6 +29,7 @@ import { leaveAccount } from "./leave-policy.js";
 import { letterTemplates, issueLetter } from "./letters.js";
 import { recordLeaving } from "./employment-history.js";
 import { logEvent } from "./audit-trail.js";
+import { planSettled } from "./pay-payment-store.js";   // PY2
 
 const RKEY = "exit-requests", PKEY = "exit-plans", IKEY = "exit-interviews", KIND = "exit";
 export const EXIT_REASONS = ["A new job", "Higher studies", "Moving to another city", "Family or personal reasons", "Health", "Starting a business", "Retirement", "Other"];
@@ -144,6 +146,7 @@ export function setLastDay(actorId, id, lastDay, reasonText = "") {
   if (p) return p;
   const plans = pBox(), plan = plans.list.find((x) => x.requestId === id && x.status !== "cancelled");
   if (plan && plan.status !== "open") return fail("The exit is already closed.");
+  if (plan && planSettled(plan.id)) return fail("The final settlement is approved, so the last working day can't change.");   // PY2
   if (lastDay === row.lastDay) return { ok: true, record: copy(row) };
   const was = row.lastDay;
   row.lastDay = lastDay;
@@ -177,6 +180,7 @@ export function decideWithdrawal(id, deciderId, decision, noteText = "") {
   if (decision !== "agree" && decision !== "decline") return fail("Agree or decline.");
   const text = clean(noteText);
   if (decision === "decline" && text.length < 3) return fail("Say why it is declined (3 characters or more).", "note");
+  if (decision === "agree" && pBox().list.some((x) => x.requestId === id && planSettled(x.id))) return fail("The final settlement is approved, so the resignation can't be withdrawn.");   // PY2
   row.withdrawal = null;
   if (decision === "agree") row.status = "withdrawn";
   note(row, deciderId, decision === "agree" ? "withdrawn" : "withdrawal-declined", text);
@@ -199,6 +203,7 @@ export function getExitPlan(viewerId, id) {
   if (!all && !tasks.length) return null;
   return { ...copy(p), tasks, runs: all, settlement: all ? copy(p.settlement) : null };
 }
+export const exitPlanRecord = (id) => { const p = pBox().list.find((x) => x.id === id); return p ? copy(p) : null; };   // PY2: for data/settlements.js, which checks who may read it
 export const planOfRequest = (requestId) => pBox().list.filter((p) => p.requestId === requestId).at(-1)?.id ?? null;
 export function exitTasksFor(viewerId) {
   if (!activeUser(viewerId)) return [];

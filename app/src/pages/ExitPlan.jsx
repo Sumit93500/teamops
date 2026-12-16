@@ -18,6 +18,8 @@ import { useToast } from "../ui/Toast.jsx";
 import { AskDialog } from "../ui/it.jsx";
 import { rupees } from "../ui/payroll.jsx";
 import { Progress, TaskGroups } from "../ui/checklists.jsx";
+import { PlanSettlement } from "../ui/settlement.jsx";   // PY2
+import { settlementOfPlan, SETTLEMENT_STATUS } from "../../../assets/js/data/settlements.js";
 import { EXIT_PLAN } from "../routes.js";
 
 function InterviewForm({ plan, saved, onDone }) {
@@ -61,7 +63,7 @@ function CompleteCard({ p }) {
   const { userId } = useSession();
   const toast = useToast();
   const confirm = useConfirm();
-  const d = useData(() => ({ problem: completeExitProblem(userId, p.id), letters: exitLetterChoices() }), [userId, p.id]);
+  const d = useData(() => ({ problem: completeExitProblem(userId, p.id), letters: exitLetterChoices(), fs: settlementOfPlan(userId, p.id) }), [userId, p.id]);
   const [letters, setLetters] = useState([]);
   const later = p.baseDate > todayLocal();
   // what their record still lacks for the chosen letters (the last working day is filled in by completing)
@@ -91,6 +93,7 @@ function CompleteCard({ p }) {
           {!d.letters.length && <p className="ds-hint">No relieving or experience letter template is on.</p>}
         </fieldset>
         {lacks.length > 0 && <p className="ds-note ds-note--warning" role="status" id="exit-letter-missing">{`Their record has no ${lacks.map((m) => PLACEHOLDERS[m].toLowerCase()).join(", ")}, so the letter can't be issued. Add it on their record first.`}</p>}
+        {d.fs && d.fs.status !== "paid" && <p className="ds-hint" id="exit-settlement-state">{`The settlement is ${SETTLEMENT_STATUS[d.fs.status].toLowerCase()}. The exit can be completed without it.`}</p>}{/* PY2 */}
         {d.problem && <p className="ds-hint" id="exit-why-not">{d.problem.error}</p>}
         <div><button type="button" className="ds-btn ds-btn--primary" id="exit-complete-go" disabled={Boolean(d.problem)} aria-describedby={d.problem ? "exit-why-not" : undefined} onClick={go}>Complete exit</button></div>
       </div>
@@ -127,11 +130,12 @@ function Content() {
             <Card id="exit-interview" title="Exit interview" meta="HR and the Admin only" actions={d.interview && p.status === "open" ? <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" onClick={() => setOpen("interview")}>Edit</button> : null}>
               {d.interview ? <Kv id="interview-kv" rows={[["Reason", d.interview.reason], ...Object.entries(RATINGS).map(([k, label]) => [label, `${d.interview.ratings[k]} of 5`]), d.interview.comments && ["Comments", d.interview.comments]]} /> : <p className="ds-hint">Not recorded.</p>}
             </Card>
-            <Card id="exit-settlement" title="Final settlement" meta="A record only, no money is worked out" actions={s && p.status === "open" ? <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" onClick={() => setOpen("settlement")}>Edit</button> : null}>
+            <Card id="exit-settlement" title="Settlement record" meta="What the statement is worked out from" actions={s && p.status === "open" ? <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" onClick={() => setOpen("settlement")}>Edit</button> : null}>
               {s ? <Kv id="settlement-kv" rows={[["Last working day", formatDay(s.lastDay, true)], ["Notice served", `${s.noticeServed} days`], ["Leave balance", `${s.leaveDays} days`], ["Advances to recover", rupees(s.advancesDue)], s.note && ["Note", s.note]]} /> : <p className="ds-hint">Not recorded.</p>}
             </Card>
           </div>
         )}
+        {p.runs && <PlanSettlement plan={p} />}{/* PY2 */}
         {p.runs && <CompleteCard p={p} />}
       </div>
       {open === "interview" && (
@@ -140,7 +144,7 @@ function Content() {
         </Modal>
       )}
       {open === "settlement" && (
-        <AskDialog id="settlement" title="Final settlement record" desc="Filled in from today's records: check each figure. Payroll works out the money later." submitLabel="Save record"
+        <AskDialog id="settlement" title="Final settlement record" desc="Filled in from today's records: check each figure. The settlement statement works the money out from it." submitLabel="Save record"
           fields={[num("noticeServed", "Notice served (days)", from.noticeServed, d.draft.noticeDays != null ? `The notice period is ${d.draft.noticeDays} days.` : undefined), num("leaveDays", "Leave balance (days)", from.leaveDays), num("advancesDue", "Advances to recover (₹)", from.advancesDue),
             { name: "note", label: "Note", kind: "textarea", maxLength: 1000, value: from.note }]}
           run={(v) => saveSettlement(userId, p.id, v)} onDone={() => toast("Settlement record saved.", "success")} onClose={close} />

@@ -111,7 +111,8 @@ and why. **States:** `sent` -> `approved`, `changed` (HR's own numbers beside th
 
 It is a record: no salary, payroll or job record is read or changed. Since PY1, whoever may propose a salary
 (`salary:edit`: Finance) reads an increment or a promotion **after HR approved it**: the percents and who it is for, never the note or the reason, and never their own.
-They can make a salary proposal from it, and an Admin decides that. The person still never sees one. See [payroll-inputs.md](payroll-inputs.md).
+They can make a salary proposal from it, and an Admin decides that. Since PY2 an approved **bonus** is shown to Finance (`payroll:create`) the same way, and a one-time
+item can be made from it. The person still never sees one. See [payroll-inputs.md](payroll-inputs.md).
 
 ## Inbox, bell, My to-do
 

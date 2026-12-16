@@ -110,6 +110,24 @@ export function setRecoveryLimit(actorId, value) {
   logEvent({ actorId, kind: "payroll-limit-changed", detail: `${n}%` });
   return { ok: true, changed: true };
 }
+// PY2: a final settlement closes a leaver's advances (data/settlements.js), once: what it took is recovered ("settlement"), the plan ends, and what it could not take stays on the advance
+// for Finance to record when the person pays it back. rows [{ advanceId, userId, amount }]
+export function recordSettlementRecoveries(actorId, month, settlement, rows) {
+  const b = boxOf(KEY), done = [];
+  for (const x of rows) {
+    const a = getAdvance(x.advanceId);
+    let r = b.list.find((y) => y.advanceId === x.advanceId);
+    if (!a || r?.instalments.some((i) => i.settlement === settlement) || x.amount > settlementOf(a).balance) continue;
+    if (!r) { r = { advanceId: x.advanceId, plan: null, instalments: [], skipped: [] }; b.list.push(r); }
+    r.plan = null;
+    if (x.amount > 0) r.instalments.push({ month, amount: x.amount, runMonth: null, state: "recovered", settlement });
+    done.push(x);
+  }
+  if (!done.length) return true;
+  if (!keep(KEY, b)) return false;
+  for (const x of done) logEvent({ actorId, userId: x.userId, kind: "advance-recovered-in-settlement", detail: `${x.advanceId}: ${settlement}` });
+  return true;
+}
 // rows [{ advanceId, userId, amount }]: one instalment per advance and run, never more than the balance
 export function recordRunRecoveries(actorId, month, rows) {
   const b = boxOf(KEY), done = [];

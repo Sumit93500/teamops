@@ -174,7 +174,7 @@ Anyone else who types the address gets the 403 page. The sidebar shows only what
 
 **Requests go through IT** (IT1's `asset-request` and `asset-return`). "Request an asset" and "Request return" raise IT requests; the Admin approves and IT hands over. A second open request for the same kind of asset, or for the same tag, is refused and names the first. A return can only be asked for an asset the person holds. My requests lists these as type IT, with Cancel while they are open.
 
-**Reset demo data** now resets the register, the stock ledger, the licences and the IT desk, and leaves the old inventory store's keys exactly as they were.
+**Reset demo data** now resets the register, the stock ledger, the licences and the IT desk (since PY2 with every other store: `data/demo-reset.js`), and leaves the old inventory store's keys exactly as they were.
 
 ## The old inventory, imported (AS2)
 
