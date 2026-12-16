@@ -83,6 +83,8 @@ import { ATT_REQUESTS, ROSTER, BULK_ATTENDANCE } from "./routes.js";
 import PettyCash from "./pages/PettyCash.jsx";   // TE1
 import Budgets from "./pages/Budgets.jsx";
 import { PETTY_CASH, BUDGETS } from "./routes.js";
+import PayrollInputs from "./pages/PayrollInputs.jsx";   // PY1
+import { PAYROLL_INPUTS } from "./routes.js";
 import Letters from "./pages/Letters.jsx";   // CH1
 import { LETTERS } from "./routes.js";
 import Calendar from "./pages/Calendar.jsx";   // CD1
@@ -251,6 +253,7 @@ export const router = createBrowserRouter([{ element: <AccountGate />, children:
   { path: pageUrl(BULK_ATTENDANCE), element: <BulkAttendance /> },
   { path: pageUrl(PETTY_CASH), element: <PettyCash /> },   // TE1: petty cash and budgets (each page carries its own guard)
   { path: pageUrl(BUDGETS), element: <Budgets /> },
+  { path: pageUrl(PAYROLL_INPUTS), element: <PayrollInputs /> },   // PY1 (the page carries its own guard)
   { path: pageUrl(LETTERS), element: <Letters /> },   // CH1: letters, templates and HR's rules (the page carries its own guard)
   { path: pageUrl(CALENDAR), element: <Calendar /> },   // CD1: calendar, directory, org chart, reports (each page carries its own guard)
   { path: pageUrl(DIRECTORY), element: <Directory /> },

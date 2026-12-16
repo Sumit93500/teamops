@@ -1,7 +1,7 @@
 # Regional shifts and overtime (RS1)
 
 Built in RS1 (2026-12-11). Additive: no stored record is rewritten, SH1's shift engine, check-in and overtime approval are unchanged, pay
-is unchanged (the payroll round will read `overtimeFor()`), and the old static site is untouched. No new permission (160 in 58 modules).
+is unchanged (since PY1 payroll can pay the approved minutes at these rates, off until Finance turns it on: [payroll-inputs.md](payroll-inputs.md)), and the old static site is untouched. No new permission (160 in 58 modules).
 
 **Files:** `assets/js/data/region-settings.js` (the region packs and which office uses which), `assets/js/data/overtime.js` (regular and
 overtime minutes and the day's flags, read only), `assets/js/data/day-sessions.js` (new exports: `MAX_SESSION_MIN`, `sessionSpans`,

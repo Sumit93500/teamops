@@ -245,6 +245,8 @@ foreach ($tz in "Asia/Kolkata", "UTC", "America/Los_Angeles") {
   if (Test-Path "ad2.mjs") { Run "ad2-$t" @("ad2.mjs") }
   # RC1: recruitment (openings, candidates, interviews and blind scorecards, offers, referrals, reports)
   if (Test-Path "rc1.mjs") { Run "rc1-$t" @("rc1.mjs") }
+  # PY1: payroll inputs (PF and ESI per person, overtime in pay, advance recovery, one-time items, increments, run flags)
+  if (Test-Path "py1.mjs") { Run "py1-$t" @("py1.mjs") }
   # P3: leave by tenure (data/leave-policy.js)
   if (Test-Path "leavebands.mjs") { Run "leavebands-$t" @("leavebands.mjs") }
   Run "leave-$t" @("leave.mjs")

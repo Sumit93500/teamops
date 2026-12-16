@@ -1,0 +1,24 @@
+/* ==========================================================================================================================
+   PY1: payroll inputs, the run page's Variance card and the payslip's extra lines. Soft surfaces; a colour by the --dom tokens, and the words always say it
+   too. The list rows, tags and dialogs are RC1's (rc1.css).
+   ========================================================================================================================== */
+.pi-advice { margin: 0; padding: var(--ds-space-3) var(--ds-space-4); border-radius: var(--ds-radius-md); background: var(--dom-soft); color: var(--dom-ink); font-size: var(--ds-text-sm); line-height: 1.5; }
+.pi-past { margin-top: var(--ds-space-4); }
+.pi-formula { margin: var(--ds-space-3) 0 0; padding: var(--ds-space-3); border-radius: var(--ds-radius-md); background: var(--ds-surface-2); font-size: var(--ds-text-sm); color: var(--ds-text-2); line-height: 1.5; }
+.pi-inline { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ds-space-3); }
+.pi-inline .ds-field { flex: 1 1 240px; max-width: 460px; }
+.pi-inline .ds-btn { margin-top: 26px; }
+.pi-amount { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ds-text); }
+.pi-missed { color: var(--ds-danger) !important; font-weight: 600; }
+.pi-flags { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pi-flags li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.pi-flags small { color: var(--ds-text-2); }
+.pay-line--input { align-items: flex-start; }
+.pay-line__how { display: block; margin-top: 2px; font-size: 12px; line-height: 1.45; color: var(--ds-text-2); overflow-wrap: anywhere; }
+.payslip__pf { margin: 0; padding: 0 28px 14px; font-size: 13px; }
+@media (max-width: 640px) { .payslip__pf { padding: 0 var(--ds-space-4) 14px; } }
+@media (max-width: 640px) {
+  .pi-inline .ds-btn { margin-top: 0; width: 100%; }
+  .pi-flags li { justify-content: flex-end; text-align: right; }
+}
+@media print { .pay-line__how { color: #444; } }

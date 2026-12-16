@@ -83,6 +83,11 @@ Only a submitted declaration's figures apply to tax; a draft doesn't. Every chan
 
 Tests: `tests/live/binding.mjs` (60 checks, 3 time zones; mutants all caught), `tests/live/lopalloc.mjs` (P5-fix: the allocation per day, the start-month boundaries, the frozen month, the rulings on ESI / PF / PT / TDS; 32 checks, 3 time zones; 14 mutants, all caught) and the React harness `p5`.
 
+## PY1 (2026-12-16): payroll inputs
+
+A run also takes PF and ESI applicability per person, approved overtime, advances paid back and one-time items. They are fixed when the run is prepared and
+recorded when it is approved. Somebody with none of them is paid exactly as before. See [payroll-inputs.md](payroll-inputs.md).
+
 ## SH1 (2026-11-15): loss of pay from shifts
 
 From the shift rules month (default 2026-12), `payFor` replaces the old row's attendance part (late-mark half days and settled absences) with the shift engine's settled days: absent 1, half day 0.5, short leave 0.25, and the late-mark half days (the dated policy, on by default, every 3rd). Same daily rate, same settling rule; unpaid leave, joining and leaving as before; the leave policy's loss of pay on top. Months before it, approved months and the old site are unchanged. `lop` gains `shiftDays`, `replacedDays` and `shift` (the breakdown). Overtime isn't paid yet (a Finance rule). See [shifts.md](shifts.md#pay).

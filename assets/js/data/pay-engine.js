@@ -26,7 +26,10 @@
 // one starting later in the month applies from the next month. payMonth / payFor / ctcFor say so: `rulesAsOf`.
 //   payMonth({ gross, monthlyGross, template, lta, state, year, month, regime, declaration, soFar, finalMonth, onFullWages })
 //                                                  -> the whole month, from numbers alone (no storage but the rules)
-//   payFor(userId, year, month)                    -> the same for a person on file, or null (no row that month)
+//        PY1: `inputs` (data/pay-inputs.js, null = none) adds overtime and one-time earnings to the gross (`earnings` lines), changes PF and ESI
+//        applicability, and takes one-time deductions and advances after the tax (`otherDeductions` lines), within a limit and never below zero net.
+//        With no inputs the answer is exactly what it was. taxableGross: only when part of the gross isn't taxed.
+//   payFor(userId, year, month, { fresh })         -> the same for a person on file, or null (no row that month)
 //   ctcFor(userId, year, month)                    -> the monthly and yearly cost to company at that month's rules
 
 import { ruleOn, isUnverified, payRuleSettings } from "./pay-rules.js";
@@ -36,7 +39,9 @@ import { employmentOf } from "./employment.js";
 import { officeOf } from "./offices-store.js";
 import { payrollRunFor } from "./payroll-store.js";
 import { taxYearMonths, lossOfPayAmount } from "./payroll.js";
-import { approvedRow } from "./pay-snapshots.js";
+import { snapshotMonth } from "./pay-snapshots.js";
+import { inputsFor } from "./pay-inputs.js";   // PY1
+import { earningLines, otherDeductionLines } from "./pay-lines.js";   // PY1
 import { statutoryFrom, leaveFrom } from "./pay-settings.js";
 import { lossOfPayDaysIn } from "./leave-policy.js";
 import { isAppCreated } from "./employment-period.js";   // F2
@@ -161,33 +166,36 @@ export function compareRegimes({ annualGross = 0, declaration = null, basicAnnua
 // gross: what the month pays after loss of pay. monthlyGross: the full monthly gross (the projection of the months
 // left, and the ESI coverage test). template: a pay-structure template. soFar: the tax year before this month.
 export function payMonth({ gross = 0, monthlyGross = gross, template, lta = false, state = null, year, month, regime = "new", declaration = null,
-  soFar = { incomeSoFar: 0, tdsSoFar: 0, monthsBefore: 0, monthsLeft: 12 }, finalMonth = false, onFullWages = payRuleSettings().pfOnFullWages } = {}) {
+  soFar = { incomeSoFar: 0, tdsSoFar: 0, monthsBefore: 0, monthsLeft: 12 }, finalMonth = false, onFullWages = payRuleSettings().pfOnFullWages, inputs = null } = {}) {
   const date = monthStart(year, month);   // the month's rules are the ones in force on its first day (rulesAsOf)
   const taxYear = taxYearOf(year, month);
   const paid = Math.max(0, Math.round(money(gross)));
   const components = componentsFor(template, paid, { lta });
   const full = componentsFor(template, monthlyGross, { lta });
   const intern = template?.kind === "intern";
-  const statutory = statutoryFor({ gross: paid, basic: components.wages, employmentType: intern ? "Intern" : "Full-time", coverageGross: monthlyGross }, date, state, { onFullWages });
+  // PY1: what the inputs add. Voluntary cover for an intern: the whole stipend is their wages
+  const added = earningLines(inputs), applicability = inputs?.pf ?? "automatic", all = paid + added.taxable + added.untaxed;
+  const statutory = statutoryFor({ gross: paid, extra: inputs?.overtime?.amount ?? 0, applicability, basic: intern && applicability === "voluntary" ? paid : components.wages, employmentType: intern ? "Intern" : "Full-time", coverageGross: monthlyGross }, date, state, { onFullWages });
   const deductionsOld = regime === "old" ? oldRegimeDeductions({ declaration, basicAnnual: full.basic * 12, hraAnnual: full.hra * 12 }, taxYear.startDate) : null;
-  const tax = tdsFor({ regime, paidGross: paid, monthlyGross, ...soFar, finalMonth, deductions: deductionsOld?.total ?? 0 }, taxYear.startDate);
+  const tax = tdsFor({ regime, paidGross: paid + added.taxable, monthlyGross, ...soFar, finalMonth, deductions: deductionsOld?.total ?? 0 }, taxYear.startDate);
   const section = ruleOn("tax.section", date);
   // nothing takes the pay below zero: each deduction in order takes at most what is left
-  let left = paid;
+  let left = all;
   const take = (amount) => { const a = Math.min(left, Math.max(0, amount)); left -= a; return a; };
   const deductions = { pf: take(statutory.pf.employee), esi: take(statutory.esi.employee), pt: take(statutory.pt.amount), lwf: take(statutory.lwf.employee), tds: take(tax.tds) };
-  const total = deductions.pf + deductions.esi + deductions.pt + deductions.lwf + deductions.tds;
+  const others = otherDeductionLines(inputs, left);   // PY1: one-time deductions, then advances
+  const total = deductions.pf + deductions.esi + deductions.pt + deductions.lwf + deductions.tds + others.reduce((s, l) => s + l.amount, 0);
   const employer = { pf: statutory.pf.employer, eps: statutory.pf.eps, epf: statutory.pf.epfEmployer, edli: statutory.pf.edli, pfAdmin: statutory.pf.admin, esi: statutory.esi.employer, lwf: statutory.lwf.employer,
     gratuity: statutory.gratuity.employer, total: statutory.employer };
   const rules = [...new Set([...statutory.rules, ...tax.rules, ...(deductionsOld?.rules ?? []), ...(section ? [section.id] : [])])];
   const unverified = statutory.unverified || tax.unverified || Boolean(deductionsOld?.unverified);
   return {
     month: `${year}-${String(month).padStart(2, "0")}`, rulesAsOf: date, taxYear: taxYear.label, templateId: template?.id ?? null, kind: intern ? "intern" : "employee", state, regime: tax.regime,
-    monthlyGross, gross: paid, components: components.lines, wages: statutory.wages,
+    monthlyGross, gross: all, ...(added.untaxed ? { taxableGross: paid + added.taxable } : {}), components: components.lines, ...(added.lines.length ? { earnings: added.lines } : {}), wages: statutory.wages,
     statutory: { pf: statutory.pf, esi: statutory.esi, pt: statutory.pt, lwf: statutory.lwf, gratuity: statutory.gratuity },
     tax: { ...tax, section: section?.value?.salaryTds ?? null, act: section?.value?.act ?? null, oldRegime: deductionsOld },
-    deductions, deductionsTotal: total, net: paid - total,
-    employer, costToCompany: paid + employer.total,
+    deductions, ...(others.length ? { otherDeductions: others } : {}), deductionsTotal: total, net: all - total,
+    employer, costToCompany: all + employer.total, ...(inputs ? { inputs } : {}),
     rules, unverified, label: unverified ? UNVERIFIED_LABEL : null,
   };
 }
@@ -196,7 +204,10 @@ export function payMonth({ gross = 0, monthlyGross = gross, template, lta = fals
 // Their months of the tax year up to this one, each from the gross the existing payroll pays that month (after loss of
 // pay; payrollRunFor), so TDS is on what was actually paid. null when the existing payroll has no row for the month
 // (unknown or inactive person, before joining, after leaving, a bad month).
-export function payFor(userId, year, month) {
+// PY1: a month that isn't prepared reads the payroll inputs as they are now; a prepared one the ones its snapshot kept, so a later input never moves it.
+// fresh: preparing this month (again) reads them anew.
+const taxedOf = (row) => row.taxableGross ?? row.gross;
+export function payFor(userId, year, month, { fresh = false } = {}) {
   const y = Number(year), m = Number(month);
   if (!Number.isInteger(y) || !Number.isInteger(m) || m < 1 || m > 12) return null;
   const employment = employmentOf(userId);
@@ -210,16 +221,17 @@ export function payFor(userId, year, month) {
   let incomeSoFar = 0, tdsSoFar = 0, out = null;
   for (const [i, [yy, mm]] of taxYearMonths(y, m).slice(0, upto + 1).entries()) {
     // P5: an approved month is its frozen snapshot (data/pay-snapshots.js): it is what was paid, and the year goes on from it
-    const frozen = approvedRow(userId, `${yy}-${String(mm).padStart(2, "0")}`);
-    if (frozen) { incomeSoFar += frozen.gross; tdsSoFar += frozen.deductions.tds; out = frozen; continue; }
+    const key = `${yy}-${String(mm).padStart(2, "0")}`, snap = snapshotMonth(key), frozen = snap?.status === "approved" ? snap.rows?.[userId] : null;
+    if (frozen) { incomeSoFar += taxedOf(frozen); tdsSoFar += frozen.deductions.tds; out = frozen; continue; }
     const row = payrollRunFor(userId, yy, mm);
     if (!row) { out = null; continue; }
     const sh = shiftLossOfPay(userId, yy, mm, row);   // SH1: null before the shift rules month
     const old = sh ? { ...row, lop: sh.lop, gross: sh.gross } : row;
     const lop = policyLossOfPay(userId, yy, mm, old);
+    const inputs = snap && !(fresh && yy === y && mm === m) ? snap.rows?.[userId]?.inputs ?? null : key >= statutoryFrom() ? inputsFor(userId, yy, mm, old.monthlyGross) : null;   // PY1
     const pay = payMonth({ gross: Math.max(0, old.gross - lop.amount), monthlyGross: old.monthlyGross, template, lta: structure.lta, state, year: yy, month: mm, regime, declaration,
-      soFar: { incomeSoFar, tdsSoFar, monthsBefore: i, monthsLeft: 12 - i }, finalMonth: Boolean(old.attendance?.lastDay) });
-    incomeSoFar += pay.gross;
+      soFar: { incomeSoFar, tdsSoFar, monthsBefore: i, monthsLeft: 12 - i }, finalMonth: Boolean(old.attendance?.lastDay), inputs });
+    incomeSoFar += taxedOf(pay);
     tdsSoFar += pay.deductions.tds;
     out = { userId, employmentType: employment.employmentType, joiningDate: employment.joiningDate, salaryId: old.salaryId, status: old.status, holdReason: old.holdReason, period: old.period, workingDays: old.workingDays,
       lop: { ...(lop.days ? { ...old.lop, days: old.lop.days + lop.days, amount: old.lop.amount + lop.amount, policyDays: lop.days, policyAmount: lop.amount } : old.lop), ...(sh ? { shiftDays: sh.shiftDays, replacedDays: sh.replacedDays, shift: sh.detail } : {}) }, ...pay };
@@ -233,7 +245,7 @@ export function ctcFor(userId, year, month) {
   const row = payFor(userId, year, month);
   if (!row) return null;
   const structure = structureOf(userId);
-  const full = payMonth({ gross: row.monthlyGross, monthlyGross: row.monthlyGross, template: payTemplate(structure.templateId), lta: structure.lta, state: row.state, year: Number(year), month: Number(month) });
+  const full = payMonth({ gross: row.monthlyGross, monthlyGross: row.monthlyGross, template: payTemplate(structure.templateId), lta: structure.lta, state: row.state, year: Number(year), month: Number(month), ...(row.inputs?.pf ? { inputs: { pf: row.inputs.pf } } : {}) });   // PY1: without PF there is no employer PF
   return { userId, month: row.month, rulesAsOf: row.rulesAsOf, monthly: { gross: full.gross, employer: full.employer, total: full.costToCompany }, yearly: { gross: full.gross * 12, employer: full.employer.total * 12, total: full.costToCompany * 12 },
     unverified: full.unverified, label: full.label };
 }

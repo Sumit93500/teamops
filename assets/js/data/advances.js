@@ -9,7 +9,8 @@
 // data/travel.js when the trip is approved (the trip's own approval covered it): it starts "approved", waiting for the payout.
 // Settlement is worked out when read, from the expense claims linked to the advance (data/claim-links.js): once a linked claim is
 // approved, the advance is set against it. The claim minus the advance is what is paid out; an advance larger than the approved claims
-// leaves the rest "to recover". Finance records a recovery (cash or bank, with a reference): NO payroll deduction is made or proposed.
+// leaves the rest "to recover". Finance records a recovery (cash or bank, with a reference). PY1: Finance may also set a plan to take it out of pay
+// (data/advance-recovery.js); what an approved run took counts as recovered here (`inPay`), and nothing in this file changes pay.
 // Money still out longer than the settings' advanceOldDays after the payout is flagged for Finance. A read never writes.
 import { load, save } from "../core/storage.js";
 import { getUser } from "./store.js";
@@ -20,6 +21,7 @@ import { dayNumber, isValidDate } from "./holidays.js";
 import { logEvent } from "./audit-trail.js";
 import { expenseSettings } from "./expense-settings.js";
 import { claimsLinkedTo, approvedOf, claimedOf } from "./claim-links.js";
+import { recoveredInPay } from "./pay-inputs-store.js";   // PY1
 
 const KEY = "advances";
 export const ADVANCE_MAX = 500000;
@@ -138,7 +140,7 @@ export function payAdvance(advanceId, payerId, fields = {}, today = todayLocal()
 export function settlementOf(a, today = todayLocal(), settings = expenseSettings()) {
   const claims = claimsLinkedTo("advanceId", a.id);
   const claimed = claimedOf(claims), approved = approvedOf(claims);
-  const recovered = (a.recoveries ?? []).reduce((s, r) => s + r.amount, 0);
+  const inPay = recoveredInPay(a.id), recovered = (a.recoveries ?? []).reduce((s, r) => s + r.amount, 0) + inPay;   // PY1
   if (a.status !== "paid") return { issued: 0, claimed, approved, settled: 0, recovered: 0, balance: 0, payOut: 0, toRecover: 0, state: "not-paid", old: false, daysOut: 0 };
   const settled = Math.min(approved, a.amount);
   const balance = Math.max(0, a.amount - settled - recovered);
@@ -146,7 +148,7 @@ export function settlementOf(a, today = todayLocal(), settings = expenseSettings
   const toRecover = approved > 0 ? balance : 0;
   const daysOut = dayNumber(today) - dayNumber(a.payout.date);
   const state = balance === 0 ? "settled" : toRecover > 0 ? "to-recover" : "open";
-  return { issued: a.amount, claimed, approved, settled, recovered, balance, payOut, toRecover, state, old: balance > 0 && daysOut > settings.advanceOldDays, daysOut };
+  return { issued: a.amount, claimed, approved, settled, recovered, balance, payOut, toRecover, state, old: balance > 0 && daysOut > settings.advanceOldDays, daysOut, ...(inPay ? { inPay } : {}) };
 }
 export const STATE_WORDS = { "not-paid": "Not paid out", open: "Open", "to-recover": "To recover", settled: "Settled" };
 // what an approved claim linked to this advance comes to once the advance is set against it (for the claim's view)

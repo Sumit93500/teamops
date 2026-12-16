@@ -64,14 +64,14 @@ const holding = (id) => j([...mem.entries()].filter(([k, v]) => !k.includes("aud
 section("P  permissions and audit kinds");
 fresh();
 const counts = Object.fromEntries(RO.ROLE_KEYS.map((k) => [k, RO.ROLES[k].permissions.length]));
-check("P1", "no new permission: 168 in 65 modules (Admin 164, HR 99, Finance 75, Employee 42, IT 57)", PM.ALL_PERMISSIONS.length === 169 /* RC1 (behaviour: recruitment:manage) */ && Object.keys(PM.PERMISSIONS).length === 65 && j(counts) === j({ admin: 164, hr: 99, fin: 75, emp: 42, it: 57 }), j(counts));
+check("P1", "no new permission: 168 in 65 modules (Admin 165, HR 100, Finance 75, Employee 42, IT 57)", PM.ALL_PERMISSIONS.length === 170 /* PY1 (behaviour: payroll:settings) */ /* RC1 (behaviour: recruitment:manage) */ && Object.keys(PM.PERMISSIONS).length === 65 && j(counts) === j({ admin: 165, hr: 100, fin: 75, emp: 42, it: 57 }), j(counts));
 const KINDS = ["workflow-changed", "workflow-reset", "notification-setting-changed", "notification-prefs-changed", "company-settings-changed", "attendance-source-added", "attendance-source-changed", "attendance-source-key-changed", "attendance-source-removed", "attendance-source-imported"];
 check("P2", "the ten new audit kinds have a label and sit in the Admin area", KINDS.every((k) => AU.AUDIT_KINDS.includes(k) && AU.AUDIT_LABEL[k] && AL.areaOf(k) === "Admin"), KINDS.filter((k) => AL.areaOf(k) !== "Admin").join());
 
 // ---------- W ----------
 section("W  approval workflows");
 const t = WF.workflowTable(AARAV);
-check("W1", "the table is the resolver's own list, in its order: every kind, none twice", j(t.map((r) => r.kind)) === j(AP.APPROVAL_KINDS) && t.length === 14 /* RC1 (behaviour; openings and offers) */);
+check("W1", "the table is the resolver's own list, in its order: every kind, none twice", j(t.map((r) => r.kind)) === j(AP.APPROVAL_KINDS) && t.length === 15 /* PY1 (behaviour; one-time pay items) */ /* RC1 (behaviour; openings and offers) */);
 check("W2", "every kind has a name, what it is, a route and its days", t.every((r) => r.name && r.about && r.route.length && Number.isInteger(r.rules.slaDays)) && j(Object.keys(AP.KIND_INFO)) === j(AP.APPROVAL_KINDS));
 check("W3", "untouched: every kind reads the code's defaults, nothing is stored", t.every((r) => r.isDefault && r.rules.slaDays === AP.SLA_DEFAULTS[r.kind] && r.rules.reminderPct === 50 && r.rules.rejectNeedsComment && r.history.length === 0) && box("workflow-settings") === null);
 check("W4", "only the Admin sees or saves it: HR, Finance, a manager and an employee can't", OTHERS.every((u) => WF.workflowTable(u) === null && !WF.saveWorkflow(u, "leave", { slaDays: 5 }).ok && !WF.resetWorkflow(u, "leave").ok) && box("workflow-settings") === null);
@@ -79,7 +79,7 @@ check("W5", "days from 1 to 15, whole; the reminder from 25 to 90", [0, 16, 2.5,
 check("W6", "who gets it next comes from the kind's own list: Finance for expense claims only", WF.saveWorkflow(AARAV, "leave", { escalateTo: "finance" }).field === "escalateTo" && j(WF.targetsFor("expenses")) === j(["manager", "finance", "admin"]) && WF.saveWorkflow(AARAV, "leave", { escalateTo: "EMP-1042" }).field === "escalateTo");
 check("W7", "an unknown kind or field is refused", !WF.saveWorkflow(AARAV, "overtime", { slaDays: 2 }).ok && WF.saveWorkflow(AARAV, "leave", { route: [] }).field === "route");
 const n0 = events().length;
-check("W8", "appeals and improvement plans are locked, with the reason; a change and a reset are refused and write nothing", ["appeal", "pip", "offer" /* RC1 (behaviour; openings and offers) */].every((k) => { const row = t.find((r) => r.kind === k); return row?.locked && row.rules.delegation === false && !WF.saveWorkflow(AARAV, k, { slaDays: 3 }).ok && !WF.saveWorkflow(AARAV, k, { delegation: true }).ok && !WF.resetWorkflow(AARAV, k).ok; }) && t.filter((r) => r.locked).length === 3 && box("workflow-settings") === null && events().length === n0);
+check("W8", "appeals and improvement plans are locked, with the reason; a change and a reset are refused and write nothing", ["appeal", "pip", "offer" /* RC1 (behaviour; openings and offers) */, "payitem" /* PY1 (behaviour; one-time pay items) */].every((k) => { const row = t.find((r) => r.kind === k); return row?.locked && row.rules.delegation === false && !WF.saveWorkflow(AARAV, k, { slaDays: 3 }).ok && !WF.saveWorkflow(AARAV, k, { delegation: true }).ok && !WF.resetWorkflow(AARAV, k).ok; }) && t.filter((r) => r.locked).length === 4 && box("workflow-settings") === null && events().length === n0);
 
 fresh("2026-12-08");
 const oldLeave = leave(ROHAN, "2026-12-28"), oldRaw = holding(oldLeave.id);

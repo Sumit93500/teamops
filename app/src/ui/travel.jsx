@@ -27,6 +27,10 @@ import { useData, useSession } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { useToast } from "./Toast.jsx";
 import { rupees } from "./payroll.jsx";
+import { Link } from "react-router-dom";
+import { recoveryView } from "../../../assets/js/data/advance-recovery.js";   // PY1
+import { monthWords } from "../../../assets/js/data/pay-inputs-store.js";
+import { pageUrl, PAYROLL_INPUTS } from "../routes.js";
 import "../design/travel.css";
 
 const today = () => officeNow().date;
@@ -182,6 +186,8 @@ function AdvanceForm({ onDone }) {
     </form>
   );
 }
+// PY1: what pay has paid back and when the next instalment is due (data/advance-recovery.js)
+const payBackWords = (v) => (v ? [v.recovered > 0 && `${rupees(v.recovered)} taken from pay in ${v.instalments.length} ${v.instalments.length === 1 ? "instalment" : "instalments"}`, v.next && `${rupees(v.next.amount)} from ${monthWords(v.next.month)}'s pay`].filter(Boolean).join("; ") : "");
 // Finance: a payout or money given back; mode "pay" | "recover"
 function MoneyForm({ advance, mode, onDone }) {
   const { userId } = useSession();
@@ -195,7 +201,7 @@ function MoneyForm({ advance, mode, onDone }) {
     e.preventDefault();
     const r = mode === "pay" ? payAdvance(advance.id, userId, f) : recordRecovery(advance.id, userId, f);
     if (!r.ok) { setError(r); if (!r.field) toast(r.error, "danger"); return; }
-    bump(); toast(mode === "pay" ? `${advance.id} paid out.` : `Recorded ${rupees(Number(f.amount))} given back. No payroll deduction is made.`, "success"); onDone();
+    bump(); toast(mode === "pay" ? `${advance.id} paid out.` : `Recorded ${rupees(Number(f.amount))} given back.`, "success"); onDone();
   };
   return (
     <form id="money-form" className="ds-form-grid" noValidate onSubmit={save}>
@@ -213,7 +219,7 @@ export function AdvancesTab() {
   const d = useData(() => {
     const finance = mayManageAdvances(userId);
     const all = finance ? allAdvances() : [];
-    return { mine: advancesFor(userId).reverse().map((a) => ({ ...a, s: settlementOf(a) })), ledger: ledgerOf(userId), may: mayRequestAdvance(userId), finance,
+    return { mine: advancesFor(userId).reverse().map((a) => ({ ...a, s: settlementOf(a), back: payBackWords(recoveryView(userId, a.id)) })), ledger: ledgerOf(userId), may: mayRequestAdvance(userId), finance,
       toPay: all.filter((a) => a.status === "approved" && a.userId !== userId), out: all.filter((a) => a.status === "paid").map((a) => ({ ...a, s: settlementOf(a) })).filter((a) => a.s.balance > 0) };
   }, [userId]);
   const cancel = (a) => { const r = cancelAdvance(a.id, userId); if (!r.ok) { toast(r.error, "danger"); return; } bump(); toast("Advance cancelled.", "success"); };
@@ -224,7 +230,7 @@ export function AdvancesTab() {
     { key: "trip", label: "Trip", render: (a) => a.tripId ?? "—" },
     { key: "status", label: "Status", render: state },
     { key: "settled", label: "Set against claims", num: true, render: (a) => (a.status === "paid" ? rupees(a.s.settled) : "—") },
-    { key: "left", label: "Still out", num: true, render: (a) => (a.status === "paid" ? rupees(a.s.balance) : "—") },
+    { key: "left", label: "Still out", num: true, render: (a) => (a.status === "paid" ? <span className="te-cell"><span>{rupees(a.s.balance)}</span>{a.back && <small data-pay-back={a.id}>{a.back}</small>}</span> : "—") },
     { key: "actions", label: "Actions", actions: true, render: (a) => (["waiting-manager", "waiting-finance"].includes(a.status) ? <button type="button" className="ds-btn ds-btn--sm" data-cancel-advance={a.id} onClick={() => cancel(a)}>Cancel</button> : null) },
   ];
   const finCols = (pay) => [
@@ -240,14 +246,14 @@ export function AdvancesTab() {
     <div className="ds-stack" id="advances-tab">
       <Card id="my-advances" title="Your advances" actions={d.may ? <button type="button" className="ds-btn ds-btn--primary ds-btn--sm" id="advance-new" onClick={() => setOpen("ask")}>Ask for an advance</button> : null}>
         <Kv id="advance-ledger" rows={[["Issued", rupees(d.ledger.issued)], ["Settled", rupees(d.ledger.settled)], ["Still out", rupees(d.ledger.balance)]]} />
-        <p className="te-lead">An advance is set against the claims linked to it once they are approved: what the claims come to beyond it is paid with the claim; an advance left over is to be given back. No payroll deduction is made.</p>
+        <p className="te-lead">An advance is set against the claims linked to it once they are approved: what the claims come to beyond it is paid with the claim; an advance left over is to be given back, or taken back from your pay in instalments if Finance sets that up. It then shows here.</p>
         <Table bare columns={mine} rows={d.mine} rowKey={(a) => a.id} empty="No advances yet." tableId="advances-table" />
       </Card>
       {d.finance && (
         <>
           <Card id="advances-to-pay" title="To pay out" meta={`${d.toPay.length} waiting`}><Table bare columns={finCols(true)} rows={d.toPay} rowKey={(a) => a.id} empty="Nothing to pay out." tableId="advances-pay-table" /></Card>
           <Card id="advances-out" title="Money still out" meta={`${d.out.length} ${d.out.length === 1 ? "advance" : "advances"}`}>
-            <p className="te-lead">An advance paid out more than {expenseSettings().advanceOldDays} days ago with money still out is flagged. Recording money given back is a record only: nothing is taken from pay.</p>
+            <p className="te-lead">An advance paid out more than {expenseSettings().advanceOldDays} days ago with money still out is flagged. To take one back from pay, set a plan under <Link to={`${pageUrl(PAYROLL_INPUTS)}?tab=advances`}>Payroll inputs</Link>.</p>
             <Table bare columns={finCols(false)} rows={d.out} rowKey={(a) => a.id} empty="No money is out." tableId="advances-out-table" />
           </Card>
         </>

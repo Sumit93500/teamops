@@ -320,7 +320,7 @@ check("G4", "roles: route payroll:view; Admin view+approve+export+payslips; Fina
   ROUTES["payroll/payroll-run.html"] === "payroll:view"
   && ["payroll:view", "payroll:approve", "payroll:export", "payslips:view"].every((p) => has("admin", p))
   && ["payroll:view", "payroll:create", "payroll:export", "payslips:view"].every((p) => has("fin", p)) && !has("fin", "payroll:approve")
-  && ["hr", "emp"].every((r) => !ROLES[r].permissions.some((p) => /^(payroll|payslips|salary):/.test(p))));
+  && ["hr", "emp"].every((r) => !ROLES[r].permissions.some((p) => p !== "payroll:settings" /* PY1 (behaviour: payroll:settings) */ && /^(payroll|payslips|salary):/.test(p))));
 
 // =====================================================================
 section("H. What this round leaves alone (vs the frozen pre-4D HTML)");

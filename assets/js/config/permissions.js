@@ -18,7 +18,7 @@ export const PERMISSIONS = {
   // data/attendance-bulk.js). Not overridable. 141 -> 142 in 50 modules; Admin 138, HR 78, Finance 62, Employee 34, IT 48.
   leave:         ["view-own", "create", "cancel", "approve"],
   holidays:      ["manage"],
-  payroll:       ["view", "create", "approve", "export"],   // create: prepare a run (payroll-store.js prepareRun checks it on record)
+  payroll:       ["view", "create", "approve", "export", "settings"],   // PY1: settings (below); create: prepare a run (payroll-store.js prepareRun checks it on record)
   payslips:      ["view"],                       // all employees' payslips
   payslip:       ["view-own", "download"],       // my own payslip
   salary:        ["view", "edit"],
@@ -152,6 +152,10 @@ export const PERMISSIONS = {
   // RC1 (2026-12-15): docs/recruitment.md. recruitment:manage candidates, the pipeline, interviews, offers, referrals and the recruitment settings
   // (HR, the Admin), and the HR stage of openings and offers. Hiring managers, interviewers and referrers get theirs by the record, not by a
   // permission. Not overridable. 168 -> 169 in 65 modules; Admin 164, HR 99, Finance 75, Employee 42, IT 57.
+
+  // PY1 (2026-12-16): docs/payroll-inputs.md. payroll:settings, in the payroll module above: PF and ESI applicability, the overtime limit, who is
+  // eligible for overtime, and adding one-time items (HR, the Admin). Finance's side needs nothing new: payroll:create, advances:manage, salary:edit.
+  // Not overridable. 169 -> 170 in 65 modules; Admin 165, HR 100, Finance 75, Employee 42, IT 57.
 };
 
 // Flatten it into one list like dashboard:view, approvals:view, and so on.

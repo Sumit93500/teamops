@@ -136,8 +136,8 @@ if (ONLY.includes("W")) {
   const n = await make("admin"), t = n.t;
   await go(n, FLOWS);
   const kinds = await t.evaluate(() => [...document.querySelectorAll("#wf-table tbody tr")].map((r) => r.dataset.kind));
-  check("W1", "every kind has a row: name, who decides, days", kinds.length === 14 /* RC1 (behaviour; was 12: requisition and offer) */ && new Set(kinds).size === kinds.length && (await texts(t, "#wf-table .a2-days")).every((x) => /^\d+ working days?$/.test(x)), j(kinds));
-  check("W2", "the three fixed kinds show a padlock with its reason and no button", (await texts(t, "#wf-table tr[data-locked] .a2-lock")).length === 3 /* RC1 (behaviour; was 2: offer) */ && !(await has(t, "#wf-table tr[data-locked] button")) && /HR/.test(await t.evaluate(() => document.querySelector("#wf-locked")?.innerText ?? "")));
+  check("W1", "every kind has a row: name, who decides, days", kinds.length === 15 /* PY1 (behaviour; was 14: payitem) */ /* RC1 (behaviour; was 12: requisition and offer) */ && new Set(kinds).size === kinds.length && (await texts(t, "#wf-table .a2-days")).every((x) => /^\d+ working days?$/.test(x)), j(kinds));
+  check("W2", "the four fixed kinds show a padlock with its reason and no button", (await texts(t, "#wf-table tr[data-locked] .a2-lock")).length === 4 /* PY1 (behaviour; was 3: payitem) */ /* RC1 (behaviour; was 2: offer) */ && !(await has(t, "#wf-table tr[data-locked] button")) && /HR/.test(await t.evaluate(() => document.querySelector("#wf-locked")?.innerText ?? "")));
   check("W3", "the page says plainly that waiting requests keep their rules", /only for requests sent after it/.test(await t.innerText("#wf-note")));
   await clip(t, '[data-edit="leave"]');
   await t.fill("#wf-slaDays", "16"); await t.keyboard.press("Enter"); await sleep(t);

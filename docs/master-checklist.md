@@ -44,7 +44,7 @@ Detail: [approvals.md](approvals.md).
 ## 4. TE1: travel and expenses
 
 - [x] Travel requests: trips with an estimate, the policy (city tiers, allowed ways to travel) flagged never blocked, manager then Finance, claims linked, Over estimate
-- [x] Advances: manager then Finance, the payout, settlement against approved claims, to recover, Old balance; money given back recorded, no payroll deduction
+- [x] Advances: manager then Finance, the payout, settlement against approved claims, to recover, Old balance; money given back recorded; paid back from pay in instalments (PY1)
 - [x] Reimbursements (mileage, fuel): km × rate, litres and a receipt with a monthly cap, not both on a trip or a day, the normal expense chain
 - [x] Petty cash: a fund per office or department, vouchers above the cap wait for Finance, the monthly count, the export
 - [x] Replenishment: asked at the low mark, topped up to the float
@@ -74,7 +74,7 @@ Detail: [core-hr.md](core-hr.md).
 - [x] Rest and weekly-hours alerts: "Less than 11 h rest", "Break not taken", the daily and weekly maxima, "Forgot to check out" (16 h, HR's setting); flags never block
 - [x] Overtime rules: daily, weekly (US 40 h), weekly off, holiday, rates, the smallest overtime counted, approved minutes from SH1's requests
 - [ ] Overtime: exempt flag, pay or comp-off by region, caps
-- [ ] Payroll feed (`overtimeFor()` is ready; pay is unchanged)
+- [x] Payroll feed: approved minutes paid at the region's rate, off until Finance turns it on (PY1)
 
 Detail: [regional-shifts.md](regional-shifts.md).
 
@@ -187,7 +187,7 @@ Detail: [admin-settings.md](admin-settings.md).
 - [x] Referrals: refer, follow the status, the bonus as a record (RC1)
 - [x] Reports: funnel, time to hire, sources, offers, open positions; counts only (RC1)
 - [ ] Deleting what is marked To purge, and e-mail to candidates (with the server)
-- [ ] The referral bonus paid through payroll
+- [x] The referral bonus paid through payroll (PY1)
 - [ ] A careers page
 
 Detail: [recruitment.md](recruitment.md).
@@ -196,13 +196,21 @@ Detail: [recruitment.md](recruitment.md).
 
 - [ ] Salary structure
 - [ ] PF, ESI, PT and TDS
+- [x] PF and ESI applicability per person: automatic, not applicable with a reason, voluntary; from a month, with history (PY1)
+- [x] Advances paid back from pay: months or a fixed amount, skipped months, a percent limit, recorded at approval (PY1)
+- [x] One-time items with Finance's approval, referral bonuses included (PY1)
+- [x] Salary proposals from approved recommendations (PY1)
+- [x] Variance table for Finance: what changed and why (PY1)
 - [ ] Loss of pay
 - [ ] Arrears
 - [ ] Full and final settlement
 - [ ] Payslip PDF
 - [ ] Bank file (later)
-- [ ] Overtime lines
+- [x] Overtime lines (PY1)
+- [ ] Payment status (PY2)
 - [ ] Reports
+
+Detail: [payroll-inputs.md](payroll-inputs.md).
 
 ## 17. Master data
 

@@ -91,7 +91,7 @@ if (ONLY.includes("N")) {
   const n = await make("emp");
   const want = {
     admin: ["Main", "My work", "Time & Attendance", "Money", "People", "IT & Assets", "System"],
-    hr: ["Main", "My work", "Time & Attendance", "People", "IT & Assets", "System"],
+    hr: ["Main", "My work", "Time & Attendance", "Money" /* PY1 (behaviour; was without it: Payroll inputs) */, "People", "IT & Assets", "System"],
     fin: ["Main", "My work", "Time & Attendance", "Money", "People", "IT & Assets", "System"],   // CD1: People (the Directory and the Org chart) is for everyone
     emp: ["Main", "My work", "Time & Attendance", "People"],
     mgr: ["Main", "My work", "Time & Attendance", "People"],

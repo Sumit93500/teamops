@@ -7,7 +7,7 @@
 // month (Settings > Payroll) is shown by the new engine (data/pay-engine.js payFor): PF, ESI, professional tax, LWF and TDS by
 // person with the office's state, the employer's cost, the statutory totals (the challan and filing figures stay samples) and
 // an Unverified banner; earlier months are as they were. Components: StatCard, Stepper, Table, Badge,
-// PersonCell, EmptyState, NotBuilt, Reason.
+// PersonCell, EmptyState, NotBuilt, Reason. PY1: the Variance card (Finance only) and the lines the payroll inputs made, each only when there are any.
 import { useEffect, useId, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { payrollRun, storedRun, approversFor, canApprove, runProblems, prepareProblem, approveProblem, prepareRun, approveRun, runTotals, runMonth, waitingSalaryChanges, runMonthState } from "../../../assets/js/data/payroll-store.js";
@@ -25,6 +25,8 @@ import { useToast } from "../ui/Toast.jsx";
 import { StatStrip, StatCard, Stepper, Badge, badgeOf, PersonCell, EmptyState, NotBuilt, Reason, NO_DATA } from "../components/Basics.jsx";
 import { KeepWhole, rupees, UnverifiedNote } from "../ui/payroll.jsx";
 import { Card } from "../components/Layout.jsx";
+import { runFlags } from "../../../assets/js/data/pay-variance.js";   // PY1
+import { VarianceCard, AddedLinesCard } from "../ui/pay-run-parts.jsx";
 import { useData, useCan } from "../data/hooks.js";
 import { countText } from "../data/counts.js";   // F2: one counter wording
 import { bump } from "../data/bus.js";
@@ -175,7 +177,7 @@ function Run({ asked }) {
     const finals = usesNewRules(key) ? Object.fromEntries(run.rows.map((r) => [r.userId, payForFinal(r.userId, viewed.year, viewed.month)])) : null;
     const newPay = finals ? Object.fromEntries(Object.entries(finals).map(([id, f]) => [id, f?.pay ?? null])) : null;
     const final = Boolean(finals) && Object.values(finals).every((f) => f?.final);
-    return { run, me, newPay, final, approvers: run.status === "approved" ? [] : approverNames(run), prepareBlock: prepareProblem(me, viewed.year, viewed.month), approveBlock: approveSnapshotProblem(me, viewed.year, viewed.month) };
+    return { flags: runFlags(me, viewed.year, viewed.month), run, me, newPay, final, approvers: run.status === "approved" ? [] : approverNames(run), prepareBlock: prepareProblem(me, viewed.year, viewed.month), approveBlock: approveSnapshotProblem(me, viewed.year, viewed.month) };
   }, [asked]);
   const emptyKey = viewed && `${viewed.year}-${String(viewed.month).padStart(2, "0")}`;
   const title = d ? `Payroll run, ${monthLabel(d.run.month)}` : state?.empty ? `Payroll run, ${monthLabel(emptyKey)}` : "Payroll run";
@@ -205,7 +207,7 @@ function Run({ asked }) {
   const sum = (f) => pays.reduce((s, p) => s + f(p), 0);
   const nt = newPay ? { gross: sum((p) => p.gross), pf: sum((p) => p.deductions.pf), esi: sum((p) => p.deductions.esi), pt: sum((p) => p.deductions.pt), lwf: sum((p) => p.deductions.lwf), tds: sum((p) => p.deductions.tds),
     deductions: sum((p) => p.deductionsTotal), net: sum((p) => p.net), employer: sum((p) => p.employer.total), ctc: sum((p) => p.costToCompany), unverified: pays.some((p) => p.unverified) } : null;
-  if (nt) Object.assign(values, { gross: [rupees(nt.gross), "After loss of pay, by the new rules"], deductions: [rupees(nt.deductions), "PF, ESI, PT, LWF and TDS"], net: [rupees(nt.net), st.net], employer: [rupees(nt.employer), `Cost to company ${rupees(nt.ctc)}`] });
+  if (nt) Object.assign(values, { gross: [rupees(nt.gross), "After loss of pay, by the new rules"], deductions: [rupees(nt.deductions), `PF, ESI, PT, LWF and TDS${pays.some((p) => p.otherDeductions?.length) ? ", and what is listed below" : ""}`], net: [rupees(nt.net), st.net], employer: [rupees(nt.employer), `Cost to company ${rupees(nt.ctc)}`] });
   const money = (r, pick) => { const p = newPay?.[r.userId]; return p ? rupees(pick(p)) : "—"; };
   const period = run.rows[0]?.period;
   const stepState = (n) => (n <= st.done ? "done" : n === st.current ? "current" : "");
@@ -286,6 +288,8 @@ function Run({ asked }) {
           </div>
           <div className="card__body"><Stepper id="run-steps" vertical={false} steps={steps} /></div>
         </section>
+        <VarianceCard flags={d.flags} />
+        {newPay && <AddedLinesCard people={run.rows.map((r) => ({ userId: r.userId, name: rowName(r), pay: newPay[r.userId] }))} />}
         <div className="grid grid-main-aside grid-main-aside--wide">
           <section className="card">
             <div className="table__toolbar">

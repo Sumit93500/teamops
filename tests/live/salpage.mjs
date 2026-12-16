@@ -369,7 +369,7 @@ const codeOf = (s) => s.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n"
 const callers = (name) => walk("./js").filter((p) => p !== "data/payroll-store.js" && new RegExp(`\\b${name}\\(`).test(codeOf(srcAt("./js", p))));
 // Round 12Z (behavior; was "the salary page calls ... decideSalaryProposal()"): the flow moved to ui/salary-change-view.js, shared with the inbox (salinbox.mjs S2)
 check("S4", "no script but payroll-store.js calls setSalary(); the salary page calls proposeSalary() and withdrawSalaryProposal(), and only it; decideSalaryProposal() only ui/salary-change-view.js (12Z)",
-  j(callers("setSalary")) === "[]" && ["proposeSalary", "withdrawSalaryProposal"].every((f) => j(callers(f)) === j(["pages/salary-structure.js"])) && j(callers("decideSalaryProposal")) === j(["ui/salary-change-view.js"]), j(callers("setSalary")));
+  j(callers("setSalary")) === "[]" && j(callers("proposeSalary")) === j(["data/pay-increments.js" /* PY1 (behaviour; a proposal from an approved recommendation) */, "pages/salary-structure.js"]) && j(callers("withdrawSalaryProposal")) === j(["pages/salary-structure.js"]) && j(callers("decideSalaryProposal")) === j(["ui/salary-change-view.js"]), j(callers("setSalary")));
 
 // =================================================================
 section("E. What stays");

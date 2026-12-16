@@ -22,6 +22,7 @@ import { goalsWaitingFor } from "../../../assets/js/data/perf-goals.js";   // PM
 import { reopensWaitingFor } from "../../../assets/js/data/self-reviews.js";
 import { appealsWaitingFor } from "../../../assets/js/data/review-results.js";   // PM2
 import { plansWaitingFor } from "../../../assets/js/data/improvement-plans.js";
+import { payItemsWaitingFor } from "../../../assets/js/data/pay-items.js";   // PY1
 import { requisitionsWaitingFor } from "../../../assets/js/data/rec-requisitions.js";   // RC1
 import { offersWaitingFor } from "../../../assets/js/data/rec-offers.js";
 
@@ -50,6 +51,7 @@ import { offersWaitingFor } from "../../../assets/js/data/rec-offers.js";
 // decided on the Performance page. A plan is never in the header search (shell/searchResults.js).
 // RC1: requisitions, an opening at this person's stage (the requester's manager, then HR, then Finance), and offers (HR, then Finance, who sees the candidate's
 // number and not the name). Both are opened on their own page and decided there (docs/recruitment.md).
+// PY1: payitems, a one-time item for somebody's pay: Finance, never whoever added it or is paid by it. Opened on Payroll inputs and decided there.
 const itItem = (r) => ({ ...r, userId: r.subjectPersonId ?? r.requesterId, requestedAt: r.createdAt });
 const shiftItem = (r) => ({ ...r, requestedAt: r.history[0].at });
 function ox1Waiting(userId) {
@@ -59,7 +61,7 @@ function ox1Waiting(userId) {
 export function waitingFor(userId, roleKey) {
   const known = Boolean(getUser(userId));
   const old = oldWaitingFor(userId, roleKey);
-  return { ...old, corrections: [...old.corrections.filter((r) => !r.at1), ...(known ? pendingDayFixesFor(userId) : [])], shiftChanges: known ? pendingShiftDecisionsFor(userId).map(shiftItem) : [], tickets: known ? ticketsWaitingFor(userId) : [], goals: known ? goalsWaitingFor(userId) : [], reviewReopens: known ? reopensWaitingFor(userId) : [], appeals: known ? appealsWaitingFor(userId) : [], plans: known ? plansWaitingFor(userId) : [], requisitions: known ? requisitionsWaitingFor(userId) : [], offers: known ? offersWaitingFor(userId) : [], swapConsents: known ? pendingSwapConsentsFor(userId).map(shiftItem) : [], assets: [], itApprovals: known ? pendingItApprovals(userId).map(itItem) : [], locations: known ? pendingLocationChanges(userId, roleKey) : [], profile: known ? pendingProfileChanges(userId) : [], overtime: known ? pendingOvertime(userId) : [], unlock: known ? pendingUnlockRequests(userId) : [], visits: known ? pendingVisitItems(userId).filter((x) => x.kind === "visit") : [], visitLocations: known ? pendingVisitItems(userId).filter((x) => x.kind === "location") : [], places: known ? placeDecisionsFor(userId) : [], trips: known ? tripsWaitingFor(userId) : [], advances: known ? advancesWaitingFor(userId) : [], ...ox1Waiting(known ? userId : null) };
+  return { ...old, corrections: [...old.corrections.filter((r) => !r.at1), ...(known ? pendingDayFixesFor(userId) : [])], shiftChanges: known ? pendingShiftDecisionsFor(userId).map(shiftItem) : [], tickets: known ? ticketsWaitingFor(userId) : [], goals: known ? goalsWaitingFor(userId) : [], reviewReopens: known ? reopensWaitingFor(userId) : [], appeals: known ? appealsWaitingFor(userId) : [], plans: known ? plansWaitingFor(userId) : [], requisitions: known ? requisitionsWaitingFor(userId) : [], offers: known ? offersWaitingFor(userId) : [], payitems: known ? payItemsWaitingFor(userId) : [], swapConsents: known ? pendingSwapConsentsFor(userId).map(shiftItem) : [], assets: [], itApprovals: known ? pendingItApprovals(userId).map(itItem) : [], locations: known ? pendingLocationChanges(userId, roleKey) : [], profile: known ? pendingProfileChanges(userId) : [], overtime: known ? pendingOvertime(userId) : [], unlock: known ? pendingUnlockRequests(userId) : [], visits: known ? pendingVisitItems(userId).filter((x) => x.kind === "visit") : [], visitLocations: known ? pendingVisitItems(userId).filter((x) => x.kind === "location") : [], places: known ? placeDecisionsFor(userId) : [], trips: known ? tripsWaitingFor(userId) : [], advances: known ? advancesWaitingFor(userId) : [], ...ox1Waiting(known ? userId : null) };
 }
 
 export function waitingCount(userId, roleKey) {

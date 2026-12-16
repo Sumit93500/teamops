@@ -16,7 +16,7 @@ import { PEOPLE_ITEMS, PAYROLL_ITEMS, AREA_IMPORT_ITEMS, isImportPage, mayOpenIm
 import { TASK_ITEMS, isTaskPage, mayOpenTaskPage } from "./taskAccess.js";   // TD1
 import { ATT_ITEMS, isAttPage, mayOpenAttPage } from "./attendanceAccess.js";   // AT1
 import { ATT_REQUESTS, ROSTER, BULK_ATTENDANCE } from "../routes.js";   // AT1
-import { PETTY_CASH, BUDGETS } from "../routes.js";   // TE1
+import { PETTY_CASH, BUDGETS, PAYROLL_INPUTS } from "../routes.js";   // TE1; PY1
 import { MONEY_ITEMS, isMoneyPage, mayOpenMoneyPage } from "./moneyAccess.js";
 import { LETTERS } from "../routes.js";   // CH1
 import { PEOPLE_PAGE_ITEMS, isPeoplePage, mayOpenPeoplePage } from "./peopleAccess.js";
@@ -71,7 +71,7 @@ export const SD1_GROUPS = [
     "requests/my-requests.html", "requests/claim-expense.html", "payroll/payslips.html", "inventory/my-assets.html", IT_MINE, IT_NEW, MY_INTERVIEWS, MY_REFERRALS] },   // RC1: My interviews, My referrals
   { group: "Time & Attendance", icon: "attendance", hrefs: [CALENDAR, "attendance/team-attendance.html", ATT_REQUESTS, MY_LOCATIONS, ROSTER, BULK_ATTENDANCE, "leave/leave-approvals.html", "leave/team-leave.html", TEAM_VISITS, TEAM_TASKS,
     "attendance/shifts.html", ATTENDANCE_SOURCES, IMPORT_ATTENDANCE, IMPORT_LEAVE, OFFICES] },   // AD2: Attendance sources
-  { group: "Money", icon: "payroll", hrefs: ["payroll/payroll-run.html", "payroll/salary-structure.html", "finance/tax-deductions.html", "finance/expenses.html", PETTY_CASH, BUDGETS, EXPORT_PAY] },   // TE1: Petty cash, Budgets
+  { group: "Money", icon: "payroll", hrefs: ["payroll/payroll-run.html", PAYROLL_INPUTS, "payroll/salary-structure.html", "finance/tax-deductions.html", "finance/expenses.html", PETTY_CASH, BUDGETS, EXPORT_PAY] },   // TE1: Petty cash, Budgets; PY1: Payroll inputs
   { group: "People", icon: "people", hrefs: [DIRECTORY, ORG_CHART, "users/users-list.html", "users/departments.html", "access/designations.html", "access/roles-list.html", LETTERS, RECRUITMENT, MY_OPENINGS, ONBOARDING, EXITS, HELPDESK_QUEUE, LEARNING, PERFORMANCE, IMPORT_EMPLOYEES, IMPORT_HISTORY] },   // CH1: Letters; OX1: Onboarding, Exit; HD1: Helpdesk, Learning; PM1: Performance; RC1: Recruitment, My openings
   { group: "IT & Assets", icon: "assets", hrefs: [IT_DASHBOARD, IT_REQUESTS, IT_LICENCES, IT_OFFBOARDING, IT_REVIEW, "inventory/items.html", "inventory/asset-assignment.html",
     "inventory/stock-movements.html", "inventory/vendors.html", COMPLETE_DETAILS, IMPORT_ASSETS, IMPORT_STOCK, IMPORT_LICENCES] },

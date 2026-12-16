@@ -1,15 +1,17 @@
 // data/pay-recommendations.js (PM2, 2026-12-14): what a manager recommends after calibration (docs/performance-2.md). A RECORD ONLY: it changes no salary, no
-// payroll and no job record, and this file imports none of those stores. The Payroll round will read settledRecommendations().
+// payroll and no job record, and this file imports none of those stores. PY1: data/pay-increments.js reads approvedIncrements().
 //   "officeos:perf-recommendations"  { version: 1, next, list: [{ id "RC-n", cycleId, userId, by, kind none | increment | promotion | bonus, percentFrom, percentTo,
 //        amount, note, status sent | approved | changed | rejected, final null | { kind, percentFrom, percentTo, amount }, reason, decidedBy, decidedAt, savedAt,
 //        history: [{ at, by, what }] }] }
 // Written by the reviewer (or the manager of that time) once the calibration is locked, changed by them until HR decides. HR approves it, changes the numbers
 // with a reason, or rejects it with a reason. Read by those two and performance:manage. THE PERSON NEVER READS ONE, before or after the release, not even that
-// it exists, and somebody in HR not their own. Finance has no access yet. The numbers are plain: no currency and no salary is looked up.
+// it exists, and somebody in HR not their own. PY1: whoever may propose a salary (salary:edit)
+// reads one only after HR approved it, and only the kind, the percents and who it is for (approvedIncrements). The numbers are plain: no currency and no salary is looked up.
 //   reads  recommendationFor(viewerId, userId, cycleId, today)  recommendationsIn(viewerId, cycleId)  recommendationsWaiting(viewerId)  settledRecommendations(viewerId, cycleId)
 //   writes saveRecommendation  decideRecommendation
 import { load, save } from "../core/storage.js";
 import { getUser } from "./store.js";
+import { hasPermission } from "../config/roles.js";   // PY1
 import { todayLocal } from "./approvers.js";
 import { getCycle, mayManagePerformance, SAVE_FAILED } from "./perf-cycles.js";
 import { stageOf, managesFor, anotherHolder, READ_ONLY } from "./perf-stages.js";
@@ -40,6 +42,14 @@ export const recommendationsIn = (viewerId, cycleId) => (mayManagePerformance(vi
 export const recommendationsWaiting = (viewerId) => (mayManagePerformance(viewerId) ? box().list.filter((r) => mayDecide(viewerId, r)).length : 0);
 // For the Payroll round: what HR settled, in numbers. performance:manage only, and never their own.
 export const settledRecommendations = (viewerId, cycleId) => (recommendationsIn(viewerId, cycleId) ?? []).filter((r) => ["approved", "changed"].includes(r.status)).map((r) => ({ userId: r.userId, cycleId, ...(r.final ?? { kind: r.kind, percentFrom: r.percentFrom, percentTo: r.percentTo, amount: r.amount }) }));
+
+// PY1: what HR approved (as it was, or changed), an increment or a promotion, for salary:edit: no note, no reason, nobody's name who wrote it; never their own. null for anyone else
+export function approvedIncrements(viewerId) {
+  const v = viewerId ? getUser(viewerId) : null;
+  if (!v || v.status === "inactive" || !hasPermission(v, "salary:edit")) return null;
+  return box().list.filter((r) => ["approved", "changed"].includes(r.status) && r.userId !== viewerId).map((r) => ({ r, n: r.final ?? r })).filter(({ n }) => ["increment", "promotion"].includes(n.kind))
+    .map(({ r, n }) => ({ id: r.id, userId: r.userId, cycleId: r.cycleId, cycle: getCycle(r.cycleId)?.name ?? "", kind: n.kind, percentFrom: n.percentFrom, percentTo: n.percentTo, decidedAt: r.decidedAt })).reverse();
+}
 
 // ---------- writes ----------
 const number = (v) => (String(v ?? "").trim() === "" ? null : Number(v));

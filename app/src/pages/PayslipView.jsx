@@ -6,7 +6,8 @@
 // out pay; the store does. P4a: a month from the statutory rules start month (Settings > Payroll) shows the new engine's figures:
 // the template's earnings, PF, ESI, professional tax, LWF and TDS, the regime, the day its rules were taken as of, the
 // Unverified label, and the employer contributions box (the person themself and anyone with payslips:view only). Earlier
-// months are the payslip they always were.
+// months are the payslip they always were. PY1: overtime, one-time items and advances paid back are lines of their own, each with how it was worked out, and one
+// plain line when PF is not applicable or voluntary (never why: the reason is for HR and Finance).
 import { useEffect } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { slipsFor, showEmployerBox } from "../data/payview.js";
@@ -21,6 +22,8 @@ import { Badge, badgeOf, NO_DATA } from "../components/Basics.jsx";
 import { KeepWhole, rupees, UnverifiedNote } from "../ui/payroll.jsx";
 import { useData, useSession } from "../data/hooks.js";
 import { pageUrl } from "../routes.js";
+import { PF_LINE } from "../../../assets/js/data/pf-applicability.js";   // PY1
+import { PayLine } from "../ui/pay-run-parts.jsx";
 import { COMPANY, companyInitial } from "../data/company.js";   // D2a: the company's details from one module
 
 const PAGE = "payroll/payslip-view.html";
@@ -182,6 +185,7 @@ export default function PayslipView() {
                 <h3>Earnings</h3>
                 <dl>
                   {(isNew ? slip.pay.components.map((c) => [c.key, c.name, c.amount]) : [["basic", "Basic salary"], ["hra", "House rent allowance"], ["conveyance", "Conveyance allowance"], ["special", "Special allowance"]].map(([k, t]) => [k, t, slip.earnings[k]])).map(([k, t, n]) => <div className="pay-line" key={k}><dt>{t}</dt>{dd(k, rupees(n))}</div>)}
+                  {isNew && (slip.pay.earnings ?? []).map((l) => <PayLine key={l.source} line={l} />)}
                   <div className="pay-line pay-line--total"><dt>Gross earnings</dt>{dd("gross", rupees(slip.gross))}</div>
                 </dl>
               </section>
@@ -189,6 +193,7 @@ export default function PayslipView() {
                 <h3>Deductions</h3>
                 <dl>
                   {(isNew ? [["pf", "Provident fund"], ["esi", "Employee state insurance"], ["pt", "Professional tax"], ["lwf", "Labour welfare fund"], ["tds", `Income tax (TDS), section ${slip.pay.tax.section}`]] : [["pf", "Provident fund"], ["pt", "Professional tax"], ["tds", "Income tax (TDS), sample tax rates"]]).map(([k, t]) => <div className="pay-line" key={k}><dt>{t}</dt>{dd(k, rupees(slip.deductionLines[k]))}</div>)}
+                  {isNew && (slip.pay.otherDeductions ?? []).map((l) => <PayLine key={l.source} line={l} />)}
                   <div className="pay-line pay-line--total"><dt>Total deductions</dt>{dd("deductions", rupees(slip.deductions))}</div>
                 </dl>
               </section>
@@ -205,6 +210,7 @@ export default function PayslipView() {
                 </dl>
               </section>
             )}
+            {isNew && PF_LINE[slip.pay.inputs?.pf] && <p className="payslip__pf" id="payslip-pf">{PF_LINE[slip.pay.inputs.pf]}</p>}
             {isNew && slip.pay.unverified && <UnverifiedNote />}
             <div className="payslip__net">
               <div><span>Net pay (gross earnings minus deductions)</span><strong data-field="net">{noSalary ? "—" : rupees(slip.net)}</strong></div>

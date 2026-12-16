@@ -87,8 +87,9 @@ how they know them, and an optional resume. It makes a candidate with the source
 The referrer reads Applied, In process, Hired or Not moving forward. Never a stage, a score, a note, a reason or the offer, and not that the person
 was already on file.
 
-**The bonus is a record only.** HR sets an amount for each level (none to start with). It is worked out when read: `waiting` from the hire, `due` 90
-days after the joining date if the person is still active, `lost` if they left before. The Payroll round will use it.
+**The bonus.** HR sets an amount for each level (none to start with). It is worked out when read: `waiting` from the hire, `due` 90
+days after the joining date if the person is still active, `lost` if they left before. Since PY1 Finance adds a due one to a payroll run ([payroll-inputs.md](payroll-inputs.md)); it is `paid` once that run
+is approved.
 
 ## Elsewhere
 

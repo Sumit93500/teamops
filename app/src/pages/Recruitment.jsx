@@ -88,7 +88,7 @@ function Offers() {
 }
 
 const REF_DOM = { applied: "neutral", "in-process": "leave", hired: "money", ended: "alert" };
-const BONUS_DOM = { none: "neutral", waiting: "leave", due: "money", lost: "alert" };
+const BONUS_DOM = { none: "neutral", waiting: "leave", due: "money", lost: "alert", paid: "money" };   // PY1: paid, its month's payroll run was approved
 function Referrals() {
   const { userId } = useSession();
   const list = useData(() => referralsFor(userId) ?? [], [userId]);
@@ -98,9 +98,9 @@ function Referrals() {
     { key: "referrer", label: "Referred by", sort: (f) => f.referrer, render: (f) => <span className="te-cell"><span>{f.referrer}</span><small>{f.relationship}</small></span> },
     { key: "at", label: "On", sort: (f) => f.at, render: (f) => dayOf(f.at) },
     { key: "status", label: "Where it stands", render: (f) => <Tag dom={REF_DOM[f.status]}>{REFERRAL_STATUS[f.status]}</Tag> },
-    { key: "bonus", label: "Bonus", render: (f) => <span className="te-cell"><Tag dom={BONUS_DOM[f.bonus.state]}>{BONUS_STATE[f.bonus.state]}</Tag>{f.bonus.amount && <small>{`${rupees(f.bonus.amount)}${f.bonus.dueOn ? `, ${f.bonus.state === "due" ? "since" : "on"} ${formatDay(f.bonus.dueOn, true)}` : ""}`}</small>}</span> },
+    { key: "bonus", label: "Bonus", render: (f) => <span className="te-cell"><Tag dom={BONUS_DOM[f.bonus.state]}>{BONUS_STATE[f.bonus.state]}</Tag>{f.bonus.amount && <small>{`${rupees(f.bonus.amount)}${f.bonus.dueOn && f.bonus.state !== "paid" ? `, ${f.bonus.state === "due" ? "since" : "on"} ${formatDay(f.bonus.dueOn, true)}` : ""}`}</small>}</span> },
   ];
-  return <Card id="referrals" footer={`A bonus is a record only: it becomes due ${BONUS_DAYS} days after the joining date, if the person is still here.`}><Table bare tableId="referrals-table" columns={columns} rows={list} rowProps={(f) => ({ "data-referral": f.id })} /></Card>;
+  return <Card id="referrals" footer={`A bonus becomes due ${BONUS_DAYS} days after the joining date, if the person is still here. Finance then adds it to a payroll run.`}><Table bare tableId="referrals-table" columns={columns} rows={list} rowProps={(f) => ({ "data-referral": f.id })} /></Card>;
 }
 
 function Settings() {

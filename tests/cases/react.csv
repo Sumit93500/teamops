@@ -90,7 +90,7 @@ react-ad2.G2-emp,react-ad2,emp: no link to them and the pages don't open,x1
 react-ad2.G3-emp,react-ad2,"emp: My notifications opens, under My account",x1
 react-ad2.G4,react-ad2,the search finds My notifications once,x1
 react-ad2.W1,react-ad2,"every kind has a row: name, who decides, days",x1
-react-ad2.W2,react-ad2,the three fixed kinds show a padlock with its reason and no button,x1
+react-ad2.W2,react-ad2,the four fixed kinds show a padlock with its reason and no button,x1
 react-ad2.W3,react-ad2,the page says plainly that waiting requests keep their rules,x1
 react-ad2.W4,react-ad2,"16 days is refused on the field, which takes focus; nothing is stored",x1
 react-ad2.W5,react-ad2,"saved: the row shows 5 working days, HR, 40% and no comment needed; the Change button is on screen at 1280",x1
@@ -461,7 +461,7 @@ react-ch1.R8,react-ch1,turning birthday off saves (audited),x1
 react-ch1.R9,react-ch1,a rule that is off shows nothing (the Admin's card has no birthday left),x1
 react-ch1.S1,react-ch1,Letters is in the sidebar for HR and the Admin only,x1
 react-ch1.S2,react-ch1,"in the People group, after Users, Departments, Designations and Roles (those HR may open), before the imports",x1
-react-ch1.S3,react-ch1,"169 permissions in 65 modules (Admin 164, HR 99, Finance 75, Employee 42, IT 57)",x1
+react-ch1.S3,react-ch1,"170 permissions in 65 modules (Admin 165, HR 100, Finance 75, Employee 42, IT 57)",x1
 react-ch1.X1,react-ch1,"the review set: 40 screens at 1280 and 412, light and dark, none scrolls sideways",x1
 react-ch1.Z1,react-ch1,no page errors and no console errors,x1
 react-charts.L.1280.light,react-charts,"every chart and the map drawn, named, read out, tabled; no sideways scroll",x1
@@ -540,7 +540,7 @@ react-ci1.G1#8,react-ci1,"it/request.html (emp): one link, ""Back to My IT reque
 react-ci1.G1#9,react-ci1,"it/request.html (admin): one link, ""Back to IT requests"", going to its parent",x1
 react-ci1.G2,react-ci1,the link goes to the parent page,x1
 react-ci1.G4,react-ci1,none of the 10 pages that are neither in the sidebar nor a child page shows one,x1
-react-ci1.G3,react-ci1,none of the 76 sidebar pages shows a back link,x5 (5 roles)
+react-ci1.G3,react-ci1,none of the 77 sidebar pages shows a back link,x5 (5 roles)
 react-ci1.H1,react-ci1,"a third device: the check-in is refused in words (the limit, ask an Admin), the button is still there, nothing is written",x1
 react-ci1.X1,react-ci1,checkin at 1280 light: no sideways scroll; the panel inside the window,x1
 react-ci1.X2,react-ci1,checkout at 1280 light: no sideways scroll; the panel inside the window,x1
@@ -2580,6 +2580,70 @@ react-prefs.P2,react-prefs,compact + large text + expanded sidebar: no sideways 
 react-prefs.C1,react-prefs,"the panel's text at 4.5:1 or more, 2 themes x 7 accent settings (8 pairs each)",x1
 react-prefs.W1,react-prefs,shots written,x1
 react-prefs.E1,react-prefs,no page errors,x1
+react-py1.N1,react-py1,"HR: PF and ESI, overtime and one-time items, in the sidebar",x1
+react-py1.N2,react-py1,Finance and the Admin: every tab,x1
+react-py1.N3,react-py1,"a manager or an employee: no link, the 403 page",x1
+react-py1.N4,react-py1,a tab that isn't theirs shows the first one,x1
+react-py1.P1,react-py1,"one row a person, found by name, automatic at first",x1
+react-py1.P2,react-py1,"the dialog opens from the keyboard on its first field, with the calm line",x1
+react-py1.P3,react-py1,a reason is needed: the message is on the field and the focus goes there,x1
+react-py1.P4,react-py1,Other asks for words; the months start with the first open one,x1
+react-py1.P5,react-py1,"saved, said and shown",x1
+react-py1.P6,react-py1,HR can't change their own,x1
+react-py1.P7,react-py1,Finance reads it with the reason and can't change it,x1
+react-py1.P8,react-py1,the payslip says it in one line and never why; PF and ESI are nil,x1
+react-py1.P9,react-py1,the person reads the same,x1
+react-py1.P10,react-py1,an approved month is as it was,x1
+react-py1.O1,react-py1,"off at first, and the payslip has no overtime",x1
+react-py1.O2,react-py1,the limit is HR's: Finance can't type in it,x1
+react-py1.O3,react-py1,Finance turns it on from the keyboard; it says from when,x1
+react-py1.O4,react-py1,"the payslip's line: the minutes, the base, the rate and the amount",x1
+react-py1.O5,react-py1,HR can't turn it on or off,x1
+react-py1.O6,react-py1,HR sets the limit: whole hours,x1
+react-py1.O7,react-py1,"not eligible needs a reason, then shows",x1
+react-py1.O8,react-py1,then no overtime is paid,x1
+react-py1.A1,react-py1,"three months unless they choose, with what it comes to",x1
+react-py1.A2,react-py1,saved: the plan and the next one due,x1
+react-py1.A3,react-py1,a skipped month needs a reason; the next moves on,x1
+react-py1.A4,react-py1,nothing in the skipped month,x1
+react-py1.A5,react-py1,"the person sees what is still out and the next one, never why a month was skipped",x1
+react-py1.A6,react-py1,"stopping asks first, then there is no plan",x1
+react-py1.A7,react-py1,"the limit: 1 to 100, kept",x1
+react-py1.I1,react-py1,"HR sees the item waiting and can cancel it, not decide it",x1
+react-py1.I2,react-py1,adding: the missing field gets the focus; a deduction needs a reason; then it waits,x1
+react-py1.I3,react-py1,their own name isn't offered,x1
+react-py1.I4,react-py1,"Finance's inbox has both, with the amount and the month",x1
+react-py1.I5,react-py1,its card reads the same and opens the page,x1
+react-py1.I6,react-py1,opened on One-time items,x1
+react-py1.I7,react-py1,approved; a rejection asks why,x1
+react-py1.I8,react-py1,"what Finance adds, they can't approve themselves",x1
+react-py1.I9,react-py1,the approved one is on the payslip with its reason; the waiting one isn't,x1
+react-py1.I10,react-py1,the waiting one is with the Admin,x1
+react-py1.I11,react-py1,the workflow table lists it,x1
+react-py1.B1,react-py1,"a due bonus: who referred, the amount, the candidate by number only",x1
+react-py1.B2,react-py1,"one click adds it, and it leaves the list",x1
+react-py1.B3,react-py1,"approved, it is on the payslip",x1
+react-py1.E1,react-py1,"only what HR approved, with the range; no note and no reason",x1
+react-py1.E2,react-py1,the form is filled in with the lowest gross of the range,x1
+react-py1.E3,react-py1,"outside the range is refused; inside it waits for an Admin, and there is no second one",x1
+react-py1.E4,react-py1,nothing is applied: the salary page still has the old gross,x1
+react-py1.E5,react-py1,an Admin decides it on Salary structure and makes none here,x1
+react-py1.V1,react-py1,"Finance: the variance table, against November, with the source of each flag",x1
+react-py1.V2,react-py1,a net that changed shows both figures,x1
+react-py1.V3,react-py1,"every added line: the amount, how, where from",x1
+react-py1.V4,react-py1,no reason for PF anywhere on the page,x1
+react-py1.V5,react-py1,nobody outside Finance sees the variance,x1
+react-py1.V6,react-py1,"approving records the instalment, the items and the overtime",x1
+react-py1.V7,react-py1,"the advance: what pay took, what is left, the next one after the skipped month",x1
+react-py1.V8,react-py1,"November, approved before any of this, has no such lines",x1
+react-py1.V9,react-py1,an approved run keeps its lines,x1
+react-py1.S1,react-py1,"the advance: the instalment, what is still out, and when the next is",x1
+react-py1.S2,react-py1,"the lines add up: the earnings to the gross, the deductions to theirs, and the net is the difference",x1
+react-py1.S3,react-py1,"printed: the lines are there, on as many A4 pages as a payslip without them",x1
+react-py1.S4,react-py1,Reset demo data is still there,x1
+react-py1.X1,react-py1,"the review set: 80 screens at 1280 and 412, light and dark, none scrolls sideways",x1
+react-py1.X2,react-py1,"every text on them reaches its contrast (4.5, large text 3)",x1
+react-py1.Z1,react-py1,no page errors and no console errors,x1
 react-qf1.B1,react-qf1,"Aarav Mehta: My to-do once in Do next, to the list itself",x5 (5 roles)
 react-qf1.B2,react-qf1,Aarav Mehta: its count is the open tasks (2) and the overdue ones in red (1),x5 (5 roles)
 react-qf1.B3,react-qf1,"Aarav Mehta: Needs you has a row per overdue / due-today task (at most 3), each opening THAT task; none goes to the list",x5 (5 roles)
@@ -3017,7 +3081,7 @@ react-side.A2,react-side,"collapsed: the label shows as a chip on hover (""Atten
 react-side.A3,react-side,"collapsed: the active item is marked (aria-current, its own background)",x1
 react-side.A4,react-side,collapsed: no group headings; the brand is its mark only; the count is a small number on the icon; the person's avatar stays in the header,x1
 react-side.A5,react-side,expanded: every item shows its icon and label; the group headings; no section buttons; the brand's name; the avatar and name; the count; Dashboard current,x1
-react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (76), the same links as collapsed",x5 (5 roles)
+react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (77), the same links as collapsed",x5 (5 roles)
 react-side.K1.expanded,react-side,"expanded: Tab goes brand, the toggle, then Find a page (expanded) or the Main group (collapsed) (SD1)",x1
 react-side.K2.expanded,react-side,"expanded: Enter toggles, Space toggles back, focus stays on the toggle",x1
 react-side.K1.collapsed,react-side,"collapsed: Tab goes brand, the toggle, then Find a page (expanded) or the Main group (collapsed) (SD1)",x1
@@ -3132,7 +3196,7 @@ react-te1.S1,react-te1,Petty cash and Budgets are in the Money group for Finance
 react-te1.S2,react-te1,they follow Expenses,x1
 react-te1.S3,react-te1,"finance/petty-cash.html: a sidebar page, no back link or breadcrumb",x1
 react-te1.S4,react-te1,"finance/budgets.html: a sidebar page, no back link or breadcrumb",x1
-react-te1.S5,react-te1,"169 permissions in 65 modules (Admin 164, HR 99, Finance 75, Employee 42, IT 57)",x1
+react-te1.S5,react-te1,"170 permissions in 65 modules (Admin 165, HR 100, Finance 75, Employee 42, IT 57)",x1
 react-te1.X1,react-te1,"the review set: 28 screens at 1280 and 412, light and dark, none scrolls sideways",x1
 react-te1.Z1,react-te1,no page errors and no console errors,x1
 react-users.R.users-list,react-users,admin opens users/users-list.html: the same outcome,x5 (5 roles)

@@ -198,6 +198,12 @@ and IT 57 as before. It opens the Recruitment page, and it is the "HR" stage of 
 interviewers and the referrer have no permission: they read by what they are to the record. Finance (`budgets:manage`) decides the last stage.
 Joiner drafts need `onboarding:manage`. See [recruitment.md](recruitment.md).
 
+## Payroll inputs (PY1)
+
+PY1 (2026-12-16) added `payroll:settings`: 169 -> **170** in 65 modules. Admin 165, HR 100; Finance 75, Employee 42 and IT 57 as before. It lets HR set PF and ESI
+applicability, the overtime limit and who can be paid overtime, and add one-time items. It can't be given to one person. Finance uses `payroll:create`,
+`advances:manage` and `salary:edit`. See [payroll-inputs.md](payroll-inputs.md).
+
 ## Not built yet
 
 - Custom roles; editing a role.

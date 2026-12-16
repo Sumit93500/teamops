@@ -5,7 +5,7 @@
 // A CHANGE COUNTS FOR REQUESTS SENT AFTERWARDS. From a kind's first change on, the store that makes a request keeps the rules in force then
 // on it (workflowStamp: the field `workflow`), and data/approvers.js routeFor reads them from there. A request without that field, older or sent
 // before the first change, keeps the old rule (approval-rules, or the code default). Nothing already stored is ever rewritten.
-// LOCKED: the kinds HR alone decides (approvers.js HR_KINDS) and offers (RC1: FIXED_KINDS). The data rules fix them, so an edit or a reset is refused.
+// LOCKED: the kinds HR alone decides (approvers.js HR_KINDS), offers and one-time pay items (RC1, PY1: FIXED_KINDS). The data rules fix them, so an edit or a reset is refused.
 //   workflowTable(actorId) -> [{ kind, name, about, route, locked, rules, defaults, isDefault, targets, history }] | null
 //   saveWorkflow(actorId, kind, fields, now?)   resetWorkflow(actorId, kind, now?)   currentRules(kind)   targetsFor(kind)
 //   workflowStamp(kind) -> {} | { workflow: {...} }   needsRejectNote(record)
@@ -28,7 +28,7 @@ export const mayManageWorkflows = (actorId) => { const a = active(actorId); retu
 
 // where a late request may go: an expense claim's own fallback is Finance, everyone else's is HR
 export const targetsFor = (kind) => ["manager", kind === "expenses" ? "finance" : "hr", "admin"];
-export const lockReason = (kind) => (HR_KINDS.includes(kind) ? "HR alone decides these. They can't be handed on and don't move up: past their days they are marked late." : FIXED_KINDS.includes(kind) ? "HR and then Finance decide these, so that nobody approves pay alone. They can't be handed on and don't move up: past their days they are marked late." : null);
+export const lockReason = (kind) => (HR_KINDS.includes(kind) ? "HR alone decides these. They can't be handed on and don't move up: past their days they are marked late." : kind === "payitem" ? "Finance decides these, never the person who added it or the one it is for. They can't be handed on and don't move up: past their days they are marked late." : FIXED_KINDS.includes(kind) ? "HR and then Finance decide these, so that nobody approves pay alone. They can't be handed on and don't move up: past their days they are marked late." : null);
 export const defaultRules = (kind) => ({ slaDays: SLA_DEFAULTS[kind], escalateTo: "manager", reminderPct: 50, delegation: !FIXED_KINDS.includes(kind), rejectNeedsComment: true });
 
 function read() {

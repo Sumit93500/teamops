@@ -71,7 +71,7 @@ const NEWBIE = must(S.addUser(AARAV, { name: "Neha Verma", email: "neha.verma@no
 // ---------- P ----------
 section("P  no new permission; the audit kind");
 const counts = Object.fromEntries(RO.ROLE_KEYS.map((k) => [k, RO.ROLES[k].permissions.length]));
-check("P1", "still 169 permissions in 65 modules: Admin 164, HR 99, Finance 75, Employee 42, IT 57", PM.ALL_PERMISSIONS.length === 169 /* RC1 (behaviour: recruitment:manage) */ /* EN1 (behaviour: engagement:manage) */ /* PM1 (behaviour: performance:manage) */ /* HD1 (behaviour: helpdesk:manage, helpdesk:grievances, learning:manage) */ /* OX1 (behaviour; was 160: onboarding:manage, exit:manage, documents:manage) */ && Object.keys(PM.PERMISSIONS).length === 65 && j(counts) === j({ admin: 164, hr: 99, fin: 75, emp: 42, it: 57 }), j(counts));
+check("P1", "still 170 permissions in 65 modules: Admin 165, HR 100, Finance 75, Employee 42, IT 57", PM.ALL_PERMISSIONS.length === 170 /* PY1 (behaviour: payroll:settings) */ /* RC1 (behaviour: recruitment:manage) */ /* EN1 (behaviour: engagement:manage) */ /* PM1 (behaviour: performance:manage) */ /* HD1 (behaviour: helpdesk:manage, helpdesk:grievances, learning:manage) */ /* OX1 (behaviour; was 160: onboarding:manage, exit:manage, documents:manage) */ && Object.keys(PM.PERMISSIONS).length === 65 && j(counts) === j({ admin: 165, hr: 100, fin: 75, emp: 42, it: 57 }), j(counts));
 check("P2", "the audit kind calendar-setting-changed exists with a label", AU.AUDIT_KINDS.includes("calendar-setting-changed") && AU.AUDIT_LABEL["calendar-setting-changed"] === "Calendar setting changed");
 
 // ---------- C ----------

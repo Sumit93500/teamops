@@ -354,7 +354,7 @@ if (ONLY.includes("S")) {
     check(k, `${page}: a sidebar page, no back link or breadcrumb`, !back && Boolean(await txt(n.t, "h1")));
   }
   const p = n.info.perms;
-  check("S5", `169 permissions in 65 modules (Admin ${p.roles.admin}, HR ${p.roles.hr}, Finance ${p.roles.fin}, Employee ${p.roles.emp}, IT ${p.roles.it})`, p.all === 169 && p.modules === 65 /* RC1 (behaviour; was 168: recruitment:manage) */ /* EN1 (behaviour; was 167 / 64: engagement:manage) */ /* PM1 (behaviour; was 166 / 63: performance:manage) */ /* HD1 (behaviour; was 163 / 61: helpdesk:manage, helpdesk:grievances, learning:manage) */ /* OX1 (behaviour; was 160 / 58: onboarding:manage, exit:manage, documents:manage) */ /* CH1 (behaviour; was 155 / 55: employment:history, letters:manage / issue / view-own, reminders:manage) */, j(p));
+  check("S5", `170 permissions in 65 modules (Admin ${p.roles.admin}, HR ${p.roles.hr}, Finance ${p.roles.fin}, Employee ${p.roles.emp}, IT ${p.roles.it})`, p.all === 170 && p.modules === 65 /* PY1 (behaviour; was 169: payroll:settings) */ /* RC1 (behaviour; was 168: recruitment:manage) */ /* EN1 (behaviour; was 167 / 64: engagement:manage) */ /* PM1 (behaviour; was 166 / 63: performance:manage) */ /* HD1 (behaviour; was 163 / 61: helpdesk:manage, helpdesk:grievances, learning:manage) */ /* OX1 (behaviour; was 160 / 58: onboarding:manage, exit:manage, documents:manage) */ /* CH1 (behaviour; was 155 / 55: employment:history, letters:manage / issue / view-own, reminders:manage) */, j(p));
   await n.ctx.close();
 }
 

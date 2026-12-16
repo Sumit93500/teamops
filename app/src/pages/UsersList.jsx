@@ -23,6 +23,7 @@ import { resetShiftData } from "../../../assets/js/data/overtime-store.js";   //
 import { resetCredentials, accountOf } from "../../../assets/js/data/credentials.js";
 import { resetUnlockRequests } from "../../../assets/js/data/unlock-requests.js";   // F2
 import { resetMailOutbox } from "../../../assets/js/data/mail-outbox.js";
+import { resetPayInputs } from "../../../assets/js/data/pay-inputs-store.js";   // PY1
 import { resetAuditTrail } from "../../../assets/js/data/audit-trail.js";
 import { resetEmployeeRecords } from "../../../assets/js/data/employee-record.js";
 import { resetPayRules } from "../../../assets/js/data/pay-rules.js";
@@ -87,6 +88,7 @@ function Content() {
   const resetAll = async () => {
     if (!(await confirm({ message: RESET_CONFIRM, confirmLabel: "Reset demo data", danger: true }))) return;
     resetDemoData(); resetLeaveData(); resetAttendanceData(); resetPayrollData(); resetExpenseData(); resetAssetRegister(); resetStockData(); resetLicences(); resetItDesk(); resetAssetRequestData();   // AS2: the new register, ledger and IT desk (the old inventory store is the old site's: not touched) resetLocationData(); resetShiftData(); resetPayRules(); resetPayStructures(); resetPaySettings(); resetLeavePolicy();
+    resetPayInputs();   // PY1
     resetCredentials(); resetUnlockRequests(); resetMailOutbox(); resetAuditTrail(); resetEmployeeRecords();   // E1: sign-in accounts, the outbox, the audit trail, the extra record fields
     window.location.reload();
   };

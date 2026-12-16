@@ -3,7 +3,8 @@
 // It makes a candidate with the source "referral". The referrer reads four words about it and nothing else: applied, in process, hired, not moving forward. Never a
 // stage's name, a score, a note, a reason or the offer; and if the person is already on file they are not told (the recruiter sees the duplicate).
 // The bonus is a record only: HR's amount for the opening's level (data/rec-settings.js), worked out when read. It waits from the joining date, is due BONUS_DAYS later
-// if the person is still active, and is lost when they have left. Payroll will use it.
+// if the person is still active, and is lost when they have left. PY1: Finance adds
+// a due one to a payroll run (data/pay-items.js), and it reads paid once that run is approved.
 //   reads  myReferrals(userId)   referralsFor(viewerId) (recruiters)        writes  refer(userId, requisitionId, fields, file)
 import { joiningDate, leavingDate, getUser } from "./store.js";
 import { todayLocal } from "./approvers.js";
@@ -12,9 +13,10 @@ import { boxOf, keep, rowsOf, rowOf, active, isRecruiter, isOpen, addDays, fail,
 import { recSettings } from "./rec-settings.js";
 import { openingTitle } from "./rec-requisitions.js";
 import { addRow, checkPerson, sameEmail } from "./rec-candidates.js";
+import { itemOfSource } from "./pay-inputs-store.js";   // PY1
 
 export const REFERRAL_STATUS = { applied: "Applied", "in-process": "In process", hired: "Hired", ended: "Not moving forward" };
-export const BONUS_STATE = { none: "No bonus", waiting: "Waiting", due: "Due", lost: "Not payable" };
+export const BONUS_STATE = { none: "No bonus", waiting: "Waiting", due: "Due", lost: "Not payable", paid: "Paid" };   // PY1: paid
 export const BONUS_DAYS = 90;
 const applicationOf = (f) => rowOf("candidates", f.candidateId)?.applications.find((a) => a.requisitionId === f.requisitionId) ?? null;
 export function referralStatus(f) {
@@ -22,7 +24,7 @@ export function referralStatus(f) {
   return stage === "hired" ? "hired" : stage === "rejected" || stage === "withdrawn" || !stage ? "ended" : stage === "applied" ? "applied" : "in-process";
 }
 // { state, amount, dueOn } (recruiters; worked out from the employee HR created from the joiner draft)
-export function bonusOf(f, today = todayLocal()) {
+export function bonusEarned(f, today = todayLocal()) {
   const amount = recSettings().referralBonus[rowOf("requisitions", f.requisitionId)?.level] ?? null;
   if (!amount || applicationOf(f)?.stage !== "hired") return { state: "none", amount: null, dueOn: null };
   const person = getUser(rowsOf("joiners").find((d) => d.candidateId === f.candidateId && d.requisitionId === f.requisitionId && d.state === "created")?.userId);
@@ -31,6 +33,11 @@ export function bonusOf(f, today = todayLocal()) {
   const dueOn = addDays(joined, BONUS_DAYS), left = leavingDate(person);
   if (person.status === "inactive" && !(left && left >= dueOn)) return { state: "lost", amount, dueOn };
   return { state: today >= dueOn ? "due" : "waiting", amount, dueOn };
+}
+// PY1: the same, and paid (at the amount paid) once a payroll run with it was approved
+export function bonusOf(f, today = todayLocal()) {
+  const b = bonusEarned(f, today), item = itemOfSource(`referral:${f.id}`);
+  return item?.status === "paid" ? { ...b, state: "paid", amount: item.amount } : b;
 }
 
 export const myReferrals = (userId) => (active(userId) ? rowsOf("referrals").filter((f) => f.referredBy === userId).map((f) => ({ id: f.id, name: f.givenName, opening: openingTitle(f.requisitionId), on: f.at, status: referralStatus(f) })).reverse() : []);

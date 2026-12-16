@@ -109,7 +109,9 @@ A reason, goals with a measure and a due day, checkpoints, the support offered, 
 After the lock the reviewer may attach one to a person's review: no change, an increment, a promotion or a bonus, with a percent range or an amount,
 and why. **States:** `sent` -> `approved`, `changed` (HR's own numbers beside the manager's) or `rejected`.
 
-It is a record: no salary, payroll or job record is read or changed. `settledRecommendations(viewerId, cycleId)` is there for the Payroll round.
+It is a record: no salary, payroll or job record is read or changed. Since PY1, whoever may propose a salary
+(`salary:edit`: Finance) reads an increment or a promotion **after HR approved it**: the percents and who it is for, never the note or the reason, and never their own.
+They can make a salary proposal from it, and an Admin decides that. The person still never sees one. See [payroll-inputs.md](payroll-inputs.md).
 
 ## Inbox, bell, My to-do
 

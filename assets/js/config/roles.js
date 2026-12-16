@@ -93,6 +93,7 @@ export const ROLES = {
       "performance:manage",   // PM1: review cycles, company goals, completion (never private feedback, a 1:1 or a private note)
       "engagement:manage",   // EN1: surveys and results, polls, company values, the suggestion box, events
       "recruitment:manage",   // RC1: candidates, the pipeline, interviews, offers, referrals
+      "payroll:settings",   // PY1: PF and ESI applicability, the overtime limit and eligibility, adding one-time items (no pay figures)
     ],
   },
 

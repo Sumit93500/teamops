@@ -29,8 +29,10 @@ over budget are **flagged, never blocked**; only the fuel cap and a petty cash v
 - **Payout** (Finance): the date, cash or bank transfer, the reference (needed for a bank transfer).
 - **Settlement**, worked out when read: claims linked to the advance and approved are set against it; what they come to beyond it is paid
   with the claim; what is left once a linked claim is approved is **to recover**. Money still out more than 30 days after the payout:
-  **Old balance** (flagged). **Money given back** is recorded by Finance (amount, date, mode, reference): a record only, **no payroll
-  deduction** (`advance-recovered`).
+  **Old balance** (flagged). **Money given back** is recorded by Finance (amount, date, mode, reference): a record only
+  (`advance-recovered`).
+- **Back from pay** (PY1): Finance can set a plan of monthly instalments. Each one is recorded when that month's payroll run is approved, and it counts as
+  settled like money given back (`settlementOf` `inPay`). Without a plan nothing is taken. See [payroll-inputs.md](payroll-inputs.md).
 - The person's ledger: issued, settled (against claims, plus money given back), still out.
 
 ## Mileage and fuel (`data/mileage.js`, "officeos:mileage")

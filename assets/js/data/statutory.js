@@ -22,6 +22,11 @@
 //   statutoryFor({ gross, basic, da, retaining, employmentType, dailyWage, coverageGross }, date, state, { onFullWages })
 //                                                           -> all of the above in one object, with the totals
 //
+// PY1: pfFor, esiFor and statutoryFor take `applicability`, the person's own setting (data/pf-applicability.js): "automatic" (the default, the rules
+// as they are), "none" (no PF and no ESI, either share) or "voluntary" (an intern is covered like anyone). statutoryFor's `extra` is pay on top of the
+// month's gross (overtime): it counts for the ESI contribution, professional tax and the labour welfare fund, not in the wages (PF, gratuity) and not in
+// the ESI coverage test.
+//
 // Interns (ruled): a stipend, with no PF, no ESI and no gratuity. Professional tax and the labour welfare fund are not
 // in that ruling, so they are computed for an intern as for anyone.
 
@@ -60,9 +65,10 @@ export function statutoryWages({ gross = 0, basic = 0, da = 0, retaining = 0 } =
 // Employee 12% and employer 12% of the wage base: the wages up to the ceiling, or the full wages when the company's
 // switch (or onFullWages here) says so. The employer's share splits into EPS (8.33% of wages up to the ceiling, always
 // capped) and EPF (the rest). EDLI and the admin charge are the employer's, on top.
-export function pfFor({ wages = 0, employmentType = null } = {}, date, { onFullWages = payRuleSettings().pfOnFullWages } = {}) {
+export function pfFor({ wages = 0, employmentType = null, applicability = "automatic" } = {}, date, { onFullWages = payRuleSettings().pfOnFullWages } = {}) {
   const none = { applies: false, wageBase: 0, employee: 0, employer: 0, eps: 0, epfEmployer: 0, edli: 0, admin: 0, employerTotal: 0, ceiling: null, onFullWages: Boolean(onFullWages) };
-  if (isIntern(employmentType)) return { ...none, reason: "intern", ...trace() };
+  if (applicability === "none") return { ...none, reason: "not-applicable", ...trace() };   // PY1
+  if (isIntern(employmentType) && applicability !== "voluntary") return { ...none, reason: "intern", ...trace() };
   const rule = ruleOn("pf", date);
   if (!rule || !rule.value) return { ...none, reason: "no-rule", ...trace(rule) };
   const edliRule = ruleOn("pf.edli", date), adminRule = ruleOn("pf.admin", date);
@@ -83,14 +89,15 @@ export function pfFor({ wages = 0, employmentType = null } = {}, date, { onFullW
 // full monthly gross of a month that loss of pay cut short; the contributions are still on what was paid). The
 // employee's share is not deducted at a daily average wage up to the exempt figure (when dailyWage is given); the
 // employer still pays.
-export function esiFor({ gross = 0, coverageGross = null, employmentType = null, dailyWage = null } = {}, date) {
+export function esiFor({ gross = 0, coverageGross = null, employmentType = null, dailyWage = null, applicability = "automatic", extra = 0 } = {}, date) {
   const none = { applies: false, employee: 0, employer: 0, ceiling: null };
-  if (isIntern(employmentType)) return { ...none, reason: "intern", ...trace() };
+  if (applicability === "none") return { ...none, reason: "not-applicable", ...trace() };   // PY1
+  if (isIntern(employmentType) && applicability !== "voluntary") return { ...none, reason: "intern", ...trace() };
   const rule = ruleOn("esi", date), ceilingRule = ruleOn("esi.ceiling", date), exemptRule = ruleOn("esi.exempt", date);
   const ceiling = ceilingRule?.value?.wageCeiling ?? null;
   if (!rule || ceiling === null) return { ...none, reason: "no-rule", ...trace(rule, ceilingRule) };
-  const g = money(gross);
-  if (Math.max(g, money(coverageGross)) > ceiling) return { ...none, ceiling, reason: "above-ceiling", ...trace(rule, ceilingRule) };
+  const g = money(gross) + money(extra);
+  if (Math.max(money(gross), money(coverageGross)) > ceiling) return { ...none, ceiling, reason: "above-ceiling", ...trace(rule, ceilingRule) };
   if (g === 0) return { ...none, ceiling, reason: "no-wages", ...trace(rule, ceilingRule) };
   const exempt = typeof dailyWage === "number" && exemptRule?.value && dailyWage <= exemptRule.value.dailyWageUpTo;
   return { applies: true, employee: exempt ? 0 : rupees(g * rule.employeeRate), employer: rupees(g * rule.employerRate), ceiling, employeeExempt: Boolean(exempt),
@@ -146,12 +153,13 @@ export function gratuityAccrualFor({ wages = 0, employmentType = null } = {}, da
 // ---------- all of them ----------
 // One month's statutory figures for one person: the wages first, then each fund on its own base. `employee` is what
 // comes off the pay (PF + ESI + professional tax + LWF; TDS is not here), `employer` what the company pays on top.
-export function statutoryFor({ gross = 0, basic = 0, da = 0, retaining = 0, employmentType = null, dailyWage = null, coverageGross = null } = {}, date, state, options = {}) {
+export function statutoryFor({ gross = 0, basic = 0, da = 0, retaining = 0, employmentType = null, dailyWage = null, coverageGross = null, applicability = "automatic", extra = 0 } = {}, date, state, options = {}) {
   const wages = statutoryWages({ gross, basic, da, retaining }, date);
-  const pf = pfFor({ wages: wages.wages, employmentType }, date, options);
-  const esi = esiFor({ gross, coverageGross, employmentType, dailyWage }, date);
-  const pt = professionalTaxFor({ gross }, date, state);
-  const lwf = labourWelfareFor({ gross }, date, state);
+  const pf = pfFor({ wages: wages.wages, employmentType, applicability }, date, options);
+  const esi = esiFor({ gross, coverageGross, employmentType, dailyWage, applicability, extra }, date);
+  const all = money(gross) + money(extra);   // PY1
+  const pt = professionalTaxFor({ gross: all }, date, state);
+  const lwf = labourWelfareFor({ gross: all }, date, state);
   const gratuity = gratuityAccrualFor({ wages: wages.wages, employmentType }, date);
   const parts = [wages, pf, esi, pt, lwf, gratuity];
   return {

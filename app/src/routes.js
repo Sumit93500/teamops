@@ -80,6 +80,7 @@ export const BULK_ATTENDANCE = "attendance/bulk.html";
 // TE1: the app's own Money pages (shell/moneyAccess.js): Petty cash (pettycash:view, or a fund's custodian), Budgets (budgets:manage)
 export const PETTY_CASH = "finance/petty-cash.html";
 export const BUDGETS = "finance/budgets.html";
+export const PAYROLL_INPUTS = "payroll/payroll-inputs.html";   // PY1: HR and Finance (shell/moneyAccess.js, docs/payroll-inputs.md)
 // CH1: the app's own People page (shell/peopleAccess.js): Letters (letters:issue or letters:manage: HR; the Admin)
 export const LETTERS = "users/letters.html";
 

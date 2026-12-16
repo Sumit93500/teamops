@@ -97,6 +97,11 @@ export const AUDIT_KINDS = [
   "rec-offer-approved", "rec-offer-rejected", "rec-offer-sent", "rec-offer-accepted", "rec-offer-declined",
   "rec-offer-expired", "rec-offer-cancelled", "rec-joiner-drafted", "rec-joiner-created", "rec-joiner-cancelled",
   "rec-settings-changed",
+  // PY1: data/pf-applicability.js, pay-overtime.js, advance-recovery.js, pay-items.js, pay-increments.js (ids, months and states only; never a reason or an amount)
+  "payroll-pf-set", "payroll-ot-switched", "payroll-ot-cap-changed", "payroll-ot-eligible-set", "payroll-ot-paid",
+  "payroll-limit-changed", "payroll-rec-proposed", "advance-plan-set", "advance-plan-stopped", "advance-month-skipped",
+  "advance-recovered-in-pay", "payitem-added", "payitem-approved", "payitem-rejected", "payitem-cancelled",
+  "payitem-paid",
 ];
 export const AUDIT_LABEL = {
   "report-disabled": "Report turned off", "report-enabled": "Report turned on", "report-recommended": "Report marked recommended",   // AD1
@@ -208,6 +213,12 @@ export const AUDIT_LABEL = {
   "rec-offer-declined": "Offer declined", "rec-offer-expired": "Offer expired", "rec-offer-cancelled": "Offer cancelled",
   "rec-joiner-drafted": "Joiner draft made", "rec-joiner-created": "Employee created from a joiner draft", "rec-joiner-cancelled": "Joiner draft cancelled",
   "rec-settings-changed": "Recruitment settings changed",
+  "payroll-pf-set": "PF and ESI setting changed", "payroll-ot-switched": "Overtime in pay turned on or off", "payroll-ot-cap-changed": "Overtime limit changed",
+  "payroll-ot-eligible-set": "Overtime eligibility changed", "payroll-ot-paid": "Overtime paid in a run", "payroll-limit-changed": "Deduction limit changed",
+  "payroll-rec-proposed": "Salary proposal made from a recommendation", "advance-plan-set": "Advance: paying back from pay set", "advance-plan-stopped": "Advance: paying back from pay stopped",
+  "advance-month-skipped": "Advance: a month skipped", "advance-recovered-in-pay": "Advance paid back in a run", "payitem-added": "One-time item added",
+  "payitem-approved": "One-time item approved", "payitem-rejected": "One-time item not approved", "payitem-cancelled": "One-time item cancelled",
+  "payitem-paid": "One-time item in an approved run",
 };
 
 const empty = () => ({ version: 1, nextNum: 1, events: [] });

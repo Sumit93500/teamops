@@ -82,7 +82,7 @@ const APPROVAL_TEXT = {
   tickets: (t) => [`Helpdesk: ${t.requesterName}`, `${t.id}, ${t.subject}`],   // HD1
   goals: (g) => [`Goal: ${nameOf(g.userId)}`, g.title], reviewReopens: (r) => [`Self-review: ${nameOf(r.userId)}`, "Asks to reopen it"],   // PM1
   appeals: (a) => [`Appeal: ${nameOf(a.userId)}`, `Disagrees with the result of ${a.cycleName}`], plans: (p) => [`Improvement plan: ${nameOf(p.userId)}`, `Proposed by ${p.proposedByName}`],   // PM2
-  requisitions: (r) => [`Opening: ${r.designation}`, `${r.headcount} ${r.headcount === 1 ? "person" : "people"}, ${r.departmentName}`], offers: (o) => [`Offer: ${o.candidate}`, `${o.designation}, joins ${formatDay(o.joiningDate)}`],   // RC1
+  requisitions: (r) => [`Opening: ${r.designation}`, `${r.headcount} ${r.headcount === 1 ? "person" : "people"}, ${r.departmentName}`], payitems: (i) => [`${i.label}: ${i.name}`, `₹${i.amount.toLocaleString("en-IN")}, added by ${i.addedByName}`], offers: (o) => [`Offer: ${o.candidate}`, `${o.designation}, joins ${formatDay(o.joiningDate)}`],   // RC1
   exits: (r) => [exitTitle(r), exitDetails(r)], exitWithdrawals: (r) => [withdrawalTitle(r), withdrawalDetails(r)], planTasks: (t) => [taskTitle(t), taskDetails(t)],   // OX1
   visits: (v) => [`Visit: ${nameOf(v.userId)}`, `${v.siteName}, ${formatDay(v.date)}${v.toDate && v.toDate !== v.date ? ` to ${formatDay(v.toDate)}` : ""}${v.sameDay ? " (same day)" : ""}`],   // CV1
 };
