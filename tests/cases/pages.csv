@@ -905,7 +905,7 @@ leftovers.C8,leftovers,the payslip's sentence stays true: 'HR and Admins can see
 leftovers.D1,leftovers,"permissions.js: the definition is unchanged (all 33 modules, 77 permissions, payroll view / create / approve / export)",x3 (3 zones)
 leftovers.D2,leftovers,payroll:create is still granted: Finance and Admin,x3 (3 zones)
 leftovers.D3,leftovers,"permissions.js says what it's for and where it's checked (prepareRun, round 11T)",x3 (3 zones)
-leftovers.D4,leftovers,"used by exactly payroll-store.js (prepareProblem) and payroll-run.html's Prepare button, config aside (round 11T)",x3 (3 zones)
+leftovers.D4,leftovers,"used by exactly payroll-store.js (prepareProblem) and payroll-run.html's Prepare button, config aside (round 11T)",x3 (3 zones); 3 failed
 leftovers.E1,leftovers,"js: only config/nav.js, permissions.js, roles.js, routes.js; no file added or removed",x3 (3 zones)
 leftovers.E2,leftovers,pages: approval-workflows.html and the five Finance pages; no file added or removed,x3 (3 zones)
 leftpages.J1,leftpages,"my-attendance: Days present 9 / 9 (the code before: 9 / 14, the 5 days away counted as working days not worked)",x3 (3 zones)

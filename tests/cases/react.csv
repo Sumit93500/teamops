@@ -540,7 +540,7 @@ react-ci1.G1#8,react-ci1,"it/request.html (emp): one link, ""Back to My IT reque
 react-ci1.G1#9,react-ci1,"it/request.html (admin): one link, ""Back to IT requests"", going to its parent",x1
 react-ci1.G2,react-ci1,the link goes to the parent page,x1
 react-ci1.G4,react-ci1,none of the 10 pages that are neither in the sidebar nor a child page shows one,x1
-react-ci1.G3,react-ci1,none of the 77 sidebar pages shows a back link,x5 (5 roles)
+react-ci1.G3,react-ci1,none of the 78 sidebar pages shows a back link,x5 (5 roles)
 react-ci1.H1,react-ci1,"a third device: the check-in is refused in words (the limit, ask an Admin), the button is still there, nothing is written",x1
 react-ci1.X1,react-ci1,checkin at 1280 light: no sideways scroll; the panel inside the window,x1
 react-ci1.X2,react-ci1,checkout at 1280 light: no sideways scroll; the panel inside the window,x1
@@ -2026,6 +2026,67 @@ react-locs.W.inbox.1280.dark,react-locs,"requests/approvals-inbox.html (inbox) a
 react-locs.W.inbox.412.light,react-locs,"requests/approvals-inbox.html (inbox) at 412, light: no sideways scroll",x1
 react-locs.W.inbox.412.dark,react-locs,"requests/approvals-inbox.html (inbox) at 412, dark: no sideways scroll",x1
 react-locs.E,react-locs,no page or console errors,x1
+react-md1.G1,react-md1,"the Admin's sidebar has Master data once, under System",x1
+react-md1.G2,react-md1,HR's sidebar has it once,x1
+react-md1.G3-fin,react-md1,fin: no link and the page does not open,x1
+react-md1.G3-mgr,react-md1,mgr: no link and the page does not open,x1
+react-md1.G3-emp,react-md1,emp: no link and the page does not open,x1
+react-md1.G4,react-md1,the search finds Master data,x1
+react-md1.L1,react-md1,no back link and no breadcrumb on a sidebar page,x1
+react-md1.L2,react-md1,a card per list: 17,x1
+react-md1.L3,react-md1,"each card has an entry count, an in-use count and the last change",x1
+react-md1.L4,react-md1,"Departments opens: its entries, each with a code, status, used by and actions",x1
+react-md1.L5,react-md1,ENG says how many people use it and links to the people page,x1
+react-md1.L6,react-md1,"a fixed list says so, offers no Add, Change or Switch off",x1
+react-md1.L7,react-md1,designations are fixed but each takes a grade,x1
+react-md1.L8,react-md1,"offices: renamed here, added on the Offices page (a link says so)",x1
+react-md1.L9,react-md1,"grades show the level and the band to HR, Finance and the Admin",x1
+react-md1.E1,react-md1,"Add opens a dialog with code, name, description, level and the band",x1
+react-md1.E2,react-md1,"a bad code is refused in the dialog, which stays open with the field marked",x1
+react-md1.E3,react-md1,a good one is added: stored with its id and the code in capitals; the row appears,x1
+react-md1.E4,react-md1,"Change shows the code as fixed text, not a field",x1
+react-md1.E5,react-md1,a rename keeps id and code,x1
+react-md1.E6,react-md1,Switch off marks it Inactive and the button turns into Switch on,x1
+react-md1.E7,react-md1,an unused entry is deleted after a confirm,x1
+react-md1.E8,react-md1,a used entry has no Delete button; GR-2 is on a designation,x1
+react-md1.E9,react-md1,"the audit trail has the add, change, status and delete rows, none with a figure",x1
+react-md1.D1,react-md1,the head list offers active people only,x1
+react-md1.D2,react-md1,a department is not offered as its own parent,x1
+react-md1.D3,react-md1,a parent that would make a loop is refused in the dialog,x1
+react-md1.D4,react-md1,head and cost centre are saved on the department; the head's name stays in head,x1
+react-md1.D5,react-md1,"a rename changes the department, not the people",x1
+react-md1.D6,react-md1,switching a department off keeps its people on it,x1
+react-md1.D7,react-md1,"the employee form no longer offers the switched-off department, and still offers the others",x1
+react-md1.I1,react-md1,the check lists each row with its result and says nothing is written yet,x1
+react-md1.I2,react-md1,the refused row says why,x1
+react-md1.I3,react-md1,the check wrote nothing,x1
+react-md1.I4,react-md1,applying adds the good rows and not the refused one,x1
+react-md1.I5,react-md1,"one audit row, counts only",x1
+react-md1.I6,react-md1,Export writes one audit row naming the list and the count,x1
+react-md1.Q1,react-md1,"HR has Lists and Data quality, no Seed pack",x1
+react-md1.Q2,react-md1,"14 lines, each with a count, how to fix it and a link",x1
+react-md1.Q3,react-md1,"it says it is worked out now and changes nothing, and keeps no timestamp",x1
+react-md1.Q4,react-md1,opening the tab twice wrote nothing,x1
+react-md1.S1,react-md1,the warning about salary bands is on the tab,x1
+react-md1.S2,react-md1,"the download is the pack: version 1, the date, lists, settings and the role matrix",x1
+react-md1.S3,react-md1,"no employee id, no e-mail address in it",x1
+react-md1.S4,react-md1,"one audit row, counts only",x1
+react-md1.S5,react-md1,Check on the one just downloaded says it is sound,x1
+react-md1.S6,react-md1,"a pack without its version is refused, with the reason",x1
+react-md1.K1,react-md1,a card opens with Enter,x1
+react-md1.K2,react-md1,the dialog takes focus; Esc closes it,x1
+react-md1.K3,react-md1,Esc closes an untouched dialog,x1
+react-md1.K4,react-md1,the arrow keys move between the tabs,x1
+react-md1.V1-412light,react-md1,no sideways page scroll; the table scrolls inside its own container,x1
+react-md1.V2-412light,react-md1,data quality: no sideways scroll,x1
+react-md1.V3-412light,react-md1,seed pack: no sideways scroll,x1
+react-md1.V1-412dark,react-md1,no sideways page scroll; the table scrolls inside its own container,x1
+react-md1.V2-412dark,react-md1,data quality: no sideways scroll,x1
+react-md1.V3-412dark,react-md1,seed pack: no sideways scroll,x1
+react-md1.V1-1280dark,react-md1,no sideways page scroll; the table scrolls inside its own container,x1
+react-md1.V2-1280dark,react-md1,data quality: no sideways scroll,x1
+react-md1.V3-1280dark,react-md1,seed pack: no sideways scroll,x1
+react-md1.X1,react-md1,no page error and no console error in the whole run,x1
 react-mg1.A1,react-mg1,Meera's profile: Approver Kabir Shah (via manager),x1
 react-mg1.A2,react-mg1,Kabir's profile: People manager Yes; his own approver is Aarav,x1
 react-mg1.A3,react-mg1,"the employee form (HR): a People manager switch after Reporting manager, on for Kabir (he has reports)",x1
@@ -3146,7 +3207,7 @@ react-side.A2,react-side,"collapsed: the label shows as a chip on hover (""Atten
 react-side.A3,react-side,"collapsed: the active item is marked (aria-current, its own background)",x1
 react-side.A4,react-side,collapsed: no group headings; the brand is its mark only; the count is a small number on the icon; the person's avatar stays in the header,x1
 react-side.A5,react-side,expanded: every item shows its icon and label; the group headings; no section buttons; the brand's name; the avatar and name; the count; Dashboard current,x1
-react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (77), the same links as collapsed",x5 (5 roles)
+react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (78), the same links as collapsed",x5 (5 roles)
 react-side.K1.expanded,react-side,"expanded: Tab goes brand, the toggle, then Find a page (expanded) or the Main group (collapsed) (SD1)",x1
 react-side.K2.expanded,react-side,"expanded: Enter toggles, Space toggles back, focus stays on the toggle",x1
 react-side.K1.collapsed,react-side,"collapsed: Tab goes brand, the toggle, then Find a page (expanded) or the Main group (collapsed) (SD1)",x1

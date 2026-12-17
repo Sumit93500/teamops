@@ -79,6 +79,11 @@ their own cards.
 - The days are written through the attendance store's own check-in and check-out, tagged `checkInSource` / `checkOutSource` `"import:AS-n"`, with the
   Admin named in the record's history.
 
+## Master data (MD1)
+
+The System group's **Master data** page shows the company's shared lists, how many records use each entry, a Data quality report for HR and the Admin, and the Admin's Seed pack (the company's setup as one JSON file).
+No new permission. The Seed pack reads the settings above as stored; the company logo's file is left out. See [master-data.md](master-data.md).
+
 ## Stored keys (all `officeos:`, version 1)
 
 ```

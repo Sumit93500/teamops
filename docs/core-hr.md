@@ -43,6 +43,11 @@ rewritten (a job change goes through the store's own user edit, as any HR edit d
 real change is one applied row, as FX1's form edits are. `employmentOn` still returns its five values. Completing an exit adds a row on the
 field `status` ("Active to Left") dated the last working day. See [onboarding-exit-documents.md](onboarding-exit-documents.md).
 
+### Since MD1
+
+The department and the designation a person holds are still kept as the code and the title. MD1's **Master data** page adds fields to the department record
+(description, parent, head by id, cost centre) and a designation-to-grade link in its own store; no person's record changes. See [master-data.md](master-data.md).
+
 ## Change requests (E1, `data/employee-record.js`)
 
 E1's Profile change requests are the one system. Personal details (current and permanent address, phone, personal email, emergency

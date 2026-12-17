@@ -249,6 +249,8 @@ foreach ($tz in "Asia/Kolkata", "UTC", "America/Los_Angeles") {
   if (Test-Path "py1.mjs") { Run "py1-$t" @("py1.mjs") }
   # PY2: payroll payment, final settlements, arrears, and four older payroll bugs
   if (Test-Path "py2.mjs") { Run "py2-$t" @("py2.mjs") }
+  # MD1: the Master data hub, the Data quality report and the Seed pack
+  if (Test-Path "md1.mjs") { Run "md1-$t" @("md1.mjs") }
   # P3: leave by tenure (data/leave-policy.js)
   if (Test-Path "leavebands.mjs") { Run "leavebands-$t" @("leavebands.mjs") }
   Run "leave-$t" @("leave.mjs")

@@ -216,7 +216,19 @@ Detail: [payroll-inputs.md](payroll-inputs.md), [payroll-payment-settlement.md](
 
 ## 17. Master data
 
-- [ ] Master data
+- [x] Master data page: a card per list with entries, in use and last change (MD1)
+- [x] Departments (parent, head, cost centre), grades (level and band), cost centres, designation grades, offices renamed and switched off, from one page (MD1)
+- [x] Fixed lists shown read only with usage counts: employment types, document types, reasons, categories, leave types, regions, competencies (MD1)
+- [x] Switch off instead of delete; a used entry is never deleted; a code never changes or comes back (MD1)
+- [x] Used-by counts worked out when read, with links (MD1)
+- [x] CSV export per list and CSV import with a check first, for departments, grades and cost centres (MD1)
+- [x] Data quality: 14 lines, read only, for HR and the Admin (MD1)
+- [x] Seed pack: the company's setup as one JSON file, with a check (MD1)
+- [ ] The other pickers reading the hub (they keep names, so they stay as they are)
+- [ ] Deleting a department or an office
+- [ ] Grade bands in the salary structure
+
+Detail: [master-data.md](master-data.md).
 
 ## 18. Restyle 1
 

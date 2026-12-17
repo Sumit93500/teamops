@@ -98,3 +98,4 @@ AD2,2026-12-15,53882a4,31596,0,31596,Admin restore 2: approval workflows; notifi
 RC1,2026-12-16,70dbf85,31993,0,31993,recruitment: openings; candidates; interviews; scorecards; offers; referrals; reports; 34/34 mutants; dumps identical
 PY1,2026-12-16,3fdb959,32390,0,32390,payroll inputs: PF and ESI per person; overtime; advance recovery; one-time items; increments; variance; 170 permissions; 41/41 mutants; dumps identical
 PY2,2026-12-16,25983d1,32854,0,32854,payroll payment: payment states; bank file; final settlement; arrears; four older bug fixes; 170 permissions; 66/66 mutants; dumps identical
+MD1,2026-12-17,b66b156,33206,0,33206,hub + data quality + seed pack; 28/28 mutants; 6 runs of two moved pins rerun alone and pass

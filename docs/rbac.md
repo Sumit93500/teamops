@@ -216,3 +216,9 @@ apart is a rule on the records, not a permission. Nobody pays, decides or sees t
 - Delegation: the page is a sample.
 - A backend check. Every check runs in the browser, so this is a demo, not security.
 - The old site's static inventory pages still use their own permissions (`inventory:*`, `assets:assign`, `assets:view`, `vendors:view`). The React pages (AS2, 2026-11-22) use the AS1 ones instead: My assets `assets:view-own`; Inventory, Asset assignment and Vendors `assets:view-all`; Stock movements `stock:view` (see [assets.md](assets.md)). So HR and Finance open four of them in the app where the old pages send them to 403, and an employee given only `inventory:view`, `assets:view` or `vendors:view` still does not open them. No permission was added or moved: 122 in 47 modules, as after IT1.
+
+## Master data (MD1)
+
+MD1 added no permission: still **170** in 65 modules. The Master data page opens with `settings:edit` (Admin) or `departments:edit` (HR, Admin). Departments need `departments:edit`; grades and a designation's grade
+need `designations:edit`; offices `offices:manage`; cost centres `settings:edit`. A grade's salary band is seen and changed only with `payroll:settings` or `payroll:create` (HR, Finance, Admin), never by a manager or an employee.
+The Data quality tab needs `users:edit`; the Seed pack tab `settings:edit`. See [master-data.md](master-data.md).

@@ -107,6 +107,8 @@ export const AUDIT_KINDS = [
   "payroll-released", "payroll-arrears-added", "advance-recovered-in-settlement", "settlement-built", "settlement-sent",
   "settlement-notice-waived", "settlement-approved-hr", "settlement-approved", "settlement-rejected", "settlement-paid",
   "settlement-setting-changed",
+  // MD1: data/master-data.js, md-seedpack.js (ids, states and counts only; never a salary band, a name or a person)
+  "md-entry-added", "md-entry-changed", "md-entry-status", "md-entry-deleted", "md-exported", "md-imported", "md-seedpack-downloaded",
 ];
 export const AUDIT_LABEL = {
   "report-disabled": "Report turned off", "report-enabled": "Report turned on", "report-recommended": "Report marked recommended",   // AD1
@@ -230,6 +232,8 @@ export const AUDIT_LABEL = {
   "settlement-sent": "Final settlement sent for approval", "settlement-notice-waived": "Final settlement: notice waived or charged", "settlement-approved-hr": "Final settlement approved by HR",
   "settlement-approved": "Final settlement approved", "settlement-rejected": "Final settlement not approved", "settlement-paid": "Final settlement paid",
   "settlement-setting-changed": "Leave paid out on leaving changed",
+  "md-entry-added": "Master data entry added", "md-entry-changed": "Master data entry changed", "md-entry-status": "Master data entry switched on or off",   // MD1
+  "md-entry-deleted": "Master data entry deleted", "md-exported": "Master data list exported", "md-imported": "Master data list imported", "md-seedpack-downloaded": "Seed pack downloaded",
 };
 
 const empty = () => ({ version: 1, nextNum: 1, events: [] });

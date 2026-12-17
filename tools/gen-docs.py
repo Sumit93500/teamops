@@ -30,7 +30,7 @@ AREAS = ["rbac", "attendance", "leave", "payroll", "expenses", "assets", "reques
 NAMED = {
     "rbac": "adminguard deactguard demoteguard deptguard departments userguard users-list user-profile my-profile managerid mgrscope mgrfall "
             "overrides recordrole roleview sessrole financeperm holders nottheirs reactivate rejoin joiners joindate joinguard newhire "
-            "newstarts notjoined leavers firstleft tenure comeback delnames store authpages authnotes acctpages signnotes accounts emprecord employment createdon lockout bank ch1 fx1 cd1 ox1 hd1 pm1 pm2 en1 ad1 ad2 rc1 py1 py2",   # CH1: ch1; CD1: cd1; PM1: pm1; PM2: pm2; EN1: en1; AD1: ad1
+            "newstarts notjoined leavers firstleft tenure comeback delnames store authpages authnotes acctpages signnotes accounts emprecord employment createdon lockout bank ch1 fx1 cd1 ox1 hd1 pm1 pm2 en1 ad1 ad2 rc1 py1 py2 md1",   # CH1: ch1; CD1: cd1; PM1: pm1; PM2: pm2; EN1: en1; AD1: ad1
     "attendance": "attendance mark myatt reg team workedday bothdates cells view decidegap absence latepause relief shifts ci3 rs1",   # TE1: ci3; RS1: rs1
     "locations": "company offices homes devices places punch14 perms14 chosen f1data",
     "leave": "leave leavebal holiguard holileave holipast leavebands",

@@ -118,7 +118,8 @@ import ApprovalWorkflows from "./pages/ApprovalWorkflows.jsx";   // AD2
 import MyNotifications from "./pages/MyNotifications.jsx";
 import NotificationSettings from "./pages/NotificationSettings.jsx";
 import AttendanceSources from "./pages/AttendanceSources.jsx";
-import { NOTIFICATIONS_ADMIN, ATTENDANCE_SOURCES } from "./routes.js";
+import MasterData from "./pages/MasterData.jsx";   // MD1
+import { NOTIFICATIONS_ADMIN, ATTENDANCE_SOURCES, MASTER_DATA } from "./routes.js";
 import AuditLog from "./pages/AuditLog.jsx";
 import { REPORT_CATALOG } from "./routes.js";
 import { CALENDAR, DIRECTORY, ORG_CHART, REPORTS_PAGE } from "./routes.js";
@@ -264,6 +265,7 @@ export const router = createBrowserRouter([{ element: <AccountGate />, children:
   { path: pageUrl(REPORT_CATALOG), element: <ReportCatalog /> },   // AD1
   { path: pageUrl(NOTIFICATIONS_ADMIN), element: <NotificationSettings /> },   // AD2
   { path: pageUrl(ATTENDANCE_SOURCES), element: <AttendanceSources /> },
+  { path: pageUrl(MASTER_DATA), element: <MasterData /> },
   { path: pageUrl(ONBOARDING), element: <Onboarding /> },   // OX1: onboarding, exit, documents (each page carries its own guard)
   { path: pageUrl(ONBOARDING_PLAN), element: <OnboardingPlan /> },
   { path: pageUrl(MY_ONBOARDING), element: <MyOnboarding /> },

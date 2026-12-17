@@ -92,7 +92,7 @@ const EN1_OWN = /^\/pages\/(recognition\/recognition|engagement\/engagement)\.ht
 const PY1_OWN = /^\/pages\/payroll\/payroll-inputs\.html/;
 const RC1_OWN = /^\/pages\/recruitment\/(job-openings|my-openings|my-interviews|my-referrals)\.html/;
 // AD2: Approval workflows, Notifications and Attendance sources are the app's own pages too (checked in react/ad2.mjs)
-const AD2_OWN = /^\/pages\/(access\/approval-workflows|system\/notifications|attendance\/attendance-sources|account\/notifications)\.html/;
+const AD2_OWN = /^\/pages\/(access\/approval-workflows|system\/notifications|system\/master-data|attendance\/attendance-sources|account\/notifications)\.html/;
 // AD1: the Report catalog and the Audit log are the app's own pages too (checked in react/ad1.mjs); the old site's Audit log is a sample page
 const AD1_OWN = /^\/pages\/system\/(report-catalog|audit-log)\.html/;
 // PM1: Performance too (checked in react/pm1.mjs)

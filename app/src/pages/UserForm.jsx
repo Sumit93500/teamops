@@ -146,7 +146,7 @@ function Form({ editing, editId, startAt, joiner = null }) {
   const [visited, setVisited] = useState(() => new Set([sectionIndex(startAt)]));
   const focusNext = useRef(null);
 
-  const deptOptions = withValue(departments.map((d) => [d.code, d.name]), editing?.department);
+  const deptOptions = withValue(departments.filter((d) => d.active !== false).map((d) => [d.code, d.name]), editing?.department);
   const designations = DESIGNATIONS.filter((d) => d.defaultRole !== "admin" || byRole === "admin");
   const designationOptions = withValue(designations.map((d) => [d.title, d.title]), editing?.designation);
   const managerOptions = withValue(users.filter((u) => u.status === "active" && u.id !== editId).map((u) => [u.id, u.name]), managerKey0,
