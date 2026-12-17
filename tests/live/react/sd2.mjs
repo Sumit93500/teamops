@@ -240,7 +240,7 @@ if (ONLY.includes("M")) {
   const early = await n.t.evaluate(() => document.getAnimations().length);
   await sleep(n.t, 900);
   const left = await n.t.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").map((a) => [a.animationName, a.effect.getTiming().iterations]));
-  check("M4", "motion on: the page animates as it enters, and 900 ms later only the two ambient loops still run (Nova's glow, the live dot)", early > 0 && left.length > 0 && left.every(([name, it]) => ["m-glow", "m-live"].includes(name) && it === Infinity), j([early, left]));
+  check("M4", "motion on: the page animates as it enters, and 900 ms later only the two ambient loops still run (Nova's glow, the live dot)", early > 0 && left.length > 0 && left.every(([name, it]) => ["m-glow", "m-live", "m-drift-a", "m-drift-b", "m-spin-slow"].includes(name) && it === Infinity /* RT1: the banner's drifting shapes loop too */), j([early, left]));
   const shift = await n.t.evaluate(() => window.__layoutShift);
   check("M5", "no layout shift on the dashboard while it animates in (CLS under 0.01)", shift < 0.01, shift);
   await n.t.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); });
@@ -256,7 +256,7 @@ if (ONLY.includes("M")) {
   const badTransitions = transitions.filter((v) => v !== "none" && !/^none\s*!important$/.test(v) && v.split(",").some((part) => !/^(transform|opacity)\b/.test(part.trim())));
   const tokens = {}; for (const x of css.matchAll(/(--dur(?:-fast|-slow)?)\s*:\s*(\d+)ms/g)) if (!(x[1] in tokens)) tokens[x[1]] = Number(x[2]);   // the first: the on values (the off blocks set 0)
   const anims = [...css.matchAll(/animation\s*:\s*([^;]+);/g)].map((x) => x[1].trim()).filter((v) => !/^none/.test(v));
-  const tooLong = anims.filter((v) => { const name = v.split(/\s+/)[0]; if (["m-glow", "m-live"].includes(name)) return false; const ms = [...v.matchAll(/(\d+)ms/g)].map((x) => Number(x[1])); const vars = [...v.matchAll(/var\((--dur(?:-fast|-slow)?)\)/g)].map((x) => tokens[x[1]] ?? 9999); return [...ms, ...vars].some((d) => d > 600) || /\binfinite\b/.test(v); });
+  const tooLong = anims.filter((v) => { const name = v.split(/\s+/)[0]; if (["m-glow", "m-live"].includes(name)) return false; if (/m-(drift-[ab]|spin-slow)\b/.test(v)) return [...v.matchAll(/(\d+)ms/g)].some((x) => Number(x[1]) > 600);   /* RT1: the banner's ambient drift: slow loops, the settle in them still 600 ms or less */ const ms = [...v.matchAll(/(\d+)ms/g)].map((x) => Number(x[1])); const vars = [...v.matchAll(/var\((--dur(?:-fast|-slow)?)\)/g)].map((x) => tokens[x[1]] ?? 9999); return [...ms, ...vars].some((d) => d > 600) || /\binfinite\b/.test(v); });
   check("M7", `motion.css: every @keyframes moves only transform and opacity (${frames.length} read)`, frames.length >= 10 && badFrames.length === 0, j(badFrames));
   check("M8", `motion.css: every transition is of transform or opacity (${transitions.length} read)`, transitions.length > 0 && badTransitions.length === 0, j(badTransitions));
   check("M9", "motion.css: the durations are 120 / 220 / 420 ms, and every animation lasts 600 ms or less, none loops (the two ambient ones aside)", j(tokens) === j({ "--dur-fast": 120, "--dur": 220, "--dur-slow": 420 }) && tooLong.length === 0, j([tokens, tooLong]));

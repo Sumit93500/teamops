@@ -142,6 +142,30 @@ Attendance requests, Roster and Bulk attendance follow SD2's look: the shared Pa
 
 Attendance requests, Roster and Bulk attendance follow SD2's look: the shared PageHeader, one soft surface per panel (no boxed cards), rows divided by hairlines with a status dot (waiting amber, approved green, rejected red, ended neutral), the attendance teal for the area, and chips in the area colours' soft fill with their ink text. The roster's shifts take three of the area colours (General teal, Early blue, Night violet; later ones, Part-time among them, neutral); leave amber, a holiday red, a visit cyan, the weekly off plain text. The grid scrolls inside its own region. No animation of its own (`design/at1.css`). See [attendance-requests.md](attendance-requests.md).
 
+## Restyle sweep 1 (RT1, 2026-12-17)
+
+A new look, drawn from the tokens: bright, friendly and colour-coded. Look only: no copy, data, permission, route or stored record changed. `design/tokens.css` is the one variable file (the colour, radius and shadow variables `surface.css` used to repeat moved into it); `design/rt1.css` draws the components and is imported last in `main.jsx`, so it wins over every page's own css; the motion additions are in `design/motion.css`.
+
+| token | light | dark |
+|---|---|---|
+| page ground `--ds-bg` | `#f3f5fb` | `#0b1020` |
+| card `--ds-surface-1` (radius 18, banner 24) | `#ffffff` | `#131a33` |
+| ink `--ds-text` / muted `--ds-text-2` | `#111936` / `#5b6690` (4.5:1 or more) | `#eceffa` / `#a5aed0` |
+| hairline `--ds-border` | `#e6eaf5` | `#263055` |
+| primary `--primary-base` | `#2457f5` for every role; hover `--ds-primary-hover` (`#1b45d6`); tint `--ds-primary-soft` | the dark theme lightens `--ds-primary` as before; the banner keeps the base blue |
+| amber accent `--ds-accent` | `#ffb020`: decoration only (the banner's rotated square), never text | the same |
+| success / warning / danger / info (text on soft fill) | `#0b7a4b` on `#ddf6e8`, `#8a4b00` on `#ffebc8`, `#b3261e` on `#fde4e2`, `#1b45d6` on `#e3ebff` | the earlier dark pairs |
+| shadows | `--ds-shadow-1`: `0 1px 2px rgb(20 30 80 / .06), 0 8px 24px rgb(20 30 80 / .05)`; `--ds-shadow-lift` when a card lifts 3 px | deeper black shadows |
+
+- **A person's accent still wins.** The default blue is `:root:not([data-accent]) { --primary-base: #2457f5 }`; Appearance's accents are `[data-accent]` rules and are unchanged. The role colour (`--role-primary`) stays on avatars and the role swatches.
+- **Shell.** White sidebar (line icons, stroke 2, 18 px; 44 px rows; the active row a primary tint with primary text), a white top bar with a rounded pill search and an avatar circle, a plain title row on pages.
+- **Dashboards.** One primary-blue welcome banner (radius 24) with the greeting, the role and the status chips, three drifting circles and one rotated amber square (CSS only, in the existing `aria-hidden` mesh). The chips on it are solid white with dark ink so their text keeps its contrast on the blue in both themes. Only on a person's home dashboard.
+- **Controls.** Buttons 44 px tall, radius 12: solid blue primary, outline or ghost secondary, `.btn--dark` for one key action; hover brightness, press scale .97. Fields 44 px, radius 12, a primary focus ring. Tables: 52 px rows, muted header labels, a tint on hover, status as pill chips (always with their text); wide tables scroll inside their box.
+- **Motion.** Staggered rise-in (16 px, 0.6 s, steps of 80 ms), card hover lift (3 px and the deeper shadow), bars and rings draw in, a pulsing dot for "checked in", drifting banner shapes. Nothing starts hidden: the final state is the element's own, the entrance is in the keyframe `from`. Off with `prefers-reduced-motion` and the person's Reduce motion choice. See [motion.md](motion.md).
+- **Contrast.** `Target/tools/react/contrast.mjs`: 65 pairs, both themes, 28 settings (every role and accent): 130 measurements, 0 below the minimum. The banner's white text on `#2457f5` is 5.9:1.
+- **Pins moved (marked RT1):** the checks that asserted the solid coloured header, the dark sidebar's colours, the warm canvas or the old motion limits.
+- **Sweep 2** restyles the rest of the screens; those stay coherent through the shared components but are not final.
+
 ## Checks
 
 | check | file | what it covers |

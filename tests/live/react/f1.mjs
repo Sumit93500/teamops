@@ -355,7 +355,7 @@ if (ONLY.includes("C")) {
       const mono = theme === "light" ? ls.every((v, i) => !i || v < ls[i - 1]) : ls.every((v, i) => !i || v > ls[i - 1]);
       check(`C4.${tag}`, `${tag}: the map's five steps run from the card to series 1 (${theme === "light" ? "darker" : "lighter"} each step)`, mono && near(k.seq[4], k.series[0]), j(ls.map((v) => v.toFixed(3))));
     }
-    check(`C5.${theme}`, `${theme}: the Admin's role colour (indigo) and six accents: six different series 1 colours, none fixed`, new Set(seen).size === 6 && seen[0] === seen[1], seen.join(" "));
+    check(`C5.${theme}`, `${theme}: the default blue (RT1: one blue for every role) and six accents: seven different series 1 colours, none fixed`, new Set(seen).size === 7 && seen.length === 7, seen.join(" "));
     // another tab changes the accent: this tab's chart follows
     const t2 = await n.ctx.newPage();
     await t2.goto(N + "/pages/account/appearance.html"); await t2.waitForTimeout(700);

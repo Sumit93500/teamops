@@ -71,8 +71,8 @@ react-ad1.A16-emp,react-ad1,"emp: refused, with no audit-viewed row",x1
 react-ad1.I1,react-ad1,"approved this week counts a visit, a shift change and overtime (3 more than before them)",x1
 react-ad1.I2,react-ad1,approved this week counts a profile change (1 more than before them),x1
 react-ad1.I3,react-ad1,approved this week counts an IT request (1 more than before them),x1
-react-ad1.B-light,react-ad1,today's number is at least 4.5:1 in light (4.94),x1
-react-ad1.B-dark,react-ad1,today's number is at least 4.5:1 in dark (10.98),x1
+react-ad1.B-light,react-ad1,today's number is at least 4.5:1 in light (5.02),x1
+react-ad1.B-dark,react-ad1,today's number is at least 4.5:1 in dark (10.78),x1
 react-ad1.K1,react-ad1,the catalog does not scroll the page sideways at 412,x1
 react-ad1.K2,react-ad1,a switch works from the keyboard,x1
 react-ad1.K3,react-ad1,the log does not scroll the page sideways at 412; its table scrolls inside its own container or draws cards,x1
@@ -689,34 +689,34 @@ react-ci2.Z1.dark.offices,react-ci2,the new pieces' text reads at 4.5:1 in dark 
 react-ci2.Z1.dark.far,react-ci2,the new pieces' text reads at 4.5:1 in dark (far),x1
 react-ci2.Z1.dark.dayout,react-ci2,the new pieces' text reads at 4.5:1 in dark (dayout),x1
 react-ci2.Z2,react-ci2,no page or console errors in any scene,x1
-react-ci3.H-1280-base-admin,react-ci3,"admin at 1280, no session: the hero is 165 px (at most 190), nothing sideways, one button",x1
+react-ci3.H-1280-base-admin,react-ci3,"admin at 1280, no session: the hero is 188 px (at most 190), nothing sideways, one button",x1
 react-ci3.H-1280-base-admin-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-1280-base-admin-S,react-ci3,no session: no summary line,x1
-react-ci3.H-1280-base-hr,react-ci3,"hr at 1280, no session: the hero is 165 px (at most 190), nothing sideways, one button",x1
+react-ci3.H-1280-base-hr,react-ci3,"hr at 1280, no session: the hero is 188 px (at most 190), nothing sideways, one button",x1
 react-ci3.H-1280-base-hr-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-1280-base-hr-S,react-ci3,no session: no summary line,x1
-react-ci3.H-1280-base-fin,react-ci3,"fin at 1280, no session: the hero is 165 px (at most 190), nothing sideways, one button",x1
+react-ci3.H-1280-base-fin,react-ci3,"fin at 1280, no session: the hero is 188 px (at most 190), nothing sideways, one button",x1
 react-ci3.H-1280-base-fin-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-1280-base-fin-S,react-ci3,no session: no summary line,x1
-react-ci3.H-1280-base-emp,react-ci3,"emp at 1280, no session: the hero is 165 px (at most 190), nothing sideways, one button",x1
+react-ci3.H-1280-base-emp,react-ci3,"emp at 1280, no session: the hero is 173 px (at most 190), nothing sideways, one button",x1
 react-ci3.H-1280-base-emp-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-1280-base-emp-S,react-ci3,no session: no summary line,x1
-react-ci3.H-1280-base-it,react-ci3,"it at 1280, no session: the hero is 165 px (at most 190), nothing sideways, one button",x1
+react-ci3.H-1280-base-it,react-ci3,"it at 1280, no session: the hero is 173 px (at most 190), nothing sideways, one button",x1
 react-ci3.H-1280-base-it-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-1280-base-it-S,react-ci3,no session: no summary line,x1
-react-ci3.H-1280-sessions-admin,react-ci3,"admin at 1280, 2 sessions: the hero is 198 px (at most 230), nothing sideways, one button",x1
+react-ci3.H-1280-sessions-admin,react-ci3,"admin at 1280, 2 sessions: the hero is 206 px (at most 230), nothing sideways, one button",x1
 react-ci3.H-1280-sessions-admin-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-1280-sessions-admin-S,react-ci3,"the summary line ""2 sessions, ... so far"", collapsed at first",x1
-react-ci3.H-1280-sessions-hr,react-ci3,"hr at 1280, 2 sessions: the hero is 198 px (at most 230), nothing sideways, one button",x1
+react-ci3.H-1280-sessions-hr,react-ci3,"hr at 1280, 2 sessions: the hero is 206 px (at most 230), nothing sideways, one button",x1
 react-ci3.H-1280-sessions-hr-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-1280-sessions-hr-S,react-ci3,"the summary line ""2 sessions, ... so far"", collapsed at first",x1
-react-ci3.H-1280-sessions-fin,react-ci3,"fin at 1280, 2 sessions: the hero is 198 px (at most 230), nothing sideways, one button",x1
+react-ci3.H-1280-sessions-fin,react-ci3,"fin at 1280, 2 sessions: the hero is 206 px (at most 230), nothing sideways, one button",x1
 react-ci3.H-1280-sessions-fin-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-1280-sessions-fin-S,react-ci3,"the summary line ""2 sessions, ... so far"", collapsed at first",x1
-react-ci3.H-1280-sessions-emp,react-ci3,"emp at 1280, 2 sessions: the hero is 198 px (at most 230), nothing sideways, one button",x1
+react-ci3.H-1280-sessions-emp,react-ci3,"emp at 1280, 2 sessions: the hero is 206 px (at most 230), nothing sideways, one button",x1
 react-ci3.H-1280-sessions-emp-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-1280-sessions-emp-S,react-ci3,"the summary line ""2 sessions, ... so far"", collapsed at first",x1
-react-ci3.H-1280-sessions-it,react-ci3,"it at 1280, 2 sessions: the hero is 198 px (at most 230), nothing sideways, one button",x1
+react-ci3.H-1280-sessions-it,react-ci3,"it at 1280, 2 sessions: the hero is 206 px (at most 230), nothing sideways, one button",x1
 react-ci3.H-1280-sessions-it-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-1280-sessions-it-S,react-ci3,"the summary line ""2 sessions, ... so far"", collapsed at first",x1
 react-ci3.H-412-base-admin,react-ci3,"admin at 412, no session: the hero is 357 px (at most 360), nothing sideways, one button",x1
@@ -1170,7 +1170,7 @@ react-f1.C1.light.pink,react-f1,"light.pink: series 1 is the accent; the headcou
 react-f1.C2.light.pink,react-f1,light.pink: every series colour 3:1 or more on the card,x1
 react-f1.C3.light.pink,react-f1,light.pink: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
 react-f1.C4.light.pink,react-f1,light.pink: the map's five steps run from the card to series 1 (darker each step),x1
-react-f1.C5.light,react-f1,"light: the Admin's role colour (indigo) and six accents: six different series 1 colours, none fixed",x1
+react-f1.C5.light,react-f1,"light: the default blue (RT1: one blue for every role) and six accents: seven different series 1 colours, none fixed",x1
 react-f1.C6.light,react-f1,light: a change of accent in another tab recolours this tab's chart,x1
 react-f1.C1.dark.role,react-f1,"dark.role: series 1 is the accent; the headcount bars and the old column bars are drawn in it, at once",x1
 react-f1.C2.dark.role,react-f1,dark.role: every series colour 3:1 or more on the card,x1
@@ -1200,7 +1200,7 @@ react-f1.C1.dark.pink,react-f1,"dark.pink: series 1 is the accent; the headcount
 react-f1.C2.dark.pink,react-f1,dark.pink: every series colour 3:1 or more on the card,x1
 react-f1.C3.dark.pink,react-f1,dark.pink: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
 react-f1.C4.dark.pink,react-f1,dark.pink: the map's five steps run from the card to series 1 (lighter each step),x1
-react-f1.C5.dark,react-f1,"dark: the Admin's role colour (indigo) and six accents: six different series 1 colours, none fixed",x1
+react-f1.C5.dark,react-f1,"dark: the default blue (RT1: one blue for every role) and six accents: seven different series 1 colours, none fixed",x1
 react-f1.C6.dark,react-f1,dark: a change of accent in another tab recolours this tab's chart,x1
 react-f1.C7,react-f1,light to dark from the header: the bars recolour at once to dark's series 1,x1
 react-f1.C8.light,react-f1,hr light: the role's colour draws the leave-chart bars,x1
@@ -3063,7 +3063,7 @@ react-sd2.M3,react-sd2,"the account menu's Reduce motion: on, kept for the perso
 react-sd2.M4,react-sd2,"motion on: the page animates as it enters, and 900 ms later only the two ambient loops still run (Nova's glow, the live dot)",x1
 react-sd2.M5,react-sd2,no layout shift on the dashboard while it animates in (CLS under 0.01),x1
 react-sd2.M6,react-sd2,a hidden tab rests the ambient loops (paused),x1
-react-sd2.M7,react-sd2,motion.css: every @keyframes moves only transform and opacity (22 read),x1
+react-sd2.M7,react-sd2,motion.css: every @keyframes moves only transform and opacity (25 read),x1
 react-sd2.M8,react-sd2,motion.css: every transition is of transform or opacity (9 read),x1
 react-sd2.M9,react-sd2,"motion.css: the durations are 120 / 220 / 420 ms, and every animation lasts 600 ms or less, none loops (the two ambient ones aside)",x1
 react-sd2.M10,react-sd2,"motion.css: off under prefers-reduced-motion, data-motion=""reduce"" and data-motion=""off""",x1

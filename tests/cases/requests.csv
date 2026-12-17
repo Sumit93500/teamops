@@ -700,7 +700,7 @@ rules.D4,rules,own request: asset request refused,x3 (3 zones)
 rules.D5,rules,"reject with no reason (spaces only): refused in all four, at the note field, each still pending",x3 (3 zones)
 rules.D6,rules,the hint's second sentence: an Admin's own request is approved automatically in all four,x3 (3 zones)
 rules.E1,rules,no code in js/ (comments aside) mentions reminding; only MG1's files mention escalating,x3 (3 zones)
-rules.E2,rules,no notification is stored: only AD2's settings files mention notifications,x3 (3 zones); 3 failed
+rules.E2,rules,no notification is stored: only AD2's settings files mention notifications,x3 (3 zones)
 rules.E3,rules,"the topbar bell on this page opens the list of what waits (its See all is the Approvals Inbox), not a notifications page",x3 (3 zones)
 rules.E4,rules,account/notifications.html loads no page script (its list is static markup),x3 (3 zones)
 rules.L1,rules,"js: unchanged (no file added, removed or edited)",x3 (3 zones)

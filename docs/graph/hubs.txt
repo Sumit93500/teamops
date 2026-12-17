@@ -21,6 +21,6 @@ God nodes (most connected):
   20. Input() - 171 edges
   21. PageHeader() - 160 edges
   22. EmptyState() - 151 edges
-  23. todayIso() - 149 edges
-  24. Select() - 149 edges
+  23. Select() - 149 edges
+  24. todayIso() - 149 edges
   25. Table() - 143 edges

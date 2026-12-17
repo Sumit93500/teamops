@@ -10,18 +10,7 @@
    - Type: two display sizes for big numerals and the greeting; tabular numerals where numbers line up.
    ========================================================================================================================== */
 :root {
-  --ds-bg: #f5f3ef;                 /* warm neutral canvas */
-  --ds-surface-1: #ffffff;
-  --ds-surface-2: #faf8f5;
-  --ds-surface-3: #f0ede8;
-  --ds-border: #e7e2da;             /* dividers */
-  --ds-text-3: #57606e;             /* small print: 4.5:1 on the warm canvas */
-
-  --ds-radius-lg: 16px;  --ds-radius-xl: 20px;
-  --ds-shadow-1: 0 1px 2px rgb(41 37 36 / 0.04), 0 2px 10px rgb(41 37 36 / 0.05);
-  --ds-shadow-2: 0 2px 6px rgb(41 37 36 / 0.05), 0 12px 32px rgb(41 37 36 / 0.08);
-  --ds-shadow-lift: 0 6px 18px rgb(41 37 36 / 0.10), 0 18px 40px rgb(41 37 36 / 0.08);
-
+  /* RT1: the canvas, surfaces, borders, radii and shadows are in tokens.css now (the one variable file) */
   --ds-display-1: 40px;  --ds-display-2: 32px;
   --ds-numeric: tabular-nums;
 
@@ -33,19 +22,9 @@
   --dom-approvals: #1d4ed8;   --dom-approvals-soft: #e8eefc;   --dom-approvals-ink: #1e40af;
   --dom-alert: #b91c1c;       --dom-alert-soft: #fcebea;       --dom-alert-ink: #991b1b;
   --dom-it: #0e7490;          --dom-it-soft: #e2f3f7;          --dom-it-ink: #155e75;
-  --dom-neutral: #57606e;     --dom-neutral-soft: #efece7;     --dom-neutral-ink: #3f4652;
+  --dom-neutral: #5b6690;     --dom-neutral-soft: #eceff9;     --dom-neutral-ink: #3d4670;
 }
 [data-theme="dark"] {
-  --ds-bg: #0a0e18;                 /* deep ink canvas */
-  --ds-surface-1: #121827;
-  --ds-surface-2: #0e1320;
-  --ds-surface-3: #1a2233;
-  --ds-border: #222c3f;
-  --ds-text-3: #97a2b4;             /* (the dark value again: this layer's light one would win otherwise) */
-  --ds-shadow-1: 0 1px 2px rgb(0 0 0 / 0.40), 0 6px 18px rgb(0 0 0 / 0.22);
-  --ds-shadow-2: 0 2px 8px rgb(0 0 0 / 0.40), 0 14px 34px rgb(0 0 0 / 0.32);
-  --ds-shadow-lift: 0 8px 22px rgb(0 0 0 / 0.45), 0 20px 44px rgb(0 0 0 / 0.30);
-
   --dom-attendance: #4fd8c4;  --dom-attendance-soft: #0f2a2a;  --dom-attendance-ink: #8ee8db;
   --dom-leave: #f4b74a;       --dom-leave-soft: #2e2311;       --dom-leave-ink: #f8d08a;
   --dom-tasks: #b9a2fb;       --dom-tasks-soft: #221c38;       --dom-tasks-ink: #d4c6fd;

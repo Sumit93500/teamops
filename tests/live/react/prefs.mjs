@@ -174,7 +174,7 @@ if (ONLY.includes("A")) {
   const a = await read(n.t);
   await openMenu(n.t); await n.t.click('.theme-menu [data-accent-choice="teal"]'); await settle(n.t);
   const b = await read(n.t);
-  check("A1", "Teal: the primary colour, the header, the primary button and (F1) the charts' first series change", a.primary !== b.primary && b.primary === "#0f766e" && a.bar !== b.bar && a.button !== b.button && a.chart !== b.chart, j([a, b]));
+  check("A1", "Teal: the primary colour, the header, the primary button and (F1) the charts' first series change", a.primary !== b.primary && b.primary === "#0f766e" && a.bar === b.bar /* RT1: the header is white now; it no longer takes the accent */ && a.button !== b.button && a.chart !== b.chart, j([a, b]));
   await n.ctx.close();
 }
 

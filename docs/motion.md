@@ -7,8 +7,9 @@ Built in SD2 (2026-11-29). One motion system for the whole app: `app/src/design/
 - **Only `transform` and `opacity`** are animated or transitioned. Nothing animates width, height, top, left or anything else that moves the layout.
   - Since SD2, the desktop sidebar changes width at once (S1 animated the grid's columns); its labels fade in.
   - A progress bar grows by `scaleX` instead of animating its width.
-- **600 ms at most** for every animation, except the two ambient loops below.
-- **No infinite animation** except Nova's idle glow and the live dot. Both rest (`animation-play-state: paused`) while the tab is hidden (`<html data-tab-hidden>`, set by `ui/motion.js`).
+- **600 ms at most** for every animation, except the ambient loops below.
+- **No infinite animation** except Nova's idle glow, the live dot, and (RT1) the dashboard banner's slow drift (its circles `m-drift-a` / `m-drift-b` and the amber square `m-spin-slow`, transform only) and the pulsing "checked in" dot. They rest (`animation-play-state: paused`) while the tab is hidden (`<html data-tab-hidden>`, set by `ui/motion.js`) and stop with reduced motion.
+- **RT1:** the rise-in moves 16 px, with steps of 80 ms (0.1 s at most); a card with nothing to press in it lifts 3 px on hover (`rt1.css`: a card holding a button or a field never lifts, because the card would slide away from the pointer).
 - **No animation library.** CSS keyframes and a few lines of script.
 - **Off means off.** No animation runs at all, and every transition is instant, when:
   - the device asks for reduced motion (`prefers-reduced-motion`);
