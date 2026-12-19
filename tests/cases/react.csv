@@ -352,7 +352,7 @@ react-att3.W.1280.dark,react-att3,"dashboard/hr.html at 1280, dark: no sideways 
 react-att3.W.412.light,react-att3,"dashboard/hr.html at 412, light: no sideways scroll",x1
 react-att3.W.412.dark,react-att3,"dashboard/hr.html at 412, dark: no sideways scroll",x1
 react-att3.E,react-att3,no page or console errors,x1
-react-back.C1,react-back,"pages checked 25 of 25: every detail, edit and create page shows Back (44 px, ""Back to ..."", first in the keyboard order)",x1
+react-back.C1,react-back,"pages checked 26 of 26: every detail, edit and create page shows Back (44 px, ""Back to ..."", first in the keyboard order)",x1
 react-back.C2,react-back,at least 20 such pages are routed (the count is real),x1
 react-back.C3,react-back,no loop: Back from any deep link goes up and ends on a page without Back,x1
 react-back.J0,react-back,the HR dashboard links to a detail page (/pages/attendance/regularization.html),x1
@@ -444,7 +444,7 @@ react-cd1.R3,react-cd1,"the run page: filters, a result table with only the team
 react-cd1.R4,react-cd1,Save these filters stores them for this person only,x1
 react-cd1.R5,react-cd1,reopening the report uses the saved filters,x1
 react-cd1.R6,react-cd1,"a report the person may not run says so (no table), never runs",x1
-react-cd1.R7,react-cd1,"HR's list is grouped People, Attendance, Leave, Documents (no Money)",x1
+react-cd1.R7,react-cd1,"HR's list is grouped People, Attendance, Leave, Money, Documents, Assets and IT, Admin",x1
 react-cd1.R8,react-cd1,"Export CSV: the report's columns in order, one row per result",x1
 react-cd1.R9,react-cd1,Finance sees the Money group,x1
 react-cd1.X1,react-cd1,"the review set: 22 screens at 1280 and 412, light and dark, none scrolls sideways",x1
@@ -499,7 +499,7 @@ react-ch1.R8,react-ch1,turning birthday off saves (audited),x1
 react-ch1.R9,react-ch1,a rule that is off shows nothing (the Admin's card has no birthday left),x1
 react-ch1.S1,react-ch1,Letters is in the sidebar for HR and the Admin only,x1
 react-ch1.S2,react-ch1,"in the People group, after Users, Departments, Designations and Roles (those HR may open), before the imports",x1
-react-ch1.S3,react-ch1,"170 permissions in 65 modules (Admin 165, HR 100, Finance 75, Employee 42, IT 57)",x1
+react-ch1.S3,react-ch1,"171 permissions in 66 modules (Admin 166, HR 100, Finance 75, Employee 42, IT 57)",x1
 react-ch1.X1,react-ch1,"the review set: 40 screens at 1280 and 412, light and dark, none scrolls sideways",x1
 react-ch1.Z1,react-ch1,no page errors and no console errors,x1
 react-charts.L.1280.light,react-charts,"every chart and the map drawn, named, read out, tabled; no sideways scroll",x1
@@ -578,7 +578,7 @@ react-ci1.G1#8,react-ci1,"it/request.html (emp): one link, ""Back to My IT reque
 react-ci1.G1#9,react-ci1,"it/request.html (admin): one link, ""Back to IT requests"", going to its parent",x1
 react-ci1.G2,react-ci1,the link goes to the parent page,x1
 react-ci1.G4,react-ci1,"of the 10 pages that are neither in the sidebar nor a child page, only the four with a parent show one (RT2)",x1
-react-ci1.G3,react-ci1,none of the 78 sidebar pages shows a back link,x5 (5 roles)
+react-ci1.G3,react-ci1,none of the 79 sidebar pages shows a back link,x5 (5 roles)
 react-ci1.H1,react-ci1,"a third device: the check-in is refused in words (the limit, ask an Admin), the button is still there, nothing is written",x1
 react-ci1.X1,react-ci1,checkin at 1280 light: no sideways scroll; the panel inside the window,x1
 react-ci1.X2,react-ci1,checkout at 1280 light: no sideways scroll; the panel inside the window,x1
@@ -1402,6 +1402,71 @@ react-fs1.W-inbox-1280d,react-fs1,inbox at 1280 dark: no sideways scroll,x1
 react-fs1.C-light,react-fs1,"light: the file words, the tag and the buttons are 4.5:1 or more",x1
 react-fs1.C-dark,react-fs1,"dark: the file words, the tag and the buttons are 4.5:1 or more",x1
 react-fs1.X1,react-fs1,no page or console errors,x1
+react-ft1.G1,react-ft1,"the Admin's sidebar has Connected apps once, in System",x1
+react-ft1.G2-hr,react-ft1,hr: no link; neither page opens (403),x1
+react-ft1.G2-fin,react-ft1,fin: no link; neither page opens (403),x1
+react-ft1.G2-mgr,react-ft1,mgr: no link; neither page opens (403),x1
+react-ft1.G2-emp,react-ft1,emp: no link; neither page opens (403),x1
+react-ft1.G3,react-ft1,the Admin's search finds Connected apps,x1
+react-ft1.A1,react-ft1,"nine apps, each Not connected, with its purpose and Set up",x1
+react-ft1.A2,react-ft1,the demo note says no real connection is made,x1
+react-ft1.A3,react-ft1,a sidebar page: no Back control,x1
+react-ft1.A4,react-ft1,Set up opens the app's page with Back to Connected apps,x1
+react-ft1.A5,react-ft1,a value shaped like a token is refused and nothing is stored,x1
+react-ft1.A6,react-ft1,"Connect records the intent: Connected, by the Admin, demo, only the app's own non-secret fields",x1
+react-ft1.A7,react-ft1,the toast says it is a demo,x1
+react-ft1.A8,react-ft1,"one audit row: the app's key and the field names, never a value",x1
+react-ft1.A9,react-ft1,"no key, token or password anywhere in the store",x1
+react-ft1.A10,react-ft1,a change is saved and audited by field name only,x1
+react-ft1.A11,react-ft1,"Disconnect asks first, then it reads Not connected; audited",x1
+react-ft1.A12,react-ft1,"its history lists connect, change and disconnect",x1
+react-ft1.A13,react-ft1,an unknown app says so,x1
+react-ft1.A14,react-ft1,Back returns to Connected apps,x1
+react-ft1.T1,react-ft1,My requests lists the ticket as HD-0002,x1
+react-ft1.T2,react-ft1,the queue shows HD-0001 and HD-0002,x1
+react-ft1.T3,react-ft1,"the search finds it with or without zeros (HD-0002, hd-2, #2, 2, 0002)",x1
+react-ft1.T4,react-ft1,?id=HD-0002 opens HD-2: the subtitle says HD-0002,x1
+react-ft1.T5,react-ft1,Copy id copies HD-0002,x1
+react-ft1.T6,react-ft1,Back goes to the Helpdesk queue,x1
+react-ft1.S1,react-ft1,the salary fields are only for Payslip and pay,x1
+react-ft1.S2,react-ft1,Which payslip offers only the person's own payslips; seven sub-reasons,x1
+react-ft1.S3,react-ft1,sent as HD-0003 with the sub-reason and the month key; the stored id stays HD-3,x1
+react-ft1.S4,react-ft1,older tickets keep their shape (no salary key added),x1
+react-ft1.S5,react-ft1,the requester sees what is wrong and opens their own payslip read only,x1
+react-ft1.S6,react-ft1,the link opens that month's payslip,x1
+react-ft1.S7,react-ft1,the Salary chip keeps only Payslip and pay tickets,x1
+react-ft1.S8,react-ft1,the row says what is wrong,x1
+react-ft1.S9,react-ft1,a handler sees the payslip link only with their own payslips:view,x1
+react-ft1.X1,react-ft1,"the leaver's assets, live from the register, each Not returned",x1
+react-ft1.X2,react-ft1,the gate line says the exit can't complete until each is returned or waived,x1
+react-ft1.X3,react-ft1,HR can't record a return in the register: that is IT's (assets:issue),x1
+react-ft1.X4,react-ft1,HR marks one Lost with an amount: a note for the settlement,x1
+react-ft1.X5,react-ft1,HR waives it with a reason; audited without the reason's words,x1
+react-ft1.X6,react-ft1,the Admin (assets:issue) records the return: the register takes it back,x1
+react-ft1.X7,react-ft1,the register holds the return,x1
+react-ft1.X8-rohan,react-ft1,"rohan: no recovery card (never the leaver, never their own clearance)",x1
+react-ft1.X8-mgr,react-ft1,"mgr: no recovery card (never the leaver, never their own clearance)",x1
+react-ft1.N1,react-ft1,the countdown: 20 days to the last working day,x1
+react-ft1.N2,react-ft1,"the grade's 60 days, served 20, short 40",x1
+react-ft1.N3,react-ft1,"HR waives 40 days with a reason: shown on the card, audited without the words",x1
+react-ft1.N4,react-ft1,"the settlement card names the waiver, so the statement can follow it",x1
+react-ft1.N5,react-ft1,the Exit list counts down in the last-day cell,x1
+react-ft1.N6,react-ft1,the notice by grade card lists Level 3 with 60,x1
+react-ft1.N7,react-ft1,the leaver's Resignation card counts down and says the notice was waived,x1
+react-ft1.N8,react-ft1,the leaver sees their notice but can't act on it,x1
+react-ft1.R1,react-ft1,the Reports page has the new Assets and IT and Admin groups,x1
+react-ft1.R2,react-ft1,the new reports are listed for the Admin,x1
+react-ft1.R3,react-ft1,Connected apps status runs: nine rows,x1
+react-ft1.R4,react-ft1,the CSV writes ONE audit row with the report id and the row count,x1
+react-ft1.R5,react-ft1,Exit pipeline shows Rohan's exit with the countdown,x1
+react-ft1.R6,react-ft1,HR sees exit and helpdesk reports but never Connected apps,x1
+react-ft1.R7,react-ft1,an employee can't run an HR report,x1
+react-ft1.M1,react-ft1,"every master card has a one-line description, a live count and in use",x1
+react-ft1.V-1280light,react-ft1,1280 light: no sideways page scroll on the seven FT1 pages,x1
+react-ft1.V-1280dark,react-ft1,1280 dark: no sideways page scroll on the seven FT1 pages,x1
+react-ft1.V-412light,react-ft1,412 light: no sideways page scroll on the seven FT1 pages,x1
+react-ft1.V-412dark,react-ft1,412 dark: no sideways page scroll on the seven FT1 pages,x1
+react-ft1.E1,react-ft1,no page error and no console error in the whole run,x1
 react-fx1.F1,react-fx1,a phone-only save on the employee form adds nothing to Job history,x1
 react-fx1.F2,react-fx1,"changing the designation on the form saves it and adds ONE applied entry dated today (reason, editor)",x1
 react-fx1.F3,react-fx1,the form's own audit is what it was (a user edit); the entry adds no job-change event; nothing is pending,x1
@@ -3308,7 +3373,7 @@ react-side.A2,react-side,"collapsed: the label shows as a chip on hover (""Atten
 react-side.A3,react-side,"collapsed: the active item is marked (aria-current, its own background)",x1
 react-side.A4,react-side,collapsed: no group headings; the brand is its mark only; the count is a small number on the icon; the person's avatar stays in the header,x1
 react-side.A5,react-side,expanded: every item of the open group shows its icon and label (RT2: the others are folded); the group headings; no section buttons; the brand's name; the avatar and name; the count; Dashboard current,x1
-react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (82), the same links as collapsed",x5 (5 roles)
+react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (83), the same links as collapsed",x5 (5 roles)
 react-side.K1.expanded,react-side,"expanded: Tab goes brand, the toggle, then Find a page (expanded) or the first pinned page (collapsed) (SD1, RT2)",x1
 react-side.K2.expanded,react-side,"expanded: Enter toggles, Space toggles back, focus stays on the toggle",x1
 react-side.K1.collapsed,react-side,"collapsed: Tab goes brand, the toggle, then Find a page (expanded) or the first pinned page (collapsed) (SD1, RT2)",x1
@@ -3346,7 +3411,7 @@ react-status.M-pay#2,react-status,"Pay proposals: pending, approved, rejected, w
 react-status.M-pay#3,react-status,"Pay recommendations: sent, approved, changed, rejected",x1
 react-status.M-approvals,react-status,"Approvals inbox (every kind, decided): pending, approved, rejected",x1
 react-status.M-ticket,react-status,"tickets and tasks keep their own statuses (open, in-progress, done are not decisions)",x1
-react-status.U1,react-status,"modules checked 18 of 20, 2 parked: each module's page shows the shared pill (icon + word) and no ""Rejected"" / ""Declined"" status",x1
+react-status.U1,react-status,"modules checked 20 of 20, 0 parked: each module's page shows the shared pill (icon + word) and no ""Rejected"" / ""Declined"" status",x1
 react-status.T1,react-status,"My requests' status filter reads All, Pending, Approved, Denied, each with its count",x1
 react-status.T2,react-status,sorting Team leave by status puts Pending first,x1
 react-status.T3-light,react-status,"light: Pending, Approved and Denied each have their own colour, icon and word",x1
@@ -3455,7 +3520,7 @@ react-te1.S1,react-te1,Petty cash and Budgets are in the Money group for Finance
 react-te1.S2,react-te1,they follow Expenses,x1
 react-te1.S3,react-te1,"finance/petty-cash.html: a sidebar page, no back link or breadcrumb",x1
 react-te1.S4,react-te1,"finance/budgets.html: a sidebar page, no back link or breadcrumb",x1
-react-te1.S5,react-te1,"170 permissions in 65 modules (Admin 165, HR 100, Finance 75, Employee 42, IT 57)",x1
+react-te1.S5,react-te1,"171 permissions in 66 modules (Admin 166, HR 100, Finance 75, Employee 42, IT 57)",x1
 react-te1.X1,react-te1,"the review set: 28 screens at 1280 and 412, light and dark, none scrolls sideways",x1
 react-te1.Z1,react-te1,no page errors and no console errors,x1
 react-users.R.users-list,react-users,admin opens users/users-list.html: the same outcome,x5 (5 roles)
