@@ -100,3 +100,4 @@ PY1,2026-12-16,3fdb959,32390,0,32390,payroll inputs: PF and ESI per person; over
 PY2,2026-12-16,25983d1,32854,0,32854,payroll payment: payment states; bank file; final settlement; arrears; four older bug fixes; 170 permissions; 66/66 mutants; dumps identical
 MD1,2026-12-17,b66b156,33206,0,33206,hub + data quality + seed pack; 28/28 mutants; 6 runs of two moved pins rerun alone and pass
 RT1,2026-12-18,5f33966,33206,0,33206,restyle sweep 1; look only; tokens + shell + dashboards banner + controls; 130 contrast pairs; 3 pins moved (prefs A1; f1 C5; sd2 M4 M9); no new permission (170)
+RT2,2026-12-19,664e1dc,33339,0,33339,a richer look: cream; colour per area; depth; accent chooser; grouped sidebar per role; Back on detail pages; one status pill (18 of 20 modules; Settlements and Pay recommendations parked); no new permission (170)

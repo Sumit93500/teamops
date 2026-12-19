@@ -71,8 +71,8 @@ react-ad1.A16-emp,react-ad1,"emp: refused, with no audit-viewed row",x1
 react-ad1.I1,react-ad1,"approved this week counts a visit, a shift change and overtime (3 more than before them)",x1
 react-ad1.I2,react-ad1,approved this week counts a profile change (1 more than before them),x1
 react-ad1.I3,react-ad1,approved this week counts an IT request (1 more than before them),x1
-react-ad1.B-light,react-ad1,today's number is at least 4.5:1 in light (5.02),x1
-react-ad1.B-dark,react-ad1,today's number is at least 4.5:1 in dark (10.78),x1
+react-ad1.B-light,react-ad1,today's number is at least 4.5:1 in light (5.23),x1
+react-ad1.B-dark,react-ad1,today's number is at least 4.5:1 in dark (9.93),x1
 react-ad1.K1,react-ad1,the catalog does not scroll the page sideways at 412,x1
 react-ad1.K2,react-ad1,a switch works from the keyboard,x1
 react-ad1.K3,react-ad1,the log does not scroll the page sideways at 412; its table scrolls inside its own container or draws cards,x1
@@ -256,7 +256,7 @@ react-at1.B5,react-at1,"a wrong check-in time on 4 Dec: sent to Sneha Rao, liste
 react-at1.B6,react-at1,"...stored as a day fix, pending, the recorded time kept",x1
 react-at1.B7,react-at1,"someone else's request isn't reachable: Rohan's page doesn't show Arjun's, and he has no To decide",x1
 react-at1.B8,react-at1,Cancel asks first; Keep it leaves the request waiting,x1
-react-at1.B9,react-at1,...and Cancel request cancels it (the row says Cancelled),x1
+react-at1.B9,react-at1,"...and Cancel request cancels it (the row says Withdrawn, RT2: was Cancelled)",x1
 react-at1.C1,react-at1,"Arjun can't decide his own: no To decide tab, no Approve on his row",x1
 react-at1.C1b,react-at1,"self-approval: Omar (HR, nobody manages him) asked a fix; it is not on his own To decide, and his inbox has nothing of his",x1
 react-at1.C2,react-at1,"a manager outside the relation (Kabir manages Meera): Arjun's request isn't on his To decide, nor in his inbox",x1
@@ -352,6 +352,44 @@ react-att3.W.1280.dark,react-att3,"dashboard/hr.html at 1280, dark: no sideways 
 react-att3.W.412.light,react-att3,"dashboard/hr.html at 412, light: no sideways scroll",x1
 react-att3.W.412.dark,react-att3,"dashboard/hr.html at 412, dark: no sideways scroll",x1
 react-att3.E,react-att3,no page or console errors,x1
+react-back.C1,react-back,"pages checked 25 of 25: every detail, edit and create page shows Back (44 px, ""Back to ..."", first in the keyboard order)",x1
+react-back.C2,react-back,at least 20 such pages are routed (the count is real),x1
+react-back.C3,react-back,no loop: Back from any deep link goes up and ends on a page without Back,x1
+react-back.J0,react-back,the HR dashboard links to a detail page (/pages/attendance/regularization.html),x1
+react-back.J1,react-back,the detail page's Back names the dashboard,x1
+react-back.J2,react-back,Back returns to the dashboard,x1
+react-back.L0,react-back,the list shows a person to open,x1
+react-back.L1,react-back,the profile's Back names the list (in-app origin),x1
+react-back.L2,react-back,Back restores the search and the filter,x1
+react-back.L3,react-back,Back restores the page number and the scroll,x1
+react-back.D1,react-back,a deep link's Back names the parent list,x1
+react-back.D2,react-back,and goes there,x1
+react-back.D3,react-back,an employee's deep link to a payslip goes up to My payslips,x1
+react-back.D4,react-back,a parent the person may not open gives way to their dashboard,x1
+react-back.S1,react-back,Save shows a toast and returns to the list,x1
+react-back.S2,react-back,the browser's back from there does not reopen the form,x1
+react-back.F1,react-back,a clean form: Back leaves at once (no question),x1
+react-back.F2,react-back,"a dirty form: Back asks ""Leave without saving?""",x1
+react-back.F3,react-back,Stay keeps the form and what was typed,x1
+react-back.F4,react-back,the browser's back button asks too,x1
+react-back.F5,react-back,Alt+Left asks too (headless Chromium may not map it to history back: then the page simply stays),x1
+react-back.F6,react-back,Leave goes back,x1
+react-back.K1,react-back,"Tab from the start of the page lands on Back first, named ""Back to ...""",x1
+react-back.K2,react-back,Enter on it goes back,x1
+react-back.R-on,react-back,the arrow's 3 px nudge is animated with motion on,x1
+react-back.R-reduce,react-back,with reduced motion the arrow doesn't animate,x1
+react-back.P1,react-back,"the empty box lists the recent pages, newest first, at most 5",x1
+react-back.P2,react-back,they are kept for this person,x1
+react-back.P3,react-back,signing out clears them,x1
+react-back.W-admin-1280,react-back,"admin at 1280: Back is there, 44 px, named, first",x1
+react-back.W-admin-412,react-back,"admin at 412: Back is there, 44 px, named, first",x1
+react-back.W-hr-1280,react-back,"hr at 1280: Back is there, 44 px, named, first",x1
+react-back.W-hr-412,react-back,"hr at 412: Back is there, 44 px, named, first",x1
+react-back.W-fin-1280,react-back,"fin at 1280: Back is there, 44 px, named, first",x1
+react-back.W-fin-412,react-back,"fin at 412: Back is there, 44 px, named, first",x1
+react-back.W-emp-1280,react-back,"emp at 1280: Back is there, 44 px, named, first",x1
+react-back.W-emp-412,react-back,"emp at 412: Back is there, 44 px, named, first",x1
+react-back.Z1,react-back,no page error,x1
 react-cd1.C1,react-cd1,"Calendar is in the sidebar for an employee and is the page they opened (no back link, no breadcrumb)",x1
 react-cd1.C2,react-cd1,December 2026 is drawn; today (11) is marked; the layers are chips and the birthday layer is not offered while the switch is off,x1
 react-cd1.C3,react-cd1,"a teammate's leave shows only as ""Rohan: Away"" on 14 and 15 Dec; the type, the reason and the pending request are nowhere on the page",x1
@@ -539,7 +577,7 @@ react-ci1.G1#7,react-ci1,"visits/visit.html (admin): one link, ""Back to Team vi
 react-ci1.G1#8,react-ci1,"it/request.html (emp): one link, ""Back to My IT requests"", going to its parent",x1
 react-ci1.G1#9,react-ci1,"it/request.html (admin): one link, ""Back to IT requests"", going to its parent",x1
 react-ci1.G2,react-ci1,the link goes to the parent page,x1
-react-ci1.G4,react-ci1,none of the 10 pages that are neither in the sidebar nor a child page shows one,x1
+react-ci1.G4,react-ci1,"of the 10 pages that are neither in the sidebar nor a child page, only the four with a parent show one (RT2)",x1
 react-ci1.G3,react-ci1,none of the 78 sidebar pages shows a back link,x5 (5 roles)
 react-ci1.H1,react-ci1,"a third device: the check-in is refused in words (the limit, ask an Admin), the button is still there, nothing is written",x1
 react-ci1.X1,react-ci1,checkin at 1280 light: no sideways scroll; the panel inside the window,x1
@@ -900,9 +938,9 @@ react-cv1c.T1024l,react-cv1c,"1024 light: no sideways scroll, the Status column 
 react-cv1c.T1024lc,react-cv1c,1024 light: no status chip wraps onto a second line,x1
 react-cv1c.T1024d,react-cv1c,"1024 dark: no sideways scroll, the Status column whole (7 columns shown)",x1
 react-cv1c.T1024dc,react-cv1c,1024 dark: no status chip wraps onto a second line,x1
-react-cv1c.T1280l,react-cv1c,"1280 light: no sideways scroll, the Status column whole (9 columns shown)",x1
+react-cv1c.T1280l,react-cv1c,"1280 light: no sideways scroll, the Status column whole (8 columns shown)",x1
 react-cv1c.T1280lc,react-cv1c,1280 light: no status chip wraps onto a second line,x1
-react-cv1c.T1280d,react-cv1c,"1280 dark: no sideways scroll, the Status column whole (9 columns shown)",x1
+react-cv1c.T1280d,react-cv1c,"1280 dark: no sideways scroll, the Status column whole (8 columns shown)",x1
 react-cv1c.T1280dc,react-cv1c,1280 dark: no status chip wraps onto a second line,x1
 react-cv1c.T1440l,react-cv1c,"1440 light: no sideways scroll, the Status column whole (9 columns shown)",x1
 react-cv1c.T1440lc,react-cv1c,1440 light: no status chip wraps onto a second line,x1
@@ -1142,65 +1180,57 @@ react-f1.H8,react-f1,the Admin's headcount and attendance-rate charts still draw
 react-f1.H9,react-f1,the Employee's working hours chart still draws,x1
 react-f1.H10.412,react-f1,"Finance at 412: both charts have room and stay inside the window, no sideways scroll",x1
 react-f1.H10.768,react-f1,"Finance at 768: both charts have room and stay inside the window, no sideways scroll",x1
-react-f1.C1.light.role,react-f1,"light.role: series 1 is the accent; the headcount bars and the old column bars are drawn in it, at once",x1
-react-f1.C2.light.role,react-f1,light.role: every series colour 3:1 or more on the card,x1
-react-f1.C3.light.role,react-f1,light.role: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
-react-f1.C4.light.role,react-f1,light.role: the map's five steps run from the card to series 1 (darker each step),x1
-react-f1.C1.light.indigo,react-f1,"light.indigo: series 1 is the accent; the headcount bars and the old column bars are drawn in it, at once",x1
-react-f1.C2.light.indigo,react-f1,light.indigo: every series colour 3:1 or more on the card,x1
-react-f1.C3.light.indigo,react-f1,light.indigo: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
-react-f1.C4.light.indigo,react-f1,light.indigo: the map's five steps run from the card to series 1 (darker each step),x1
-react-f1.C1.light.blue,react-f1,"light.blue: series 1 is the accent; the headcount bars and the old column bars are drawn in it, at once",x1
-react-f1.C2.light.blue,react-f1,light.blue: every series colour 3:1 or more on the card,x1
-react-f1.C3.light.blue,react-f1,light.blue: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
-react-f1.C4.light.blue,react-f1,light.blue: the map's five steps run from the card to series 1 (darker each step),x1
-react-f1.C1.light.teal,react-f1,"light.teal: series 1 is the accent; the headcount bars and the old column bars are drawn in it, at once",x1
-react-f1.C2.light.teal,react-f1,light.teal: every series colour 3:1 or more on the card,x1
-react-f1.C3.light.teal,react-f1,light.teal: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
-react-f1.C4.light.teal,react-f1,light.teal: the map's five steps run from the card to series 1 (darker each step),x1
+react-f1.C1.light.deep-teal,react-f1,"light.deep-teal: series 1 is the accent; the headcount bars and the old column bars are drawn in it, at once",x1
+react-f1.C2.light.deep-teal,react-f1,light.deep-teal: every series colour 3:1 or more on the card,x1
+react-f1.C3.light.deep-teal,react-f1,light.deep-teal: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
+react-f1.C4.light.deep-teal,react-f1,light.deep-teal: the map's five steps run from the card to series 1 (darker each step),x1
+react-f1.C1.light.terracotta,react-f1,"light.terracotta: series 1 is the accent; the headcount bars and the old column bars are drawn in it, at once",x1
+react-f1.C2.light.terracotta,react-f1,light.terracotta: every series colour 3:1 or more on the card,x1
+react-f1.C3.light.terracotta,react-f1,light.terracotta: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
+react-f1.C4.light.terracotta,react-f1,light.terracotta: the map's five steps run from the card to series 1 (darker each step),x1
+react-f1.C1.light.forest,react-f1,"light.forest: series 1 is the accent; the headcount bars and the old column bars are drawn in it, at once",x1
+react-f1.C2.light.forest,react-f1,light.forest: every series colour 3:1 or more on the card,x1
+react-f1.C3.light.forest,react-f1,light.forest: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
+react-f1.C4.light.forest,react-f1,light.forest: the map's five steps run from the card to series 1 (darker each step),x1
 react-f1.C1.light.violet,react-f1,"light.violet: series 1 is the accent; the headcount bars and the old column bars are drawn in it, at once",x1
 react-f1.C2.light.violet,react-f1,light.violet: every series colour 3:1 or more on the card,x1
 react-f1.C3.light.violet,react-f1,light.violet: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
 react-f1.C4.light.violet,react-f1,light.violet: the map's five steps run from the card to series 1 (darker each step),x1
-react-f1.C1.light.slate,react-f1,"light.slate: series 1 is the accent; the headcount bars and the old column bars are drawn in it, at once",x1
-react-f1.C2.light.slate,react-f1,light.slate: every series colour 3:1 or more on the card,x1
-react-f1.C3.light.slate,react-f1,light.slate: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
-react-f1.C4.light.slate,react-f1,light.slate: the map's five steps run from the card to series 1 (darker each step),x1
-react-f1.C1.light.pink,react-f1,"light.pink: series 1 is the accent; the headcount bars and the old column bars are drawn in it, at once",x1
-react-f1.C2.light.pink,react-f1,light.pink: every series colour 3:1 or more on the card,x1
-react-f1.C3.light.pink,react-f1,light.pink: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
-react-f1.C4.light.pink,react-f1,light.pink: the map's five steps run from the card to series 1 (darker each step),x1
-react-f1.C5.light,react-f1,"light: the default blue (RT1: one blue for every role) and six accents: seven different series 1 colours, none fixed",x1
+react-f1.C1.light.rose,react-f1,"light.rose: series 1 is the accent; the headcount bars and the old column bars are drawn in it, at once",x1
+react-f1.C2.light.rose,react-f1,light.rose: every series colour 3:1 or more on the card,x1
+react-f1.C3.light.rose,react-f1,light.rose: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
+react-f1.C4.light.rose,react-f1,light.rose: the map's five steps run from the card to series 1 (darker each step),x1
+react-f1.C1.light.ocean,react-f1,"light.ocean: series 1 is the accent; the headcount bars and the old column bars are drawn in it, at once",x1
+react-f1.C2.light.ocean,react-f1,light.ocean: every series colour 3:1 or more on the card,x1
+react-f1.C3.light.ocean,react-f1,light.ocean: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
+react-f1.C4.light.ocean,react-f1,light.ocean: the map's five steps run from the card to series 1 (darker each step),x1
+react-f1.C5.light,react-f1,"light: the six swatches (RT2): six different series 1 colours, none fixed",x1
 react-f1.C6.light,react-f1,light: a change of accent in another tab recolours this tab's chart,x1
-react-f1.C1.dark.role,react-f1,"dark.role: series 1 is the accent; the headcount bars and the old column bars are drawn in it, at once",x1
-react-f1.C2.dark.role,react-f1,dark.role: every series colour 3:1 or more on the card,x1
-react-f1.C3.dark.role,react-f1,dark.role: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
-react-f1.C4.dark.role,react-f1,dark.role: the map's five steps run from the card to series 1 (lighter each step),x1
-react-f1.C1.dark.indigo,react-f1,"dark.indigo: series 1 is the accent; the headcount bars and the old column bars are drawn in it, at once",x1
-react-f1.C2.dark.indigo,react-f1,dark.indigo: every series colour 3:1 or more on the card,x1
-react-f1.C3.dark.indigo,react-f1,dark.indigo: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
-react-f1.C4.dark.indigo,react-f1,dark.indigo: the map's five steps run from the card to series 1 (lighter each step),x1
-react-f1.C1.dark.blue,react-f1,"dark.blue: series 1 is the accent; the headcount bars and the old column bars are drawn in it, at once",x1
-react-f1.C2.dark.blue,react-f1,dark.blue: every series colour 3:1 or more on the card,x1
-react-f1.C3.dark.blue,react-f1,dark.blue: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
-react-f1.C4.dark.blue,react-f1,dark.blue: the map's five steps run from the card to series 1 (lighter each step),x1
-react-f1.C1.dark.teal,react-f1,"dark.teal: series 1 is the accent; the headcount bars and the old column bars are drawn in it, at once",x1
-react-f1.C2.dark.teal,react-f1,dark.teal: every series colour 3:1 or more on the card,x1
-react-f1.C3.dark.teal,react-f1,dark.teal: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
-react-f1.C4.dark.teal,react-f1,dark.teal: the map's five steps run from the card to series 1 (lighter each step),x1
+react-f1.C1.dark.deep-teal,react-f1,"dark.deep-teal: series 1 is the accent; the headcount bars and the old column bars are drawn in it, at once",x1
+react-f1.C2.dark.deep-teal,react-f1,dark.deep-teal: every series colour 3:1 or more on the card,x1
+react-f1.C3.dark.deep-teal,react-f1,dark.deep-teal: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
+react-f1.C4.dark.deep-teal,react-f1,dark.deep-teal: the map's five steps run from the card to series 1 (lighter each step),x1
+react-f1.C1.dark.terracotta,react-f1,"dark.terracotta: series 1 is the accent; the headcount bars and the old column bars are drawn in it, at once",x1
+react-f1.C2.dark.terracotta,react-f1,dark.terracotta: every series colour 3:1 or more on the card,x1
+react-f1.C3.dark.terracotta,react-f1,dark.terracotta: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
+react-f1.C4.dark.terracotta,react-f1,dark.terracotta: the map's five steps run from the card to series 1 (lighter each step),x1
+react-f1.C1.dark.forest,react-f1,"dark.forest: series 1 is the accent; the headcount bars and the old column bars are drawn in it, at once",x1
+react-f1.C2.dark.forest,react-f1,dark.forest: every series colour 3:1 or more on the card,x1
+react-f1.C3.dark.forest,react-f1,dark.forest: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
+react-f1.C4.dark.forest,react-f1,dark.forest: the map's five steps run from the card to series 1 (lighter each step),x1
 react-f1.C1.dark.violet,react-f1,"dark.violet: series 1 is the accent; the headcount bars and the old column bars are drawn in it, at once",x1
 react-f1.C2.dark.violet,react-f1,dark.violet: every series colour 3:1 or more on the card,x1
 react-f1.C3.dark.violet,react-f1,dark.violet: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
 react-f1.C4.dark.violet,react-f1,dark.violet: the map's five steps run from the card to series 1 (lighter each step),x1
-react-f1.C1.dark.slate,react-f1,"dark.slate: series 1 is the accent; the headcount bars and the old column bars are drawn in it, at once",x1
-react-f1.C2.dark.slate,react-f1,dark.slate: every series colour 3:1 or more on the card,x1
-react-f1.C3.dark.slate,react-f1,dark.slate: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
-react-f1.C4.dark.slate,react-f1,dark.slate: the map's five steps run from the card to series 1 (lighter each step),x1
-react-f1.C1.dark.pink,react-f1,"dark.pink: series 1 is the accent; the headcount bars and the old column bars are drawn in it, at once",x1
-react-f1.C2.dark.pink,react-f1,dark.pink: every series colour 3:1 or more on the card,x1
-react-f1.C3.dark.pink,react-f1,dark.pink: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
-react-f1.C4.dark.pink,react-f1,dark.pink: the map's five steps run from the card to series 1 (lighter each step),x1
-react-f1.C5.dark,react-f1,"dark: the default blue (RT1: one blue for every role) and six accents: seven different series 1 colours, none fixed",x1
+react-f1.C1.dark.rose,react-f1,"dark.rose: series 1 is the accent; the headcount bars and the old column bars are drawn in it, at once",x1
+react-f1.C2.dark.rose,react-f1,dark.rose: every series colour 3:1 or more on the card,x1
+react-f1.C3.dark.rose,react-f1,dark.rose: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
+react-f1.C4.dark.rose,react-f1,dark.rose: the map's five steps run from the card to series 1 (lighter each step),x1
+react-f1.C1.dark.ocean,react-f1,"dark.ocean: series 1 is the accent; the headcount bars and the old column bars are drawn in it, at once",x1
+react-f1.C2.dark.ocean,react-f1,dark.ocean: every series colour 3:1 or more on the card,x1
+react-f1.C3.dark.ocean,react-f1,dark.ocean: neighbouring series apart for colour-blind readers (6+) and with full colour vision (15+),x1
+react-f1.C4.dark.ocean,react-f1,dark.ocean: the map's five steps run from the card to series 1 (lighter each step),x1
+react-f1.C5.dark,react-f1,"dark: the six swatches (RT2): six different series 1 colours, none fixed",x1
 react-f1.C6.dark,react-f1,dark: a change of accent in another tab recolours this tab's chart,x1
 react-f1.C7,react-f1,light to dark from the header: the bars recolour at once to dark's series 1,x1
 react-f1.C8.light,react-f1,hr light: the role's colour draws the leave-chart bars,x1
@@ -1975,7 +2005,7 @@ react-locs.S3,react-locs,Use my current location fills the position and says how
 react-locs.S4,react-locs,"saved: toast, ""Set"" chip, the address / position / radius / day, a history line (Set: permanent home, by You)",x1
 react-locs.S6,react-locs,Request change: the dialog names the home; a one-letter reason is refused at the reason,x1
 react-locs.S7,react-locs,"sent: toast, ""Change waiting"" chip, the waiting note, the request row ""Waiting for an Admin"", no second Request change",x1
-react-locs.S8,react-locs,"Cancel request asks first; then cancelled (toast, ""Set"" chip again, status Cancelled)",x1
+react-locs.S8,react-locs,"Cancel request asks first; then cancelled (toast, ""Set"" chip again, status Withdrawn (RT2))",x1
 react-locs.S9,react-locs,location permission denied: says what to do instead (type the position),x1
 react-locs.S5,react-locs,"a typed latitude that isn't a number: refused at the latitude (the permanent home's form, MG1)",x1
 react-locs.C1,react-locs,admin: a waiting location change adds 1 to the bell and the sidebar's Approvals count,x3 (3 roles)
@@ -1986,7 +2016,7 @@ react-locs.A4,react-locs,"Approve asks (the person, the home, the new address); 
 react-locs.A5,react-locs,"Approved tab: the change, decided today; Recently decided lists it",x1
 react-locs.A6,react-locs,"the employee sees it: Approved by Aarav Mehta today, the history line (Changed, from, to, by), the new address",x1
 react-locs.A7,react-locs,"Reject: the dialog; no reason refused (""Give a reason. The employee sees it.""); then the toast, rejected with the note, the old place kept",x1
-react-locs.A8,react-locs,Rejected tab: the row's details carry the note,x1
+react-locs.A8,react-locs,Denied tab (RT2): the row's details carry the note,x1
 react-locs.A9,react-locs,the Admin dashboard's Waiting for you list has it,x1
 react-locs.A10,react-locs,the bell's list has it,x1
 react-locs.H1,react-locs,hr: no location change rows (only an Admin decides them),x2 (2 roles)
@@ -2605,20 +2635,20 @@ react-pm2.X1,react-pm2,"the review set: 140 screens at 1280 and 412, light and d
 react-pm2.X2,react-pm2,"every text on them reaches its contrast (4.5, large text 3)",x1
 react-pm2.Z1,react-pm2,no page errors and no console errors,x1
 react-prefs.S1,react-prefs,the menu's Dark: the page turns dark and Settings > Appearance shows Dark at once,x1
-react-prefs.S2,react-prefs,Settings' Teal: the page's accent is teal and the menu marks Teal,x1
+react-prefs.S2,react-prefs,Settings' Terracotta (RT2): the page's accent is terracotta and the menu marks it,x1
 react-prefs.S3,react-prefs,"a choice applies at once and says ""Saved"" (no Save button)",x1
 react-prefs.X1,react-prefs,"a change on the Appearance page shows in the other open tab (dark, large text)",x1
-react-prefs.X2,react-prefs,"and back: the other tab's header menu picks Pink, the Appearance page marks it",x1
+react-prefs.X2,react-prefs,"and back: the other tab's header menu picks Rose (RT2), the Appearance page marks it",x1
 react-prefs.U1,react-prefs,"HR keeps small text, light, comfortable; Admin keeps dark + compact; switching back and forth each sees their own",x1
 react-prefs.U2,react-prefs,saved per person (officeos:prefs:<id>); the old theme key is still written,x1
 react-prefs.M1,react-prefs,"Match the device: dark on a dark device, light the moment the device turns light, dark again",x1
 react-prefs.D1,react-prefs,"compact: shorter rows, less cell padding, smaller buttons; the text size unchanged",x1
 react-prefs.D2,react-prefs,text size: small < default < large for the table text and the heading,x1
 react-prefs.D3,react-prefs,"the charts' text follows the text size (large: 13 px axis labels, 12 by default)",x1
-react-prefs.A1,react-prefs,"Teal: the primary colour, the header, the primary button and (F1) the charts' first series change",x1
+react-prefs.A1,react-prefs,"Terracotta (RT2): the primary colour, the header, the primary button and (F1) the charts' first series change",x1
 react-prefs.N1,react-prefs,"the first load: the signed-in person (HR) keeps the old dark + pink, now as their own record; the marker is set",x1
 react-prefs.N2,react-prefs,"a second person on the same browser (Admin, nothing saved) starts at the defaults, not HR's dark + pink: light (the device's), the role's colour, Match the device chosen, Reset off, nothing written for them",x1
-react-prefs.N3,react-prefs,back to HR: still dark + pink (Admin's teal didn't reach them); a third person (Finance) is at the defaults though the old keys now say Admin's choice,x1
+react-prefs.N3,react-prefs,back to HR: still dark + pink (Admin's terracotta didn't reach them); a third person (Finance) is at the defaults though the old keys now say Admin's choice,x1
 react-prefs.N4,react-prefs,"once only: with the marker set, old keys written later are not picked up (light, no accent, no record)",x1
 react-prefs.N5,react-prefs,nobody signed in at the first load: the sign-in page and the person who then signs in are at the defaults; nothing carried,x1
 react-prefs.N6,react-prefs,"a new person on a dark device opens dark (Match the device chosen), and follows the device to light, live",x1
@@ -2632,13 +2662,13 @@ react-prefs.F2,react-prefs,someone with only the old theme / accent keys keeps t
 react-prefs.L1,react-prefs,writes refused: Dark still applies and the page says it's for this visit only,x1
 react-prefs.L2,react-prefs,"all storage refused: the sign-in page still opens (defaults), no page error",x1
 react-prefs.K1,react-prefs,six named radio groups,x1
-react-prefs.K2,react-prefs,"arrow keys choose (Dark, then Indigo); one Tab stop per group, in order",x1
+react-prefs.K2,react-prefs,"arrow keys choose (Dark, then Terracotta, RT2); one Tab stop per group, in order",x1
 react-prefs.K3,react-prefs,Reset works from the keyboard,x1
 react-prefs.K4,react-prefs,"the header menu links to the page (""All appearance settings"")",x1
 react-prefs.K5,react-prefs,hr opens the Appearance page with every choice,x3 (3 roles)
 react-prefs.P1,react-prefs,412: no sideways scroll; every choice inside the screen and at least 32 px tall,x1
 react-prefs.P2,react-prefs,compact + large text + expanded sidebar: no sideways scroll on 5 pages at 412 / 1024 / 1280,x1
-react-prefs.C1,react-prefs,"the panel's text at 4.5:1 or more, 2 themes x 7 accent settings (8 pairs each)",x1
+react-prefs.C1,react-prefs,"the panel's text at 4.5:1 or more, 2 themes x 9 accent settings (8 pairs each; RT2: + Terracotta, #FFE066)",x1
 react-prefs.W1,react-prefs,shots written,x1
 react-prefs.E1,react-prefs,no page errors,x1
 react-py1.N1,react-py1,"HR: PF and ESI, overtime and one-time items, in the sidebar",x1
@@ -2956,12 +2986,83 @@ react-rs1.R8,react-rs1,an Employee never sees the card,x1
 react-rs1.R9,react-rs1,the Admin sees it too,x1
 react-rs1.X1,react-rs1,"the review set: 16 screens at 1280 and 412, light and dark, none scrolls sideways",x1
 react-rs1.Z1,react-rs1,no page errors and no console errors,x1
+react-rt2.U1,react-rt2,"every pair passes for 310 colours (300 random + 10 extremes): text 4.5:1, the focus ring 3:1, light and dark",x1
+react-rt2.U2,react-rt2,the default Deep teal is used as it is (not adjusted); pure yellow and #FFE066 are darkened and say so,x1
+react-rt2.U3,react-rt2,3-digit hex is accepted; anything else is not a colour,x1
+react-rt2.U4,react-rt2,"the six swatches are the brief's, in order",x1
+react-rt2.U5,react-rt2,index.html's head script gives the same light and dark colour as derive() for all 310,x1
+react-rt2.U6,react-rt2,"the older accents (indigo, blue, teal, violet, slate, pink) still have their colours",x1
+react-rt2.W1,react-rt2,app/src sets no white surface (outside print): every surface is a cream token,x1
+react-rt2.W2,react-rt2,assets/css (frozen) has no new white surface: its list is the one frozen in RT2,x1
+react-rt2.C1,react-rt2,the default accent is Deep teal for everyone,x1
+react-rt2.C2,react-rt2,"the palette icon opens the Appearance panel (about 340 px, cream) with Theme, 6 swatches and Or pick any colour",x1
+react-rt2.C3,react-rt2,the icon shows it is open (aria-expanded),x1
+react-rt2.C4,react-rt2,"a swatch saves the swatch id and its hex for this person, and the page takes it at once",x1
+react-rt2.C5,react-rt2,Esc closes it and focus goes back to the palette icon,x1
+react-rt2.C6,react-rt2,a click outside closes it,x1
+react-rt2.C7,react-rt2,a wrong hex is refused with a message (nothing saved),x1
+react-rt2.C8,react-rt2,"3 digits are accepted: #fe6 is saved as #FFEE66, as a custom colour",x1
+react-rt2.C9,react-rt2,a too-light colour is darkened and the note says so,x1
+react-rt2.C10,react-rt2,the primary button takes the darkened colour (white text on it 4.5:1 or more),x1
+react-rt2.C11,react-rt2,Reset goes back to Deep teal (the stored choice is cleared) and the note goes,x1
+react-rt2.C12,react-rt2,the swatches are one radio group: an arrow key moves and chooses,x1
+react-rt2.C13,react-rt2,an older stored accent (indigo) still applies,x1
+react-rt2.C14,react-rt2,a broken stored colour falls back to Deep teal,x1
+react-rt2.C15,react-rt2,the head script paints a stored colour before the app loads,x1
+react-rt2.C16,react-rt2,the Appearance page has the same chooser,x1
+react-rt2.C17,react-rt2,the chooser lives only in the dropdown and on Appearance (none on a dashboard),x1
+react-rt2.C18,react-rt2,"on a phone it is a bottom sheet (full width, at the bottom)",x1
+react-rt2.S1-admin,react-rt2,"admin: 264 px, at most 7 groups, 4 pinned by default, the company name whole",x1
+react-rt2.S2-admin,react-rt2,"admin: brand, person, Find a page, Pinned, then the groups, top to bottom",x1
+react-rt2.S3-admin,react-rt2,"admin: one group open, the current page's",x1
+react-rt2.S4-admin,react-rt2,admin: each group's count pill is its number of pages,x1
+react-rt2.S10-admin,react-rt2,admin: nothing is drawn over Find a page,x1
+react-rt2.S1-hr,react-rt2,"hr: 264 px, at most 7 groups, 4 pinned by default, the company name whole",x1
+react-rt2.S2-hr,react-rt2,"hr: brand, person, Find a page, Pinned, then the groups, top to bottom",x1
+react-rt2.S3-hr,react-rt2,"hr: one group open, the current page's",x1
+react-rt2.S4-hr,react-rt2,hr: each group's count pill is its number of pages,x1
+react-rt2.S5,react-rt2,opening a group closes the other (an accordion); a folded group's links are out of the Tab order (inert),x1
+react-rt2.S6,react-rt2,"the star pins a page for this person (stored, shown in Pinned)",x1
+react-rt2.S7,react-rt2,its star again unpins it,x1
+react-rt2.S8,react-rt2,/ goes to Find a page,x1
+react-rt2.S9,react-rt2,"collapsed it is a 76 px rail, pinned first",x1
+react-rt2.S10-hr,react-rt2,hr: nothing is drawn over Find a page,x1
+react-rt2.S1-fin,react-rt2,"fin: 264 px, at most 7 groups, 4 pinned by default, the company name whole",x1
+react-rt2.S2-fin,react-rt2,"fin: brand, person, Find a page, Pinned, then the groups, top to bottom",x1
+react-rt2.S3-fin,react-rt2,"fin: one group open, the current page's",x1
+react-rt2.S4-fin,react-rt2,fin: each group's count pill is its number of pages,x1
+react-rt2.S10-fin,react-rt2,fin: nothing is drawn over Find a page,x1
+react-rt2.S1-mgr,react-rt2,"mgr: 264 px, at most 7 groups, 4 pinned by default, the company name whole",x1
+react-rt2.S2-mgr,react-rt2,"mgr: brand, person, Find a page, Pinned, then the groups, top to bottom",x1
+react-rt2.S3-mgr,react-rt2,"mgr: one group open, the current page's",x1
+react-rt2.S4-mgr,react-rt2,mgr: each group's count pill is its number of pages,x1
+react-rt2.S10-mgr,react-rt2,mgr: nothing is drawn over Find a page,x1
+react-rt2.S1-emp,react-rt2,"emp: 264 px, at most 7 groups, 4 pinned by default, the company name whole",x1
+react-rt2.S2-emp,react-rt2,"emp: brand, person, Find a page, Pinned, then the groups, top to bottom",x1
+react-rt2.S3-emp,react-rt2,"emp: one group open, the current page's",x1
+react-rt2.S4-emp,react-rt2,emp: each group's count pill is its number of pages,x1
+react-rt2.S10-emp,react-rt2,emp: nothing is drawn over Find a page,x1
+react-rt2.S11,react-rt2,"on a phone the drawer has the same groups, one open",x1
+react-rt2.M1,react-rt2,a route change plays the 12 px rise,x1
+react-rt2.M2,react-rt2,nothing lasts over 600 ms except the documented loops,x1
+react-rt2.M3,react-rt2,the only endless animations are the documented ambient loops,x1
+react-rt2.M4,react-rt2,nothing starts hidden for good (an element with opacity 0 is mid-animation),x1
+react-rt2.M5,react-rt2,after the entrance every piece is at its final state,x1
+react-rt2.M6-os,react-rt2,with reduced motion nothing moves,x1
+react-rt2.M6-pref,react-rt2,with the Reduce motion choice nothing moves,x1
+react-rt2.D-admin,react-rt2,"admin dashboard/admin.html: no element is drawn on white (light theme, Appearance open)",x1
+react-rt2.D-leave-approvals,react-rt2,"hr leave/leave-approvals.html: no element is drawn on white (light theme, Appearance open)",x1
+react-rt2.D-payroll-run,react-rt2,"fin payroll/payroll-run.html: no element is drawn on white (light theme, Appearance open)",x1
+react-rt2.D-my-requests,react-rt2,"emp requests/my-requests.html: no element is drawn on white (light theme, Appearance open)",x1
+react-rt2.D-user-form,react-rt2,"admin users/user-form.html: no element is drawn on white (light theme, Appearance open)",x1
+react-rt2.D-apply-leave,react-rt2,"emp leave/apply-leave.html: no element is drawn on white (light theme, Appearance open)",x1
+react-rt2.Z1,react-rt2,no page error,x1
 react-sd1.N1,react-sd1,"Aarav Mehta: the groups they may open, in order; empty ones not drawn",x5 (5 roles)
 react-sd1.N1.it,react-sd1,"Isha Kulkarni: the groups they may open, in order; empty ones not drawn",x1
 react-sd1.N2,react-sd1,"Main: Dashboard, Announcements, Documents and Help (no Approvals for someone with none)",x1
-react-sd1.N3,react-sd1,"a group folds from its heading, and stays folded for that person after a reload",x1
-react-sd1.N4,react-sd1,another person's sidebar isn't folded by it,x1
-react-sd1.N5,react-sd1,"the group of the page you're on is open, folded or not, and its heading can't fold it",x1
+react-sd1.N3,react-sd1,"one group open (the page's: Main); My work's heading opens it and folds Main, again folds it; after a reload Main is open again, nothing stored",x1
+react-sd1.N4,react-sd1,another person's sidebar isn't changed by it: their page's group (Main) is the open one,x1
+react-sd1.N5,react-sd1,"the group of the page you're on opens by itself, the only one open",x1
 react-sd1.S1,react-sd1,"""/"" puts the cursor in Find a page",x1
 react-sd1.S2,react-sd1,"only pages the person may open: an employee gets My leave and Apply for leave, not Leave approvals",x1
 react-sd1.S3,react-sd1,Esc clears it,x1
@@ -3063,8 +3164,8 @@ react-sd2.M3,react-sd2,"the account menu's Reduce motion: on, kept for the perso
 react-sd2.M4,react-sd2,"motion on: the page animates as it enters, and 900 ms later only the two ambient loops still run (Nova's glow, the live dot)",x1
 react-sd2.M5,react-sd2,no layout shift on the dashboard while it animates in (CLS under 0.01),x1
 react-sd2.M6,react-sd2,a hidden tab rests the ambient loops (paused),x1
-react-sd2.M7,react-sd2,motion.css: every @keyframes moves only transform and opacity (25 read),x1
-react-sd2.M8,react-sd2,motion.css: every transition is of transform or opacity (9 read),x1
+react-sd2.M7,react-sd2,motion.css + rt2.css: every @keyframes moves only transform and opacity (38 read),x1
+react-sd2.M8,react-sd2,"motion.css + rt2.css: every transition is of transform or opacity, or one of RT2's colour / fold exceptions (20 read)",x1
 react-sd2.M9,react-sd2,"motion.css: the durations are 120 / 220 / 420 ms, and every animation lasts 600 ms or less, none loops (the two ambient ones aside)",x1
 react-sd2.M10,react-sd2,"motion.css: off under prefers-reduced-motion, data-motion=""reduce"" and data-motion=""off""",x1
 react-sd2.N1,react-sd2,"the launcher: a 72 px orb with Nova's mark, the online dot, and ""Ask Nova"" beside it the first time",x1
@@ -3161,7 +3262,7 @@ react-shell.Q.pay,react-shell,"admin searches ""pay""",x2 (2 roles)
 react-shell.Q.arj,react-shell,"admin searches ""arj""",x2 (2 roles)
 react-shell.Q.zzz,react-shell,"admin searches ""zzz""",x2 (2 roles)
 react-shell.Q.enter,react-shell,"admin: ArrowDown + Enter on ""pay"" opens the same page",x2 (2 roles)
-react-shell.T1,react-shell,"open, Dark, Teal, Esc: the same states",x1
+react-shell.T1,react-shell,"open, Dark, Teal (RT2: Deep teal), Esc: the same states",x1
 react-shell.N1,react-shell,a sidebar link opens its page through the router (no full load),x1
 react-shell.N2,react-shell,"Back returns to My leave, still without a full load",x1
 react-shell.N3,react-shell,no text in the topbar or sidebar rewritten in place after paint (but the page title the navigation itself changes),x1
@@ -3185,13 +3286,13 @@ react-shell.A.404#2,react-shell,emp on errors/404.html,x2 (2 roles)
 react-shell.A.500#2,react-shell,emp on errors/500.html,x2 (2 roles)
 react-shell.A.flow.two-factor,react-shell,auth/two-factor.html: the page's own behaviour,x1
 react-shell.S1,react-shell,shots written,x1
-react-side.D1.1440,react-side,"1440: expanded (240 px), ""Collapse sidebar"", aria-expanded true",x1
-react-side.D1.1280,react-side,"1280: expanded (240 px), ""Collapse sidebar"", aria-expanded true",x1
-react-side.D1.1279,react-side,"1279: collapsed (64 px), ""Expand sidebar"", aria-expanded false",x1
-react-side.D1.1024,react-side,"1024: collapsed (64 px), ""Expand sidebar"", aria-expanded false",x1
+react-side.D1.1440,react-side,"1440: expanded (264 px, RT2), ""Collapse sidebar"", aria-expanded true",x1
+react-side.D1.1280,react-side,"1280: expanded (264 px, RT2), ""Collapse sidebar"", aria-expanded true",x1
+react-side.D1.1279,react-side,"1279: collapsed (76 px, RT2), ""Expand sidebar"", aria-expanded false",x1
+react-side.D1.1024,react-side,"1024: collapsed (76 px, RT2), ""Expand sidebar"", aria-expanded false",x1
 react-side.D2.none,react-side,412: no toggle; the drawer opens as before (its section labels shown),x1
 react-side.D2.expanded,react-side,"412 with ""expanded"" stored: no toggle; the drawer opens as before (its section labels shown)",x1
-react-side.T1,react-side,"1280: the toggle collapses it (64 px), says ""Expand sidebar"", aria-expanded false; stored ""collapsed""; focus on the toggle",x1
+react-side.T1,react-side,"1280: the toggle collapses it (76 px, RT2), says ""Expand sidebar"", aria-expanded false; stored ""collapsed""; focus on the toggle",x1
 react-side.T2,react-side,after a reload: still collapsed,x1
 react-side.T3,react-side,"the toggle expands it again; stored ""expanded""",x1
 react-side.T4,react-side,"1024 with ""expanded"" chosen: expanded (the choice wins over the width)",x1
@@ -3206,11 +3307,11 @@ react-side.A1,react-side,collapsed: every rail button and link has a name (the b
 react-side.A2,react-side,"collapsed: the label shows as a chip on hover (""Attendance""), on keyboard focus (the first item), and on the toggle",x1
 react-side.A3,react-side,"collapsed: the active item is marked (aria-current, its own background)",x1
 react-side.A4,react-side,collapsed: no group headings; the brand is its mark only; the count is a small number on the icon; the person's avatar stays in the header,x1
-react-side.A5,react-side,expanded: every item shows its icon and label; the group headings; no section buttons; the brand's name; the avatar and name; the count; Dashboard current,x1
-react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (78), the same links as collapsed",x5 (5 roles)
-react-side.K1.expanded,react-side,"expanded: Tab goes brand, the toggle, then Find a page (expanded) or the Main group (collapsed) (SD1)",x1
+react-side.A5,react-side,expanded: every item of the open group shows its icon and label (RT2: the others are folded); the group headings; no section buttons; the brand's name; the avatar and name; the count; Dashboard current,x1
+react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (82), the same links as collapsed",x5 (5 roles)
+react-side.K1.expanded,react-side,"expanded: Tab goes brand, the toggle, then Find a page (expanded) or the first pinned page (collapsed) (SD1, RT2)",x1
 react-side.K2.expanded,react-side,"expanded: Enter toggles, Space toggles back, focus stays on the toggle",x1
-react-side.K1.collapsed,react-side,"collapsed: Tab goes brand, the toggle, then Find a page (expanded) or the Main group (collapsed) (SD1)",x1
+react-side.K1.collapsed,react-side,"collapsed: Tab goes brand, the toggle, then Find a page (expanded) or the first pinned page (collapsed) (SD1, RT2)",x1
 react-side.K2.collapsed,react-side,"collapsed: Enter toggles, Space toggles back, focus stays on the toggle",x1
 react-side.L1.1440.expanded,react-side,"1440, expanded: no sideways scroll on 8 wide pages",x1
 react-side.L1.1440.collapsed,react-side,"1440, collapsed: no sideways scroll on 8 wide pages",x1
@@ -3218,12 +3319,44 @@ react-side.L1.1280.expanded,react-side,"1280, expanded: no sideways scroll on 8 
 react-side.L1.1280.collapsed,react-side,"1280, collapsed: no sideways scroll on 8 wide pages",x1
 react-side.L1.1024.expanded,react-side,"1024, expanded: no sideways scroll on 8 wide pages",x1
 react-side.L1.1024.collapsed,react-side,"1024, collapsed: no sideways scroll on 8 wide pages",x1
-react-side.L2,react-side,"toggled at 1280: main grows by 176 px; the chart and the table re-measure to fit (wider, inside their cards)",x1
+react-side.L2,react-side,"toggled at 1280: main grows by 188 px (RT2: 264 - 76); the chart and the table re-measure to fit (wider, inside their cards)",x1
 react-side.L3,react-side,"the width changes at once (no layout animation), with or without reduced motion",x1
 react-side.C1.light,react-side,"admin, light: sidebar text 4.5:1 or more, the toggle's icon 3:1 or more",x4 (4 roles)
 react-side.C1.dark,react-side,"admin, dark: sidebar text 4.5:1 or more, the toggle's icon 3:1 or more",x4 (4 roles)
 react-side.W1,react-side,shots written,x1
 react-side.E1,react-side,no page or console errors,x1
+react-status.M-leave,react-status,"Leave (leave, WFH, comp-off): pending, approved, rejected, cancelled",x1
+react-status.M-regularization,react-status,"Regularization (attendance corrections): pending, approved, rejected, cancelled",x1
+react-status.M-expense,react-status,"Expense claims: pending, approved, rejected, paid",x1
+react-status.M-asset,react-status,"Asset requests (closed chain): pending, approved, rejected, done, cancelled",x1
+react-status.M-day,react-status,"Day fixes: pending, approved, rejected, cancelled",x1
+react-status.M-shift,react-status,"Shift changes and swaps: consent, pending, approved, rejected, declined, cancelled",x1
+react-status.M-location,react-status,"Location changes: waiting-manager, waiting-it, armed, done, rejected, cancelled, expired",x1
+react-status.M-temporary,react-status,"Temporary places: pending, approved, saved, voided, declined, cancelled",x1
+react-status.M-saved,react-status,"Saved places (My locations): pending, approved, rejected, cancelled",x1
+react-status.M-client,react-status,"Client visits: pending, planned, approved, in-progress, completed, rejected, cancelled",x1
+"react-status.M-profile,",react-status,"Profile, bank and tax changes: pending, approved, rejected",x1
+react-status.M-trips,react-status,"Trips: waiting-manager, waiting-finance, approved, in-trip, closed, rejected, cancelled",x1
+react-status.M-advances,react-status,"Advances: waiting-manager, waiting-finance, approved, paid, rejected, cancelled",x1
+react-status.M-petty,react-status,"Petty cash vouchers: recorded, waiting-finance, rejected",x1
+react-status.M-resignations,react-status,"Resignations and exits: waiting-manager, waiting-hr, approved, rejected, withdrawn, completed",x1
+react-status.M-settlements,react-status,"Settlements: draft, waiting-hr, waiting-finance, approved, paid, rejected",x1
+react-status.M-pay,react-status,"Pay items (bonus, arrears, deductions): waiting, approved, paid, rejected, cancelled",x1
+react-status.M-pay#2,react-status,"Pay proposals: pending, approved, rejected, withdrawn",x1
+react-status.M-pay#3,react-status,"Pay recommendations: sent, approved, changed, rejected",x1
+react-status.M-approvals,react-status,"Approvals inbox (every kind, decided): pending, approved, rejected",x1
+react-status.M-ticket,react-status,"tickets and tasks keep their own statuses (open, in-progress, done are not decisions)",x1
+react-status.U1,react-status,"modules checked 18 of 20, 2 parked: each module's page shows the shared pill (icon + word) and no ""Rejected"" / ""Declined"" status",x1
+react-status.T1,react-status,"My requests' status filter reads All, Pending, Approved, Denied, each with its count",x1
+react-status.T2,react-status,sorting Team leave by status puts Pending first,x1
+react-status.T3-light,react-status,"light: Pending, Approved and Denied each have their own colour, icon and word",x1
+react-status.T3-dark,react-status,"dark: Pending, Approved and Denied each have their own colour, icon and word",x1
+react-status.O1,react-status,the HR dashboard's leave rows use the pill,x1
+react-status.O2,react-status,the employee dashboard's pending requests use the pill,x1
+react-status.O3-pending,react-status,a pending request's detail page shows its pill (pending) and Back (Back to My visits),x1
+react-status.O3-approved,react-status,a approved request's detail page shows its pill (approved) and Back (Back to My visits),x1
+react-status.O3-denied,react-status,a denied request's detail page shows its pill (denied) and Back (Back to My visits),x1
+react-status.Z1,react-status,no page error,x1
 react-td1.A1,react-td1,"My to-do opens for all seven; Team tasks only for a manager (Sneha, and Kabir who manages Meera), HR and the Admin (IT and colleagues get the 403 page)",x1
 react-td1.A2,react-td1,the sidebar lists My to-do for everyone and Team tasks only for those who may open it,x1
 react-td1.A3,react-td1,a colleague with no reports sent to Team tasks lands on 403,x1
