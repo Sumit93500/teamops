@@ -24,6 +24,7 @@ import { useToast } from "../ui/Toast.jsx";
 import { useConfirm } from "../components/Confirm.jsx";
 import { Badge, badgeOf, Tabs, Stepper } from "../components/Basics.jsx";
 import { StatusBadge } from "../ui/leave.jsx";
+import { statusRank, StatusPill } from "../components/StatusPill.jsx";
 import { rupees } from "../ui/payroll.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { countText } from "../data/counts.js";   // F2: one counter wording
@@ -34,7 +35,7 @@ import { MyTickets } from "../ui/helpdesk.jsx";   // HD1
 import { ticketsFor } from "../../../assets/js/data/helpdesk.js";
 
 const PAGE = "requests/my-requests.html";
-const TABS = [["all", "All"], ["pending", "Pending"], ["approved", "Approved"], ["rejected", "Rejected"]];
+const TABS = [["all", "All"], ["pending", "Pending"], ["approved", "Approved"], ["rejected", "Denied"]];   // RT2: Denied
 const HELPDESK_TAB = TABS.length;   // HD1: the fifth tab, the person's helpdesk tickets (?tab=helpdesk)
 const TYPES = [["", "All types"], ["leave", "Leave"], ["asset", "Asset"], ["it", "IT"], ["attendance", "Attendance"], ["expense", "Expense"]];
 const BADGE_TEXT = { leave: "Leave", attendance: "Attendance", expense: "Expense", asset: "Asset", it: "IT" };
@@ -132,7 +133,7 @@ export default function MyRequests() {
   ["pending", "approved", "rejected"].forEach((s) => { counts[s] = d.rows.filter((x) => x.status === s).length; });
   const shown = d.rows.filter((x) => (which === "all" || x.status === which) && (!type || x.kind === type));
   const title = (x) => (x.kind === "it" ? x.r.title : { leave: requestTitle, attendance: correctionTitle, expense: expenseTitle, asset: assetTitle }[x.kind](x.r));
-  const status = (x) => (x.kind === "it" ? <Badge tone={IT_STATUS[x.r.status]?.[1] ?? ""} dot>{IT_STATUS[x.r.status]?.[0] ?? x.r.status}</Badge> : x.kind === "asset" ? <FromNode node={statusBadgeOf(x.r)} /> : x.kind === "expense" && x.r.status === "paid" ? <FromNode node={stageBadge(x.r)} /> : <StatusBadge status={x.r.status} />);
+  const status = (x) => (x.kind === "it" ? <Badge tone={IT_STATUS[x.r.status]?.[1] ?? ""} dot>{IT_STATUS[x.r.status]?.[0] ?? x.r.status}</Badge> : x.kind === "asset" ? <StatusPill value={x.r.status} module="asset"><FromNode node={statusBadgeOf(x.r)} /></StatusPill> : x.kind === "expense" && x.r.status === "paid" ? <FromNode node={stageBadge(x.r)} /> : <StatusBadge status={x.r.status} />);
   const actions = (x) => {
     const r = x.r;
     // IT2: the old asset-request chain is closed: its rows stay readable, nothing can be done to them, and nothing waits on them
@@ -147,7 +148,7 @@ export default function MyRequests() {
     { key: "type", label: "Type", render: (x) => <Badge square>{BADGE_TEXT[x.kind]}</Badge> },
     { key: "sent", label: "Sent", render: (x) => formatDay(x.sent) },
     { key: "with", label: "With", render: (x) => (x.kind === "it" ? (x.r.assignedTo ? names([x.r.assignedTo]) : "IT desk") : withText(x.kind, x.r)) },
-    { key: "status", label: "Status", render: status },
+    { key: "status", label: "Status", sort: (x) => statusRank(x.status, x.kind), csv: (x) => x.status, render: status },
     { key: "actions", label: "Actions", actions: true, render: actions },
   ];
   // the newest pending request's progress
@@ -190,7 +191,7 @@ export default function MyRequests() {
           <section className="card" id="request-progress" hidden={!p || undefined}>
             <div className="card__header">
               <h3 className="card__title">{progressTitle ?? "Casual leave, 3 Oct"}</h3>
-              <span className="badge badge--warning badge--dot">In review</span>
+              <StatusPill value="pending" />{/* RT2: the shared Pending (was "In review") */}
             </div>
             <div className="card__body"><Stepper steps={steps} /></div>
           </section>

@@ -25,6 +25,7 @@ import { rupees } from "../ui/payroll.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { pageUrl } from "../routes.js";
+import { returnTo } from "../shell/backNav.js";   // RT2: after a save, back to where the person came from (replacing the form)
 
 const PAGE = "requests/claim-expense.html";
 const FIELD_ID = { category: "expense-category", amount: "expense-amount", date: "expense-date", reason: "expense-reason" };
@@ -103,7 +104,7 @@ export default function ClaimExpense() {
     if (result.flags?.overEstimate) showToast("This trip's claims are now more than its estimate allows: the claim is flagged Over estimate for your manager and Finance.", "warning", 8000);   // TE1
     showToast(result.record.status === "approved" ? "Claim approved. Admin claims are approved automatically." : "Expense claim sent.", "success");
     bump();
-    setTimeout(() => navigate(pageUrl("requests/my-requests.html")), 1200);
+    setTimeout(() => returnTo(navigate, pageUrl("requests/my-requests.html")), 1200);
   };
   const err = (f) => (error?.field === f ? <span className="form-error" id={`${FIELD_ID[f]}-error`}>{error.message}</span> : null);
   const described = (f) => (error?.field === f ? `${FIELD_ID[f]}-error` : undefined);

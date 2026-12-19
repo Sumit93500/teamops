@@ -19,7 +19,7 @@
 .topbar .dropdown > button:focus-visible { outline-color: var(--bar-text); }
 
 /* the search box: a white field on the bar, its own text colours inside */
-.topbar .topbar__search { background: #ffffff; border-color: transparent; color: #475467; }
+.topbar .topbar__search { background: var(--ds-cream); border-color: transparent; color: #475467; }
 .topbar .topbar__search input { color: #101828; }
 .topbar .topbar__search input::placeholder { color: #475467; }
 .topbar .topbar__search kbd { color: #475467; border-color: #d0d5dd; background: #f9fafb; }
@@ -31,10 +31,10 @@
 [data-theme="dark"] .topbar .topbar__search kbd { color: var(--color-text-muted); border-color: var(--color-border); background: transparent; }
 
 /* the avatar: a white disc with the accent's initials */
-.topbar .avatar { background: #ffffff; color: var(--primary-base); }
+.topbar .avatar { background: var(--ds-cream); color: var(--primary-base); }
 
 /* the bell's dot: white on the bar (red is 1.05 to 1.35 against it) */
-.topbar .topbar__icon-btn--dot[data-waiting]::after { background: #ffffff; box-shadow: 0 0 0 2px var(--primary-base); }
+.topbar .topbar__icon-btn--dot[data-waiting]::after { background: var(--ds-cream); box-shadow: 0 0 0 2px var(--primary-base); }
 
 /* what opens from the bar keeps the page's colours */
 .topbar .dropdown__menu { color: var(--color-text); }

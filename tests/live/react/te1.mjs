@@ -344,7 +344,7 @@ if (ONLY.includes("S")) {
   const n = await make("fin");
   await go(n, "help/help.html");
   const order = await n.t.evaluate(() => {
-    const a = [...document.querySelectorAll("nav a[href]")].map((x) => new URL(x.href).pathname.replace("/pages/", ""));
+    const a = [...document.querySelectorAll('nav [data-group="Money"] a[href]')].map((x) => new URL(x.href).pathname.replace("/pages/", ""));   // RT2: in the Money group (the Pinned list comes first)
     return a.slice(a.indexOf("finance/expenses.html"), a.indexOf("finance/expenses.html") + 3);
   });
   check("S2", "they follow Expenses", j(order) === j(["finance/expenses.html", PETTY, BUDGETS]), j(order));

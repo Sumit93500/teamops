@@ -391,7 +391,10 @@ if (ONLY.includes("G")) {
     const other = ["leave/holidays.html", "leave/leave-policy.html", "payroll/rates-rules.html", "account/appearance.html", "account/my-profile.html", "account/my-locations.html" /* MG1 */, "attendance/regularization.html", "company/about.html", "company/offices.html", "system/settings.html"];
     const got = [];
     for (const p of other) { await go(n, p); if (await n.t.$("[data-back-link]")) got.push(p); }
-    check("G4", `none of the ${other.length} pages that are neither in the sidebar nor a child page shows one`, got.length === 0, j(got));
+    // RT2 (behaviour; was none on all ten): the history-aware Back is on every page with a parent in the map (backLinks): Holidays,
+    // Leave policy, Rates & rules and Regularization; the account, company and settings pages still have none
+    const RT2_BACK = ["leave/holidays.html", "leave/leave-policy.html", "payroll/rates-rules.html", "attendance/regularization.html"];
+    check("G4", `of the ${other.length} pages that are neither in the sidebar nor a child page, only the four with a parent show one (RT2)`, j(got) === j(RT2_BACK), j(got));
     await n.ctx.close(); }
   // never on a page opened from the sidebar, for any role
   const bad = [];

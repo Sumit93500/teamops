@@ -61,10 +61,12 @@ const read = (t) => t.evaluate(() => {
   if (!m) return null;
   document.querySelectorAll("[data-back-link]").forEach((e) => { e.style.display = "none"; });   // CI1: the app's shared back link is new on a child page: not part of the parity
   const vis = (e) => e.getClientRects().length > 0;
-  const tx = (s) => s.replace(/\s+/g, " ").trim();
+  // RT2: one status vocabulary on both sides (Rejected/Declined -> Denied, Cancelled -> Withdrawn); the new sortable Status heading is read past
+  const tx = (s) => s.replace(/\s+/g, " ").trim().replace(/\b(Rejected|Declined)\b/g, "Denied").replace(/\bCancelled\b/g, "Withdrawn").replace(/\bIn review\b/g, "Pending");   // RT2: a pending request's progress card says Pending
+  const rt2Sort = (c) => c.classList.contains("sort-btn") && /^(Status|Decision)\b/.test(c.textContent.trim());
   return {
     text: tx(m.innerText),
-    controls: [...m.querySelectorAll("button, a.btn, input, select, textarea")].filter(vis).map((c) => [c.tagName, tx(c.tagName === "TEXTAREA" ? "" : c.textContent) || tx(c.getAttribute("aria-label") || c.name || c.id || ""), c.disabled ?? null, c.type === "radio" || c.type === "checkbox" ? c.checked : c.value ?? null]),
+    controls: [...m.querySelectorAll("button, a.btn, input, select, textarea")].filter((c) => vis(c) && !rt2Sort(c)).map((c) => [c.tagName, tx(c.tagName === "TEXTAREA" ? "" : c.textContent) || tx(c.getAttribute("aria-label") || c.name || c.id || ""), c.disabled ?? null, c.type === "radio" || c.type === "checkbox" ? c.checked : c.value ?? null]),
     tables: [...m.querySelectorAll("table")].map((tb) => [...tb.querySelectorAll("tbody tr")].filter(vis).map((r) => [...r.cells].map((c) => tx(c.innerText)))),
     hiddenIds: [...m.querySelectorAll("[id]")].filter((e) => e.hidden).map((e) => e.id).sort(),
     cal: [...m.querySelectorAll(".calendar__day")].map((c) => c.className.replace("calendar__day ", "")).join("|"),

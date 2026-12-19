@@ -175,7 +175,7 @@ if (ONLY.includes("B")) {
   await n.t.click("[data-cancel]"); await sleep(n.t, 200); await n.t.click("[data-confirm-cancel]"); await sleep(n.t, 200);
   check("B8", "Cancel asks first; Keep it leaves the request waiting", (await regs(n.t)).some((r) => r.at1 && r.status === "pending"));
   await n.t.click("[data-cancel]"); await sleep(n.t, 200); await confirmOk(n.t);
-  check("B9", "...and Cancel request cancels it (the row says Cancelled)", (await regs(n.t)).some((r) => r.at1 && r.status === "cancelled") && (await rows(n.t)).some((r) => /Cancelled/.test(r)));
+  check("B9", "...and Cancel request cancels it (the row says Withdrawn, RT2: was Cancelled)", (await regs(n.t)).some((r) => r.at1 && r.status === "cancelled") && (await rows(n.t)).some((r) => /Withdrawn/.test(r)));
   await n.ctx.close();
 }
 

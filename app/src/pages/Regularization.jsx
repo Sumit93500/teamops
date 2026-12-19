@@ -27,7 +27,7 @@ csvColumns("regularization-requests", { Employee: { split: "Department" } });   
 
 const PAGE = "attendance/regularization.html";
 const PAGE_SIZE = 10;
-const TABS = [["Pending", "pending"], ["Approved", "approved"], ["Rejected", "rejected"]];
+const TABS = [["Pending", "pending"], ["Approved", "approved"], ["Denied", "rejected"]];   // RT2: Denied
 const ASIDE = (() => {
   const doc = new DOMParser().parseFromString(pageHtml, "text/html");
   return doc.querySelector("main .grid > aside")?.innerHTML ?? "";

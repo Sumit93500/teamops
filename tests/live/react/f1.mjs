@@ -133,7 +133,7 @@ if (ONLY.includes("B")) {
         if (how === "bell") await t.click(BELL);
         else if (how === "escape") await t.keyboard.press("Escape");
         else if (how === "outside") await t.mouse.click(Math.round(width / 2), 860);
-        else await navTo(t, links[(i + 1) % links.length]);
+        else { await navTo(t, links[(i + 1) % links.length]); await settle(t, 500); }   // RT2: a page that draws slowly (payslips) commits later
         await settle(t, 200);
         const c = await bellState(t);
         const okClose = !c.open && c.expanded === "false" && c.controls === null && (how === "bell" || how === "escape" ? c.focusBell : true);
@@ -332,7 +332,7 @@ const tokens = (t) => t.evaluate(() => {
 const near = (a, b) => !!a && !!b && a.every((v, i) => Math.abs(v - b[i]) <= 1);
 if (ONLY.includes("C")) {
   console.log("\n--- C. Chart colours follow the person's accent ---");
-  const ACCENTS = ["", "indigo", "blue", "teal", "violet", "slate", "pink"];
+  const ACCENTS = ["deep-teal", "terracotta", "forest", "violet", "rose", "ocean"];   // RT2: the six swatches (Deep teal is the default)
   for (const theme of ["light", "dark"]) {
     const n = await open("admin", "dashboard/admin.html", { theme });
     const t = n.t;
@@ -355,12 +355,12 @@ if (ONLY.includes("C")) {
       const mono = theme === "light" ? ls.every((v, i) => !i || v < ls[i - 1]) : ls.every((v, i) => !i || v > ls[i - 1]);
       check(`C4.${tag}`, `${tag}: the map's five steps run from the card to series 1 (${theme === "light" ? "darker" : "lighter"} each step)`, mono && near(k.seq[4], k.series[0]), j(ls.map((v) => v.toFixed(3))));
     }
-    check(`C5.${theme}`, `${theme}: the default blue (RT1: one blue for every role) and six accents: seven different series 1 colours, none fixed`, new Set(seen).size === 7 && seen.length === 7, seen.join(" "));
+    check(`C5.${theme}`, `${theme}: the six swatches (RT2): six different series 1 colours, none fixed`, new Set(seen).size === 6 && seen.length === 6, seen.join(" "));
     // another tab changes the accent: this tab's chart follows
     const t2 = await n.ctx.newPage();
     await t2.goto(N + "/pages/account/appearance.html"); await t2.waitForTimeout(700);
     await t2.click('button[aria-label="Appearance"]'); await t2.waitForTimeout(120);
-    await t2.click('[data-accent-choice="pink"]'); await t2.waitForTimeout(400);
+    await t2.click('[data-accent-choice="terracotta"]'); await t2.waitForTimeout(400);   // RT2: a swatch other than the last one picked here
     await settle(t, 400);
     const k = await tokens(t);
     check(`C6.${theme}`, `${theme}: a change of accent in another tab recolours this tab's chart`, near(k.bar, k.primary) && j(k.bar) !== seen[0], j([k.bar, k.primary]));

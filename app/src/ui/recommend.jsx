@@ -10,6 +10,7 @@ import { bump } from "../data/bus.js";
 import { useToast } from "./Toast.jsx";
 import { nameOf } from "./performance.jsx";
 import "../design/perf2.css";
+import { StatusPill } from "../components/StatusPill.jsx";
 
 export const REC_TONE = { sent: "warning", approved: "success", changed: "info", rejected: "danger" };
 const n = (x) => Number(x).toLocaleString("en-IN");
@@ -76,11 +77,11 @@ export function Recommendation({ personId, cycleId }) {
   if (!d || (!d.record && !d.canWrite)) return null;
   const r = d.record;
   return (
-    <Card id="recommendation" title="Recommendation" meta="The person never sees this" actions={<span className="perf-actions">{r && <Pill tone={REC_TONE[r.status]}>{RECOMMEND_STATUS[r.status]}</Pill>}
+    <Card id="recommendation" title="Recommendation" meta="The person never sees this" actions={<span className="perf-actions">{r && <StatusPill value={r.status} quiet><Pill tone={REC_TONE[r.status]}>{RECOMMEND_STATUS[r.status]}</Pill></StatusPill>}
       {d.canWrite && <button type="button" className={`ds-btn ds-btn--sm${r ? "" : " ds-btn--primary"}`} id="rec-write" onClick={() => setDialog("write")}>{r ? "Change it" : "Recommend"}</button>}{d.canDecide && <button type="button" className="ds-btn ds-btn--primary ds-btn--sm" id="rec-decide" onClick={() => setDialog("decide")}>Decide</button>}</span>}>
       {!r ? <p className="ds-hint">Suggest an increment, a promotion, a bonus or no change. It is a record for HR and changes nothing by itself.</p> : (
         <dl className="pf2-two"><div><dt>{`${nameOf(r.by)} recommends`}</dt><dd>{recWords(r)}</dd>{r.note && <dd className="perf-body">{r.note}</dd>}</div>
-          {r.status !== "sent" && <div><dt>HR decided</dt><dd>{r.status === "rejected" ? "Rejected" : recWords(r.final ?? r)}</dd>{r.reason && <dd className="perf-body">{r.reason}</dd>}</div>}</dl>)}
+          {r.status !== "sent" && <div><dt>HR decided</dt><dd>{r.status === "rejected" ? "Denied" : recWords(r.final ?? r)}</dd>{r.reason && <dd className="perf-body">{r.reason}</dd>}</div>}</dl>)}
       {dialog === "write" && <WriteDialog personId={personId} cycleId={cycleId} record={r} onClose={() => setDialog(null)} />}
       {dialog === "decide" && <DecideDialog record={r} onClose={() => setDialog(null)} />}
     </Card>

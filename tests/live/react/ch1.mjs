@@ -156,12 +156,12 @@ if (ONLY.includes("A")) {
   await tab(n.t, "Approved");
   const ap = await rowWith(n.t, "Trip: Arjun").innerText().catch(() => "");
   check("A1", "Sneha's Approved tab lists the trip she approved at the manager stage", /Trip/.test(ap) && /you approved it at the manager stage/.test(ap) && /Pune to Mumbai/.test(ap), ap.replace(/\s+/g, " "));
-  await tab(n.t, "Rejected");
+  await tab(n.t, "Denied");   // RT2: the one status word (was Rejected)
   const rj = await rowWith(n.t, "Advance: Arjun").innerText().catch(() => "");
   check("A2", "her Rejected tab lists the advance she rejected, with her reason", /Advance/.test(rj) && /you rejected it: Not needed this month/.test(rj), rj.replace(/\s+/g, " "));
   const titles = (t) => t.evaluate(() => [...document.querySelectorAll("#inbox-table .table__user-name")].map((e) => e.textContent.trim()));
   await tab(n.t, "Approved"); const apT = await titles(n.t);
-  await tab(n.t, "Rejected"); const rjT = await titles(n.t);
+  await tab(n.t, "Denied" /* RT2 */); const rjT = await titles(n.t);
   check("A3", "the rejected advance isn't in Approved, nor the trip in Rejected", !apT.some((x) => /^Advance: Arjun/.test(x)) && !rjT.some((x) => /^Trip: Arjun/.test(x)), j({ apT, rjT }));
   const recent = (await txt(n.t, "#recent-list")) ?? (await n.t.evaluate(() => [...document.querySelectorAll("section")].find((s) => /Recently decided/.test(s.innerText))?.innerText.replace(/\s+/g, " ") ?? ""));
   check("A4", "Recently decided names both", /Trip: Arjun Kapoor/.test(recent) && /Advance: Arjun Kapoor/.test(recent), recent.slice(0, 400));
@@ -226,7 +226,7 @@ if (ONLY.includes("C")) {
   const n = await make("emp", { scene: "profreq" });
   await go(n, MINE);
   const req = (await txt(n.t, "#profile-requests")) ?? "";
-  check("C1", "Arjun's request shows old -> new (masked)", /Bank account: •••• •••• 4821 → •••• •••• 9012/.test(req) && /Waiting/.test(req), req);
+  check("C1", "Arjun's request shows old -> new (masked)", /Bank account: •••• •••• 4821 → •••• •••• 9012/.test(req) && /Pending/.test(req), req);   // RT2: the shared Pending
   await go(n, PROFILE(ARJUN), "hr");
   await n.t.locator("#profile-requests button", { hasText: "Review" }).first().click(); await sleep(n.t, 500);
   const card = (await n.t.evaluate(() => document.querySelector("[role=dialog]")?.innerText.replace(/\s+/g, " ") ?? "")) ?? "";

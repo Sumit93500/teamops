@@ -17,6 +17,7 @@ import { flushSync } from "react-dom";
 import Pagination from "../ui/Pagination.jsx";
 import { usePhone, cardColumns, MoreButton } from "../ui/phone.jsx";
 import { downloadCsv, csvRows } from "../../../assets/js/ui/csv-export.js";
+import { CsvExport } from "./StatusPill.jsx";   // RT2
 
 const text = (v) => (v == null ? "" : String(v));
 const tdClass = (c) => [c.num && "table__num", c.actions && "table__actions", c.className].filter(Boolean).join(" ") || undefined;
@@ -41,7 +42,7 @@ function detachedRows(list, columns, rowKey, rowProps) {
   const tbody = document.createElement("tbody");
   const root = createRoot(tbody);
   const flat = cardColumns(columns.map((c) => c.label), false);
-  flushSync(() => root.render(list.map((r) => <Row key={rowKey(r)} row={r} columns={columns} cols={flat} rowProps={rowProps} />)));
+  flushSync(() => root.render(<CsvExport.Provider value={true}>{list.map((r) => <Row key={rowKey(r)} row={r} columns={columns} cols={flat} rowProps={rowProps} />)}</CsvExport.Provider>));
   const out = [...tbody.children];
   setTimeout(() => root.unmount());
   return out;

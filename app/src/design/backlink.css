@@ -2,3 +2,9 @@
 .ds-backlink { display: inline-flex; align-items: center; gap: 6px; margin-bottom: var(--ds-space-2); font-size: var(--ds-text-xs); font-weight: 600; color: var(--ds-text-2); text-decoration: none; }
 .ds-backlink .icon { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ds-backlink:hover { color: var(--ds-text); text-decoration: underline; }
+/* RT2: history-aware (shell/backNav.js); a 44 px target at the top-left of the header band, the arrow nudges 3 px left on hover */
+.ds-backlink { min-height: 44px; padding: 0 12px 0 8px; margin: -6px 0 6px -8px; border-radius: 12px; font-size: var(--ds-text-sm); color: var(--page-dom-ink, var(--ds-primary-ink)); }
+.ds-backlink .icon { width: 18px; height: 18px; transition: transform var(--dur-fast) var(--ease-out); }
+.ds-backlink:hover { color: var(--page-dom-ink, var(--ds-primary-ink)); background: color-mix(in srgb, var(--page-dom, var(--ds-primary)) 10%, transparent); text-decoration: none; }
+.ds-backlink:hover .icon { transform: translateX(-3px); }
+.ds-backlink-row { margin-bottom: 8px; }

@@ -5,9 +5,11 @@ import { currentApproverName } from "../../../assets/js/data/leave-store.js";
 import { getUser } from "../../../assets/js/data/store.js";
 import { dayNumber, isoFromDayNumber } from "../../../assets/js/data/holidays.js";
 import { Badge } from "../components/Basics.jsx";
+import { StatusPill } from "../components/StatusPill.jsx";
 
 export function StatusBadge({ status }) {
-  return <span className={STATUS[status]?.badge ?? "badge"}>{STATUS[status]?.label ?? status}</span>;
+  // RT2: the shared Pending / Approved / Denied pill (Cancelled reads Withdrawn); anything else keeps the old badge
+  return <StatusPill value={status} module="leave"><span className={STATUS[status]?.badge ?? "badge"}>{STATUS[status]?.label ?? status}</span></StatusPill>;
 }
 
 // "Out in the next 7 days" (leave-approvals.js / team-leave.js renderOutNextWeek): approved or pending leave, not work from
@@ -29,7 +31,7 @@ export function OutNextWeek({ requests, today }) {
             <div className="list__item" key={r.id}>
               <div className={avatarClass(r.userId)}>{initials(p?.name)}</div>
               <div className="list__content"><span className="list__title">{p?.name ?? r.userId}</span><span className="list__sub">{`${requestDates(r)}, ${departmentName(p?.department)}`}</span></div>
-              {r.status === "approved" ? <Badge tone="success">Approved</Badge> : <Badge tone="warning">Pending</Badge>}
+              <StatusPill value={r.status} module="leave">{r.status === "approved" ? <Badge tone="success">Approved</Badge> : <Badge tone="warning">Pending</Badge>}</StatusPill>
             </div>
           );
         }) : <div className="list__item"><span className="list__sub">Nobody is off in the next 7 days.</span></div>}

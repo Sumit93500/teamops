@@ -22,12 +22,12 @@ csvColumns("leave-requests", { Employee: { split: "Department" }, Days: { number
 
 const PAGE = "leave/leave-approvals.html";
 const DAY_MS = 24 * 60 * 60 * 1000;
-const TABS = [["pending", "Pending"], ["approved", "Approved"], ["rejected", "Rejected"]];
+const TABS = [["pending", "Pending"], ["approved", "Approved"], ["rejected", "Denied"]];   // RT2: Denied
 const decidedAt = (r) => decisionOf(r)?.at ?? "";
 const STATS = [
   ["Waiting, all stages", 3, "M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6"],
   ["Approved this month", 2, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M8 12l3 3 5-6"],
-  ["Rejected this month", 4, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M9 9l6 6M15 9l-6 6"],
+  ["Denied this month", 4, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M9 9l6 6M15 9l-6 6"],
   ["Average decision time", 1, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2"],
 ];
 

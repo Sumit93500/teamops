@@ -26,6 +26,10 @@ import { COMPANY } from "../data/company.js";
 import { CompanyMark } from "./Brand.jsx";
 import "../design/navfind.css";   // SD1
 import { motionMs } from "../ui/motion.js";   // SD2
+import { recentPages } from "./backNav.js";   // RT2: the last 5 pages visited, first
+import { savedPins, togglePin, usePinsVersion } from "./navPins.js";   // RT2: the Pinned list
+import { defaultPins } from "../ui/dashConfig.js";
+import { GROUP_DOM } from "./pageLook.js";
 
 const OPEN_MS = 120, CLOSE_MS = 250, EDGE = 8;
 // CI1: where the sidebar was scrolled to (kept here, so even a sidebar drawn again starts there), and the one reveal rule: the current page's item is
@@ -42,6 +46,7 @@ export function revealActive(scroller) {
 const inRail = () => railWidth() && !document.documentElement.hasAttribute("data-nav-wide");
 const CHEVRON_LEFT = "M15 18l-6-6 6-6", CHEVRON_RIGHT = "M9 18l6-6-6-6", CHEVRON_DOWN = "M6 9l6 6 6-6";
 const FIND = "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-3.5-3.5";
+const STAR = "M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.8l-5.25 2.8 1-5.8L3.5 9.7l5.9-.9z";
 export const SIGN_OUT_ICON = "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9";
 
 // ui/sidebar.js navItemHref / navItemVisible, for the signed-in person.
@@ -68,12 +73,18 @@ function MenuSearch({ userId, role, inputRef }) {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
+  const [focused, setFocused] = useState(false);
+  const [closed, setClosed] = useState(false);   // RT2: Esc closed the list; typing or a new focus opens it again
   const pages = useData(() => findablePages(userId, role), [userId, role?.key]);
   const query = q.trim().toLowerCase();
-  const hits = query ? pages.filter((p) => p.label.toLowerCase().includes(query) || p.group.toLowerCase().includes(query)).slice(0, 8) : [];
-  const go = (p) => { setQ(""); navigate(pageUrl(p.href)); };
+  // RT2: the recent pages first (only pages this person may open: they come from findablePages); with nothing typed, only them
+  const recent = focused ? recentPages().map((h) => pages.find((p) => p.href === h)).filter(Boolean).slice(0, 5) : [];
+  const rank = (list) => [...list.filter((p) => recent.includes(p)), ...list.filter((p) => !recent.includes(p))];
+  const hits = query ? rank(pages.filter((p) => p.label.toLowerCase().includes(query) || p.group.toLowerCase().includes(query))).slice(0, 8) : recent;
+  const listing = !closed && (Boolean(query) || recent.length > 0);
+  const go = (p) => { setQ(""); setClosed(true); navigate(pageUrl(p.href)); };
   const onKeyDown = (e) => {
-    if (e.key === "Escape") { if (q) { e.preventDefault(); e.stopPropagation(); setQ(""); } else inputRef.current?.blur(); }
+    if (e.key === "Escape") { if (q || !closed) { e.preventDefault(); e.stopPropagation(); setQ(""); setClosed(true); } else inputRef.current?.blur(); }
     else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && hits.length) { e.preventDefault(); setActive((i) => (i + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length); }
     else if (e.key === "Enter" && hits[active]) { e.preventDefault(); go(hits[active]); }
   };
@@ -82,19 +93,20 @@ function MenuSearch({ userId, role, inputRef }) {
       <label className="nav__find-box">
         <Icon d={FIND} />
         <input ref={inputRef} type="search" id="menu-search" placeholder="Find a page" aria-label="Find a page in the menu" value={q} autoComplete="off"
-          role="combobox" aria-expanded={String(Boolean(query))} aria-controls="menu-search-results" aria-autocomplete="list"
+          role="combobox" aria-expanded={String(listing)} aria-controls="menu-search-results" aria-autocomplete="list"
           aria-activedescendant={hits[active] ? `menu-hit-${active}` : undefined}
-          onChange={(e) => { setQ(e.target.value); setActive(0); }} onKeyDown={onKeyDown} />
+          onChange={(e) => { setQ(e.target.value); setActive(0); setClosed(false); }} onKeyDown={onKeyDown}
+          onFocus={() => { setFocused(true); setActive(0); setClosed(false); }} onBlur={() => window.setTimeout(() => setFocused(false), 150)} />
         <kbd className="nav__find-key" aria-hidden="true">/</kbd>
       </label>
-      {query && (
-        <ul className="nav__find-list" id="menu-search-results" role="listbox" aria-label="Pages found">
+      {listing && (
+        <ul className="nav__find-list" id="menu-search-results" role="listbox" aria-label={query ? "Pages found" : "Recent pages"}>
           {hits.map((p, i) => (
             <li key={p.href} id={`menu-hit-${i}`} role="option" aria-selected={String(i === active)} className={i === active ? "is-active" : undefined}>
-              <Link to={pageUrl(p.href)} tabIndex={-1} onClick={() => setQ("")}><span>{p.label}</span><small>{p.group}</small></Link>
+              <Link to={pageUrl(p.href)} tabIndex={-1} onClick={() => { setQ(""); setClosed(true); }}><span>{p.label}</span><small>{recent.includes(p) ? "Recent" : p.group}</small></Link>
             </li>
           ))}
-          {!hits.length && <li className="nav__find-none" role="option" aria-disabled="true" aria-selected="false">No page called that</li>}
+          {query && !hits.length && <li className="nav__find-none" role="option" aria-disabled="true" aria-selected="false">No page called that</li>}
         </ul>
       )}
     </div>
@@ -137,8 +149,8 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
   const markerRef = useRef(null);
   const [opening, setOpening] = useState(null);
   const unfold = (name, fold) => {
-    setFolded(userId, name, fold);
-    const ms = fold ? 0 : motionMs("--dur") + motionMs("--dur-fast");
+    setAcc(fold ? null : name);
+    const ms = fold ? 0 : motionMs("--dur") + motionMs("--dur-fast") + (motionMs("--dur") ? 200 : 0);   // RT2: + the rows' 200 ms stagger
     if (!ms) return;
     setOpening(name);
     window.setTimeout(() => setOpening((o) => (o === name ? null : o)), ms);
@@ -152,6 +164,21 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
   const headcount = useData(() => activeHeadcount());
 
   const currentIndex = sections.find((s) => s.items.some((item) => navItemHref(item, role) === page))?.index ?? null;
+  // RT2: one group open at a time in the expanded sidebar; the group holding the current page opens by itself
+  const currentGroup = sections.find((s) => s.index === currentIndex)?.group.group ?? null;
+  const [acc, setAcc] = useState(currentGroup);
+  useEffect(() => { setAcc(currentGroup); }, [currentGroup, page]);
+  // RT2: Pinned: what the person pinned, else their role's first 4 Do next pages that are in their sidebar
+  const pinsV = usePinsVersion();
+  const byHref = new Map(sections.flatMap((s) => s.items.map((i) => [navItemHref(i, role), i])));
+  const saved = savedPins(userId);
+  const pins = (saved ?? defaultPins(role?.key, hasReports(userId)).filter((h) => byHref.has(h)).slice(0, 4)).filter((h) => byHref.has(h));
+  void pinsV;
+  const pinStar = (href, label) => (
+    <button type="button" className={`nav__star${pins.includes(href) ? " is-on" : ""}`} aria-pressed={String(pins.includes(href))}
+      aria-label={`${pins.includes(href) ? "Unpin" : "Pin"} ${label}`} title={pins.includes(href) ? "Unpin" : "Pin to the top"}
+      onClick={(e) => { e.preventDefault(); e.stopPropagation(); togglePin(userId, href, pins); }}><Icon d={STAR} /></button>
+  );
   const [open, setOpen] = useState(null);
   const navRef = useRef(null), sidebarRef = useRef(null);
   const timers = useRef({ open: 0, close: 0 }), focusFirst = useRef(false), pointer = useRef({});
@@ -278,13 +305,35 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
       <nav className="sidebar__nav" id="sidebar__nav" aria-label="Main navigation" ref={navRef}
         onPointerOver={onPointerOver} onPointerOut={onPointerOut} onKeyDown={onKeyDown} onBlur={onFocusOut}
         onPointerDown={(e) => { const t = e.target.closest(".nav__trigger"); if (t) pointer.current[indexOf(sectionOf(t))] = e.pointerType; }}>
+        {pins.length > 0 && (
+          <div className="nav__section nav__pinned" data-section="pinned" data-group="Pinned">
+            <div className="nav__group-title nav__pinned-title" id="nav-pinned-title">Pinned</div>
+            <div className="nav__pins" role="group" aria-labelledby="nav-pinned-title">
+              {pins.map((h) => {
+                const item = byHref.get(h), count = item.countWaiting && waiting > 0 ? String(waiting) : null;
+                return (
+                  <div className="nav__row" key={h}>
+                    <Link className={`nav__pin${h === page ? " is-active" : ""}`} to={pageUrl(h)} data-label={item.label} data-pin={h} aria-label={count ? `${item.label} ${count}` : item.label}
+                      data-count-waiting={item.countWaiting ? "" : undefined}>
+                      <Icon d={item.iconPath ?? ICONS[item.icon] ?? ICONS.default} /><span className="nav__pin-label">{item.label}</span>
+                      {count && <span className="nav__count">{count}</span>}
+                    </Link>
+                    {pinStar(h, item.label)}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
         {sections.map(({ group, index, items }) => {
           const single = items.length === 1;
           const current = index === currentIndex;
-          const isFolded = listsInPlace && !single && !current && folded.includes(group.group);
+          const isFolded = listsInPlace && !single && group.group !== acc;
+          void folded;
           return (
             <div key={index} data-section={index} data-group={group.group}
-              className={`nav__section${single ? " nav__section--single" : ""}${current ? " is-current" : ""}${open === index ? " is-open" : ""}${isFolded ? " is-folded" : ""}`}>
+              className={`nav__section${single ? " nav__section--single" : ""}${current ? " is-current" : ""}${open === index ? " is-open" : ""}${isFolded ? " is-folded" : ""}`}
+              data-dom={single ? GROUP_DOM[group.group] ?? "accent" : undefined}>
               {!single && (
                 <button type="button" className="nav__trigger" data-label={group.group} aria-label={group.group}
                   aria-expanded={String(open === index)} aria-controls={`nav-panel-${index}`} onClick={(e) => onTrigger(e, index)}>
@@ -294,23 +343,28 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
               <div className="nav__panel" id={single ? undefined : `nav-panel-${index}`}>
                 {single || !listsInPlace ? <div className="nav__group-title">{group.group}</div> : (
                   <button type="button" className="nav__group-title nav__group-fold" aria-expanded={String(!isFolded)} aria-controls={`nav-items-${index}`}
-                    disabled={current || undefined} title={current ? "The group of the page you're on stays open" : undefined}
                     onClick={() => unfold(group.group, !isFolded)}>
-                    <span>{group.group}</span><Icon d={CHEVRON_DOWN} />
+                    <span className="nav__gtile" data-dom={GROUP_DOM[group.group] ?? "accent"} aria-hidden="true"><Icon d={group.iconPath ?? SECTION_ICONS[group.icon]} solid /></span>
+                    <span className="nav__gname">{group.group}</span><span className="nav__gcount" aria-hidden="true">{items.length}</span><Icon d={CHEVRON_DOWN} />
                   </button>
                 )}
-                <div className={`nav__items${opening === group.group ? " is-opening" : ""}`} id={`nav-items-${index}`} hidden={isFolded || undefined}>
+                <div className="nav__fold" data-folded={isFolded ? "" : undefined}>
+                <div className={`nav__items${opening === group.group ? " is-opening" : ""}`} id={`nav-items-${index}`} inert={isFolded || undefined}>
                   {items.map((item) => {
                     const href = navItemHref(item, role), active = href === page;
                     return (
-                      <Link key={item.label} className={`nav__item${active ? " is-active" : ""}`} to={pageUrl(href)}
+                      <div className="nav__row" key={item.label}>
+                      <Link className={`nav__item${active ? " is-active" : ""}`} to={pageUrl(href)}
                         aria-current={active ? "page" : undefined} data-label={single ? item.label : undefined}
                         data-count-waiting={item.countWaiting ? "" : undefined}>
                         <Icon d={single ? group.iconPath ?? SECTION_ICONS[group.icon] : item.iconPath ?? ICONS[item.icon] ?? ICONS.default} solid={single} />{item.label}
                         {item.countWaiting && waiting > 0 && <span className="nav__count">{String(waiting)}</span>}
                       </Link>
+                      {listsInPlace && !single && pinStar(href, item.label)}
+                      </div>
                     );
                   })}
+                </div>
                 </div>
               </div>
             </div>

@@ -76,7 +76,7 @@ function Form() {
     if (!r.ok) { setError({ field: r.field ?? null, text: r.error }); return; }
     bump();
     toast(`Request ${r.record.id} sent to IT.`, "success");
-    navigate(`${pageUrl(IT_REQUEST)}?id=${r.record.id}`);
+    navigate(`${pageUrl(IT_REQUEST)}?id=${r.record.id}`, { replace: true });   // RT2: the form's entry is replaced, so back never reopens it
   };
   const payloadError = fe("payload");
   const personal = PERSONAL.includes(f.type);

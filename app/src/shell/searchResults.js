@@ -30,7 +30,8 @@ export const MAX_EACH = 5;
 export const GROUPS = { person: "People", page: "Pages", report: "Reports", request: "My requests", approval: "For approval", ticket: "Helpdesk queue", employee: "Employees", letter: "Letters", candidate: "Candidates" };   // RC1: Candidates, from data/rec-candidates.js's own scope
 export const GROUP_ORDER = ["person", "page", "report", "request", "approval", "ticket", "candidate", "employee", "letter"];
 const MY_REQUESTS = "requests/my-requests.html";
-const STATUS = { pending: "Pending", approved: "Approved", rejected: "Rejected", cancelled: "Cancelled", paid: "Paid", fulfilled: "Fulfilled", closed: "Closed" };
+const STATUS = { pending: "Pending", approved: "Approved", rejected: "Denied", cancelled: "Withdrawn",   // RT2: the shared status words
+   paid: "Paid", fulfilled: "Fulfilled", closed: "Closed" };
 const has = (text, q) => text.toLowerCase().includes(q);
 
 export function pageResults(q, userId, role) {

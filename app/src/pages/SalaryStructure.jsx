@@ -11,6 +11,7 @@
 import { useEffect, useId, useState } from "react";
 import { SALARY_COMPONENTS, computePay } from "../../../assets/js/data/payroll.js";
 import { csvColumns, initExports } from "../../../assets/js/ui/csv-export.js";
+import { StatusPill } from "../components/StatusPill.jsx";   // RT2
 import { salaryFor, salaryHistory, proposeSalary, pendingSalaryProposal, proposalDecidersFor, withdrawSalaryProposal } from "../../../assets/js/data/payroll-store.js";
 import { getAllUsers, getUser, getAllDepartments } from "../../../assets/js/data/store.js";
 import { permissionsOf } from "../../../assets/js/config/roles.js";
@@ -84,7 +85,7 @@ function StatusCell({ row }) {
     <>
       <B cls={s.badge} title={s.title || undefined} aria-describedby={s.title ? a : undefined}>{s.label}</B>
       <Reason id={a} text={s.title} />
-      {p && <div className="mt-2" title={proposed} aria-describedby={b}><B cls={WAITING}>Waiting</B><div className="text-muted text-xs">{`${rupees(p.gross)} from ${formatDay(p.effectiveFrom, true)}`}</div></div>}
+      {p && <div className="mt-2" title={proposed} aria-describedby={b}><StatusPill value={p.status}><B cls={WAITING}>Waiting</B></StatusPill><div className="text-muted text-xs">{`${rupees(p.gross)} from ${formatDay(p.effectiveFrom, true)}`}</div></div>}
       {p && <Reason id={b} text={proposed} />}
     </>
   );

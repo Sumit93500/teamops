@@ -34,7 +34,7 @@ a.ds-btn--primary { color: var(--ds-on-primary); }
 /* a switch: a native checkbox drawn as a track; its label beside it */
 .ds-switch { display: inline-flex; align-items: center; gap: var(--ds-space-2); font-size: var(--ds-text-sm); color: var(--ds-text); cursor: pointer; }
 .ds-switch input { appearance: none; width: 36px; height: 20px; margin: 0; border-radius: 999px; background: var(--ds-border-control); position: relative; cursor: pointer; transition: background var(--ds-fast) var(--ds-ease); flex: none; }
-.ds-switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform var(--ds-fast) var(--ds-ease); }
+.ds-switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--ds-cream); transition: transform var(--ds-fast) var(--ds-ease); }
 .ds-switch input:checked { background: var(--primary-base); }
 .ds-switch input:checked::after { transform: translateX(16px); }
 .ds-switch input:disabled { opacity: 0.5; cursor: not-allowed; }

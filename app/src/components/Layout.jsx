@@ -5,17 +5,24 @@
 //               hatched band over a range; the band and each line are named in words (legend, band label), not by colour alone
 //   KpiCard     a number with its label; the change is an arrow AND words ("▲ 3.4% vs last month"); an optional mini trend
 //   Pill        a rounded label, with a tone and an icon
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Icon } from "./icons.jsx";
+import { pageLook } from "../shell/pageLook.js";   // RT2
+import { pageOfPath } from "../shell/backLinks.js";
 import "./ds.css";
 import { CountUp } from "../ui/motion.js";   // SD2
 import { AutoBackLink, BackLink } from "../shell/BackLink.jsx";   // CI1
 
 // CI1: back: left out, a child page (shell/backLinks.js) shows "Back to <its parent>" above the title and every other page shows none; { to, label } names one; null none.
+// RT2: the Back is history-aware (shell/backNav.js); a level-1 header is a soft band in the page's area colour with a rounded icon tile
+// (shell/pageLook.js); the shell marks <html data-page-dom> with the same colour for the page's rows and section dots.
 export function PageHeader({ title, subtitle, breadcrumb = [], actions, level = 1, id, back }) {
   const H = `h${level}`;
+  const { pathname } = useLocation();
+  const look = level === 1 ? pageLook(pageOfPath(pathname)) : null;
+  const heading = <H className="ds-page-header__title" id={id}>{title}</H>;
   return (
-    <header className="ds-page-header">
+    <header className={`ds-page-header${look ? " rt2-band" : ""}`} data-dom={look?.dom}>
       {level === 1 && back !== null && (back ? <BackLink to={back.to} label={back.label} /> : <AutoBackLink />)}
       {breadcrumb.length > 0 && (
         <nav aria-label="Breadcrumb">
@@ -27,9 +34,12 @@ export function PageHeader({ title, subtitle, breadcrumb = [], actions, level = 
         </nav>
       )}
       <div className="ds-page-header__row">
-        <div>
-          <H className="ds-page-header__title" id={id}>{title}</H>
-          {subtitle && <p className="ds-page-header__subtitle">{subtitle}</p>}
+        <div className={look ? "rt2-head" : undefined}>
+          {look && <span className="rt2-head__tile" aria-hidden="true"><Icon d={look.icon} /></span>}
+          <div>
+            {heading}
+            {subtitle && <p className="ds-page-header__subtitle">{subtitle}</p>}
+          </div>
         </div>
         {actions && <div className="ds-page-header__actions">{actions}</div>}
       </div>

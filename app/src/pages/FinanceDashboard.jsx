@@ -30,6 +30,7 @@ import { BarChart, monthSpan } from "../components/charts/Charts.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { pageUrl } from "../routes.js";
+import { statusPillEl } from "../components/StatusPill.jsx";
 
 csvColumns("finance-dashboard-payroll", { Employee: { split: "Department" }, Gross: { number: true, header: "Gross (₹)" }, Deductions: { number: true, header: "Deductions (₹)" }, "Net pay": { number: true, header: "Net pay (₹)" } });   // Round Data export
 
@@ -58,9 +59,10 @@ function buildRow(row) {
   const tr = el("tr");
   tr.dataset.userId = row.userId;
   const statusCell = el("td");
-  const badge = el("span", ROW_STATUS[row.status]?.badge ?? "badge", ROW_STATUS[row.status]?.label ?? row.status);
+  const badge = statusPillEl(row.status, "", el("span", ROW_STATUS[row.status]?.badge ?? "badge", ROW_STATUS[row.status]?.label ?? row.status));   // RT2
   if (row.holdReason) badge.title = row.holdReason;
   statusCell.append(badge);
+  csvValue(statusCell, ROW_STATUS[row.status]?.label ?? row.status);   // RT2: the export keeps the old words
   showReason(badge, row.holdReason);
   tr.append(personCell(row.userId, user, departmentName(user?.department)), csvValue(el("td", "table__num", rupees(row.gross)), row.gross),
     csvValue(el("td", "table__num", rupees(row.deductions)), row.deductions), csvValue(el("td", "table__num", rupees(row.net)), row.net), statusCell);

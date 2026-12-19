@@ -1,0 +1,354 @@
+/* ==========================================================================================================================
+   RT2: a richer look. Cream everywhere white was, colour per module (always with its text label), depth, the accent chooser's panel,
+   the folding sidebar, the Back control, the one status pill, and motion on every page. Imported LAST in main.jsx (after rt1.css).
+   Look only: no copy, data, permission, route or stored record changes. docs/design.md "RT2", docs/motion.md.
+   ========================================================================================================================== */
+
+/* ===================================================== 1. CREAM ===================================================== */
+:root { --ds-cream: #fffaf0; --ds-cream-ink: #2a2218; --ds-on-fill: #ffffff; }   /* --ds-on-fill: text and icons on a coloured fill only */
+/* the brand marks, switch knobs and the old site's form knob: cream, never white */
+.brand-mark, .brand-mark--img, .sidebar .brand-mark--img, .a2-logo__box img { background-color: var(--ds-surface-1); }
+.sidebar .brand-mark:not(.brand-mark--img) { background-color: var(--ds-primary); }
+.ds-toggle[aria-checked="true"] .ds-toggle__track::after, .ds-switch input::after, .dropdown__switch-knob, .switch input::before, .switch input::after { background-color: var(--ds-cream); }
+.dropdown__switch[aria-checked="true"] .dropdown__switch-knob { background-color: var(--ds-cream); }
+/* the banner's chips and buttons: solid cream with the dark ink, in both themes */
+.dh-hero .dom-chip, .dh-hero .dh-chip, .dh-chips__shift .shift-line, .dh-hero .dh-chips__shift .shift-line { background: var(--ds-cream); color: var(--ds-cream-ink); }
+.dh-hero .dh-chips__shift .shift-line__sub { color: #5e5038; }
+.dh-hero .dh-hero__actions > .btn:not(.btn--primary), .dh-hero .dh-hero__actions > .ds-btn:not(.ds-btn--primary) { background: var(--ds-cream); color: var(--ds-cream-ink); }
+.dh-hero .dh-hero__actions > .btn--primary, .dh-hero .dh-hero__actions > .ds-btn--primary { background: var(--ds-dark-btn); border-color: var(--ds-dark-btn); }
+.dh-hero .ci-panel, .dh-hero .ci-card { background-color: var(--ds-cream); color: var(--ds-cream-ink); }
+/* dark: the check-in panel is a dark card (its fields are dark too), as it is below the banner on a phone */
+[data-theme="dark"] .dh-hero .ci-panel, [data-theme="dark"] .dh-hero .ci-card { background-color: var(--ds-surface-1); color: var(--ds-text); }
+/* the old avatar's violet initials (assets/css #7c3aed) read 4.45:1 on their tint over cream: the deeper violet, light theme only */
+html:not([data-theme="dark"]) .avatar--4 { color: #6D28D9; }
+/* the decorations on coloured fills: cream-tinted, not white */
+.dh-mesh__shape, [data-theme="dark"] .dh-mesh__shape { background: rgb(255 250 240 / 0.12); }
+.dh-mesh__shape:nth-child(1) { background: rgb(255 250 240 / 0.10); }
+.dh-mesh__shape:nth-child(3) { background: rgb(255 250 240 / 0.09); }
+.ds-skeleton::after { background: linear-gradient(90deg, transparent, rgb(255 250 240 / 0.5), transparent); }
+[data-theme="dark"] .ds-skeleton::after { background: linear-gradient(90deg, transparent, rgb(255 250 240 / 0.08), transparent); }
+/* inputs, selects, tables, modals, toasts, dropdowns, the top bar and the sidebar sit on the cream surfaces (through the tokens) */
+.input, .select, .textarea, .ds-control, .ds-control select, .ds-control input, .table, .table-wrap, .modal__dialog, .toast, .dropdown__menu,
+.topbar, .sidebar, .ds-filterbar, .card, .ds-card, .ui-select__list, .ds-select__list { background-color: var(--ds-surface-1); }
+.table th, .table thead th { background: var(--ds-surface-2); }
+
+/* page ground: a soft warm glow in two corners, fixed (the solid colour first: probes read background-color) */
+body {
+  background-color: var(--ds-bg);
+  background-image: radial-gradient(900px 620px at 0% 0%, rgb(217 98 43 / 0.08), transparent 62%),
+    radial-gradient(1000px 720px at 100% 100%, color-mix(in srgb, var(--ds-primary) 9%, transparent), transparent 64%);
+  background-attachment: fixed;
+}
+[data-theme="dark"] body {
+  background-image: radial-gradient(900px 620px at 0% 0%, rgb(217 98 43 / 0.07), transparent 62%),
+    radial-gradient(1000px 720px at 100% 100%, color-mix(in srgb, var(--ds-primary) 10%, transparent), transparent 64%);
+}
+
+/* ===================================================== 2. COLOUR ===================================================== */
+/* attendance is sky with every accent (the review: teal sat next to money's green), so it never needs an alternate */
+:root { --dom-attendance: #0369a1; --dom-attendance-soft: #e3eff7; --dom-attendance-ink: #075985; }
+[data-theme="dark"] { --dom-attendance: #7cc4f0; --dom-attendance-soft: #10263a; --dom-attendance-ink: #b3dcf6; }
+/* alternate tones: a module whose hue is the accent's takes its alternate (data/prefs.js nearDomains) */
+[data-accent-near~="it"] { --dom-it: #475569; --dom-it-soft: #eaeaea; --dom-it-ink: #334155; }
+[data-accent-near~="approvals"] { --dom-approvals: #0f766e; --dom-approvals-soft: #e3f4f1; --dom-approvals-ink: #115e59; }
+[data-accent-near~="tasks"] { --dom-tasks: #4338ca; --dom-tasks-soft: #e8e7fb; --dom-tasks-ink: #3730a3; }
+[data-accent-near~="money"] { --dom-money: #4d7c0f; --dom-money-soft: #eef5e0; --dom-money-ink: #3f6212; }
+[data-accent-near~="leave"] { --dom-leave: #9a3412; --dom-leave-soft: #fbe6dc; --dom-leave-ink: #7c2d12; }
+[data-accent-near~="people"] { --dom-people: #7e2a5e; --dom-people-soft: #f5e6ef; --dom-people-ink: #6e2452; }
+[data-accent-near~="stock"] { --dom-stock: #a16207; --dom-stock-soft: #fbf0d9; --dom-stock-ink: #74490c; }   /* RT2 review: gold (stone sat by desk) */
+[data-theme="dark"][data-accent-near~="it"] { --dom-it: #a9b6c9; --dom-it-soft: #1c2330; --dom-it-ink: #cbd5e1; }
+[data-theme="dark"][data-accent-near~="approvals"] { --dom-approvals: #4fd8c4; --dom-approvals-soft: #0f2a2a; --dom-approvals-ink: #8ee8db; }
+[data-theme="dark"][data-accent-near~="tasks"] { --dom-tasks: #a5a0f5; --dom-tasks-soft: #1d1b3a; --dom-tasks-ink: #c9c6fa; }
+[data-theme="dark"][data-accent-near~="money"] { --dom-money: #a3d65c; --dom-money-soft: #1e2a10; --dom-money-ink: #c6e79a; }
+[data-theme="dark"][data-accent-near~="leave"] { --dom-leave: #f59a6b; --dom-leave-soft: #36200f; --dom-leave-ink: #f8c0a0; }
+[data-theme="dark"][data-accent-near~="people"] { --dom-people: #e08cc0; --dom-people-soft: #33182b; --dom-people-ink: #efb8da; }
+[data-theme="dark"][data-accent-near~="stock"] { --dom-stock: #e8b84f; --dom-stock-soft: #33280f; --dom-stock-ink: #f6d690; }
+
+/* the page's own colour (PageHeader sets <html data-page-dom>): the header band, row hover, section dots */
+:root { --page-dom: var(--ds-primary); --page-dom-soft: var(--ds-primary-soft); --page-dom-ink: var(--ds-primary-ink); }
+[data-page-dom] { --page-dom: var(--dom, var(--ds-primary)); }
+[data-page-dom="attendance"] { --page-dom: var(--dom-attendance); --page-dom-soft: var(--dom-attendance-soft); --page-dom-ink: var(--dom-attendance-ink); }
+[data-page-dom="leave"] { --page-dom: var(--dom-leave); --page-dom-soft: var(--dom-leave-soft); --page-dom-ink: var(--dom-leave-ink); }
+[data-page-dom="tasks"] { --page-dom: var(--dom-tasks); --page-dom-soft: var(--dom-tasks-soft); --page-dom-ink: var(--dom-tasks-ink); }
+[data-page-dom="money"] { --page-dom: var(--dom-money); --page-dom-soft: var(--dom-money-soft); --page-dom-ink: var(--dom-money-ink); }
+[data-page-dom="people"] { --page-dom: var(--dom-people); --page-dom-soft: var(--dom-people-soft); --page-dom-ink: var(--dom-people-ink); }
+[data-page-dom="desk"] { --page-dom: var(--dom-desk); --page-dom-soft: var(--dom-desk-soft); --page-dom-ink: var(--dom-desk-ink); }
+[data-page-dom="system"] { --page-dom: var(--dom-system); --page-dom-soft: var(--dom-system-soft); --page-dom-ink: var(--dom-system-ink); }
+[data-page-dom="accent"] { --page-dom: var(--ds-primary); --page-dom-soft: var(--ds-primary-soft); --page-dom-ink: var(--ds-primary-ink); }
+
+/* page header: a soft tinted band (the page's colour at about 9% over cream) with a rounded icon tile */
+.page-header:not(.rt2-band) { padding: 16px 22px; border-radius: 24px; background-color: color-mix(in srgb, var(--page-dom) 6%, var(--ds-surface-1)); box-shadow: var(--ds-highlight); }
+.ds-page-header.rt2-band { position: relative; padding: 18px 22px; margin-bottom: 20px; border-radius: 24px;
+  background-color: color-mix(in srgb, var(--page-dom) 6%, var(--ds-surface-1)); box-shadow: var(--ds-highlight), 0 1px 0 color-mix(in srgb, var(--page-dom) 16%, transparent); }
+.ds-page-header.rt2-band .ds-page-header__row { align-items: center; }
+.rt2-head { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.rt2-head__tile { display: inline-grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 16px; background: var(--page-dom); color: var(--ds-on-fill);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--page-dom) 32%, transparent); }
+[data-theme="dark"] .rt2-head__tile { color: var(--ds-bg); }
+.rt2-head__tile .icon { width: 24px; height: 24px; stroke-width: 2; }
+
+/* KPI and stat cards: a tinted icon tile, a faint glow in the top-left corner in the area's colour, big tight numbers */
+.ds-kpi, .dh .stat-strip > .stat, html .stat {
+  background-image: radial-gradient(260px 160px at 0% 0%, color-mix(in srgb, var(--dom, var(--page-dom)) 11%, transparent), transparent 70%);
+}
+.ds-kpi__icon { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--dom-soft, var(--page-dom-soft)); color: var(--dom, var(--page-dom)); }
+.ds-kpi__value, .stat__value { letter-spacing: -0.035em; }
+.dh .stat__icon { border-radius: 16px; box-shadow: 0 6px 14px color-mix(in srgb, var(--dom, var(--ds-primary)) 18%, transparent); }
+
+/* tables: header row on the well, row hover tinted by the page's colour; section titles carry a small coloured dot */
+.table tbody tr:hover, .ds-table tbody tr:hover { background: color-mix(in srgb, var(--page-dom) 7%, var(--ds-surface-1)); }
+.card__title::before, .ds-card__title::before, .dh-h2::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 9px; border-radius: 50%;
+  vertical-align: 0.12em; background: var(--page-dom); box-shadow: 0 0 0 3px color-mix(in srgb, var(--page-dom) 16%, transparent); }
+.dh .dh-h2::before { background: var(--ds-primary); }
+/* empty states: a larger tile in the page's colour */
+.empty__icon { width: 72px; height: 72px; border-radius: 22px; background: var(--page-dom-soft); color: var(--page-dom); box-shadow: 0 10px 24px color-mix(in srgb, var(--page-dom) 18%, transparent); }
+
+/* Do next and every grid of shortcuts: the SAME cream pill for all; only the small icon tile carries the module's colour */
+.dh-pill, .dh-tile, .dh-pill:hover { background: var(--ds-surface-2); border: 1px solid var(--ds-border); color: var(--ds-text); }
+.dh-pill:hover { background: var(--ds-surface-1); border-color: var(--ds-border-strong); }
+.dh-pill .dh-blob, .dh-tile .dh-blob { background: var(--dom, var(--ds-primary)); color: var(--ds-on-fill); box-shadow: 0 6px 14px color-mix(in srgb, var(--dom, var(--ds-primary)) 34%, transparent); }
+[data-theme="dark"] .dh-pill .dh-blob, [data-theme="dark"] .dh-tile .dh-blob { color: var(--ds-bg); }
+.dh-pill__count { background: var(--ds-surface-3); color: var(--ds-text); }
+/* the "Needs you" dots and the Approvals count follow the accent (no blue at the default) */
+.dh-row .dh-blob { background: var(--dom-soft, var(--ds-primary-soft)); color: var(--dom-ink, var(--ds-primary-ink)); }
+
+/* the banner: the accent (not the blue RT1 hard-coded), deepening, not lightening, so its white text keeps 4.5:1 for any accent */
+.dh-hero { background-image: linear-gradient(120deg, var(--banner) 0%, color-mix(in srgb, var(--banner) 80%, #1a1206) 100%);
+  border-radius: 24px; box-shadow: var(--ds-highlight), 0 18px 40px color-mix(in srgb, var(--banner) 30%, transparent); }
+.dh-mesh::after { background: var(--ds-accent); }
+
+/* ===================================================== 3. DEPTH ===================================================== */
+html .card, html .ds-card, html .ds-kpi, .dh-panel, .balance, .dh .stat-strip { border-radius: 18px; box-shadow: var(--ds-shadow-1); }
+.modal__dialog { border-radius: 24px; box-shadow: var(--ds-elev-3); }
+.btn, .ds-btn, .input, .select, .textarea, .ds-control { border-radius: 12px; }
+.btn--primary, .ds-btn--primary { box-shadow: 0 6px 16px color-mix(in srgb, var(--ds-primary) 30%, transparent); }
+/* the top bar: a blurred sticky shadow once the page scrolls (ui/motion.js sets <html data-scrolled>) */
+.topbar { transition: box-shadow var(--dur) var(--ease-out); }
+html[data-scrolled] .topbar { background-color: color-mix(in srgb, var(--ds-surface-1) 84%, transparent); box-shadow: 0 1px 0 var(--ds-border), 0 10px 26px rgb(74 52 20 / 0.10);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px); backdrop-filter: saturate(1.4) blur(12px); }
+/* modals dim and blur the page (a plain dim where backdrop-filter isn't drawn) */
+.modal.is-open { background-color: rgb(42 34 24 / 0.42); }
+@supports (backdrop-filter: blur(4px)) { .modal.is-open { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); background-color: rgb(42 34 24 / 0.30); } }
+
+/* ====================================== 4. THE APPEARANCE DROPDOWN AND THE CHOOSER ====================================== */
+.topbar .dropdown__menu.theme-menu { width: 340px; max-width: calc(100vw - 24px); padding: 16px; border-radius: 22px; background-color: var(--ds-surface-1);
+  border: 1px solid var(--ds-border); box-shadow: var(--ds-elev-3); }
+.topbar .dropdown.is-open > .topbar__icon-btn { background: var(--ds-primary-soft); color: var(--ds-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-primary) 35%, transparent); }
+.theme-menu__title { font-weight: 700; color: var(--ds-text); font-size: var(--ds-text-sm); margin: 4px 0 8px; }
+.theme-menu__themes { display: flex; gap: 6px; padding: 4px; border-radius: 14px; background: var(--ds-surface-2); margin-bottom: 14px; }
+.theme-menu__theme { flex: 1; min-height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--ds-text-2); font: inherit; font-size: var(--ds-text-sm); font-weight: 600; cursor: pointer; }
+.theme-menu__theme[aria-pressed="true"] { background: var(--ds-surface-1); color: var(--ds-primary-ink); box-shadow: var(--ds-elev-1); }
+.theme-menu__current { margin-top: 10px; font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+.theme-menu__more { display: block; margin-top: 10px; color: var(--ds-primary-ink); font-weight: 600; font-size: var(--ds-text-sm); }
+@media (max-width: 560px) {   /* a bottom sheet on a phone */
+  .topbar .dropdown__menu.theme-menu { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; max-width: none; max-height: 82vh; overflow: auto;
+    border-radius: 22px 22px 0 0; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+}
+.acc__swatches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.acc__swatch { min-width: 0; }
+.acc__name { min-width: 0; overflow-wrap: anywhere; line-height: 1.2; }
+.acc__swatch { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 8px; border: 1px solid var(--ds-border); border-radius: 12px; background: var(--ds-surface-2);
+  color: var(--ds-text); font: inherit; font-size: var(--ds-text-xs); font-weight: 600; cursor: pointer; text-align: left; }
+.acc__swatch[aria-checked="true"] { border-color: var(--ds-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ds-primary) 30%, transparent); background: var(--ds-surface-1); }
+.acc__dot { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--sw); box-shadow: inset 0 0 0 2px rgb(255 250 240 / 0.5); }
+.acc__or { margin: 14px 0 8px; font-size: var(--ds-text-sm); font-weight: 700; color: var(--ds-text); }
+.acc__hue input { width: 100%; height: 14px; margin: 0; border-radius: 999px; -webkit-appearance: none; appearance: none; cursor: pointer;
+  background: linear-gradient(90deg, #f00, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00); }
+.acc__hue input::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--ds-cream); border: 3px solid var(--ds-text); box-shadow: var(--ds-elev-1); }
+.acc__hue input::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--ds-cream); border: 3px solid var(--ds-text); }
+.acc__row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.acc__native input { width: 44px; height: 40px; padding: 2px; border: 1px solid var(--ds-border-control); border-radius: 12px; background: var(--ds-surface-1); cursor: pointer; }
+.acc__hex { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; height: 40px; padding: 0 10px; border: 1px solid var(--ds-border-control); border-radius: 12px; background: var(--ds-surface-1); }
+.acc__hex-label { font-size: var(--ds-text-xs); color: var(--ds-text-2); font-weight: 600; }
+.acc__hex input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ds-text); font: inherit; font-family: ui-monospace, monospace; text-transform: uppercase; outline: none; }
+.acc__hex:focus-within { border-color: var(--ds-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-primary) 22%, transparent); }
+.acc__hex input[aria-invalid="true"] { color: var(--ds-danger); }
+.acc__reset { min-height: 40px; }
+.acc__error { margin: 6px 0 0; color: var(--ds-danger); font-size: var(--ds-text-xs); }
+.acc__note { margin: 8px 0 0; padding: 6px 10px; border-radius: 10px; background: var(--ds-warning-soft); color: var(--ds-warning); font-size: var(--ds-text-xs); }
+.acc__preview { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px; border-radius: 14px; background: var(--ds-surface-2); }
+.acc__pv-btn { padding: 6px 14px; border-radius: 10px; background: var(--ds-primary); color: var(--ds-on-primary); font-weight: 600; font-size: var(--ds-text-sm); }
+.acc__pv-chip { padding: 3px 10px; border-radius: 999px; background: var(--ds-primary-tint); color: var(--ds-primary-ink); font-weight: 600; font-size: var(--ds-text-xs); }
+.acc__pv-link { color: var(--ds-primary-ink); font-weight: 600; text-decoration: underline; font-size: var(--ds-text-sm); }
+[data-appearance-panel] .acc { max-width: 420px; }
+/* a change of accent fades the colours over 0.4 s (data/prefs.js sets data-accent-fade; never with reduced motion) */
+:root[data-accent-fade] *, :root[data-accent-fade] *::before, :root[data-accent-fade] *::after {
+  transition: background-color 400ms ease, color 400ms ease, border-color 400ms ease, fill 400ms ease, stroke 400ms ease, box-shadow 400ms ease !important; }
+/* ===================================================== 5. SIDEBAR ===================================================== */
+/* 264 px open, a 76 px rail; cream; the company's name wraps to two lines instead of being cut */
+html[data-nav-wide] { --sidebar-width: 264px; }
+@media (min-width: 821px) { html[data-nav-drawn]:not([data-nav-wide]), html[data-nav-pending]:not([data-nav-wide]) { --sidebar-width: 76px; } }
+.sidebar { background-color: var(--ds-surface-1); box-shadow: 1px 0 0 var(--ds-border), 8px 0 24px rgb(74 52 20 / 0.04); }
+html[data-nav-wide] .sidebar__brand-name { white-space: normal; overflow: visible; text-overflow: clip; display: block; line-height: 1.2; font-size: 14px; overflow-wrap: anywhere; }
+html[data-nav-wide] .sidebar__brand { min-width: 0; align-items: center; }
+html[data-nav-wide] .nav__profile { margin: 4px 10px 10px; padding: 10px; border-radius: 16px; background: var(--ds-surface-2); border: 1px solid var(--ds-border); }
+/* a row: the link, and its star (shown on hover and keyboard focus; always when pinned) */
+.nav__row { position: relative; display: flex; align-items: center; }
+.nav__row > .nav__item, .nav__row > .nav__pin { flex: 1; min-width: 0; }
+.nav__star { position: absolute; right: 6px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 10px;
+  background: transparent; color: var(--ds-text-3); cursor: pointer; opacity: 0; transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-spring); }
+.nav__star .icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
+.nav__row:hover .nav__star, .nav__row:focus-within .nav__star, .nav__star:focus-visible { opacity: 1; }
+.nav__star:hover { background: var(--ds-surface-3); color: var(--ds-text); }
+.nav__star.is-on { color: var(--dom-roster); }
+.nav__star.is-on .icon { fill: currentColor; }
+.nav__items .nav__star.is-on { opacity: 0.85; }
+.nav__row > .nav__item:has(+ .nav__star), html[data-nav-wide] .nav__section .nav__row > .nav__item:has(+ .nav__star) { padding-right: 40px; }
+/* Pinned */
+.nav__pinned { margin-bottom: 6px; }
+.nav__pinned-title { padding: 8px 12px 4px; font-size: var(--ds-text-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ds-text-3); }
+.nav__pin { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 40px 0 12px; border-radius: 12px; color: var(--ds-text-2); font-size: var(--ds-text-base); font-weight: 500; text-decoration: none; }
+.nav__pin { position: relative; }   /* the waiting count: a pill at the end, a dot-badge in the rail */
+.nav__pin .icon { width: 18px; height: 18px; flex: none; }
+.nav__pin:hover { background: var(--ds-primary-soft); color: var(--ds-primary-ink); }
+.nav__pin.is-active { background: var(--ds-primary-soft); color: var(--ds-primary-ink); font-weight: 700; }
+@media (min-width: 821px) {
+  html:not([data-nav-wide]) .nav__pinned-title, html:not([data-nav-wide]) .nav__pin-label, html:not([data-nav-wide]) .nav__pinned .nav__star { display: none; }
+  html:not([data-nav-wide]) .nav__pin { justify-content: center; padding: 0; min-height: 44px; margin: 2px 8px; }
+  html:not([data-nav-wide]) .nav__pinned { padding-bottom: 6px; border-bottom: 1px solid var(--ds-border); }
+}
+/* the groups: an accordion; the heading is an icon tile in the area's colour, the name, the count as a pill and a chevron that turns */
+html[data-nav-wide] .nav__section:not(.nav__section--single) .nav__group-fold { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 4px 10px 4px 6px;
+  border-radius: 14px; color: var(--ds-text); font-size: var(--ds-text-sm); font-weight: 700; letter-spacing: 0; text-transform: none; }
+html[data-nav-wide] .nav__group-fold:hover:not(:disabled) { color: var(--ds-text); background: var(--ds-surface-2); }
+html[data-nav-wide] .nav__group-fold:focus-visible { outline: 2px solid var(--ds-focus-color); outline-offset: 1px; }
+.nav__gtile { display: inline-grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 10px; background: var(--dom); color: var(--ds-on-fill);
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--dom) 30%, transparent); }
+[data-theme="dark"] .nav__gtile { color: var(--ds-bg); }
+html[data-nav-wide] .nav__gtile .icon { width: 16px; height: 16px; transform: none; }
+.nav__gname { flex: 1; min-width: 0; text-align: left; }
+.nav__gcount { min-width: 24px; padding: 1px 8px; border-radius: 999px; background: var(--ds-surface-3); color: var(--ds-text-2); font-size: var(--ds-text-xs); font-weight: 700; text-align: center; }
+html[data-nav-wide] .nav__group-fold > .icon:last-child { width: 14px; height: 14px; transition: transform var(--dur) var(--ease-out); }
+html[data-nav-wide] .nav__group-fold[aria-expanded="false"] > .icon:last-child { transform: rotate(-90deg); }
+/* RT2's one layout animation (documented in docs/motion.md, sidebar only): a group opens and closes by its grid row, 0fr to 1fr */
+.nav__fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--dur) var(--ease-out); }
+.nav__fold > .nav__items { min-height: 0; overflow: hidden; }
+.nav__fold[data-folded] { grid-template-rows: 0fr; }
+.nav__fold[data-folded] > .nav__items { visibility: hidden; transition: visibility 0s linear var(--dur); }
+html[data-nav-wide] .nav__items > .nav__row { padding-left: 14px; }
+/* a one-page group is a group row that is a link: no indent, its icon in the group's colour tile (not a child of the group above) */
+html[data-nav-wide] .nav__section--single .nav__items > .nav__row { padding-left: 0; }
+html[data-nav-wide] .nav__section--single .nav__item { min-height: 44px; gap: 10px; padding: 4px 10px 4px 6px; border-radius: 14px; font-weight: 700; color: var(--ds-text); }
+html[data-nav-wide] .nav__section--single .nav__item > .icon { box-sizing: content-box; width: 16px; height: 16px; padding: 7px; border-radius: 10px; flex: none;
+  background: var(--dom); color: var(--ds-on-fill); box-shadow: 0 4px 10px color-mix(in srgb, var(--dom) 30%, transparent); }
+[data-theme="dark"][data-nav-wide] .nav__section--single .nav__item > .icon { color: var(--ds-bg); }
+html[data-nav-wide] .nav__section .nav__item.is-active, html[data-nav-wide] .nav__section--single .nav__item.is-active { color: var(--ds-primary-ink); }
+/* the wider sidebar leaves half-width cards 12 px narrower: the Renewals card's title column (it.css: 220 px) may shrink to 200 */
+@media (min-width: 561px) { #renewals-card .it-title-col { min-width: 200px; } }
+
+/* ================================================ 6. MOTION (RT2 additions to motion.css) ================================================
+   The same rules as motion.css: nothing starts hidden (an element's final state is its own style; an animation only plays from
+   a start to it), 600 ms at most, the only loops are the documented ambient ones (the empty-state icon's float joins them and
+   rests while the tab is hidden), and all of it is off with reduced motion, the Reduce motion choice and data-motion="off"
+   (motion.css's !important rules cover every animation and transition here). */
+:root { --stagger: 40ms; --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); }
+:root[data-motion="reduce"], :root[data-motion="off"] { --stagger: 0ms; }
+@keyframes rt2-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes rt2-pop { 0% { transform: scale(1); } 45% { transform: scale(1.14); } 100% { transform: scale(1); } }
+@keyframes rt2-scale-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes rt2-spring-drop { 0% { opacity: 0; transform: translateY(-6px) scale(0.97); } 70% { opacity: 1; transform: translateY(1px) scale(1.005); } 100% { opacity: 1; transform: none; } }
+@keyframes rt2-toast-spring { 0% { opacity: 0; transform: translateY(16px) scale(0.96); } 65% { opacity: 1; transform: translateY(-2px) scale(1.01); } 100% { opacity: 1; transform: none; } }
+@keyframes rt2-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes rt2-draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+@keyframes rt2-burst { from { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1); } to { opacity: 0; transform: rotate(var(--a)) translateY(-22px) scale(0.4); } }
+@keyframes rt2-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes rt2-ripple { from { opacity: 0.35; transform: translate(-50%, -50%) scale(0); } to { opacity: 0; transform: translate(-50%, -50%) scale(1); } }
+@keyframes rt2-spin { to { transform: rotate(360deg); } }
+@keyframes rt2-star { 0% { transform: scale(1); } 40% { transform: scale(1.35) rotate(-12deg); } 100% { transform: scale(1); } }
+@keyframes rt2-item-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* a route change: the page fades and rises 12 px; the first 12 pieces follow in 40 ms steps */
+.content > * { animation-name: rt2-rise; }
+.m-stagger > * { animation-name: rt2-rise; }
+.m-stagger > :nth-child(6) { animation-delay: calc(var(--stagger) * 5); }
+.m-stagger > :nth-child(7) { animation-delay: calc(var(--stagger) * 6); }
+.m-stagger > :nth-child(8) { animation-delay: calc(var(--stagger) * 7); }
+.m-stagger > :nth-child(9) { animation-delay: calc(var(--stagger) * 8); }
+.m-stagger > :nth-child(10) { animation-delay: calc(var(--stagger) * 9); }
+.m-stagger > :nth-child(11) { animation-delay: calc(var(--stagger) * 10); }
+.m-stagger > :nth-child(n + 12) { animation-delay: calc(var(--stagger) * 11); }
+
+/* table rows: the hover tint (section 2) fades in and the row nudges 2 px */
+.table tbody tr, .ds-table tbody tr { transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+@media (hover: hover) { .table tbody tr:hover, .ds-table tbody tr:hover { transform: translateX(2px); } }
+
+/* the status pill pops once when its value changes */
+.status-pill.is-popping { animation: rt2-pop 360ms var(--ease-spring) 1; }
+
+/* buttons: lift 2 px with a glow, press to .97 (motion.css), a ripple from the pointer (ui/motion.js), a spinner while busy */
+.btn, .ds-btn { transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out); }
+@media (hover: hover) {
+  .btn--primary:not(:disabled):hover, .ds-btn--primary:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 10px 22px color-mix(in srgb, var(--ds-primary) 34%, transparent); }
+  .btn:not(.btn--primary):not(:disabled):hover, .ds-btn:not(.ds-btn--primary):not(:disabled):hover { transform: translateY(-2px); }
+}
+.btn:active, .ds-btn:active { transform: scale(0.97); }
+.rt2-has-ripple { overflow: hidden; }   /* only while a ripple plays (ui/motion.js); a static button is made relative for it then */
+.rt2-has-ripple.rt2-rel { position: relative; }
+.rt2-ripple { position: absolute; width: var(--r, 120px); height: var(--r, 120px); border-radius: 50%; background: currentColor; pointer-events: none; animation: rt2-ripple 500ms var(--ease-out) both; }
+.btn[aria-busy="true"]::after, .ds-btn[aria-busy="true"]::after { content: ""; width: 14px; height: 14px; margin-left: 8px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; display: inline-block; vertical-align: -2px; animation: rt2-spin 600ms linear 10; }
+
+/* tabs: the active tab's fill and underline slide in; switches spring; dropdowns and menus open with a spring */
+.tabs__tab, .ds-tabs__tab { transition: color var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out); }
+.tabs__tab.is-active, .ds-tabs__tab[aria-selected="true"] { animation: rt2-pop 300ms var(--ease-spring) 1; }
+.switch input::before, .switch input::after, .ds-switch input::after, .ds-toggle__track::after, .dropdown__switch-knob { transition: transform var(--dur) var(--ease-spring), background-color var(--dur) var(--ease-out); }
+.dropdown.is-open .dropdown__menu, .nova-menu, .theme-menu, .ds-menu { animation: rt2-spring-drop 300ms var(--ease-out) both; }
+
+/* modals scale in from .96 over the dimmed, blurred page; toasts spring in with a line that drains for as long as they stay */
+.modal.is-open .modal__dialog { animation: rt2-scale-in var(--dur) var(--ease-out) both; }
+.toast { position: relative; overflow: hidden; animation: rt2-toast-spring 420ms var(--ease-out) both; }
+.toast__drain { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: currentColor; opacity: 0.35; transform-origin: left; transform: scaleX(0); animation: rt2-drain var(--toast-ms, 4000ms) linear both; }
+:root[data-motion="reduce"] .toast__drain, :root[data-motion="off"] .toast__drain { display: none; }
+@media (prefers-reduced-motion: reduce) { .toast__drain { display: none; } }
+/* success: a drawn tick; an approval done: a small burst around it */
+.toast__tick { position: relative; flex: none; width: 22px; height: 22px; display: inline-grid; place-items: center; border-radius: 50%; background: var(--ds-success, #17602f); color: var(--ds-on-fill); }
+.toast__tick svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 0; animation: rt2-draw 420ms var(--ease-out) 120ms both; }
+.toast__burst { position: absolute; inset: 0; pointer-events: none; }
+.toast__burst i { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: var(--ds-success, #17602f); opacity: 0; animation: rt2-burst 520ms var(--ease-out) 200ms both; }
+.toast__burst i:nth-child(1) { --a: 0deg; } .toast__burst i:nth-child(2) { --a: 45deg; } .toast__burst i:nth-child(3) { --a: 90deg; } .toast__burst i:nth-child(4) { --a: 135deg; }
+.toast__burst i:nth-child(5) { --a: 180deg; } .toast__burst i:nth-child(6) { --a: 225deg; } .toast__burst i:nth-child(7) { --a: 270deg; } .toast__burst i:nth-child(8) { --a: 315deg; }
+
+/* cards lift 4 px, only those with nothing pressable inside (RT1's trap: a lifting card moved the button a test was about to click) */
+html .card:not(:has(.table-wrap, form, .modal, button, input, select, textarea, a)):hover, html .ds-card:not(:has(button, input, select, textarea, a)):hover,
+html .ds-kpi:not(:has(button, a)):hover, .balance:not(:has(button, a)):hover, .dh-panel:not(:has(button, input, select, textarea, a)):hover { transform: translateY(-4px); }
+html .ds-kpi:has(button, a):hover, .balance:has(button, a):hover, .dh-panel:has(a):hover { transform: none; }
+
+/* the empty-state icon floats (an ambient loop: it rests while the tab is hidden) */
+.empty__icon { animation: rt2-float 3600ms var(--ease-in-out) infinite; }
+:root[data-tab-hidden] .empty__icon { animation-play-state: paused; }
+
+/* the sidebar: a group's items rise in 40 ms steps as the person opens it (not on the first draw), a hover nudges an item 4 px,
+   the star pops when pinned */
+.nav__fold:not([data-folded]) > .nav__items.is-opening > .nav__row { animation: rt2-item-rise var(--dur) var(--ease-out) both; }
+.nav__fold:not([data-folded]) > .nav__items.is-opening > .nav__row:nth-child(2) { animation-delay: 40ms; }
+.nav__fold:not([data-folded]) > .nav__items.is-opening > .nav__row:nth-child(3) { animation-delay: 80ms; }
+.nav__fold:not([data-folded]) > .nav__items.is-opening > .nav__row:nth-child(4) { animation-delay: 120ms; }
+.nav__fold:not([data-folded]) > .nav__items.is-opening > .nav__row:nth-child(5) { animation-delay: 160ms; }
+.nav__fold:not([data-folded]) > .nav__items.is-opening > .nav__row:nth-child(n + 6) { animation-delay: 200ms; }
+html[data-nav-wide] .sidebar .nav__item { transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+@media (hover: hover) { html[data-nav-wide] .sidebar .nav__item:not(.is-active):hover { transform: translateX(4px); } }
+.nav__star[aria-pressed="true"] svg { animation: rt2-star 360ms var(--ease-spring) 1; }
+
+/* ===================================================== 8. STATUS ======================================================
+   One status for every request and approval (components/StatusPill.jsx): colour + icon + word, always. Semantic colours
+   that never follow the accent; each passes 4.5:1 for its word on its own fill in both themes. */
+.status-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 7px; border-radius: 999px; border: 1px solid transparent; font-size: var(--ds-text-xs, 12px); font-weight: 700; line-height: 1.35; white-space: nowrap; vertical-align: middle; }
+.status-pill__icon { width: 13px; height: 13px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.status-pill--pending { background-color: #fdefd2; color: #7a4600; border-color: #f0d49c; }
+.status-pill--approved { background-color: #e2f2e5; color: #17602f; border-color: #b9dcc1; }
+.status-pill--denied { background-color: #fbe3df; color: #a3241a; border-color: #efbdb5; }
+.status-pill--withdrawn, .status-pill--expired, .status-pill--other { background-color: var(--ds-surface-3); color: var(--ds-text-2); border-color: var(--ds-border); }
+[data-theme="dark"] .status-pill--pending { background-color: #3a2a0c; color: #f6c66a; border-color: #5c4416; }
+[data-theme="dark"] .status-pill--approved { background-color: #0f3220; color: #7ed79a; border-color: #1d5133; }
+[data-theme="dark"] .status-pill--denied { background-color: #3d1512; color: #f79d92; border-color: #63241e; }
+.status-pill-keep { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.te-chips > .status-pill + .badge, .pl-status > .status-pill, .ar-row__status > .status-pill { margin-right: 6px; }
+td > .status-pill:first-child + *, td > .status-pill:first-child { vertical-align: middle; }
+.status-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.status-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--ds-border); background-color: var(--ds-surface-2); color: var(--ds-text); font-weight: 600; cursor: pointer; }
+.status-chip.is-on { background-color: var(--ds-primary-tint); border-color: var(--ds-primary); color: var(--ds-primary-ink); }
+.status-chip__dot { width: 8px; height: 8px; border-radius: 50%; }
+.status-chip__dot--pending { background: #b26a00; } .status-chip__dot--approved { background: #1f7a3d; } .status-chip__dot--denied { background: #c0392b; }
+.status-chip__n { min-width: 22px; padding: 0 6px; border-radius: 999px; background-color: var(--ds-surface-3); font-size: var(--ds-text-xs, 12px); text-align: center; }
+.decision-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 12px; color: var(--ds-text-2); }
+.decision-line__note { font-style: italic; }
+@media print { .status-pill { border-color: currentColor; background: none !important; color: #000 !important; } }

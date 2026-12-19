@@ -31,6 +31,7 @@ import { useData, useSession, useCan } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { tabTitle } from "../data/company.js";
 import { pageUrl } from "../routes.js";
+import { returnTo } from "../shell/backNav.js";   // RT2: after a save, back to where the person came from (replacing the form)
 import Frame from "../ui/Frame.jsx";
 import { useToast } from "../ui/Toast.jsx";
 import { useConfirm } from "../components/Confirm.jsx";
@@ -269,7 +270,7 @@ function Form({ editing, editId, startAt, joiner = null }) {
       });
       return;
     }
-    setTimeout(() => navigate(LIST), 1200);
+    setTimeout(() => returnTo(navigate, LIST), 1200);
   };
 
   // ---------- Review: every value, read-only ----------

@@ -70,10 +70,12 @@ const read0 = (t) => t.evaluate(() => {
   if (!m) return null;
   const vis = (e) => e.getClientRects().length > 0;
   // FS1 (the brief, item 4): an old claim's receipt text is labelled "Entered as text" (checked in fs1.mjs V6); read without the label
-  const tx = (s) => s.replace(/\s+/g, " ").replace(/ ?Entered as text/g, "").trim();
+  // RT2: one status vocabulary on both sides (Rejected/Declined -> Denied, Cancelled -> Withdrawn); the new sortable Status/Decision headings are read past
+  const tx = (s) => s.replace(/\s+/g, " ").replace(/ ?Entered as text/g, "").trim().replace(/\b(Rejected|Declined)\b/g, "Denied").replace(/\bCancelled\b/g, "Withdrawn").replace(/\bPending (?=With )/g, "").replace(/\bWaiting (?=\u20b9)/g, "Pending ");   // RT2: the Pending pill before an expense's stage; a salary proposal's Waiting is the shared Pending
+  const rt2Sort = (c) => c.classList.contains("sort-btn") && /^(Status|Decision)\b/.test(c.textContent.trim());
   return {
     text: tx(m.innerText),
-    controls: [...m.querySelectorAll("button, a.btn, input, select, textarea")].filter(vis).map((c) => [c.tagName, tx(c.tagName === "TEXTAREA" ? "" : c.textContent) || tx(c.getAttribute("aria-label") || c.name || c.id || ""), c.disabled ?? null, c.type === "radio" || c.type === "checkbox" ? c.checked : c.value ?? null]),
+    controls: [...m.querySelectorAll("button, a.btn, input, select, textarea")].filter((c) => vis(c) && !rt2Sort(c)).map((c) => [c.tagName, tx(c.tagName === "TEXTAREA" ? "" : c.textContent) || tx(c.getAttribute("aria-label") || c.name || c.id || ""), c.disabled ?? null, c.type === "radio" || c.type === "checkbox" ? c.checked : c.value ?? null]),
     tables: [...m.querySelectorAll("table")].map((tb) => [...tb.querySelectorAll("tbody tr")].filter(vis).map((r) => [...r.cells].map((c) => tx(c.innerText)))),
     hiddenIds: [...m.querySelectorAll("[id]")].filter((e) => e.hidden).map((e) => (/^reason-\d+$|^_r_\w*_$/.test(e.id) ? "reason" : e.id)).sort(),
     cal: [...m.querySelectorAll(".calendar__day")].map((c) => c.className.replace("calendar__day ", "")).join("|"),
@@ -143,7 +145,7 @@ const fileCheck = (n, label, fa, fb, count) => check(n, label, j(fa) === j(fb) &
   j([typeof fa === "string" ? fa : fa.map((f) => [f[0], f[1].length]), typeof fb === "string" ? fb : fb.map((f) => [f[0], f[1].length])]));
 const switchTo = async (t, label, id) => { await t.evaluate(([l, i]) => localStorage.setItem("officeos:session", JSON.stringify({ userLabel: l, employeeId: i, signedInAt: 1790000000000 })), [label, id]); await t.reload(); await t.waitForLoadState("load"); await settle(t, 500); };
 const modalState = (t) => t.evaluate(() => { const m = document.querySelector(".modal.is-open"); return m ? [m.querySelector(".modal__title")?.textContent, m.querySelector(".modal__desc")?.textContent, document.activeElement.id, [...m.querySelectorAll(".form-error")].map((e) => [e.id, e.textContent]), [...m.querySelectorAll("input:not(#salary-arrears),textarea")].map((i) => i.value) /* PY2 (layout; "Pay arrears from", optional: react/py2.mjs A1) */] : null; });
-const rowOf = (t, name) => t.evaluate((nm) => { const r = [...document.querySelectorAll("#salary-rows tr")].find((tr) => tr.innerText.includes(nm)); return r ? r.innerText.replace(/\s+/g, " ").trim() : null; }, name);
+const rowOf = (t, name) => t.evaluate((nm) => { const r = [...document.querySelectorAll("#salary-rows tr")].find((tr) => tr.innerText.includes(nm)); return r ? r.innerText.replace(/\s+/g, " ").trim().replace(/\bWaiting (?=\u20b9)/g, "Pending ") : null; }, name);   // RT2: the shared Pending
 
 if (ONLY.includes("G")) {
   console.log("--- G. Salary structure ---");

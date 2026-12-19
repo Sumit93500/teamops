@@ -11,6 +11,7 @@ import Pagination from "../ui/Pagination.jsx";
 import { useToast } from "../ui/Toast.jsx";
 import { useConfirm } from "../components/Confirm.jsx";
 import { StatusBadge, PendingSteps } from "../ui/leave.jsx";
+import { StatusPill } from "../components/StatusPill.jsx";   // RT2
 import { usePhone, cardColumns, MoreButton } from "../ui/phone.jsx";
 import { useData, useAction, useSession, useCan } from "../data/hooks.js";
 import { pageUrl } from "../routes.js";
@@ -168,7 +169,7 @@ export default function MyLeave() {
             <section className="card" id="pending-request" hidden={!pending}>
               <div className="card__header">
                 <h3 className="card__title">Pending request</h3>
-                <span className="badge badge--warning badge--dot">In review</span>
+                <StatusPill value="pending" />{/* RT2: the shared Pending (was "In review") */}
               </div>
               <div className="card__body">
                 {pending && <>

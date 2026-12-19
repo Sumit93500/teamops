@@ -9,28 +9,30 @@
 
 :root {
   /* ---------- Surfaces: page, raised card, sunken well, a level above ---------- */
-  /* RT1 (restyle sweep 1): a bright, friendly look: a cool page ground, white cards, an ink-blue text and one primary blue */
-  --ds-bg: #f3f5fb;
-  --ds-surface-1: #ffffff;
-  --ds-surface-2: #f8f9fe;
-  --ds-surface-3: #eef2fb;
-  --ds-border: #e6eaf5;                  /* the hairline */
-  --ds-border-strong: #d0d8ee;
-  --ds-border-control: #7d86a8;          /* a field's edge: 3:1 on every surface */
+  /* RT2: cream. A warm page ground, cream cards and wells, a warm brown ink; white only for text and icons on a coloured fill
+     (tests/live/react/rt2.mjs W fails on a new white surface) */
+  --ds-bg: #f6f0e4;
+  --ds-surface-1: #fffaf0;
+  --ds-surface-2: #fbf4e6;
+  --ds-surface-3: #f1e8d5;
+  --ds-border: #e6dac3;                  /* the hairline */
+  --ds-border-strong: #d6c7a8;
+  --ds-border-control: #8a7a5e;          /* a field's edge: 3:1 on every surface */
 
   /* ---------- Text ---------- */
-  --ds-text: #111936;                    /* the ink */
-  --ds-text-2: #5b6690;                  /* secondary: 4.5:1 or more on every surface */
-  --ds-text-3: #5b6690;                  /* small print (the footer): 4.5:1 on the page and cards */
+  --ds-text: #2a2218;                    /* the ink */
+  --ds-text-2: #6b5d47;                  /* secondary: 4.5:1 or more on every surface */
+  --ds-text-3: #6b5d47;                  /* small print (the footer): 4.5:1 on the page and cards */
 
   /* ---------- Semantic colours: text/icon colour, soft fill, and text on the soft fill ---------- */
-  --ds-primary: var(--primary-base);       /* #2457F5 unless the person chose another accent (the rule after this block) */
-  --ds-primary-hover: color-mix(in srgb, var(--primary-base) 82%, #000000);   /* #1B45D6 for the default blue */
+  --ds-primary: var(--primary-base);       /* RT2: Deep teal #0B6B6B unless the person chose another accent (the rule after this block) */
+  --ds-primary-hover: color-mix(in srgb, var(--primary-base) 82%, #000000);
   --ds-primary-soft: color-mix(in srgb, var(--primary-base) 9%, var(--ds-surface-1));
   --ds-primary-tint: color-mix(in srgb, var(--primary-base) 14%, var(--ds-surface-1));
+  --ds-primary-ink: var(--primary-base);   /* text on the tint (design/accent.js darkens a chosen colour until it is 4.5:1 there) */
   --ds-on-primary: #ffffff;
-  --ds-accent: #ffb020;                    /* the amber accent: decoration only (the banner's rotated square), never text */
-  --ds-dark-btn: #111936;                  /* the one dark button a screen may have */
+  --ds-accent: #d9622b;                    /* RT2: terracotta, decoration only (the banner's rotated square), never text */
+  --ds-dark-btn: #2a2218;                  /* the one dark button a screen may have */
   --ds-success: #0b7a4b;  --ds-success-soft: #ddf6e8;
   --ds-warning: #8a4b00;  --ds-warning-soft: #ffebc8;
   --ds-danger:  #b3261e;  --ds-danger-soft:  #fde4e2;
@@ -60,11 +62,15 @@
   /* ---------- Radius ---------- */
   --ds-radius-sm: 8px;  --ds-radius-md: 12px;  --ds-radius-lg: 18px;  --ds-radius-xl: 24px;  --ds-radius-pill: 999px;   /* RT1: cards 18, the banner 24, buttons and fields 12 */
 
-  /* ---------- Shadows: soft, two layers, for cards; deeper when a card lifts; stronger for what floats ---------- */
-  --ds-shadow-1: 0 1px 2px rgb(20 30 80 / 0.06), 0 8px 24px rgb(20 30 80 / 0.05);
-  --ds-shadow-2: 0 2px 6px rgb(20 30 80 / 0.07), 0 12px 32px rgb(20 30 80 / 0.08);
-  --ds-shadow-lift: 0 2px 4px rgb(20 30 80 / 0.08), 0 16px 36px rgb(20 30 80 / 0.14);
-  --ds-shadow-float: 0 10px 30px rgb(20 30 80 / 0.16);
+  /* ---------- Shadows (RT2: three warm elevations): card, raised / hover, floating; a 1px inner highlight on cards ---------- */
+  --ds-elev-1: 0 1px 2px rgb(74 52 20 / 0.07), 0 8px 24px rgb(74 52 20 / 0.06);
+  --ds-elev-2: 0 3px 8px rgb(74 52 20 / 0.09), 0 18px 40px rgb(74 52 20 / 0.13);
+  --ds-elev-3: 0 12px 28px rgb(74 52 20 / 0.16), 0 32px 64px rgb(74 52 20 / 0.16);
+  --ds-highlight: inset 0 1px 0 rgb(255 255 255 / 0.55);
+  --ds-shadow-1: var(--ds-highlight), var(--ds-elev-1);
+  --ds-shadow-2: var(--ds-highlight), var(--ds-elev-2);
+  --ds-shadow-lift: var(--ds-highlight), var(--ds-elev-2);
+  --ds-shadow-float: var(--ds-elev-3);
 
   /* ---------- Charts: the shared chart theme (F1; D2b's six colours). Every chart reads these and nothing else:
      series 1 is the person's accent (--ds-primary: their role's colour or the accent they chose, light or dark), series 2-6
@@ -78,13 +84,13 @@
   --ds-chart-2: var(--ds-hue-orange);  --ds-chart-3: var(--ds-hue-green);  --ds-chart-4: var(--ds-hue-red);
   --ds-chart-5: var(--ds-hue-violet);  --ds-chart-6: var(--ds-hue-cyan);
   --ds-chart-ink: rgb(255 255 255 / 0.7);  /* a pattern's marks over a series colour */
-  --ds-chart-grid: #e2e7ef;
+  --ds-chart-grid: #e6dac3;
   --ds-seq-1: color-mix(in srgb, var(--ds-chart-1) 14%, var(--ds-surface-1));
   --ds-seq-2: color-mix(in srgb, var(--ds-chart-1) 34%, var(--ds-surface-1));
   --ds-seq-3: color-mix(in srgb, var(--ds-chart-1) 55%, var(--ds-surface-1));
   --ds-seq-4: color-mix(in srgb, var(--ds-chart-1) 78%, var(--ds-surface-1));
   --ds-seq-5: var(--ds-chart-1);
-  --ds-map-none: #eef1f5;  --ds-map-edge: #7d8794;
+  --ds-map-none: #f1e8d5;  --ds-map-edge: #8a7a5e;
 
   /* ---------- Motion ---------- */
   --ds-fast: 120ms;  --ds-normal: 200ms;  --ds-ease: cubic-bezier(0.2, 0, 0, 1);
@@ -147,14 +153,16 @@
   --ds-shadow-2: 0 2px 8px rgb(0 0 0 / 0.40), 0 14px 34px rgb(0 0 0 / 0.32);
   --ds-shadow-lift: 0 2px 6px rgb(0 0 0 / 0.45), 0 18px 40px rgb(0 0 0 / 0.40);
   --ds-shadow-float: 0 12px 32px rgb(0 0 0 / 0.55);
-  --ds-accent: #ffb020;
+  --ds-accent: #d9622b;
   --ds-dark-btn: #2a3566;
+  --ds-primary-ink: color-mix(in srgb, var(--primary-base) 62%, #ffffff);
   --ds-primary-hover: color-mix(in srgb, var(--primary-base) 62%, #ffffff 12%);
   --ds-focus-color: color-mix(in srgb, var(--primary-base) 62%, #ffffff);
 }
 
-/* RT1: the default primary is one blue for every role. A person's chosen accent (Appearance) still wins: those rules are [data-accent]. */
-:root:not([data-accent]) { --primary-base: #2457f5; }
+/* RT2: the default primary is Deep teal (#0B6B6B) for every role (RT1's was blue). A person's chosen accent still wins: the older ones
+   are [data-accent] rules, RT2's swatches and any colour are inline variables from design/accent.js derive(). */
+:root:not([data-accent]) { --primary-base: #0b6b6b; }
 
 /* The chart theme's series 2-6 for each accent (F1): the fixed order without the hue nearest series 1, so neighbouring
    series stay apart for colour-blind readers too (the validator's adjacent check: CVD delta E 6.7 or more with the
@@ -180,6 +188,10 @@
 }
 :root[data-accent="pink"] {
   --ds-chart-2: var(--ds-hue-orange);  --ds-chart-3: var(--ds-hue-blue);  --ds-chart-4: var(--ds-hue-green);  --ds-chart-5: var(--ds-hue-violet);  --ds-chart-6: var(--ds-hue-cyan);
+}
+/* RT2: the default Deep teal drops cyan, its nearest hue (accent.js chartOrder); after the role rules so it wins for every role */
+:root:not([data-accent]) {
+  --ds-chart-2: var(--ds-hue-orange);  --ds-chart-3: var(--ds-hue-blue);  --ds-chart-4: var(--ds-hue-green);  --ds-chart-5: var(--ds-hue-red);  --ds-chart-6: var(--ds-hue-violet);
 }
 
 /* Reduced motion: transitions and animations finish at once, everywhere. */

@@ -15,16 +15,21 @@
 // choices then live in memory for this visit.
 import { useSyncExternalStore } from "react";
 import { THEMES, ACCENTS } from "../../../assets/js/ui/theme.js";
+import { SWATCHES, DEFAULT_ACCENT, LEGACY, parseHex, derive, accentVars, hueOf } from "../design/accent.js";   // RT2
 
-export { THEMES, ACCENTS };
+export { THEMES, ACCENTS, SWATCHES, DEFAULT_ACCENT };
 export const ROLE_COLOUR = "My role's colour";
+// RT2: the accent is a swatch id (SWATCHES), "custom" (any colour, in accentHex), an older A1 id (ACCENTS, kept for stored
+// choices) or "" (the default, Deep teal). accentHex is the colour as chosen, "#RRGGBB"; derive() makes it readable when applied.
+const SWATCH_IDS = SWATCHES.map(([v]) => v);
+export const accentHexOf = (p) => (p.accent === "custom" ? p.accentHex : SWATCHES.find(([v]) => v === p.accent)?.[2] ?? LEGACY[p.accent] ?? DEFAULT_ACCENT);
 export const DENSITIES = [["comfortable", "Comfortable"], ["compact", "Compact"]];
 export const TEXT_SIZES = [["small", "Small"], ["default", "Default"], ["large", "Large"]];
 export const SIDEBAR_DEFAULTS = [["remember", "Remember my last choice"], ["expanded", "Expanded"], ["collapsed", "Collapsed"]];
 export const MOTIONS = [["device", "Follow the device"], ["reduce", "Always reduce"]];
 export const DEFAULTS = Object.freeze({ theme: "system", accent: "", density: "comfortable", text: "default", sidebar: "remember", motion: "device" });
 const ALLOWED = {
-  theme: THEMES.map(([v]) => v), accent: ["", ...ACCENTS.map(([v]) => v)], density: DENSITIES.map(([v]) => v),
+  theme: THEMES.map(([v]) => v), accent: ["", ...ACCENTS.map(([v]) => v), ...SWATCH_IDS.filter((v) => !ACCENTS.some(([a]) => a === v)), "custom"], density: DENSITIES.map(([v]) => v),
   text: TEXT_SIZES.map(([v]) => v), sidebar: SIDEBAR_DEFAULTS.map(([v]) => v), motion: MOTIONS.map(([v]) => v),
 };
 const P = "officeos:";
@@ -52,6 +57,11 @@ const whoKey = () => {
 function clean(box) {
   const out = { ...DEFAULTS };
   for (const k of Object.keys(DEFAULTS)) if (box && ALLOWED[k].includes(box[k])) out[k] = box[k];
+  // RT2: a swatch or any colour carries its hex; a custom one that isn't a colour falls back to the default
+  if (out.accent === "custom" || SWATCH_IDS.includes(out.accent)) {
+    const hex = out.accent === "custom" ? parseHex(box?.accentHex) : SWATCHES.find(([v]) => v === out.accent)[2];
+    if (hex) out.accentHex = hex; else out.accent = "";
+  }
   return out;
 }
 
@@ -90,11 +100,42 @@ function write(prefs) {
 
 // ---------- <html> ----------
 const darkDevice = () => window.matchMedia?.("(prefers-color-scheme: dark)")?.matches;
+let fadeReady = false, fadeTimer = 0, varsSet = [];
+// RT2: the domains whose hue is within 24 degrees of the accent take their alternate tone (design/rt2.css), so a module colour never
+// repeats the accent's; the default Deep teal does it in css alone (attendance), before any js
+const DOMAIN_HUES = { it: 193,   // RT2 review: attendance is sky with every accent, no alternate
+  approvals: 224, tasks: 262, money: 160, leave: 26, people: 333, stock: 20 };
+export function nearDomains(hex) {
+  const h = hueOf(hex);
+  if (h === null) return [];
+  return Object.entries(DOMAIN_HUES).filter(([, v]) => Math.min(Math.abs(v - h), 360 - Math.abs(v - h)) <= 24).map(([k]) => k);
+}
+function applyAccentVars(d, prefs) {
+  varsSet.forEach((k) => d.style.removeProperty(k));
+  varsSet = [];
+  const derived = prefs.accent === "custom" || SWATCH_IDS.includes(prefs.accent) ? derive(prefs.accentHex) : null;
+  if (derived) {
+    for (const [k, v] of Object.entries(accentVars(derived, d.dataset.theme))) { d.style.setProperty(k, v); varsSet.push(k); }
+    const near = nearDomains(derived.light.base);
+    if (near.length) d.setAttribute("data-accent-near", near.join(" ")); else d.removeAttribute("data-accent-near");
+  } else if (prefs.accent && LEGACY[prefs.accent]) {
+    const near = nearDomains(LEGACY[prefs.accent]);
+    if (near.length) d.setAttribute("data-accent-near", near.join(" ")); else d.removeAttribute("data-accent-near");
+  } else d.removeAttribute("data-accent-near");
+}
 export function applyPrefs(prefs = readPrefs()) {
   const d = document.documentElement;
   d.dataset.theme = prefs.theme === "system" ? (darkDevice() ? "dark" : "light") : prefs.theme;
   const set = (name, value) => (value ? d.setAttribute(name, value) : d.removeAttribute(name));
+  const before = d.getAttribute("data-accent") + (d.style.getPropertyValue("--primary-base") || "") + d.dataset.theme;
   set("data-accent", prefs.accent);
+  applyAccentVars(d, prefs);
+  const after = d.getAttribute("data-accent") + (d.style.getPropertyValue("--primary-base") || "") + d.dataset.theme;
+  if (fadeReady && before !== after && !d.hasAttribute("data-motion") && !window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {   // RT2: a 0.4 s colour fade
+    d.setAttribute("data-accent-fade", "");
+    window.clearTimeout(fadeTimer); fadeTimer = window.setTimeout(() => d.removeAttribute("data-accent-fade"), 420);
+  }
+  fadeReady = true;
   set("data-density", prefs.density === "compact" ? "compact" : null);
   set("data-text", prefs.text === "default" ? null : prefs.text);
   if (d.getAttribute("data-motion") !== "off") set("data-motion", prefs.motion === "reduce" ? "reduce" : null);   // SD2: "off" stays
@@ -110,6 +151,22 @@ export const subscribePrefs = (l) => { listeners.add(l); return () => listeners.
 export function setPref(name, value) {
   if (!ALLOWED[name]?.includes(value)) return false;
   const ok = write({ ...readPrefs(), [name]: value });
+  changed();
+  return ok;
+}
+// RT2: the accent as one choice: a swatch id (its hex goes with it), "custom" with any colour, or "" (the default). The colour is
+// saved as given; derive() makes it readable when it is applied. An invalid colour changes nothing.
+export function setAccent(id, hex) {
+  if (id === "custom") {
+    const h = parseHex(hex);
+    if (!h) return false;
+    const ok = write({ ...readPrefs(), accent: "custom", accentHex: h });
+    changed();
+    return ok;
+  }
+  if (id !== "" && !SWATCH_IDS.includes(id)) return setPref("accent", id);
+  const { accentHex, ...rest } = readPrefs();   // eslint-disable-line no-unused-vars
+  const ok = write(id ? { ...rest, accent: id, accentHex: SWATCHES.find(([v]) => v === id)[2] } : { ...rest, accent: "" });
   changed();
   return ok;
 }

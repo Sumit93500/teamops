@@ -21,7 +21,7 @@ import { countText } from "../data/counts.js";
 import { bump } from "../data/bus.js";
 import { pageUrl, MY_VISITS, VISIT_PAGE } from "../routes.js";
 
-export const STATUS_OPTIONS = [["planned", "Planned"], ["pending", "Pending"], ["approved", "Approved"], ["in-progress", "In progress"], ["completed", "Completed"], ["rejected", "Rejected"], ["cancelled", "Cancelled"]];
+export const STATUS_OPTIONS = [["planned", "Planned"], ["pending", "Pending"], ["approved", "Approved"], ["in-progress", "In progress"], ["completed", "Completed"], ["rejected", "Denied"], ["cancelled", "Cancelled"]];
 const NONE = { preset: "", from: "", to: "" };
 
 function Content() {

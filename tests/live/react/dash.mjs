@@ -80,7 +80,7 @@ const read = (t) => t.evaluate(() => {
     .map((c) => [c, c.parentNode, c.nextSibling]);
   f1Cards.forEach(([c]) => c.remove());
   const vis = (e) => Boolean(e) && e.getClientRects().length > 0;
-  const tx = (e) => (e ? e.innerText.replace(/\s+/g, " ").trim() : null);
+  const tx = (e) => (e ? e.innerText.replace(/\s+/g, " ").trim().replace(/\b(Rejected|Declined)\b/g, "Denied").replace(/\bCancelled\b/g, "Withdrawn") : null);   // RT2: one status vocabulary on both sides
   const chart = m.querySelector(".chart");
   const out = {
     h1: tx(m.querySelector(".page-header h1")), sub: tx(m.querySelector(".page-header__subtitle")),

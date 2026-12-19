@@ -104,7 +104,7 @@ if (ONLY.includes("G")) {
   console.log("\n--- G. Who may open it ---");
   const n = await make("admin");
   await go(n, HOME);
-  const link = (who) => n.t.evaluate(() => [...document.querySelectorAll(".sidebar a")].filter((a) => /Master data/.test(a.innerText)).map((a) => a.getAttribute("href")));
+  const link = (who) => n.t.evaluate(() => [...document.querySelectorAll(".sidebar a:not(.nav__pin)")].filter((a) => /Master data/.test(a.textContent)).map((a) => a.getAttribute("href")));   // RT2: folded groups hide labels from innerText
   check("G1", "the Admin's sidebar has Master data once, under System", j(await link()) === j([`/pages/${PAGE}`]), j(await link()));
   await as(n, "hr"); await go(n, HOME);
   check("G2", "HR's sidebar has it once", (await link()).length === 1);

@@ -32,6 +32,7 @@ import { recoveryView } from "../../../assets/js/data/advance-recovery.js";   //
 import { monthWords } from "../../../assets/js/data/pay-inputs-store.js";
 import { pageUrl, PAYROLL_INPUTS } from "../routes.js";
 import "../design/travel.css";
+import { StatusPill } from "../components/StatusPill.jsx";
 
 const today = () => officeNow().date;
 const datesOf = (t) => (t.start === t.end ? formatDay(t.start) : `${formatDay(t.start)} to ${formatDay(t.end)}`);
@@ -141,7 +142,7 @@ export function TripsTab() {
     { key: "estimate", label: "Estimate", num: true, render: (t) => rupees(estimateOf(t)) },
     { key: "claimed", label: "Claimed", num: true, render: (t) => rupees(t.against.claimed) },
     { key: "status", label: "Status", render: (t) => (
-      <span className="te-chips"><Pill tone={TRIP_TONE[t.shown]}>{TRIP_STATUS[t.shown] ?? t.shown}</Pill>
+      <span className="te-chips"><StatusPill value={t.shown} keep><Pill tone={TRIP_TONE[t.shown]}>{TRIP_STATUS[t.shown] ?? t.shown}</Pill></StatusPill>
         {t.flags.length > 0 && <Flag title={t.flags.map((f) => f.words).join(". ")}>Above policy</Flag>}
         {t.against.over && <Flag kind="danger" title={`Claimed ${rupees(t.against.claimed)} against ${rupees(t.against.estimate)} (more than ${t.against.pct}% over)`}>Over estimate</Flag>}
         {t.budget && <Flag kind="danger" title={t.budget.words}>Over budget</Flag>}</span>) },
@@ -223,7 +224,7 @@ export function AdvancesTab() {
       toPay: all.filter((a) => a.status === "approved" && a.userId !== userId), out: all.filter((a) => a.status === "paid").map((a) => ({ ...a, s: settlementOf(a) })).filter((a) => a.s.balance > 0) };
   }, [userId]);
   const cancel = (a) => { const r = cancelAdvance(a.id, userId); if (!r.ok) { toast(r.error, "danger"); return; } bump(); toast("Advance cancelled.", "success"); };
-  const state = (a) => (a.status === "paid" ? <Pill tone={STATE_TONE[a.s.state]}>{STATE_WORDS[a.s.state]}</Pill> : <Pill tone={ADV_TONE[a.status]}>{ADVANCE_STATUS[a.status]}</Pill>);
+  const state = (a) => (a.status === "paid" ? <Pill tone={STATE_TONE[a.s.state]}>{STATE_WORDS[a.s.state]}</Pill> : <StatusPill value={a.status} keep><Pill tone={ADV_TONE[a.status]}>{ADVANCE_STATUS[a.status]}</Pill></StatusPill>);
   const mine = [
     { key: "id", label: "Advance", render: (a) => <span className="te-cell"><strong>{a.id}</strong><small>{a.reason}</small></span> },
     { key: "amount", label: "Amount", num: true, render: (a) => rupees(a.amount) },

@@ -12,6 +12,7 @@ import { EXIT_PLAN, pageUrl } from "../routes.js";
 import { settlementOfRequest } from "../../../assets/js/data/settlements.js";   // PY2
 import { settlementUrl } from "../data/payNews.js";
 import "../design/ox1.css";
+import { StatusPill } from "../components/StatusPill.jsx";
 
 const TONE = { "waiting-manager": "info", "waiting-hr": "info", approved: "success", rejected: "danger", withdrawn: "", completed: "" };
 const LAST = { rejected: "rejected", withdrawn: "withdrawn" };
@@ -23,7 +24,7 @@ export function ResignationCard() {
   const r = d.r, live = r && ["waiting-manager", "waiting-hr", "approved"].includes(r.status), declined = r?.history.at(-1)?.what === "withdrawal-declined" ? r.history.at(-1).note : "";
   const why = r && LAST[r.status] ? r.history.filter((h) => h.what === LAST[r.status]).at(-1)?.note : "";
   return (
-    <Card id="resignation" title="Resignation" actions={r ? <Pill tone={TONE[r.status]} id="resignation-status">{EXIT_STATUS[r.status]}</Pill> : null}>
+    <Card id="resignation" title="Resignation" actions={r ? <StatusPill value={r.status} id="resignation-status" keep><Pill tone={TONE[r.status]} id="resignation-status">{EXIT_STATUS[r.status]}</Pill></StatusPill> : null}>
       <div className="ds-stack">
         {r ? <Kv rows={[["Last working day", formatDay(r.lastDay, true)], r.lastDay !== r.askedLastDay && ["You asked for", formatDay(r.askedLastDay, true)], ["Reason", r.reason], why && ["Note", why], r.withdrawal && ["Withdrawal", "Waiting for HR"], declined && ["Withdrawal declined", declined]]} />
           : <p className="ds-hint">Your manager approves it first, then HR.</p>}

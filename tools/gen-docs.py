@@ -38,10 +38,10 @@ NAMED = {
                "taxlabel taxnote unpaid periods adjacent gap",
     "expenses": "expenses exppage expinbox expclaim claims te1",   # TE1: te1
     "assets": "inventory invpages assetpages assetreq vendorpages heldassets handover delheld stranded",
-    "requests": "approvals chain decision forward closing deferred delask delopen cardbell bellphone accesscard resetcard",
+    "requests": "approvals chain decision forward closing deferred delask delopen cardbell bellphone accesscard resetcard status",   # RT2: status
     "charts": "admdash hrdash findash dash boards chartdata emptyrange legend dots findsort",
     "guards": "cssguard jsguard pagefreeze noflash contrast phone shell rail",
-    "react": "smoke gallery parity att leave-react pay fin req access rest c13 design charts users locs att3 side prefs f1 e1 f2",
+    "react": "smoke gallery parity att leave-react pay fin req access rest c13 design charts users locs att3 side prefs f1 e1 f2 rt2 back",   # RT2: rt2, back
 }
 AREA_OF = {s: a for a, names in NAMED.items() for s in names.split()}
 

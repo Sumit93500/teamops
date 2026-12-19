@@ -38,26 +38,26 @@ const TILES = {
   claim: { label: "Claim an expense", href: "requests/claim-expense.html", icon: "cash", dom: "money" },
   payslips: { label: "My payslips", href: "payroll/payslips.html", icon: "wallet", dom: "money" },
   myAttendance: { label: "My attendance", href: "attendance/my-attendance.html", icon: "calendar", dom: "attendance" },
-  raiseIt: { label: "Ask IT for help", href: IT_NEW, icon: "laptop", dom: "it" },
-  myIt: { label: "My IT requests", href: IT_MINE, icon: "laptop", dom: "it", count: (c) => c.itUpdates },
-  approvals: { label: "Approvals", href: INBOX, icon: "check", dom: "approvals", count: (c) => c.waiting },
+  raiseIt: { label: "Ask IT for help", href: IT_NEW, icon: "laptop", dom: "desk" },   // RT2 review: desk, the IT & Assets colour (cyan sat by attendance)
+  myIt: { label: "My IT requests", href: IT_MINE, icon: "laptop", dom: "desk", count: (c) => c.itUpdates },
+  approvals: { label: "Approvals", href: INBOX, icon: "check", dom: "accent", count: (c) => c.waiting },
   teamAttendance: { label: "Team attendance", href: TEAM_ATTENDANCE, icon: "users", dom: "attendance" },
   teamLeave: { label: "Team leave", href: "leave/team-leave.html", icon: "calendar", dom: "leave" },
   teamTasks: { label: "Team tasks", href: TEAM_TASKS, icon: "list", dom: "tasks", count: (c) => c.tasks?.team?.overdue },
   leaveApprovals: { label: "Leave approvals", href: "leave/leave-approvals.html", icon: "calendar", dom: "leave", count: (c) => c.leaveToDecide },
-  users: { label: "Employees", href: "users/users-list.html", icon: "users", dom: "neutral" },
-  shifts: { label: "Shifts", href: "attendance/shifts.html", icon: "sun", dom: "attendance" },
-  importPeople: { label: "Import employees", href: IMPORT_EMPLOYEES, icon: "doc", dom: "neutral" },
+  users: { label: "Employees", href: "users/users-list.html", icon: "users", dom: "people" },
+  shifts: { label: "Shifts", href: "attendance/shifts.html", icon: "sun", dom: "roster" },
+  importPeople: { label: "Import employees", href: IMPORT_EMPLOYEES, icon: "doc", dom: "people" },
   announcements: { label: "Announcements", href: ANNOUNCEMENTS, icon: "megaphone", dom: "neutral", count: (c) => c.newPosts },
-  exportData: { label: "Export data", href: EXPORT_DATA, icon: "doc", dom: "neutral" },
+  exportData: { label: "Export data", href: EXPORT_DATA, icon: "doc", dom: "system" },
   payrollRun: { label: "Payroll run", href: "payroll/payroll-run.html", icon: "wallet", dom: "money" },
   expenses: { label: "Expenses", href: "finance/expenses.html", icon: "cash", dom: "money", count: (c) => c.toPay },
-  salary: { label: "Salary structure", href: "payroll/salary-structure.html", icon: "bars", dom: "money" },
-  tax: { label: "Tax and deductions", href: "finance/tax-deductions.html", icon: "percent", dom: "money" },
-  roles: { label: "Roles and access", href: "access/roles-list.html", icon: "lock", dom: "neutral" },
-  settings: { label: "Settings", href: "system/settings.html", icon: "gear", dom: "neutral" },
-  inventory: { label: "Inventory", href: "inventory/items.html", icon: "box", dom: "it" },
-  itDesk: { label: "IT desk", href: IT_DASHBOARD, icon: "laptop", dom: "it", count: (c) => c.it?.awaiting },
+  salary: { label: "Salary structure", href: "payroll/salary-structure.html", icon: "bars", dom: "growth" },
+  tax: { label: "Tax and deductions", href: "finance/tax-deductions.html", icon: "percent", dom: "system" },
+  roles: { label: "Roles and access", href: "access/roles-list.html", icon: "lock", dom: "access" },
+  settings: { label: "Settings", href: "system/settings.html", icon: "gear", dom: "system" },
+  inventory: { label: "Inventory", href: "inventory/items.html", icon: "box", dom: "stock" },
+  itDesk: { label: "IT desk", href: IT_DASHBOARD, icon: "laptop", dom: "desk", count: (c) => c.it?.awaiting },
   itRequests: { label: "Open IT requests", href: `${IT_REQUESTS}?view=open`, page: IT_REQUESTS, icon: "list", dom: "it", count: (c) => c.it?.open },
   itQueue: { label: "My queue", href: `${IT_REQUESTS}?view=mine`, page: IT_REQUESTS, icon: "tick", dom: "it", count: (c) => c.it?.mine },
   licences: { label: "Licences", href: IT_LICENCES, icon: "tag", dom: "it", count: (c) => c.expiring },
@@ -65,7 +65,7 @@ const TILES = {
   help: { label: "Help", href: HELP, icon: "chat", dom: "neutral" },
   // AT1: attendance requests (the count: your own fixes and shift requests still open), the roster, bulk attendance
   attRequests: { label: "Attendance requests", href: ATT_REQUESTS, icon: "clock", dom: "attendance", count: (c) => c.myAttOpen },
-  roster: { label: "Roster", href: ROSTER, icon: "calendar", dom: "attendance" },
+  roster: { label: "Roster", href: ROSTER, icon: "calendar", dom: "roster" },
   bulkAttendance: { label: "Bulk attendance", href: BULK_ATTENDANCE, icon: "users", dom: "attendance" },
 };
 // SD2: Mark attendance is the hero's (never a tile); announcements are the card's (its "View all")
@@ -77,6 +77,13 @@ const LISTS = {
   manager: ["approvals", "teamAttendance", "teamLeave", "teamTasks", "roster"],   // AT1: roster
   itdesk: ["itRequests", "itQueue", "licences", "offboarding"],
 };
+
+// RT2: the sidebar's default Pinned pages: the role's Do next pages in order (no counts needed), the caller keeps the ones in the sidebar
+export function defaultPins(roleKey, manager = false) {
+  const kind = LISTS[roleKey] ? roleKey : "emp";
+  const keys = [...(kind === "emp" && manager ? LISTS.manager : []), ...LISTS[kind]];
+  return keys.map((k) => TILES[k].page ?? TILES[k].href.split("?")[0]);
+}
 
 // The numbers the tiles and the attention list read, once per draw.
 export function dashCounts(userId, roleKey, now = Date.now()) {

@@ -41,6 +41,7 @@ import { PlaceCell } from "../ui/attendance.jsx";
 import { RemindersCard } from "../ui/corehr.jsx";   // CH1
 import DashFrame from "../ui/DashFrame.jsx";   // SD1: the shared dashboard (TD1's My tasks card is now its tiles and attention list)
 import { dayNumber, isoFromDayNumber } from "../../../assets/js/data/holidays.js";
+import { statusPillEl } from "../components/StatusPill.jsx";
 
 csvColumns("hr-dashboard-leave-requests", { Days: { number: true } });   // Round Data export
 
@@ -84,7 +85,8 @@ function leaveRow(request) {
   wrap.append(el("div", avatarClass(request.userId), initials(nameOf(request.userId))), el("span", "table__user-name", nameOf(request.userId)));
   person.append(wrap);
   const status = el("td");
-  status.append(statusBadge(request.status));
+  status.append(statusPillEl(request.status, "leave", statusBadge(request.status)));   // RT2: the shared pill
+  csvValue(status, statusBadge(request.status).textContent.replace(/\s+/g, " ").trim());   // RT2: the export keeps the old words
   tr.append(person, el("td", "", typeLabel(request.type)), csvValue(el("td", "", requestDates(request)), requestDatesIso(request)), el("td", "table__num", String(request.days)), status);
   return tr;
 }
@@ -258,7 +260,7 @@ export default function HrDashboard() {
                   value={search} onChange={(e) => setSearch(e.target.value)} />
               </div>
               <select className="select select--sm" id="leave-status" aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)}>
-                <option value="">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option>
+                <option value="">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Denied</option>
               </select>
             </div>
           </div>

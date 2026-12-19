@@ -4,7 +4,10 @@
 // as ui/menu-toggle.js: focus moves into it; a link in it, a click outside (which only closes) or Esc closes it.
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { HostContext } from "./hostContext.js";   // CI1
-import { useNavigate } from "react-router-dom";
+import { useBlocker, useNavigate } from "react-router-dom";
+import { useConfirm } from "../components/Confirm.jsx";   // RT2
+import { isTopLevel } from "./backNav.js";
+import { pageLook } from "./pageLook.js";
 import { useMedia } from "./media.js";
 import Sidebar from "./Sidebar.jsx";
 import { useSession } from "../data/hooks.js";
@@ -18,10 +21,53 @@ import Topbar from "./Topbar.jsx";
 import { PoweredBy } from "./Brand.jsx";
 import "./solid-header.css";
 import Nova from "../nova/Nova.jsx";   // NOVA: the assistant
+import { FallbackBack } from "./BackLink.jsx";   // RT2
 
 // The pages that are a step inside another page (ui/phone.js DETAIL_PAGES): at 560px and under the back arrow takes the
 // menu button's place and goes to the breadcrumb's parent (from the page's HTML, at build time).
 const DETAIL_PAGES = ["requests/claim-expense.html", "users/user-form.html", "users/user-profile.html", "access/role-editor.html", "leave/apply-leave.html", "payroll/payslip-view.html"];
+
+// RT2: leaving a child page's form with unsaved changes asks first ("Leave without saving?", Stay / Leave), as UserForm always did (it keeps
+// its own guard: a router has one blocker). Only what the person typed into a <form> counts: search and filter fields don't, nor what Back
+// restores; a submit (or the form's primary button) clears it. No prompt when nothing was changed.
+const OWN_GUARD = ["users/user-form.html"];
+// the blocker is mounted only where the guard is active: a router honours one blocker at a time (the last), so an idle one here
+// would silence UserForm's own
+function DirtyGuard({ page }) {
+  const active = Boolean(page) && !OWN_GUARD.includes(page) && !isTopLevel(page);
+  return active ? <ActiveGuard key={page} page={page} /> : null;
+}
+function ActiveGuard({ page }) {
+  const [dirty, setDirty] = useState(false);
+  const confirm = useConfirm();
+  const active = true;
+  useEffect(() => { setDirty(false); }, [page]);
+  useEffect(() => {
+    if (!active) return undefined;
+    const onInput = (e) => {
+      const el = e.target;
+      if (!e.isTrusted || !el?.closest?.("#main form") || el.closest('[role="search"], .ds-filterbar, .modal') || el.type === "search") return;
+      setDirty(true);
+    };
+    const clear = (e) => { if (e.type === "submit" ? e.target.closest?.("#main") : e.target.closest?.("#main form .btn--primary, #main form .ds-btn--primary, #main form [type=submit]")) setDirty(false); };
+    document.addEventListener("input", onInput, true); document.addEventListener("change", onInput, true);
+    document.addEventListener("submit", clear, true); document.addEventListener("click", clear, true);
+    return () => { document.removeEventListener("input", onInput, true); document.removeEventListener("change", onInput, true); document.removeEventListener("submit", clear, true); document.removeEventListener("click", clear, true); };
+  }, [active, page]);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => active && dirty && (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search));
+  useEffect(() => {
+    if (blocker.state !== "blocked") return;
+    confirm({ message: "Leave without saving?\nWhat you've entered will be lost.", confirmLabel: "Leave", cancelLabel: "Stay", danger: true })
+      .then((leave) => { if (leave) { setDirty(false); blocker.proceed(); } else blocker.reset(); });
+  }, [blocker.state]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!active || !dirty) return undefined;
+    const warn = (e) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [active, dirty]);
+  return null;
+}
 
 export function ShellFrame({ page, title, back, children }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -39,6 +85,8 @@ export function ShellFrame({ page, title, back, children }) {
     html.setAttribute("data-phone-ready", "");
   }, []);
   useLayoutEffect(() => { document.documentElement.toggleAttribute("data-has-back", Boolean(backTo)); }, [backTo]);
+  // RT2: the page's area colour, for its header band, row hover and section dots (design/rt2.css)
+  useLayoutEffect(() => { document.documentElement.setAttribute("data-page-dom", pageLook(page).dom); }, [page]);
 
   // The bell's list and card (old ui/approval-card.js, drawn on <body>): their inbox links go through the router, and a
   // new page closes them.
@@ -79,11 +127,12 @@ export function ShellFrame({ page, title, back, children }) {
       <Sidebar page={page} drawerOpen={drawerOpen} closeDrawer={() => setDrawerOpen(false)} />
       <div className="main">
         <Topbar title={title} back={backTo} drawerOpen={drawerOpen} toggleDrawer={() => setDrawerOpen((o) => !o)} toggleRef={toggleRef} />
-        <main className="content" id="main" data-page={page}>{children}</main>
+        <main className="content" id="main" data-page={page}><FallbackBack />{children}</main>
         <PoweredBy />
       </div>
       <CardHost />
       <Nova />
+      <DirtyGuard page={page} />
     </div>
   );
 }

@@ -18,6 +18,7 @@ import { useToast } from "../ui/Toast.jsx";
 import { AskDialog } from "../ui/it.jsx";
 import { Progress, TemplatesCard } from "../ui/checklists.jsx";
 import { EXITS, EXIT_PLAN, pageUrl } from "../routes.js";
+import { StatusPill } from "../components/StatusPill.jsx";
 
 const planUrl = (id) => `${pageUrl(EXIT_PLAN)}?id=${id}`;
 export const EXIT_TONE = { "waiting-manager": "info", "waiting-hr": "warning", approved: "success", rejected: "danger", withdrawn: "", completed: "" };
@@ -69,7 +70,7 @@ function Content() {
   const columns = [
     { key: "person", label: "Person", render: (r) => (r.plan ? <Link className="ox-link" to={planUrl(r.plan.id)}>{nameOf(r.userId)}</Link> : <strong className="ox-link">{nameOf(r.userId)}</strong>) },
     { key: "lastDay", label: "Last day", sort: (r) => r.lastDay, render: (r) => formatDay(r.lastDay, true) },
-    { key: "status", label: "Status", render: (r) => <span className="ox-pills"><Pill tone={EXIT_TONE[r.status]}>{EXIT_STATUS[r.status]}</Pill>{r.withdrawal && <Pill tone="warning">Asks to withdraw</Pill>}</span> },
+    { key: "status", label: "Status", render: (r) => <span className="ox-pills"><StatusPill value={r.status} keep><Pill tone={EXIT_TONE[r.status]}>{EXIT_STATUS[r.status]}</Pill></StatusPill>{r.withdrawal && <Pill tone="warning">Asks to withdraw</Pill>}</span> },
     { key: "plan", label: "Exit plan", render: (r) => (!r.plan ? <span className="ds-hint">{r.status === "approved" ? "Not started" : "None"}</span> : r.plan.status === "open" ? <Progress plan={r.plan} /> : <Pill tone={r.plan.status === "complete" ? "success" : "info"}>{PLAN_STATUS[r.plan.status]}</Pill>) },
     { key: "actions", label: "Actions", actions: true, render: (r) => r.status === "approved" && (
       <span className="ox-row__actions">

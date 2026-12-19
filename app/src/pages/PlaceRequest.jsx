@@ -19,6 +19,7 @@ import { useToast } from "../ui/Toast.jsx";
 import { PlaceChangePanel, tempWaitWords } from "../ui/places.jsx";   // MG1: tempWaitWords
 import { Link } from "react-router-dom";
 import "../design/places.css";
+import { StatusPill } from "../components/StatusPill.jsx";
 
 const TEMP_WORDS = { pending: "Waiting for your manager", approved: "Approved: saved at your first check-in there", saved: "Approved and saved", voided: "Location rejected by HR: ask for a change", declined: "Not approved", cancelled: "Cancelled" };
 const dates = (p) => (p.from === p.to ? formatDay(p.from) : `${formatDay(p.from)} to ${formatDay(p.to)}`);
@@ -73,14 +74,14 @@ function Requests() {
         <tbody>
           {d.temps.map((p) => (
             <tr key={p.id} data-temp-request={p.id}>
-              <td>{`${p.id}: temporary place`}<small>{dates(p)}</small></td><td>{p.name}</td><td>{tempWaitWords(p) ?? TEMP_WORDS[p.state] ?? p.state}</td>
+              <td>{`${p.id}: temporary place`}<small>{dates(p)}</small></td><td>{p.name}</td><td><StatusPill value={p.state} quiet />{tempWaitWords(p) ?? TEMP_WORDS[p.state] ?? p.state}</td>
               <td>{p.state === "pending" && <button className="btn btn--sm" type="button" onClick={() => cancel(p.id)}>Cancel</button>}</td>
             </tr>
           ))}
           {d.changes.map((c) => (
             <tr key={c.id} data-change-request={c.id}>
               <td><Link className="link" to={`${pageUrl(PLACE_REQUEST)}?id=${c.id}`}>{`${c.id}: location change`}</Link><small>{formatDay(officeNow(Date.parse(c.createdAt)).date)}</small></td>
-              <td>{c.placeName}</td><td>{CHANGE_WORDS[c.status] ?? c.status}</td><td />
+              <td>{c.placeName}</td><td><StatusPill value={c.status} module="place" quiet />{CHANGE_WORDS[c.status] ?? c.status}</td><td />
             </tr>
           ))}
         </tbody>

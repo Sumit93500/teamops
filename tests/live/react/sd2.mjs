@@ -240,7 +240,7 @@ if (ONLY.includes("M")) {
   const early = await n.t.evaluate(() => document.getAnimations().length);
   await sleep(n.t, 900);
   const left = await n.t.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").map((a) => [a.animationName, a.effect.getTiming().iterations]));
-  check("M4", "motion on: the page animates as it enters, and 900 ms later only the two ambient loops still run (Nova's glow, the live dot)", early > 0 && left.length > 0 && left.every(([name, it]) => ["m-glow", "m-live", "m-drift-a", "m-drift-b", "m-spin-slow"].includes(name) && it === Infinity /* RT1: the banner's drifting shapes loop too */), j([early, left]));
+  check("M4", "motion on: the page animates as it enters, and 900 ms later only the two ambient loops still run (Nova's glow, the live dot)", early > 0 && left.length > 0 && left.every(([name, it]) => ["m-glow", "m-live", "m-drift-a", "m-drift-b", "m-spin-slow", "rt2-float"].includes(name) && it === Infinity /* RT1: the banner's drifting shapes loop too; RT2: an empty state's icon floats */), j([early, left]));
   const shift = await n.t.evaluate(() => window.__layoutShift);
   check("M5", "no layout shift on the dashboard while it animates in (CLS under 0.01)", shift < 0.01, shift);
   await n.t.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); });
@@ -250,15 +250,19 @@ if (ONLY.includes("M")) {
   await n.ctx.close();
   // motion.css itself: only transform and opacity, 600 ms at most (the two ambient loops aside)
   const css = fs.readFileSync(path.join(ROOT, "app", "src", "design", "motion.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  const frames = [...css.matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*[^{}]*)\}/g)].map(([, name, body]) => [name, [...body.matchAll(/([a-z-]+)\s*:/g)].map((x) => x[1])]);
-  const badFrames = frames.filter(([, props]) => props.some((p) => !["opacity", "transform"].includes(p)));
-  const transitions = [...css.matchAll(/transition(?:-property)?\s*:\s*([^;]+);/g)].map((x) => x[1].trim());
-  const badTransitions = transitions.filter((v) => v !== "none" && !/^none\s*!important$/.test(v) && v.split(",").some((part) => !/^(transform|opacity)\b/.test(part.trim())));
+  // RT2: rt2.css's motion is read with it; its exceptions are motion.md's: the drawn check mark (stroke-dashoffset), a sidebar group's
+  // grid rows, colour fades (no layout moves), a hidden fold's visibility step, the toast's draining line and an empty icon's float
+  const rt2css = fs.readFileSync(path.join(ROOT, "app", "src", "design", "rt2.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const both = css + "\n" + rt2css;
+  const frames = [...both.matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*[^{}]*)\}/g)].map(([, name, body]) => [name, [...body.matchAll(/([a-z-]+)\s*:/g)].map((x) => x[1])]);
+  const badFrames = frames.filter(([name, props]) => props.some((p) => !["opacity", "transform"].includes(p) && !(name === "rt2-draw" && p === "stroke-dashoffset")));
+  const transitions = [...both.matchAll(/transition(?:-property)?\s*:\s*([^;]+);/g)].map((x) => x[1].trim());
+  const badTransitions = transitions.filter((v) => v !== "none" && !/^none\s*!important$/.test(v) && v.split(",").some((part) => !/^(transform|opacity)\b/.test(part.trim()) && !/^(grid-template-rows|background-color|color|border-color|fill|stroke|box-shadow|visibility 0s)\b/.test(part.trim())));   // RT2: the exceptions above
   const tokens = {}; for (const x of css.matchAll(/(--dur(?:-fast|-slow)?)\s*:\s*(\d+)ms/g)) if (!(x[1] in tokens)) tokens[x[1]] = Number(x[2]);   // the first: the on values (the off blocks set 0)
-  const anims = [...css.matchAll(/animation\s*:\s*([^;]+);/g)].map((x) => x[1].trim()).filter((v) => !/^none/.test(v));
+  const anims = [...both.matchAll(/animation\s*:\s*([^;]+);/g)].map((x) => x[1].trim()).filter((v) => !/^none/.test(v) && !/^rt2-(float|drain)\b/.test(v));   // RT2: the float loop and the toast's timer line
   const tooLong = anims.filter((v) => { const name = v.split(/\s+/)[0]; if (["m-glow", "m-live"].includes(name)) return false; if (/m-(drift-[ab]|spin-slow)\b/.test(v)) return [...v.matchAll(/(\d+)ms/g)].some((x) => Number(x[1]) > 600);   /* RT1: the banner's ambient drift: slow loops, the settle in them still 600 ms or less */ const ms = [...v.matchAll(/(\d+)ms/g)].map((x) => Number(x[1])); const vars = [...v.matchAll(/var\((--dur(?:-fast|-slow)?)\)/g)].map((x) => tokens[x[1]] ?? 9999); return [...ms, ...vars].some((d) => d > 600) || /\binfinite\b/.test(v); });
-  check("M7", `motion.css: every @keyframes moves only transform and opacity (${frames.length} read)`, frames.length >= 10 && badFrames.length === 0, j(badFrames));
-  check("M8", `motion.css: every transition is of transform or opacity (${transitions.length} read)`, transitions.length > 0 && badTransitions.length === 0, j(badTransitions));
+  check("M7", `motion.css + rt2.css: every @keyframes moves only transform and opacity (${frames.length} read)`, frames.length >= 10 && badFrames.length === 0, j(badFrames));
+  check("M8", `motion.css + rt2.css: every transition is of transform or opacity, or one of RT2's colour / fold exceptions (${transitions.length} read)`, transitions.length > 0 && badTransitions.length === 0, j(badTransitions));
   check("M9", "motion.css: the durations are 120 / 220 / 420 ms, and every animation lasts 600 ms or less, none loops (the two ambient ones aside)", j(tokens) === j({ "--dur-fast": 120, "--dur": 220, "--dur-slow": 420 }) && tooLong.length === 0, j([tokens, tooLong]));
   check("M10", "motion.css: off under prefers-reduced-motion, data-motion=\"reduce\" and data-motion=\"off\"", /@media \(prefers-reduced-motion: reduce\)[\s\S]*animation: none !important/.test(css) && /:root\[data-motion="reduce"\] \*/.test(css) && /:root\[data-motion="off"\] \*/.test(css));
 }

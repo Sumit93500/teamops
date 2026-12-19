@@ -20,7 +20,8 @@ import { router } from "./router.jsx";
 import { initScrollHints } from "./ui/scrollHints.js";   // CV1c
 import { applyDueChanges } from "../../assets/js/data/employment-history.js";   // CH1
 import { applyDueExits } from "../../assets/js/data/exits.js";   // OX1
-import "./design/rt1.css";   // RT1: the restyle (sweep 1); last, so it wins over every page's own css
+import "./design/rt1.css";   // RT1: the restyle (sweep 1)
+import "./design/rt2.css";   // RT2: cream, colour, depth, chooser, sidebar, Back, status, motion; last, so it wins over every page's own css
 
 initPrefs();
 initScrollHints();

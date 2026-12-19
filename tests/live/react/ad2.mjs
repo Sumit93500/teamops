@@ -113,7 +113,7 @@ if (ONLY.includes("G")) {
   console.log("\n--- G. Who may open what ---");
   const n = await make("admin");
   await go(n, SETTINGS);
-  const links = await n.t.evaluate(() => [...document.querySelectorAll(".sidebar a")].map((a) => `${a.innerText.trim()}|${a.getAttribute("href")}`));
+  const links = await n.t.evaluate(() => [...document.querySelectorAll(".sidebar a:not(.nav__pin)")].map((a) => `${a.textContent.trim()}|${a.getAttribute("href")}`));   // RT2: folded groups hide their labels from innerText; pins are shortcuts
   const hit = (label, page) => links.filter((l) => l === `${label}|/pages/${page}`).length === 1;
   check("G1", "an Admin's sidebar has the three new pages, once each", hit("Approval workflows", FLOWS) && hit("Notifications", NOTES) && hit("Attendance sources", SOURCES), j(links.filter((l) => /workflow|notif|source/i.test(l))));
   for (const who of ["hr", "fin", "mgr", "emp"]) {

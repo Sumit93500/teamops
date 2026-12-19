@@ -27,7 +27,7 @@
 .sidebar__toggle { color: var(--ds-text-2); }
 .sidebar__toggle:hover { background: var(--ds-primary-soft); color: var(--ds-primary); }
 .sidebar .brand-mark { background: var(--ds-primary); color: var(--ds-on-primary); box-shadow: 0 4px 10px color-mix(in srgb, var(--ds-primary) 30%, transparent); }
-.sidebar .brand-mark--img { background: #ffffff; box-shadow: none; }
+.sidebar .brand-mark--img { background: var(--ds-cream); box-shadow: none; }
 .nav__trigger, .nav__section--single .nav__item { color: var(--ds-text-2); }
 .nav__trigger:hover, .nav__section.is-open > .nav__trigger, .nav__section--single .nav__item:hover, .sidebar__footer:hover, .sidebar__footer:focus-visible { background: var(--ds-primary-soft); color: var(--ds-primary); }
 .nav__section.is-current > .nav__trigger, .nav__section--single .nav__item.is-active { background: var(--ds-primary-soft); color: var(--ds-primary); }

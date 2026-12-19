@@ -23,6 +23,7 @@ import { bump } from "../data/bus.js";
 import { useToast } from "./Toast.jsx";
 import { ICONS } from "../../../assets/js/ui/icons.js";
 import { sessionChoices } from "../ui/sessionsList.js";   // CI2: which check-in a fix is for
+import { StatusPill } from "../components/StatusPill.jsx";
 
 const fieldError = (error, field, id) => (error?.field === field ? <span className="form-error" id={`${id}-error`}>{error.message}</span> : null);
 const described = (error, field, id) => (error?.field === field ? `${id}-error` : undefined);
@@ -180,8 +181,8 @@ const waitingFor = (route, viewerId) => (route.approverId ? (route.approverId ==
 // A day fix: { key, tone, title, sub, status } (for the person who asked, or for a decider: who = their name)
 export function fixView(r, viewerId) {
   const own = r.userId === viewerId;
-  const status = r.status === "pending" ? `Waiting for ${waitingFor(fixRoute(r), viewerId)}` : r.status === "rejected" ? `Rejected${lastNote(r, "rejected") ? `: ${lastNote(r, "rejected")}` : ""}`
-    : r.status === "approved" ? `Approved${r.history.some((h) => h.override) ? " by HR" : ""}` : "Cancelled";
+  const status = r.status === "pending" ? `Waiting for ${waitingFor(fixRoute(r), viewerId)}` : r.status === "rejected" ? `Denied${lastNote(r, "rejected") ? `: ${lastNote(r, "rejected")}` : ""}`
+    : r.status === "approved" ? `Approved${r.history.some((h) => h.override) ? " by HR" : ""}` : "Withdrawn";   // RT2: Denied, Withdrawn
   return { key: r.id, kind: "fix", tone: FIX_TONE[r.status] ?? "off", title: `${own ? "" : `${nameOf(r.userId)}: `}${kindLabel(r)}, ${formatDay(r.date, true)}`,
     sub: `${timesText(r).replace(/^./, (c) => c.toUpperCase())}${r.recordedTime ? ` (recorded ${clockWords(r.recordedTime)})` : ""}. ${r.reason}`, status, record: r };
 }
@@ -190,7 +191,7 @@ export function shiftView(r, viewerId) {
   const own = r.userId === viewerId;
   const what = r.type === "swap" ? `Swap with ${r.colleagueId === viewerId ? "you" : nameOf(r.colleagueId)}` : `${getShift(r.shiftId)?.name ?? "Another shift"} instead of ${getShift(r.fromShiftId)?.name ?? "your shift"}`;
   const status = r.status === "consent" ? (r.colleagueId === viewerId ? "Waiting for you to agree" : `Waiting for ${nameOf(r.colleagueId)} to agree`)
-    : r.status === "pending" ? `Waiting for ${waitingFor(shiftRoute(r), viewerId)}` : r.status === "declined" ? `Declined by ${nameOf(r.colleagueId)}` : r.status === "rejected" ? `Rejected${lastNote(r, "rejected") ? `: ${lastNote(r, "rejected")}` : ""}`
+    : r.status === "pending" ? `Waiting for ${waitingFor(shiftRoute(r), viewerId)}` : r.status === "declined" ? `Denied by ${nameOf(r.colleagueId)}` : r.status === "rejected" ? `Denied${lastNote(r, "rejected") ? `: ${lastNote(r, "rejected")}` : ""}`
       : r.status === "approved" ? `Approved${r.history.some((h) => h.override) ? " by HR" : ""}` : STATUS_WORDS[r.status] ?? r.status;
   return { key: r.id, kind: "shift", tone: SHIFT_TONE[r.status] ?? "off", title: `${own ? "" : `${nameOf(r.userId)}: `}${what}, ${formatDay(r.date, true)}`, sub: r.reason, status, record: r };
 }
@@ -205,7 +206,7 @@ export function RequestRow({ v, children }) {
         <p className="ar-row__sub">{v.sub}</p>
       </div>
       <div className="ar-row__end">
-        <span className="ar-row__status">{v.status}</span>
+        <span className="ar-row__status"><StatusPill value={v.record?.status} module="attendance" />{v.status}</span>
         {children && <div className="ar-row__actions">{children}</div>}
       </div>
     </li>

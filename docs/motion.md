@@ -10,6 +10,10 @@ Built in SD2 (2026-11-29). One motion system for the whole app: `app/src/design/
 - **600 ms at most** for every animation, except the ambient loops below.
 - **No infinite animation** except Nova's idle glow, the live dot, and (RT1) the dashboard banner's slow drift (its circles `m-drift-a` / `m-drift-b` and the amber square `m-spin-slow`, transform only) and the pulsing "checked in" dot. They rest (`animation-play-state: paused`) while the tab is hidden (`<html data-tab-hidden>`, set by `ui/motion.js`) and stop with reduced motion.
 - **RT1:** the rise-in moves 16 px, with steps of 80 ms (0.1 s at most); a card with nothing to press in it lifts 3 px on hover (`rt1.css`: a card holding a button or a field never lifts, because the card would slide away from the pointer).
+- **RT2:** the rise-in moves 12 px and the first 12 items follow 40 ms apart; a card with nothing to press in it lifts 4 px (a card holding a button, link or field never lifts). Nothing starts hidden.
+- **RT2's exceptions to "only transform and opacity"**, each short and off with motion: a sidebar group opens and closes by `grid-template-rows` (0fr to 1fr, `--dur`), so the groups below move with it instead of jumping; a change of accent fades colours (background, text, border, fill, stroke, shadow) for 0.4 s (`<html data-accent-fade>`, set by `prefs.js` only when motion is on); tabs change colour as they are picked.
+- **RT2's timers** may run longer than 600 ms because they show time: a toast's draining line lasts as long as the toast, and a busy button's spinner turns at most 10 times (6 s). Both are hidden with reduced motion.
+- **RT2's ambient loop:** an empty state's icon floats (`rt2-float`, 3.6 s, transform only); it rests while the tab is hidden, like the others.
 - **No animation library.** CSS keyframes and a few lines of script.
 - **Off means off.** No animation runs at all, and every transition is instant, when:
   - the device asks for reduced motion (`prefers-reduced-motion`);
@@ -46,6 +50,13 @@ With motion off, all of them are 0.
 | the to-do | ticking a task off draws a strike through its title and slides the row out before it moves to Done |
 | the bell | wiggles once when something new arrives |
 | the dashboard hero | its soft shapes settle into place once (600 ms; they don't drift: the rule against loops wins) |
+| RT2: a page | fades in and rises 12 px; its first 12 sections follow 40 ms apart |
+| RT2: a table row | nudges 2 px on hover; a status pill pops once when its value changes |
+| RT2: a button | lifts on hover (the primary's accent shadow grows), presses to 0.97, a ripple spreads from the pointer (`ui/motion.js`, only with motion on), shows a spinner while busy |
+| RT2: the bell, a decision | the bell wiggles; a success toast draws its check mark, an approval bursts a few dots; the toast springs in with a draining line |
+| RT2: tabs, switches, menus, dialogs | the picked tab pops; a switch's knob springs; dropdowns spring down; a dialog scales in from 0.96 over a dimmed, blurred page |
+| RT2: numbers, charts, loading, empty | KPIs count up; bars and rings draw in; a skeleton shimmers; an empty state's icon floats |
+| RT2: the sidebar | a group opens by its rows and its chevron turns; its items rise 40 ms apart, only when a person opens it (not on a page load); the marker slides to the current page; a hovered item nudges 4 px; a star pops when pinned |
 | Nova | the orb's glow breathes and its online dot pulses (the two loops); the panel pops in; a new message rises; the typing dots bounce once |
 
 ## The script side: `app/src/ui/motion.js`

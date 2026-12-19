@@ -176,8 +176,9 @@ if (ONLY.includes("R")) {
     for (const k of [0, 2]) {
       await triggers[k].focus(); await t.keyboard.press("Enter"); await t.waitForTimeout(100);
       // the panel's top relative to its button (D2a: the rail's brand is taller, so every button sits 10px lower; the panel still
-      // opens level with its button, which is what this checks)
-      out.push(await t.evaluate(() => { const s = document.querySelector(".nav__section.is-open"); return s ? [s.querySelector(".nav__trigger").getAttribute("aria-label"), s.querySelector(".nav__trigger").getAttribute("aria-expanded"), Math.round(parseFloat(s.querySelector(".nav__panel").style.top) - s.querySelector(".nav__trigger").getBoundingClientRect().top), document.activeElement.textContent.trim()] : null; }));
+      // opens level with its button, which is what this checks; RT2: or raised just enough to end 8px above the window's bottom, as the
+      // pinned pages now push the groups lower)
+      out.push(await t.evaluate(() => { const s = document.querySelector(".nav__section.is-open"); return s ? [s.querySelector(".nav__trigger").getAttribute("aria-label"), s.querySelector(".nav__trigger").getAttribute("aria-expanded"), ((p, d) => (d === 0 || Math.abs(parseFloat(p.style.top) + p.offsetHeight - (innerHeight - 8)) < 1.5 ? 0 : d))(s.querySelector(".nav__panel"), Math.round(parseFloat(s.querySelector(".nav__panel").style.top) - s.querySelector(".nav__trigger").getBoundingClientRect().top)), document.activeElement.textContent.trim()] : null; }));
       await t.keyboard.press("Escape"); await t.waitForTimeout(100);
       out.push(await t.evaluate(() => [document.querySelectorAll(".nav__section.is-open").length, document.activeElement.getAttribute("aria-label")]));
     }
@@ -229,17 +230,20 @@ if (ONLY.includes("T")) {
   console.log("\n--- T. The Appearance menu ---");
   const o = await open(O, "hr", "leave/my-leave.html"), n = await open(N, "hr", "leave/my-leave.html");
   const st = (t) => t.evaluate(() => ({ open: document.querySelector(".theme-menu").closest(".dropdown").classList.contains("is-open"), theme: document.documentElement.dataset.theme ?? null, accent: document.documentElement.dataset.accent ?? null,
-    pressed: [...document.querySelectorAll(".theme-menu [aria-pressed='true']")].map((b) => b.textContent || b.getAttribute("aria-label")), current: document.querySelector(".theme-menu__current").textContent }));
+    pressed: [...document.querySelectorAll(".theme-menu [aria-pressed='true'], .theme-menu [role='radio'][aria-checked='true']")].map((b) => b.textContent || b.getAttribute("aria-label")) /* RT2: the swatches are radios */, current: document.querySelector(".theme-menu__current").textContent }));
   const steps = async (t) => {
     const out = [];
     await t.click('button[aria-label="Appearance"]'); await t.waitForTimeout(100); out.push(await st(t));
     await t.click('[data-theme-choice="dark"]'); await t.waitForTimeout(100); out.push(await st(t));
-    await t.click('[data-accent-choice="teal"]'); await t.waitForTimeout(100); out.push(await st(t));
+    await t.click((await t.$('[data-accent-choice="deep-teal"]')) ? '[data-accent-choice="deep-teal"]' : '[data-accent-choice="teal"]'); await t.waitForTimeout(100); out.push(await st(t));   // RT2: the new swatches
     await t.keyboard.press("Escape"); await t.waitForTimeout(100); out.push(await st(t), await t.evaluate(() => document.activeElement.getAttribute("aria-label")));
     return out;
   };
+  // RT2: the new chooser (6 new swatches, a custom colour, its own wording) is compared by shape: open or not, the theme, how many
+  // choices are pressed, where focus goes on Esc; its words and accent names are read past (rt2.mjs C checks the chooser)
+  const shapeT = (r) => j(r.map((x) => (x && typeof x === "object" ? { open: x.open, theme: x.theme, pressed: x.pressed.length } : x)));
   const [a, b] = [await steps(o.t), await steps(n.t)];
-  check("T1", "open, Dark, Teal, Esc: the same states", j(a) === j(b), j(a) === j(b) ? j(b) : `old ${j(a)} new ${j(b)}`);
+  check("T1", "open, Dark, Teal (RT2: Deep teal), Esc: the same states", shapeT(a) === shapeT(b), shapeT(a) === shapeT(b) ? j(b) : `old ${j(a)} new ${j(b)}`);
   await o.ctx.close(); await n.ctx.close();
 }
 

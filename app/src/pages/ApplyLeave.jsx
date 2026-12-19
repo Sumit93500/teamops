@@ -19,6 +19,7 @@ import { requestOutcome, applyLeaveUnderPolicy, LOSS_OF_PAY } from "../../../ass
 import { leavePolicyOn } from "../ui/leaveband.jsx";
 import { bump } from "../data/bus.js";
 import { pageUrl } from "../routes.js";
+import { returnTo } from "../shell/backNav.js";   // RT2: after a save, back to where the person came from (replacing the form)
 
 const PAGE = "leave/apply-leave.html";
 const ERROR_ID = { type: "leave-type-error", from: "from-date-error", to: "to-date-error", duration: "duration-error", reason: "leave-reason-error" };
@@ -113,7 +114,7 @@ export default function ApplyLeave() {
     if (result.advisories.length) showToast(result.advisories.map((a) => a.message).join(" "), "warning", 8000);
     showToast(result.record.status === "approved" ? "Leave approved. Admin requests are approved automatically." : "Leave request sent.", "success");
     bump();
-    setTimeout(() => navigate(pageUrl("leave/my-leave.html")), 1200);
+    setTimeout(() => returnTo(navigate, pageUrl("leave/my-leave.html")), 1200);
   };
   const err = (field) => (shownError?.field === field ? <span className="form-error" id={ERROR_ID[field]}>{shownError.message}</span> : null);
   const described = (field) => (shownError?.field === field ? ERROR_ID[field] : undefined);

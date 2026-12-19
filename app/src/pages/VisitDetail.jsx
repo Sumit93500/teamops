@@ -24,7 +24,7 @@ import { pageUrl, MY_VISITS, TEAM_VISITS, VISIT_PAGE } from "../routes.js";
 
 // a note that names a day as 2026-12-22 says 22 Dec 2026
 const inWords = (s) => String(s).replace(/\b(\d{4}-\d{2}-\d{2})\b/g, (d) => formatDay(d, true));
-const ACTION_WORDS = { requested: "Asked for", "started-same-day": "Started today", assigned: "Assigned", approved: "Approved", rejected: "Rejected", cancelled: "Cancelled", started: "Started", "check-in": "Checked in", "check-out": "Checked out", completed: "Completed", "location-ok": "Location accepted", "location-rejected": "Location rejected", "day-completed": "Day completed" };
+const ACTION_WORDS = { requested: "Asked for", "started-same-day": "Started today", assigned: "Assigned", approved: "Approved", rejected: "Denied", cancelled: "Cancelled", started: "Started", "check-in": "Checked in", "check-out": "Checked out", completed: "Completed", "location-ok": "Location accepted", "location-rejected": "Location rejected", "day-completed": "Day completed" };
 
 // One punch on its own line: label, time, where, flags, map.
 function PunchRow({ label, p, maps, past = false }) {

@@ -49,6 +49,7 @@ import { otText } from "../ui/shifts.jsx";
 import { RouteFlags, FlagChips, DelegationCard, RulesCard, HandedOnCard, flagWords } from "../ui/approvals.jsx";   // MG1
 import { itemFlags, handedOnFor } from "../data/approvalRoutes.js";
 import { StatusBadge } from "../ui/leave.jsx";
+import { statusRank } from "../components/StatusPill.jsx";
 import { ticketUrl } from "../ui/helpdesk.jsx";   // HD1
 import { goalUrl, reviewUrl, appealUrl, planUrl } from "../ui/performance.jsx";   // PM1
 import { openingUrl, offerUrl } from "../ui/rec-parts.jsx";   // RC1
@@ -67,11 +68,11 @@ import { pageUrl } from "../routes.js";
 
 const PAGE = "requests/approvals-inbox.html";
 const DAY_MS = 24 * 60 * 60 * 1000;
-const TABS = [["pending", "Pending"], ["approved", "Approved"], ["rejected", "Rejected"]];
+const TABS = [["pending", "Pending"], ["approved", "Approved"], ["rejected", "Denied"]];   // RT2: Denied
 const LOC_TAB = ["locations-view", "Location changes"];   // L4: HR's read-only tab
 const TYPES = ["Access", "Purchase", "System", "Leave", "Attendance", "Shift", "Expense", "Asset", "Salary", "Location", "Profile", "Overtime", "Sign-in", "Visit", "IT", "Trip", "Advance", "Exit", "Task", "Helpdesk", "Goal", "Review", "Appeal", "Plan", "Opening", "Offer", "Pay item", "Settlement"];   // AT1: Shift   // E1: Profile, bank and tax changes; SH1: Overtime
 const STATS = [["Waiting for you", 3, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2"], ["Approved this week", 2, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M8 12l3 3 5-6"],
-  ["Rejected this week", 4, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M9 9l6 6M15 9l-6 6"], ["Average response", 1, "M4 20V10M10 20V4M16 20v-7M22 20H2"]];
+  ["Denied this week", 4, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M9 9l6 6M15 9l-6 6"], ["Average response", 1, "M4 20V10M10 20V4M16 20v-7M22 20H2"]];
 // The old page's sample rows (data-static in its HTML): pending ones wait for nobody, their buttons are placeholders.
 const SAMPLE_PENDING = [
   { type: "access", av: "avatar avatar--1", ini: "RC", title: "Role change: an employee", badge: "Access", by: "An HR Manager", details: "Employee to Team Lead", when: "2 hours" },
@@ -411,14 +412,14 @@ export default function ApprovalsInbox() {
     { key: "title", label: "Request", render: (r) => (r.sample ? <div className="table__user"><div><span className="table__user-name">{r.title}</span></div></div> : <span className="table__user-name">{r.title}</span>) },
     { key: "type", label: "Type", render: (r) => <Badge square>{r.badge}</Badge> },
     { key: "by", label: "Requested by", render: (r) => r.by },
-    { key: "decision", label: "Decision", render: (r) => <StatusBadge status={r.status} /> },
+    { key: "decision", label: "Decision", sort: (r) => statusRank(r.status), csv: (r) => r.decision, render: (r) => <StatusBadge status={r.status} /> },
     { key: "date", label: "Date", render: (r) => r.dateText ?? formatDay(r.date) },
   ];
   const viewColumns = [
     { key: "title", label: "Request", render: (r) => <div className="table__user"><div className={avatarClass(r.userId)}>{initials(nameOf(r.userId))}</div><span className="table__user-name">{locationTitle(r)}</span></div> },
     { key: "by", label: "Requested by", render: (r) => nameOf(r.userId) },
     { key: "details", label: "Details", render: (r) => (r.status === "rejected" && r.note ? `${r.place.address}: ${r.note}` : r.place.address) },
-    { key: "status", label: "Status", render: (r) => <StatusBadge status={r.status} /> },
+    { key: "status", label: "Status", sort: (r) => statusRank(r.status), csv: (r) => r.status, render: (r) => <StatusBadge status={r.status} /> },
     { key: "asked", label: "Requested", render: (r) => formatDay(localDateOf(r.requestedAt)) },
     { key: "decided", label: "Decided", render: (r) => (r.decidedAt ? `${formatDay(localDateOf(r.decidedAt))}, ${r.decidedBy === r.userId ? "cancelled by them" : nameOf(r.decidedBy)}` : "—") },
   ];

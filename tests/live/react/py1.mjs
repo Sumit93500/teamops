@@ -223,7 +223,7 @@ if (ONLY.includes("I")) {
   await clip(t, "#card-payitem-open"); await sleep(t, 800);
   check("I6", "opened on One-time items", t.url().endsWith("?tab=items") && await has(t, "#pi-1-approve"));
   await clip(t, "#pi-1-approve"); await clip(t, ".modal.is-open .ds-btn--primary"); await clip(t, "#pi-2-reject"); await clip(t, ".modal.is-open .ds-btn--danger"); const still = !(await dialogGone(t)); await t.fill("#pi-2-note-text", "He returned it"); await clip(t, ".modal.is-open .ds-btn--danger");
-  check("I7", "approved; a rejection asks why", still && /Approved/.test(await row("PI-1")) && /Not approved/.test(await row("PI-2")) && /He returned it/.test(await row("PI-2")), await row("PI-2"));
+  check("I7", "approved; a rejection asks why", still && /Approved/.test(await row("PI-1")) && /Denied/.test(await row("PI-2")) /* RT2: the shared Denied */ && /He returned it/.test(await row("PI-2")), await row("PI-2"));
   await clip(t, "#item-add"); await t.selectOption("#item-userId", ROHAN); await t.selectOption("#item-kind", "bonus"); await t.fill("#item-amount", "700"); await clip(t, "#item-save");
   check("I8", "what Finance adds, they can't approve themselves", /Waiting/.test(await row("PI-3")) && !(await has(t, "#pi-3-approve")));
   await go(n, SLIP, slip(ROHAN, "2026-12")); const s = await rowText(t, '[data-source="item:PI-1"]');

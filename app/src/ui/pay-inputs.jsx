@@ -22,6 +22,7 @@ import { RecommendedBonuses } from "./pay-arrears.jsx";   // PY2
 import { bonusesFor } from "../../../assets/js/data/pay-increments.js";
 import { Tag, useDo, Decide, History, dayOf, plural, rupees } from "./rec-parts.jsx";
 import "../design/py1.css";
+import { StatusPill } from "../components/StatusPill.jsx";
 
 const months = () => monthChoices(12).map((m) => [m, monthWords(m)]);
 const ICON = { item: "M4 5h16v14H4zM8 9h8M8 13h5", gift: "M4 9h16v11H4zM12 9v11M4 13h16M12 9c-4 0-5-5-2-5 2 0 2 5 2 5s0-5 2-5c3 0 2 5-2 5", up: "M4 17l6-6 4 4 6-8M15 7h5v5" };
@@ -282,7 +283,7 @@ export function ItemsTab() {
             </span>
             <span className="rc-row__tags">
               <strong className="pi-amount" data-side={i.side}>{`${i.side === "earning" ? "+" : "−"} ${rupees(i.amount)}`}</strong>
-              <Tag dom={ITEM_DOM[i.status]}>{i.settlement ? `In settlement ${i.settlement}` : ITEM_STATUS[i.status]}</Tag>
+              {i.settlement ? <Tag dom={ITEM_DOM[i.status]}>{`In settlement ${i.settlement}`}</Tag> : <StatusPill value={i.status} keep><Tag dom={ITEM_DOM[i.status]}>{ITEM_STATUS[i.status]}</Tag></StatusPill>}
               {i.late && <Tag dom="alert">Late</Tag>}
               {i.mayDecide && <Decide id={i.id.toLowerCase()} what={i.id} act={(decision, text) => decidePayItem(userId, i.id, decision, text)} />}
               {i.mayCancel && <button type="button" className="ds-btn ds-btn--sm" data-cancel-item={i.id} onClick={() => cancel(i)}>Cancel item</button>}
@@ -336,7 +337,7 @@ export function IncrementsTab() {
     { key: "percent", label: "Range", render: (r) => (r.percentFrom === null ? "No range" : `${r.percentFrom}% to ${r.percentTo}%`) },
     { key: "gross", label: "Gross now", num: true, render: (r) => (r.gross === null ? "—" : rupees(r.gross)) },
     { key: "to", label: "Would be", num: true, render: (r) => (r.low === null ? "—" : `${rupees(r.low)} to ${rupees(r.high)}`) },
-    { key: "proposal", label: "Proposal", render: (r) => (r.proposal ? <span className="rc-stack"><Tag dom={PROPOSAL[r.proposal.status]?.[0]}>{PROPOSAL[r.proposal.status]?.[1] ?? r.proposal.status}</Tag><small>{r.proposal.id}</small></span> : "None yet") },
+    { key: "proposal", label: "Proposal", render: (r) => (r.proposal ? <span className="rc-stack"><StatusPill value={r.proposal.status} keep><Tag dom={PROPOSAL[r.proposal.status]?.[0]}>{PROPOSAL[r.proposal.status]?.[1] ?? r.proposal.status}</Tag></StatusPill><small>{r.proposal.id}</small></span> : "None yet") },
     { key: "actions", label: "Actions", actions: true, render: (r) => (r.canPropose ? <button type="button" className="ds-btn ds-btn--sm ds-btn--primary" data-propose={r.id} onClick={() => setOpen(r)}>Create salary proposal</button> : null) },
   ];
   return (

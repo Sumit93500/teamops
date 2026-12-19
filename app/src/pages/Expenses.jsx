@@ -24,11 +24,12 @@ import { BarRows } from "../components/Charts.jsx";
 import { rupees } from "../ui/payroll.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
+import { StatusPill } from "../components/StatusPill.jsx";
 
 csvColumns("expense-claims", { Employee: { split: "Department" }, Amount: { number: true, header: "Amount (₹)" } });   // Round Data export
 
 const PAGE = "finance/expenses.html";
-const TABS = [["pending", "Pending"], ["approved", "Approved"], ["paid", "Paid"], ["rejected", "Rejected"]];
+const TABS = [["pending", "Pending"], ["approved", "Approved"], ["paid", "Paid"], ["rejected", "Denied"]];   // RT2: Denied
 const PAGE_STAGES = ["finance", "admin"];
 const EMPTY = { pending: "No claims are waiting for approval.", approved: "No approved claims are waiting to be paid.", paid: "No claims have been paid yet.", rejected: "No claims have been rejected." };
 const BADGE = {
@@ -48,7 +49,9 @@ function tabClaims(claims, which) {
 }
 function StageBadge({ claim }) {
   const look = BADGE[claim.status === "pending" ? claim.stage : claim.status];
-  return <Badge {...badgeOf(look?.[1] ?? "badge")}>{look?.[0] ?? claim.status}</Badge>;
+  // RT2: the shared pill for a decision (Pending keeps who has it as the old badge beside it); Paid keeps its own badge
+  const old = <Badge {...badgeOf(look?.[1] ?? "badge")}>{look?.[0] ?? claim.status}</Badge>;
+  return claim.status === "pending" ? <span className="te-chips"><StatusPill value="pending" />{old}</span> : <StatusPill value={claim.status}>{old}</StatusPill>;
 }
 function Receipt({ claim }) {
   // FS1: the claim's file through the checked path; claims from before files keep their text, labelled "Entered as text"
@@ -101,7 +104,7 @@ export default function Expenses() {
   const stats = [
     ["open", "Open claims", String(pending.count), `${rupees(pending.amount)} to review`, pending.count ? "down" : ""],
     ["approved", "Approved, to pay", rupees(approved.amount), approved.count ? `${claimsText(approved.count)} waiting to be paid` : "Nothing waiting to be paid", approved.count ? "up" : ""],
-    ["rejected", "Rejected", String(rejected.count), rejected.count ? `${rupees(rejected.amount)} in total` : "None so far", ""],
+    ["rejected", "Denied", String(rejected.count), rejected.count ? `${rupees(rejected.amount)} in total` : "None so far", ""],
     ["processing", "Average processing", average === null ? "—" : `${average.toFixed(1)} days`, `Target is ${target} days`, average === null ? "" : average <= target ? "up" : "down"],
   ];
   // spend by category

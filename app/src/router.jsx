@@ -7,6 +7,7 @@
 // (pages/AuthPages.jsx); Set password and the Admin's Mail outbox are new.
 import { useEffect } from "react";
 import { createBrowserRouter, Navigate, Outlet, useLocation } from "react-router-dom";
+import { isTopLevel } from "./shell/backNav.js";   // RT2
 import RequireRoute from "./RequireRoute.jsx";
 import NotPorted from "./NotPorted.jsx";
 import MyLeave from "./pages/MyLeave.jsx";
@@ -291,3 +292,6 @@ export const router = createBrowserRouter([{ element: <AccountGate />, children:
   ...ALL_PAGES.map((page) => ({ path: pageUrl(page), element: <RequireRoute page={page}>{pageElement(page)}</RequireRoute> })),
   { path: "*", element: <Navigate to={pageUrl("errors/404.html")} replace /> },
 ] }]);
+
+// RT2: the routed pages and which are top-level (no Back), read by tests/live/react/back.mjs for its coverage count
+if (typeof window !== "undefined") window.__officeosPages = () => router.routes[0].children.map((c) => c.path).filter((p) => p?.startsWith("/pages/")).map((p) => ({ page: p.slice(7), top: isTopLevel(p.slice(7)) }));

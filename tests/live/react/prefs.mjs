@@ -76,8 +76,8 @@ const settle = (t, ms = 300) => t.waitForTimeout(ms);
 const attrs = (t) => t.evaluate(() => { const d = document.documentElement; return { theme: d.dataset.theme ?? null, accent: d.dataset.accent ?? null, density: d.dataset.density ?? null, text: d.dataset.text ?? null, motion: d.dataset.motion ?? null, wide: d.hasAttribute("data-nav-wide") }; });
 const chosen = (t, scope = "") => t.evaluate((scope) => Object.fromEntries([...document.querySelectorAll(`${scope} [data-appearance-panel] [role=radiogroup]`)].map((g) => [g.getAttribute("aria-label") ?? document.getElementById(g.getAttribute("aria-labelledby"))?.textContent, g.querySelector("[aria-checked=true]")?.textContent.trim()])), scope);
 const pick = async (t, group, label, scope = "") => { await t.click(`${scope} [data-appearance-panel] [role=radiogroup]:is([aria-label="${group}"], [aria-labelledby$="${group === "Accent colour" ? "accent-label" : "x"}"]) >> role=radio[name="${label}"]`); await settle(t, 200); };
-const openMenu = async (t) => { await t.click('.topbar__actions button[aria-label="Appearance"]'); await settle(t, 200); };
-const menuState = (t) => t.evaluate(() => ({ theme: document.querySelector('.theme-menu [data-theme-choice][aria-pressed="true"]')?.dataset.themeChoice, accent: document.querySelector('.theme-menu [data-accent-choice][aria-pressed="true"]')?.dataset.accentChoice }));
+const openMenu = async (t) => { await t.click('.topbar__actions button[aria-label="Appearance"]'); await settle(t, 500); };   // RT2: the menu's open motion settles first
+const menuState = (t) => t.evaluate(() => ({ theme: document.querySelector('.theme-menu [data-theme-choice][aria-pressed="true"]')?.dataset.themeChoice, accent: document.querySelector('.theme-menu [data-accent-choice]:is([aria-pressed="true"], [aria-checked="true"])')?.dataset.accentChoice }));   // RT2: a radio
 const stored = (t, k) => t.evaluate((k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return "blocked"; } }, k);
 
 // ---------- S ----------
@@ -88,11 +88,11 @@ if (ONLY.includes("S")) {
   let a = await attrs(n.t), c = await chosen(n.t, "#appearance");
   check("S1", "the menu's Dark: the page turns dark and Settings > Appearance shows Dark at once", a.theme === "dark" && c.Theme === "Dark", j([a, c]));
   await n.t.keyboard.press("Escape");
-  await pick(n.t, "Accent colour", "Teal", "#appearance");
+  await pick(n.t, "Accent colour", "Terracotta", "#appearance");   // RT2: the six swatches
   await openMenu(n.t);
   const m = await menuState(n.t);
   a = await attrs(n.t);
-  check("S2", "Settings' Teal: the page's accent is teal and the menu marks Teal", a.accent === "teal" && m.accent === "teal" && m.theme === "dark", j([a, m]));
+  check("S2", "Settings' Terracotta (RT2): the page's accent is terracotta and the menu marks it", a.accent === "terracotta" && m.accent === "terracotta" && m.theme === "dark", j([a, m]));
   await n.t.keyboard.press("Escape");
   await pick(n.t, "Density", "Compact", "#appearance");
   const saved = await n.t.evaluate(() => document.querySelector("#appearance .ap-saved")?.textContent);
@@ -108,9 +108,9 @@ if (ONLY.includes("X")) {
   await pick(a, "Theme", "Dark"); await pick(a, "Text size", "Large"); await settle(b, 400);
   const s = await attrs(b);
   check("X1", "a change on the Appearance page shows in the other open tab (dark, large text)", s.theme === "dark" && s.text === "large", j(s));
-  await openMenu(b); await b.click('.theme-menu [data-accent-choice="pink"]'); await settle(a, 400);
+  await openMenu(b); await b.click('.theme-menu [data-accent-choice="rose"]'); await settle(a, 400);   // RT2: Rose
   const c = await chosen(a);
-  check("X2", "and back: the other tab's header menu picks Pink, the Appearance page marks it", c["Accent colour"] === "Pink" && (await attrs(a)).accent === "pink", j(c));
+  check("X2", "and back: the other tab's header menu picks Rose (RT2), the Appearance page marks it", c["Accent colour"] === "Rose" && (await attrs(a)).accent === "rose", j(c));
   await ctx.close();
 }
 
@@ -172,9 +172,9 @@ if (ONLY.includes("A")) {
     chart: getComputedStyle(document.documentElement).getPropertyValue("--ds-chart-1").trim(), button: getComputedStyle(document.querySelector("main .btn--primary, main .ds-btn--primary")).backgroundColor }));
   const n = await open("admin", "dashboard/admin.html");
   const a = await read(n.t);
-  await openMenu(n.t); await n.t.click('.theme-menu [data-accent-choice="teal"]'); await settle(n.t);
+  await openMenu(n.t); await n.t.click('.theme-menu [data-accent-choice="terracotta"]'); await settle(n.t);   // RT2: the default is Deep teal, so another swatch
   const b = await read(n.t);
-  check("A1", "Teal: the primary colour, the header, the primary button and (F1) the charts' first series change", a.primary !== b.primary && b.primary === "#0f766e" && a.bar === b.bar /* RT1: the header is white now; it no longer takes the accent */ && a.button !== b.button && a.chart !== b.chart, j([a, b]));
+  check("A1", "Terracotta (RT2): the primary colour, the header, the primary button and (F1) the charts' first series change", a.primary !== b.primary && b.primary.toUpperCase() === "#B4400A" && a.bar === b.bar /* RT1: the header is white now; it no longer takes the accent */ && a.button !== b.button && a.chart !== b.chart, j([a, b]));
   await n.ctx.close();
 }
 
@@ -188,19 +188,19 @@ if (ONLY.includes("N")) {
   let t = await page(ctx, PAGE);
   const hr1 = await attrs(t), k1 = await keysOf(t), c1 = await chosen(t);
   check("N1", "the first load: the signed-in person (HR) keeps the old dark + pink, now as their own record; the marker is set",
-    hr1.theme === "dark" && hr1.accent === "pink" && k1["prefs:EMP-1003"]?.theme === "dark" && k1["prefs:EMP-1003"]?.accent === "pink" && k1["prefs:carried"] === 1 && c1.Theme === "Dark" && c1["Accent colour"] === "Pink", j([hr1, k1, c1]));
+    hr1.theme === "dark" && hr1.accent === "pink" && k1["prefs:EMP-1003"]?.theme === "dark" && k1["prefs:EMP-1003"]?.accent === "pink" && k1["prefs:carried"] === 1 && c1.Theme === "Dark" && c1["Accent colour"] === "Rose" /* RT2: the old pink is Rose's colour */, j([hr1, k1, c1]));
   await signIn(t, "admin");
   const ad = await attrs(t), k2 = await keysOf(t), c2 = await chosen(t);
   const off = await t.evaluate(() => document.getElementById("ap-reset").disabled);
   check("N2", "a second person on the same browser (Admin, nothing saved) starts at the defaults, not HR's dark + pink: light (the device's), the role's colour, Match the device chosen, Reset off, nothing written for them",
-    ad.theme === "light" && ad.accent === null && ad.density === null && ad.text === null && c2.Theme === "Match the device" && c2["Accent colour"] === "My role's colour" && off && k2["prefs:EMP-1001"] === null && k2.theme === "dark" && k2.accent === "pink", j([ad, c2, k2]));
-  await pick(t, "Accent colour", "Teal");
+    ad.theme === "light" && ad.accent === null && ad.density === null && ad.text === null && c2.Theme === "Match the device" && c2["Accent colour"] === "Deep teal" /* RT2: the default */ && off && k2["prefs:EMP-1001"] === null && k2.theme === "dark" && k2.accent === "pink", j([ad, c2, k2]));
+  await pick(t, "Accent colour", "Terracotta");   // RT2
   await signIn(t, "hr");
   const hr2 = await attrs(t);
   await signIn(t, "fin");
   const fin = await attrs(t), k3 = await keysOf(t);
-  check("N3", "back to HR: still dark + pink (Admin's teal didn't reach them); a third person (Finance) is at the defaults though the old keys now say Admin's choice",
-    hr2.theme === "dark" && hr2.accent === "pink" && fin.theme === "light" && fin.accent === null && k3["prefs:EMP-1008"] === null && k3["prefs:EMP-1001"]?.accent === "teal", j([hr2, fin, k3]));
+  check("N3", "back to HR: still dark + pink (Admin's terracotta didn't reach them); a third person (Finance) is at the defaults though the old keys now say Admin's choice",
+    hr2.theme === "dark" && hr2.accent === "pink" && fin.theme === "light" && fin.accent === null && k3["prefs:EMP-1008"] === null && k3["prefs:EMP-1001"]?.accent === "terracotta", j([hr2, fin, k3]));
   await ctx.close();
   // the carry-over happens once: old keys that appear after the first load are nobody's
   ctx = await context(); await seed(ctx, "emp");
@@ -250,7 +250,7 @@ if (ONLY.includes("R")) {
   const s = await n.t.evaluate(() => ({ off: document.getElementById("ap-reset").disabled, say: document.querySelector(".ap-saved").textContent }));
   check("R1", "Reset to default: match the device (light here), the role's colour, comfortable, default text, remember, follow the device; no attribute left but the theme's; the button off; \"Back to the default look\"",
     before.density === "compact" && after.theme === "light" && after.accent === null && after.density === null && after.text === null && after.motion === null && after.wide === true
-    && j(Object.values(c)) === j(["Match the device", "My role's colour", "Comfortable", "Default", "Remember my last choice", "Follow the device"]) && s.off && s.say === "Back to the default look", j([after, c, s]));
+    && j(Object.values(c)) === j(["Match the device", "Deep teal" /* RT2 */, "Comfortable", "Default", "Remember my last choice", "Follow the device"]) && s.off && s.say === "Back to the default look", j([after, c, s]));
   await n.ctx.close();
 }
 
@@ -259,10 +259,10 @@ if (ONLY.includes("B")) {
   console.log("\n--- B. Sidebar default ---");
   const width = (t) => t.evaluate(() => Math.round(document.getElementById("sidebar").getBoundingClientRect().width));
   let n = await open("admin", "dashboard/admin.html", { width: 1440, store: { "officeos:prefs:EMP-1001": { sidebar: "collapsed" }, "officeos:sidebar": "expanded" } });
-  check("B1", "Collapsed at 1440 (even with an earlier \"expanded\" toggle stored)", (await width(n.t)) === 64);
+  check("B1", "Collapsed at 1440 (even with an earlier \"expanded\" toggle stored)", (await width(n.t)) === 76 /* RT2: rail 76 */);
   await n.ctx.close();
   n = await open("admin", "dashboard/admin.html", { width: 1024, store: { "officeos:prefs:EMP-1001": { sidebar: "expanded" } } });
-  check("B2", "Expanded at 1024", (await width(n.t)) === 240);
+  check("B2", "Expanded at 1024", (await width(n.t)) === 264 /* RT2: 264 */);
   await n.ctx.close();
   n = await open("admin", PAGE, { width: 1440 });
   await n.t.click("#sidebar-toggle"); await settle(n.t, 400);
@@ -270,7 +270,7 @@ if (ONLY.includes("B")) {
   const r = await width(n.t);
   await pick(n.t, "Sidebar on a computer", "Expanded"); await settle(n.t, 400);
   const e = await width(n.t);
-  check("B3", "Remember (the default): the last toggle holds after a reload (S1); choosing Expanded opens it at once", r === 64 && e === 240, j([r, e]));
+  check("B3", "Remember (the default): the last toggle holds after a reload (S1); choosing Expanded opens it at once", r === 76 && e === 264 /* RT2 */, j([r, e]));
   await n.ctx.close();
 }
 
@@ -321,9 +321,10 @@ if (ONLY.includes("K")) {
   const onAccent = await n.t.evaluate(() => document.activeElement.closest("[role=radiogroup]")?.getAttribute("aria-labelledby"));
   await n.t.keyboard.press("ArrowRight"); await settle(n.t);
   const a1 = (await attrs(n.t)).accent;
-  await n.t.keyboard.press("Tab");
-  const onDensity = await n.t.evaluate(() => document.activeElement.closest("[role=radiogroup]")?.getAttribute("aria-label"));
-  check("K2", "arrow keys choose (Dark, then Indigo); one Tab stop per group, in order", t1 === "dark" && onAccent === "ap-accent-label" && a1 === "indigo" && onDensity === "Density", j([t1, onAccent, a1, onDensity]));
+  // RT2: the colour chooser adds its own controls (hue, colour, hex, Reset) after the swatches; Tab past them to the next group
+  let onDensity = null;
+  for (let i = 0; i < 8 && !onDensity; i++) { await n.t.keyboard.press("Tab"); onDensity = await n.t.evaluate(() => document.activeElement.closest("[role=radiogroup]")?.getAttribute("aria-label") ?? null); }
+  check("K2", "arrow keys choose (Dark, then Terracotta, RT2); one Tab stop per group, in order", t1 === "dark" && onAccent === "ap-accent-label" && a1 === "terracotta" /* RT2: from Deep teal */ && onDensity === "Density", j([t1, onAccent, a1, onDensity]));
   await n.t.focus("#ap-reset"); await n.t.keyboard.press("Enter"); await settle(n.t);
   check("K3", "Reset works from the keyboard", (await attrs(n.t)).theme === "light");
   await openMenu(n.t);
@@ -359,8 +360,9 @@ if (ONLY.includes("P")) {
 if (ONLY.includes("C")) {
   console.log("\n--- C. Contrast of the panel ---");
   const lows = [];
-  for (const theme of ["light", "dark"]) for (const accent of ["", "indigo", "blue", "teal", "violet", "slate", "pink"]) {
-    const n = await open("admin", PAGE, { store: { "officeos:prefs:EMP-1001": { theme, accent } } });
+  for (const theme of ["light", "dark"]) for (const accent of ["", "indigo", "blue", "teal", "violet", "slate", "pink", "terracotta", "#FFE066"]) {   // RT2: a new swatch and a very light custom colour
+    const rec = accent === "terracotta" ? { theme, accent, accentHex: "#B4400A" } : accent.startsWith("#") ? { theme, accent: "custom", accentHex: accent } : { theme, accent };
+    const n = await open("admin", PAGE, { store: { "officeos:prefs:EMP-1001": rec } });
     await n.t.click("[data-appearance-panel] [role=radiogroup][aria-label=Density] >> role=radio[name=Compact]"); await settle(n.t, 150);
     const r = await n.t.evaluate(() => {
       const rgb = (s) => { const v = (s.match(/[\d.]+/g) ?? []).map(Number); return s.startsWith("color(srgb") ? v.map((x, i) => (i < 3 ? x * 255 : x)) : v; };
@@ -368,13 +370,13 @@ if (ONLY.includes("C")) {
       const bgOf = (e) => { for (let x = e; x; x = x.parentElement) { const c = rgb(getComputedStyle(x).backgroundColor); if (c.length === 3 || (c.length === 4 && c[3] > 0.5)) return c.slice(0, 3); } return [255, 255, 255]; };
       const ratio = (e) => { const [a, b] = [lum(rgb(getComputedStyle(e).color).slice(0, 3)), lum(bgOf(e))].sort((x, y) => y - x); return Math.round(((a + 0.05) / (b + 0.05)) * 100) / 100; };
       const q = (s) => document.querySelector(s);
-      return { label: ratio(q(".ap-row__label")), help: ratio(q(".ap-row__help")), swatch: ratio(q(".ap-swatch")), chosen: ratio(q(".ds-segmented__option[aria-checked=true]")), option: ratio(q(".ds-segmented__option[aria-checked=false]")),
+      return { label: ratio(q(".ap-row__label")), help: ratio(q(".ap-row__help")), swatch: ratio(q(".acc__swatch .acc__name")) /* RT2 */, chosen: ratio(q(".ds-segmented__option[aria-checked=true]")), option: ratio(q(".ds-segmented__option[aria-checked=false]")),
         saved: ratio(q(".ap-saved")), reset: ratio(q("#ap-reset")), heading: ratio(q("main h1")) };
     });
     for (const [k, v] of Object.entries(r)) if (v < 4.5) lows.push([theme, accent || "role", k, v]);
     await n.ctx.close();
   }
-  check("C1", "the panel's text at 4.5:1 or more, 2 themes x 7 accent settings (8 pairs each)", lows.length === 0, j(lows));
+  check("C1", "the panel's text at 4.5:1 or more, 2 themes x 9 accent settings (8 pairs each; RT2: + Terracotta, #FFE066)", lows.length === 0, j(lows));
 }
 
 // ---------- W ----------

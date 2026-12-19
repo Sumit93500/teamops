@@ -2,8 +2,8 @@
    the company's brand (a link to About) and the footer. Only how they look changes; the shell's behaviour is the same. */
 
 /* ---------- The company's mark: a round badge with the initial (or the logo) ---------- */
-.brand-mark { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: #ffffff; color: var(--primary-base); font-size: 15px; font-weight: var(--ds-weight-semibold); line-height: 1; box-shadow: 0 0 0 1px rgb(15 23 42 / 0.08); }
-.brand-mark--img { object-fit: contain; background: #ffffff; }
+.brand-mark { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--ds-cream); color: var(--primary-base); font-size: 15px; font-weight: var(--ds-weight-semibold); line-height: 1; box-shadow: 0 0 0 1px rgb(15 23 42 / 0.08); }
+.brand-mark--img { object-fit: contain; background: var(--ds-cream); }
 
 /* ---------- Sidebar: the brand is a link to About ---------- */
 .sidebar__brand { color: #ffffff; text-decoration: none; border-radius: var(--ds-radius-md); min-width: 0; }

@@ -37,7 +37,7 @@ const dayWords = (iso) => `${LONG_DAY[weekdayOf(iso)]}, ${formatDay(iso, true)}`
 
 // the chip's words: "Aarav: Away" (the person first name), "You: Casual leave", or just the title for a holiday
 const chipText = (it, selfId) => (it.who ? `${it.userId === selfId ? "You" : it.who.split(" ")[0]}: ${it.title}` : it.title);
-const statusWord = (it) => (it.status === "pending" ? "Pending" : it.status === "rejected" ? "Rejected" : it.status === "cancelled" ? "Cancelled" : "");
+const statusWord = (it) => (it.status === "pending" ? "Pending" : it.status === "rejected" ? "Denied" : it.status === "cancelled" ? "Withdrawn" : "");   // RT2
 const itemWords = (it, selfId) => `${LAYER_WORDS[it.layer]}: ${chipText(it, selfId)}${it.detail ? `, ${it.detail}` : ""}${statusWord(it) ? `, ${statusWord(it).toLowerCase()}` : ""}`;
 
 function Chip({ it, selfId }) {

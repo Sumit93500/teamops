@@ -35,6 +35,7 @@ import { pageUrl, PLACE_REQUEST, IT_REQUEST } from "../routes.js";
 import { useToast } from "./Toast.jsx";
 import { lookOf, TYPE_WORDS } from "./placeLook.js";
 import "../design/places.css";
+import { StatusPill, DecisionLine } from "../components/StatusPill.jsx";
 
 const localDay = (iso) => (iso ? officeNow(Date.parse(iso)).date : "");
 const point = (p) => (p && p.lat !== null && p.lat !== undefined ? `${p.lat}, ${p.lng}` : "Not saved");
@@ -334,7 +335,8 @@ export function PlaceChangePanel({ changeId }) {
     ...(c.itRequestId ? [["IT request", <Link key="it" className="link" to={`${pageUrl(IT_REQUEST)}?id=${c.itRequestId}`}>{c.itRequestId}</Link>]] : [])];
   return (
     <Card id="place-change" title={`Location change: ${c.placeName}`} meta={c.words}>
-      <p className="pl-status" id="place-change-status" data-status={c.status}>{c.words}</p>
+      <p className="pl-status" data-status={c.status}><StatusPill value={c.status} module="place" quiet /><span id="place-change-status">{c.words}</span></p>
+      <DecisionLine value={c.status} module="place" history={c.history} nameOf={(x) => getUser(x)?.name ?? x} dayOf={(x) => formatDay(localDay(x))} />
       <Kv id="place-change-kv" rows={rows} />
       {c.canDecide && <div className="pl-actions"><DecisionButtons permission="places:approve" onReject={() => flow.reject({ ...c, kind: "change", name: c.placeName })} onApprove={() => flow.approve({ ...c, kind: "change", name: c.placeName })} /></div>}
       {c.canComplete && (

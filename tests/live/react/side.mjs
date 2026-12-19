@@ -78,8 +78,8 @@ if (ONLY.includes("D")) {
   for (const [w, wide] of [[1440, true], [1280, true], [1279, false], [1024, false]]) {
     const n = await open("admin", PAGE, { width: w });
     const s = await state(n.t);
-    check(`D1.${w}`, `${w}: ${wide ? "expanded (240 px), \"Collapse sidebar\", aria-expanded true" : "collapsed (64 px), \"Expand sidebar\", aria-expanded false"}`,
-      s.wide === wide && s.width === (wide ? 240 : 64) && s.label === (wide ? "Collapse sidebar" : "Expand sidebar") && s.expanded === String(wide) && s.shown && s.stored === null, j(s));
+    check(`D1.${w}`, `${w}: ${wide ? "expanded (264 px, RT2), \"Collapse sidebar\", aria-expanded true" : "collapsed (76 px, RT2), \"Expand sidebar\", aria-expanded false"}`,
+      s.wide === wide && s.width === (wide ? 264 : 76) && s.label === (wide ? "Collapse sidebar" : "Expand sidebar") && s.expanded === String(wide) && s.shown && s.stored === null, j(s));
     await n.ctx.close();
   }
   for (const side of [null, "expanded"]) {
@@ -99,22 +99,22 @@ if (ONLY.includes("T")) {
   let n = await open("admin", PAGE, { width: 1280 });
   await n.t.click("#sidebar-toggle"); await settle(n.t);
   let s = await state(n.t);
-  check("T1", "1280: the toggle collapses it (64 px), says \"Expand sidebar\", aria-expanded false; stored \"collapsed\"; focus on the toggle",
-    !s.wide && s.width === 64 && s.label === "Expand sidebar" && s.expanded === "false" && s.stored === "collapsed" && s.focus === "sidebar-toggle", j(s));
+  check("T1", "1280: the toggle collapses it (76 px, RT2), says \"Expand sidebar\", aria-expanded false; stored \"collapsed\"; focus on the toggle",
+    !s.wide && s.width === 76 && s.label === "Expand sidebar" && s.expanded === "false" && s.stored === "collapsed" && s.focus === "sidebar-toggle", j(s));
   await n.t.reload(); await n.t.waitForLoadState("load"); await settle(n.t, 400);
   s = await state(n.t);
-  check("T2", "after a reload: still collapsed", !s.wide && s.width === 64 && s.stored === "collapsed", j(s));
+  check("T2", "after a reload: still collapsed", !s.wide && s.width === 76 && s.stored === "collapsed", j(s));
   await n.t.click("#sidebar-toggle"); await settle(n.t);
   s = await state(n.t);
-  check("T3", "the toggle expands it again; stored \"expanded\"", s.wide && s.width === 240 && s.label === "Collapse sidebar" && s.stored === "expanded", j(s));
+  check("T3", "the toggle expands it again; stored \"expanded\"", s.wide && s.width === 264 && s.label === "Collapse sidebar" && s.stored === "expanded", j(s));
   await n.ctx.close();
   n = await open("admin", PAGE, { width: 1024, side: "expanded" });
   s = await state(n.t);
-  check("T4", "1024 with \"expanded\" chosen: expanded (the choice wins over the width)", s.wide && s.width === 240, j(s));
+  check("T4", "1024 with \"expanded\" chosen: expanded (the choice wins over the width)", s.wide && s.width === 264, j(s));
   await n.ctx.close();
   n = await open("admin", PAGE, { width: 1440, side: "collapsed" });
   s = await state(n.t);
-  check("T5", "1440 with \"collapsed\" chosen: collapsed", !s.wide && s.width === 64, j(s));
+  check("T5", "1440 with \"collapsed\" chosen: collapsed", !s.wide && s.width === 76, j(s));
   await n.ctx.close();
   for (const [w, side, wide] of [[1440, null, true], [1440, "collapsed", false], [1024, null, false], [1024, "expanded", true]]) {
     n = await open("admin", PAGE, { width: w, side, blockJs: true });
@@ -128,11 +128,11 @@ if (ONLY.includes("T")) {
   const narrow = await state(n.t);
   await n.t.setViewportSize({ width: 1300, height: 900 }); await settle(n.t);
   const wider = await state(n.t);
-  check("T7", "no choice: the width follows the window (1100 collapsed, 1300 expanded), nothing stored", !narrow.wide && narrow.width === 64 && wider.wide && wider.width === 240 && wider.stored === null, j([narrow, wider]));
+  check("T7", "no choice: the width follows the window (1100 collapsed, 1300 expanded), nothing stored", !narrow.wide && narrow.width === 76 && wider.wide && wider.width === 264 && wider.stored === null, j([narrow, wider]));
   await n.t.click("#sidebar-toggle"); await settle(n.t); await n.t.click("#sidebar-toggle"); await settle(n.t);
   await n.t.setViewportSize({ width: 1100, height: 900 }); await settle(n.t);
   s = await state(n.t);
-  check("T8", "once expanded by the person, it stays expanded at 1100", s.wide && s.width === 240 && s.stored === "expanded", j(s));
+  check("T8", "once expanded by the person, it stays expanded at 1100", s.wide && s.width === 264 && s.stored === "expanded", j(s));
   await n.ctx.close();
 }
 
@@ -169,15 +169,16 @@ if (ONLY.includes("A")) {
   const ex = await n.t.evaluate(() => {
     const shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1; };
     const items = [...document.querySelectorAll("#sidebar__nav a.nav__item")];
-    return { items: items.length, labelled: items.filter((a) => shown(a) && a.innerText.trim() && a.getBoundingClientRect().width > 150 && shown(a.querySelector("svg"))).length,
+    const open = items.filter((a) => !a.closest("[data-folded]"));   // RT2: one group open at a time; folded groups' items wait for their group
+    return { items: items.length, open: open.length, folded: document.querySelectorAll("#sidebar__nav [data-folded]").length, labelled: items.filter((a) => shown(a) && a.innerText.trim() && a.getBoundingClientRect().width > 150 && shown(a.querySelector("svg"))).length,
       headings: [...document.querySelectorAll("#sidebar__nav .nav__section:not(.nav__section--single) .nav__group-title")].filter(shown).map((h) => h.textContent),
       triggers: [...document.querySelectorAll("#sidebar__nav .nav__trigger")].filter(shown).length,
       brand: Math.round(document.querySelector(".sidebar__brand-name").getBoundingClientRect().width), person: document.querySelector(".nav__profile")?.innerText.replace(/\s+/g, " ").trim(),
       avatar: shown(document.querySelector(".nav__profile-avatar")), count: document.querySelector("[data-count-waiting] .nav__count")?.textContent,
       active: document.querySelector("#sidebar__nav [aria-current=page]")?.innerText.trim() };
   });
-  check("A5", "expanded: every item shows its icon and label; the group headings; no section buttons; the brand's name; the avatar and name; the count; Dashboard current",
-    ex.items > 20 && ex.labelled === ex.items && ex.headings.length >= 4 && ex.triggers === 0 && ex.brand > 60 && ex.person === "AM Aarav Mehta Administrator" && ex.avatar && Number(ex.count) > 0 && ex.active === "Dashboard", j(ex));
+  check("A5", "expanded: every item of the open group shows its icon and label (RT2: the others are folded); the group headings; no section buttons; the brand's name; the avatar and name; the count; Dashboard current",
+    ex.items > 20 && ex.open > 0 && ex.folded > 0 && ex.labelled === ex.open && ex.headings.length >= 4 && ex.triggers === 0 && ex.brand > 60 && ex.person === "AM Aarav Mehta Administrator" && ex.avatar && Number(ex.count) > 0 && ex.active === "Dashboard", j(ex));
   await n.ctx.close();
 }
 
@@ -186,7 +187,7 @@ if (ONLY.includes("R")) {
   console.log("\n--- R. Every role's items ---");
   for (const who of Object.keys(WHO)) {
     const links = async (side) => { const n = await open(who, PAGE.replace("admin", who === "admin" ? "admin" : who === "fin" ? "finance" : who === "hr" ? "hr" : "employee"), { width: 1280, side });
-      const r = await n.t.evaluate(() => [...document.querySelectorAll("#sidebar__nav a")].map((a) => [a.getAttribute("href"), a.innerText.trim(), (() => { const b = a.getBoundingClientRect(); return b.width > 150 && b.height > 20; })()]));
+      const r = await n.t.evaluate(() => [...document.querySelectorAll("#sidebar__nav a")].map((a) => [a.getAttribute("href"), a.textContent.trim(), a.closest("[data-folded]") ? true : (() => { const b = a.getBoundingClientRect(); return b.width > 150 && b.height > 20; })()]));   // RT2: a folded group's items are drawn when it opens
       await n.ctx.close(); return r; };
     const [wide, rail] = [await links("expanded"), await links("collapsed")];
     check(`R1.${who}`, `${who}: expanded shows every item of the role's nav, labelled (${wide.length}), the same links as collapsed`,
@@ -202,7 +203,7 @@ if (ONLY.includes("K")) {
     await n.t.evaluate(() => document.querySelector(".sidebar__brand").focus());
     const order = [await n.t.evaluate(() => document.activeElement.className)];
     for (let i = 0; i < 2; i++) { await n.t.keyboard.press("Tab"); order.push(await n.t.evaluate(() => document.activeElement.id || document.activeElement.getAttribute("aria-label") || document.activeElement.innerText.trim())); }
-    check(`K1.${side}`, `${side}: Tab goes brand, the toggle, then Find a page (expanded) or the Main group (collapsed) (SD1)`, order[0].includes("sidebar__brand") && order[1] === "sidebar-toggle" && order[2] === (side === "expanded" ? "menu-search" : "Main"), j(order));
+    check(`K1.${side}`, `${side}: Tab goes brand, the toggle, then Find a page (expanded) or the first pinned page (collapsed) (SD1, RT2)`, order[0].includes("sidebar__brand") && order[1] === "sidebar-toggle" && (side === "expanded" ? order[2] === "menu-search" : /^Approvals( \d+)?$/.test(order[2]) /* RT2: the pinned Approvals names its count */), j(order));   // RT2: in the rail the first pinned page (an admin's: Approvals) comes before the groups
     await n.t.focus("#sidebar-toggle"); await n.t.keyboard.press("Enter"); await settle(n.t);
     const a = await state(n.t);
     await n.t.keyboard.press("Space"); await settle(n.t);
@@ -233,8 +234,8 @@ if (ONLY.includes("L")) {
   const a = await measure();
   await n.t.click("#sidebar-toggle"); await settle(n.t, 700);
   const b = await measure();
-  check("L2", "toggled at 1280: main grows by 176 px; the chart and the table re-measure to fit (wider, inside their cards)",
-    b.main - a.main === 176 && b.chart > a.chart + 50 && b.chart <= b.card && b.table > a.table + 50 && b.table <= b.wrap + 1, j([a, b]));
+  check("L2", "toggled at 1280: main grows by 188 px (RT2: 264 - 76); the chart and the table re-measure to fit (wider, inside their cards)",
+    b.main - a.main === 188 && b.chart > a.chart + 50 && b.chart <= b.card && b.table > a.table + 50 && b.table <= b.wrap + 1, j([a, b]));
   const tr = await n.t.evaluate(() => [getComputedStyle(document.querySelector(".app")).transitionProperty, getComputedStyle(document.querySelector(".app")).transitionDuration]);
   await n.ctx.close();
   const m = await open("admin", PAGE, { width: 1280, motion: "reduce" });

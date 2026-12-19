@@ -45,7 +45,7 @@
 
 .a2-logo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-4); }
 .a2-logo__box { display: grid; place-items: center; width: 88px; height: 88px; flex: none; border-radius: var(--ds-radius-md, 12px); background: var(--ds-surface-2); color: var(--ds-text-2); font-size: var(--ds-text-sm); overflow: hidden; }
-.a2-logo__box img { max-width: 100%; max-height: 100%; object-fit: contain; background: #ffffff; }
+.a2-logo__box img { max-width: 100%; max-height: 100%; object-fit: contain; background: var(--ds-cream); }
 .a2-logo__text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--ds-space-2); flex: 1 1 220px; min-width: 0; }
 .a2-logo__text .ds-field { width: 100%; }
 .a2-logo__text input[type="file"], .a2-form input[type="file"] { min-width: 0; width: 100%; padding: 6px; font: inherit; font-size: var(--ds-text-sm); color: var(--ds-text-2); }

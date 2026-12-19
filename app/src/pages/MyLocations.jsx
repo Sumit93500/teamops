@@ -30,6 +30,7 @@ import { MyPlacesCard } from "../ui/places.jsx";   // CI2
 import { homePlaceOf } from "../../../assets/js/data/saved-places.js";   // CI2
 
 const PIN = "M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5";
+import { StatusPill } from "../components/StatusPill.jsx";
 const KIND_NAME = { permanent: "Permanent home", temporary: "Temporary home" };
 const KIND_HINT = {
   permanent: "Where you live.",
@@ -190,7 +191,7 @@ function Content() {
     { key: "place", label: "New address", render: (r) => r.place.address },
     { key: "reason", label: "Reason" },
     { key: "requestedAt", label: "Sent", render: (r) => day(r.requestedAt) },
-    { key: "status", label: "Status", render: (r) => <Pill tone={STATUS[r.status][1]}>{STATUS[r.status][0]}</Pill> },
+    { key: "status", label: "Status", render: (r) => <StatusPill value={r.status} keep><Pill tone={STATUS[r.status][1]}>{STATUS[r.status][0]}</Pill></StatusPill> },   // RT2
     { key: "decided", label: "Decided", render: (r) => (r.status === "pending" ? "—" : r.status === "cancelled" ? `You, ${day(r.decidedAt)}`
       : `${r.decidedBy === userId ? "You" : nameOf(r.decidedBy)}, ${day(r.decidedAt)}${r.note ? `: ${r.note}` : ""}`) },
   ];

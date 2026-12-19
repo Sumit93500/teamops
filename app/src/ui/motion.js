@@ -5,7 +5,8 @@
 //   CountUp             a number that counts up once when it first appears. The FINAL value is the element's text from the first
 //                       paint (and so what assistive tech reads); the counting copy is a separate aria-hidden layer laid over it,
 //                       removed when it ends, so no in-between value is ever left in the page and nothing moves.
-// It also marks <html data-tab-hidden> while the tab is hidden, which rests the two ambient loops (Nova's glow, the live dot).
+// It also marks <html data-tab-hidden> while the tab is hidden, which rests the ambient loops (Nova's glow, the live dot, RT2's
+// empty-state float), <html data-scrolled> for the top bar's shadow, and (RT2) draws a button's ripple.
 import { createElement, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export function motionOn() {
@@ -25,6 +26,23 @@ if (typeof document !== "undefined" && !window.__officeosMotion) {
   const mark = () => (document.hidden ? document.documentElement.setAttribute("data-tab-hidden", "") : document.documentElement.removeAttribute("data-tab-hidden"));
   document.addEventListener("visibilitychange", mark);
   mark();
+  // RT2: <html data-scrolled> once the page has scrolled, for the top bar's blurred sticky shadow (design/rt2.css)
+  const scrolled = () => (window.scrollY > 4 ? document.documentElement.setAttribute("data-scrolled", "") : document.documentElement.removeAttribute("data-scrolled"));
+  window.addEventListener("scroll", scrolled, { passive: true });
+  scrolled();
+  // RT2: a ripple from the pointer on a button (only with motion on; it is a decoration, aria-hidden, gone after 0.5 s)
+  document.addEventListener("pointerdown", (e) => {
+    const b = e.target instanceof Element ? e.target.closest(".btn, .ds-btn") : null;
+    if (!b || b.disabled || !motionOn()) return;
+    const r = b.getBoundingClientRect(), size = Math.max(r.width, r.height) * 2.2;
+    const s = document.createElement("span");
+    s.className = "rt2-ripple"; s.setAttribute("aria-hidden", "true");
+    s.style.left = `${e.clientX - r.left}px`; s.style.top = `${e.clientY - r.top}px`; s.style.setProperty("--r", `${size}px`);
+    if (getComputedStyle(b).position === "static") b.classList.add("rt2-rel");
+    b.classList.add("rt2-has-ripple");
+    b.append(s);
+    window.setTimeout(() => { s.remove(); if (!b.querySelector(".rt2-ripple")) b.classList.remove("rt2-has-ripple", "rt2-rel"); }, 520);
+  }, { passive: true });
 }
 
 export function useExit(open, name = "--dur-fast") {

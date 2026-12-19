@@ -25,6 +25,7 @@ import { ExportDialog } from "../ui/impex.jsx";
 import { rupees } from "../ui/payroll.jsx";
 import { Flag } from "../ui/travel.jsx";
 import "../design/travel.css";
+import { StatusPill } from "../components/StatusPill.jsx";
 
 const today = () => officeNow().date;
 const STATUS = { recorded: ["Recorded", "success"], "waiting-finance": ["Waiting for Finance", "info"], rejected: ["Rejected", "danger"] };
@@ -133,7 +134,7 @@ function FundCard({ fund, me, finance, onOpen }) {
     { key: "id", label: "Voucher", render: (v) => <span className="te-cell"><strong>{v.id}</strong><small>{formatDay(v.date)}</small></span> },
     { key: "what", label: "What", render: (v) => <span className="te-cell"><span>{VOUCHER_CATEGORIES[v.category]}</span><small>{v.note}</small></span> },
     { key: "amount", label: "Amount", num: true, render: (v) => rupees(v.amount) },
-    { key: "status", label: "Status", render: (v) => { const b = v.status === "recorded" ? budgetFlagFor("voucher", v.id) : null; return <span className="te-chips"><Pill tone={STATUS[v.status][1]}>{STATUS[v.status][0]}</Pill>{b && <Flag kind="danger" title={b.words}>Over budget</Flag>}</span>; } },
+    { key: "status", label: "Status", render: (v) => { const b = v.status === "recorded" ? budgetFlagFor("voucher", v.id) : null; return <span className="te-chips"><StatusPill value={v.status} keep><Pill tone={STATUS[v.status][1]}>{STATUS[v.status][0]}</Pill></StatusPill>{b && <Flag kind="danger" title={b.words}>Over budget</Flag>}</span>; } },
   ];
   return (
     <Card id={`fund-${fund.id}`} title={fund.name} meta={fundScopeWords(fund)}

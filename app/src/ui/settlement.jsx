@@ -18,9 +18,10 @@ import { useData, useSession } from "../data/hooks.js";
 import { Tag, useDo, plural, rupees } from "./rec-parts.jsx";
 import "../design/py1.css";
 import "../design/py2.css";
+import { StatusPill } from "../components/StatusPill.jsx";
 
 const DOM = { draft: "neutral", "waiting-hr": "leave", "waiting-finance": "leave", approved: "approvals", paid: "money", rejected: "alert" };
-export const SettlementTag = ({ status }) => <Tag dom={DOM[status]} data-settlement-state={status}>{SETTLEMENT_STATUS[status]}</Tag>;
+export const SettlementTag = ({ status }) => <StatusPill value={status} data-settlement-state={status} keep><Tag dom={DOM[status]} data-settlement-state={status}>{SETTLEMENT_STATUS[status]}</Tag></StatusPill>;   // RT2
 export const netWords = (st) => `${rupees(st.net)} to pay${st.toRecover ? `, ${rupees(st.toRecover)} to recover` : ""}`;
 
 const Line = ({ l }) => <div className="pay-line pay-line--input" data-line={l.key} data-source={l.source}><dt>{l.name}<small className="pay-line__how">{l.how}</small></dt><dd data-field={l.key}>{rupees(l.amount)}</dd></div>;

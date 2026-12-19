@@ -9,7 +9,14 @@
 .table-wrap.more-left { background: radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--ds-text) 22%, transparent), transparent) left center / 12px 100% no-repeat; }
 .table-wrap.more-left.more-right { background: radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--ds-text) 22%, transparent), transparent) left center / 12px 100% no-repeat, radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--ds-text) 22%, transparent), transparent) right center / 12px 100% no-repeat; }
 
+/* RT2: the sidebar is 24 px wider (264): on a desktop up to 1439 px the old table.css default of 18 px a side becomes 14, so no table
+   scrolls sideways at 1280 (probe-tablefit). Same specificity as table.css and before every page's css: a page's own padding and
+   the density preference (prefs.css) still win; the fit, tight and team tables keep their 10 px. */
+@media (min-width: 821px) and (max-width: 1439px) {
+  .table:where(:not(.table--fit, .table--tight, .table--team)) :is(th, td) { padding-left: 14px; padding-right: 14px; }   /* (0,1,1), as .table td */
+}
 .table--tight :is(th, td) { padding-left: 10px; padding-right: 10px; }   /* the wide tables that only just overflow: payroll run, rates and rules, users, expenses, salary structure */
+@media (min-width: 821px) and (max-width: 1439px) { .table--tight :is(th, td) { padding-left: 8px; padding-right: 8px; } }   /* RT2: the 264 px sidebar (Payroll run, 12 columns) */
 .table--team :is(th, td) { padding-left: 10px; padding-right: 10px; }
 .table--team :is(th, td):first-child { padding-left: 16px; }
 .table--team :is(th, td):last-child { padding-right: 16px; }

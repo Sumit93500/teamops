@@ -43,6 +43,7 @@ export function signInAs(roleKey, userLabel, employeeId) {
   bump();
 }
 export function signOutNow() {
+  try { const s = JSON.parse(localStorage.getItem("officeos:session") ?? "null"); if (s?.employeeId) localStorage.removeItem(`officeos:recent:${s.employeeId}`); } catch { /* blocked */ }   // RT2: the recent pages go with the session
   revokeAllFileUrls();   // FS1: nothing made for this person stays reachable
   clearNovaChat();   // NOVA: the chat lives for the session only
   signOut();

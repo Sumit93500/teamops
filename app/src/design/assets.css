@@ -7,6 +7,7 @@
 .as-nowrap { white-space: nowrap; }
 .as-tabs { min-width: 0; max-width: 100%; }
 @media (min-width: 561px) { .table.as-table :is(th, td) { padding-left: 8px; padding-right: 8px; } }
+@media (min-width: 821px) and (max-width: 1439px) { .table.as-table :is(th, td) { padding-left: 6px; padding-right: 6px; } }   /* RT2: the 264 px sidebar */
 .as-filters .ds-filterbar > .ds-field { min-width: 0; }
 .as-filters .ds-field select { min-width: 0; width: 100%; text-overflow: ellipsis; }
 .as-kpis { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }

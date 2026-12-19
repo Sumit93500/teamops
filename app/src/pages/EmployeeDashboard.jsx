@@ -34,6 +34,7 @@ import { pageUrl } from "../routes.js";
 import { withSessions } from "../ui/sessionsList.js";   // CI2: a day's sessions in the Hours cell
 
 const PAGE = "dashboard/employee.html";
+import { statusPillEl } from "../components/StatusPill.jsx";
 const CHART_DAYS = 14, RECENT_DAYS = 5, LOOK_BACK = 31, SHOWN_DECISIONS = 3, MARKER = 6;
 const SHORT = { casual: "Casual", sick: "Sick", earned: "Earned", wfh: "WFH" };
 const ICONS = {
@@ -115,7 +116,7 @@ function requestItems(leave, corrections, assets) {
   const waiting = isAsset(request) ? assetApprovers(request) : currentApproverName(request);
   content.append(el("span", "list__title", isAsset(request) ? assetName(request) : requestName(request)),
     el("span", "list__sub", waiting ? `Waiting for ${waiting}` : "Nobody can decide it now"));
-  item.append(el("div", isAsset(request) ? "avatar avatar--4" : "avatar avatar--2", isAsset(request) ? "A" : request.issue ? "R" : "L"), content, statusBadge("pending"));
+  item.append(el("div", isAsset(request) ? "avatar avatar--4" : "avatar avatar--2", isAsset(request) ? "A" : request.issue ? "R" : "L"), content, statusPillEl("pending"));   // RT2
   return [item];
 }
 

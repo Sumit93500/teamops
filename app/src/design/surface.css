@@ -22,9 +22,25 @@
   --dom-approvals: #1d4ed8;   --dom-approvals-soft: #e8eefc;   --dom-approvals-ink: #1e40af;
   --dom-alert: #b91c1c;       --dom-alert-soft: #fcebea;       --dom-alert-ink: #991b1b;
   --dom-it: #0e7490;          --dom-it-soft: #e2f3f7;          --dom-it-ink: #155e75;
-  --dom-neutral: #5b6690;     --dom-neutral-soft: #eceff9;     --dom-neutral-ink: #3d4670;
+  --dom-neutral: #6b5d47;     --dom-neutral-soft: #f1e8d5;     --dom-neutral-ink: #4f4332;
+  /* RT2: a distinct hue per module, so no two neighbouring shortcuts share a hue family (each with its text label) */
+  --dom-accent: var(--ds-primary);  --dom-accent-soft: var(--ds-primary-soft);  --dom-accent-ink: var(--ds-primary-ink);
+  --dom-people: #be185d;      --dom-people-soft: #fbe7ef;      --dom-people-ink: #9d174d;
+  --dom-access: #7e2a5e;      --dom-access-soft: #f5e6ef;      --dom-access-ink: #6e2452;
+  --dom-desk: #475569;        --dom-desk-soft: #eaeaea;        --dom-desk-ink: #334155;
+  --dom-stock: #b4400a;       --dom-stock-soft: #fbe8dc;       --dom-stock-ink: #8f3308;
+  --dom-system: #6e5a44;      --dom-system-soft: #f2ece4;      --dom-system-ink: #54442f;   /* RT2 review: warm taupe, away from desk's slate */
+  --dom-roster: #7d7712;      --dom-roster-soft: #f4f3d6;      --dom-roster-ink: #58540c;   /* RT2 review: olive, away from leave's amber */
+  --dom-growth: #4d7c0f;      --dom-growth-soft: #eef5e0;      --dom-growth-ink: #3f6212;
 }
 [data-theme="dark"] {
+  --dom-people: #f47fb0;      --dom-people-soft: #36172a;      --dom-people-ink: #f9b4d2;
+  --dom-access: #d490d2;      --dom-access-soft: #2f1a33;      --dom-access-ink: #ecc2ea;   /* RT2 review: orchid, away from people's pink */
+  --dom-desk: #a9b6c9;        --dom-desk-soft: #1c2330;        --dom-desk-ink: #cbd5e1;
+  --dom-stock: #f59a6b;       --dom-stock-soft: #36200f;       --dom-stock-ink: #f8c0a0;
+  --dom-system: #c9b296;      --dom-system-soft: #2a241c;      --dom-system-ink: #e2d3be;
+  --dom-roster: #c1d370;      --dom-roster-soft: #262a10;      --dom-roster-ink: #dbe7a6;
+  --dom-growth: #a3d65c;      --dom-growth-soft: #1e2a10;      --dom-growth-ink: #c6e79a;
   --dom-attendance: #4fd8c4;  --dom-attendance-soft: #0f2a2a;  --dom-attendance-ink: #8ee8db;
   --dom-leave: #f4b74a;       --dom-leave-soft: #2e2311;       --dom-leave-ink: #f8d08a;
   --dom-tasks: #b9a2fb;       --dom-tasks-soft: #221c38;       --dom-tasks-ink: #d4c6fd;
@@ -53,12 +69,20 @@ html .card, html .ds-card { box-shadow: var(--ds-shadow-1); }
 [data-dom="alert"] { --dom: var(--dom-alert); --dom-soft: var(--dom-alert-soft); --dom-ink: var(--dom-alert-ink); }
 [data-dom="it"] { --dom: var(--dom-it); --dom-soft: var(--dom-it-soft); --dom-ink: var(--dom-it-ink); }
 [data-dom="neutral"] { --dom: var(--dom-neutral); --dom-soft: var(--dom-neutral-soft); --dom-ink: var(--dom-neutral-ink); }
+[data-dom="accent"] { --dom: var(--dom-accent); --dom-soft: var(--dom-accent-soft); --dom-ink: var(--dom-accent-ink); }
+[data-dom="people"] { --dom: var(--dom-people); --dom-soft: var(--dom-people-soft); --dom-ink: var(--dom-people-ink); }
+[data-dom="access"] { --dom: var(--dom-access); --dom-soft: var(--dom-access-soft); --dom-ink: var(--dom-access-ink); }
+[data-dom="desk"] { --dom: var(--dom-desk); --dom-soft: var(--dom-desk-soft); --dom-ink: var(--dom-desk-ink); }
+[data-dom="stock"] { --dom: var(--dom-stock); --dom-soft: var(--dom-stock-soft); --dom-ink: var(--dom-stock-ink); }
+[data-dom="system"] { --dom: var(--dom-system); --dom-soft: var(--dom-system-soft); --dom-ink: var(--dom-system-ink); }
+[data-dom="roster"] { --dom: var(--dom-roster); --dom-soft: var(--dom-roster-soft); --dom-ink: var(--dom-roster-ink); }
+[data-dom="growth"] { --dom: var(--dom-growth); --dom-soft: var(--dom-growth-soft); --dom-ink: var(--dom-growth-ink); }
 .dom-chip[data-dom] { background: var(--dom-soft); color: var(--dom-ink); }
 
 /* SD2: the account menu's "Reduce motion" switch */
 .dropdown__switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 8px 12px; border: 0; border-radius: 8px; background: none; color: var(--ds-text); font: inherit; font-size: var(--ds-text-sm); cursor: pointer; text-align: left; }
 .dropdown__switch:hover { background: var(--ds-surface-2); }
 .dropdown__switch-track { position: relative; flex: none; width: 34px; height: 20px; border-radius: 999px; background: var(--ds-border-control); }
-.dropdown__switch-knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #ffffff; transition: transform var(--dur-fast) var(--ease-out); }
+.dropdown__switch-knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--ds-cream); transition: transform var(--dur-fast) var(--ease-out); }
 .dropdown__switch[aria-checked="true"] .dropdown__switch-track { background: var(--ds-primary); }
-.dropdown__switch[aria-checked="true"] .dropdown__switch-knob { transform: translateX(14px); background: var(--ds-on-primary, #ffffff); }
+.dropdown__switch[aria-checked="true"] .dropdown__switch-knob { transform: translateX(14px); background: var(--ds-cream); }

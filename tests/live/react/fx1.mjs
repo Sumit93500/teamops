@@ -257,7 +257,7 @@ if (ONLY.includes("L")) {
 // ---------- I. fix 4: the inbox's stats ----------
 if (ONLY.includes("I")) {
   console.log("\n--- I. Fix 4: decided trips and advances in \"this week\" ---");
-  const read = async (n) => { await go(n, INBOX); const st = await n.t.evaluate(() => [...document.querySelectorAll(".stat")].map((e) => `${e.querySelector(".stat__label").textContent.trim()} ${(e.querySelector(".cu__final") ?? e.querySelector(".stat__value")).textContent.trim()}`)); const get = (label) => (st.find((s) => s.startsWith(label)) ?? "").replace(label, "").trim(); const num = (v) => (v === "—" ? 0 : Number(v)); return { st, a: num(get("Approved this week")), r: num(get("Rejected this week")), avg: get("Average response") }; };
+  const read = async (n) => { await go(n, INBOX); const st = await n.t.evaluate(() => [...document.querySelectorAll(".stat")].map((e) => `${e.querySelector(".stat__label").textContent.trim()} ${(e.querySelector(".cu__final") ?? e.querySelector(".stat__value")).textContent.trim()}`)); const get = (label) => (st.find((s) => s.startsWith(label)) ?? "").replace(label, "").trim(); const num = (v) => (v === "—" ? 0 : Number(v)); return { st, a: num(get("Approved this week")), r: num(get("Denied this week" /* RT2: was Rejected this week */)), avg: get("Average response") }; };
   const n0 = await make("mgr", { scene: "base" });
   const n = await make("mgr", { scene: "trips" });
   const s0 = await read(n0), s1 = await read(n);

@@ -16,6 +16,7 @@ import { PersonCell } from "../components/Basics.jsx";
 import { profileLinkable } from "../../../assets/js/data/employee-record.js";
 import { getCurrentUserId } from "../../../assets/js/core/auth.js";
 import { StatusBadge, OutNextWeek } from "../ui/leave.jsx";
+import { statusRank } from "../components/StatusPill.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { pageUrl } from "../routes.js";
 import { BandBadge, leavePolicyOn } from "../ui/leaveband.jsx";
@@ -95,7 +96,7 @@ export default function TeamLeave() {
     { key: "dates", label: "Dates", render: (r) => requestDates(r) },
     { key: "days", label: "Days", num: true, render: (r) => String(r.days) },
     { key: "applied", label: "Applied", render: (r) => formatDay(r.appliedOn) },
-    { key: "status", label: "Status", render: (r) => <StatusBadge status={r.status} /> },
+    { key: "status", label: "Status", sort: (r) => statusRank(r.status), csv: (r) => r.status, render: (r) => <StatusBadge status={r.status} /> },
   ];
 
   return (

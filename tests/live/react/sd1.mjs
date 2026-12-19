@@ -100,22 +100,28 @@ if (ONLY.includes("N")) {
   for (const who of Object.keys(want)) {
     await go(n, LANDING[who], who);
     const g = await groups(n.t);
-    check(`N1.${who}`, `${WHO[who][0]}: the groups they may open, in order; empty ones not drawn`, j(g) === j(want[who]), j(g));
+    check(`N1.${who}`, `${WHO[who][0]}: the groups they may open, in order; empty ones not drawn`, j(g) === j(["Pinned" /* RT2: the pinned pages come first */, ...want[who]]), j(g));
   }
   await go(n, LANDING.emp, "emp");
   const main = await n.t.evaluate(() => [...document.querySelectorAll('[data-group="Main"] .nav__item')].map((a) => a.textContent.trim()));
   check("N2", "Main: Dashboard, Announcements, Documents and Help (no Approvals for someone with none)", j(main) === j(["Dashboard", "Announcements", "Recognition", "Engagement" /* EN1 (behaviour; was without the two) */, "Documents" /* OX1 (behaviour; was without it) */, "Help"]), j(main));
-  const fold = n.t.locator('[data-group="My work"] .nav__group-fold');
-  await fold.click(); await sleep(n.t, 200);
-  const hiddenNow = await n.t.evaluate(() => document.querySelector('[data-group="My work"] .nav__items').hidden);
-  await go(n, LANDING.emp, "emp");
-  const kept = await n.t.evaluate(() => ({ hidden: document.querySelector('[data-group="My work"] .nav__items').hidden, stored: JSON.parse(localStorage.getItem("officeos:nav-groups:EMP-1105")) }));
-  check("N3", "a group folds from its heading, and stays folded for that person after a reload", hiddenNow && kept.hidden && j(kept.stored) === j(["My work"]), j(kept));
+  // RT2 (behaviour; was a fold kept per person, and a current group that can't fold): an accordion. One group open; a heading opens
+  // its group and folds the others, or folds its own; the page's group opens by itself on arrival; nothing is stored per person.
+  const state = () => n.t.evaluate(() => Object.fromEntries([...document.querySelectorAll("#sidebar__nav .nav__section")].filter((s) => s.querySelector(".nav__fold")).map((s) => [s.dataset.group, !s.querySelector(".nav__fold").hasAttribute("data-folded")])));
+  const heading = (g) => n.t.locator(`[data-group="${g}"] .nav__group-fold`).click().then(() => sleep(n.t, 200));
+  const opened = (s) => Object.keys(s).filter((g) => s[g]);
+  const s0 = await state();
+  await heading("My work"); const s1 = await state();
+  await heading("My work"); const s2 = await state();
+  await go(n, LANDING.emp, "emp"); const s3 = await state();
+  const stored = await n.t.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("officeos:nav-groups")));
+  check("N3", "one group open (the page's: Main); My work's heading opens it and folds Main, again folds it; after a reload Main is open again, nothing stored", j(opened(s0)) === j(["Main"]) && j(opened(s1)) === j(["My work"]) && opened(s2).length === 0 && j(opened(s3)) === j(["Main"]) && !stored.length, j([opened(s0), opened(s1), opened(s2), opened(s3), stored]));
+  await heading("Time & Attendance");
   await go(n, LANDING.mgr, "mgr");
-  check("N4", "another person's sidebar isn't folded by it", !(await n.t.evaluate(() => document.querySelector('[data-group="My work"] .nav__items').hidden)));
+  check("N4", "another person's sidebar isn't changed by it: their page's group (Main) is the open one", j(opened(await state())) === j(["Main"]), j(await state()));
   await go(n, "attendance/my-attendance.html", "emp");
-  const cur = await n.t.evaluate(() => ({ hidden: document.querySelector('[data-group="My work"] .nav__items').hidden, disabled: document.querySelector('[data-group="My work"] .nav__group-fold').disabled }));
-  check("N5", "the group of the page you're on is open, folded or not, and its heading can't fold it", !cur.hidden && cur.disabled, j(cur));
+  const cur = await n.t.evaluate(() => document.querySelector('[data-group="My work"] .nav__group-fold').getAttribute("aria-expanded"));
+  check("N5", "the group of the page you're on opens by itself, the only one open", j(opened(await state())) === j(["My work"]) && cur === "true", j([await state(), cur]));
   await n.ctx.close();
 }
 

@@ -163,12 +163,12 @@ if (ONLY.includes("S")) {
   const sent = [await toast(n.t), await chip(n.t, "permanent"), await text(n.t, "#home-permanent-pending p"), (await rows(n.t, "#location-requests"))[0], await n.t.locator('#home-permanent button:has-text("Request change")').count()];
   check("S7", "sent: toast, \"Change waiting\" chip, the waiting note, the request row \"Waiting for an Admin\", no second Request change",
     sent[0] === "Change request sent. An Admin will approve or reject it." && sent[1] === "Change waiting" && sent[2] === "Waiting for an Admin since 28 Sep 2026: 45 Golf Course Road, Gurugram."
-    && j(sent[3]) === j(["LC-1", "Permanent home", "45 Golf Course Road, Gurugram", "Moved house", "28 Sep 2026", "Waiting for an Admin", "—"]) && sent[4] === 0, j(sent));
+    && j(sent[3]) === j(["LC-1", "Permanent home", "45 Golf Course Road, Gurugram", "Moved house", "28 Sep 2026", "Pending Waiting for an Admin", "—"]) && sent[4] === 0, j(sent));   // RT2: the Pending pill, who it waits for beside it
   await n.t.click('#home-permanent-pending button:has-text("Cancel request")');
   const q = await asked(n.t, true);
   const cancelled = [await toast(n.t), await chip(n.t, "permanent"), (await rows(n.t, "#location-requests"))[0]?.[5]];
-  check("S8", "Cancel request asks first; then cancelled (toast, \"Set\" chip again, status Cancelled)",
-    q === "Cancel your permanent home change request?\nThe place stays as it is now." && cancelled[0] === "Change request cancelled." && cancelled[1] === "Set" && cancelled[2] === "Cancelled", j([q, cancelled]));
+  check("S8", "Cancel request asks first; then cancelled (toast, \"Set\" chip again, status Withdrawn (RT2))",
+    q === "Cancel your permanent home change request?\nThe place stays as it is now." && cancelled[0] === "Change request cancelled." && cancelled[1] === "Set" && cancelled[2] === "Withdrawn", j([q, cancelled]));   // RT2: a cancelled request reads Withdrawn
   await n.ctx.close();
   const d = await open("emp", PAGE, { store: [HOME({ "EMP-1105": person(true) })], deny: true });
   await d.t.click("#set-permanent-locate"); await settle(d.t, 800);
@@ -243,9 +243,9 @@ if (ONLY.includes("A")) {
     check("A7", "Reject: the dialog; no reason refused (\"Give a reason. The employee sees it.\"); then the toast, rejected with the note, the old place kept",
       title === "Reject location change" && err === "Give a reason. The employee sees it." && (await toast(n.t)) === "Location change rejected." && s.records[0].status === "rejected"
       && s.records[0].note === "Send a utility bill for the new address." && h.people["EMP-1105"].permanent.address === "12 MG Road, Gurugram", j([title, err, s.records[0].status]));
-    await n.t.click('main [role="tab"]:has-text("Rejected")'); await settle(n.t);
+    await n.t.click('main [role="tab"]:has-text("Denied")'); await settle(n.t);   // RT2: the Rejected tab is Denied
     const rj = await n.t.evaluate(() => document.querySelector('#inbox-table tr[data-change-id="LC-1"]')?.cells[3].innerText.trim());
-    check("A8", "Rejected tab: the row's details carry the note", rj === "45 Golf Course Road, Gurugram: Send a utility bill for the new address.", rj);
+    check("A8", "Denied tab (RT2): the row's details carry the note", rj === "45 Golf Course Road, Gurugram: Send a utility bill for the new address.", rj);
     await n.ctx.close();
   }
   {
@@ -282,19 +282,19 @@ if (ONLY.includes("V")) {
   await base.ctx.close();
   const n = await open("hr", "requests/approvals-inbox.html", { store: DECIDED });
   const tb = await tabs(n.t);
-  check("V1", "HR: a fourth tab, \"Location changes\", with no count badge", tb.length === 4 && tb.slice(0, 3).every((x) => /^(Pending|Approved|Rejected) \d+$/.test(x)) && tb[3] === "Location changes", j(tb));
+  check("V1", "HR: a fourth tab, \"Location changes\", with no count badge", tb.length === 4 && tb.slice(0, 3).every((x) => /^(Pending|Approved|Denied) \d+$/.test(x)) /* RT2 */ && tb[3] === "Location changes", j(tb));
   const after = [await bell(n.t), await navCount(n.t), await text(n.t, ".stat-card")];
   check("V2", "HR's bell, sidebar count and \"Waiting for you\" don't count the waiting location change", j(after) === j(before), j([before, after]));
   check("V3", "HR's Pending tab lists no location change", (await n.t.locator("#inbox-table tr[data-change-id]").count()) === 0);
   await n.t.click('.table__toolbar [role="tab"] >> text=Location changes'); await settle(n.t, 250);
   const view = await n.t.evaluate(() => { const tb = document.getElementById("location-view-table");
     return tb ? { head: [...tb.querySelectorAll("thead th")].map((h) => h.innerText.trim()), rows: [...tb.querySelectorAll("tbody tr")].map((r) => [r.dataset.changeId, ...[...r.cells].map((c) => c.innerText.replace(/\s+/g, " ").trim())]),
-      buttons: tb.querySelectorAll("button, [data-card], [role='button']").length, note: document.getElementById("location-view-note")?.textContent, filter: document.querySelector('select[aria-label="Filter by type"]')?.hidden,
+      buttons: tb.querySelectorAll("button:not(.sort-btn), [data-card], [role='button']").length,   /* RT2: sorting by Status (Pending first) is not an action */ note: document.getElementById("location-view-note")?.textContent, filter: document.querySelector('select[aria-label="Filter by type"]')?.hidden,
       foot: document.querySelector(".card__footer .card__meta")?.textContent } : null; });
   check("V4", "the tab: Request, Requested by, Details, Status, Requested, Decided; newest request first", j(view?.head) === j(["Request", "Requested by", "Details", "Status", "Requested", "Decided"]) && j(view.rows.map((r) => r[0])) === j(["LC-1", "LC-2", "LC-3"]), j(view));
   check("V5", "each row says the status, who and when (and who decided)",
     j(view?.rows[0]) === j(["LC-1", "AK Home location: Arjun Kapoor, permanent", "Arjun Kapoor", "45 Golf Course Road, Gurugram", "Pending", "27 Sep", "—"])
-    && j(view.rows[1]) === j(["LC-2", "AK Home location: Arjun Kapoor, temporary", "Arjun Kapoor", "7 Park Street, Kolkata: Not a work trip", "Rejected", "20 Sep", "21 Sep, Aarav Mehta"])
+    && j(view.rows[1]) === j(["LC-2", "AK Home location: Arjun Kapoor, temporary", "Arjun Kapoor", "7 Park Street, Kolkata: Not a work trip", "Denied", "20 Sep", "21 Sep, Aarav Mehta"]) /* RT2 */
     && j(view.rows[2]) === j(["LC-3", "SR Home location: Sneha Rao, permanent", "Sneha Rao", "3 Residency Road, Bengaluru", "Approved", "10 Sep", "11 Sep, Aarav Mehta"]), j(view?.rows));
   check("V6", "read-only: no buttons or card links, the note says only an Admin decides, no type filter, the footer says read-only",
     view?.buttons === 0 && view.note === "Read-only: only an Admin approves or rejects home location changes." && view.filter === true && view.foot === "3 location changes, read-only", j(view));

@@ -19,6 +19,7 @@ import { Pill, Card } from "../components/Layout.jsx";
 import { Field, Input, Select, TextArea } from "../components/Form.jsx";
 import { useToast } from "./Toast.jsx";
 import "../design/visits.css";
+import { StatusPill, decisionOf } from "../components/StatusPill.jsx";
 
 export const PIN = "M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5";
 const TICK = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M8 12l3 3 5-6", CLOCK = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2", CROSS = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M9 9l6 6M15 9l-6 6", CAL = "M7 3v3M17 3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z";
@@ -29,12 +30,15 @@ export const visitDates = (v) => (v.fromDate === v.toDate ? formatDay(v.fromDate
 export const visitDays = (v) => `${v.dates.length} ${v.dates.length === 1 ? "day" : "days"}`;
 export const visitTitle = (v) => `${kindLabel(v.kind)}: ${v.siteName}`;
 
-const LOOK = { pending: ["warning", CLOCK, "Pending"], planned: ["info", CAL, "Planned"], approved: ["info", TICK, "Approved"], "in-progress": ["success", PIN, "In progress"], completed: ["success", TICK, "Completed"], rejected: ["danger", CROSS, "Rejected"], cancelled: ["", CROSS, "Cancelled"] };
+const LOOK = { pending: ["warning", CLOCK, "Pending"], planned: ["info", CAL, "Planned"], approved: ["info", TICK, "Approved"], "in-progress": ["success", PIN, "In progress"], completed: ["success", TICK, "Completed"], rejected: ["danger", CROSS, "Denied"], cancelled: ["", CROSS, "Cancelled"] };
 // The visit's status as a pill with an icon (so it isn't colour alone). A same-day visit still waiting for approval says so.
 export function VisitStatus({ visit }) {
   const phase = phaseOf(visit, officeNow().date);
   const [tone, icon, label] = LOOK[phase] ?? ["", CLOCK, phase];
-  return <span className="ds-chips"><Pill tone={tone} icon={icon}>{label}</Pill>{visit.approvalPending && visit.sameDay && <Pill tone="warning" icon={CLOCK}>Approval pending</Pill>}</span>;
+  // RT2: the decision (from the stored status) as the shared pill; the phase beside it when it says more (Planned, In progress, Completed)
+  const decided = decisionOf(visit.status, "visit");
+  const phaseSays = !decided || !["pending", "approved", "rejected", "cancelled"].includes(phase);
+  return <span className="ds-chips">{decided && <StatusPill value={visit.status} module="visit" />}{phaseSays && <Pill tone={tone} icon={icon}>{label}</Pill>}{visit.approvalPending && visit.sameDay && <Pill tone="warning" icon={CLOCK}>Approval pending</Pill>}</span>;
 }
 
 // "On-site / Client visit" for a day read under a visit (data/visit-days.js): its own chip, a hatched look and a pin; a half day and a

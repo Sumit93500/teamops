@@ -26,6 +26,7 @@ import { Avatar, PhotoEditor, DocFile } from "./files.jsx";   // FS1
 import Modal from "../components/Modal.jsx";
 import { openApprovalCard } from "./ApprovalCard.jsx";
 import "../design/profile.css";
+import { StatusPill } from "../components/StatusPill.jsx";
 
 const when = (iso) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const blankRow = (columns) => Object.fromEntries(columns.map((c) => [c.key, ""]));
@@ -261,8 +262,8 @@ export function ChangeRequests({ userId }) {
       <ul className="pf-list">
         {list.map((r) => (
           <li key={r.id} data-request={r.id}>
-            <div className="pf-list__head"><span>{(r.from ? changeFromText(r).map(([l, was, now]) => `${l}: ${was} → ${now}`) : changeText(r).map(([l, v]) => `${l}: ${v}`)).join("; ")}</span><Pill tone={tone[r.status]}>{r.status === "pending" ? "Waiting" : r.status === "approved" ? "Approved" : "Rejected"}</Pill></div>
-            <p className="ds-hint">{r.status === "pending" ? `Asked ${when(r.requestedAt)}` : `${r.status === "approved" ? "Approved" : "Rejected"} by ${nameOf(r.decidedBy)}, ${when(r.decidedAt)}${r.note ? `: ${r.note}` : ""}`}</p>
+            <div className="pf-list__head"><span>{(r.from ? changeFromText(r).map(([l, was, now]) => `${l}: ${was} → ${now}`) : changeText(r).map(([l, v]) => `${l}: ${v}`)).join("; ")}</span><StatusPill value={r.status}><Pill tone={tone[r.status]}>{r.status === "pending" ? "Waiting" : r.status === "approved" ? "Approved" : "Denied"}</Pill></StatusPill></div>
+            <p className="ds-hint">{r.status === "pending" ? `Asked ${when(r.requestedAt)}` : `${r.status === "approved" ? "Approved" : "Denied"} by ${nameOf(r.decidedBy)}, ${when(r.decidedAt)}${r.note ? `: ${r.note}` : ""}`}</p>
             {r.status === "pending" && me !== userId && <button type="button" className="ds-btn ds-btn--sm" onClick={(e) => openApprovalCard("profile", r.id, { opener: e.currentTarget, refresh: bump })}>Review</button>}
           </li>
         ))}

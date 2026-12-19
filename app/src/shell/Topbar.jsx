@@ -8,7 +8,8 @@
 // and under) goes to the breadcrumb's parent, as ui/phone.js addBack.
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { THEMES, ACCENTS, ROLE_COLOUR, usePrefs, setPref } from "../data/prefs.js";
+import { THEMES, ACCENTS, SWATCHES, usePrefs, setPref } from "../data/prefs.js";
+import { AccentChooser } from "../ui/AccentChooser.jsx";   // RT2
 import { canOpenPage } from "../../../assets/js/core/guard.js";
 import { waitingCount } from "../data/waiting.js";
 import { itNoticesFor } from "../../../assets/js/data/it-desk.js";   // IT2
@@ -41,12 +42,16 @@ const PALETTE = "M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.
 const Icon = ({ d }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
 // A1: the Appearance menu reads and writes the one preference store (data/prefs.js), as the Appearance page and Settings do.
-const applyTheme = (v) => setPref("theme", v), applyAccent = (v) => setPref("accent", v);
+const applyTheme = (v) => setPref("theme", v);
 
-function ThemeMenu() {
-  const { theme, accent } = usePrefs();
+// RT2: the one place (with the Appearance page) to choose the theme and the accent: a cream floating panel (a bottom sheet on a phone).
+// The older accents (ACCENTS) are no longer offered but a stored one still applies and is named under the chooser.
+function ThemeMenu({ open }) {
+  const prefs = usePrefs();
+  const { theme, accent } = prefs;
+  const named = SWATCHES.find(([v]) => v === accent)?.[1] ?? ACCENTS.find(([v]) => v === accent)?.[1] ?? (accent === "custom" ? `Your colour ${prefs.accentHex}` : "Deep teal (default)");
   return (
-    <div className="dropdown__menu theme-menu" onClick={(e) => e.stopPropagation()}>
+    <div className="dropdown__menu theme-menu" role={open ? "dialog" : undefined} aria-label={open ? "Appearance" : undefined} onClick={(e) => e.stopPropagation()}>
       <div className="theme-menu__title">Theme</div>
       <div className="theme-menu__themes" role="group" aria-label="Theme">
         {THEMES.map(([value, label]) => (
@@ -55,15 +60,8 @@ function ThemeMenu() {
         ))}
       </div>
       <div className="theme-menu__title">Accent colour</div>
-      <div className="theme-menu__accents" role="group" aria-label="Accent colour">
-        <button className="theme-swatch theme-swatch--role" type="button" data-accent-choice="" aria-label={ROLE_COLOUR} title={ROLE_COLOUR}
-          aria-pressed={String(accent === "")} onClick={() => applyAccent("")} />
-        {ACCENTS.map(([value, label]) => (
-          <button key={value} className="theme-swatch" type="button" data-accent-choice={value} data-accent={value} aria-label={label} title={label}
-            aria-pressed={String(value === accent)} onClick={() => applyAccent(value)} />
-        ))}
-      </div>
-      <div className="theme-menu__current" aria-hidden="true">{ACCENTS.find(([v]) => v === accent)?.[1] ?? ROLE_COLOUR}</div>
+      <AccentChooser idPrefix="tm" />
+      <div className="theme-menu__current" aria-live="polite">{named}</div>
       <Link className="theme-menu__more" to={pageUrl(APPEARANCE)} id="appearance-more">All appearance settings</Link>
     </div>
   );
@@ -168,7 +166,7 @@ export default function Topbar({ title, back, drawerOpen, toggleDrawer, toggleRe
         <div className={menuClass("theme")}>
           <button className="topbar__icon-btn" type="button" aria-label="Appearance" title="Appearance" aria-expanded={String(menu === "theme")}
             ref={triggers.theme} onClick={toggle("theme")}><Icon d={PALETTE} /></button>
-          <ThemeMenu />
+          <ThemeMenu open={menu === "theme" || closingMenu === "theme"} />
         </div>
         <SearchOpener searching={searching} open={openSearch} openerRef={openerRef} />
         <Bell />
