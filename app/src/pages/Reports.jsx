@@ -88,8 +88,8 @@ export default function Reports() {
         <>
           <PageHeader title="Reports" subtitle="Run a report over the people and records you may see." />
           {REPORT_GROUPS.filter((g) => list.some((r) => r.group === g)).map((g) => (
-            <section key={g} className="cd-group" aria-labelledby={`rep-g-${g}`}>
-              <h2 className="cd-group__title" id={`rep-g-${g}`}>{list.find((r) => r.group === g).groupLabel ?? g}</h2>
+            <section key={g} className="cd-group" aria-labelledby={`rep-g-${g.replace(/[^A-Za-z0-9]+/g, "-")}`}>{/* FT1: ids from group names with spaces */}
+              <h2 className="cd-group__title" id={`rep-g-${g.replace(/[^A-Za-z0-9]+/g, "-")}`}>{list.find((r) => r.group === g).groupLabel ?? g}</h2>
               <div className="cd-reports">
                 {list.filter((r) => r.group === g).map((r) => (
                   <Link key={r.id} className="cd-report" data-report={r.id} to={`${pageUrl(REPORTS_PAGE)}?id=${r.id}`}>

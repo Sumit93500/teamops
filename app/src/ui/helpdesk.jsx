@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { createTicket, ticketsFor, toRate, helpdeskSettings, HELPDESK_CATEGORIES, TICKET_PRIORITIES, TICKET_STATUS, GRIEVANCE, SUBJECT_MAX, TEXT_MAX } from "../../../assets/js/data/helpdesk.js";
+import { ticketLabel, ownPayslipMonths, SALARY_CATEGORY, SALARY_REASONS } from "../../../assets/js/data/helpdesk.js";   // FT1
+import { monthWords } from "../../../assets/js/data/pay-inputs-store.js";
 import { suggestArticles, recordDeflection } from "../../../assets/js/data/knowledge.js";
 import { formatDay } from "../../../assets/js/ui/leave-view.js";
 import { Pill } from "../components/Layout.jsx";
@@ -42,17 +44,19 @@ function Suggestions({ subject, onSolved }) {
 export function NewTicketDialog({ onClose }) {
   const { userId } = useSession();
   const toast = useToast();
-  const [v, setV] = useState({ category: "", subject: "", priority: "normal", description: "", anonymous: false });
+  const [v, setV] = useState({ category: "", subject: "", priority: "normal", description: "", anonymous: false, salaryReason: "", salaryMonth: "" });
+  const months = useData(() => ownPayslipMonths(userId), [userId]);   // FT1: the person's own payslips
   const [file, setFile] = useState(null);
   const [error, setError] = useState(null);
   const set = (k) => (e) => { setV((s) => ({ ...s, [k]: k === "anonymous" ? e.target.checked : e.target.value })); setError(null); };
   const err = (k) => (error?.field === k ? error.error : null);
   const submit = (e) => {
     e.preventDefault();
-    const r = createTicket(userId, v, file);
+    const { salaryReason, salaryMonth, ...rest } = v;   // FT1: only a Payslip and pay ticket says which payslip
+    const r = createTicket(userId, { ...rest, ...(v.category === SALARY_CATEGORY && (salaryReason || salaryMonth) ? { salary: { reason: salaryReason, month: salaryMonth } } : {}) }, file);
     if (!r.ok) { setError(r); document.getElementById(`ticket-${r.field === "file" ? "file-choose" : r.field}`)?.focus(); return; }
     bump();
-    toast(`Sent to HR as ${r.id}.`, "success");
+    toast(`Sent to HR as ${ticketLabel(r.id)}.`, "success");
     onClose();
   };
   const solved = (a) => { recordDeflection(userId, a.id, v.subject); bump(); toast("Glad that helped. No ticket was raised.", "success"); onClose(); };
@@ -66,6 +70,12 @@ export function NewTicketDialog({ onClose }) {
           <Field id="ticket-priority" label="Priority"><Select id="ticket-priority" value={v.priority} onChange={set("priority")} options={TICKET_PRIORITIES.map((p) => [p, capital(p)])} /></Field>
           <Field id="ticket-subject" label="Subject" required full error={err("subject")}><Input id="ticket-subject" value={v.subject} maxLength={SUBJECT_MAX} onChange={set("subject")} error={err("subject")} /></Field>
         </div>
+        {v.category === SALARY_CATEGORY && (
+          <div className="ds-form-grid" id="ticket-salary-fields">
+            <Field id="ticket-salaryReason" label="What is wrong" hint="Optional." error={err("salaryReason")}><Select id="ticket-salaryReason" value={v.salaryReason} onChange={set("salaryReason")} options={SALARY_REASONS.map((x) => [x, x])} placeholder="Choose" error={err("salaryReason")} /></Field>
+            <Field id="ticket-salaryMonth" label="Which payslip" hint={months.length ? "Optional. One of your own." : "You have no payslips yet."} error={err("salaryMonth")}><Select id="ticket-salaryMonth" value={v.salaryMonth} onChange={set("salaryMonth")} options={months.map((m) => [m, monthWords(m)])} placeholder="Choose" error={err("salaryMonth")} disabled={!months.length} /></Field>
+          </div>
+        )}
         <Suggestions subject={v.subject} onSolved={solved} />
         <Field id="ticket-description" label="Description" required full error={err("description")}><TextArea id="ticket-description" rows={4} maxLength={TEXT_MAX} value={v.description} onChange={set("description")} error={err("description")} /></Field>
         <FilePicker id="ticket-file" kind="helpdesk-attachment" label="Attachment (optional)" value={file} onChange={(f) => { setFile(f); setError(null); }} error={err("file")} />
@@ -94,7 +104,7 @@ export function MyTickets() {
             <li className="hd-row" key={t.id} data-ticket={t.id} data-status={t.status}>
               <div className="hd-row__main">
                 <Link className="hd-link" to={ticketUrl(t.id)}>{t.subject}</Link>
-                <span className="hd-row__meta">{`${t.id}, ${t.category}, ${formatDay(t.createdOn)}${t.anonymous ? ", anonymous" : ""}`}</span>
+                <span className="hd-row__meta">{`${ticketLabel(t.id)}, ${t.category}, ${formatDay(t.createdOn)}${t.anonymous ? ", anonymous" : ""}`}</span>
               </div>
               <span className="hd-row__pills">
                 {toRate(t) && <Pill tone="info">Rate it</Pill>}

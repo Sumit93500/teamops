@@ -14,6 +14,7 @@ import { assetTypeLabel } from "../../../assets/js/ui/inventory-view.js";
 import { pageUrl, IT_REQUEST } from "../routes.js";
 import { findablePages } from "./Sidebar.jsx";
 import { searchPeople, searchEmployees, searchLetters, myMore, searchHelpdesk, searchCandidateRows } from "../../../assets/js/data/search-data.js";   // CD1
+import { ticketIdFrom, ticketLabel } from "../../../assets/js/data/helpdesk.js";   // FT1: an own ticket found by its id, with or without zeros
 import { waitingFor } from "../data/waiting.js";
 import { reportsFor } from "../../../assets/js/data/reports.js";   // AD1
 import { REPORTS_PAGE } from "../routes.js";
@@ -59,7 +60,8 @@ export function requestResults(q, userId) {
   const own = ownRequests(userId).map((x) => ({ ...requestWords(x), to: pageUrl(MY_REQUESTS) }));
   const it = itRequestsFor(userId).filter((r) => r.requesterId === userId)
     .map((r) => ({ label: r.title, meta: `My IT request, ${IT_STATUSES[r.status]?.label ?? r.status}`, words: "it request", to: `${pageUrl(IT_REQUEST)}?id=${encodeURIComponent(r.id)}` }));
-  const more = myMore(userId, q).map(toLink).map((x) => ({ ...x, words: "" }));
+  const asId = ticketIdFrom(q);
+  const more = myMore(userId, q).map(toLink).map((x) => ({ ...x, words: asId && x.label.startsWith(`${ticketLabel(asId)},`) ? q : "" }));
   return [...own, ...it, ...more].filter((x) => has(`${x.label} ${x.meta} ${x.words}`, q)).slice(0, MAX_EACH)
     .map(({ label, meta, to }) => ({ kind: "request", label, meta, to }));
 }

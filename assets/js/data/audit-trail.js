@@ -109,6 +109,10 @@ export const AUDIT_KINDS = [
   "settlement-setting-changed",
   // MD1: data/master-data.js, md-seedpack.js (ids, states and counts only; never a salary band, a name or a person)
   "md-entry-added", "md-entry-changed", "md-entry-status", "md-entry-deleted", "md-exported", "md-imported", "md-seedpack-downloaded",
+  // FT1: data/integrations.js (the app's key and the field names, never a value), data/exit-recovery.js and data/exit-notice.js (ids, asset tags,
+  // states and days; never a reason's words)
+  "integration-connected", "integration-changed", "integration-disconnected",
+  "exit-asset-marked", "exit-asset-waived", "exit-notice-waived", "exit-notice-bought-out", "exit-notice-cleared",
 ];
 export const AUDIT_LABEL = {
   "report-disabled": "Report turned off", "report-enabled": "Report turned on", "report-recommended": "Report marked recommended",   // AD1
@@ -234,6 +238,9 @@ export const AUDIT_LABEL = {
   "settlement-setting-changed": "Leave paid out on leaving changed",
   "md-entry-added": "Master data entry added", "md-entry-changed": "Master data entry changed", "md-entry-status": "Master data entry switched on or off",   // MD1
   "md-entry-deleted": "Master data entry deleted", "md-exported": "Master data list exported", "md-imported": "Master data list imported", "md-seedpack-downloaded": "Seed pack downloaded",
+  "integration-connected": "Connected app connected", "integration-changed": "Connected app settings changed", "integration-disconnected": "Connected app disconnected",   // FT1
+  "exit-asset-marked": "Exit asset recorded", "exit-asset-waived": "Exit asset waived or waiver taken back", "exit-notice-waived": "Notice shortfall waived",
+  "exit-notice-bought-out": "Notice shortfall bought out", "exit-notice-cleared": "Notice waiver or buyout taken back",
 };
 
 const empty = () => ({ version: 1, nextNum: 1, events: [] });

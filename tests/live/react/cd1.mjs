@@ -299,7 +299,7 @@ if (ONLY.includes("R")) {
   n = await make("hr");
   await go(n, REP);
   const groups = await n.t.evaluate(() => [...document.querySelectorAll(".cd-group__title")].map((e) => e.textContent.trim()));
-  check("R7", "HR's list is grouped People, Attendance, Leave, Documents (no Money)", j(groups) === j(["People", "Attendance", "Leave", "Documents"]), j(groups));
+  check("R7", "HR's list is grouped People, Attendance, Leave, Money, Documents, Assets and IT, Admin", j(groups) === j(["People", "Attendance", "Leave", "Money", "Documents", "Assets and IT", "Admin"]) /* FT1 (behaviour; was People, Attendance, Leave, Documents: the FT1 catalog reports, react/ft1.mjs) */, j(groups));
   await go(n, REP, "?id=headcount");
   const [dl] = await Promise.all([n.t.waitForEvent("download"), n.t.click("#rep-export")]);
   const file = fs.readFileSync(await dl.path(), "utf8");

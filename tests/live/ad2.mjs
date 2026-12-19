@@ -64,7 +64,7 @@ const holding = (id) => j([...mem.entries()].filter(([k, v]) => !k.includes("aud
 section("P  permissions and audit kinds");
 fresh();
 const counts = Object.fromEntries(RO.ROLE_KEYS.map((k) => [k, RO.ROLES[k].permissions.length]));
-check("P1", "no new permission: 168 in 65 modules (Admin 165, HR 100, Finance 75, Employee 42, IT 57)", PM.ALL_PERMISSIONS.length === 170 /* PY1 (behaviour: payroll:settings) */ /* RC1 (behaviour: recruitment:manage) */ && Object.keys(PM.PERMISSIONS).length === 65 && j(counts) === j({ admin: 165, hr: 100, fin: 75, emp: 42, it: 57 }), j(counts));
+check("P1", "no new permission: 168 in 65 modules (Admin 166, HR 100, Finance 75, Employee 42, IT 57)", PM.ALL_PERMISSIONS.length === 171 /* FT1 (behaviour: integrations:manage) */ /* PY1 (behaviour: payroll:settings) */ /* RC1 (behaviour: recruitment:manage) */ && Object.keys(PM.PERMISSIONS).length === 66 && j(counts) === j({ admin: 166, hr: 100, fin: 75, emp: 42, it: 57 }), j(counts));
 const KINDS = ["workflow-changed", "workflow-reset", "notification-setting-changed", "notification-prefs-changed", "company-settings-changed", "attendance-source-added", "attendance-source-changed", "attendance-source-key-changed", "attendance-source-removed", "attendance-source-imported"];
 check("P2", "the ten new audit kinds have a label and sit in the Admin area", KINDS.every((k) => AU.AUDIT_KINDS.includes(k) && AU.AUDIT_LABEL[k] && AL.areaOf(k) === "Admin"), KINDS.filter((k) => AL.areaOf(k) !== "Admin").join());
 

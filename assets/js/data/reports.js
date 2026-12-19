@@ -58,8 +58,9 @@ import { monthWords } from "./pay-inputs-store.js";
 import { toCsv } from "./csv.js";
 import { catalogSettings, isDisabled } from "./report-settings.js";   // AD1
 import { logEvent } from "./audit-trail.js";
+import { FT1_DEFS, FT1_GROUPS } from "./reports-ft1.js";   // FT1: a report for every module (data/reports-ft1.js REPORT_COVERAGE)
 
-export const REPORT_GROUPS = ["People", "Attendance", "Leave", "Money", "Documents"];
+export const REPORT_GROUPS = ["People", "Attendance", "Leave", "Money", "Documents", ...FT1_GROUPS];
 export const MAX_RANGE_DAYS = 366;
 const fail = (error) => ({ ok: false, error });
 const active = (id) => { const u = id ? getUser(id) : null; return u && u.status !== "inactive" ? u : null; };
@@ -289,6 +290,7 @@ const DEFS = [
   { id: "arrears", title: "Arrears", group: "Money", permission: "payroll:create", about: "Backdated salary changes and what is owed for months already approved. Counts and totals only.",
     columns: [col("state", "State"), col("count", "Salary changes", "number"), col("total", "Total", "money")], filters: [],
     run: () => { const c = arrearsCounts(), words = { waiting: "Waiting for a run", ready: "Ready to add", added: "Added as one-time items", none: "Nothing owed" }; return Object.keys(words).filter((k) => c[k].count).map((k) => ({ state: words[k], ...c[k] })); } },
+  ...FT1_DEFS,   // FT1
 ];
 
 // the viewer's scope for a report: { scope: null | Set } or null (not allowed)

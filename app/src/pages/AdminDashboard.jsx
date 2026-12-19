@@ -39,6 +39,7 @@ import Frame from "../ui/Frame.jsx";
 import Nodes from "../ui/Nodes.jsx";
 import { StatStrip, StatCard } from "../components/Basics.jsx";
 import { VisitsToday, VisitsNoCheckIn } from "../ui/visits.jsx";   // CV1, CV1c
+import { ticketLabel } from "../../../assets/js/data/helpdesk.js";   // FT1
 import { ColumnChart } from "../components/Charts.jsx";
 import { BarChart } from "../components/charts/Charts.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
@@ -79,7 +80,7 @@ const APPROVAL_TEXT = {
   places: (p) => [p.kind === "temporary" ? `Temporary place: ${nameOf(p.userId)}` : `Location change: ${nameOf(p.userId)}`, `${p.name}: ${p.reason}`],   // CI2
   trips: (t) => [`Trip: ${nameOf(t.userId)}`, tripDetails(t)],   // TE1
   advances: (a) => [`Advance: ${nameOf(a.userId)}`, advanceDetails(a)],
-  tickets: (t) => [`Helpdesk: ${t.requesterName}`, `${t.id}, ${t.subject}`],   // HD1
+  tickets: (t) => [`Helpdesk: ${t.requesterName}`, `${ticketLabel(t.id)}, ${t.subject}`],   // HD1
   goals: (g) => [`Goal: ${nameOf(g.userId)}`, g.title], reviewReopens: (r) => [`Self-review: ${nameOf(r.userId)}`, "Asks to reopen it"],   // PM1
   appeals: (a) => [`Appeal: ${nameOf(a.userId)}`, `Disagrees with the result of ${a.cycleName}`], plans: (p) => [`Improvement plan: ${nameOf(p.userId)}`, `Proposed by ${p.proposedByName}`],   // PM2
   requisitions: (r) => [`Opening: ${r.designation}`, `${r.headcount} ${r.headcount === 1 ? "person" : "people"}, ${r.departmentName}`], settlements: (s) => [`Final settlement: ${s.name}`, `₹${s.statement.net.toLocaleString("en-IN")}, last day ${formatDay(s.lastDay)}`], payitems: (i) => [`${i.label}: ${i.name}`, `₹${i.amount.toLocaleString("en-IN")}, added by ${i.addedByName}`], offers: (o) => [`Offer: ${o.candidate}`, `${o.designation}, joins ${formatDay(o.joiningDate)}`],   // RC1

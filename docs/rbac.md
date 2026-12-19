@@ -217,6 +217,14 @@ apart is a rule on the records, not a permission. Nobody pays, decides or sees t
 - A backend check. Every check runs in the browser, so this is a demo, not security.
 - The old site's static inventory pages still use their own permissions (`inventory:*`, `assets:assign`, `assets:view`, `vendors:view`). The React pages (AS2, 2026-11-22) use the AS1 ones instead: My assets `assets:view-own`; Inventory, Asset assignment and Vendors `assets:view-all`; Stock movements `stock:view` (see [assets.md](assets.md)). So HR and Finance open four of them in the app where the old pages send them to 403, and an employee given only `inventory:view`, `assets:view` or `vendors:view` still does not open them. No permission was added or moved: 122 in 47 modules, as after IT1.
 
+## Connected apps (FT1)
+
+FT1 (2026-12-19) added `integrations:manage`: 170 -> **171** in **66** modules. Admin 166; HR 100, Finance 75, Employee 42 and IT 57 as before.
+The Admin only, not overridable per person: open Connected apps, connect, change the non-secret settings of and disconnect an outside app, and run
+the Connected apps status report. See [connected-apps.md](connected-apps.md). FT1's other parts use existing permissions: asset recovery and the
+notice (`exit:manage`; recording a return `assets:issue`), salary tickets (`helpdesk:manage`; the payslip link `payslip:view-own` or
+`payslips:view`), the new reports (each module's own, listed in [ft1-gaps.md](ft1-gaps.md)).
+
 ## Master data (MD1)
 
 MD1 added no permission: still **170** in 65 modules. The Master data page opens with `settings:edit` (Admin) or `departments:edit` (HR, Admin). Departments need `departments:edit`; grades and a designation's grade

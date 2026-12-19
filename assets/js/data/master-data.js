@@ -103,6 +103,16 @@ const FIXED = {
     usage: (v, actorId) => [{ where: "Announcements", count: (allAnnouncements(actorId) ?? []).filter((p) => (p.importance ?? "normal") === v).length, href: "announcements/announcements.html" }] },
 };
 const STORED = { departments: "Departments", designations: "Designations", grades: "Grades", offices: "Offices", "cost-centres": "Cost centres" };
+// FT1: the one line each card says about its list
+const ABOUT = {
+  departments: "The teams people belong to, with their head and parent.", designations: "Job titles, each with its department and grade.",
+  grades: "Levels that set salary bands and the notice period.", offices: "Where people work and check in.", "cost-centres": "Where costs are booked in the accounts.",
+  "employment-types": "Full-time, contract or intern: sets the default notice.", "document-types": "The kinds of document people add to My documents.",
+  "company-document-categories": "How company documents are grouped.", "exit-reasons": "Why people leave, as resignations and exit interviews say.",
+  "rejection-reasons": "Why a candidate's application did not go on.", "expense-categories": "What an expense claim is for.",
+  "leave-types": "The kinds of leave people can take.", "holiday-regions": "Holiday packs an office follows.", "helpdesk-categories": "What a helpdesk ticket is about.",
+  competencies: "Skills a review cycle rates.", "course-categories": "How courses are grouped.", "announcement-importance": "How urgent an announcement is.",
+};
 export const LIST_KEYS = ["departments", "designations", "grades", "offices", "cost-centres", ...Object.keys(FIXED)];
 export const listLabel = (list) => STORED[list] ?? FIXED[list]?.label ?? null;
 const GROUPS = { departments: "people", designations: "people", grades: "people", offices: "company", "cost-centres": "company" };
@@ -180,7 +190,7 @@ export function listCards(actorId) {
   return LIST_KEYS.map((list) => {
     const rows = entriesOf(actorId, list);
     const last = rows.flatMap((e) => (e.history ?? []).map((h) => h.at)).sort().at(-1) ?? null;
-    return { key: list, label: listLabel(list), group: groupOf(list), how: howOf(list), editable: mayEditList(actorId, list), fixed: !STORED[list] || list === "designations",
+    return { key: list, label: listLabel(list), about: ABOUT[list] ?? "", group: groupOf(list), how: howOf(list), editable: mayEditList(actorId, list), fixed: !STORED[list] || list === "designations",
       count: rows.length, inUse: rows.filter((e) => e.used > 0).length, lastChange: last, importable: mayImport(actorId, list) };
   });
 }

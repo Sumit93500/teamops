@@ -19,6 +19,7 @@ import { AskDialog } from "../ui/it.jsx";
 import { Progress, TemplatesCard } from "../ui/checklists.jsx";
 import { EXITS, EXIT_PLAN, pageUrl } from "../routes.js";
 import { StatusPill } from "../components/StatusPill.jsx";
+import { NoticeCell, GradeNoticeCard } from "../ui/exitft1.jsx";   // FT1
 
 const planUrl = (id) => `${pageUrl(EXIT_PLAN)}?id=${id}`;
 export const EXIT_TONE = { "waiting-manager": "info", "waiting-hr": "warning", approved: "success", rejected: "danger", withdrawn: "", completed: "" };
@@ -69,7 +70,7 @@ function Content() {
   const late = live.reduce((n, r) => n + (r.plan?.status === "open" ? overdueIn(r.plan, today) : 0), 0);
   const columns = [
     { key: "person", label: "Person", render: (r) => (r.plan ? <Link className="ox-link" to={planUrl(r.plan.id)}>{nameOf(r.userId)}</Link> : <strong className="ox-link">{nameOf(r.userId)}</strong>) },
-    { key: "lastDay", label: "Last day", sort: (r) => r.lastDay, render: (r) => formatDay(r.lastDay, true) },
+    { key: "lastDay", label: "Last day", sort: (r) => r.lastDay, render: (r) => <>{formatDay(r.lastDay, true)}{LIVE.includes(r.status) && <NoticeCell r={r} />}</> },
     { key: "status", label: "Status", render: (r) => <span className="ox-pills"><StatusPill value={r.status} keep><Pill tone={EXIT_TONE[r.status]}>{EXIT_STATUS[r.status]}</Pill></StatusPill>{r.withdrawal && <Pill tone="warning">Asks to withdraw</Pill>}</span> },
     { key: "plan", label: "Exit plan", render: (r) => (!r.plan ? <span className="ds-hint">{r.status === "approved" ? "Not started" : "None"}</span> : r.plan.status === "open" ? <Progress plan={r.plan} /> : <Pill tone={r.plan.status === "complete" ? "success" : "info"}>{PLAN_STATUS[r.plan.status]}</Pill>) },
     { key: "actions", label: "Actions", actions: true, render: (r) => r.status === "approved" && (
@@ -92,6 +93,7 @@ function Content() {
           <Table bare columns={columns} rows={tab === 0 ? live : closed} tableId="exit-table" rowProps={(r) => ({ "data-exit": r.id })} empty={tab === 0 ? "No resignations now." : "None closed yet."} />
         </Card>
         <div className="ox-two"><TemplatesCard kind="exit" /><NoticeCard /></div>
+        <GradeNoticeCard />
       </div>
       {ask?.kind === "start" && (
         <AskDialog id="exit-start" title={`Start ${nameOf(ask.r.userId)}'s exit plan`} desc={`Last working day ${formatDay(ask.r.lastDay, true)}`} submitLabel="Start exit plan"

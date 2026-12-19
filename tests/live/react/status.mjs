@@ -11,7 +11,7 @@ import { spawn, execFileSync } from "node:child_process";
 
 const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, "$1"));
 const EDGE = path.join(HERE, "..", "edge");
-const [DIST, ROOT, SHOTS] = process.argv[2] === "--fixture" ? [] : process.argv.slice(2);
+const [DIST, ROOT, SHOTS] = String(process.argv[2]).startsWith("--fixture") ? [] : process.argv.slice(2);
 const ONLY = process.env.ONLY ?? "MUTO";
 const PORT = process.env.PORT ?? "9971";
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
@@ -23,6 +23,27 @@ const j = JSON.stringify;
 // browser's storage before the app loads. Today is Tuesday 15 December 2026 (IST); Arjun (EMP-1105) asks, Sneha (his manager) decides.
 const VIEW = "2026-12-15";
 const AARAV = "EMP-1001", PRIYA = "EMP-1003", KABIR = "EMP-1008", SNEHA = "EMP-1029", ARJUN = "EMP-1105";
+// FT1: the two modules RT2 parked, each from its own round's fixture (a child process each): Settlements from py2.mjs (FS-1 approved, viewed
+// 30 December 2026); Pay recommendations from pm2.mjs's locked stage (the manager's recommendation, approved here by HR through the data layer)
+if (process.argv[2] === "--fixture-parked") {
+  const [FROOT, OUTFILE] = process.argv.slice(3);
+  const tmp = (n) => OUTFILE.replace(/\.json$/, `-${n}.json`);
+  for (const h of ["py2", "pm2"]) execFileSync(process.execPath, [path.join(HERE, `${h}.mjs`), "--fixture", FROOT, tmp(h)], { stdio: "inherit" });
+  const py2 = JSON.parse(fs.readFileSync(tmp("py2"), "utf8")), pm2 = JSON.parse(fs.readFileSync(tmp("pm2"), "utf8"));
+  const locked = pm2.stages.locked, [y, m, d] = locked.day.split("-").map(Number), NOW = Date.UTC(y, m - 1, d, 15) - 330 * 60000;
+  const RealDate = Date;
+  globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [NOW])); } static now() { return NOW; } static UTC(...a) { return RealDate.UTC(...a); } };
+  const mem = new Map(Object.entries(locked.store));
+  globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k), clear: () => mem.clear(), key: (i) => [...mem.keys()][i] ?? null, get length() { return mem.size; } };
+  const RC = await import(new URL("file:///" + path.resolve(FROOT, "assets", "js", "data", "pay-recommendations.js").replace(/\\/g, "/")).href);
+  const rec = JSON.parse(mem.get("officeos:perf-recommendations")).list.find((r) => r.status === "sent");
+  const r = RC.decideRecommendation(PRIYA, rec.id, { decision: "approve" });
+  if (!r.ok) throw new Error(`recommendation: ${r.error}`);
+  const q = new URLSearchParams({ tab: "calibration", cycle: rec.cycleId, person: rec.userId }).toString();
+  fs.writeFileSync(OUTFILE, JSON.stringify({ settled: { day: "2026-12-30", store: Object.fromEntries(Object.entries(py2.settled).filter(([k]) => k.startsWith("officeos:"))), page: "payroll/settlement.html?id=FS-1" },
+    rec: { day: locked.day, store: Object.fromEntries([...mem.entries()].filter(([k]) => k.startsWith("officeos:"))), page: `performance/performance.html?${q}` } }));
+  process.exit(0);
+}
 if (process.argv[2] === "--fixture") {
   const [FROOT, OUTFILE] = process.argv.slice(3);
   const at = (iso, h = 10, m = 0) => Date.UTC(...iso.split("-").map((x, i) => Number(x) - (i === 1 ? 1 : 0)), h, m) - 330 * 60000;
@@ -95,15 +116,15 @@ const MODULES = [
   ["Advances", "", { "waiting-manager": P, "waiting-finance": P, approved: A, paid: X, rejected: D, cancelled: W }, ["emp", "requests/claim-expense.html", ["Advances"]]],
   ["Petty cash vouchers", "", { recorded: X, "waiting-finance": P, rejected: D }, ["fin", "finance/petty-cash.html"], ["mgr", "finance/petty-cash.html"]],
   ["Resignations and exits", "", { "waiting-manager": P, "waiting-hr": P, approved: A, rejected: D, withdrawn: W, completed: X }, ["hr", "people/exits.html"]],
-  ["Settlements", "", { draft: X, "waiting-hr": P, "waiting-finance": P, approved: A, paid: X, rejected: D }, ["fin", "payroll/payroll-inputs.html", ["Settlements"]], ["fin", "payroll/settlement.html"]],
+  ["Settlements", "", { draft: X, "waiting-hr": P, "waiting-finance": P, approved: A, paid: X, rejected: D }, ["fin", "payroll/payroll-inputs.html", ["Settlements"]], ["fin@settled", "@settled"]],   // FT1: an approved settlement (py2's fixture)
   ["Pay items (bonus, arrears, deductions)", "", { waiting: P, approved: A, paid: X, rejected: D, cancelled: W }, ["fin", "payroll/payroll-inputs.html", ["One-time items"]]],
   ["Pay proposals", "", { pending: P, approved: A, rejected: D, withdrawn: W }, ["admin", "payroll/salary-structure.html"], ["fin", "payroll/payroll-inputs.html", ["Increments", "Arrears"]]],
-  ["Pay recommendations", "", { sent: X, approved: A, changed: X, rejected: D }, ["hr", "performance/performance.html"]],
+  ["Pay recommendations", "", { sent: X, approved: A, changed: X, rejected: D }, ["hr", "performance/performance.html"], ["hr@rec", "@rec"]],   // FT1: one HR approved (pm2's fixture)
   ["Approvals inbox (every kind, decided)", "", { pending: P, approved: A, rejected: D }, ["hr", "requests/approvals-inbox.html", ["Approved", "Denied"]]],
 ];
-// parked for U (the page check) only: their pages show a decision after a long chain of other records (a sent settlement: PY2's
-// payroll run, exit plan and clean last month, py2.mjs S; a recommendation card: PM2's locked calibration, pm2.mjs N); M checks their mapping
-const PARKED = new Set(["Settlements", "Pay recommendations"]);
+// RT2 parked two modules for U (a decided settlement or recommendation comes after a long chain of other records). FT1: each now has its own
+// fixture from its round's harness (--fixture-parked: py2.mjs's approved FS-1, pm2.mjs's locked stage with HR's approval), so none is parked.
+const PARKED = new Set();
 
 if (ONLY.includes("M")) {
   console.log("\n--- M. Each module's stored values, as one status ---");
@@ -128,17 +149,20 @@ if (/[UTO]/.test(ONLY)) {
   const browser = await chromium.launch({ headless: true, args: ["--disable-gpu", "--disable-partial-raster"] });
   const errs = [];
   const UA = "Mozilla/5.0 (Linux; Android 14; Pixel 6a) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36";
-  async function make(who, theme = "light", width = 1280) {
+  // FT1: "fin@settled" or "hr@rec" signs in on that fixture's store and day
+  const PK = ONLY.includes("U") ? (() => { const f = path.join(SHOTS, "fixture-status-parked.json"); execFileSync(process.execPath, [SELF, "--fixture-parked", ROOT, f], { stdio: "inherit" }); return JSON.parse(fs.readFileSync(f, "utf8")); })() : {};
+  async function make(whoAt, theme = "light", width = 1280) {
+    const [who, stage] = whoAt.split("@"), at = stage ? PK[stage] : { day: VIEW, store: FX.store };
     const ctx = await browser.newContext({ ...(width === 412 ? { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: UA } : { viewport: { width: 1280, height: 900 } }), timezoneId: "Asia/Kolkata", colorScheme: theme });
     await useLocalFonts(ctx);
-    await ctx.clock.setFixedTime(new Date(`${VIEW}T10:00:00+05:30`));
+    await ctx.clock.setFixedTime(new Date(`${at.day}T10:00:00+05:30`));
     await ctx.addInitScript(([l, id, th, st]) => {
       if (sessionStorage.getItem("st:set")) return;
       sessionStorage.setItem("st:set", "1"); localStorage.clear();
       for (const [k, v] of Object.entries(st)) localStorage.setItem(k, v);
       localStorage.setItem("officeos:session", JSON.stringify({ userLabel: l, employeeId: id, signedInAt: 1790000000000 }));
       localStorage.setItem("officeos:prefs:carried", "1"); localStorage.setItem(`officeos:prefs:${id}`, JSON.stringify({ theme: th }));
-    }, [...WHO[who], theme, FX.store]);
+    }, [...WHO[who], theme, at.store]);
     const t = await ctx.newPage();
     t.on("pageerror", (e) => errs.push(`${who}: ${e.message}`));
     return { ctx, t };
@@ -157,7 +181,8 @@ if (/[UTO]/.test(ONLY)) {
     for (const [name, , , ...where] of MODULES) {
       if (PARKED.has(name)) continue;
       let ok = false, info = [];
-      for (const [who, page, tabs] of where) {
+      for (const [who, at, tabs] of where) {
+        const page = at.startsWith("@") ? PK[at.slice(1)].page : at;
         const n = await nOf(who); await go(n, page);
         let ps = await pills(n.t);
         if (!ps.length && tabs) for (const tab of tabs) { await n.t.locator("main [role=tab], main .tabs__tab, main .ds-tabs__tab, main button").filter({ hasText: new RegExp(`^\\s*${tab}`) }).first().click({ timeout: 4000 }).catch(() => {}); await n.t.waitForTimeout(400); ps = ps.concat(await pills(n.t)); }
@@ -169,7 +194,7 @@ if (/[UTO]/.test(ONLY)) {
       }
       if (ok) shown++; else missing.push(`${name} (${info.join("; ")})`);
     }
-    console.log(`      modules checked ${shown} of ${MODULES.length} (parked: ${[...PARKED].join(", ")})`);
+    console.log(`      modules checked ${shown} of ${MODULES.length} (parked: ${[...PARKED].join(", ") || "none"})`);
     check("U1", `modules checked ${shown} of ${MODULES.length}, ${PARKED.size} parked: each module's page shows the shared pill (icon + word) and no "Rejected" / "Declined" status`, shown === MODULES.length - PARKED.size, missing.join(" | "));
   }
   if (ONLY.includes("T")) {

@@ -79,6 +79,35 @@ through `store.js deactivateUser` (never deleted), the job history gets a row, a
 are issued. Before that day the plan is `scheduled` and closes by itself when the app next loads on or after it. If the record lacks something
 a letter needs (a joining date, say), the card says so before HR completes it.
 
+### Asset recovery (FT1)
+
+The exit plan's **Asset recovery** card lists the leaver's assets live from the asset register (`assets/js/data/exit-recovery.js`): the ones they
+hold now, and the ones handed back since they resigned. Each row reads **Returned**, **Not returned**, **Damaged** or **Lost**, with the date and
+who recorded it.
+
+- HR running the exit, or an owner of the plan's asset task (IT), records them; never the leaver (also when the leaver is HR), never anyone else.
+- Returned and Damaged go through the register's own return (`assets:issue`, IT and the Admin): HR without it is told IT records the return.
+  Damaged is a return in poor condition; Lost is a mark only, the register keeps the asset issued. Not returned takes a Lost mark back.
+- HR waives an asset with a reason (5 to 300 characters; audited without the words) or takes the waiver back.
+- **The gate:** Complete exit refuses until every asset is Returned or waived, and names the ones that aren't. The asset task now also passes
+  when the only assets left are waived. The existing checks (required tasks, a withdrawal waiting) stay and come first.
+- A Damaged or Lost asset may carry an amount to recover: a note for the final settlement, not taken from pay. "Add as a deduction" makes it a
+  PY2 one-time deduction (`addPayItem`, kind other) for whoever may add pay items; Finance approves it like any other.
+
+### Notice period (FT1)
+
+- **By grade:** HR sets days per MD1 grade on the Exit page (Notice period by grade, 0 to 180, empty = the employment type's). A person's grade
+  is their designation's. A NEW resignation takes the grade's days when set, else the employment type's; one already sent keeps the days it
+  stored. Audited as `exit-settings-changed`.
+- **The countdown:** calendar days from today to the last working day, worked out when read: on the exit plan's Notice period card, in the
+  Exit list's Last day cell and on the person's own Resignation card. Served = the days from the resignation to the last working day; short =
+  the notice days less that.
+- **Waiver or buyout:** HR (`exit:manage`) records either for some or all of the shortfall, with a reason, while the resignation is live; never
+  on their own; one at a time; taken back the same way. Audited (`exit-notice-waived`, `exit-notice-bought-out`, `exit-notice-cleared`) with
+  ids and days, never the reason's words. The leaver sees what was decided, not why.
+- The money stays PY2's: the settlement statement charges the shortfall unless HR waives the notice line on the statement; the plan's
+  settlement card names the waiver or buyout so HR can follow it. The notice shortfall rate and the gratuity-years setting are parked (no ruling).
+
 ## Documents
 
 **Company documents:** title, category, audience, an optional "I have read and understood", and versions. A version has an effective date, a
@@ -126,6 +155,9 @@ All version 1, prefix `officeos:`.
 | `exit-requests` | `{ next, notice, list: [{ id "RS-n", userId, reason, note, lastDay, askedLastDay, noticeDays, status, appliedOn, requestedAt, withdrawal, history }] }` |
 | `exit-plans` | `{ next, list: [{ id "XP-n", requestId, userId, templateId, templateName, baseDate, startedBy, startedAt, status, completedBy, completedAt, letters, lettersIssued, settlement, tasks }] }` |
 | `exit-interviews` | `{ list: [{ planId, userId, reason, ratings, comments, by, at }] }` |
+| `exit-asset-recovery` (FT1) | `{ marks: [{ planId, assetId, state "lost" \| "damaged" \| "returned" \| "cleared", on, by, at, amount, note, itemId }], waivers: [{ planId, assetId, by, at, reason, cancelled }] }` |
+| `notice-by-grade` (FT1) | `{ map: { <grade id>: days }, history: [{ at, by, gradeId, days }] }` |
+| `exit-notice-actions` (FT1) | `{ next, list: [{ id "NA-n", requestId, userId, kind "waiver" \| "buyout", days, reason, by, at, cancelled }] }` |
 | `company-documents` | `{ next, list: [{ id "CD-n", title, category, audience, ackRequired, archived, addedBy, addedAt, versions: [{ n, effective, note, file, addedBy, addedAt }] }] }` |
 | `doc-acknowledgements` | `{ next, list: [{ docId, version, userId, at }], nudges: [{ id "DN-n", docId, version, userId, by, at, read }] }` |
 | `my-documents:<userId>` | `{ next, list: [{ id "MD-n", type, title, expiresOn, file, addedAt }] }` |

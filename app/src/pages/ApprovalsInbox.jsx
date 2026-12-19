@@ -51,6 +51,7 @@ import { itemFlags, handedOnFor } from "../data/approvalRoutes.js";
 import { StatusBadge } from "../ui/leave.jsx";
 import { statusRank } from "../components/StatusPill.jsx";
 import { ticketUrl } from "../ui/helpdesk.jsx";   // HD1
+import { ticketLabel } from "../../../assets/js/data/helpdesk.js";   // FT1
 import { goalUrl, reviewUrl, appealUrl, planUrl } from "../ui/performance.jsx";   // PM1
 import { openingUrl, offerUrl } from "../ui/rec-parts.jsx";   // RC1
 import { decidedRequisitions } from "../../../assets/js/data/rec-requisitions.js";
@@ -235,7 +236,7 @@ function readInbox(userId, role) {
     attrs: { "data-plan-task": t.id }, when: waitingSince(t.requestedAt), pending: true, record: t, href: taskLink(t) });
   // HD1: helpdesk tickets assigned to this person (opened, never approved)
   const hdPending = [...(waiting.tickets ?? [])];
-  const hdRow = (t) => ({ type: "helpdesk", kind: "tickets", id: t.id, userId: t.userId, title: `Helpdesk: ${t.subject}`, badge: "Helpdesk", by: t.requesterName, details: `${t.id}, ${t.category}${t.overdue ? ", overdue" : ""}`,
+  const hdRow = (t) => ({ type: "helpdesk", kind: "tickets", id: t.id, userId: t.userId, title: `Helpdesk: ${t.subject}`, badge: "Helpdesk", by: t.requesterName, details: `${ticketLabel(t.id)}, ${t.category}${t.overdue ? ", overdue" : ""}`,
     attrs: { "data-ticket": t.id }, when: waitingSince(t.requestedAt), pending: true, record: t, href: ticketUrl(t.id), opens: "Open the ticket" });
   // PM1: goals to approve and self-reviews to reopen: opened on the Performance page and answered there
   const pmRow = (g) => ({ type: "goal", kind: "goals", id: g.id, userId: g.userId, title: `Goal: ${g.title}`, badge: "Goal", by: nameOf(g.userId), details: `Weight ${g.weight}, due ${formatDay(g.dueOn, true)}, ${g.cycleName}`,

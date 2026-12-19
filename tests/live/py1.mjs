@@ -78,7 +78,7 @@ const item = (f, by = PRIYA, decide = KABIR) => { const i = must(PI.addPayItem(b
 // ---------- P ----------
 section("P  the permission, the audit kinds, the workflow table");
 const counts = Object.fromEntries(RO.ROLE_KEYS.map((k) => [k, RO.ROLES[k].permissions.length]));
-check("P1", "one new permission, payroll:settings: 170 in 65 modules (Admin 165, HR 100, Finance 75, Employee 42, IT 57)", PM.ALL_PERMISSIONS.length === 170 && Object.keys(PM.PERMISSIONS).length === 65 && j(counts) === j({ admin: 165, hr: 100, fin: 75, emp: 42, it: 57 }), counts);
+check("P1", "one new permission, payroll:settings: 171 in 66 modules (Admin 166, HR 100, Finance 75, Employee 42, IT 57)", PM.ALL_PERMISSIONS.length === 171 /* FT1 (behaviour: integrations:manage) */ && Object.keys(PM.PERMISSIONS).length === 66 && j(counts) === j({ admin: 166, hr: 100, fin: 75, emp: 42, it: 57 }), counts);
 check("P2", "HR and the Admin hold it, nobody else, and it can't be granted or denied", ["hr", "admin"].every((k) => RO.ROLES[k].permissions.includes("payroll:settings")) && ["fin", "emp", "it"].every((k) => !RO.ROLES[k].permissions.includes("payroll:settings")) && !RO.OVERRIDABLE.includes("payroll:settings"));
 const NEW_KINDS = AU.AUDIT_KINDS.filter((k) => /^(payroll-|payitem-|advance-plan|advance-month|advance-recovered-in-pay)/.test(k) && !/^payroll-(file|paid|failed|held|released|arrears)/.test(k)); // PY2 (behaviour; its own kinds are checked in py2.mjs)
 check("P3", "16 new audit kinds, each with a label and under Money", NEW_KINDS.length === 16 && NEW_KINDS.every((k) => AU.AUDIT_LABEL[k] && AL.areaOf(k) === "Money"), NEW_KINDS);

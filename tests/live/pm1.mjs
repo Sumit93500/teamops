@@ -49,9 +49,9 @@ const usersAtStart = j(S.getAllUsers());
 
 // ---------- P ----------
 const perms = PM.ALL_PERMISSIONS, mods = Object.keys(PM.PERMISSIONS), R = RO.ROLES;
-check("P1", "170 permissions in 65 modules", perms.length === 170 /* PY1 (behaviour: payroll:settings) */ /* RC1 (behaviour: recruitment:manage) */ /* EN1 (behaviour: engagement:manage) */ && mods.length === 65, `${perms.length}/${mods.length}`);
+check("P1", "171 permissions in 66 modules", perms.length === 171 /* FT1 (behaviour: integrations:manage) */ /* PY1 (behaviour: payroll:settings) */ /* RC1 (behaviour: recruitment:manage) */ /* EN1 (behaviour: engagement:manage) */ && mods.length === 66, `${perms.length}/${mods.length}`);
 check("P2", "performance has one permission, manage, held by HR and the Admin only", j(PM.PERMISSIONS.performance) === j(["manage"]) && R.hr.permissions.includes("performance:manage") && R.admin.permissions.includes("performance:manage") && [R.fin, R.emp, R.it].every((r) => !r.permissions.some((p) => p.startsWith("performance:"))));
-check("P3", "Admin 165, HR 100, Finance 75, Employee 42, IT 57", j([R.admin, R.hr, R.fin, R.emp, R.it].map((r) => r.permissions.length)) === j([165 /* PY1 (behaviour: payroll:settings) */ /* RC1 (behaviour: recruitment:manage) */ /* EN1 (behaviour: engagement:manage) */, 100, 75, 42, 57]), j([R.admin, R.hr, R.fin, R.emp, R.it].map((r) => r.permissions.length)));
+check("P3", "Admin 166, HR 100, Finance 75, Employee 42, IT 57", j([R.admin, R.hr, R.fin, R.emp, R.it].map((r) => r.permissions.length)) === j([166 /* FT1 (behaviour: integrations:manage) */ /* PY1 (behaviour: payroll:settings) */ /* RC1 (behaviour: recruitment:manage) */ /* EN1 (behaviour: engagement:manage) */, 100, 75, 42, 57]), j([R.admin, R.hr, R.fin, R.emp, R.it].map((r) => r.permissions.length)));
 check("P4", "not overridable", !RO.OVERRIDABLE.some((p) => p.startsWith("performance:")));
 const KINDS = AU.AUDIT_KINDS.filter((k) => /^(perf-cycle|goal|oneonone|feedback|self-review)-/.test(k));
 check("P5", "every new audit kind has words (27)", KINDS.length === 27 && KINDS.every((k) => Boolean(AU.AUDIT_LABEL[k])), `${KINDS.length}`);

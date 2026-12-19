@@ -156,6 +156,11 @@ export const PERMISSIONS = {
   // PY1 (2026-12-16): docs/payroll-inputs.md. payroll:settings, in the payroll module above: PF and ESI applicability, the overtime limit, who is
   // eligible for overtime, and adding one-time items (HR, the Admin). Finance's side needs nothing new: payroll:create, advances:manage, salary:edit.
   // Not overridable. 169 -> 170 in 65 modules; Admin 165, HR 100, Finance 75, Employee 42, IT 57.
+
+  // FT1 (2026-12-19): docs/connected-apps.md. integrations:manage the Connected apps catalog: connect, change the non-secret settings of and
+  // disconnect an outside app (the Admin only, through every permission; not overridable). 170 -> 171 in 66 modules; Admin 166, HR 100,
+  // Finance 75, Employee 42, IT 57.
+  integrations:  ["manage"],
 };
 
 // Flatten it into one list like dashboard:view, approvals:view, and so on.

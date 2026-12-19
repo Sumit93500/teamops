@@ -46,7 +46,7 @@ const grade = (n, extra = {}) => MD.addEntry(PRIYA, "grades", { code: `GR-${n}`,
 // ---------- P ----------
 section("P  permissions and audit kinds");
 fresh();
-check("P1", "no new permission: 170", PM.ALL_PERMISSIONS.length === 170, PM.ALL_PERMISSIONS.length);
+check("P1", "no new permission: 170", PM.ALL_PERMISSIONS.length === 171 /* FT1 (behaviour: integrations:manage) */, PM.ALL_PERMISSIONS.length);
 const KINDS = ["md-entry-added", "md-entry-changed", "md-entry-status", "md-entry-deleted", "md-exported", "md-imported", "md-seedpack-downloaded"];
 check("P2", "the seven kinds exist, have words and sit in the Admin area", KINDS.every((k) => AU.AUDIT_KINDS.includes(k) && AU.AUDIT_LABEL[k] && AL.areaOf(k) === "Admin"));
 

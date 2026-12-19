@@ -17,7 +17,32 @@ import { bump } from "../data/bus.js";
 import { useToast } from "../ui/Toast.jsx";
 import { downloadFile } from "../ui/impex.jsx";
 import { STATUS_TONE, PRIORITY_TONE, capital, Words } from "../ui/helpdesk.jsx";
-import { HELPDESK_TICKET } from "../routes.js";
+import { HELPDESK_TICKET, pageUrl } from "../routes.js";
+import { ticketLabel, ticketIdFrom, SALARY_CATEGORY } from "../../../assets/js/data/helpdesk.js";   // FT1
+import { monthWords } from "../../../assets/js/data/pay-inputs-store.js";
+import { can } from "../../../assets/js/core/rbac.js";
+import "../design/ft1.css";
+
+// FT1: the id as people see it (HD-0042), with a button that copies it
+function TicketId({ id }) {
+  const toast = useToast();
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(ticketLabel(id)); toast(`Copied ${ticketLabel(id)}.`, "success"); } catch { toast("Couldn't copy. Select the id and copy it.", "danger"); }
+  };
+  return <span className="ft1-id" id="ticket-id"><span data-field="ticket-id">{ticketLabel(id)}</span><button type="button" className="ft1-copy" id="ticket-copy" aria-label={`Copy the ticket id ${ticketLabel(id)}`} onClick={copy}>Copy id</button></span>;
+}
+// FT1: what is wrong with pay and which payslip; the payslip opens read only when the viewer may already see it (their own, or payslips:view)
+function SalaryLine({ t }) {
+  if (t.category !== SALARY_CATEGORY || !t.salary) return null;
+  const may = t.salary.month && t.userId && (t.own ? can("payslip:view-own") : can("payslips:view"));
+  return (
+    <p className="ft1-salary" id="ticket-salary">
+      {t.salary.reason && <span data-field="salary-reason"><strong>What is wrong: </strong>{t.salary.reason}</span>}
+      {t.salary.month && <span data-field="salary-month"><strong>Payslip: </strong>{monthWords(t.salary.month)}</span>}
+      {may && <a className="ds-btn ds-btn--sm" id="ticket-payslip" href={`${pageUrl("payroll/payslip-view.html")}?employee=${encodeURIComponent(t.userId)}&month=${t.salary.month}`}>Open the payslip</a>}
+    </p>
+  );
+}
 
 const bytesOf = (data) => Uint8Array.from(atob(String(data).split(",")[1] ?? ""), (c) => c.charCodeAt(0));
 const when = (at) => `${formatDay(localDateOf(at), true)}, ${new Date(at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`;
@@ -157,7 +182,7 @@ function Content({ id }) {
   const download = () => { const r = ticketFile(userId, t.id); if (!r.ok) { toast(r.error, "danger"); return; } downloadFile({ name: r.file.name, mime: r.file.mime, bytes: bytesOf(r.file.data) }); };
   return (
     <>
-      <PageHeader title={t.subject} subtitle={`${t.id}, ${t.category}`} />
+      <PageHeader title={t.subject} subtitle={<><TicketId id={t.id} />{` · ${t.category}`}</>} />
       <div className="hd-pills" id="ticket-pills">
         <Pill tone={STATUS_TONE[t.status]} id="ticket-status">{TICKET_STATUS[t.status]}</Pill>
         <Pill tone={PRIORITY_TONE[t.priority]}>{`${capital(t.priority)} priority`}</Pill>
@@ -167,6 +192,7 @@ function Content({ id }) {
         <div className="ds-stack">
           <Card id="ticket-about" title="The question">
             <p className="hd-body"><Words text={t.description} /></p>
+            <SalaryLine t={t} />
             <Kv rows={[["From", t.own ? "You" : t.requesterName], ["Raised", formatDay(t.createdOn, true)], ["Answer due", formatDay(t.dueOn, true)], ["With", t.assigneeName || "Not assigned yet"], t.anonymous && t.own && ["Name", "Hidden from HR"]]} />
             {t.attachment && <div><button type="button" className="ds-btn ds-btn--sm" id="ticket-attachment" onClick={download}>{`Download ${t.attachment.name} (${formatSize(t.attachment.size)})`}</button></div>}
           </Card>
@@ -197,6 +223,6 @@ function Content({ id }) {
 
 export default function Ticket() {
   const [params] = useSearchParams();
-  const id = params.get("id") ?? "";
+  const raw = params.get("id") ?? "", id = ticketIdFrom(raw) ?? raw;   // FT1: ?id=HD-0042 opens HD-42
   return <OwnPage page={HELPDESK_TICKET} title="Ticket" allowed><Content key={id} id={id} /></OwnPage>;
 }

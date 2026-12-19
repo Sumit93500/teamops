@@ -97,9 +97,11 @@ const AD2_OWN = /^\/pages\/(access\/approval-workflows|system\/notifications|sys
 const AD1_OWN = /^\/pages\/system\/(report-catalog|audit-log)\.html/;
 // PM1: Performance too (checked in react/pm1.mjs)
 const PM1_OWN = /^\/pages\/performance\/performance\.html/;
+// FT1: Connected apps is the app's own Admin page (checked in react/ft1.mjs)
+const FT1_OWN = /^\/pages\/system\/connected-apps?\.html/;
 const sd1Links = (sections, drop) => (sections ?? []).flatMap((x) => x.items ?? []).filter((it) => !drop(it[1] ?? "")).map((it) => it.slice(0, 4)).sort((a, b) => (a[1] + a[0]).localeCompare(b[1] + b[0]));
 const sd1Old = (raw) => ({ ...ruledShell(raw), sections: sd1Links(withOffices(raw.sections), (p) => F2_PLACE.test(p)) });
-const sd1New = (raw, who) => ({ ...raw, sections: sd1Links(raw.sections, (p) => SD1_OWN.test(p) || MG1_OWN.test(p) || TE1_OWN.test(p) /* TE1 */ || CH1_OWN.test(p) /* CH1 */ || CD1_OWN.test(p) /* CD1 */ || OX1_OWN.test(p) /* OX1 */ || HD1_OWN.test(p) /* HD1 */ || PM1_OWN.test(p) /* PM1 */ || EN1_OWN.test(p) /* EN1 (behaviour) */ || AD1_OWN.test(p) /* AD1 */ || AD2_OWN.test(p) /* AD2 (behaviour) */ || RC1_OWN.test(p) /* RC1 (behaviour) */ || PY1_OWN.test(p) /* PY1 (behaviour) */ || CV1_VISITS.test(p) || I1_PAGE.test(p) || ((who === "hr" || who === "fin") && AS2_PAGES.test(p))) });
+const sd1New = (raw, who) => ({ ...raw, sections: sd1Links(raw.sections, (p) => SD1_OWN.test(p) || MG1_OWN.test(p) || TE1_OWN.test(p) /* TE1 */ || CH1_OWN.test(p) /* CH1 */ || CD1_OWN.test(p) /* CD1 */ || OX1_OWN.test(p) /* OX1 */ || HD1_OWN.test(p) /* HD1 */ || PM1_OWN.test(p) /* PM1 */ || FT1_OWN.test(p) /* FT1 */ || EN1_OWN.test(p) /* EN1 (behaviour) */ || AD1_OWN.test(p) /* AD1 */ || AD2_OWN.test(p) /* AD2 (behaviour) */ || RC1_OWN.test(p) /* RC1 (behaviour) */ || PY1_OWN.test(p) /* PY1 (behaviour) */ || CV1_VISITS.test(p) || I1_PAGE.test(p) || ((who === "hr" || who === "fin") && AS2_PAGES.test(p))) });
 const ruledPhone = (s) => (s.toggle?.[0] ? { ...s, shown: [s.shown[0], `About ${COMPANY}`, ...s.shown.slice(1)] } : s);
 // L1 (ruled): the brand panel's "© 2026 OfficeOS. All rights reserved." line is gone; the footer says "© <year> <company> · Powered by OfficeOS"
 const ruledAuth = (s) => ({ ...s, text: s.text?.replace(/^O OfficeOS /, `N ${COMPANY} `).replace(/ © 2026 OfficeOS\. All rights reserved\./, ""), title: s.title?.replace(/\| OfficeOS$/, `| ${COMPANY}`) });

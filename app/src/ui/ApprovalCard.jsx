@@ -54,7 +54,7 @@ import { PLACE_FLOW, placeRows } from "./places.jsx";   // CI2
 import { TRIP_FLOW, ADVANCE_FLOW, tripItem, tripRows, advanceItem, advanceRows } from "./travel.jsx";   // TE1
 import { EXIT_FLOW, WITHDRAWAL_FLOW, exitItem, withdrawalItem, planTaskItem, exitRows, withdrawalRows, taskRows, taskLink } from "./exitflow.jsx";   // OX1
 import { nudgesFor, markNudgeRead } from "../../../assets/js/data/company-documents.js";
-import { getTicket, helpdeskNoticesFor, markTicketRead, TICKET_STATUS } from "../../../assets/js/data/helpdesk.js";   // HD1
+import { getTicket, helpdeskNoticesFor, markTicketRead, TICKET_STATUS, ticketLabel } from "../../../assets/js/data/helpdesk.js";   // HD1; FT1 ticketLabel
 import { ticketUrl, capital as cap1 } from "./helpdesk.jsx";
 import { getGoal } from "../../../assets/js/data/perf-goals.js";   // PM1
 import { reopensWaitingFor } from "../../../assets/js/data/self-reviews.js";
@@ -120,7 +120,7 @@ const LOOKUP = { itApprovals: itLookup, leave: getRequest, corrections: getRegul
 const whoOf = (kind, r) => (kind === "tickets" ? r.requesterName : nameOf(r.userId));
 const NOTICE = { reply: "New reply", assigned: "Assigned to you", resolved: "Resolved" };
 const shiftName = (id) => getShift(id)?.name ?? "another shift";
-const WHAT = { settlements: () => "Final settlement", payitems: (i) => `${i.label}: ${i.name}`, requisitions: (r) => `Opening: ${r.designation}`, offers: (o) => `Offer: ${o.candidate}`, appeals: () => "Appeal against a review result", plans: () => "Improvement plan to start", goals: (g) => `Goal: ${g.title}`, reviewReopens: () => "Asks to reopen the self-review", tickets: (t) => `Helpdesk ${t.id}: ${t.subject}`, exits: () => "Resignation", exitWithdrawals: () => "Wants to withdraw the resignation", planTasks: (t) => `${t.what === "exit" ? "Exit" : "Onboarding"}: ${t.title}`, itApprovals: (r) => `IT request: ${IT_TYPES[r.type]?.label ?? r.type}`, leave: (r) => typeLabel(r.type), corrections: (r) => (isDayFix(r) ? "Attendance fix" : "Regularization"), shiftChanges: (r) => (r.type === "swap" ? "Shift swap" : "Shift change"), swapConsents: () => "Shift swap: your agreement", expenses: () => "Expense claim", assets: () => "Asset request", salary: () => "Salary change", locations: (r) => `${capital(r.kind)} home location change`, profile: () => "Bank and tax details change", overtime: () => "Overtime", unlock: () => "Locked account", visits: (v) => (v.sameDay ? "Visit, started today" : "Client / official visit"), visitLocations: (v) => `Visit location: ${v.side === "out" ? "check-out" : "check-in"} without a location`, places: (p) => (p.kind === "temporary" ? "Temporary place" : "Location change"), trips: (t) => `Trip: ${t.from} to ${t.to}`, advances: (a) => (a.tripId ? `Trip advance (${a.tripId})` : "Advance") };
+const WHAT = { settlements: () => "Final settlement", payitems: (i) => `${i.label}: ${i.name}`, requisitions: (r) => `Opening: ${r.designation}`, offers: (o) => `Offer: ${o.candidate}`, appeals: () => "Appeal against a review result", plans: () => "Improvement plan to start", goals: (g) => `Goal: ${g.title}`, reviewReopens: () => "Asks to reopen the self-review", tickets: (t) => `Helpdesk ${ticketLabel(t.id)}: ${t.subject}`, exits: () => "Resignation", exitWithdrawals: () => "Wants to withdraw the resignation", planTasks: (t) => `${t.what === "exit" ? "Exit" : "Onboarding"}: ${t.title}`, itApprovals: (r) => `IT request: ${IT_TYPES[r.type]?.label ?? r.type}`, leave: (r) => typeLabel(r.type), corrections: (r) => (isDayFix(r) ? "Attendance fix" : "Regularization"), shiftChanges: (r) => (r.type === "swap" ? "Shift swap" : "Shift change"), swapConsents: () => "Shift swap: your agreement", expenses: () => "Expense claim", assets: () => "Asset request", salary: () => "Salary change", locations: (r) => `${capital(r.kind)} home location change`, profile: () => "Bank and tax details change", overtime: () => "Overtime", unlock: () => "Locked account", visits: (v) => (v.sameDay ? "Visit, started today" : "Client / official visit"), visitLocations: (v) => `Visit location: ${v.side === "out" ? "check-out" : "check-in"} without a location`, places: (p) => (p.kind === "temporary" ? "Temporary place" : "Location change"), trips: (t) => `Trip: ${t.from} to ${t.to}`, advances: (a) => (a.tripId ? `Trip advance (${a.tripId})` : "Advance") };
 const CHAIN_STAGE = { manager: "Manager", hr: "HR" };
 const STAGE = {
   leave: (r) => CHAIN_STAGE[r.stage] ?? r.stage, corrections: (r) => CHAIN_STAGE[r.stage] ?? r.stage,
@@ -154,7 +154,7 @@ const ROWS = {
   places: placeRows,   // CI2
   trips: tripRows, advances: advanceRows,   // TE1
   exits: exitRows, exitWithdrawals: withdrawalRows, planTasks: taskRows,   // OX1
-  tickets: (t) => [["Ticket", t.id], ["Category", t.category], ["Priority", cap1(t.priority)], ["Status", TICKET_STATUS[t.status]], ["Due", formatDay(t.dueOn)]],   // HD1
+  tickets: (t) => [["Ticket", ticketLabel(t.id)], ["Category", t.category], ["Priority", cap1(t.priority)], ["Status", TICKET_STATUS[t.status]], ["Due", formatDay(t.dueOn)]],   // HD1
   goals: (g) => [["Goal", g.title], ["Weight", `${g.weight} of 100`], ["Due", formatDay(g.dueOn, true)], ["Cycle", g.cycleName]],   // PM1
   reviewReopens: (r) => [["Cycle", r.cycleName]],
   appeals: (a) => [["Cycle", a.cycleName], ...(a.late ? [["Late", "Yes"]] : [])],   // PM2
@@ -423,7 +423,7 @@ function BellPanel({ onClose }) {
               {help.slice(0, BELL_SHOWN).map((n) => (
                 <li key={n.id} data-ticket-notice={n.ticketId}>
                   <a className="bell-panel__item" href={ticketUrl(n.ticketId)} onClick={() => { markTicketRead(getCurrentUserId(), n.ticketId); bump(); }}>
-                    <span className="bell-panel__text"><span className="bell-panel__name">{`${n.ticketId}, ${n.subject}`}</span><span className="bell-panel__what">{NOTICE[n.kind] ?? n.kind}</span></span>
+                    <span className="bell-panel__text"><span className="bell-panel__name">{`${ticketLabel(n.ticketId)}, ${n.subject}`}</span><span className="bell-panel__what">{NOTICE[n.kind] ?? n.kind}</span></span>
                   </a>
                 </li>
               ))}

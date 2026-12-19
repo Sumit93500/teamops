@@ -5,8 +5,8 @@
 // BACK_LINKS: the child page -> (ctx) => { page, label } of its parent. ctx: { userId, search: URLSearchParams, may(href) }.
 import { APP_NAV } from "./appNav.js";
 import { mayOpenOx1Page } from "./ox1Access.js";   // OX1
-import { getTicket } from "../../../assets/js/data/helpdesk.js";   // HD1
-import { HELPDESK_TICKET, HELPDESK_QUEUE } from "../routes.js";
+import { getTicket, ticketIdFrom } from "../../../assets/js/data/helpdesk.js";   // HD1; FT1: ?id=HD-0042 too
+import { HELPDESK_TICKET, HELPDESK_QUEUE, CONNECTED_APPS, CONNECTED_APP } from "../routes.js";
 import { isRecruiter, isHiringManager } from "../../../assets/js/data/rec-store.js";   // RC1
 import { candidateFor } from "../../../assets/js/data/rec-candidates.js";
 import { offerFor } from "../../../assets/js/data/rec-offers.js";
@@ -28,9 +28,10 @@ export const BACK_LINKS = {
   "account/change-password.html": () => ({ page: PAGES.profile, label: "My profile" }),
   [ONBOARDING_PLAN]: () => (mayOpenOx1Page(ONBOARDING) ? { page: ONBOARDING, label: "Onboarding" } : null),   // OX1: HR comes from the list; an owner from their bell or inbox
   [EXIT_PLAN]: () => (mayOpenOx1Page(EXITS) ? { page: EXITS, label: "Exit" } : null),
+  [CONNECTED_APP]: () => ({ page: CONNECTED_APPS, label: "Connected apps" }),   // FT1
   [PLACE_REQUEST]: () => ({ page: MY_LOCATIONS, label: "My locations" }),   // CI2
   [HELPDESK_TICKET]: ({ userId, search }) => {   // HD1: HR back to the queue, the raiser to their own tickets
-    const t = getTicket(userId, search.get("id") ?? "");
+    const raw = search.get("id") ?? "", t = getTicket(userId, ticketIdFrom(raw) ?? raw);
     return t && !t.own ? { page: HELPDESK_QUEUE, label: "Helpdesk" } : { page: "requests/my-requests.html?tab=helpdesk", label: "My requests" };
   },
   // RC1: a recruiter back to Recruitment, the hiring manager to their openings, an interviewer to their interviews, an approver to the inbox

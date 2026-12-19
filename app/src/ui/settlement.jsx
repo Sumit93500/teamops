@@ -19,6 +19,7 @@ import { Tag, useDo, plural, rupees } from "./rec-parts.jsx";
 import "../design/py1.css";
 import "../design/py2.css";
 import { StatusPill } from "../components/StatusPill.jsx";
+import { NoticeNote } from "./exitft1.jsx";   // FT1
 
 const DOM = { draft: "neutral", "waiting-hr": "leave", "waiting-finance": "leave", approved: "approvals", paid: "money", rejected: "alert" };
 export const SettlementTag = ({ status }) => <StatusPill value={status} data-settlement-state={status} keep><Tag dom={DOM[status]} data-settlement-state={status}>{SETTLEMENT_STATUS[status]}</Tag></StatusPill>;   // RT2
@@ -69,6 +70,7 @@ export function PlanSettlement({ plan }) {
       <div className="ds-stack">
         {s?.statement && <Kv id="statement-kv" rows={[["Net payable", rupees(s.statement.net)], s.statement.toRecover > 0 && ["To recover from the person", rupees(s.statement.toRecover)], s.paidOn && ["Paid on", formatDay(s.paidOn, true)]]} />}
         {!s && d.no && <p className="ds-hint" id="statement-why-not">{d.no.error}</p>}
+        <NoticeNote plan={plan} />
         <div className="rc-actions">
           {s && <Link className="ds-btn ds-btn--sm" id="statement-open" to={settlementUrl(s.id)}>Open the statement</Link>}
           {!d.no && <button type="button" className={`ds-btn ds-btn--sm${s ? "" : " ds-btn--primary"}`} id="statement-build" onClick={build}>{s ? "Build it again" : "Build the statement"}</button>}

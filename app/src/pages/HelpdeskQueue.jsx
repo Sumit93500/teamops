@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { queueTickets, queueSummary, assignTicket, agentsFor, helpdeskSettings, setDueDays, saveCannedReply, removeCannedReply, HELPDESK_CATEGORIES, TICKET_PRIORITIES, TICKET_STATUS, DUE_MAX, TEXT_MAX } from "../../../assets/js/data/helpdesk.js";
+import { ticketLabel, ticketIdFrom, SALARY_REASONS } from "../../../assets/js/data/helpdesk.js";   // FT1
 import { deflectionCount } from "../../../assets/js/data/knowledge.js";
 import { formatDay } from "../../../assets/js/ui/leave-view.js";
 import { can } from "../../../assets/js/core/rbac.js";
@@ -22,19 +23,20 @@ import { HELPDESK_QUEUE } from "../routes.js";
 
 const ICON = { open: "M4 4h16v12H5.5L4 18z", late: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v6M12 16h.01", none: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M22 11h-6", star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z", book: "M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zM6 17h14" };
 const opts = (pairs) => pairs.map(([value, label]) => ({ value, label }));
-const BLANK = { status: "open-all", category: "", priority: "", assignee: "", overdue: "", q: "" };
+const BLANK = { status: "open-all", category: "", priority: "", assignee: "", overdue: "", q: "", salary: false, salaryReason: "" };   // FT1: salary, salaryReason
 
 function Queue() {
   const { userId } = useSession();
   const toast = useToast();
   const [f, setF] = useState(BLANK);
   const set = (k) => (v) => setF((s) => ({ ...s, [k]: v }));
-  const all = useData(() => queueTickets(userId, { status: f.status, category: f.category, priority: f.priority, assignee: f.assignee, overdue: f.overdue === "yes" }) ?? [], [userId, f]);
+  const all = useData(() => queueTickets(userId, { status: f.status, category: f.category, priority: f.priority, assignee: f.assignee, overdue: f.overdue === "yes", salary: f.salary, salaryReason: f.salary ? f.salaryReason : "" }) ?? [], [userId, f]);
   const people = useData(() => agentsFor("Other"), []);
-  const rows = all.filter((t) => `${t.id} ${t.subject} ${t.requesterName}`.toLowerCase().includes(f.q.trim().toLowerCase()));
-  const take = (t) => { const r = assignTicket(userId, t.id, userId); if (!r.ok) { toast(r.error, "danger"); return; } bump(); toast(`${t.id} is yours.`, "success"); };
+  const asId = ticketIdFrom(f.q);   // FT1: HD-0042, HD-42, #42 or 42
+  const rows = all.filter((t) => t.id === asId || `${t.id} ${ticketLabel(t.id)} ${t.subject} ${t.requesterName}`.toLowerCase().includes(f.q.trim().toLowerCase()));
+  const take = (t) => { const r = assignTicket(userId, t.id, userId); if (!r.ok) { toast(r.error, "danger"); return; } bump(); toast(`${ticketLabel(t.id)} is yours.`, "success"); };
   const columns = [
-    { key: "subject", label: "Ticket", render: (t) => <span className="hd-cell"><Link className="hd-link" to={ticketUrl(t.id)}>{t.subject}</Link><small>{`${t.id}, ${t.category}`}{t.overdue && <span className="hd-late">, overdue</span>}</small></span> },
+    { key: "subject", label: "Ticket", render: (t) => <span className="hd-cell"><Link className="hd-link" to={ticketUrl(t.id)}>{t.subject}</Link><small>{`${ticketLabel(t.id)}, ${t.category}${t.salary?.reason ? `: ${t.salary.reason}` : ""}`}{t.overdue && <span className="hd-late">, overdue</span>}</small></span> },
     { key: "requester", label: "Requester", render: (t) => t.requesterName },
     { key: "priority", label: "Priority", render: (t) => <Pill tone={PRIORITY_TONE[t.priority]}>{capital(t.priority)}</Pill> },
     { key: "due", label: "Due", sort: (t) => t.dueOn, render: (t) => (t.overdue ? <Pill tone="danger">{`Overdue, ${formatDay(t.dueOn)}`}</Pill> : formatDay(t.dueOn)) },
@@ -45,12 +47,14 @@ function Queue() {
   return (
     <Card id="queue-card" title="Queue" meta={`${rows.length} ${rows.length === 1 ? "ticket" : "tickets"}`}>
       <FilterBar label="Ticket filters" active={JSON.stringify(f) !== JSON.stringify(BLANK)} onClearAll={() => setF(BLANK)}>
-        <FilterSearch label="Search" value={f.q} onChange={set("q")} placeholder="Ticket, subject or name" />
+        <FilterSearch label="Search" value={f.q} onChange={set("q")} placeholder="HD-0042, subject or name" />
         <FilterSelect label="Status" value={f.status} onChange={set("status")} options={opts([["open-all", "Unfinished"], ...Object.entries(TICKET_STATUS)])} allLabel="All statuses" />
         <FilterSelect label="Category" value={f.category} onChange={set("category")} options={HELPDESK_CATEGORIES} allLabel="All categories" />
         <FilterSelect label="Priority" value={f.priority} onChange={set("priority")} options={opts(TICKET_PRIORITIES.map((p) => [p, capital(p)]))} allLabel="All priorities" />
         <FilterSelect label="Assigned" value={f.assignee} onChange={set("assignee")} options={opts([["me", "To me"], ["none", "Nobody"], ...people.map((p) => [p.id, p.name])])} allLabel="Anyone" />
         <FilterSelect label="Due" value={f.overdue} onChange={set("overdue")} options={opts([["yes", "Overdue only"]])} allLabel="Any" />
+        <button type="button" className={`status-chip${f.salary ? " is-on" : ""}`} id="queue-salary" aria-pressed={String(f.salary)} onClick={() => setF((s) => ({ ...s, salary: !s.salary, salaryReason: "" }))}>Salary</button>
+        {f.salary && <FilterSelect label="What is wrong" value={f.salaryReason} onChange={set("salaryReason")} options={opts(SALARY_REASONS.map((x) => [x, x]))} allLabel="Any reason" />}
       </FilterBar>
       <Table bare tableClass="table table--fit" columns={columns} rows={rows} rowKey={(t) => t.id} rowProps={(t) => ({ "data-ticket": t.id })} empty="No tickets match these filters." />
     </Card>

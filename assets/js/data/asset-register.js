@@ -224,6 +224,19 @@ export function assignmentHistory(viewerId, assetId) {
 }
 // OX1: how many assets the register shows with this person now: a count only (no asset is named), for data/exits.js's asset-return task.
 export const assetsHeldBy = (personId) => { const box = store.read(); return box.assets.filter((a) => { const s = stateOf(box, a.id); return s.status === "assigned" && s.holderId === personId; }).length; };
+// FT1: for data/exit-recovery.js (an exit plan's asset recovery; that module checks who may read it): the assets the person holds now, and the
+// ones they handed back on or after `since` (the day they resigned), with the tag, name and category; never a value.
+export function recoveryRowsOf(personId, since = null) {
+  const box = store.read(), held = [], back = [];
+  for (const a of box.assets) {
+    const s = stateOf(box, a.id);
+    if (s.status === "assigned" && s.holderId === personId) { held.push({ assetId: a.id, tag: a.tag, name: a.name, category: a.category, since: s.since }); continue; }
+    const r = since ? rowsOf(box, a.id).filter((x) => x.personId === personId && x.to && x.to >= since).at(-1) : null;
+    if (r) back.push({ assetId: a.id, tag: a.tag, name: a.name, category: a.category, date: r.to, byId: r.returnedTo, condition: r.conditionAtReturn });
+  }
+  const byTag = (x, y) => x.tag.localeCompare(y.tag, "en", { numeric: true });
+  return { held: held.sort(byTag), back: back.sort(byTag) };
+}
 // Every asset a person has held, newest first, with the tag: for the person themself, or assets:view-all.
 export function assignmentsOf(viewerId, personId) {
   const v = active(viewerId);

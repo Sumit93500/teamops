@@ -27,8 +27,8 @@ function GroupNames({ userId, groups, done }) {
           return (
             <li key={g.group}>
               <form className="al-group" data-group={g.group} onSubmit={(e) => { e.preventDefault(); if (done(renameGroup(userId, g.group, value), `Group name saved.`)) setDraft(({ [g.group]: _, ...rest }) => rest); }}>
-                <Field id={`cat-g-${g.group}`} label={g.renamed ? `${g.group} (renamed)` : g.group}>
-                  <Input id={`cat-g-${g.group}`} value={value} maxLength={MAX_LABEL} onChange={(e) => setDraft({ ...draft, [g.group]: e.target.value })} />
+                <Field id={`cat-g-${g.group.replace(/[^A-Za-z0-9]+/g, "-")}`} label={g.renamed ? `${g.group} (renamed)` : g.group}>{/* FT1: ids from group names with spaces */}
+                  <Input id={`cat-g-${g.group.replace(/[^A-Za-z0-9]+/g, "-")}`} value={value} maxLength={MAX_LABEL} onChange={(e) => setDraft({ ...draft, [g.group]: e.target.value })} />
                 </Field>
                 <button type="submit" className="ds-btn" disabled={value === g.label}>Save</button>
               </form>

@@ -243,7 +243,9 @@ if (ONLY.includes("S")) {
   await go(n, PI, "?tab=settlements"); await t.locator('#encash-card input[name="earned"]').check(); await clip(t, "#encash-save"); check("S17", "HR chooses the leave that is paid out", j((await store(t, "settlements")).encashable) === j(["earned"]));
   await as(n, "fin"); await go(n, PI, "?tab=settlements"); check("S18", "Finance reads it and can't change it", !(await has(t, "#encash-save")) && /Earned leave/.test(await rowText(t, "#encash-card")));
   await n.ctx.close();
-  const w = await make("hr"); await go(w, EXIT, "?id=XP-1"); await clip(w.t, "#statement-build"); await go(w, EXIT, "?id=XP-1"); check("S19", "an unfinished settlement doesn't stop the exit, and is said there", /The exit can be completed without it/.test(await rowText(w.t, "#exit-settlement-state")) && await w.t.locator("#exit-complete-go").isEnabled()); await w.ctx.close();
+  const w = await make("hr"); await go(w, EXIT, "?id=XP-1"); await clip(w.t, "#statement-build"); await go(w, EXIT, "?id=XP-1");
+  await clip(w.t, '#recovery-rows [data-waive]'); await w.t.fill("#recovery-waive-reason", "Kept for the handover week"); await w.t.locator('button[form="recovery-waive-form"]').click(); await sleep(w.t);   // FT1 (behaviour; the asset gate: react/ft1.mjs)
+  check("S19", "an unfinished settlement doesn't stop the exit, and is said there", /The exit can be completed without it/.test(await rowText(w.t, "#exit-settlement-state")) && await w.t.locator("#exit-complete-go").isEnabled()); await w.ctx.close();
 }
 
 if (ONLY.includes("A")) {

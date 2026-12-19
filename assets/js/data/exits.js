@@ -30,6 +30,8 @@ import { letterTemplates, issueLetter } from "./letters.js";
 import { recordLeaving } from "./employment-history.js";
 import { logEvent } from "./audit-trail.js";
 import { planSettled } from "./pay-payment-store.js";   // PY2
+import { recoveryProblem, waivedHeld } from "./exit-recovery.js";   // FT1: asset recovery (the gate) and the notice by grade
+import { gradeNoticeFor } from "./exit-notice.js";
 
 const RKEY = "exit-requests", PKEY = "exit-plans", IKEY = "exit-interviews", KIND = "exit";
 export const EXIT_REASONS = ["A new job", "Higher studies", "Moving to another city", "Family or personal reasons", "Health", "Starting a business", "Retirement", "Other"];
@@ -51,7 +53,7 @@ export const mayManageExits = (id) => mayManage(id, KIND);
 
 // ---------- the notice period ----------
 export const noticeSettings = () => { const n = rBox().notice ?? {}; return Object.fromEntries(EMPLOYMENT_TYPES.map((t) => [t, Number.isInteger(n[t]) ? n[t] : NOTICE_DEFAULT])); };
-export const noticeDaysFor = (userId) => noticeSettings()[getUser(userId)?.employmentType] ?? noticeSettings()["Full-time"];
+export const noticeDaysFor = (userId) => gradeNoticeFor(userId)?.days ?? noticeSettings()[getUser(userId)?.employmentType] ?? noticeSettings()["Full-time"];   // FT1: the grade's days when HR set them
 export const proposedLastDay = (userId, today = todayLocal()) => addDays(today, noticeDaysFor(userId));
 export function setNoticeDays(actorId, values = {}) {
   if (!mayManageExits(actorId)) return fail("You can't change the notice period.");
@@ -234,7 +236,7 @@ export function setExitTask(actorId, planId, taskId, what, noteText = "") {
   if (!plan || plan.status !== "open") return fail("That exit plan isn't open.");
   const task = plan.tasks.find((x) => x.id === taskId);
   if (what === "done" && task && (runsPlan(actorId, KIND, plan) || ownersOf(KIND, plan, task).includes(actorId))) {
-    const held = task.kind === "asset" ? assetsHeldBy(plan.userId) : 0;
+    const held = task.kind === "asset" ? assetsHeldBy(plan.userId) - waivedHeld(plan.id) : 0;   // FT1: an asset HR waived doesn't hold the task
     if (held) return fail(`${held} ${held === 1 ? "asset is" : "assets are"} still with ${getUser(plan.userId)?.name ?? plan.userId} in the register: record the return there first.`);
     if (task.kind === "interview" && !interviewOf(planId)) return fail("Save the exit interview first.");
     if (task.kind === "settlement" && !plan.settlement) return fail("Save the final settlement record first.");
@@ -306,6 +308,8 @@ export function completeExitProblem(actorId, planId) {
   if (open.length) return fail(`${open.length} required ${open.length === 1 ? "task is" : "tasks are"} still open: ${open.map((x) => x.title).join("; ")}.`);
   if (r?.status !== "approved") return fail("The resignation isn't approved.");
   if (r.withdrawal) return fail("They asked to withdraw the resignation: decide that first.");
+  const assets = recoveryProblem(planId);   // FT1: every asset returned or waived
+  if (assets) return fail(assets);
   return null;
 }
 function close(actorId, planId, today) {

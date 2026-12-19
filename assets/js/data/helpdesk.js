@@ -22,6 +22,7 @@ import { dayOffChecker, dayNumber, isoFromDayNumber } from "./holidays.js";
 import { todayLocal } from "./approvers.js";
 import { toStored, fileMeta, FULL } from "./stored-file.js";
 import { logEvent } from "./audit-trail.js";
+import { payslipsFor } from "./payroll-store.js";   // FT1: "Which payslip" is one of the person's own
 
 const KEY = "helpdesk-tickets", SKEY = "helpdesk-settings";
 export const GRIEVANCE = "Grievance";
@@ -31,6 +32,14 @@ export const TICKET_STATUS = { open: "Open", "in-progress": "In progress", waiti
 export const DUE_DEFAULTS = { "Payslip and pay": 2, "Letters and documents": 3, "Leave and attendance": 1, "Policy question": 2, Benefits: 3, [GRIEVANCE]: 2, Other: 3 };
 export const REOPEN_DAYS = 7, DUE_MAX = 30, SUBJECT_MAX = 120, TEXT_MAX = 2000, CANNED_MAX = 20;
 const DONE = ["resolved", "closed", "withdrawn"];
+// FT1 (2026-12-19): a ticket's id is stored as it always was (HD-n, from the counter that is never reused: a withdrawn ticket keeps its id);
+// people see it as HD-0042 everywhere, and the search finds it with or without the zeros (HD-42, hd-0042, #42, 42).
+export const ticketLabel = (id) => { const m = /^HD-(\d+)$/.exec(String(id ?? "")); return m ? `HD-${m[1].padStart(4, "0")}` : String(id ?? ""); };
+export const ticketIdFrom = (q) => { const m = /^\s*(?:hd[-\s]?|#)?0*(\d{1,9})\s*$/i.exec(String(q ?? "")); return m ? `HD-${Number(m[1])}` : null; };
+// FT1: a NEW ticket in "Payslip and pay" may say what is wrong and which of the person's own payslips (a month key); older tickets have neither.
+export const SALARY_CATEGORY = "Payslip and pay";
+export const SALARY_REASONS = ["Wrong amount", "Missing allowance", "Wrong deduction", "Late payment", "Tax/TDS query", "Arrears", "Other"];
+export const ownPayslipMonths = (userId, today = todayLocal()) => (active(userId) ? payslipsFor(userId, today).map((p) => p.month) : []);
 
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
@@ -138,7 +147,8 @@ export function queueTickets(viewerId, f = {}, today = todayLocal()) {
   if (!mayManageHelpdesk(viewerId)) return null;
   return box().list.filter((t) => isAgent(viewerId, t)).map((t) => view(t, viewerId, today))
     .filter((t) => (!f.status || (f.status === "open-all" ? !DONE.includes(t.status) : t.status === f.status)) && (!f.category || t.category === f.category) && (!f.priority || t.priority === f.priority)
-      && (!f.assignee || (f.assignee === "me" ? t.assigneeId === viewerId : f.assignee === "none" ? !t.assigneeId : t.assigneeId === f.assignee)) && (!f.overdue || t.overdue))
+      && (!f.assignee || (f.assignee === "me" ? t.assigneeId === viewerId : f.assignee === "none" ? !t.assigneeId : t.assigneeId === f.assignee)) && (!f.overdue || t.overdue)
+      && (!f.salary || t.category === SALARY_CATEGORY) && (!f.salaryReason || t.salary?.reason === f.salaryReason))   // FT1
     .sort((a, b) => Number(b.overdue) - Number(a.overdue) || newestFirst(a, b));
 }
 export function queueSummary(viewerId, today = todayLocal()) {
@@ -203,6 +213,14 @@ export function createTicket(userId, f = {}, file = null, today = todayLocal()) 
   if (description.length < 4 || description.length > TEXT_MAX) return fail(`Describe it (up to ${TEXT_MAX} characters).`, "description");
   const priority = f.priority || "normal";
   if (!TICKET_PRIORITIES.includes(priority)) return fail("Choose a priority.", "priority");
+  let salary = null;   // FT1
+  if (f.salary && (f.salary.reason || f.salary.month)) {
+    if (f.category !== SALARY_CATEGORY) return fail("Only a Payslip and pay ticket says which payslip.", "salary");
+    const reason = f.salary.reason || "", month = f.salary.month || "";
+    if (reason && !SALARY_REASONS.includes(reason)) return fail("Choose what is wrong.", "salaryReason");
+    if (month && !ownPayslipMonths(userId, today).includes(month)) return fail("Choose one of your own payslips.", "salaryMonth");
+    salary = { reason: reason || null, month: month || null };
+  }
   let attachment = null;
   if (file) {
     const s = toStored("helpdesk-attachment", file);
@@ -212,7 +230,7 @@ export function createTicket(userId, f = {}, file = null, today = todayLocal()) 
   const b = box();
   const t = { id: `HD-${b.next}`, userId, anonymous: Boolean(f.anonymous), category: f.category, subject, description, priority, status: "open", assigneeId: null, attachment,
     dueDays: helpdeskSettings().dueDays[f.category], createdOn: today, createdAt: iso(), resolution: "", resolvedOn: null, resolvedAt: null, resolvedBy: null, rating: null,
-    comments: [], notes: [], history: [] };
+    comments: [], notes: [], history: [], ...(salary ? { salary } : {}) };
   note(t, userId, "raised");
   b.list.push(t);
   b.next += 1;
@@ -339,6 +357,7 @@ export function rateTicket(userId, id, score, comment = "", today = todayLocal()
 export function searchTickets(viewerId, query, today = todayLocal()) {
   const q = String(query ?? "").trim().toLowerCase();
   if (!q) return { own: [], queue: [] };
-  const hit = (t, extra = "") => `${t.id} ${t.subject} ${t.category} ${extra}`.toLowerCase().includes(q);
+  const asId = ticketIdFrom(q);   // FT1: HD-0042, HD-42, #42 or 42 find HD-42
+  const hit = (t, extra = "") => t.id === asId || `${t.id} ${ticketLabel(t.id)} ${t.subject} ${t.category} ${extra}`.toLowerCase().includes(q);
   return { own: ticketsFor(viewerId, today).filter((t) => hit(t)).slice(0, 5), queue: (queueTickets(viewerId, {}, today) ?? []).filter((t) => hit(t, t.requesterName === "Anonymous" ? "" : t.requesterName)).slice(0, 5) };
 }

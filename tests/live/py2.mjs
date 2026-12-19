@@ -101,7 +101,7 @@ const lineOf = (st, key) => st.lines.find((l) => l.key === key);
 section("P  permissions, audit kinds, the workflow table, the bell's events, the stores");
 await group("P", async () => {
   const counts = Object.fromEntries(RO.ROLE_KEYS.map((k) => [k, RO.ROLES[k].permissions.length]));
-  check("P1", "no new permission: 170 in 65 modules; payroll:create is Finance's and the Admin's", PM.ALL_PERMISSIONS.length === 170 && Object.keys(PM.PERMISSIONS).length === 65 && j(counts) === j({ admin: 165, hr: 100, fin: 75, emp: 42, it: 57 }) && j(RO.ROLE_KEYS.filter((k) => RO.ROLES[k].permissions.includes("payroll:create"))) === j(["admin", "fin"]), counts);
+  check("P1", "no new permission: 171 in 66 modules; payroll:create is Finance's and the Admin's", PM.ALL_PERMISSIONS.length === 171 /* FT1 (behaviour: integrations:manage) */ && Object.keys(PM.PERMISSIONS).length === 66 && j(counts) === j({ admin: 166, hr: 100, fin: 75, emp: 42, it: 57 }) && j(RO.ROLE_KEYS.filter((k) => RO.ROLES[k].permissions.includes("payroll:create"))) === j(["admin", "fin"]), counts);
   const kinds = AU.AUDIT_KINDS.filter((k) => /^(payroll-(file|paid|failed|held|released|arrears)|settlement-|advance-recovered-in-settlement)/.test(k));
   check("P2", "16 new audit kinds, each with a label and under Money", kinds.length === 16 && kinds.every((k) => AU.AUDIT_LABEL[k] && AL.areaOf(k) === "Money"), kinds);
   fresh();

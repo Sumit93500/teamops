@@ -21,6 +21,7 @@ import { Progress, TaskGroups } from "../ui/checklists.jsx";
 import { PlanSettlement } from "../ui/settlement.jsx";   // PY2
 import { settlementOfPlan, SETTLEMENT_STATUS } from "../../../assets/js/data/settlements.js";
 import { EXIT_PLAN } from "../routes.js";
+import { RecoveryCard, NoticeCard } from "../ui/exitft1.jsx";   // FT1
 
 function InterviewForm({ plan, saved, onDone }) {
   const { userId } = useSession();
@@ -125,6 +126,8 @@ function Content() {
           <Progress plan={p} />
           <TaskGroups plan={p} kind="exit" extra={special} readOnly={p.status !== "open"} act={(t, what, note) => setExitTask(userId, p.id, t.id, what, note)} />
         </Card>
+        <RecoveryCard plan={p} />{/* FT1 */}
+        <NoticeCard plan={p} />
         {p.runs && (
           <div className="ox-two">
             <Card id="exit-interview" title="Exit interview" meta="HR and the Admin only" actions={d.interview && p.status === "open" ? <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" onClick={() => setOpen("interview")}>Edit</button> : null}>

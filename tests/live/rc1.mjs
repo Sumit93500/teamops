@@ -76,7 +76,7 @@ const offerReady = (c, r) => { const o = must(OF.prepareOffer(PRIYA, c, r, OFFER
 section("P  permission, audit kinds, events, workflow table");
 fresh();
 const counts = Object.fromEntries(RO.ROLE_KEYS.map((k) => [k, RO.ROLES[k].permissions.length]));
-check("P1", "one new permission, recruitment:manage: 169 in 65 modules (Admin 165, HR 100, Finance 75, Employee 42, IT 57)", PM.ALL_PERMISSIONS.length === 170 /* PY1 (behaviour: payroll:settings) */ && Object.keys(PM.PERMISSIONS).length === 65 && j(counts) === j({ admin: 165, hr: 100, fin: 75, emp: 42, it: 57 }), j(counts));
+check("P1", "one new permission, recruitment:manage: 169 in 65 modules (Admin 166, HR 100, Finance 75, Employee 42, IT 57)", PM.ALL_PERMISSIONS.length === 171 /* FT1 (behaviour: integrations:manage) */ /* PY1 (behaviour: payroll:settings) */ && Object.keys(PM.PERMISSIONS).length === 66 && j(counts) === j({ admin: 166, hr: 100, fin: 75, emp: 42, it: 57 }), j(counts));
 check("P2", "HR and the Admin hold it, nobody else", [AARAV, PRIYA].every((u) => RO.hasPermission(S.getUser(u), "recruitment:manage")) && [KABIR, SNEHA, ROHAN].every((u) => !RO.hasPermission(S.getUser(u), "recruitment:manage")));
 const REC = AU.AUDIT_KINDS.filter((k) => k.startsWith("rec-"));
 check("P3", "every recruitment audit kind has a label; the settings one is in the Admin area, the rest under People", REC.length === 31 && REC.every((k) => AU.AUDIT_LABEL[k] && AL.areaOf(k) === (k === "rec-settings-changed" ? "Admin" : "People")), REC.length);

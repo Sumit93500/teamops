@@ -23,6 +23,7 @@ import { downloadFile } from "../ui/impex.jsx";
 import { MASTER_DATA, pageUrl } from "../routes.js";
 import "../design/ad2.css";
 import "../design/md1.css";
+import "../design/ft1.css";   // FT1: the card's one-line description
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const day = (iso) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : "Not changed here");
@@ -178,6 +179,7 @@ function Lists({ userId }) {
             {cards.filter((c) => c.group === g).map((c) => (
               <button key={c.key} type="button" className={`md-card${open === c.key ? " is-open" : ""}`} data-list={c.key} aria-pressed={String(open === c.key)} onClick={() => setOpen(open === c.key ? null : c.key)}>
                 <span className="md-card__top"><strong>{c.label}</strong><Pill tone={c.fixed ? "" : "success"}>{c.fixed ? (c.key === "designations" ? "Fixed, grade link here" : "Fixed in the app") : c.editable ? "Editable" : "Read only"}</Pill></span>
+                {c.about && <span className="md-card__about">{c.about}</span>}
                 <span className="md-card__nums"><span><b>{c.count}</b> {c.count === 1 ? "entry" : "entries"}</span><span><b>{c.inUse}</b> in use</span></span>
                 <span className="md-card__last">{`Last change: ${day(c.lastChange)}`}</span>
               </button>

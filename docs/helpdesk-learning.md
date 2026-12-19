@@ -40,6 +40,17 @@ was resolved. Within those 7 days the requester may reopen it (back to `in-progr
 - Rating 1 to 5 with a comment, once, on a resolved or closed ticket; HR sees the average.
 - Bell: one unread line per ticket per person. A ticket already waiting on the person shows as the waiting item only.
 
+**Ticket ids (FT1):** stored as they always were, `HD-n`, from a counter that is never reused (a withdrawn ticket keeps its id). Shown as
+**HD-0042** everywhere: the queue, My requests, the ticket page (with a **Copy id** button), the bell, the inbox, the dashboard, the search and
+the toasts. `?id=HD-0042` opens HD-42. The queue's search and the header search find a ticket by HD-0042, HD-42, hd-42, #42, 42 or 0042
+(`ticketLabel`, `ticketIdFrom` in `assets/js/data/helpdesk.js`). The audit log keeps the stored id.
+
+**Salary tickets (FT1):** a NEW ticket in Payslip and pay may say what is wrong (Wrong amount, Missing allowance, Wrong deduction, Late payment,
+Tax/TDS query, Arrears, Other) and which payslip, chosen from the person's OWN payslips and kept as a month key: `salary { reason, month }`, only
+on such tickets; older tickets are unchanged. The ticket shows both; **Open the payslip** opens it read only for the requester
+(`payslip:view-own`) or a handler who already has `payslips:view`, never on an anonymous ticket for anyone else. The queue has a **Salary**
+chip (Payslip and pay only) with a filter by what is wrong. No new permission.
+
 ## Knowledge base
 
 Plain text articles (no HTML), with links and line breaks, tags, published or draft. While a ticket subject is typed, up to 3 published articles
@@ -62,6 +73,8 @@ own course. Managers see their direct reports' mandatory training, read only. A 
 - **Helpdesk summary** (`helpdesk:manage`): by category, tickets, open, overdue, resolved, days to resolve, satisfaction. Grievances only for
   `helpdesk:grievances`.
 - **Training status** (`learning:manage`; a manager their own team): assigned, done, overdue by course and department.
+- **Tickets by category, age and SLA** and **Salary tickets by sub-reason** (FT1, `helpdesk:manage`): counts only, no names; Grievances only for
+  `helpdesk:grievances`. See [ft1-gaps.md](ft1-gaps.md).
 
 ## Two layout fixes
 

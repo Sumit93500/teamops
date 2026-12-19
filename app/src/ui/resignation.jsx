@@ -13,6 +13,7 @@ import { settlementOfRequest } from "../../../assets/js/data/settlements.js";   
 import { settlementUrl } from "../data/payNews.js";
 import "../design/ox1.css";
 import { StatusPill } from "../components/StatusPill.jsx";
+import { NoticeLine } from "./exitft1.jsx";   // FT1
 
 const TONE = { "waiting-manager": "info", "waiting-hr": "info", approved: "success", rejected: "danger", withdrawn: "", completed: "" };
 const LAST = { rejected: "rejected", withdrawn: "withdrawn" };
@@ -28,6 +29,7 @@ export function ResignationCard() {
       <div className="ds-stack">
         {r ? <Kv rows={[["Last working day", formatDay(r.lastDay, true)], r.lastDay !== r.askedLastDay && ["You asked for", formatDay(r.askedLastDay, true)], ["Reason", r.reason], why && ["Note", why], r.withdrawal && ["Withdrawal", "Waiting for HR"], declined && ["Withdrawal declined", declined]]} />
           : <p className="ds-hint">Your manager approves it first, then HR.</p>}
+        {live && <NoticeLine r={r} />}
         <div className="ox-row__actions">
           {d.plan && <Link className="ds-btn ds-btn--primary ds-btn--sm" id="my-exit-tasks" to={`${pageUrl(EXIT_PLAN)}?id=${d.plan.id}`}>Your exit tasks</Link>}
           {d.fs && <Link className="ds-btn ds-btn--sm" id="my-settlement" to={settlementUrl(d.fs.id)}>Your final settlement</Link>}

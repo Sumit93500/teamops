@@ -19,6 +19,8 @@ No new permission: still 170 in 65 modules. It extends what exists; it is not a 
 Finance cannot open the page (it holds none of the two opening permissions); the band rule is still enforced in the data layer.
 Every data function checks again; the screen only draws what the data layer allows.
 
+Since FT1 each card also says in one line what its list is for (`about` in `listCards`), under its name.
+
 ## The list map (how each list is stored)
 
 | list | lives in | records keep | here |
