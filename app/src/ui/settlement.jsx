@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { SETTLEMENT_STATUS, ENCASHABLE_TYPES, encashableTypes, maySetEncashable, setEncashable, settlementsFor, settlementsDue, settlementOfPlan, buildSettlement, buildProblem } from "../../../assets/js/data/settlements.js";
+import { GRATUITY_YEARS_RULES, gratuityYearsRule, setGratuityYears } from "../../../assets/js/data/settlements.js";   // RT3
 import { monthWords } from "../../../assets/js/data/pay-inputs-store.js";
 import { getUser } from "../../../assets/js/data/store.js";
 import { employmentOf } from "../../../assets/js/data/employment.js";
@@ -25,7 +26,8 @@ const DOM = { draft: "neutral", "waiting-hr": "leave", "waiting-finance": "leave
 export const SettlementTag = ({ status }) => <StatusPill value={status} data-settlement-state={status} keep><Tag dom={DOM[status]} data-settlement-state={status}>{SETTLEMENT_STATUS[status]}</Tag></StatusPill>;   // RT2
 export const netWords = (st) => `${rupees(st.net)} to pay${st.toRecover ? `, ${rupees(st.toRecover)} to recover` : ""}`;
 
-const Line = ({ l }) => <div className="pay-line pay-line--input" data-line={l.key} data-source={l.source}><dt>{l.name}<small className="pay-line__how">{l.how}</small></dt><dd data-field={l.key}>{rupees(l.amount)}</dd></div>;
+// RT3: a proposed line (the notice, until HR confirms it) says so beside its name
+const Line = ({ l }) => <div className="pay-line pay-line--input" data-line={l.key} data-source={l.source} data-proposed={l.proposed ? "" : undefined}><dt>{l.name}{l.proposed && <> <span className="rt3-proposed" data-dom="leave">Proposed: HR confirms</span></>}<small className="pay-line__how">{l.how}</small></dt><dd data-field={l.key}>{rupees(l.amount)}</dd></div>;
 // s: settlementFor(viewer, id). The payslip's sheet, so it prints the same way.
 export function Statement({ s }) {
   const st = s.statement, u = getUser(s.userId), side = (x) => st.lines.filter((l) => l.side === x), taken = side("deduction");
@@ -97,6 +99,25 @@ function EncashCard() {
     </Card>
   );
 }
+// RT3: how gratuity years are counted (HR): the Act rule by default, or completed years only. Who qualifies and the formula don't change.
+function GratuityYearsCard() {
+  const { userId } = useSession();
+  const run = useDo();
+  const d = useData(() => ({ now: gratuityYearsRule(), may: maySetEncashable(userId) }), [userId]);
+  const [pick, setPick] = useState(null), value = pick ?? d.now;
+  const save = (e) => { e.preventDefault(); const r = setGratuityYears(userId, value); if (run(r, r.changed === false ? "Nothing changed." : "Saved.")) setPick(null); };
+  return (
+    <Card id="gratuity-years-card" title="Gratuity years" meta={GRATUITY_YEARS_RULES[d.now]}>
+      <form className="ds-stack" onSubmit={save}>
+        <fieldset className="ox-checks" disabled={!d.may}><legend>The years gratuity is paid for, once someone has 5 completed years</legend>
+          {Object.entries(GRATUITY_YEARS_RULES).map(([k, label]) => <label key={k}><input type="radio" name="gratuity-years" value={k} checked={value === k} onChange={() => setPick(k)} /> {label}</label>)}
+        </fieldset>
+        <p className="ds-hint">{"The Act rule counts the completed years, plus one when more than six months is left over. Statements already sent keep their figures."}</p>
+        {d.may ? <div><button type="submit" className="ds-btn" id="gratuity-years-save" disabled={pick === null || pick === d.now}>Save</button></div> : <p className="ds-hint">HR changes this.</p>}
+      </form>
+    </Card>
+  );
+}
 export function SettlementsTab() {
   const { userId } = useSession();
   const run = useDo(), navigate = useNavigate();
@@ -123,6 +144,7 @@ export function SettlementsTab() {
         {d.list.length ? <Table bare tableId="settlements-table" columns={columns} rows={d.list} rowProps={(s) => ({ "data-settlement": s.id })} /> : <EmptyState title="No settlements yet" text="An approved exit with its settlement record saved shows up here." />}
       </Card>
       <EncashCard />
+      <GratuityYearsCard />
     </>
   );
 }

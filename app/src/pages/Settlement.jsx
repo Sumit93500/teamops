@@ -2,7 +2,7 @@
 // is approved, without the notes (data/settlements.js settlementFor). Print or save as PDF prints the statement alone. docs/payroll-payment-settlement.md
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { settlementFor, sendSettlement, decideSettlement, waiveNotice } from "../../../assets/js/data/settlements.js";
+import { settlementFor, sendSettlement, decideSettlement, waiveNotice, confirmNotice } from "../../../assets/js/data/settlements.js";
 import OwnPage from "../ui/OwnPage.jsx";
 import { PageHeader, Card } from "../components/Layout.jsx";
 import { EmptyState } from "../components/Basics.jsx";
@@ -14,7 +14,8 @@ import { paymentUrl } from "../data/payNews.js";
 import { can } from "../../../assets/js/core/rbac.js";
 import { EXIT_PLAN, SETTLEMENT, pageUrl } from "../routes.js";
 
-const WHAT = { built: "Built", sent: "Sent for approval", "approved-hr": "Approved by HR", approved: "Approved by Finance", rejected: "Not approved", paid: "Paid", "notice-waived": "Notice waived", "notice-charged": "Notice charged again" };
+const WHAT = { built: "Built", sent: "Sent for approval", "approved-hr": "Approved by HR", approved: "Approved by Finance", rejected: "Not approved", paid: "Paid", "notice-waived": "Notice waived", "notice-charged": "Notice charged again",
+  "notice-confirmed": "Notice line confirmed", "notice-unconfirmed": "Notice confirmation taken back" };   // RT3
 const ORDER = ["draft", "waiting-hr", "waiting-finance", "approved", "paid"];
 function steps(s) {
   const last = (what) => s.history.filter((h) => h.what === what).at(-1), by = (what) => (last(what) ? `${last(what).byName}, ${dayTime(last(what).at)}` : "");
@@ -35,10 +36,13 @@ function Manage({ s }) {
           <Steps id="settlement-steps" label="Steps" steps={steps(s)} />
           {!ready && <div className="rc-warn" id="settlement-problems" data-dom="leave"><p>{s.status === "draft" ? "It can't be sent yet:" : "It can't be approved yet:"}</p><ul>{s.problems.map((p) => <li key={p}>{p}</li>)}</ul></div>}
           {s.waiver && <p className="pi-advice" id="settlement-waiver" data-dom="approvals">{`Notice waived by ${s.waiver.byName}: ${s.waiver.reason}`}</p>}
+          {s.mayConfirmNotice && <p className="pi-advice" id="settlement-notice-proposed" data-dom="leave">The notice line is proposed: confirm it, or waive the notice, before it is sent.</p>}
+          {s.noticeConfirmed && !s.mayConfirmNotice && s.status === "draft" && <p className="pi-advice" id="settlement-notice-confirmed" data-dom="approvals">{`Notice line confirmed by ${s.noticeConfirmed.byName}`}</p>}
           {s.status === "rejected" && <p className="ds-hint">Build it again from the exit plan or Payroll inputs.</p>}
           <div className="rc-actions">
             {s.mayDecide && <Decide id="settlement" what={s.id} act={(decision, text) => decideSettlement(s.id, userId, decision, text)} />}
             {s.maySend && <button type="button" className="ds-btn ds-btn--primary" id="settlement-send" disabled={!ready} aria-describedby={ready ? undefined : "settlement-problems"} onClick={send}>Send for approval</button>}
+            {s.mayConfirmNotice && <button type="button" className="ds-btn" id="notice-confirm" onClick={() => run(confirmNotice(userId, s.id, true), "The notice line is confirmed.")}>Confirm the notice line</button>}
             {s.mayWaive && !s.waiver && <button type="button" className="ds-btn" id="notice-waive" onClick={() => setWaiving(true)}>Waive the notice</button>}
             {s.mayWaive && s.waiver && <button type="button" className="ds-btn" id="notice-charge" onClick={() => run(waiveNotice(userId, s.id, false), "The notice is charged again.")}>Charge the notice again</button>}
             {s.status === "approved" && can("payroll:create") && s.statement.net > 0 && <Link className="ds-btn ds-btn--primary" id="settlement-pay" to={paymentUrl(s.month)}>Open Payment</Link>}

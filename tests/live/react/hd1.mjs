@@ -327,7 +327,9 @@ if (ONLY.includes("R")) {
     window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }); await new Promise((r) => setTimeout(r, 300));
     const fab = document.querySelector(".nova-fab")?.getBoundingClientRect();
     if (!fab) return ["no Nova button"];
-    const end = document.querySelector("main").getBoundingClientRect().bottom;   // the content itself ends above the button, whatever the last row holds
+    const bar = document.querySelector(".topbar")?.getBoundingClientRect();   // RT3: on a phone the button sits in the sticky top bar, over nothing of the page
+    if (bar && fab.top >= bar.top - 1 && fab.bottom <= bar.bottom + 1) return innerWidth <= 560 ? [] : ["the button is in the top bar above the phone layout"];
+    const m = document.querySelector("main"), end = m.getBoundingClientRect().bottom - parseFloat(getComputedStyle(m).paddingBottom);   // the content itself ends above the button, whatever the last row holds (RT3: less the reserved band)
     if (end > fab.top + 0.5) return [`the content ends ${Math.round(end - fab.top)}px below the top of Nova`];
     return [...document.querySelectorAll("main button, main a, main input, main select, main textarea, main summary")].filter((e) => { const b = e.getBoundingClientRect(); return b.width && b.height && b.left < fab.right && b.right > fab.left && b.top < fab.bottom && b.bottom > fab.top; }).map((e) => e.textContent.trim() || e.id || e.tagName);
   });

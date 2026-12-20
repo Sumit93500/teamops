@@ -14,6 +14,7 @@ import { isDayFix, dayFixRole, kindLabel } from "../../../assets/js/data/attenda
 import { waitingFor } from "../data/waiting.js";
 import { currentApproverName } from "../../../assets/js/data/leave-store.js";
 import { el, formatDay, statusBadge, departmentName, decisionOf, nameOf, personCell } from "../../../assets/js/ui/leave-view.js";
+import { statusPillEl } from "../components/StatusPill.jsx";   // RT3
 import { issueLabel } from "../../../assets/js/ui/attendance-view.js";
 import { correctionContext } from "../../../assets/js/data/night-fix.js";   // CV1
 import Frame from "../ui/Frame.jsx";
@@ -56,7 +57,8 @@ function timesCell(request) {
 // regularization.js row(); the buttons call the page's current handlers (on.current)
 function row(request, tab, mineIds, on, canDecide) {
   const tr = el("tr");
-  const status = el("td"); status.append(statusBadge(request.status));
+  // RT3: the shared status pill; the export keeps the old word (data-csv)
+  const status = el("td"), old = statusBadge(request.status); status.dataset.csv = old.textContent; status.append(statusPillEl(request.status, "regularization", old));
   const actions = el("td", "table__actions");
   actions.hidden = tab !== "pending";
   if (tab === "pending") {

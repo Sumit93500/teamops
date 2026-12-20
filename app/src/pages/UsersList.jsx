@@ -93,9 +93,9 @@ function Content() {
         </>} />
       <Card id="users-card">
         <div className="ds-stack">
-          <div className="ds-tabs" role="tablist" aria-label="Status">
+          <div className="tabs tabs--pill ds-tabs" role="tablist" aria-label="Status">
             {TABS.map(([key, label]) => (
-              <button key={key} type="button" role="tab" className="ds-tabs__tab" aria-selected={String(status === key)} data-status={key} onClick={() => reset(setStatus)(key)}>
+              <button key={key} type="button" role="tab" className={`tabs__tab ds-tabs__tab${status === key ? " is-active" : ""}`} aria-selected={String(status === key)} data-status={key} onClick={() => reset(setStatus)(key)}>
                 {label}<span className="ds-tabs__count">{counts[key]}</span>
               </button>
             ))}

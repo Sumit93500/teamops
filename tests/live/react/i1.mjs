@@ -419,7 +419,7 @@ if (ONLY.includes("Z")) {
       await setup(m);
       const chips = await m.t.evaluate(() => {
         const probe = document.createElement("canvas").getContext("2d");
-        const rgb = (css) => { probe.fillStyle = "#000"; probe.fillStyle = css; const v = probe.fillStyle; const mm = /^#([0-9a-f]{6})$/i.exec(v); if (mm) return [0, 2, 4].map((i) => parseInt(mm[1].slice(i, i + 2), 16)); const q = /rgba?\(([^)]+)\)/.exec(v); return q ? q[1].split(",").slice(0, 3).map(Number) : [0, 0, 0]; };
+        const rgb = (css) => { /* RT3: color(srgb ...), as td1 */ const c4 = /color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)/.exec(String(css)); if (c4) return c4.slice(1, 4).map((x) => Math.round(Math.min(1, Math.max(0, Number(x))) * 255)); probe.fillStyle = "#000"; probe.fillStyle = css; const v = probe.fillStyle; { const c4 = /color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)/.exec(String(v)); if (c4) return c4.slice(1, 4).map((x) => Math.round(Math.min(1, Math.max(0, Number(x))) * 255)); } const mm = /^#([0-9a-f]{6})$/i.exec(v); if (mm) return [0, 2, 4].map((i) => parseInt(mm[1].slice(i, i + 2), 16)); const q = /rgba?\(([^)]+)\)/.exec(v); return q ? q[1].split(",").slice(0, 3).map(Number) : [0, 0, 0]; };
         const root = getComputedStyle(document.documentElement);
         const token = (nm) => rgb(root.getPropertyValue(nm).trim());
         const out = [];

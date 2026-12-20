@@ -12,6 +12,15 @@ import { readPrefs, subscribePrefs } from "../data/prefs.js";
 export const NAV_KEY = "sidebar";
 export const WIDE_QUERY = "(min-width: 1280px)";
 const listeners = new Set();
+// RT3: the expanded sidebar's labels fade in (motion.css) only while <html data-nav-fade> is set: once a session, on the first paint, and when the
+// person widens it; never again on a load or a page change (design/rt3.css stops the fade otherwise)
+const FADE_KEY = "officeos:nav-faded";
+function fadeOnce() {
+  const d = document.documentElement;
+  d.setAttribute("data-nav-fade", "");
+  window.setTimeout(() => d.removeAttribute("data-nav-fade"), 700);
+}
+try { if (typeof window !== "undefined" && !window.sessionStorage.getItem(FADE_KEY)) { window.sessionStorage.setItem(FADE_KEY, "1"); fadeOnce(); } } catch { /* storage blocked: no fade */ }
 
 export function storedChoice() {
   const v = load(NAV_KEY);
@@ -31,6 +40,7 @@ function apply() {
 // The person's choice: kept (a browser that can't store it still switches for this page).
 export function setWide(wide) {
   try { save(NAV_KEY, wide ? "expanded" : "collapsed"); } catch { /* storage blocked: this page only */ }
+  if (wide && !document.documentElement.hasAttribute("data-nav-wide")) fadeOnce();   // RT3: the person widened it
   document.documentElement.toggleAttribute("data-nav-wide", wide);
   listeners.forEach((cb) => cb());
 }

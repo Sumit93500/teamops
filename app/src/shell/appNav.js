@@ -35,6 +35,7 @@ import { EN1_ITEMS, isEn1Page, mayOpenEn1Page } from "./en1Access.js";   // EN1
 import { RECOGNITION, ENGAGEMENT } from "../routes.js";
 import { RC1_ITEMS, isRc1Page, mayOpenRc1Page } from "./rc1Access.js";   // RC1
 import { RECRUITMENT, OLD_CANDIDATES, MY_OPENINGS, MY_INTERVIEWS, MY_REFERRALS } from "../routes.js";
+import { LIST_KEYS, listLabel } from "../../../assets/js/data/master-data.js";   // RT3: the Masters group lists every master
 import { ANNOUNCEMENTS, HELP, MY_TODO, TEAM_TASKS, IT_DASHBOARD, IT_REQUESTS, IT_MINE, IT_NEW, IT_LICENCES, IT_OFFBOARDING, IT_REVIEW, IMPORT_EMPLOYEES, IMPORT_HISTORY, EXPORT_PAY,
   IMPORT_ASSETS, IMPORT_STOCK, IMPORT_LICENCES, IMPORT_LEAVE, IMPORT_ATTENDANCE, EXPORT_DATA } from "../routes.js";   // SD1
 
@@ -81,8 +82,46 @@ export const SD1_GROUPS = [
 ];
 const BASE_ITEMS = BASE_NAV.flatMap((g) => g.items);
 const itemFor = (href) => (isFt1Page(href) ? FT1_ITEMS[0] : isMd1Page(href) ? MD1_ITEMS[0] : isRc1Page(href) ? RC1_ITEMS.find((i) => i.href === href) : isAd2Page(href) ? AD2_ITEMS.find((i) => i.href === href) : isAd1Page(href) ? AD1_ITEMS[0] : isEn1Page(href) ? EN1_ITEMS.find((i) => i.href === href) : isPm1Page(href) ? PM1_ITEMS[0] : isHd1Page(href) ? HD1_ITEMS.find((i) => i.href === href) : isOx1Page(href) ? OX1_ITEMS.find((i) => i.href === href) : isCd1Page(href) ? CD1_ITEMS.find((i) => i.href === href) : href === ANNOUNCEMENTS ? ANNOUNCEMENTS_ITEM : href === HELP ? HELP_ITEM : href === MY_LOCATIONS ? MY_LOCATIONS_ITEM : ATT_ITEMS.find((i) => i.href === href) ?? MONEY_ITEMS.find((i) => i.href === href) ?? PEOPLE_PAGE_ITEMS.find((i) => i.href === href) ?? BASE_ITEMS.find((i) => i.href === href));   // AT1: its own pages; TE1 the Money ones; CH1 Letters
-export const APP_NAV = SD1_GROUPS.map(({ hrefs, ...g }) => ({ ...g, items: hrefs.map(itemFor).filter(Boolean) })).filter((g) => g.items.length > 0);
+// RT3: SD1's areas stay for each page's colour and icon (shell/pageLook.js), so no page changes colour with the sidebar
+export const LOOK_NAV = SD1_GROUPS.map(({ hrefs, ...g }) => ({ ...g, items: hrefs.map(itemFor).filter(Boolean) })).filter((g) => g.items.length > 0);
 export const UNPLACED = BASE_ITEMS.filter((i) => !SD1_GROUPS.some((g) => g.hrefs.includes(i.href))).map((i) => i.href);
+// RT3 (2026-12-20): the sidebar by MODULE, the same groups for every role; each item keeps its own label, icon and permission (the rules above),
+// so a person sees only the pages they may open and a group left empty is not drawn. Home is not collapsible. Masters: the hub ("All masters"),
+// then every master list, each one click away: Departments and Designations are their own pages (list and form); the others open their list on
+// the hub (?list=<key>), where its form (Add an entry, Change) is. Offices stays in Time (everyone checks in there; its list is in Masters too).
+const ME_ICON = "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0";
+const TEAM_ICON = "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75";
+const TIME_ICON = "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 6v6l4 2";
+const PAY_ICON = "M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M6 12h.01M18 12h.01";
+const ASSET_ICON = "M21 16V8l-9-5-9 5v8l9 5 9-5zM3.3 7 12 12l8.7-5M12 22V12";
+const LEARN_ICON = "M2 4h7a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h8z";
+const REPORT_ICON = "M3 3v18h18M7 15l4-4 3 3 5-6";
+const MASTER_ICON = "M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5";
+const SETUP_ICON = "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4";
+const LIST_ICON = "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01";
+const MASTER_PAGES = { departments: "users/departments.html", designations: "access/designations.html" };
+export const masterListHref = (key) => MASTER_PAGES[key] ?? `${MASTER_DATA}?list=${key}`;
+const masterItem = (href) => (href === MASTER_DATA ? { ...MD1_ITEMS[0], label: "All masters", findAs: "Master data" }
+  : href.startsWith(`${MASTER_DATA}?list=`) ? { label: listLabel(href.split("=")[1]), icon: "list", iconPath: LIST_ICON, href, permission: MD1_ITEMS[0].permission, masterList: href.split("=")[1] }
+  : itemFor(href));
+export const RT3_GROUPS = [
+  { group: "Home", icon: "dashboard", fixed: true, hrefs: ["@landing", "requests/approvals-inbox.html", MY_TODO] },
+  { group: "Me", iconPath: ME_ICON, hrefs: ["attendance/my-attendance.html", "leave/my-leave.html", MY_VISITS, MY_LOCATIONS, "requests/my-requests.html", "requests/claim-expense.html",
+    "payroll/payslips.html", DOCUMENTS, "inventory/my-assets.html", IT_MINE, IT_NEW, MY_ONBOARDING, MY_INTERVIEWS, MY_REFERRALS] },
+  { group: "My team", iconPath: TEAM_ICON, hrefs: ["attendance/team-attendance.html", "leave/team-leave.html", TEAM_VISITS, TEAM_TASKS, MY_OPENINGS] },
+  { group: "People", icon: "people", hrefs: [DIRECTORY, ORG_CHART, ANNOUNCEMENTS, RECOGNITION, ENGAGEMENT, PERFORMANCE, RECRUITMENT, ONBOARDING, EXITS, LETTERS, IMPORT_EMPLOYEES, IMPORT_HISTORY] },
+  { group: "Time", iconPath: TIME_ICON, hrefs: [CALENDAR, ATT_REQUESTS, ROSTER, "leave/leave-approvals.html", BULK_ATTENDANCE, "attendance/shifts.html", ATTENDANCE_SOURCES, IMPORT_ATTENDANCE, IMPORT_LEAVE, OFFICES] },
+  { group: "Pay", iconPath: PAY_ICON, hrefs: ["payroll/payroll-run.html", PAYROLL_INPUTS, "payroll/salary-structure.html", "finance/tax-deductions.html", "finance/expenses.html", PETTY_CASH, BUDGETS, EXPORT_PAY] },
+  { group: "Assets and IT", iconPath: ASSET_ICON, hrefs: [IT_DASHBOARD, IT_REQUESTS, IT_LICENCES, IT_OFFBOARDING, IT_REVIEW, "inventory/items.html", "inventory/asset-assignment.html",
+    "inventory/stock-movements.html", "inventory/vendors.html", COMPLETE_DETAILS, IMPORT_ASSETS, IMPORT_STOCK, IMPORT_LICENCES] },
+  { group: "Help and Learning", iconPath: LEARN_ICON, hrefs: [HELP, HELPDESK_QUEUE, LEARNING] },
+  { group: "Reports", iconPath: REPORT_ICON, hrefs: [REPORTS_PAGE, REPORT_CATALOG, EXPORT_DATA] },
+  { group: "Masters", iconPath: MASTER_ICON, hrefs: [MASTER_DATA, ...LIST_KEYS.map(masterListHref)] },
+  { group: "Setup", iconPath: SETUP_ICON, hrefs: ["users/users-list.html", "access/roles-list.html", "system/audit-log.html", CONNECTED_APPS, "system/settings.html", WORKFLOWS, NOTIFICATIONS_ADMIN] },   // Policies join later
+];
+export const APP_NAV = RT3_GROUPS.map(({ hrefs, ...g }) => ({ ...g, items: hrefs.map(masterItem).filter(Boolean) })).filter((g) => g.items.length > 0);
+// RT3: every page SD1 placed is in a module group (a check: empty)
+export const RT3_UNPLACED = SD1_GROUPS.flatMap((g) => g.hrefs).filter((h) => !RT3_GROUPS.some((g) => g.hrefs.includes(h)));
 export const APP_OTHER_PAGES = [...OTHER_PAGES.filter((p) => p.href !== WORKFLOWS && p.href !== MY_NOTIFICATIONS && p.href !== OLD_CANDIDATES), { label: "My notifications", group: "My account", href: MY_NOTIFICATIONS }, { label: "Appearance", group: "My account", href: APPEARANCE },   // MG1: My locations is in the sidebar now
   { label: "Rates and rules", group: "Payroll", href: RATES_RULES }, { label: "Leave policy", group: "Leave", href: LEAVE_POLICY_PAGE },
   { label: "Mail outbox", group: "System", href: MAIL_OUTBOX }, { label: "Visit", group: "Attendance", href: VISIT_PAGE }, { label: "Petty cash", group: "Money", href: PETTY_CASH }, { label: "Budgets", group: "Money", href: BUDGETS }, { label: "Letters", group: "People", href: LETTERS }].filter((p) => !isPlaceholder(p.href));   // E1: found by search, linked from a profile's Account card; F2: no placeholder

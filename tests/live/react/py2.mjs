@@ -42,7 +42,7 @@ if (process.argv[2] === "--fixture") {
   put("attendance", days);
   const plain = Object.fromEntries(mem);
   // the settlement approved, Sneha still able to sign in
-  const fs1 = must(FS.buildSettlement(PRIYA, "XP-1"), "build"); must(FS.sendSettlement(PRIYA, fs1.id), "send"); must(FS.decideSettlement(fs1.id, AARAV, "approve"), "HR ok"); must(FS.decideSettlement(fs1.id, KABIR, "approve"), "Finance ok");
+  const fs1 = must(FS.buildSettlement(PRIYA, "XP-1"), "build"); must(FS.confirmNotice(PRIYA, fs1.id), "confirm the notice (RT3)"); must(FS.sendSettlement(PRIYA, fs1.id), "send"); must(FS.decideSettlement(fs1.id, AARAV, "approve"), "HR ok"); must(FS.decideSettlement(fs1.id, KABIR, "approve"), "Finance ok");
   const settled = Object.fromEntries(mem), nets = Object.fromEntries(Object.entries(box("pay-snapshots").months["2026-11"].rows).map(([id, r]) => [id, r.net]));
   const net = box("settlements").list[0].statement.net;
   // December 2026 read on 20 January 2027: Arjun worked two half days, which the shift rules count and the old count doesn't see
@@ -226,6 +226,10 @@ if (ONLY.includes("S")) {
   check("S2", "it opens as a draft with every line's source and how", /settlement\.html\?id=FS-1/.test(t.url()) && /Draft/.test(await rowText(t, "#settlement-steps-card")) && (await t.locator("#settlement [data-line]").count()) > 3 && (await t.locator("#settlement .pay-line__how").allInnerTexts()).every((x) => x.length > 5) && /10 days short of 30 days/.test(await rowText(t, '[data-line="notice"]')), await main(t));
   await clip(t, "#notice-waive"); await t.locator('.modal__footer [type="submit"]').click(); await sleep(t); check("S3", "waiving the notice needs a reason", (await rowText(t, "#waive-text-error")).length > 5);
   await t.fill("#waive-text", "Agreed with the team"); await t.locator('.modal__footer [type="submit"]').click(); await sleep(t); check("S4", "waived: the line says so and takes nothing", /waived by HR/.test(await rowText(t, '[data-line="notice"]')) && (await rowText(t, '[data-field="notice"]')) === "₹0"); await clip(t, "#notice-charge");
+  // RT3: charged again, the notice line is only proposed: it can't be sent until HR confirms it
+  const proposed = { line: await has(t, '[data-line="notice"][data-proposed] .rt3-proposed'), advice: await has(t, "#settlement-notice-proposed"), button: await has(t, "#notice-confirm") };
+  await clip(t, "#notice-confirm");
+  check("S4b", "RT3: the notice line is proposed until HR confirms it; confirmed, it is a plain line", proposed.line && proposed.advice && proposed.button && !(await has(t, '[data-line="notice"][data-proposed] .rt3-proposed')) && !(await has(t, "#notice-confirm")) && (await store(t, "settlements")).list[0].noticeConfirmed?.by === "EMP-1003", j(proposed));
   await clip(t, "#settlement-send"); await yes(t); check("S5", "sent: whoever built it can't decide it", /Waiting for HR/.test(await rowText(t, "#settlement-steps-card")) && !(await has(t, "#settlement-approve")));
   await as(n, "admin"); await go(n, INBOX); const row = t.locator('[data-settlement="FS-1"]'); check("S6", "it waits in the next approver's inbox", (await row.count()) === 1 && /Final settlement: Sneha Rao/.test(await row.innerText()));
   await go(n, SETTLE, "?id=FS-1"); await clip(t, "#settlement-approve"); await t.locator('.modal__footer [type="submit"]').click(); await sleep(t); check("S7", "HR's step is done", /Waiting for Finance/.test(await rowText(t, "#settlement-steps-card")));

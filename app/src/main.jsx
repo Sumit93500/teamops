@@ -22,9 +22,12 @@ import { applyDueChanges } from "../../assets/js/data/employment-history.js";   
 import { applyDueExits } from "../../assets/js/data/exits.js";   // OX1
 import "./design/rt1.css";   // RT1: the restyle (sweep 1)
 import "./design/rt2.css";   // RT2: cream, colour, depth, chooser, sidebar, Back, status, motion; last, so it wins over every page's own css
+import "./design/rt3.css";   // RT3: the last of the old look, phone strips and emails, Nova clear of the page, the sidebar's fade once; after rt2.css
+import { startTabStrips } from "./ui/tabStrips.js";   // RT3: a scrolling tab strip's edge fade and its picked tab in view
 
 initPrefs();
 initScrollHints();
+startTabStrips();
 // CH1: job changes whose day has come take effect when the app loads (each once, in date order; data/employment-history.js). A read never does it.
 try { applyDueChanges(); } catch (err) { console.error("job changes: applying the due ones failed", err); }
 // OX1: exits HR completed ahead of the last working day close on it, the same way.

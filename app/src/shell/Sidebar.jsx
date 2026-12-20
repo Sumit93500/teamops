@@ -9,7 +9,7 @@
 // (shell/navFolds.js); the group of the page you're on is always open. A menu search above the groups ("Find a page", "/" or Ctrl+/)
 // lists the pages you may open that match; arrows move, Enter opens, Esc clears. In the rail the shortcut goes to the top bar's search.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { APP_NAV as NAV, APP_OTHER_PAGES, openable } from "./appNav.js";
 import { can } from "../../../assets/js/core/rbac.js";
 import { ICONS, SECTION_ICONS } from "../../../assets/js/ui/icons.js";
@@ -18,10 +18,10 @@ import { managesAnyone, pendingFor } from "../../../assets/js/data/expenses-stor
 import { isManager as hasReports } from "../../../assets/js/data/reporting.js";
 import { waitingCount } from "../data/waiting.js";
 import { useData, useSession, signOutNow } from "../data/hooks.js";
-import { pageUrl, ABOUT } from "../routes.js";
+import { pageUrl, ABOUT, MASTER_DATA } from "../routes.js";
 import { useMedia, RAIL, inRail as railWidth, initialsFrom } from "./media.js";
 import { useNavWide, setWide } from "./navWide.js";
-import { useFolded, setFolded } from "./navFolds.js";
+import { useFolded, setFolded, rememberedOpen, rememberOpen } from "./navFolds.js";   // RT3: rememberedOpen
 import { COMPANY } from "../data/company.js";
 import { CompanyMark } from "./Brand.jsx";
 import "../design/navfind.css";   // SD1
@@ -59,7 +59,7 @@ export function navItemVisible(item, userId, roleKey) {
 }
 // SD1: the pages the menu search may offer: every sidebar item the person sees, then the pages found by search only, each once.
 export function findablePages(userId, role) {
-  const fromNav = NAV.flatMap((g) => g.items.filter((i) => navItemVisible(i, userId, role?.key)).map((i) => ({ label: i.label, group: g.group, href: navItemHref(i, role) })));
+  const fromNav = NAV.flatMap((g) => g.items.filter((i) => !i.masterList && navItemVisible(i, userId, role?.key)).map((i) => ({ label: i.findAs ?? i.label, group: g.group, href: navItemHref(i, role) })));   // RT3: pages only; findAs: the hub is found as Master data
   const seen = new Set(fromNav.map((p) => p.href));
   const others = APP_OTHER_PAGES.filter((p) => !p.needs && !seen.has(p.href) && openable(p.href)).map((p) => ({ label: p.label, group: p.group, href: p.href }));
   return [...fromNav, ...others];
@@ -119,6 +119,8 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
   const rail = useMedia(RAIL);
   const wide = useNavWide();
   const folded = useFolded(userId);
+  // RT3: a master list opened from the sidebar (?list=) is the item highlighted, not the hub
+  const { search } = useLocation(), listParam = page === MASTER_DATA ? new URLSearchParams(search).get("list") : null;
   // SD2: the sliding marker and the group that has just opened
   const placeMarker = () => {
     const m = markerRef.current, nav = navRef.current;
@@ -150,6 +152,7 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
   const [opening, setOpening] = useState(null);
   const unfold = (name, fold) => {
     setAcc(fold ? null : name);
+    rememberOpen(userId, fold ? null : name);   // RT3: per person
     const ms = fold ? 0 : motionMs("--dur") + motionMs("--dur-fast") + (motionMs("--dur") ? 200 : 0);   // RT2: + the rows' 200 ms stagger
     if (!ms) return;
     setOpening(name);
@@ -163,11 +166,16 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
   const waiting = useData(() => waitingCount(userId, role?.key), [userId, role?.key]);
   const headcount = useData(() => activeHeadcount());
 
-  const currentIndex = sections.find((s) => s.items.some((item) => navItemHref(item, role) === page))?.index ?? null;
+  const listHref = listParam && sections.some((s) => s.items.some((i) => i.href === `${MASTER_DATA}?list=${listParam}`)) ? `${MASTER_DATA}?list=${listParam}` : null;
+  const activeHref = listHref ?? page;
+  const currentIndex = sections.find((s) => s.items.some((item) => navItemHref(item, role) === activeHref))?.index ?? null;
   // RT2: one group open at a time in the expanded sidebar; the group holding the current page opens by itself
+  // RT3: Home is always open (not collapsible); on a Home page, or one in no group, the group the person last opened by hand opens
   const currentGroup = sections.find((s) => s.index === currentIndex)?.group.group ?? null;
-  const [acc, setAcc] = useState(currentGroup);
-  useEffect(() => { setAcc(currentGroup); }, [currentGroup, page]);
+  const fixedGroup = (name) => NAV.find((g) => g.group === name)?.fixed === true;
+  const pickOpen = () => (currentGroup && !fixedGroup(currentGroup) ? currentGroup : (() => { const r = rememberedOpen(userId); return r && sections.some((s) => s.group.group === r && !s.group.fixed) ? r : null; })());
+  const [acc, setAcc] = useState(pickOpen);
+  useEffect(() => { setAcc(pickOpen()); }, [currentGroup, page, userId]);   // eslint-disable-line react-hooks/exhaustive-deps
   // RT2: Pinned: what the person pinned, else their role's first 4 Do next pages that are in their sidebar
   const pinsV = usePinsVersion();
   const byHref = new Map(sections.flatMap((s) => s.items.map((i) => [navItemHref(i, role), i])));
@@ -328,36 +336,44 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
         {sections.map(({ group, index, items }) => {
           const single = items.length === 1;
           const current = index === currentIndex;
-          const isFolded = listsInPlace && !single && group.group !== acc;
+          const fixed = group.fixed === true;   // RT3: Home: always open, no fold button
+          const isFolded = listsInPlace && !single && !fixed && group.group !== acc;
+          const pinnedOpen = fixed && !rail;   // RT3: in the phone drawer Home is always open, with no fold button
+          const groupSolid = !group.iconPath;  // RT3: the new group icons are line drawings
           void folded;
           return (
             <div key={index} data-section={index} data-group={group.group}
-              className={`nav__section${single ? " nav__section--single" : ""}${current ? " is-current" : ""}${open === index ? " is-open" : ""}${isFolded ? " is-folded" : ""}`}
+              className={`nav__section${single ? " nav__section--single" : ""}${current ? " is-current" : ""}${open === index || pinnedOpen ? " is-open" : ""}${isFolded ? " is-folded" : ""}${fixed ? " nav__section--fixed" : ""}`}
               data-dom={single ? GROUP_DOM[group.group] ?? "accent" : undefined}>
-              {!single && (
+              {!single && !pinnedOpen && (
                 <button type="button" className="nav__trigger" data-label={group.group} aria-label={group.group}
                   aria-expanded={String(open === index)} aria-controls={`nav-panel-${index}`} onClick={(e) => onTrigger(e, index)}>
-                  <Icon d={group.iconPath ?? SECTION_ICONS[group.icon]} solid /><span className="nav__trigger-label">{group.group}</span>
+                  <Icon d={group.iconPath ?? SECTION_ICONS[group.icon]} solid={groupSolid} /><span className="nav__trigger-label">{group.group}</span>
                 </button>
               )}
               <div className="nav__panel" id={single ? undefined : `nav-panel-${index}`}>
-                {single || !listsInPlace ? <div className="nav__group-title">{group.group}</div> : (
+                {single || !listsInPlace ? <div className="nav__group-title">{group.group}</div> : fixed ? (
+                  <div className="nav__group-title nav__group-fixed" id={`nav-title-${index}`}>
+                    <span className="nav__gtile" data-dom={GROUP_DOM[group.group] ?? "accent"} aria-hidden="true"><Icon d={group.iconPath ?? SECTION_ICONS[group.icon]} solid /></span>
+                    <span className="nav__gname">{group.group}</span>
+                  </div>
+                ) : (
                   <button type="button" className="nav__group-title nav__group-fold" aria-expanded={String(!isFolded)} aria-controls={`nav-items-${index}`}
                     onClick={() => unfold(group.group, !isFolded)}>
-                    <span className="nav__gtile" data-dom={GROUP_DOM[group.group] ?? "accent"} aria-hidden="true"><Icon d={group.iconPath ?? SECTION_ICONS[group.icon]} solid /></span>
+                    <span className="nav__gtile" data-dom={GROUP_DOM[group.group] ?? "accent"} aria-hidden="true"><Icon d={group.iconPath ?? SECTION_ICONS[group.icon]} solid={groupSolid} /></span>
                     <span className="nav__gname">{group.group}</span><span className="nav__gcount" aria-hidden="true">{items.length}</span><Icon d={CHEVRON_DOWN} />
                   </button>
                 )}
                 <div className="nav__fold" data-folded={isFolded ? "" : undefined}>
                 <div className={`nav__items${opening === group.group ? " is-opening" : ""}`} id={`nav-items-${index}`} inert={isFolded || undefined}>
                   {items.map((item) => {
-                    const href = navItemHref(item, role), active = href === page;
+                    const href = navItemHref(item, role), active = href === activeHref;
                     return (
-                      <div className="nav__row" key={item.label}>
+                      <div className="nav__row" key={href}>
                       <Link className={`nav__item${active ? " is-active" : ""}`} to={pageUrl(href)}
                         aria-current={active ? "page" : undefined} data-label={single ? item.label : undefined}
                         data-count-waiting={item.countWaiting ? "" : undefined}>
-                        <Icon d={single ? group.iconPath ?? SECTION_ICONS[group.icon] : item.iconPath ?? ICONS[item.icon] ?? ICONS.default} solid={single} />{item.label}
+                        <Icon d={single ? group.iconPath ?? SECTION_ICONS[group.icon] : item.iconPath ?? ICONS[item.icon] ?? ICONS.default} solid={single && groupSolid} />{item.label}
                         {item.countWaiting && waiting > 0 && <span className="nav__count">{String(waiting)}</span>}
                       </Link>
                       {listsInPlace && !single && pinStar(href, item.label)}

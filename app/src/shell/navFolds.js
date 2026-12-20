@@ -30,6 +30,18 @@ export function setFolded(id, group, folded) {
   listeners.forEach((l) => l());
 }
 
+// RT3: the group a person last opened by hand in the expanded sidebar, per person ("officeos:nav-open:<employee id>", a group name or null). It
+// opens when the page you're on is in Home or in no group; the current page's own group always wins.
+const OPEN_KEY = (id) => `officeos:nav-open:${id ?? "anyone"}`;
+export function rememberedOpen(id) {
+  try { const v = JSON.parse(localStorage.getItem(OPEN_KEY(id)) ?? "null"); if (typeof v === "string" || v === null) return v; } catch { /* blocked: the memory copy */ }
+  return memory.get(OPEN_KEY(id)) ?? null;
+}
+export function rememberOpen(id, group) {
+  memory.set(OPEN_KEY(id), group ?? null);
+  try { localStorage.setItem(OPEN_KEY(id), JSON.stringify(group ?? null)); } catch { /* kept in memory for the visit */ }
+}
+
 export function useFolded(id) {
   return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => snapshot(id));
 }

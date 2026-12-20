@@ -42,6 +42,7 @@ const PP = await import("./js/data/payroll-payments.js");
 const FS = await import("./js/data/settlements.js");
 const PA = await import("./js/data/pay-arrears.js");
 const PN = await import("./js/data/pay-notices.js");
+const XN = await import("./js/data/exit-notice.js");   // RT3: FT1's waiver and buyout on the exit
 const RP = await import("./js/data/reports.js");
 const FI = await import("./js/data/files.js");
 const DR = await import("./js/data/demo-reset.js");
@@ -276,7 +277,9 @@ await group("S0", () => {
   check("S3", "gratuity: 15 of 26 days' wages a year, from five years, at most 20,00,000; none for four years or an intern", G(59000, 5).amount === 170192 && G(13, 5).amount === 38 && G(500000, 10).amount === 2000000 && G(500000, 10).capped && !G(59000, 4).applies && G(59000, 4).amount === 0 && !G(59000, 9, "Intern").applies && G(59000, 5).rules.length === 1);
 });
 const decide = (id, who, what = "approve", text = "") => FS.decideSettlement(id, who, what, text);
-const full = (id, by = KABIR) => { must(FS.sendSettlement(by, id), "send"); must(decide(id, by === PRIYA ? AARAV : PRIYA), "HR"); return must(decide(id, by === KABIR ? AARAV : KABIR), "Finance"); };
+// RT3: a short notice is only proposed until HR confirms it (or waives it); HR confirms it here before it is sent
+const confirmed = (id) => { if (FS.settlementFor(KABIR, id).statement.lines.some((l) => l.proposed)) must(FS.confirmNotice(PRIYA, id), "confirm the notice"); };
+const full = (id, by = KABIR) => { confirmed(id); must(FS.sendSettlement(by, id), "send"); must(decide(id, by === PRIYA ? AARAV : PRIYA), "HR"); return must(decide(id, by === KABIR ? AARAV : KABIR), "Finance"); };
 const shown = (id, v = KABIR) => FS.settlementFor(v, id);
 await group("S1", () => {
   fresh("2026-12-30"); atWork(SNEHA, "2026-12-01", "2026-12-18");
@@ -289,20 +292,21 @@ await group("S1", () => {
   must(FS.buildSettlement(KABIR, plan), "build");
   check("S12", "one at a time", no(FS.buildSettlement(PRIYA, plan), "already"));
   let st = shown("FS-1").statement;
-  // December 2026 has 23 working days; 9 are after the 18th. 1,18,000 x 9 / 23 = 46,173.9 -> 46,174 off. Notice: 10 short x 1,18,000 / 23 = 51,304.3
+  // December 2026 has 23 working days; 9 are after the 18th. 1,18,000 x 9 / 23 = 46,173.9 -> 46,174 off.
+  // RT3: Notice: 10 short x 1,18,000 / 31 calendar days of December = 38,064.5 -> 38,065 (was / 23 working days = 51,304)
   check("S13", "the last month: 1,18,000 less nine days after the last one is 71,826", lineOf(st, "pay").amount === 71826 && st.workingDays === 23 && st.paysMonth && lineOf(st, "pay").how.includes("9 days after the last one"), lineOf(st, "pay"));
   check("S14", "no leave is paid out until HR marks a type", !st.lines.some((l) => l.key.startsWith("encashment")) && no(FS.setEncashable(KABIR, ["earned"]), "Only HR") && no(FS.setEncashable(PRIYA, ["wfh"]), "Choose from"));
   must(FS.setEncashable(PRIYA, ["earned"]), "encashable"); st = shown("FS-1").statement;
   check("S15", "earned leave only: 12 days x 1,18,000 / 23 = 61,565; casual and sick are not paid out", lineOf(st, "encashment:earned").amount === 61565 && LP.leaveAccount(SNEHA, "2026-12-18").types.earned.left === 12 && LP.leaveAccount(SNEHA, "2026-12-18").types.casual.left > 0 && st.lines.filter((l) => l.key.startsWith("encashment")).length === 1);
   check("S16", "gratuity for five completed years from 9 August 2021: 59,000 x 15 / 26 x 5 = 1,70,192", lineOf(st, "gratuity").amount === 170192 && st.joinedOn === "2021-08-09");
-  check("S17", "notice: 10 days short x 1,18,000 / 23 = 51,304", lineOf(st, "notice").amount === 51304 && lineOf(st, "notice").side === "deduction");
+  check("S17", "notice: 10 days short x 1,18,000 / 31 = 38,065, a proposed line (RT3)", lineOf(st, "notice").amount === 38065 && lineOf(st, "notice").side === "deduction" && lineOf(st, "notice").proposed === true);
   check("S18", "all of the advance; PF on the wages up to the ceiling, the welfare fund; no TDS below the rebate", lineOf(st, "AD-1").amount === 30000 && lineOf(st, "pf").amount === 3000 && lineOf(st, "lwf").amount === 35 && !lineOf(st, "tds"), st.lines);
-  // 71,826 + 61,565 + 1,70,192 = 3,03,583; less 3,000 + 35 + 51,304 + 30,000 = 84,339
-  check("S19", "3,03,583 less 84,339 is 2,19,244 to pay", st.earnings === 303583 && st.deductions === 84339 && st.net === 219244 && st.kind === "payable" && st.toRecover === 0);
+  // 71,826 + 61,565 + 1,70,192 = 3,03,583; less 3,000 + 35 + 38,065 + 30,000 = 71,100 (RT3; was 84,339 with 51,304 of notice)
+  check("S19", "3,03,583 less 71,100 is 2,32,483 to pay (RT3)", st.earnings === 303583 && st.deductions === 71100 && st.net === 232483 && st.kind === "payable" && st.toRecover === 0);
   check("S20", "every line says where it comes from and how", st.lines.every((l) => l.source && l.how && l.name && Number.isInteger(l.amount)));
-  check("S21", "only HR waives notice, with a reason", no(FS.waiveNotice(KABIR, "FS-1", true, "Agreed"), "Only HR") && FS.waiveNotice(PRIYA, "FS-1", true, "").field === "reason" && lineOf(shown("FS-1").statement, "notice").amount === 51304);
+  check("S21", "only HR waives notice, with a reason", no(FS.waiveNotice(KABIR, "FS-1", true, "Agreed"), "Only HR") && FS.waiveNotice(PRIYA, "FS-1", true, "").field === "reason" && lineOf(shown("FS-1").statement, "notice").amount === 38065);
   must(FS.waiveNotice(PRIYA, "FS-1", true, "Secretwaiver agreed"), "waive");
-  check("S22", "waived: nothing is taken, and the statement says so without the reason", lineOf(shown("FS-1").statement, "notice").amount === 0 && shown("FS-1").statement.net === 219244 + 51304 && !j(shown("FS-1").statement).includes("Secretwaiver"));
+  check("S22", "waived: nothing is taken, and the statement says so without the reason", lineOf(shown("FS-1").statement, "notice").amount === 0 && shown("FS-1").statement.net === 232483 + 38065 && !j(shown("FS-1").statement).includes("Secretwaiver"));
   must(FS.waiveNotice(PRIYA, "FS-1", false), "charge again");
   const live = j(shown("FS-1").statement);
   must(S.deactivateUser(PRIYA, SNEHA, "2026-12-18"), "exit completed");
@@ -344,19 +348,67 @@ await group("S2", async () => {
   check("S44", "their salary of that month isn't paid a second time", s.state === "covered" && s.coveredBy === "FS-1" && !(await PP.makeBankFile(KABIR, "2026-12")).ok && !frozen.otherDeductions && !frozen.earnings);
 });
 await group("S3", () => {
-  // a person who owes more than is left: 88,000 x 9 / 23 = 34,434.8 off -> 53,565; less 3,000 + 35 + 38,261 (10 days) leaves 12,269 for 83,337 of advances
+  // a person who owes more than is left: 88,000 x 9 / 23 = 34,434.8 off -> 53,565; less 3,000 + 35 + 28,387 (RT3: 10 days x 88,000 / 31 = 28,387.1; was / 23 = 38,261)
+  // leaves 22,143 for 83,337 of advances: 27,857 of AD-1 and all 33,337 of AD-2 are to be recovered (61,194)
   fresh("2027-01-12"); atWork(ARJUN, "2026-12-01", "2026-12-18"); advances(advance("AD-1", ARJUN, 50000), advance("AD-2", ARJUN, 33337));
   must(FS.buildSettlement(KABIR, leaving(ARJUN, "2026-12-18", { served: 20 })), "build");
   const st = shown("FS-1").statement;
-  check("S50", "the net stops at 0: the rest is to be recovered from the person, and it isn't payable", st.net === 0 && st.kind === "recoverable" && st.toRecover === 71068 && lineOf(st, "AD-1").amount === 12269 && lineOf(st, "AD-1").short === 37731 && lineOf(st, "AD-2").amount === 0 && lineOf(st, "AD-2").short === 33337 && lineOf(st, "notice").amount === 38261, st);
+  check("S50", "the net stops at 0: the rest is to be recovered from the person, and it isn't payable", st.net === 0 && st.kind === "recoverable" && st.toRecover === 61194 && lineOf(st, "AD-1").amount === 22143 && lineOf(st, "AD-1").short === 27857 && lineOf(st, "AD-2").amount === 0 && lineOf(st, "AD-2").short === 33337 && lineOf(st, "notice").amount === 28387, st);
   full("FS-1");
-  check("S51", "what wasn't taken stays on the advances; there is nothing to pay; three years give no gratuity", balance("AD-1") === 37731 && balance("AD-2") === 33337 && PP.paymentView(KABIR, "2026-12").rows[0].state === "nothing" && !lineOf(st, "gratuity"));
-  // Aarav: 8 months of 1,60,000, then 97,391 and 3,23,077 of gratuity (7 years x 80,000 x 15 / 26) = 17,00,468; less 75,000 = 16,25,468
-  // tax 20,000 + 40,000 + 60,000 + 20% of 25,468 = 1,25,093.6, with cess 1,30,097.3; 8 x 14,647 = 1,17,176 is taken already: 12,921 is left
+  check("S51", "what wasn't taken stays on the advances; there is nothing to pay; three years give no gratuity", balance("AD-1") === 27857 && balance("AD-2") === 33337 && PP.paymentView(KABIR, "2026-12").rows[0].state === "nothing" && !lineOf(st, "gratuity"));
+  // Aarav: 8 months of 1,60,000, then 97,391 and 3,69,231 of gratuity (RT3: 7 years, 8 months and 15 days pay 8 years, the Act rule: 8 x 80,000 x 15 / 26 = 3,69,230.8;
+  // was 7 years, 3,23,077) = 17,46,622; less 75,000 = 16,71,622. Tax 20,000 + 40,000 + 60,000 + 20% of 71,622 = 1,34,324.4, with cess 1,39,697.4;
+  // 8 x 14,647 = 1,17,176 is taken already: 22,521 is left (was 12,921)
   atWork(AARAV, "2026-12-01", "2026-12-18"); must(FS.buildSettlement(KABIR, leaving(AARAV, "2026-12-18", { n: 2 })), "build 2");
   const a = shown("FS-2").statement;
-  check("S52", "TDS settles the year on everything paid: 12,921", lineOf(a, "pay").amount === 97391 && lineOf(a, "gratuity").amount === 323077 && lineOf(a, "tds").amount === 12921, a.lines);
+  check("S52", "TDS settles the year on everything paid: 22,521 (RT3: 8 years of gratuity)", lineOf(a, "pay").amount === 97391 && lineOf(a, "gratuity").amount === 369231 && lineOf(a, "tds").amount === 22521, a.lines);
   check("S53", "when nobody else could decide, it can't be sent", no(FS.sendSettlement(KABIR, "FS-2"), "Nobody else in Finance"));
+});
+await group("S9", () => {
+  // RT3 (2026-12-20): Sumit's two PY2 rulings. Notice: the days short after FT1's waiver or buyout on the exit, at ONE rate a day for both
+  // (the monthly gross / the calendar days of the last working day's month), a PROPOSED line HR confirms, never taking the net below 0.
+  // Gratuity: completed years, plus one when what is left is MORE than six months (the Act rule; "Completed years only" is the setting's other choice).
+  fresh("2026-12-30"); atWork(SNEHA, "2026-12-01", "2026-12-08");
+  const plan = leaving(SNEHA, "2026-12-08", { served: 20 });
+  must(XN.recordNoticeAction(PRIYA, "RS-1", "buyout", { days: 4, reason: "Agreed buyout" }), "buyout");
+  must(FS.buildSettlement(KABIR, plan), "build");
+  let st = shown("FS-1").statement;
+  // 4 days bought out: 4 x 1,18,000 / 31 = 15,225.8 -> 15,226; the 6 left short: 6 x 1,18,000 / 31 = 22,838.7 -> 22,839
+  const buy = lineOf(st, "notice-buyout"), short = lineOf(st, "notice");
+  check("S90", "a buyout of 4 of 10 days short: 15,226 bought out and 22,839 short, one rate (1,18,000 / 31 calendar days), both proposed",
+    buy?.amount === 15226 && short?.amount === 22839 && buy.proposed === true && short.proposed === true && buy.how.includes("/ 31 calendar days of December 2026") && short.how.includes("/ 31 calendar days of December 2026") && /6 days short of 30 days/.test(short.how), [buy, short]);
+  check("S91", "proposed, it can't be sent; only HR confirms it, never the person", no(FS.sendSettlement(KABIR, "FS-1"), "only proposed") && no(FS.confirmNotice(KABIR, "FS-1"), "Only HR") && no(FS.confirmNotice(SNEHA, "FS-1"), "Only HR"));
+  must(FS.confirmNotice(PRIYA, "FS-1"), "confirm");
+  st = shown("FS-1").statement;
+  const kept = box("settlements").list[0].noticeConfirmed;
+  check("S92", "confirmed by HR: plain lines, the record says who, what and how many days; one audit row", !st.lines.some((l) => l.proposed) && kept.by === PRIYA && kept.amount === 38065 && kept.days === 10 && AU.allEvents().filter((e) => e.kind === "settlement-notice-waived" && /notice line confirmed, 10 days/.test(e.detail)).length === 1, kept);
+  must(XN.cancelNoticeAction(PRIYA, "RS-1"), "take the buyout back"); must(XN.recordNoticeAction(PRIYA, "RS-1", "waiver", { days: 7, reason: "Handover done early" }), "waive 7");
+  st = shown("FS-1").statement;
+  // 7 of 10 waived on the exit: 3 x 1,18,000 / 31 = 11,419.4 -> 11,419, proposed again (the confirmed figure was 38,065)
+  check("S93", "the exit's notice changed: 7 waived, 3 short = 11,419, proposed again until HR confirms the new figure", lineOf(st, "notice").amount === 11419 && lineOf(st, "notice").proposed === true && !lineOf(st, "notice-buyout") && /after 7 days waived on the exit/.test(lineOf(st, "notice").how), st.lines.filter((l) => l.source === "notice"));
+  must(FS.confirmNotice(PRIYA, "FS-1"), "confirm again"); must(FS.sendSettlement(KABIR, "FS-1"), "send");
+  check("S94", "confirmed again, it is sent with the confirmed line", shown("FS-1").status === "waiting-hr" && lineOf(box("settlements").list[0].statement, "notice").amount === 11419 && !lineOf(box("settlements").list[0].statement, "notice").proposed);
+  // the net never goes below 0: Arjun's pay to the 8th (88,000 less 16 of 23 working days) can't cover 10 days of notice (28,387)
+  fresh("2026-12-30"); atWork(ARJUN, "2026-12-01", "2026-12-08");
+  must(FS.buildSettlement(KABIR, leaving(ARJUN, "2026-12-08", { served: 20 })), "build Arjun");
+  const a = shown("FS-1").statement, n = lineOf(a, "notice");
+  check("S95", "10 days x 88,000 / 31 = 28,387 is more than is left: the line takes what is left, the rest is a note, not recovered; the net is 0",
+    n.amount + n.unpaid === 28387 && n.unpaid > 0 && n.amount > 0 && a.net === 0 && a.toRecover === 0 && a.kind === "payable" && /left as a note and not recovered/.test(n.how) && a.lines.every((l) => l.amount >= 0), n);
+  must(FS.confirmNotice(PRIYA, "FS-1"), "confirm Arjun"); must(FS.sendSettlement(KABIR, "FS-1"), "send Arjun");   // a sent statement, for S9A
+  // gratuity years (the service from the first day to the last working day, that day included)
+  const sv = FS.serviceOf;
+  check("S96", "Act rule: 5 years and exactly 6 months pays 5; one day more pays 6; completed years only pays 5", j(sv("2021-08-09", "2027-02-08", "act")) === j({ completed: 5, months: 6, days: 0, paid: 5 }) && j(sv("2021-08-09", "2027-02-09", "act")) === j({ completed: 5, months: 6, days: 1, paid: 6 }) && sv("2021-08-09", "2027-02-09", "completed").paid === 5, [sv("2021-08-09", "2027-02-08", "act"), sv("2021-08-09", "2027-02-09", "act")]);
+  check("S97", "a month-end start: 31 Aug 2021 to 28 Feb 2027 is 5 years, 6 months and 1 day: 6 paid; 4 years 11 months stays below the 5 completed years gratuity needs", j(sv("2021-08-31", "2027-02-28", "act")) === j({ completed: 5, months: 6, days: 1, paid: 6 }) && sv("2022-01-10", "2026-12-31", "act").completed === 4, [sv("2021-08-31", "2027-02-28", "act"), sv("2022-01-10", "2026-12-31", "act")]);
+  check("S98", "the calendar days: 31 in December 2026, 28 in February 2027, 29 in February 2028; the rate's one rounding", FS.calendarDays("2026-12") === 31 && FS.calendarDays("2027-02") === 28 && FS.calendarDays("2028-02") === 29 && FS.perDayAmount(118000, 10, 31) === 38065);
+  check("S99", "the gratuity-years setting: the Act rule by default; only HR or an Admin changes it; Finance can't", FS.gratuityYearsRule() === "act" && no(FS.setGratuityYears(KABIR, "completed"), "Only HR or an Admin") && no(FS.setGratuityYears(PRIYA, "half"), "Choose one"));
+  // Aarav: 7 years, 8 months and 15 days: 8 years under the Act rule (3,69,231), 7 with completed years only (3,23,077); a sent one doesn't move
+  atWork(AARAV, "2026-12-01", "2026-12-18"); must(FS.buildSettlement(KABIR, leaving(AARAV, "2026-12-18", { n: 2 })), "build Aarav");
+  const act = lineOf(shown("FS-2").statement, "gratuity");
+  must(FS.setGratuityYears(PRIYA, "completed"), "completed years only");
+  const done = lineOf(shown("FS-2").statement, "gratuity"), sent = j(box("settlements").list[0].statement);
+  check("S9A", "Aarav: 3,69,231 for 8 years (Act rule), 3,23,077 for 7 (completed years only); the sent statement is not rewritten; one audit row",
+    act.amount === 369231 && /8 years \(7 completed years, 8 months and 15 days/.test(act.how) && done.amount === 323077 && /7 completed years \(completed years only\)/.test(done.how) && j(box("settlements").list[0].statement) === sent && box("settlements").gratuityYears === "completed" && AU.allEvents().filter((e) => e.kind === "settlement-setting-changed" && /Gratuity years: Completed years only/.test(e.detail)).length === 1, [act, done]);
+  must(FS.setGratuityYears(PRIYA, "act"), "back to the Act rule");
 });
 await group("S4", () => {
   fresh("2026-12-16"); atWork(ARJUN, "2026-12-01", "2026-12-18");
@@ -381,17 +433,17 @@ await group("S5", () => {
   // the last working day is the month's last; that run is approved first and pays them: the settlement has only the rest
   fresh("2027-01-12"); atWork(SNEHA, "2026-12-01", "2026-12-31"); advances(advance("AD-1", SNEHA, 20000)); must(AR.setRecoveryPlan(KABIR, "AD-1", { mode: "amount", amount: 5000 }), "plan");
   prepare(2026, 11); approve(2026, 11); prepare(2026, 12);
-  must(FS.buildSettlement(KABIR, leaving(SNEHA, "2026-12-31", { served: 28 })), "build"); must(FS.sendSettlement(KABIR, "FS-1"), "send"); must(decide("FS-1", PRIYA), "HR");
+  must(FS.buildSettlement(KABIR, leaving(SNEHA, "2026-12-31", { served: 28 })), "build"); confirmed("FS-1"); must(FS.sendSettlement(KABIR, "FS-1"), "send"); must(decide("FS-1", PRIYA), "HR");
   const before = box("settlements").list[0].statement;
   approve(2026, 12);
   check("S70", "a run approved in between pays the month: the settlement can't be approved as it was", before.paysMonth && no(decide("FS-1", AARAV), "have changed") && decide("FS-1", AARAV, "reject", "The run has paid December").ok);
   const snap = mem.get("officeos:pay-snapshots");
   must(FS.buildSettlement(KABIR, "XP-1"), "again");
   const st = shown("FS-2").statement, paid = SN.approvedRow(SNEHA, "2026-12");
-  // 2 days of notice x 1,18,000 / 23 = 10,260.9; two runs took 5,000 each of the advance. No pay this month, so no PF, ESI, professional tax or welfare fund
-  check("S71", "then only the rest: no pay, no second PF, 10,000 of the advance, 10,261 of notice, the gratuity", !st.paysMonth && lineOf(st, "pay").amount === 0 && !lineOf(st, "pf") && !lineOf(st, "lwf") && lineOf(st, "AD-1").amount === 10000 && lineOf(st, "notice").amount === 10261 && lineOf(st, "gratuity").amount === 170192 && paid.net > 0, st.lines);
+  // RT3: 2 days of notice x 1,18,000 / 31 = 7,612.9 (was / 23 = 10,260.9); two runs took 5,000 each of the advance. No pay this month, so no PF, ESI, professional tax or welfare fund
+  check("S71", "then only the rest: no pay, no second PF, 10,000 of the advance, 10,261 of notice, the gratuity", !st.paysMonth && lineOf(st, "pay").amount === 0 && !lineOf(st, "pf") && !lineOf(st, "lwf") && lineOf(st, "AD-1").amount === 10000 && lineOf(st, "notice").amount === 7613 && lineOf(st, "gratuity").amount === 170192 && paid.net > 0, st.lines);
   // 9 x 1,18,000 + 1,70,192 = 12,32,192; less 75,000 is below the 12,00,000 of the rebate: no tax
-  check("S72", "net 1,49,931; December's run still pays its own row", st.net === 149931 && PP.paymentView(KABIR, "2026-12").rows.find((r) => r.key === SNEHA).state === "not-sent", st.net);
+  check("S72", "net 1,52,579 (RT3: 2,648 less notice); December's run still pays its own row", st.net === 152579 && PP.paymentView(KABIR, "2026-12").rows.find((r) => r.key === SNEHA).state === "not-sent", st.net);
   full("FS-2");
   check("S73", "the approved run's snapshot didn't move, and both are in December's payments", mem.get("officeos:pay-snapshots") === snap && PP.paymentView(KABIR, "2026-12").rows.filter((r) => r.userId === SNEHA).length === 2);
   // a prepared run that was going to take an instalment of an advance the settlement closed

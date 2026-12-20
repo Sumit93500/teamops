@@ -256,5 +256,6 @@ Detail: [master-data.md](master-data.md).
 ## 22. Cutover
 
 - [ ] DEMO_MODE off
+- [ ] A compliance and tax advisor checks the payroll rules before real pay runs: the final settlement's notice rate a day (monthly gross / the calendar days of the month, RT3), the gratuity years (the Act rule: more than six months counts as a year, RT3), and PY1/PY2's statutory rates (marked unverified)
 - [ ] Retire the old site
 - [ ] The backend must bootstrap the first Admin

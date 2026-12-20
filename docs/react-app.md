@@ -188,5 +188,11 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
 - **Since FT1:** the parked Settlements and Pay recommendations pills are checked on a page (status.mjs, 20 of 20 modules). Moved pins marked
   FT1: shell D (Connected apps), i1 / i2 A6, te1 S5, ch1 S3 (171 permissions in 66 modules), cd1 R7 (HR's report groups), py2 S19 (the asset
   gate), and the data suites' permission and report counts.
+- **rt3:** RT3 (H the RULE 1 hook blocks python -c and python - and lets a script file run; L the look audit over every page in light and dark,
+  zero findings past the documented exceptions, Back below the top level, the motion layer; P 412 tab strips with an edge fade and the picked
+  tab in view, a long email cut and whole on a tap; O Nova in the phone's top bar over nothing, the desktop hint only on hover; F the sidebar's
+  fade once a session; A ticket ids padded in the audit log, the row keeping HD-n; G the gratuity-years setting; V the eight RT2 screens and
+  Team leave at 1280 and 412; E errors); `tests/live/react/rt3.mjs`. side.mjs M checks the sidebar by module against `rt3-nav.json` (the
+  pages per role before the regrouping), and `tests/live/py2.mjs` S9 the notice and gratuity rulings. See [design.md](design.md), RT3.
 - **status:** RT2's one status (M each module's stored values as Pending / Approved / Denied / Withdrawn / Expired; U each module's page draws the shared pill; T the filter chips, sorting by status, the three looks; O other places: dashboards, the bell, the request-state shots).
 - **node_modules:** `tools/modules_guard.py` (see [../CLAUDE.md](../CLAUDE.md)); `tests/live/modguard.mjs`.

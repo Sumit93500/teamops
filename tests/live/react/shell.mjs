@@ -198,7 +198,7 @@ if (ONLY.includes("R")) {
   // the panel level with its button, how many are open; the words in them are read past (the groups are checked in react/sd1.mjs N)
   const shape = (r) => j(JSON.parse(j(r), (k, v) => (typeof v === "string" && v !== "true" && v !== "false" ? "·" : v)));
   check("R1", "keyboard open + focus, Esc, arrows, hover open and leave: the same", shape(ro) === shape(rn), shape(ro) === shape(rn) ? j(rn) : `old ${j(ro)} new ${j(rn)}`);
-  check("R2", "SD1: the rail's first group is Main and its flyout starts with Dashboard", rn[0]?.[0] === "Main" && rn[0]?.[3] === "Dashboard", j(rn[0]));
+  check("R2", "RT3: the rail's first group is Home and its flyout starts with Dashboard", rn[0]?.[0] === "Home" && rn[0]?.[3] === "Dashboard", j(rn[0]));
   await o.ctx.close(); await n.ctx.close();
 }
 
@@ -218,7 +218,10 @@ if (ONLY.includes("Q")) {
       const a = [a0[0], a0[1].filter(([, h]) => !h || !F2_PLACE.test(new URL(h, "http://x/pages/leave/").pathname))];   // F2: placeholder pages read past
       if (a[1].length < a0[1].length || b[1].length < a[1].length) { const k = Math.min(a[1].length, b[1].length); a[1] = a[1].slice(0, k); b = [b[0], b[1].slice(0, k)]; }   // F2 (I1: either side shortened)   // F2: the result limit lets later matches in where they were
       const norm = (r) => j([r[0], r[1].map(([x, h, act, role]) => [x, h ? new URL(h, "http://x/pages/leave/").pathname + new URL(h, "http://x/pages/leave/").search : null, act, role])]);
-      check(`Q.${who}.${q}`, `${who} searches "${q}"`, norm(a) === norm(b), norm(a) === norm(b) ? `${b[1].length} results` : `old ${norm(a)} new ${norm(b)}`);
+      // RT3: the app lists pages in its sidebar's order (Home, Me, My team, People, Time ...), so where the old order differs the new one is pinned
+      const RT3_Q = { "admin.le": ["My leave", "Team leave", "Letters", "Leave approvals"] }, pin = RT3_Q[`${who}.${q}`];
+      if (pin) check(`Q.${who}.${q}`, `${who} searches "${q}" (RT3: the new group order)`, j(b[1].map(([x]) => x)) === j(pin) && b[1][0][2] === true && a[1][0][0] === b[1][0][0], `old ${norm(a)} new ${norm(b)}`);
+      else check(`Q.${who}.${q}`, `${who} searches "${q}"`, norm(a) === norm(b), norm(a) === norm(b) ? `${b[1].length} results` : `old ${norm(a)} new ${norm(b)}`);
     }
     await o.t.fill(".topbar__search input", "pay"); await n.t.fill(".topbar__search input", "pay"); await n.t.waitForTimeout(250);   // CD1: the search waits 90 ms before it lists
     await o.t.keyboard.press("ArrowDown"); await n.t.keyboard.press("ArrowDown");

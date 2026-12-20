@@ -5,6 +5,7 @@
 //   Switch     a checkbox drawn as a switch, its label beside it
 //   Kv         a definition list: [[term, value, { muted }], ...]
 //   Person     initials, a name (a link when `to` is given) and a line under it
+import { useState } from "react";   // RT3: PersonSub
 import { Link } from "react-router-dom";
 import "../design/forms.css";
 
@@ -69,13 +70,19 @@ export function Kv({ rows, id }) {
 
 export const initialsOf = (name) => (name ? String(name).split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase() : "?");
 
+// RT3: the line under a name (an email, mostly) is cut with an ellipsis when it doesn't fit; the whole of it on hover (title) and on a tap
+function PersonSub({ sub }) {
+  const [full, setFull] = useState(false);
+  const text = typeof sub === "string" ? sub : undefined;
+  return <span className={`ds-person__sub${full ? " is-full" : ""}`} title={text} onClick={text ? () => setFull((f) => !f) : undefined}>{sub}</span>;
+}
 export function Person({ name, sub, to, xl = false }) {
   return (
     <div className="ds-person">
       <span className={`ds-avatar${xl ? " ds-avatar--xl" : ""}`} aria-hidden="true">{initialsOf(name)}</span>
       <div>
         {to ? <Link className="ds-person__name" to={to}>{name}</Link> : <span className="ds-person__name">{name}</span>}
-        {sub && <span className="ds-person__sub">{sub}</span>}
+        {sub && <PersonSub sub={sub} />}
       </div>
     </div>
   );

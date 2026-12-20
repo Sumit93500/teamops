@@ -1,12 +1,14 @@
 // RT2: a page's colour and icon, for its header band and icon tile, its table rows' hover and its section dots (design/rt2.css). From the
 // sidebar group that lists it (or, for a child page, its parent's group): one colour per area, the item's own icon.
-import { APP_NAV } from "./appNav.js";
+import { LOOK_NAV } from "./appNav.js";   // RT3: SD1's areas, not the sidebar's module groups
 import { ICONS, SECTION_ICONS } from "../../../assets/js/ui/icons.js";
 import { parentOf } from "./backNav.js";
 
-export const GROUP_DOM = { Main: "accent", "My work": "tasks", "Time & Attendance": "attendance", Money: "money", People: "people", "IT & Assets": "desk", System: "system" };
+export const GROUP_DOM = { Main: "accent", "My work": "tasks", "Time & Attendance": "attendance", Money: "money", People: "people", "IT & Assets": "desk", System: "system",
+  // RT3: the sidebar's module groups, in RT2's area colours; no two neighbours share a colour (side.mjs M4 checks it for every role)
+  Home: "accent", Me: "tasks", "My team": "leave", Time: "attendance", Pay: "money", "Assets and IT": "desk", "Help and Learning": "growth", Reports: "approvals", Masters: "stock", Setup: "system" };
 const find = (page) => {
-  for (const g of APP_NAV) {
+  for (const g of LOOK_NAV) {
     const item = g.items.find((i) => i.href === page);
     if (item) return { dom: GROUP_DOM[g.group] ?? "accent", icon: item.iconPath ?? ICONS[item.icon] ?? g.iconPath ?? SECTION_ICONS[g.icon] ?? ICONS.default };
   }

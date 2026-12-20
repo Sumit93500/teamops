@@ -9,7 +9,7 @@
 //   C  escalation: after the SLA the item moves up: "Escalated" on the item and in the chips, both approvers see it, the bell tells the new
 //      approver and the requester ("moved up to ..."); HR's Approval rules card
 //   D  the CI2 rulings: no Temporary home card on My locations; its way to ask for a temporary place; the check-in picker's footer link
-//   E  the sidebar: My locations under Time & Attendance after Attendance requests, highlighted, no back link; Find a page finds it once;
+//   E  the sidebar: My locations under Me after My visits (RT3; was Time & Attendance after Attendance requests), highlighted, no back link; Find a page finds it once;
 //      the sidebar keeps its scroll; the request page keeps its back link
 //   X  the review set at 1280 and 412, light and dark; no sideways scroll
 //   Z  contrast of the new pieces in both themes; no page or console errors
@@ -297,9 +297,9 @@ if (ONLY.includes("E")) {
   console.log("\n--- E. The sidebar ---");
   const n = await make("emp", { height: 420 });   // short, so the sidebar scrolls
   await go(n, "account/my-locations.html");
-  const g = await n.t.evaluate(() => { const grp = [...document.querySelectorAll("[data-group]")].find((x) => x.dataset.group === "Time & Attendance"); return grp ? [...grp.querySelectorAll(".nav__item")].map((a) => ({ text: a.textContent.trim(), active: a.classList.contains("is-active") })) : null; });
+  const g = await n.t.evaluate(() => { const grp = [...document.querySelectorAll("[data-group]")].find((x) => x.dataset.group === "Me");   /* RT3: by module, self-service is "Me" */ return grp ? [...grp.querySelectorAll(".nav__item")].map((a) => ({ text: a.textContent.trim(), active: a.classList.contains("is-active") })) : null; });
   const i = g ? g.findIndex((x) => x.text === "My locations") : -1;
-  check("E1", "My locations sits in Time & Attendance, right after Attendance requests", i > 0 && g[i - 1].text === "Attendance requests", j(g));
+  check("E1", "My locations sits in Me, right after My visits (RT3 by module; was Time & Attendance after Attendance requests)", i > 0 && g[i - 1].text === "My visits", j(g));
   check("E2", "it is highlighted on its own page", i >= 0 && g[i].active);
   check("E3", "and the page has no back link now", !(await n.t.$("[data-back-link]")) && !(await n.t.$(".topbar__back")));
   check("E4", "it is in the sidebar once", (await n.t.evaluate(() => [...document.querySelectorAll(".sidebar__nav .nav__item")].filter((a) => a.textContent.trim() === "My locations").length)) === 1);
@@ -308,6 +308,8 @@ if (ONLY.includes("E")) {
   check("E5", "Find a page finds it once", hits.filter((h) => h === "My locations").length === 1, j(hits));
   await n.t.keyboard.press("Escape");
   await go(n, "attendance/requests.html");
+  // RT3: Attendance requests is in Time, so Time is the open group and Me (with My locations) is folded: open Me by its heading first
+  await n.t.locator('[data-group="Me"] .nav__group-fold').click(); await sleep(n.t, 500);
   const sc = await n.t.evaluate(() => { const el = document.getElementById("sidebar"); if (!el || el.scrollHeight <= el.clientHeight + 4) return null; const a = [...el.querySelectorAll(".nav__item")].find((x) => x.textContent.trim() === "My locations"); if (!a) return null; el.scrollTop += a.getBoundingClientRect().top - el.getBoundingClientRect().top - 120; return { top: el.scrollTop }; });
   if (sc) { await n.t.click('.sidebar__nav .nav__item[href$="account/my-locations.html"]'); await sleep(n.t, 600); }
   const after = await n.t.evaluate(() => document.getElementById("sidebar")?.scrollTop ?? null);
@@ -318,7 +320,7 @@ if (ONLY.includes("E")) {
   const m = await make("emp", { width: 412 });
   await go(m, "account/my-locations.html");
   await m.t.click(".topbar__menu, [aria-label='Open menu'], [aria-label='Menu']").catch(() => {}); await sleep(m.t, 400);
-  check("E8", "at 412 the drawer lists it under Time & Attendance too", await m.t.evaluate(() => [...document.querySelectorAll('[data-group="Time & Attendance"] .nav__item')].some((a) => a.textContent.trim() === "My locations")));
+  check("E8", "at 412 the drawer lists it under Me too (RT3)", await m.t.evaluate(() => [...document.querySelectorAll('[data-group="Me"] .nav__item')].some((a) => a.textContent.trim() === "My locations")));
   await m.ctx.close();
 }
 

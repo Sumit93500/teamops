@@ -87,15 +87,17 @@ const LANDING = { admin: "dashboard/admin.html", hr: "dashboard/hr.html", fin: "
 
 // ---------- N ----------
 if (ONLY.includes("N")) {
-  console.log("\n--- N. The sidebar by area ---");
+  console.log("\n--- N. The sidebar by module (RT3) ---");
   const n = await make("emp");
+  // RT3 (behaviour; was SD1's areas Main, My work, Time & Attendance, Money, People, IT & Assets, System): the sidebar is by MODULE, the same
+  // groups for every role in one order, each with only the pages the person may open; an empty group isn't drawn (react/side.mjs M, rt3.mjs)
   const want = {
-    admin: ["Main", "My work", "Time & Attendance", "Money", "People", "IT & Assets", "System"],
-    hr: ["Main", "My work", "Time & Attendance", "Money" /* PY1 (behaviour; was without it: Payroll inputs) */, "People", "IT & Assets", "System"],
-    fin: ["Main", "My work", "Time & Attendance", "Money", "People", "IT & Assets", "System"],   // CD1: People (the Directory and the Org chart) is for everyone
-    emp: ["Main", "My work", "Time & Attendance", "People"],
-    mgr: ["Main", "My work", "Time & Attendance", "People"],
-    it: ["Main", "My work", "Time & Attendance", "People", "IT & Assets"],
+    admin: ["Home", "Me", "My team", "People", "Time", "Pay", "Assets and IT", "Help and Learning", "Reports", "Masters", "Setup"],
+    hr: ["Home", "Me", "My team", "People", "Time", "Pay", "Assets and IT", "Help and Learning", "Reports", "Masters", "Setup"],
+    fin: ["Home", "Me", "My team", "People", "Time", "Pay", "Assets and IT", "Help and Learning", "Reports"],
+    emp: ["Home", "Me", "People", "Time", "Help and Learning"],
+    mgr: ["Home", "Me", "My team", "People", "Time", "Help and Learning", "Reports"],
+    it: ["Home", "Me", "People", "Time", "Assets and IT", "Help and Learning", "Reports"],   // Reports was in SD1's Main for whoever may open it
   };
   for (const who of Object.keys(want)) {
     await go(n, LANDING[who], who);
@@ -103,25 +105,25 @@ if (ONLY.includes("N")) {
     check(`N1.${who}`, `${WHO[who][0]}: the groups they may open, in order; empty ones not drawn`, j(g) === j(["Pinned" /* RT2: the pinned pages come first */, ...want[who]]), j(g));
   }
   await go(n, LANDING.emp, "emp");
-  const main = await n.t.evaluate(() => [...document.querySelectorAll('[data-group="Main"] .nav__item')].map((a) => a.textContent.trim()));
-  check("N2", "Main: Dashboard, Announcements, Documents and Help (no Approvals for someone with none)", j(main) === j(["Dashboard", "Announcements", "Recognition", "Engagement" /* EN1 (behaviour; was without the two) */, "Documents" /* OX1 (behaviour; was without it) */, "Help"]), j(main));
-  // RT2 (behaviour; was a fold kept per person, and a current group that can't fold): an accordion. One group open; a heading opens
-  // its group and folds the others, or folds its own; the page's group opens by itself on arrival; nothing is stored per person.
-  const state = () => n.t.evaluate(() => Object.fromEntries([...document.querySelectorAll("#sidebar__nav .nav__section")].filter((s) => s.querySelector(".nav__fold")).map((s) => [s.dataset.group, !s.querySelector(".nav__fold").hasAttribute("data-folded")])));
+  const home = await n.t.evaluate(() => [...document.querySelectorAll('[data-group="Home"] .nav__item')].map((a) => a.textContent.trim()));
+  check("N2", "Home: Dashboard and My to-do (no Approvals for someone with none); fixed open, with no fold button", j(home) === j(["Dashboard", "My to-do"]) && !(await n.t.$('[data-group="Home"] .nav__group-fold')), j(home));
+  // RT3 (behaviour; RT2 kept nothing): still one group open (an accordion), Home fixed open apart; the page's own group opens on arrival, and on a
+  // Home page the group the person last opened by hand opens, kept per person ("officeos:nav-open:<employee id>")
+  const state = () => n.t.evaluate(() => Object.fromEntries([...document.querySelectorAll("#sidebar__nav .nav__section")].filter((s) => s.querySelector(".nav__group-fold")).map((s) => [s.dataset.group, s.querySelector(".nav__group-fold").getAttribute("aria-expanded") === "true"])));
   const heading = (g) => n.t.locator(`[data-group="${g}"] .nav__group-fold`).click().then(() => sleep(n.t, 200));
   const opened = (s) => Object.keys(s).filter((g) => s[g]);
   const s0 = await state();
-  await heading("My work"); const s1 = await state();
-  await heading("My work"); const s2 = await state();
+  await heading("Me"); const s1 = await state();
+  await heading("Me"); const s2 = await state();
+  await heading("People"); await heading("Me"); const s1b = await state();
   await go(n, LANDING.emp, "emp"); const s3 = await state();
-  const stored = await n.t.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("officeos:nav-groups")));
-  check("N3", "one group open (the page's: Main); My work's heading opens it and folds Main, again folds it; after a reload Main is open again, nothing stored", j(opened(s0)) === j(["Main"]) && j(opened(s1)) === j(["My work"]) && opened(s2).length === 0 && j(opened(s3)) === j(["Main"]) && !stored.length, j([opened(s0), opened(s1), opened(s2), opened(s3), stored]));
-  await heading("Time & Attendance");
+  const kept = await n.t.evaluate(() => localStorage.getItem("officeos:nav-open:EMP-1105"));
+  check("N3", "one group open: Me's heading opens it, again folds it; People then Me leaves only Me; back on the dashboard Me is open again, kept for the person", opened(s0).length === 0 && j(opened(s1)) === j(["Me"]) && opened(s2).length === 0 && j(opened(s1b)) === j(["Me"]) && j(opened(s3)) === j(["Me"]) && kept === "\"Me\"", j([opened(s0), opened(s1), opened(s2), opened(s1b), opened(s3), kept]));
   await go(n, LANDING.mgr, "mgr");
-  check("N4", "another person's sidebar isn't changed by it: their page's group (Main) is the open one", j(opened(await state())) === j(["Main"]), j(await state()));
-  await go(n, "attendance/my-attendance.html", "emp");
-  const cur = await n.t.evaluate(() => document.querySelector('[data-group="My work"] .nav__group-fold').getAttribute("aria-expanded"));
-  check("N5", "the group of the page you're on opens by itself, the only one open", j(opened(await state())) === j(["My work"]) && cur === "true", j([await state(), cur]));
+  check("N4", "another person's sidebar isn't changed by it: on their dashboard no group is open", opened(await state()).length === 0, j(await state()));
+  await go(n, "attendance/requests.html", "emp");
+  const cur = await n.t.evaluate(() => document.querySelector('[data-group="Time"] .nav__group-fold').getAttribute("aria-expanded"));
+  check("N5", "the group of the page you're on opens by itself, the only one open (it wins over the kept Me)", j(opened(await state())) === j(["Time"]) && cur === "true", j([await state(), cur]));
   await n.ctx.close();
 }
 

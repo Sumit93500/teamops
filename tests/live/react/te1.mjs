@@ -340,11 +340,11 @@ if (ONLY.includes("S")) {
     got[who] = [l.includes(`/pages/${PETTY}`), l.includes(`/pages/${BUDGETS}`)];
     await n.ctx.close();
   }
-  check("S1", "Petty cash and Budgets are in the Money group for Finance and the Admin only", j(got) === j(want), j(got));
+  check("S1", "Petty cash and Budgets are in the sidebar (the Pay group, RT3; SD1's Money) for Finance and the Admin only", j(got) === j(want), j(got));
   const n = await make("fin");
   await go(n, "help/help.html");
   const order = await n.t.evaluate(() => {
-    const a = [...document.querySelectorAll('nav [data-group="Money"] a[href]')].map((x) => new URL(x.href).pathname.replace("/pages/", ""));   // RT2: in the Money group (the Pinned list comes first)
+    const a = [...document.querySelectorAll('nav [data-group="Pay"] a[href]')]   /* RT3: by module, SD1's Money is Pay */.map((x) => new URL(x.href).pathname.replace("/pages/", ""));   // RT2: in the Money group (the Pinned list comes first)
     return a.slice(a.indexOf("finance/expenses.html"), a.indexOf("finance/expenses.html") + 3);
   });
   check("S2", "they follow Expenses", j(order) === j(["finance/expenses.html", PETTY, BUDGETS]), j(order));

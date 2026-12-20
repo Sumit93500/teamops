@@ -17,6 +17,7 @@ import { downloadFile } from "../ui/impex.jsx";
 import { useToast } from "../ui/Toast.jsx";
 import { useData, useSession } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
+import { ticketLabel } from "../../../assets/js/data/helpdesk.js";
 import "../design/ad1.css";
 
 const PAGE = "system/audit-log.html";
@@ -25,6 +26,8 @@ const DOM = { People: "it", "Sign-in": "alert", Attendance: "attendance", Leave:
 const clock = (iso) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 const when = (iso) => `${formatDay(localDay(iso), true)}, ${clock(iso)}`;
 const Area = ({ area }) => <span className="al-area" data-dom={DOM[area] ?? "neutral"}>{area}</span>;
+// RT3: a helpdesk ticket id in a row's text is shown as people see it everywhere else (HD-0042); the row itself keeps HD-42
+const shown = (text) => (text ? String(text).replace(/\bHD-\d+\b/g, (id) => ticketLabel(id)) : text);
 
 function KindSelect({ value, onChange, kinds }) {
   return (
@@ -79,8 +82,8 @@ function Content() {
     { key: "at", label: "When", sort: (r) => r.at, render: (r) => <span className="al-when">{when(r.at)}</span> },
     { key: "actor", label: "Who", sort: (r) => r.actor, render: (r) => r.actor },
     { key: "person", label: "Whom it concerns", sort: (r) => r.person, render: (r) => r.person || "—" },
-    { key: "label", label: "Action", sort: (r) => r.label, render: (r) => <span className="al-action"><Area area={r.area} />{r.label}</span> },
-    { key: "detail", label: "Detail", render: (r) => <span className="al-detail">{r.detail || "—"}</span> },
+    { key: "label", label: "Action", sort: (r) => r.label, render: (r) => <span className="al-action"><Area area={r.area} />{shown(r.label)}</span> },
+    { key: "detail", label: "Detail", render: (r) => <span className="al-detail">{shown(r.detail) || "—"}</span> },
     { key: "open", label: "Actions", actions: true, render: (r) => <button type="button" className="ds-btn al-open" data-row={r.id} aria-label={`Open the row: ${r.label}, ${when(r.at)}`} onClick={() => setOpen(r)}>Open</button> },
   ];
   return (
@@ -101,7 +104,7 @@ function Content() {
       <Table title="Activity" columns={phone ? [columns[0], columns[3], columns[1], columns[2], columns[4], columns[5]] : columns} rows={data.rows} pageSize={10} page={page} onPageChange={setPage} tableId="al-table" empty="No rows for these filters." rowProps={(r) => ({ "data-kind": r.kind })} />
       <Modal open={Boolean(open)} onClose={() => setOpen(null)} title={open?.label ?? ""} id="al-panel" guard={false}
         footer={<button type="button" className="ds-btn ds-btn--primary" onClick={() => setOpen(null)}>Close</button>}>
-        {open && <Kv id="al-panel-kv" rows={[["When", when(open.at)], ["Who", open.actor], ["Whom it concerns", open.person || "—"], ["Area", <Area key="a" area={open.area} />], ["Kind", <code key="k" className="al-code">{open.kind}</code>], ["Row", open.id], ["Detail", <span key="d" className="al-detail al-detail--full">{open.detail || "—"}</span>]]} />}
+        {open && <Kv id="al-panel-kv" rows={[["When", when(open.at)], ["Who", open.actor], ["Whom it concerns", open.person || "—"], ["Area", <Area key="a" area={open.area} />], ["Kind", <code key="k" className="al-code">{open.kind}</code>], ["Row", open.id], ["Detail", <span key="d" className="al-detail al-detail--full">{shown(open.detail) || "—"}</span>]]} />}
       </Modal>
     </div>
   );

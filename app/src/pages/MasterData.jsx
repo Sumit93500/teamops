@@ -2,8 +2,8 @@
 // list; open one to see its entries, how many records use each, and add, rename, switch off, import, export), Data quality (HR and Admin: what is missing on
 // the active employees; read only) and Seed pack (Admin: the company's setup as one file). Data: data/master-data.js, md-quality.js, md-seedpack.js, which
 // check everything again. Lists that records keep by name are fixed in the app and shown read only.
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";   // RT3: ?list=
 import { getAllUsers } from "../../../assets/js/data/store.js";
 import { listCards, entriesOf, addEntry, changeEntry, setStatus, deleteEntry, choicesFor, exportList, previewImport, applyImport, mayOpenHub, mayEditList, mayImport,
   mayOpenQuality, maySeedPack, maySeeBands, IMPORT_TEMPLATES, FIXED_NOTE, LABEL_MAX, DESC_MAX } from "../../../assets/js/data/master-data.js";
@@ -168,7 +168,16 @@ function ListPanel({ list, card, userId }) {
 
 function Lists({ userId }) {
   const cards = useData(() => listCards(userId) ?? [], [userId]);
-  const [open, setOpen] = useState(null);
+  // RT3: the open list is in the address (?list=<key>), so the sidebar's Masters links open it and a card click keeps the address in step
+  const [params, setParams] = useSearchParams();
+  const open = params.get("list");
+  const setOpen = (key) => setParams((p) => { const n = new URLSearchParams(p); if (key) n.set("list", key); else n.delete("list"); return n; }, { replace: true });
+  // RT3: a list opened from the address (a sidebar link) scrolls its panel into view; a card click does not move the page
+  const byCard = useRef(false);
+  useEffect(() => {
+    if (open && !byCard.current) requestAnimationFrame(() => document.getElementById("md-panel")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+    byCard.current = false;
+  }, [open]);
   const card = cards.find((c) => c.key === open);
   return (
     <div className="md-lists">
@@ -177,7 +186,7 @@ function Lists({ userId }) {
           <h2 className="md-group">{title}</h2>
           <div className="md-cards">
             {cards.filter((c) => c.group === g).map((c) => (
-              <button key={c.key} type="button" className={`md-card${open === c.key ? " is-open" : ""}`} data-list={c.key} aria-pressed={String(open === c.key)} onClick={() => setOpen(open === c.key ? null : c.key)}>
+              <button key={c.key} type="button" className={`md-card${open === c.key ? " is-open" : ""}`} data-list={c.key} aria-pressed={String(open === c.key)} onClick={() => { byCard.current = true; setOpen(open === c.key ? null : c.key); }}>
                 <span className="md-card__top"><strong>{c.label}</strong><Pill tone={c.fixed ? "" : "success"}>{c.fixed ? (c.key === "designations" ? "Fixed, grade link here" : "Fixed in the app") : c.editable ? "Editable" : "Read only"}</Pill></span>
                 {c.about && <span className="md-card__about">{c.about}</span>}
                 <span className="md-card__nums"><span><b>{c.count}</b> {c.count === 1 ? "entry" : "entries"}</span><span><b>{c.inUse}</b> in use</span></span>
@@ -242,6 +251,8 @@ function Content() {
   const { userId } = useSession();
   const tabs = [{ label: "Lists", key: "lists" }, ...(mayOpenQuality(userId) ? [{ label: "Data quality", key: "quality" }] : []), ...(maySeedPack(userId) ? [{ label: "Seed pack", key: "seed" }] : [])];
   const [tab, setTab] = useState(0);
+  const [params] = useSearchParams(), listParam = params.get("list");
+  useEffect(() => { if (listParam) setTab(0); }, [listParam]);   // RT3: a master list link opens the Lists tab
   const key = tabs[Math.min(tab, tabs.length - 1)].key;
   return (
     <div className="a2-page md-page">

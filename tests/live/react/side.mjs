@@ -13,6 +13,9 @@
 //   L  layout: no sideways scroll at 1440 / 1280 / 1024 in both states on wide pages; a chart and a table re-measure when
 //      toggled; the width moves smoothly (0.2 s) and not at all with reduced motion
 //   C  contrast of the new pairs on the sidebar (labels, headings, the person's lines, the toggle, the count)
+//   M  RT3: the sidebar by module: per role the groups in order and exactly the pages offered before the regrouping (rt3-nav.json), no empty
+//      group, Home fixed, no neighbouring groups in one colour, every master list and form one click away from Masters, the open group
+//      remembered, the rail's group buttons, Home open in the phone drawer
 //   W  shots: 1440 / 1280 / 1024 both states, light and dark; 412 with the drawer open
 //   E  no page or console errors
 import { createRequire } from "node:module";
@@ -24,7 +27,7 @@ const EDGE = path.join(HERE, "..", "edge");
 const { chromium } = createRequire(path.join(EDGE, "x.js"))("playwright-core");
 const { useLocalFonts } = await import(new URL("file:///" + path.join(EDGE, "lib", "local-fonts.mjs").replace(/\\/g, "/")).href);
 const [DIST, , SHOTS] = process.argv.slice(2);
-const ONLY = process.env.ONLY ?? "DTARKLCWE";
+const ONLY = process.env.ONLY ?? "DTARKLCMWE";   // RT3: M
 fs.mkdirSync(SHOTS, { recursive: true });
 const t0 = Date.now();
 const srvN = spawn("python", [path.join(HERE, "spa-serve.py"), "9974", DIST], { stdio: "ignore" });
@@ -270,6 +273,80 @@ if (ONLY.includes("C")) {
 }
 
 // ---------- W ----------
+// ---------- M (RT3) ----------
+// RT3: the sidebar by module. tests/live/react/rt3-nav.json holds, per role, the pages the sidebar offered before the regrouping (58b6b7d) and
+// the new groups' order; the regrouped sidebar must offer exactly those pages (a page dropped or added is caught), in those groups.
+if (ONLY.includes("M")) {
+  console.log("\n--- M. The sidebar by module (RT3) ---");
+  const FROZEN = JSON.parse(fs.readFileSync(path.join(HERE, "rt3-nav.json"), "utf8")).roles;
+  const home = (who) => PAGE.replace("admin", who === "admin" ? "admin" : who === "fin" ? "finance" : who === "hr" ? "hr" : "employee");
+  const read = (t) => t.evaluate(() => [...document.querySelectorAll('#sidebar__nav .nav__section:not([data-group="Pinned"])')].map((s) => ({ group: s.dataset.group,   /* the pinned links are not a group */ fixed: s.classList.contains("nav__section--fixed"),
+    dom: s.querySelector(".nav__gtile")?.dataset.dom ?? s.dataset.dom ?? null, fold: Boolean(s.querySelector(".nav__group-fold")),
+    colour: (() => { const g = s.querySelector(".nav__gtile"); return g ? getComputedStyle(g).backgroundColor : null; })(),
+    items: [...s.querySelectorAll("a.nav__item")].map((a) => ({ href: a.getAttribute("href"), label: a.textContent.trim() })) })));
+  const MASTERS = ["/pages/system/master-data.html", "/pages/users/departments.html", "/pages/access/designations.html"];
+  for (const who of Object.keys(WHO)) {
+    const n = await open(who, home(who), { width: 1280, side: "expanded" });
+    const g = await read(n.t);
+    const want = FROZEN[who];
+    const pages = [...new Set(g.flatMap((x) => x.items.map((i) => i.href.split("?")[0])))].sort();
+    check(`M1.${who}`, `${who}: the groups, in module order (${want.groups.length})`, j(g.map((x) => x.group)) === j(want.groups), j(g.map((x) => x.group)));
+    check(`M2.${who}`, `${who}: exactly the ${want.links.length} pages the sidebar offered before the regrouping (none lost, none added)`, j(pages) === j(want.links),
+      j({ lost: want.links.filter((h) => !pages.includes(h)), added: pages.filter((h) => !want.links.includes(h)) }));
+    check(`M3.${who}`, `${who}: no empty group is drawn; Home first, fixed open with no fold button`, g.every((x) => x.items.length > 0) && g[0].group === "Home" && g[0].fixed && !g[0].fold && g.slice(1).every((x) => !x.fixed),
+      j(g.map((x) => [x.group, x.items.length, x.fixed, x.fold])));
+    check(`M4.${who}`, `${who}: no two neighbouring groups share a colour`, g.every((x, i) => i === 0 || (x.dom !== g[i - 1].dom && x.colour !== g[i - 1].colour)), j(g.map((x) => [x.group, x.dom, x.colour])));
+    if (who === "admin" || who === "hr") {
+      const m = g.find((x) => x.group === "Masters"), lists = m ? m.items.filter((i) => i.href.includes("?list=")).map((i) => new URL(i.href, N).searchParams.get("list")) : [];
+      check(`M5.${who}`, `${who}: Masters holds All masters, the Departments and Designations pages and every other master list (15), each one click away`,
+        Boolean(m) && j(m.items.slice(0, 3).map((i) => i.href)) === j(MASTERS) && m.items[0].label === "All masters" && lists.length === 15 && new Set(lists).size === 15, j(m?.items));
+      if (who === "admin") {
+        let opened = 0, bad = [];
+        await n.t.goto(N + "/pages/system/master-data.html"); await n.t.waitForLoadState("load"); await settle(n.t, 600);   // the Masters group opens on its own page
+        for (const key of lists) {
+          await n.t.locator(`#sidebar__nav a[href$="?list=${key}"]`).click(); await settle(n.t, 500);
+          const r = await n.t.evaluate((k) => ({ path: location.pathname, list: new URLSearchParams(location.search).get("list"), pressed: document.querySelector(`.md-card[data-list="${k}"]`)?.getAttribute("aria-pressed"),
+            panel: Boolean(document.getElementById("md-panel")), active: document.querySelector("#sidebar__nav a.is-active")?.getAttribute("href") ?? "" }), key);
+          if (r.path === "/pages/system/master-data.html" && r.list === key && r.pressed === "true" && r.panel && r.active.endsWith(`?list=${key}`)) opened++; else bad.push([key, r]);
+        }
+        check("M6", "every master list link opens the hub with that list open, and the link is the one highlighted", opened === 15, j(bad.slice(0, 3)));
+        for (const href of MASTERS.slice(1)) {
+          await n.t.locator(`#sidebar__nav a[href="${href}"]`).click(); await settle(n.t, 500);
+          check(`M7${href.includes("depart") ? "a" : "b"}`, `the ${href.includes("depart") ? "Departments" : "Designations"} page opens from Masters`, new URL(n.t.url()).pathname === href, n.t.url());
+        }
+      }
+    }
+    await n.ctx.close();
+  }
+  // the open group is remembered per person; Home pages open the remembered one
+  {
+    const n = await open("admin", "dashboard/admin.html", { width: 1280, side: "expanded" });
+    await n.t.locator('#sidebar__nav .nav__section[data-group="Pay"] .nav__group-fold').click(); await settle(n.t, 450);
+    await n.t.goto(N + "/pages/requests/approvals-inbox.html"); await n.t.waitForLoadState("load"); await settle(n.t, 600);
+    const open1 = await n.t.evaluate(() => [...document.querySelectorAll(`#sidebar__nav .nav__section:not(.is-folded):not([data-group="Pinned"])`)].map((s) => s.dataset.group));
+    await n.t.reload(); await n.t.waitForLoadState("load"); await settle(n.t, 600);
+    const open2 = await n.t.evaluate(() => [...document.querySelectorAll(`#sidebar__nav .nav__section:not(.is-folded):not([data-group="Pinned"])`)].map((s) => s.dataset.group));
+    await n.t.goto(N + "/pages/attendance/roster.html"); await n.t.waitForLoadState("load"); await settle(n.t, 600);
+    const open3 = await n.t.evaluate(() => [...document.querySelectorAll(`#sidebar__nav .nav__section:not(.is-folded):not([data-group="Pinned"])`)].map((s) => s.dataset.group));
+    const stored = await n.t.evaluate(() => localStorage.getItem("officeos:nav-open:EMP-1001"));
+    check("M8", "the group a person opens stays open on a Home page and after a reload; another group's page opens its own group", j(open1) === j(["Home", "Pay"]) && j(open2) === j(["Home", "Pay"]) && j(open3) === j(["Home", "Time"]) && /Pay/.test(stored ?? ""), j({ open1, open2, open3, stored }));
+    await n.ctx.close();
+  }
+  // the rail (76 px): a group icon per group, each named, with its chip; the phone drawer: Home open with no fold button
+  {
+    const n = await open("admin", "dashboard/admin.html", { width: 1280, side: "collapsed" });
+    const r = await n.t.evaluate(() => [...document.querySelectorAll("#sidebar__nav .nav__trigger")].map((b) => [b.dataset.label, b.getAttribute("aria-label"), Boolean(b.querySelector("svg"))]));
+    check("M9", "the rail: a named button with an icon for each group (11 for the Admin)", r.length === 11 && r.every(([l, a, s]) => l && l === a && s), j(r));
+    await n.ctx.close();
+    const p = await open("emp", "dashboard/employee.html", { width: 412 });
+    await p.t.click(".topbar__menu-toggle"); await settle(p.t, 600);
+    const d = await p.t.evaluate(() => { const h = document.querySelector('#sidebar__nav .nav__section[data-group="Home"]'); return { open: h?.classList.contains("is-open"), trigger: Boolean(h?.querySelector(".nav__trigger")),
+      shown: [...(h?.querySelectorAll("a.nav__item") ?? [])].filter((a) => a.getBoundingClientRect().height > 20).length, title: h ? getComputedStyle(h.querySelector(".nav__group-title")).display : "" }; });
+    check("M10", "the phone drawer: Home is open with its pages shown and no fold button", d.open && !d.trigger && d.shown >= 2 && d.title !== "none", j(d));
+    await p.ctx.close();
+  }
+}
+
 if (ONLY.includes("W")) {
   console.log("\n--- W. Shots ---");
   for (const theme of ["light", "dark"]) {

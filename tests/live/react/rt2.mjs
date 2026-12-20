@@ -213,7 +213,7 @@ if (ONLY.includes("S")) {
     const pins = await n.t.evaluate(() => [...document.querySelectorAll(".nav__pin")].map((a) => a.dataset.pin));
     const brand = await n.t.evaluate(() => { const e = document.querySelector(".sidebar__brand-name"); return e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1 && getComputedStyle(e).textOverflow !== "ellipsis"; });
     const order = await n.t.evaluate(() => { const y = (s) => document.querySelector(s)?.getBoundingClientRect().top ?? -1; return [y(".sidebar__brand"), y(".nav__profile"), y(".sidebar .menu-search, .sidebar [role=search], .sidebar input"), y(".nav__pinned"), y(".sidebar .nav__section:not(.nav__pinned)")]; });
-    check(`S1-${who}`, `${who}: 264 px, at most 7 groups, ${PINS[who]} pinned by default, the company name whole`, Math.round(w) === 264 && groups <= 7 && pins.length === PINS[who] && brand, j({ w, groups, pins, brand }));
+    check(`S1-${who}`, `${who}: 264 px, at most 11 groups (RT3: the module groups; was 7 areas), ${PINS[who]} pinned by default, the company name whole`, Math.round(w) === 264 && groups <= 11 && pins.length === PINS[who] && brand, j({ w, groups, pins, brand }));
     check(`S2-${who}`, `${who}: brand, person, Find a page, Pinned, then the groups, top to bottom`, order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])), j(order));
     const open = await n.t.evaluate(() => [...document.querySelectorAll(".nav__group-fold")].filter((b) => b.getAttribute("aria-expanded") === "true").map((b) => b.closest(".nav__section").dataset.group));
     const cur = await n.t.evaluate(() => document.querySelector(".nav__item.is-active")?.closest(".nav__section")?.dataset.group ?? null);

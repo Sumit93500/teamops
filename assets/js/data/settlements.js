@@ -12,8 +12,14 @@
 // person, and not one person for both steps unless nobody else can (the audit row then says "single-holder"). Each step works the statement out again: if it moved, it can only be rejected.
 // Approving closes the advances ("settlement"), marks the items and the overtime paid, once, and fixes the statement. Payment is data/payroll-payments.js's.
 //   reads   settlementsFor(viewerId)  settlementsDue(viewerId)  settlementFor(viewerId, id)  settlementOfPlan(viewerId, planId)  settlementOfRequest(userId, requestId)
-//           settlementsWaitingFor(viewerId)  settlementsDecidedBy(viewerId)  encashableTypes()  statementProblems(...)
-//   writes  buildSettlement  waiveNotice  sendSettlement  decideSettlement  setEncashable
+//           settlementsWaitingFor(viewerId)  settlementsDecidedBy(viewerId)  encashableTypes()  gratuityYearsRule()  statementProblems(...)
+//   writes  buildSettlement  waiveNotice  confirmNotice  sendSettlement  decideSettlement  setEncashable  setGratuityYears
+// RT3 (2026-12-20, the two PY2 rulings): NOTICE: the days short are the request's notice days less the days served, less what HR waived or
+// bought out on the exit (data/exit-notice.js); ONE rate a day for the shortfall and the buyout: the monthly gross / the calendar days of the
+// last working day's month. The notice lines are PROPOSED until HR confirms them (noticeConfirmed on the draft, for that amount): it can't be
+// sent before. They never take the net below 0: what doesn't fit is a note on the line, not recovered. GRATUITY: the years paid for are the
+// Act rule's (completed years, plus one when the rest is more than six months) unless HR chose "Completed years only"; who qualifies (5
+// completed years) and the formula are unchanged. Saved settlements are never worked out again: a sent statement is stored.
 import { logEvent } from "./audit-trail.js";
 import { load } from "../core/storage.js";
 import { getAllUsers, getUser, withLeaving, leavingPeriods } from "./store.js";
@@ -37,6 +43,8 @@ import { overtimeDays } from "./overtime-store.js";
 import { openAdvancesOf, settlementOf } from "./advances.js";
 import { recordSettlementRecoveries, advanceSource } from "./advance-recovery.js";
 import { isPayFinance, maySetPay, nameOf, badReason, clean, copy, iso, fail, monthWords, SAVE_FAILED } from "./pay-inputs-store.js";
+import { noticeActions } from "./exit-notice.js";   // RT3: HR's waiver or buyout on the exit
+import { GRATUITY_YEARS } from "./statutory.js";   // RT3: who qualifies stays 5 completed years
 import { payBox, keepPay } from "./pay-payment-store.js";
 
 const KEY = "settlements";
@@ -64,6 +72,20 @@ export function setEncashable(actorId, types = []) {
   return { ok: true, changed: true };
 }
 
+// ---------- RT3: the gratuity years setting (HR) ----------
+export const GRATUITY_YEARS_RULES = { act: "Act rule (default)", completed: "Completed years only" };
+export const gratuityYearsRule = () => (Object.hasOwn(GRATUITY_YEARS_RULES, payBox(KEY).gratuityYears) ? payBox(KEY).gratuityYears : "act");
+export function setGratuityYears(actorId, rule) {
+  if (!maySetPay(actorId)) return fail("Only HR or an Admin can change how gratuity years are counted.");
+  if (!Object.hasOwn(GRATUITY_YEARS_RULES, rule)) return fail("Choose one of the two rules.");
+  if (rule === gratuityYearsRule()) return { ok: true, changed: false };
+  const b = payBox(KEY);
+  b.gratuityYears = rule;
+  if (!keepPay(KEY, b)) return fail(SAVE_FAILED);
+  logEvent({ actorId, kind: "settlement-setting-changed", detail: `Gratuity years: ${GRATUITY_YEARS_RULES[rule]}` });
+  return { ok: true, changed: true };
+}
+
 // ---------- the sums ----------
 // gross / workingDays for `n` days (hundredths of a day are exact), one rounding, half up
 export function perDayAmount(gross, n, workingDays) {
@@ -77,13 +99,34 @@ export function yearsOfService(from, lastDay) {
   const end = addDays(lastDay, 1);
   return Number(end.slice(0, 4)) - Number(from.slice(0, 4)) - (end.slice(5) < from.slice(5) ? 1 : 0);
 }
+// RT3: the calendar days of a month "YYYY-MM"
+export const calendarDays = (month) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
+// RT3: the service from the start to the last working day (that day included): { completed, months, days, paid }. months and days are what
+// is left after the completed years; paid is the years gratuity pays for: under the Act rule one more when what is left is MORE than six months
+// (exactly six months is not more). A date's day past the month's end moves to that month's last day (31 Aug + 6 months = 28 Feb).
+const addMonths = (d, n) => {
+  const y = Number(d.slice(0, 4)), m = Number(d.slice(5, 7)) - 1 + n, ty = y + Math.floor(m / 12), tm = ((m % 12) + 12) % 12;
+  const last = new Date(Date.UTC(ty, tm + 1, 0)).getUTCDate(), day = Math.min(Number(d.slice(8, 10)), last);
+  return `${ty}-${String(tm + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+};
+export function serviceOf(from, lastDay, rule = gratuityYearsRule()) {
+  const completed = yearsOfService(from, lastDay);
+  if (!from || from > lastDay) return { completed: 0, months: 0, days: 0, paid: 0 };
+  const end = addDays(lastDay, 1), anniversary = addMonths(from, 12 * completed);
+  let months = 0;
+  while (months < 12 && addMonths(anniversary, months + 1) <= end) months += 1;
+  const days = Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${addMonths(anniversary, months)}T00:00:00Z`)) / 86400000);
+  const more = end > addMonths(anniversary, 6);
+  return { completed, months, days, paid: rule === "act" && more ? completed + 1 : completed };
+}
 // service starts again for someone who left and came back
 const serviceFrom = (userId) => leavingPeriods(getUser(userId)).map((p) => p.back).sort().at(-1) ?? employmentOf(userId)?.joiningDate ?? null;
 const split = (month) => [Number(month.slice(0, 4)), Number(month.slice(5, 7))];
 const runPays = (userId, month) => { const r = storedRun(...split(month)); return r?.status === "approved" && Boolean(snapshotMonth(month)?.rows?.[userId]); };
 
-// The statement as the records are now, or null when the month has no pay to work out. exit: { userId, lastDay, noticeDays, noticeServed }
-function statementOf(exit, waiver) {
+// The statement as the records are now, or null when the month has no pay to work out. exit: { userId, requestId, lastDay, noticeDays, noticeServed }
+// RT3: confirmed: the draft's noticeConfirmed ({ amount, days }), or null; the notice lines are proposed unless it matches what they ask now
+function statementOf(exit, waiver, confirmed = null) {
   const { userId, lastDay } = exit, month = lastDay.slice(0, 7), [y, m] = split(month);
   if (month < statutoryFrom()) return null;
   monthFor(userId, y, m);   // the attendance sample is written from the real record, before the what-if below
@@ -97,9 +140,12 @@ function statementOf(exit, waiver) {
       const left = account?.types?.[t]?.left ?? 0;
       if (left > 0) extras.push({ id: `encashment:${t}`, name: `${ENCASHABLE_TYPES[t]} paid out`, amount: perDayAmount(gross, left, workingDays), source: `leave:${t}`, how: `${days(left)} left on the last day × ${inr(gross)} a month / ${workingDays} working days` });
     }
-    const wages = statutoryWages({ gross, basic: full.wages }, monthStart(y, m)).wages, gratuity = gratuityPayoutFor({ wages, years: yearsOfService(from, lastDay), employmentType: employmentOf(userId)?.employmentType }, monthStart(y, m));
+    // RT3: who qualifies is read on the completed years (5, unchanged); the amount on the years the rule pays for
+    const service = serviceOf(from, lastDay), rule = gratuityYearsRule();
+    const wages = statutoryWages({ gross, basic: full.wages }, monthStart(y, m)).wages, gratuity = gratuityPayoutFor({ wages, years: service.completed >= GRATUITY_YEARS ? service.paid : service.completed, employmentType: employmentOf(userId)?.employmentType }, monthStart(y, m));
+    const yearsWords = service.paid > service.completed ? `${gratuity.years} years (${service.completed} completed years, ${service.months} months${service.days ? ` and ${days(service.days)}` : ""}: more than six months counts as a year, the Act rule)` : `${gratuity.years} completed years${rule === "completed" ? " (completed years only)" : ""}`;
     if (gratuity.applies) extras.push({ id: "gratuity", name: "Gratuity", amount: gratuity.amount, source: "gratuity",
-      how: `${gratuity.daysPerYear} days' wages for each of ${gratuity.years} completed years: ${inr(wages)} × ${gratuity.daysPerYear} / ${gratuity.monthDays} × ${gratuity.years}${gratuity.capped ? `, at most ${inr(gratuity.ceiling)}` : ""}${gratuity.unverified ? " (unverified rates)" : ""}` });
+      how: `${gratuity.daysPerYear} days' wages for each of ${yearsWords}: ${inr(wages)} × ${gratuity.daysPerYear} / ${gratuity.monthDays} × ${gratuity.years}${gratuity.capped ? `, at most ${inr(gratuity.ceiling)}` : ""}${gratuity.unverified ? " (unverified rates)" : ""}` });
     const paid = extras.filter((x) => x.amount > 0);
     const pay = payFor(userId, y, m, { settle: { inputs: { ...(base.pf ? { pf: base.pf } : {}), ...(paysMonth && base.overtime ? { overtime: base.overtime } : {}),
       items: [...items.filter((i) => i.side === "earning"), ...paid.map((x) => ({ id: x.id, side: "earning", kind: "other", name: x.name, amount: x.amount, taxable: true, reason: "", source: x.source }))] } } });
@@ -126,7 +172,21 @@ function statementOf(exit, waiver) {
     for (const i of items.filter((x) => x.side === "deduction")) commitItems.push({ id: i.id, taken: take(i.id, i.name, i.amount, i.source, `One-time${i.reason ? `: ${i.reason}` : ""}`) });
     const short = Math.max(0, (exit.noticeDays ?? 0) - exit.noticeServed);
     if (short && waiver) line("notice", "deduction", "Notice not served", 0, "notice", `${days(short)} short of ${days(exit.noticeDays)}, waived by HR`);
-    else if (short) take("notice", "Notice not served", perDayAmount(gross, short, workingDays), "notice", `${days(short)} short of ${days(exit.noticeDays)} × ${inr(gross)} a month / ${workingDays} working days`);
+    else if (short) {
+      // RT3: one rate a day (the monthly gross / the calendar days of the month), for what is short and what is bought out
+      const act = noticeActions().filter((a) => a.requestId === exit.requestId).at(-1) ?? null, cal = calendarDays(month);
+      const waived = act?.kind === "waiver" ? Math.min(act.days, short) : 0, bought = act?.kind === "buyout" ? Math.min(act.days, short) : 0, rest = short - waived - bought;
+      const rate = `${inr(gross)} a month / ${cal} calendar days of ${monthWords(month)}`;
+      const parts = [bought && ["notice-buyout", "Notice bought out", bought, `${days(bought)} bought out on the exit`], rest && ["notice", "Notice not served", rest, `${days(rest)} short of ${days(exit.noticeDays)}${waived ? `, after ${days(waived)} waived on the exit` : ""}`]].filter(Boolean);
+      const asked = parts.reduce((s, p) => s + perDayAmount(gross, p[2], cal), 0), proposed = !(confirmed && confirmed.amount === asked && confirmed.days === rest + bought);
+      if (!parts.length) line("notice", "deduction", "Notice not served", 0, "notice", `${days(short)} short of ${days(exit.noticeDays)}, waived on the exit by HR`);
+      for (const [key, name, n, words] of parts) {
+        const want = perDayAmount(gross, n, cal), amount = Math.min(left, want), unpaid = want - amount;
+        left -= amount;
+        line(key, "deduction", name, amount, "notice", `${words} × ${rate}${unpaid ? `. ${inr(want)} is due; ${inr(unpaid)} more would take the net below 0, so it is left as a note and not recovered` : ""}`,
+          { ...(unpaid ? { unpaid } : {}), ...(proposed ? { proposed: true } : {}) });
+      }
+    }
     const advances = openAdvancesOf(userId).map((a) => ({ advanceId: a.id, amount: take(a.id, `Advance ${a.id}`, settlementOf(a).balance, advanceSource(a.id), "All that is still out") }));
     return { month, lastDay, joinedOn: from, workingDays, monthlyGross: gross, paysMonth, lines, earnings, deductions: earnings - left, net: left, kind: toRecover > 0 ? "recoverable" : "payable", toRecover,
       unverified: Boolean(pay.unverified), commit: { items: commitItems, advances, overtimeMinutes: paysMonth ? base.overtime?.minutes ?? 0 : 0 } };
@@ -163,7 +223,7 @@ export function statementProblems(exit, today = todayLocal()) {
 // the exit a settlement is for: { plan, request, userId, lastDay, status, noticeDays, noticeServed } or null
 function exitOf(planId) {
   const plan = exitPlanRecord(planId), r = plan ? getExitRequest(plan.requestId) : null;
-  return plan && r ? { planId, userId: plan.userId, lastDay: plan.baseDate, status: plan.status === "cancelled" ? "withdrawn" : r.status, withdrawal: r.withdrawal, noticeDays: r.noticeDays, noticeServed: plan.settlement?.noticeServed ?? 0, recorded: Boolean(plan.settlement) } : null;
+  return plan && r ? { planId, requestId: plan.requestId, userId: plan.userId, lastDay: plan.baseDate, status: plan.status === "cancelled" ? "withdrawn" : r.status, withdrawal: r.withdrawal, noticeDays: r.noticeDays, noticeServed: plan.settlement?.noticeServed ?? 0, recorded: Boolean(plan.settlement) } : null;
 }
 const fixed = (s) => ["approved", "paid"].includes(s.status);
 const route = (s) => hrRoute({ kind: "settlement", sentOn: localDay(s.history.filter((h) => ["sent", "approved-hr"].includes(h.what)).at(-1)?.at) });
@@ -183,10 +243,13 @@ function view(viewerId, s) {
   const exit = exitOf(s.exitPlanId), manages = runs(viewerId, s.userId);
   const names = { name: nameOf(s.userId), statusWords: SETTLEMENT_STATUS[s.status] };
   if (!manages) return { id: s.id, userId: s.userId, month: s.month, lastDay: s.lastDay, status: s.status, ...names, own: true, statement: withoutCommit(s.statement), decidedAt: s.decidedAt, paidOn: paidOn(s), history: [] };
-  const statement = fixed(s) || s.status === "rejected" ? s.statement : s.status === "draft" ? exit && statementOf(exit, s.waiver) : s.statement;
+  const statement = fixed(s) || s.status === "rejected" ? s.statement : s.status === "draft" ? exit && statementOf(exit, s.waiver, s.noticeConfirmed ?? null) : s.statement;
   return { ...copy(s), ...names, own: false, statement: withoutCommit(statement), history: s.history.map((h) => ({ ...h, byName: nameOf(h.by) })), preparedByName: nameOf(s.preparedBy), waiver: s.waiver ? { ...s.waiver, byName: nameOf(s.waiver.by) } : null, paidOn: paidOn(s),
     problems: exit && ["draft", "waiting-hr", "waiting-finance"].includes(s.status) ? statementProblems(exit) : [], late: ["waiting-hr", "waiting-finance"].includes(s.status) && route(s).late, mayDecide: !refusal(viewerId, s),
-    maySend: s.status === "draft", mayWaive: s.status === "draft" && mayManageExits(viewerId) && Boolean(statement?.lines.some((l) => l.key === "notice")) };
+    maySend: s.status === "draft", mayWaive: s.status === "draft" && mayManageExits(viewerId) && Boolean(statement?.lines.some((l) => l.key === "notice")),
+    // RT3: HR confirms the proposed notice lines (never on their own settlement: settlementFor already keeps it from them)
+    mayConfirmNotice: s.status === "draft" && mayManageExits(viewerId) && Boolean(statement?.lines.some((l) => l.proposed)),
+    noticeConfirmed: s.noticeConfirmed ? { ...s.noticeConfirmed, byName: nameOf(s.noticeConfirmed.by) } : null };
 }
 const withoutCommit = (st) => { if (!st) return null; const { commit: _commit, ...rest } = copy(st); return rest; };
 const paidOn = (s) => payBox("payroll-payments").runs[s.month]?.people?.[s.id]?.paidOn ?? null;
@@ -250,6 +313,24 @@ export function waiveNotice(actorId, id, on, reasonText = "") {
   logEvent({ actorId, userId: s.userId, kind: "settlement-notice-waived", detail: `${id}: ${on ? "waived" : "charged again"}` });
   return { ok: true, record: copy(s) };
 }
+// RT3: HR confirms the proposed notice lines of a draft as they stand (their total and days are kept with the confirmation: if either moves, the
+// lines are proposed again). on = false takes the confirmation back.
+export function confirmNotice(actorId, id, on = true) {
+  const b = payBox(KEY), s = byId(id, b);
+  if (!s || !mayManageExits(actorId)) return fail("Only HR can confirm the notice.");
+  if (s.userId === actorId) return fail(OWN);
+  if (s.status !== "draft") return fail("It has been sent, so it can't change.");
+  const exit = exitOf(s.exitPlanId), st = exit && statementOf(exit, s.waiver, null);
+  const lines = (st?.lines ?? []).filter((l) => l.source === "notice" && (l.amount > 0 || l.unpaid));
+  if (on && !lines.length) return fail("There is no notice line to confirm.");
+  const amount = lines.reduce((sum, l) => sum + l.amount + (l.unpaid ?? 0), 0), shortDays = Math.max(0, (exit?.noticeDays ?? 0) - (exit?.noticeServed ?? 0));
+  const act = on ? noticeActions().filter((a) => a.requestId === exit.requestId).at(-1) ?? null : null, waived = act?.kind === "waiver" ? Math.min(act.days, shortDays) : 0;
+  s.noticeConfirmed = on ? { by: actorId, at: iso(), amount, days: shortDays - waived } : null;
+  note(s, actorId, on ? "notice-confirmed" : "notice-unconfirmed");
+  if (!keepPay(KEY, b)) return fail(SAVE_FAILED);
+  logEvent({ actorId, userId: s.userId, kind: "settlement-notice-waived", detail: `${id}: ${on ? `notice line confirmed, ${shortDays - waived} days` : "notice confirmation taken back"}` });
+  return { ok: true, record: copy(s) };
+}
 const blocked = (exit) => { const p = exit ? statementProblems(exit) : ["the exit plan is gone"]; return p.length ? fail(`It isn't ready: ${p.join("; ")}.`) : null; };
 export function sendSettlement(actorId, id) {
   const b = payBox(KEY), s = byId(id, b);
@@ -257,8 +338,9 @@ export function sendSettlement(actorId, id) {
   if (s.status !== "draft") return fail("It has been sent already.");
   const exit = exitOf(s.exitPlanId), stop = blocked(exit);
   if (stop) return stop;
-  const statement = statementOf(exit, s.waiver), not = [s.userId, s.preparedBy, actorId], free = (holds) => getAllUsers().some((u) => holds(u.id) && !not.includes(u.id));
+  const statement = statementOf(exit, s.waiver, s.noticeConfirmed ?? null), not = [s.userId, s.preparedBy, actorId], free = (holds) => getAllUsers().some((u) => holds(u.id) && !not.includes(u.id));
   if (!statement) return fail("There is no pay to work out for their last month.");
+  if (statement.lines.some((l) => l.proposed)) return fail("The notice line is only proposed: HR confirms it or waives it first.");
   if (!free(mayManageExits)) return fail("Nobody else in HR could approve it.");
   if (!free(isPayFinance)) return fail("Nobody else in Finance could approve it.");
   Object.assign(s, { status: "waiting-hr", statement, month: statement.month, lastDay: statement.lastDay, submittedBy: actorId, sentAt: iso() });
@@ -284,7 +366,7 @@ export function decideSettlement(id, actorId, decision, noteText = "") {
   }
   const exit = exitOf(s.exitPlanId), stop = blocked(exit);
   if (stop) return stop;
-  if (JSON.stringify(statementOf(exit, s.waiver)) !== JSON.stringify(s.statement)) return fail(MOVED);
+  if (JSON.stringify(statementOf(exit, s.waiver, s.noticeConfirmed ?? null)) !== JSON.stringify(s.statement)) return fail(MOVED);
   const last = s.status === "waiting-finance", single = last && decided(s, "approved-hr") === actorId;
   Object.assign(s, last ? { status: "approved", decidedBy: actorId, decidedAt: iso() } : { status: "waiting-finance" });
   note(s, actorId, last ? "approved" : "approved-hr", text);

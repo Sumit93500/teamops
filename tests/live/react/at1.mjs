@@ -138,8 +138,8 @@ if (ONLY.includes("A")) {
   }
   check("A1", "Attendance requests and Roster: everyone; Bulk attendance: HR and the Admin only (the rest go to 403)", j(opens) === j({ admin: ["requests", "roster", "bulk"], hr: ["requests", "roster", "bulk"], fin: ["requests", "roster"], emp: ["requests", "roster"], mgr: ["requests", "roster"] }), j(opens));
   await go(n, "dashboard/hr.html", "hr");
-  const group = await n.t.evaluate(() => { const g = [...document.querySelectorAll("nav [data-group], nav .nav__group, nav section")].find((x) => /Time & Attendance/.test(x.textContent)); return g ? [...g.querySelectorAll("a[href]")].map((a) => new URL(a.href).pathname) : []; });
-  check("A2", "HR's Time & Attendance group has Attendance requests, Roster and Bulk attendance", ["/pages/attendance/requests.html", "/pages/attendance/roster.html", "/pages/attendance/bulk.html"].every((h) => group.includes(h)), j(group));
+  const group = await n.t.evaluate(() => { const g = document.querySelector('#sidebar__nav [data-group="Time"]');   /* RT3: by module, the group is "Time" */ return g ? [...g.querySelectorAll("a[href]")].map((a) => new URL(a.href).pathname) : []; });
+  check("A2", "HR's Time group (RT3; SD1's Time & Attendance) has Attendance requests, Roster and Bulk attendance", ["/pages/attendance/requests.html", "/pages/attendance/roster.html", "/pages/attendance/bulk.html"].every((h) => group.includes(h)), j(group));
   await go(n, "dashboard/employee.html", "emp");
   const eg = await n.t.evaluate(() => [...document.querySelectorAll("nav a[href]")].map((a) => new URL(a.href).pathname));
   check("A3", "an employee's sidebar has Attendance requests and Roster, not Bulk attendance", eg.includes("/pages/attendance/requests.html") && eg.includes("/pages/attendance/roster.html") && !eg.includes("/pages/attendance/bulk.html"));
