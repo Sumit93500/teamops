@@ -49,8 +49,8 @@
 .nova-launch:has(.nova-fab:hover) .nova-launch__label, .nova-launch:has(.nova-fab:focus-visible) .nova-launch__label { visibility: visible; opacity: 1; }
 /* above the phone layout the orb floats at the bottom right (72 px, 22 px in), so every page keeps a reserved band under its content: about the
    orb's height plus its margin. Scrolled to the end, the last row of any page (a short one like the Audit log too, which may now scroll a
-   little) is clear of the orb. The band replaces the footer's own 108 px Nova padding (design/shell.css) at these widths, so the two don't add up */
-@media (min-width: 561px) {
+   little) is clear of the orb. The band replaces the footer's own 108 px Nova padding (design/shell.css) at these widths, so the two don't add up. Screen only: on paper there is no orb, and the band pushed a printed payslip onto a 2nd A4 page (pay Q1) */
+@media screen and (min-width: 561px) {
   .main > .content { padding-bottom: 72px; }
   .app:has(.nova-launch) .app-footer { padding-bottom: var(--ds-space-6); }
 }
