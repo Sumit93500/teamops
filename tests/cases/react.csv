@@ -499,7 +499,7 @@ react-ch1.R8,react-ch1,turning birthday off saves (audited),x1
 react-ch1.R9,react-ch1,a rule that is off shows nothing (the Admin's card has no birthday left),x1
 react-ch1.S1,react-ch1,Letters is in the sidebar for HR and the Admin only,x1
 react-ch1.S2,react-ch1,"in the People group, after Users, Departments, Designations and Roles (those HR may open), before the imports",x1
-react-ch1.S3,react-ch1,"171 permissions in 66 modules (Admin 166, HR 100, Finance 75, Employee 42, IT 57)",x1
+react-ch1.S3,react-ch1,"173 permissions in 67 modules (Admin 168, HR 102, Finance 76, Employee 43, IT 58)",x1
 react-ch1.X1,react-ch1,"the review set: 40 screens at 1280 and 412, light and dark, none scrolls sideways",x1
 react-ch1.Z1,react-ch1,no page errors and no console errors,x1
 react-charts.L.1280.light,react-charts,"every chart and the map drawn, named, read out, tabled; no sideways scroll",x1
@@ -578,7 +578,7 @@ react-ci1.G1#8,react-ci1,"it/request.html (emp): one link, ""Back to My IT reque
 react-ci1.G1#9,react-ci1,"it/request.html (admin): one link, ""Back to IT requests"", going to its parent",x1
 react-ci1.G2,react-ci1,the link goes to the parent page,x1
 react-ci1.G4,react-ci1,"of the 10 pages that are neither in the sidebar nor a child page, only the four with a parent show one (RT2)",x1
-react-ci1.G3,react-ci1,none of the 94 sidebar pages shows a back link,x5 (5 roles)
+react-ci1.G3,react-ci1,none of the 96 sidebar pages shows a back link,x5 (5 roles)
 react-ci1.H1,react-ci1,"a third device: the check-in is refused in words (the limit, ask an Admin), the button is still there, nothing is written",x1
 react-ci1.X1,react-ci1,checkin at 1280 light: no sideways scroll; the panel inside the window,x1
 react-ci1.X2,react-ci1,checkout at 1280 light: no sideways scroll; the panel inside the window,x1
@@ -2484,6 +2484,97 @@ react-pay4.K4,react-pay4,Verify from the keyboard asks first; focus is on Cancel
 react-pay4.K5,react-pay4,a component's Edit opens from the keyboard with the field focused,x1
 react-pay4.W1,react-pay4,"the Unverified note, the pills and the new cards' text are at least 4.5:1 in both themes",x1
 react-pay4.E1,react-pay4,no page errors,x1
+react-pl1.P1,react-pl1,"the sidebar has Policies and About once each, in Help and Learning",x1
+react-pl1.P2,react-pl1,the employee reads the eight published policies (the two drafts are not listed),x1
+react-pl1.P3,react-pl1,"Code of conduct, agreed in the fixture, is Acknowledged; the rest Pending",x1
+react-pl1.P4,react-pl1,the count reads 1 of 8 acknowledged,x1
+react-pl1.P5,react-pl1,area pills: All and the areas that have a policy,x1
+react-pl1.P6,react-pl1,the Pay pill shows the payroll policy only,x1
+react-pl1.P7,react-pl1,searching the words finds the offboarding policy,x1
+react-pl1.A1,react-pl1,"the read view: the version and the date it takes effect, the body, the template note",x1
+react-pl1.A2,react-pl1,"it is Pending, with the button, and no manage card for an employee",x1
+react-pl1.A3,react-pl1,"one row: this policy, its version 1, the person, the time",x1
+react-pl1.A4,react-pl1,"one audit row: policy-acknowledged, by the person, about the version",x1
+react-pl1.A5,react-pl1,the pill reads Acknowledged and the button is gone,x1
+react-pl1.A6,react-pl1,the list counts it: 2 of 8 acknowledged,x1
+react-pl1.A7,react-pl1,the store refuses a second acknowledgement of the same version,x1
+react-pl1.L1,react-pl1,"HR's Manage tab: 8 published, 2 drafts, 0 retired",x1
+react-pl1.L2,react-pl1,"New policy saves a draft, version 1, not linked from a page, and opens it",x1
+react-pl1.L3,react-pl1,a draft can be edited in place,x1
+react-pl1.L4,react-pl1,"Publish: published, version 1; audit rows drafted then published",x1
+react-pl1.L5,react-pl1,a published policy offers Edit as a new version,x1
+react-pl1.L6,react-pl1,the form says version 1 is never changed,x1
+react-pl1.L7,react-pl1,saving keeps version 1 exactly as it was; the change waits as version 2,x1
+react-pl1.L8,react-pl1,the manage card shows the draft of version 2,x1
+react-pl1.L9,react-pl1,"until it is published, the employee still reads version 1 and stays Acknowledged",x1
+react-pl1.L10,react-pl1,"Publish version 2: the number goes up, version 1 is in the history unchanged",x1
+react-pl1.L11,react-pl1,the Earlier versions card lists version 1; the template note is gone,x1
+react-pl1.L12,react-pl1,Arjun is waiting again on version 2 (New version),x1
+react-pl1.L13,react-pl1,the employee reads version 2 and is asked again: New version,x1
+react-pl1.L14,react-pl1,agreeing again adds a row for version 2; the row for version 1 stays,x1
+react-pl1.L15,react-pl1,"Retire: retired, kept with its version; no edit and no publish any more",x1
+react-pl1.L16,react-pl1,audit: one policy-retired row,x1
+react-pl1.L17,react-pl1,a retired policy leaves the reader's list,x1
+react-pl1.L18,react-pl1,Manage's Retired tab lists it,x1
+react-pl1.G1,react-pl1,"the store refuses an employee's add, change, publish and retire",x1
+react-pl1.G2,react-pl1,the store refuses Finance too,x1
+react-pl1.G3,react-pl1,"an employee gets no manage list, no waiting list and no draft",x1
+react-pl1.G4,react-pl1,"employee: no Manage tab and no manage card, even with ?tab=manage",x1
+react-pl1.G5,react-pl1,"employee on a policy: no edit, publish, retire or waiting list",x1
+react-pl1.G6,react-pl1,employee: a draft does not open,x1
+react-pl1.G7-fin,react-pl1,"fin: reads the policies, manages none",x1
+react-pl1.G7-mgr,react-pl1,"mgr: reads the policies, manages none",x1
+react-pl1.G8-admin,react-pl1,admin: the Manage tab and its card,x1
+react-pl1.G8-hr,react-pl1,hr: the Manage tab and its card,x1
+react-pl1.K1-leave,react-pl1,leave/apply-leave.html: one link to the published leave policy,x1
+react-pl1.K1-attendance-wfh,react-pl1,attendance/my-attendance.html: one link to the published attendance-wfh policy,x1
+react-pl1.K1-onboarding,react-pl1,account/my-onboarding.html: one link to the published onboarding policy,x1
+react-pl1.K1-offboarding,react-pl1,requests/my-requests.html: one link to the published offboarding policy,x1
+react-pl1.K1-helpdesk,react-pl1,requests/my-requests.html?tab=helpdesk: one link to the published helpdesk policy,x1
+react-pl1.K1-asset-use,react-pl1,inventory/my-assets.html: one link to the published asset-use policy,x1
+react-pl1.K1-payroll,react-pl1,payroll/payslips.html: one link to the published payroll policy,x1
+react-pl1.K3,react-pl1,the link opens the policy's read view,x1
+react-pl1.K4-emp,react-pl1,dashboard/employee.html: no policy link and no Policies action on the dashboard,x1
+react-pl1.K4-hr,react-pl1,dashboard/hr.html: no policy link and no Policies action on the dashboard,x1
+react-pl1.K4-admin,react-pl1,dashboard/admin.html: no policy link and no Policies action on the dashboard,x1
+react-pl1.K4-mgr,react-pl1,dashboard/manager.html: no policy link and no Policies action on the dashboard,x1
+react-pl1.K2-leave,react-pl1,"leave/apply-leave.html: no published leave policy (retired, or only a draft): no link and no empty line",x1
+react-pl1.K2-attendance-wfh,react-pl1,"attendance/my-attendance.html: no published attendance-wfh policy (retired, or only a draft): no link and no empty line",x1
+react-pl1.K2-onboarding,react-pl1,"account/my-onboarding.html: no published onboarding policy (retired, or only a draft): no link and no empty line",x1
+react-pl1.K2-offboarding,react-pl1,"requests/my-requests.html: no published offboarding policy (retired, or only a draft): no link and no empty line",x1
+react-pl1.K2-helpdesk,react-pl1,"requests/my-requests.html?tab=helpdesk: no published helpdesk policy (retired, or only a draft): no link and no empty line",x1
+react-pl1.K2-asset-use,react-pl1,"inventory/my-assets.html: no published asset-use policy (retired, or only a draft): no link and no empty line",x1
+react-pl1.K2-payroll,react-pl1,"payroll/payslips.html: no published payroll policy (retired, or only a draft): no link and no empty line",x1
+react-pl1.C1,react-pl1,LICENSE: the copyright line and no open-source grant,x1
+react-pl1.C2,react-pl1,THIRD-PARTY-NOTICES.txt lists the installed packages with their licences,x1
+react-pl1.C3,react-pl1,the sign-in page carries the copyright line,x1
+react-pl1.C4,react-pl1,the wide sidebar's footer carries it,x1
+react-pl1.C5,react-pl1,About is in Help and Learning for an employee,x1
+react-pl1.C6,react-pl1,"About this app: version, build, the licence, the notices link and the copyright",x1
+react-pl1.C7,react-pl1,the notices link opens the third-party notices,x1
+react-pl1.C8,react-pl1,412: the sidebar footer is hidden until the drawer opens,x1
+react-pl1.R1,react-pl1,the Admin's reports list both new reports,x1
+react-pl1.R2,react-pl1,Policy acknowledgement status: one row per published policy; Code of conduct counts 2,x1
+react-pl1.R3,react-pl1,its CSV writes one audit row,x1
+react-pl1.R4,react-pl1,Policy versions: one row per version of the ten policies,x1
+react-pl1.R5,react-pl1,HR has both,x1
+react-pl1.R6-emp,react-pl1,emp: can't run them,x1
+react-pl1.R6-fin,react-pl1,fin: can't run them,x1
+react-pl1.R7,react-pl1,the fixture's two acknowledgements are audit rows,x1
+react-pl1.R8,react-pl1,"the audit log names the acknowledgements: Policy acknowledged, among the Documents rows",x1
+react-pl1.Q1,react-pl1,"the September payslip prints on ONE A4 page, with no policy link",x1
+react-pl1.Q2,react-pl1,My payslips: the link shows on screen and is never printed,x1
+react-pl1.V2-1280light,react-pl1,1280 light: every field of the policy form stays inside the form,x1
+react-pl1.V-1280light,react-pl1,1280 light: no sideways page scroll on the 14 pages,x1
+react-pl1.V2-1280dark,react-pl1,1280 dark: every field of the policy form stays inside the form,x1
+react-pl1.V-1280dark,react-pl1,1280 dark: no sideways page scroll on the 14 pages,x1
+react-pl1.V1-light,react-pl1,412 light: every policy card fits the phone,x1
+react-pl1.V2-412light,react-pl1,412 light: every field of the policy form stays inside the form,x1
+react-pl1.V-412light,react-pl1,412 light: no sideways page scroll on the 14 pages,x1
+react-pl1.V1-dark,react-pl1,412 dark: every policy card fits the phone,x1
+react-pl1.V2-412dark,react-pl1,412 dark: every field of the policy form stays inside the form,x1
+react-pl1.V-412dark,react-pl1,412 dark: no sideways page scroll on the 14 pages,x1
+react-pl1.E1,react-pl1,no page error and no console error in the whole run,x1
 react-pm1.A1,react-pm1,"Performance is in everyone's sidebar, with no back link and no breadcrumb",x1
 react-pm1.A2,react-pm1,"an employee has only My performance: no team, no cycles",x1
 react-pm1.A3,react-pm1,asking for Cycles by address gives their own page,x1
@@ -3126,7 +3217,7 @@ react-rt2.Z1,react-rt2,no page error,x1
 react-rt3.H1,react-rt3,"blocked with exit 2 and the RULE 1 message: 9 commands (-c, - as stdin, python3, py, .exe, Bash and PowerShell)",x1
 react-rt3.H2,react-rt3,"let through: a script file, node -c, a word that only looks like it, another tool, python -m (6)",x1
 react-rt3.H3,react-rt3,"settings.json runs it before Bash and PowerShell, with node",x1
-react-rt3.L1,react-rt3,"every page (118), light and dark: no white surface, old blue, old shadow, bare status, own tabs or tables, own button styles",x1
+react-rt3.L1,react-rt3,"every page (119), light and dark: no white surface, old blue, old shadow, bare status, own tabs or tables, own button styles",x1
 react-rt3.L2,react-rt3,below the top level every page has a Back control,x1
 react-rt3.L3,react-rt3,every page enters with the motion layer,x1
 react-rt3.P1,react-rt3,"412: every strip that scrolls (5: My to-do, My requests, the account tabs, Team attendance's status pills) fades on the side where more tabs wait, and only there",x1
@@ -3398,7 +3489,7 @@ react-side.A2,react-side,"collapsed: the label shows as a chip on hover (""Atten
 react-side.A3,react-side,"collapsed: the active item is marked (aria-current, its own background)",x1
 react-side.A4,react-side,collapsed: no group headings; the brand is its mark only; the count is a small number on the icon; the person's avatar stays in the header,x1
 react-side.A5,react-side,expanded: every item of the open group shows its icon and label (RT2: the others are folded); the group headings; no section buttons; the brand's name; the avatar and name; the count; Dashboard current,x1
-react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (98), the same links as collapsed",x5 (5 roles)
+react-side.R1,react-side,"admin: expanded shows every item of the role's nav, labelled (100), the same links as collapsed",x5 (5 roles)
 react-side.K1.expanded,react-side,"expanded: Tab goes brand, the toggle, then Find a page (expanded) or the first pinned page (collapsed) (SD1, RT2)",x1
 react-side.K2.expanded,react-side,"expanded: Enter toggles, Space toggles back, focus stays on the toggle",x1
 react-side.K1.collapsed,react-side,"collapsed: Tab goes brand, the toggle, then Find a page (expanded) or the first pinned page (collapsed) (SD1, RT2)",x1
@@ -3414,7 +3505,7 @@ react-side.L3,react-side,"the width changes at once (no layout animation), with 
 react-side.C1.light,react-side,"admin, light: sidebar text 4.5:1 or more, the toggle's icon 3:1 or more",x4 (4 roles)
 react-side.C1.dark,react-side,"admin, dark: sidebar text 4.5:1 or more, the toggle's icon 3:1 or more",x4 (4 roles)
 react-side.M1,react-side,"admin: the groups, in module order (11)",x5 (5 roles)
-react-side.M2,react-side,"admin: exactly the 79 pages the sidebar offered before the regrouping (none lost, none added)",x5 (5 roles)
+react-side.M2,react-side,"admin: exactly the 81 pages the sidebar offered before the regrouping (none lost, none added)",x5 (5 roles)
 react-side.M3,react-side,"admin: no empty group is drawn; Home first, fixed open with no fold button",x5 (5 roles)
 react-side.M4,react-side,admin: no two neighbouring groups share a colour,x5 (5 roles)
 react-side.M5,react-side,"admin: Masters holds All masters, the Departments and Designations pages and every other master list (15), each one click away",x2 (2 roles)
@@ -3556,7 +3647,7 @@ react-te1.S1,react-te1,"Petty cash and Budgets are in the sidebar (the Pay group
 react-te1.S2,react-te1,they follow Expenses,x1
 react-te1.S3,react-te1,"finance/petty-cash.html: a sidebar page, no back link or breadcrumb",x1
 react-te1.S4,react-te1,"finance/budgets.html: a sidebar page, no back link or breadcrumb",x1
-react-te1.S5,react-te1,"171 permissions in 66 modules (Admin 166, HR 100, Finance 75, Employee 42, IT 57)",x1
+react-te1.S5,react-te1,"173 permissions in 67 modules (Admin 168, HR 102, Finance 76, Employee 43, IT 58)",x1
 react-te1.X1,react-te1,"the review set: 28 screens at 1280 and 412, light and dark, none scrolls sideways",x1
 react-te1.Z1,react-te1,no page errors and no console errors,x1
 react-users.R.users-list,react-users,admin opens users/users-list.html: the same outcome,x5 (5 roles)
