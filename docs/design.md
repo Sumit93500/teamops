@@ -220,6 +220,14 @@ Look, layout and navigation only (and two payroll rulings, see [payroll-payment-
 
 **Pins moved (marked RT3):** shell R2 (the rail's first group is Home) and Q (admin's "le": the app lists pages in the new group order); py2 (data and React) where step 4 moved a figure or a short notice now needs HR's confirmation.
 
+## PL1: copyright and the Policy Library (2026-12-20)
+
+**Copyright.** The sign-in page (under Powered by) and the wide sidebar's footer carry "© 2026 Sumit Yadav. All rights reserved." in the small muted text (`--ds-text-2`, 4.5:1 or better on every colour setting, light and dark); the rail and a closed phone drawer hide the footer line. About (Help and Learning) gains **About this app**: version, build, licence, the third-party notices (opened in place) and the copyright. `LICENSE` and `THIRD-PARTY-NOTICES.txt` are at the repo root (see [policies.md](policies.md)).
+
+**Policies.** One page, `/pages/help/policies.html`, in Help and Learning (not Setup, as RT3 had pencilled in), in the growth colour: For me (the cards: an icon tile, the title, the area's colour chip, the version line, and the person's StatusPill: Acknowledged, Pending, New version; a pending card has the page colour's inset stripe), area pill tabs and a search; a policy's read view (version and date, the template note, the text, "I have read and agree"); HR and the Admin add a Manage tab and a manage card on the read view (edit as a new version, publish, retire, not acknowledged yet, earlier versions). The StatusPill gains the module `policy` (acknowledged maps to approved, new-version to pending, with their own words). Cards rise in with the motion layer and lift on hover (elevation 1 to 2); at 412 they stack, the pill under the title.
+
+**The policy link.** One chip (`ui/PolicyLink.jsx`): a small rounded link with the policy icon in the growth colour, under a page's subtitle or at the top of a card or dialog; nothing (not an empty line) when no published policy applies; never printed. On seven pages, not on any dashboard.
+
 ## Checks
 
 | check | file | what it covers |
@@ -237,5 +245,6 @@ Look, layout and navigation only (and two payroll rulings, see [payroll-payment-
 | rt2 | `tests/live/react/rt2.mjs` | RT2: derive() over 300 random colours and 10 extremes, light and dark, and the head script's agreement; the white guard; the chooser (dropdown, sheet, swatches, custom, hex, Reset, per person, legacy); the sidebar (pins, stars, accordion, Find a page, recents, rail, drawer, no overlap); motion; no white surface on six pages |
 | back | `tests/live/react/back.mjs` | RT2's Back: pages checked N of M, every child page's link and its target, the history and parent-map cases, no loop, restored search and filters, Save returning to the origin, Leave without saving (Back, browser back, Alt+Left), recents, phone |
 | rt3 | `tests/live/react/rt3.mjs` | RT3: the look audit over every page in light and dark (zero findings past the documented exceptions), 412 tab strips and long emails, Nova clear of the page, the sidebar's fade once a session, ticket ids padded in the audit log, the gratuity-years setting, the RULE 1 hook |
+| pl1 | `tests/live/react/pl1.mjs` | PL1: the Policy Library's list, acknowledging per version, the lifecycle (draft, publish, a new version keeps the old one, retire), who manages (page and store), the policy link on seven pages and none without a published policy, copyright and About, the two reports and the audit, print, 1280 and 412 light and dark |
 | status | `tests/live/react/status.mjs` | RT2's one status: each module's stored values, modules checked N of M on their pages, chips and counts, Pending sorts first, decision lines, request details in three states |
 | pixel baseline | `Target/tools/react/xbase.mjs` (outside the repo) | each round compares the app's own look with D2a's recording |

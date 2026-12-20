@@ -59,6 +59,7 @@ async function open(base, who, page, { width = 1280, theme = "light" } = {}) {
 const read = (t) => t.evaluate(() => {
   const m = document.querySelector("main#main");
   if (!m) return null;
+  document.querySelectorAll(".pl1-chip-line").forEach((e) => { e.style.display = "none"; });   // PL1: the policy chip line is the app's own (react/pl1.mjs K): not part of the parity
   const vis = (e) => e.getClientRects().length > 0;
   const tx = (s) => s.replace(/\s+/g, " ").trim();
   return {

@@ -59,6 +59,7 @@ import { toCsv } from "./csv.js";
 import { catalogSettings, isDisabled } from "./report-settings.js";   // AD1
 import { logEvent } from "./audit-trail.js";
 import { FT1_DEFS, FT1_GROUPS } from "./reports-ft1.js";   // FT1: a report for every module (data/reports-ft1.js REPORT_COVERAGE)
+import { PL1_DEFS } from "./reports-pl1.js";   // PL1: the Policy Library's two reports
 
 export const REPORT_GROUPS = ["People", "Attendance", "Leave", "Money", "Documents", ...FT1_GROUPS];
 export const MAX_RANGE_DAYS = 366;
@@ -291,6 +292,7 @@ const DEFS = [
     columns: [col("state", "State"), col("count", "Salary changes", "number"), col("total", "Total", "money")], filters: [],
     run: () => { const c = arrearsCounts(), words = { waiting: "Waiting for a run", ready: "Ready to add", added: "Added as one-time items", none: "Nothing owed" }; return Object.keys(words).filter((k) => c[k].count).map((k) => ({ state: words[k], ...c[k] })); } },
   ...FT1_DEFS,   // FT1
+  ...PL1_DEFS,   // PL1
 ];
 
 // the viewer's scope for a report: { scope: null | Set } or null (not allowed)

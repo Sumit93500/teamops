@@ -59,7 +59,7 @@ async function open(base, who, page, { width = 1280, theme = "light" } = {}) {
 const read = (t) => t.evaluate(() => {
   const m = document.querySelector("main#main");
   if (!m) return null;
-  document.querySelectorAll("[data-back-link]").forEach((e) => { e.style.display = "none"; });   // CI1: the app's shared back link is new on a child page: not part of the parity
+  document.querySelectorAll("[data-back-link], .pl1-chip-line").forEach((e) => { e.style.display = "none"; });   // CI1: the app's shared back link is new on a child page: not part of the parity (PL1: nor the policy chip line, react/pl1.mjs K)
   const vis = (e) => e.getClientRects().length > 0;
   // RT2: one status vocabulary on both sides (Rejected/Declined -> Denied, Cancelled -> Withdrawn); the new sortable Status heading is read past
   const tx = (s) => s.replace(/\s+/g, " ").trim().replace(/\b(Rejected|Declined)\b/g, "Denied").replace(/\bCancelled\b/g, "Withdrawn").replace(/\bIn review\b/g, "Pending");   // RT2: a pending request's progress card says Pending

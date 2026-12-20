@@ -40,7 +40,7 @@ const FROM = "2026-12-01", TO = "2026-12-15";
 // ---------- P ----------
 section("P  permissions and audit kinds");
 const counts = Object.fromEntries(RO.ROLE_KEYS.map((k) => [k, RO.ROLES[k].permissions.length]));
-check("P1", "no new permission: 168 in 65 modules (Admin 166, HR 100, Finance 75, Employee 42, IT 57)", PM.ALL_PERMISSIONS.length === 171 /* FT1 (behaviour: integrations:manage) */ /* PY1 (behaviour: payroll:settings) */ /* RC1 (behaviour: recruitment:manage) */ && Object.keys(PM.PERMISSIONS).length === 66 && j(counts) === j({ admin: 166, hr: 100, fin: 75, emp: 42, it: 57 }), j(counts));
+check("P1", "no new permission: 168 in 65 modules (Admin 168, HR 102, Finance 76, Employee 43, IT 58)", PM.ALL_PERMISSIONS.length === 173 /* PL1 (behaviour: policies:read, policies:manage) */ /* FT1 (behaviour: integrations:manage) */ /* PY1 (behaviour: payroll:settings) */ /* RC1 (behaviour: recruitment:manage) */ && Object.keys(PM.PERMISSIONS).length === 67 && j(counts) === j({ admin: 168, hr: 102, fin: 76, emp: 43, it: 58 }), j(counts));
 const NEW_KINDS = ["report-disabled", "report-enabled", "report-recommended", "report-unrecommended", "report-group-renamed", "report-view-saved", "report-view-shared", "report-view-deleted", "report-exported", "audit-viewed", "audit-exported"];
 check("P2", "the eleven new audit kinds exist, each with a label", NEW_KINDS.every((k) => AU.AUDIT_KINDS.includes(k) && AU.AUDIT_LABEL[k]));
 check("P3", "every audit kind has an area other than Other; a kind the code doesn't know is Other and shows its raw name", AU.AUDIT_KINDS.every((k) => AL.areaOf(k) !== "Other") && AL.areaOf("mystery-thing") === "Other" && AL.labelOf("mystery-thing") === "mystery-thing", j(AU.AUDIT_KINDS.filter((k) => AL.areaOf(k) === "Other")));

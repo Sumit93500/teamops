@@ -194,5 +194,12 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
   fade once a session; A ticket ids padded in the audit log, the row keeping HD-n; G the gratuity-years setting; V the eight RT2 screens and
   Team leave at 1280 and 412; E errors); `tests/live/react/rt3.mjs`. side.mjs M checks the sidebar by module against `rt3-nav.json` (the
   pages per role before the regrouping), and `tests/live/py2.mjs` S9 the notice and gratuity rulings. See [design.md](design.md), RT3.
+- **pl1:** PL1 (P the list: the published policies that apply, the count, area pills, search; A "I have read and agree": one row for the
+  version, the pill, the audit row; L the lifecycle: a draft, publish, edit as a new version while the published one stays word for word, the
+  history, the reader asked again, retire; G who manages: only HR and the Admin, on the page and in the store; K the policy link on the seven
+  pages, opening the policy, and none at all with no published policy (retired, or only a draft), none on a dashboard; C the copyright on the
+  sign-in page and in the sidebar, LICENSE and the notices, About this app; R the two reports, the CSV's audit row, the audit log; Q the payslip
+  on one A4 page and the link never printed; V 14 screens at 1280 and 412, light and dark; E errors); `tests/live/react/pl1.mjs`. See
+  [policies.md](policies.md).
 - **status:** RT2's one status (M each module's stored values as Pending / Approved / Denied / Withdrawn / Expired; U each module's page draws the shared pill; T the filter chips, sorting by status, the three looks; O other places: dashboards, the bell, the request-state shots).
 - **node_modules:** `tools/modules_guard.py` (see [../CLAUDE.md](../CLAUDE.md)); `tests/live/modguard.mjs`.

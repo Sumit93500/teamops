@@ -1,0 +1,104 @@
+/* PL1 (2026-12-20): the Policy Library, the policy link chip, the copyright lines and About's app card (docs/design.md PL1). RT3's look: cream
+   surfaces, the area colours (--dom from [data-dom]), the three elevations, the shared pills and tabs, the motion layer; light and dark alike. */
+
+/* 0. the Policies page in the Help and Learning colour (RT2's page colours are SD1's areas, which have no growth) */
+[data-page-dom="growth"] { --page-dom: var(--dom-growth); --page-dom-soft: var(--dom-growth-soft); --page-dom-ink: var(--dom-growth-ink); }
+
+/* 1. the policy link:one calm chip in the Help and Learning colour; never printed */
+.pl1-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 12px 4px 9px; border-radius: var(--ds-radius-pill);
+  background: var(--dom-growth-soft); color: var(--dom-growth-ink); font-size: var(--ds-text-xs); font-weight: 600; line-height: 18px; text-decoration: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dom-growth) 24%, transparent); transition: box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+.pl1-chip .icon { flex: none; width: 14px; height: 14px; }
+.pl1-chip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl1-chip:hover { box-shadow: var(--ds-elev-1), inset 0 0 0 1px color-mix(in srgb, var(--dom-growth) 40%, transparent); }
+.pl1-chip:focus-visible { outline: 2px solid var(--ds-focus-color, var(--ds-primary)); outline-offset: 2px; }
+.pl1-chip-line { display: flex; margin: 0; }
+.pl1-chip-line--head { margin-top: 10px; }
+.pl1-chip-line--after { margin: calc(-1 * var(--ds-space-2)) 0 var(--ds-space-4); }
+@media print { .pl1-chip, .pl1-chip-line { display: none !important; } }
+
+/* 2. the list: a card per policy, its area's colour on the paper */
+.pl1-count { margin: 0; font-size: var(--ds-text-sm); color: var(--ds-text-2); }
+.pl1-count b { color: var(--ds-text); font-weight: 700; }
+.pl1-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: var(--ds-space-3); margin: 0; padding: 0; list-style: none; }
+.pl1-card { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 10px 14px; padding: var(--ds-space-4); border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-1); box-shadow: var(--ds-elev-1); transition: box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+.pl1-card:hover { box-shadow: var(--ds-elev-2); }
+.pl1-card[data-ack="pending"], .pl1-card[data-ack="new-version"] { box-shadow: var(--ds-elev-1), inset 4px 0 0 var(--dom); }
+.pl1-card[data-ack="pending"]:hover, .pl1-card[data-ack="new-version"]:hover { box-shadow: var(--ds-elev-2), inset 4px 0 0 var(--dom); }
+.pl1-card__icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--ds-radius-md); background: var(--dom-soft); color: var(--dom-ink); }
+.pl1-card__icon .icon { width: 22px; height: 22px; }
+.pl1-card__text { min-width: 0; overflow-wrap: anywhere; }
+.pl1-card__title { margin: 0 0 4px; font-size: var(--ds-text-base, 14px); font-weight: 650; }
+.pl1-card__title a { color: var(--ds-text); text-decoration: none; }
+.pl1-card__title a:hover { color: var(--dom-ink); text-decoration: underline; }
+.pl1-card__title a::after { content: ""; position: absolute; inset: 0; }   /* the whole card opens the policy */
+.pl1-card { position: relative; }
+.pl1-card .status-pill { position: relative; z-index: 1; }
+.pl1-card__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+
+/* 3. one policy: the words at a reading width, the agreement under them */
+.pl1-template { display: flex; gap: 8px; align-items: center; }
+.pl1-text { max-width: 72ch; font-size: var(--ds-text-sm); line-height: 1.65; color: var(--ds-text); }
+.pl1-text p { margin: 0 0 12px; }
+.pl1-text ul { margin: -4px 0 12px; padding-left: 20px; }
+.pl1-text li { margin: 2px 0; }
+.pl1-text li::marker { color: var(--dom); }
+.pl1-agree { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: var(--ds-space-4); padding-top: var(--ds-space-4); border-top: 1px solid var(--ds-border); }
+.pl1-agree p { margin: 0; font-size: var(--ds-text-sm); color: var(--ds-text-2); }
+.pl1-agree__done { color: var(--ds-text) !important; font-weight: 600; }
+.pl1-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.pl1-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px 20px; margin: 0; }
+.pl1-facts div { min-width: 0; }
+.pl1-facts dt { font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+.pl1-facts dd { margin: 2px 0 0; font-size: var(--ds-text-sm); color: var(--ds-text); overflow-wrap: anywhere; }
+.pl1-next { margin-top: var(--ds-space-3); }
+.pl1-next summary, .pl1-history summary { cursor: pointer; font-size: var(--ds-text-sm); color: var(--ds-text); padding: 4px 0; }
+.pl1-next .pl1-text, .pl1-history .pl1-text { margin-top: 8px; padding: 12px 14px; border-radius: var(--ds-radius-md); background: var(--ds-surface-2); }
+.pl1-history, .pl1-people, .pl1-rows { margin: 0; padding: 0; list-style: none; display: grid; gap: 0; }
+.pl1-history li + li, .pl1-people li + li, .pl1-rows li + li { border-top: 1px solid var(--ds-border); }
+.pl1-history li { padding: 6px 0; }
+.pl1-people { max-height: 360px; overflow: auto; }
+.pl1-people li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 2px; font-size: var(--ds-text-sm); color: var(--ds-text); }
+
+/* 4. manage: a row per policy */
+.pl1-rows { margin-top: var(--ds-space-3); }
+.pl1-row { display: flex; align-items: center; gap: 10px 14px; padding: 10px 2px; }
+.pl1-row__text { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.pl1-row__text a { color: var(--ds-text); text-decoration: none; }
+.pl1-row__text a:hover strong { color: var(--dom-ink); text-decoration: underline; }
+.pl1-row__text small, .pl1-row__acks { font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+.pl1-checks { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; padding: 10px 14px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-md); }
+.pl1-checks legend { padding: 0 4px; font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+.pl1-checks label { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; font-size: var(--ds-text-sm); color: var(--ds-text); }
+
+/* 5. the copyright lines: small, calm, readable (4.5:1 on their surface) */
+.sidebar__copy { display: none; margin: 0; padding: 6px var(--space-2, 8px) 10px; font-size: 11px; line-height: 15px; color: var(--ds-text-2); }
+html[data-nav-wide] .sidebar__copy { display: block; }
+@media (max-width: 820px) { .sidebar__copy { display: block; padding: 6px 16px 12px; } }
+.auth-owner { margin: 4px 0 0; text-align: center; font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+
+/* 6. About: the app's card and the third-party notices */
+.about__notices pre { max-height: 420px; overflow: auto; margin: 8px 0 0; padding: 12px 14px; border-radius: var(--ds-radius-md); background: var(--ds-surface-2); color: var(--ds-text);
+  font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.about__notices summary { cursor: pointer; font-size: var(--ds-text-sm); color: var(--ds-text); }
+.about__copy { margin: 8px 0 0; font-size: var(--ds-text-sm); color: var(--ds-text-2); }
+
+/* 7. phone: the pill drops under the title; the actions take the width. The stacks' one column never grows past the screen:
+   the area pills (max-content) scroll inside their own row instead of widening the page */
+.pl1-page, .pl1-page .ds-stack { grid-template-columns: minmax(0, 1fr); }
+/* the form: a long "Linked from" choice never widens its column (a select is as wide as its longest option) */
+#pl1-form, #pl1-form .ds-form-grid > * { min-width: 0; }
+#pl1-form select { width: 100%; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+@media (max-width: 560px) {
+  .pl1-card { grid-template-columns: 40px minmax(0, 1fr); }
+  .pl1-card .status-pill { grid-column: 2; justify-self: start; }
+  .pl1-row { flex-wrap: wrap; }
+  .pl1-row__text { flex-basis: 100%; }
+  .pl1-agree .ds-btn, .pl1-actions .ds-btn { flex: 1 1 auto; justify-content: center; }
+}
+
+/* 8. motion: the cards rise in, as RT2's lists do */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]):not([data-motion="off"]) .pl1-card, html:not([data-motion="reduce"]):not([data-motion="off"]) .pl1-row { animation: m-rise .2s ease-out both; }
+}

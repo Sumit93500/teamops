@@ -17,7 +17,10 @@ const MAP = {
 // "done" is an approval only where a request's done means granted (the old asset requests); a ticket's or a task's Done stays its own
 const DONE_IS_APPROVED = ["asset"];
 // a module whose stored steps after a yes aren't called "approved" (a place change: approved, then IT sets it)
-const MODULE_MAP = { place: { "waiting-it": "approved", armed: "approved", done: "approved" } };
+const MODULE_MAP = { place: { "waiting-it": "approved", armed: "approved", done: "approved" },
+  policy: { acknowledged: "approved", "new-version": "pending" } };   // PL1: a policy's acknowledgement (data/policies.js)
+// PL1: a module's own word in the decision's colour and icon (a policy: Acknowledged; New version, read again)
+const MODULE_LABEL = { policy: { acknowledged: "Acknowledged", "new-version": "New version" } };
 export const DECISION_LABEL = { pending: "Pending", approved: "Approved", denied: "Denied", withdrawn: "Withdrawn", expired: "Expired" };
 export const DECISION_ORDER = { pending: 0, approved: 1, denied: 2, withdrawn: 3, expired: 4 };   // sorting by status: Pending first
 export const statusRank = (value, module = "") => DECISION_ORDER[decisionOf(value, module)] ?? 9;   // for a sortable status column
@@ -52,7 +55,7 @@ export function StatusPill({ value, module = "", children, quiet = false, keep =
   if (!d) return children ?? (value && !quiet ? <span className="status-pill status-pill--other">{String(value)}</span> : null);
   const pill = (
     <span {...props} id={id} className={`status-pill status-pill--${d}${pop ? " is-popping" : ""}`} data-status={d} data-stored={String(value)}>
-      <svg className="status-pill__icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICON[d]} /></svg>{DECISION_LABEL[d]}
+      <svg className="status-pill__icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICON[d]} /></svg>{MODULE_LABEL[module]?.[String(value).toLowerCase()] ?? DECISION_LABEL[d]}
     </span>
   );
   if (keep && d === "pending" && children) {

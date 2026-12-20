@@ -72,6 +72,8 @@ export const EXPORT_DATA = "system/export-data.html";
 // SD1: Announcements is the old page's route (config/routes.js, announcements:view), now a real page; Help is the app's own (everyone signed in)
 export const ANNOUNCEMENTS = "announcements/announcements.html";
 export const HELP = "help/help.html";
+// PL1: the Policy Library (pages/Policies.jsx, shell/pl1Access.js): everyone with policies:read
+export const POLICIES = "help/policies.html";
 // AT1: the app's own attendance pages (shell/attendanceAccess.js): Attendance requests (everyone: a day fix, a shift change, the team's to decide),
 // Roster (shifts:view: everyone, by the relation), Bulk attendance (attendance:bulk-mark: HR, Admin)
 export const ATT_REQUESTS = "attendance/requests.html";

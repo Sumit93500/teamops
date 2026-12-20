@@ -58,6 +58,8 @@ import PlaceRequest from "./pages/PlaceRequest.jsx";   // CI2
 import Rebuilding from "./pages/Rebuilding.jsx";   // F2
 import Announcements from "./pages/Announcements.jsx";   // SD1
 import Help from "./pages/Help.jsx";   // SD1
+import Policies from "./pages/Policies.jsx";   // PL1
+import { POLICIES } from "./routes.js";   // PL1
 import MyAssets from "./pages/MyAssets.jsx";   // AS2: the five inventory pages, restored
 import Inventory from "./pages/Inventory.jsx";
 import AssetAssignment from "./pages/AssetAssignment.jsx";
@@ -254,6 +256,7 @@ export const router = createBrowserRouter([{ element: <AccountGate />, children:
   { path: pageUrl(IMPORT_ATTENDANCE), element: <ImportAttendance /> },
   { path: pageUrl(EXPORT_DATA), element: <ExportData /> },
   { path: pageUrl(HELP), element: <Help /> },   // SD1
+  { path: pageUrl(POLICIES), element: <Policies /> },   // PL1: the Policy Library (its own guard: policies:read)
   { path: pageUrl(ATT_REQUESTS), element: <AttendanceRequests /> },   // AT1: attendance requests, the roster, bulk attendance
   { path: pageUrl(ROSTER), element: <Roster /> },
   { path: pageUrl(BULK_ATTENDANCE), element: <BulkAttendance /> },

@@ -8,6 +8,8 @@
 // SD1: the groups are by area (shell/appNav.js SD1_GROUPS). In the expanded sidebar each group's heading folds it, kept per person
 // (shell/navFolds.js); the group of the page you're on is always open. A menu search above the groups ("Find a page", "/" or Ctrl+/)
 // lists the pages you may open that match; arrows move, Enter opens, Esc clears. In the rail the shortcut goes to the top bar's search.
+import { COPYRIGHT } from "../data/legal.js";   // PL1
+import "../design/pl1.css";   // PL1: the copyright line
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { APP_NAV as NAV, APP_OTHER_PAGES, openable } from "./appNav.js";
@@ -398,6 +400,7 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
           <span id="sidebar-headcount">{`${headcount} ${headcount === 1 ? "employee" : "employees"}`}</span>
         </span>
       </div>
+      <p className="sidebar__copy" id="sidebar-copyright">{COPYRIGHT}</p>
     </aside>
   );
 }

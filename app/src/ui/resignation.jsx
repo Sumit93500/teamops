@@ -1,4 +1,5 @@
 // OX1: the Resignation card on My requests: send one, see where it stands, withdraw it, and open your exit tasks. Data: data/exits.js.
+import PolicyLink from "./PolicyLink.jsx";   // PL1: the policy link
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { exitRequestsOf, requestExit, withdrawExit, mayWithdrawExit, proposedLastDay, noticeDaysFor, planOfRequest, getExitPlan, EXIT_REASONS, EXIT_STATUS } from "../../../assets/js/data/exits.js";
@@ -27,6 +28,7 @@ export function ResignationCard() {
   return (
     <Card id="resignation" title="Resignation" actions={r ? <StatusPill value={r.status} id="resignation-status" keep><Pill tone={TONE[r.status]} id="resignation-status">{EXIT_STATUS[r.status]}</Pill></StatusPill> : null}>
       <div className="ds-stack">
+        <PolicyLink policyKey="offboarding" />
         {r ? <Kv rows={[["Last working day", formatDay(r.lastDay, true)], r.lastDay !== r.askedLastDay && ["You asked for", formatDay(r.askedLastDay, true)], ["Reason", r.reason], why && ["Note", why], r.withdrawal && ["Withdrawal", "Waiting for HR"], declined && ["Withdrawal declined", declined]]} />
           : <p className="ds-hint">Your manager approves it first, then HR.</p>}
         {live && <NoticeLine r={r} />}

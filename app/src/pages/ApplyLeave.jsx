@@ -3,6 +3,7 @@
 // "Balance after this request" (per period across a New Year or a month end), the approval chain and who it goes to, and
 // Send request through applyLeave(): its errors under their fields, the advisories and the old toasts, then My leave.
 // The browser's own required-field check still runs first (no noValidate, as before). The chain is the round 4 Stepper.
+import PolicyLink from "../ui/PolicyLink.jsx";   // PL1: the policy link
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AutoBackLink } from "../shell/BackLink.jsx";   // CI1: "Back to <parent>" on a child page
@@ -130,6 +131,7 @@ export default function ApplyLeave() {
           </ol>
           <h1>Apply for leave</h1>
           <p className="page-header__subtitle">{chainText}</p>
+          <PolicyLink policyKey="leave" place="head" />
         </div>
       </div>
       <div className="grid grid-main-aside">

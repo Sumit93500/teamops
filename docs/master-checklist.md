@@ -257,5 +257,6 @@ Detail: [master-data.md](master-data.md).
 
 - [ ] DEMO_MODE off
 - [ ] A compliance and tax advisor checks the payroll rules before real pay runs: the final settlement's notice rate a day (monthly gross / the calendar days of the month, RT3), the gratuity years (the Act rule: more than six months counts as a year, RT3), and PY1/PY2's statutory rates (marked unverified)
+- [ ] HR or a lawyer reviews the ten starter policies before real use, and publishes each as a new version (PL1: every template says so until then)
 - [ ] Retire the old site
 - [ ] The backend must bootstrap the first Admin

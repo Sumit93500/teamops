@@ -51,8 +51,21 @@ function demoOffForTests() {
   };
 }
 
+// PL1: the build About shows: the commit the app is built from, read from ../.git (no git command), or "local" in a copy without one
+function buildId() {
+  try {
+    const git = path.resolve(__dirname, "../.git");
+    const head = fs.readFileSync(path.join(git, "HEAD"), "utf8").trim();
+    if (!head.startsWith("ref: ")) return head.slice(0, 7);
+    const ref = head.slice(5), loose = path.join(git, ref);
+    const sha = fs.existsSync(loose) ? fs.readFileSync(loose, "utf8") : (fs.readFileSync(path.join(git, "packed-refs"), "utf8").split(/\r?\n/).find((l) => l.endsWith(` ${ref}`)) ?? "");
+    return sha.trim().slice(0, 7) || "local";
+  } catch { return "local"; }
+}
+
 export default defineConfig({
   plugins: [react(), pageMeta(), demoOffForTests()],
+  define: { __APP_BUILD__: JSON.stringify(buildId()) },   // PL1
   server: { fs: { allow: [".."] } },
   // I1: the shared data layer (../assets/js/data/xlsx.js) imports fflate, which is installed here (app/package.json): resolve it from here
   resolve: { alias: [{ find: /^fflate$/, replacement: path.resolve(__dirname, "node_modules/fflate") }] },

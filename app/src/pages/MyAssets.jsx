@@ -2,6 +2,7 @@
 // register (data/asset-register.js). Only their own: the register's own view (assets:view-own) returns nothing about anyone else's assets and no
 // value at all, so there is nothing here to hide. Request an asset and Request return make IT requests (data/it-desk.js); the person follows
 // them in My requests. Components: Table, Card, Modal (through the request dialogs).
+import PolicyLink from "../ui/PolicyLink.jsx";   // PL1: the policy link
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { listAssets, assignmentsOf } from "../../../assets/js/data/asset-register.js";
@@ -56,6 +57,7 @@ export default function MyAssets() {
     <Frame page={PAGE}>
       <PageHeader title="My assets" subtitle="What has been issued to you, now and before"
         actions={canRequest ? <button type="button" className="ds-btn ds-btn--primary" id="request-asset" onClick={() => setDialog({ kind: "ask" })}><Icon d={PATH.plus} />Request an asset</button> : null} />
+      <PolicyLink policyKey="asset-use" place="after" />
       <div className="ds-stack">
         <Card id="now-card" title="Issued to you now" meta={<span id="now-count">{countText(now.length, now.length, "asset")}</span>}>
           {now.length ? <Table bare pager={false} columns={nowCols} rows={now} rowKey={(a) => a.tag} tableId="my-assets-table" /> : <EmptyState title="Nothing is issued to you." text={canRequest ? "Ask IT for what you need with Request an asset." : undefined} />}

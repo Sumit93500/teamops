@@ -288,7 +288,8 @@ if (ONLY.includes("M")) {
   for (const who of Object.keys(WHO)) {
     const n = await open(who, home(who), { width: 1280, side: "expanded" });
     const g = await read(n.t);
-    const want = FROZEN[who];
+    const PL1_ADDED = ["/pages/help/policies.html", "/pages/company/about.html"];   // PL1: Policies and About join Help and Learning, for everyone
+    const want = { ...FROZEN[who], links: [...FROZEN[who].links, ...PL1_ADDED].sort() };
     const pages = [...new Set(g.flatMap((x) => x.items.map((i) => i.href.split("?")[0])))].sort();
     check(`M1.${who}`, `${who}: the groups, in module order (${want.groups.length})`, j(g.map((x) => x.group)) === j(want.groups), j(g.map((x) => x.group)));
     check(`M2.${who}`, `${who}: exactly the ${want.links.length} pages the sidebar offered before the regrouping (none lost, none added)`, j(pages) === j(want.links),

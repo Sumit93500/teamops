@@ -38,6 +38,8 @@ const SELF_SERVICE = [
   "travel:request", "travel:approve", "advances:request",
   // CH1: see job history (your own; a manager their direct reports': a relationship, as visits) and your own issued letters
   "employment:history", "letters:view-own",
+  // PL1: read the published policies meant for you and acknowledge them
+  "policies:read",
 ];
 
 // FS1 (2026-11-22): the stored-file permissions the Admin role does NOT hold by default: seeing other people's expense files and employee
@@ -94,6 +96,7 @@ export const ROLES = {
       "engagement:manage",   // EN1: surveys and results, polls, company values, the suggestion box, events
       "recruitment:manage",   // RC1: candidates, the pipeline, interviews, offers, referrals
       "payroll:settings",   // PY1: PF and ESI applicability, the overtime limit and eligibility, adding one-time items (no pay figures)
+      "policies:manage",   // PL1: the Policy Library: draft, publish, retire, who a policy applies to, who has not acknowledged
     ],
   },
 

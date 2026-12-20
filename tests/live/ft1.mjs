@@ -51,10 +51,10 @@ const must = (r, what) => { if (!r || r.ok === false) throw new Error(`${what}: 
 // ---------- P ----------
 section("P  the permission and the audit kinds");
 fresh();
-check("P1", "171 permissions in 66 modules; integrations:manage is new", PM.ALL_PERMISSIONS.length === 171 && Object.keys(PM.PERMISSIONS).length === 66 && PM.ALL_PERMISSIONS.includes("integrations:manage"), `${PM.ALL_PERMISSIONS.length} ${Object.keys(PM.PERMISSIONS).length}`);
+check("P1", "173 permissions in 67 modules; integrations:manage is new", PM.ALL_PERMISSIONS.length === 173 /* PL1 (behaviour: policies:read, policies:manage) */ && Object.keys(PM.PERMISSIONS).length === 67 && PM.ALL_PERMISSIONS.includes("integrations:manage"), `${PM.ALL_PERMISSIONS.length} ${Object.keys(PM.PERMISSIONS).length}`);
 const holders = S.getAllUsers().filter((u) => u.status !== "inactive" && RO.hasPermission(u, "integrations:manage")).map((u) => u.role);
 check("P2", "only the Admin holds it; it is not overridable per person", holders.length > 0 && holders.every((r) => r === "admin") && !RO.OVERRIDABLE.includes("integrations:manage"), j(holders));
-check("P3", "the role counts: Admin 166, HR 100, Finance 75, Employee 42, IT 57", j(RO.ROLE_KEYS.map((k) => RO.permissionsOf({ role: k }).length)) === j([166, 100, 75, 42, 57]), j(RO.ROLE_KEYS.map((k) => RO.permissionsOf({ role: k }).length)));
+check("P3", "the role counts: Admin 168, HR 102, Finance 76, Employee 43, IT 58", j(RO.ROLE_KEYS.map((k) => RO.permissionsOf({ role: k }).length)) === j([168 /* PL1 (behaviour: policies:read, policies:manage) */, 102, 76, 43, 58]), j(RO.ROLE_KEYS.map((k) => RO.permissionsOf({ role: k }).length)));
 const NEW_KINDS = ["integration-connected", "integration-changed", "integration-disconnected", "exit-asset-marked", "exit-asset-waived", "exit-notice-waived", "exit-notice-bought-out", "exit-notice-cleared"];
 check("P4", "the eight kinds exist with words; connected apps in Admin, exits in People", NEW_KINDS.every((k) => AU.AUDIT_KINDS.includes(k) && AU.AUDIT_LABEL[k]) && NEW_KINDS.slice(0, 3).every((k) => AL.areaOf(k) === "Admin") && NEW_KINDS.slice(3).every((k) => AL.areaOf(k) === "People"), j(NEW_KINDS.map((k) => AL.areaOf(k))));
 

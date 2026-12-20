@@ -1,5 +1,6 @@
 // HD1: the helpdesk's shared pieces (data/helpdesk.js, knowledge.js decide everything): status colours, the raise-a-ticket dialog with its
 // "Is this your answer?" suggestions, and the person's own tickets (My requests' Helpdesk tab).
+import PolicyLink from "./PolicyLink.jsx";   // PL1: the policy link
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { createTicket, ticketsFor, toRate, helpdeskSettings, HELPDESK_CATEGORIES, TICKET_PRIORITIES, TICKET_STATUS, GRIEVANCE, SUBJECT_MAX, TEXT_MAX } from "../../../assets/js/data/helpdesk.js";
@@ -64,6 +65,7 @@ export function NewTicketDialog({ onClose }) {
     <Modal open onClose={onClose} id="ticket-modal" title="Raise a ticket" desc="HR reads it and replies here. Nothing is emailed."
       footer={<><button type="button" className="ds-btn" onClick={onClose}>Cancel</button><button type="submit" form="ticket-form" className="ds-btn ds-btn--primary">Send to HR</button></>}>
       <form id="ticket-form" className="ds-stack" noValidate onSubmit={submit}>
+        <PolicyLink policyKey="helpdesk" />
         {error && !error.field && <p className="ds-note ds-note--danger" role="alert">{error.error}</p>}
         <div className="ds-form-grid">
           <Field id="ticket-category" label="Category" required error={err("category")}><Select id="ticket-category" value={v.category} onChange={set("category")} options={HELPDESK_CATEGORIES.map((c) => [c, c])} placeholder="Choose" error={err("category")} /></Field>

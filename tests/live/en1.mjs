@@ -43,7 +43,7 @@ const SAL2 = [add("Nitin Roy", "SAL"), add("Farah Khan", "SAL"), add("Omar Sen",
 const ENG = [AARAV, SNEHA, ROHAN, ARJUN, ...ENG2], SAL = [ANANYA, ...SAL2];
 
 // ---------- P ----------
-check("P1", "one new permission: engagement:manage, 168 in 65 modules, held by HR and the Admin only", PM.ALL_PERMISSIONS.length === 171 /* FT1 (behaviour: integrations:manage) */ /* PY1 (behaviour: payroll:settings) */ /* RC1 (behaviour: recruitment:manage) */ && Object.keys(PM.PERMISSIONS).length === 66 && j(PM.PERMISSIONS.engagement) === j(["manage"]) && [PRIYA, AARAV].every(EC.mayManageEngagement) && [KABIR, SNEHA, ROHAN, ANANYA].every((u) => !EC.mayManageEngagement(u)), `${PM.ALL_PERMISSIONS.length}`);
+check("P1", "one new permission: engagement:manage, 168 in 65 modules, held by HR and the Admin only", PM.ALL_PERMISSIONS.length === 173 /* PL1 (behaviour: policies:read, policies:manage) */ /* FT1 (behaviour: integrations:manage) */ /* PY1 (behaviour: payroll:settings) */ /* RC1 (behaviour: recruitment:manage) */ && Object.keys(PM.PERMISSIONS).length === 67 && j(PM.PERMISSIONS.engagement) === j(["manage"]) && [PRIYA, AARAV].every(EC.mayManageEngagement) && [KABIR, SNEHA, ROHAN, ANANYA].every((u) => !EC.mayManageEngagement(u)), `${PM.ALL_PERMISSIONS.length}`);
 const KINDS = AU.AUDIT_KINDS.filter((k) => k.startsWith("engagement-"));
 check("P2", "15 new audit kinds, each with words", KINDS.length === 15 && KINDS.every((k) => Boolean(AU.AUDIT_LABEL[k])), `${KINDS.length}`);
 

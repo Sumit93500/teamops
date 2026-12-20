@@ -161,6 +161,12 @@ export const PERMISSIONS = {
   // disconnect an outside app (the Admin only, through every permission; not overridable). 170 -> 171 in 66 modules; Admin 166, HR 100,
   // Finance 75, Employee 42, IT 57.
   integrations:  ["manage"],
+
+  // PL1 (2026-12-20): docs/policies.md. The Policy Library: policies:read the published policies meant for you, and acknowledging them (everyone);
+  // policies:manage draft, publish (a published version is never edited: a change is its next version), retire, choose who a policy applies to
+  // and see who has not acknowledged (HR; the Admin through every permission). Not overridable. 171 -> 173 in 67 modules; Admin 168, HR 102,
+  // Finance 76, Employee 43, IT 58.
+  policies:      ["read", "manage"],
 };
 
 // Flatten it into one list like dashboard:view, approvals:view, and so on.

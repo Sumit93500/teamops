@@ -3,6 +3,7 @@
 // Download as a placeholder; a hold reason under its badge; a line when the history stops at the joining month) and the year
 // to date. Nothing here works out pay; the store does. P4a: months from the statutory rules start month carry the new engine's
 // figures (data/payview.js), the year to date gains ESI and LWF lines when it holds such a month, and an Unverified note. Components: StatCard, Table, Badge, NotBuilt, Reason.
+import PolicyLink from "../ui/PolicyLink.jsx";   // PL1: the policy link
 import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { slipsFor, slipTotals } from "../data/payview.js";
@@ -127,6 +128,7 @@ export default function Payslips() {
         <div>
           <h1>My payslips</h1>
           <p className="page-header__subtitle">Your salary slips and year-to-date totals</p>
+          <PolicyLink policyKey="payroll" place="head" />
         </div>
         <div className="page-header__actions">
           <select className="select select--sm" id="payslip-year" aria-label="Choose financial year" value={String(fy)} disabled={!d || undefined} onChange={(e) => setFy(Number(e.target.value))}>

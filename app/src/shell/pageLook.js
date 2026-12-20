@@ -3,6 +3,8 @@
 import { LOOK_NAV } from "./appNav.js";   // RT3: SD1's areas, not the sidebar's module groups
 import { ICONS, SECTION_ICONS } from "../../../assets/js/ui/icons.js";
 import { parentOf } from "./backNav.js";
+import { POLICIES, ABOUT } from "../routes.js";   // PL1
+import { POLICY_ICON, INFO } from "./pl1Access.js";   // PL1
 
 export const GROUP_DOM = { Main: "accent", "My work": "tasks", "Time & Attendance": "attendance", Money: "money", People: "people", "IT & Assets": "desk", System: "system",
   // RT3: the sidebar's module groups, in RT2's area colours; no two neighbours share a colour (side.mjs M4 checks it for every role)
@@ -16,5 +18,7 @@ const find = (page) => {
 };
 export function pageLook(page) {
   if (!page) return { dom: "accent", icon: ICONS.default };
+  if (page === POLICIES) return { dom: "growth", icon: POLICY_ICON };   // PL1: the Help and Learning colour (SD1's areas have no Policies)
+  if (page === ABOUT) return { dom: "accent", icon: INFO };   // PL1: About keeps its colour; its own icon now it is in the sidebar
   return find(page) ?? find(parentOf(page)?.page?.split("?")[0]) ?? { dom: "accent", icon: ICONS.default };
 }

@@ -9,6 +9,8 @@
 // shows its button switched off, saying so. With demo mode off, none of it is drawn.
 // Forgot password answers the same whether or not the email is someone's; a link that is expired, used or wrong says so,
 // with a way to ask for a new one.
+import { COPYRIGHT } from "../data/legal.js";   // PL1
+import "../design/pl1.css";   // PL1: the copyright line
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { getUser, getAllUsers } from "../../../assets/js/data/store.js";
@@ -78,6 +80,7 @@ function AuthLayout({ title, lead, docTitle, children, after = null }) {
           </div>
         </main>
         <PoweredBy className="app-footer--auth" withCompany />
+        <p className="auth-owner" id="auth-copyright">{COPYRIGHT}</p>
       </div>
     </div>
   );

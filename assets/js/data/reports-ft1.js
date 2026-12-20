@@ -317,4 +317,5 @@ export const REPORT_COVERAGE = {
   performance: { reports: ["goal-progress", "self-review-completion", "oneonone-cadence", "rating-distribution", "review-completion", "status-360", "appeals", "improvement-plans"] },
   engagement: { reports: ["survey-participation", "engagement-results"] },
   integrations: { reports: ["connected-apps"] },
+  policies: { reports: ["policy-ack-status", "policy-versions"] },   // PL1 (data/reports-pl1.js)
 };

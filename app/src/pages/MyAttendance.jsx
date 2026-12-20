@@ -13,6 +13,7 @@
 // RS1: the Overtime column is overtime by the region rules of the person's office (data/overtime.js: the minutes, the rate, the part approved
 // and the regular time); the day's flags (Forgot to check out, Less than 11 h rest, ...) are small pills beside the status; a night
 // shift's day is one row, "10 Dec (night)".
+import PolicyLink from "../ui/PolicyLink.jsx";   // PL1: the policy link
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { getUser } from "../../../assets/js/data/store.js";
@@ -242,6 +243,7 @@ export default function MyAttendance() {
         <div>
           <h1>My attendance</h1>
           <p className="page-header__subtitle">Your punches, late marks and working hours</p>
+          <PolicyLink policyKey="attendance-wfh" place="head" />
         </div>
         <div className="page-header__actions">
           <select className="select select--sm" id="month-select" aria-label="Choose month" value={`${year}-${pad(month)}`}

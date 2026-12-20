@@ -1,4 +1,5 @@
 // My onboarding (OX1): /pages/account/my-onboarding.html, in My work while the person has a plan: their own tasks only, never anybody else's.
+import PolicyLink from "../ui/PolicyLink.jsx";   // PL1: the policy link
 import { myOnboarding, setOnboardingTask } from "../../../assets/js/data/onboarding.js";
 import { formatDay } from "../../../assets/js/ui/leave-view.js";
 import OwnPage from "../ui/OwnPage.jsx";
@@ -16,6 +17,7 @@ function Content() {
   return (
     <>
       <PageHeader title="My onboarding" subtitle={`Your tasks for joining on ${formatDay(p.baseDate, true)}`} actions={<Pill tone={mine ? "success" : "info"}>{mine ? "You're all set" : "In progress"}</Pill>} />
+      <PolicyLink policyKey="onboarding" place="after" />
       <Card id="my-tasks" title="Your tasks">
         <Progress plan={{ ...p, status: "open" }} />
         <TaskGroups plan={{ ...p, runs: false }} kind="onboarding" act={(t, what, note) => setOnboardingTask(userId, p.id, t.id, what, note)} />

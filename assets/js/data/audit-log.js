@@ -24,7 +24,7 @@ const RULES = [
   ["People", /^(field-|change-|job-change|onboarding-|exit-|delegation-|people-manager-set|approval-escalated|letter-|my-document-|rec-)/],   // RC1: rec-
   ["Attendance", /^(day-fix-|shift-|attendance-|place-|visit-)/],
   ["Money", /^(travel-|advance-|mileage-|petty-|budget-|payroll-|payitem-|settlement-)/],
-  ["Documents", /^(file-|company-document-|document-)/],
+  ["Documents", /^(file-|company-document-|document-|policy-)/],   // PL1: policy-
   ["Performance", /^(perf-|goal-|oneonone-|feedback-|self-review-)/],
   ["Engagement", /^engagement-/],
   ["Helpdesk and learning", /^(helpdesk-|kb-|course-|training-)/],
