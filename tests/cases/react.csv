@@ -835,7 +835,7 @@ react-cv1.B7,react-cv1,"assigned: Rohan's visit starts approved, two days, assig
 react-cv1.B8,react-cv1,"Rohan's My visits shows it, 'Assigned by Sneha Rao', no Cancel button",x1
 react-cv1.C1,react-cv1,the Check in from list offers the person's office and Client visit,x1
 react-cv1.C2,react-cv1,with an approved visit today the panel names it (Client visit is chosen) and hides the client list,x1
-react-cv1.C3,react-cv1,"the notice says the location is read once, and nothing has been read yet",x1
+react-cv1.C3,react-cv1,"the notice says when the location is read (RT4a: only when you press), and nothing has been read yet",x1
 react-cv1.C5,react-cv1,"checked in: the punch has the time, the ROUNDED coordinates and the accuracy; the visit is in progress",x1
 react-cv1.C6,react-cv1,"the panel now offers Check out, naming the visit",x1
 react-cv1.C7,react-cv1,after a reload Check out is still there (the visit check-in is still open),x1
@@ -2329,7 +2329,7 @@ react-ox1.D9,react-ox1,HR's Manage: every document with who it is for and how ma
 react-ox1.D10,react-ox1,who has not read it (Sneha isn't there); Remind leaves one nudge each,x1
 react-ox1.D11,react-ox1,a new version keeps the old one and starts the count again,x1
 react-ox1.D12,react-ox1,HR may open a person's documents and is told each opening is recorded; HR can't add one for them,x1
-react-ox1.D13,react-ox1,Reports has Policy acknowledgements for HR,x1
+react-ox1.D13,react-ox1,Reports has Company document acknowledgements for HR (RT4a: the title; the id kept),x1
 react-ox1.N1,react-ox1,"an Engineering employee sees the post for everyone, not Sales' nor the draft",x1
 react-ox1.N2,react-ox1,"it reads Urgent and New, its web address is a link (without the full stop), and no read count is shown to a reader",x1
 react-ox1.N3,react-ox1,confirmed once; on the next visit it isn't New,x1
@@ -2394,6 +2394,7 @@ react-p5.E1,react-p5,no page errors,x1
 react-pay.S1,react-pay,admin on payroll/payslips.html: as it opens,x5 (5 roles)
 react-pay.S2,react-pay,admin: each financial year; the badges and hold reasons,x5 (5 roles)
 react-pay.Q1,react-pay,"emp: printed on A4: one page, old and new, the same text printed",x2 (2 roles)
+react-pay.Q1.nov,react-pay,emp: November 2026's payslip (with the employer's box) prints on one A4 page,x2 (2 roles)
 react-pay.P.payroll-run,react-pay,fin on payroll/payroll-run.html at 412: the same cards,x1
 react-pay.P.payslips,react-pay,emp on payroll/payslips.html at 412: the same cards,x1
 react-pay.P.payslip-view,react-pay,emp on payroll/payslip-view.html at 412: the same cards,x1
@@ -2961,12 +2962,12 @@ react-qf1.B1,react-qf1,"Aarav Mehta: My to-do once in Do next, to the list itsel
 react-qf1.B2,react-qf1,Aarav Mehta: its count is the open tasks (2) and the overdue ones in red (1),x5 (5 roles)
 react-qf1.B3,react-qf1,"Aarav Mehta: Needs you has a row per overdue / due-today task (at most 3), each opening THAT task; none goes to the list",x5 (5 roles)
 react-qf1.B4,react-qf1,"Aarav Mehta: no destination twice on the dashboard (the hero, Needs you, Do next, the cards' links)",x5 (5 roles)
-react-qf1.B5,react-qf1,Aarav Mehta: every pill the base showed is still there (none pushed out by My to-do),x5 (6 roles)
+react-qf1.B5,react-qf1,Aarav Mehta: RT4a: 6 tiles at most with My to-do among them; the rest are the base's pills in order,x5 (5 roles)
 react-qf1.B1.it,react-qf1,"Kunal Bhatia: My to-do once in Do next, to the list itself",x1
 react-qf1.B2.it,react-qf1,Kunal Bhatia: its count is the open tasks (1) and the overdue ones in red (1),x1
 react-qf1.B3.it,react-qf1,"Kunal Bhatia: Needs you has a row per overdue / due-today task (at most 3), each opening THAT task; none goes to the list",x1
 react-qf1.B4.it,react-qf1,"Kunal Bhatia: no destination twice on the dashboard (the hero, Needs you, Do next, the cards' links)",x1
-react-qf1.B5.it,react-qf1,Kunal Bhatia: every pill the base showed is still there (none pushed out by My to-do),x1
+react-qf1.B5.it,react-qf1,Kunal Bhatia: RT4a: 6 tiles at most with My to-do among them; the rest are the base's pills in order,x1
 react-qf1.B6,react-qf1,"Arjun (4 overdue): the pill is there with ""4 overdue"" in red while they are overdue",x1
 react-qf1.B7,react-qf1,"the first row (Renew my bus pass, personal) opens My to-do with that task open for editing; the address has no ?task",x1
 react-qf1.B8,react-qf1,a work task's row (Fix the login bug) opens its details on My to-do,x1
@@ -3224,7 +3225,7 @@ react-rt3.P1,react-rt3,"412: every strip that scrolls (5: My to-do, My requests,
 react-rt3.P2,react-rt3,"412: the picked tab is in the strip on load (Notifications, the last account tab) and after a press (the strip moves, the page doesn't)",x1
 react-rt3.P4,react-rt3,"412: the status pills (Team attendance, Regularization, Leave approvals, Approvals) stay on one line (they scroll, never wrap)",x1
 react-rt3.P3,react-rt3,"412: a long email is cut inside its card with the whole of it in the title; a tap shows it whole, wrapped, still inside",x1
-react-rt3.O1,react-rt3,"412: the Nova button sits inside the top bar, over nothing, before and after a scroll",x1
+react-rt3.O1,react-rt3,"412 (RT4a): the Nova button floats at the bottom right (56 px, out of the top bar) over an 88 px band; scrolled to the end nothing to press is under it",x1
 react-rt3.O2,react-rt3,412: the drawer hides it while open,x1
 react-rt3.O3,react-rt3,"1280: the Ask Nova hint is hidden over Team leave's Work from home column; it shows on hover, beside the button",x1
 react-rt3.O4,react-rt3,"1280: the orb still floats at the bottom right, and scrolled to the end nothing interactive on the Audit log, Team leave or Users is under it (the 72 px band under the content)",x1
@@ -3235,8 +3236,110 @@ react-rt3.A2,react-rt3,the stored row keeps HD-1,x1
 react-rt3.G1,react-rt3,"HR sees the setting: Act rule (default) chosen, Completed years only offered, Save off until a change",x1
 react-rt3.G2,react-rt3,saved: Completed years only is the rule; the settlements store keeps it; one audit row,x1
 react-rt3.V-1280,react-rt3,1280: the eight RT2 screens and Team leave: no sideways scroll; the hint hidden until hover,x1
-react-rt3.V-412,react-rt3,"412: the eight RT2 screens and Team leave: no sideways scroll; nothing under the Nova button, at the top and the bottom",x1
+react-rt3.V-412,react-rt3,"412: the eight RT2 screens and Team leave: no sideways scroll; Nova out of the top bar, and nothing to press under it at the end (RT4a)",x1
 react-rt3.E1,react-rt3,no page or console error,x1
+react-rt4a.P1.sep.1280,react-rt4a,September 2026's payslip (opened at 1280) prints on ONE A4 page,x1
+react-rt4a.P1.sep.412,react-rt4a,September 2026's payslip (opened at 412) prints on ONE A4 page,x1
+react-rt4a.P1.nov.1280,react-rt4a,November 2026's payslip (opened at 1280) prints on ONE A4 page,x1
+react-rt4a.P2,react-rt4a,November's is the long one: the employer's contributions are on it,x1
+react-rt4a.P1.nov.412,react-rt4a,November 2026's payslip (opened at 412) prints on ONE A4 page,x1
+react-rt4a.P3,react-rt4a,"on paper: no policy chip, no Nova (button, panel or mark), no Documents line",x1
+react-rt4a.D1,react-rt4a,"Documents: one ""Policy acknowledgements"" line, with how many wait, linking to the Policy Library's pending view",x1
+react-rt4a.D2,react-rt4a,Documents keeps no second list of policy acknowledgements (no policy rows here),x1
+react-rt4a.D3,react-rt4a,it opens the Policy Library filtered to Pending: only policies not yet agreed to (pending or a new version),x1
+react-rt4a.D4,react-rt4a,?view=acknowledged lists only the acknowledged ones (the one just agreed to among them),x1
+react-rt4a.D5,react-rt4a,Every policy again: the view leaves the address and the whole list is back,x1
+react-rt4a.D6,react-rt4a,the Documents line and both views store nothing (every stored key and value as before),x1
+react-rt4a.D7,react-rt4a,"the two reports have distinct titles; their ids are kept (policy-acknowledgements, policy-ack-status)",x1
+react-rt4a.D8,react-rt4a,"Reports (HR): both titles listed, and the old shared one is gone",x1
+react-rt4a.L1,react-rt4a,"fresh data: offices start in ""review"" (DEFAULT_SETTINGS), and reading the settings stores nothing",x1
+react-rt4a.L2,react-rt4a,review: a check-in with no location goes through and is flagged no-location,x1
+react-rt4a.L3,react-rt4a,record: a check-in with no location goes through with no flag,x1
+react-rt4a.L4,react-rt4a,"block + no reading: refused, with the plain words",x1
+react-rt4a.L5,react-rt4a,"block + an unreadable reading (not numbers, or off the globe): refused the same way",x1
+react-rt4a.L6,react-rt4a,block + a reading outside the radius: refused (outside),x1
+react-rt4a.L7,react-rt4a,block + a reading inside: checked in,x1
+react-rt4a.L8,react-rt4a,"check-out is never refused: block with no location, and block from outside, both check out",x1
+react-rt4a.L9,react-rt4a,"stored settings unchanged: a stored ""record"" is read as record, the check-in follows it, and the stored text is byte-identical after",x1
+react-rt4a.L10,react-rt4a,"placeCheck (Check where I am): inside with its distance, outside by how much, off with no reading, a client visit has no place; nothing stored",x1
+react-rt4a.L11,react-rt4a,"each mode has one plain line (MODE_WHAT), and block's says a check-out is never refused",x1
+react-rt4a.W1,react-rt4a,"the card offers ""Check where I am"" above the Check in button; no status until it is pressed (never read on its own)",x1
+react-rt4a.W2,react-rt4a,the privacy line says when the location is read (only on a press) and why,x1
+react-rt4a.W3,react-rt4a,"inside: ""Inside Head office, N m"", in the success colour, shown BEFORE checking in (the button is still Check in, nothing stored)",x1
+react-rt4a.W4,react-rt4a,"outside: ""N m outside Head office"" in the warning colour (review: flagged for the manager)",x1
+react-rt4a.W5,react-rt4a,"Check in within 2 minutes uses that reading (the toast says how far outside, though the device has not been asked again)",x1
+react-rt4a.W6,react-rt4a,"location denied or not available: ""Location off or not available""",x1
+react-rt4a.W7,react-rt4a,"block, location off: the status is in the danger colour and says to turn it on",x1
+react-rt4a.W8,react-rt4a,"block + no location: the check-in is refused with the words and an ""Ask for a regularisation"" link to Attendance requests; nothing stored",x1
+react-rt4a.W9,react-rt4a,"Offices (HR): what each mode does, a line each; the office row says what its chosen mode (review, fresh data) does",x1
+react-rt4a.W10,react-rt4a,choosing Block changes the row's line at once (before saving),x1
+react-rt4a.T1.1280.light,react-rt4a,"admin 1280 light: 1 to 6 tiles, in two columns, all the same height and 48 px or more",x5 (5 roles)
+react-rt4a.T2.1280.light,react-rt4a,admin 1280 light: a thin accent (3 px) in the module's colour and a small icon with no filled circle,x5 (5 roles)
+react-rt4a.T3.1280.light,react-rt4a,"admin 1280 light: no destination twice on the dashboard (Needs you, the cards' links and the tiles)",x5 (5 roles)
+react-rt4a.T4.1280.light,react-rt4a,admin 1280 light: every tile fits the screen,x5 (5 roles)
+react-rt4a.T5,react-rt4a,"admin: ""Payroll run · draft"" (this month's run, live), named so for screen readers",x2 (2 roles)
+react-rt4a.T6,react-rt4a,"admin: My to-do is among the six (and first-class), with its count after a dot when it has one",x5 (5 roles)
+react-rt4a.T7,react-rt4a,"admin: Approvals waiting are in Needs you, so no Approvals tile",x3 (3 roles)
+react-rt4a.T1.1280.dark,react-rt4a,"admin 1280 dark: 1 to 6 tiles, in two columns, all the same height and 48 px or more",x5 (5 roles)
+react-rt4a.T2.1280.dark,react-rt4a,admin 1280 dark: a thin accent (3 px) in the module's colour and a small icon with no filled circle,x5 (5 roles)
+react-rt4a.T3.1280.dark,react-rt4a,"admin 1280 dark: no destination twice on the dashboard (Needs you, the cards' links and the tiles)",x5 (5 roles)
+react-rt4a.T4.1280.dark,react-rt4a,admin 1280 dark: every tile fits the screen,x5 (5 roles)
+react-rt4a.T1.412.light,react-rt4a,"admin 412 light: 1 to 6 tiles, in two columns, all the same height and 48 px or more",x5 (5 roles)
+react-rt4a.T2.412.light,react-rt4a,admin 412 light: a thin accent (3 px) in the module's colour and a small icon with no filled circle,x5 (5 roles)
+react-rt4a.T3.412.light,react-rt4a,"admin 412 light: no destination twice on the dashboard (Needs you, the cards' links and the tiles)",x5 (5 roles)
+react-rt4a.T4.412.light,react-rt4a,admin 412 light: every tile fits the screen,x5 (5 roles)
+react-rt4a.T1.412.dark,react-rt4a,"admin 412 dark: 1 to 6 tiles, in two columns, all the same height and 48 px or more",x5 (5 roles)
+react-rt4a.T2.412.dark,react-rt4a,admin 412 dark: a thin accent (3 px) in the module's colour and a small icon with no filled circle,x5 (5 roles)
+react-rt4a.T3.412.dark,react-rt4a,"admin 412 dark: no destination twice on the dashboard (Needs you, the cards' links and the tiles)",x5 (5 roles)
+react-rt4a.T4.412.dark,react-rt4a,admin 412 dark: every tile fits the screen,x5 (5 roles)
+react-rt4a.N1.412,react-rt4a,"412: Nova floats at the bottom right (56 px, inside the screen, out of the top bar), over a band under the content (88 px); at the end nothing to press is under it",x1
+react-rt4a.N2,react-rt4a,the phone band is screen only: on paper the content has no 88 px band,x1
+react-rt4a.N3,react-rt4a,412: the drawer hides Nova while it is open,x1
+react-rt4a.N4.412,react-rt4a,412: no sideways scroll,x1
+react-rt4a.N1.360,react-rt4a,"360: Nova floats at the bottom right (56 px, inside the screen, out of the top bar), over a band under the content (88 px); at the end nothing to press is under it",x1
+react-rt4a.N4.360,react-rt4a,360: no sideways scroll,x1
+react-rt4a.N1.320,react-rt4a,"320: Nova floats at the bottom right (56 px, inside the screen, out of the top bar), over a band under the content (88 px); at the end nothing to press is under it",x1
+react-rt4a.N4.320,react-rt4a,320: no sideways scroll,x1
+react-rt4a.N5,react-rt4a,"1280: as before, a 72 px orb at the bottom right and the 72 px band",x1
+react-rt4a.N6,react-rt4a,"the button is NovaMark, idle: the halo breathes; no bars, no dots, the N shown",x1
+react-rt4a.N7,react-rt4a,the panel's header shows NovaMark too,x1
+react-rt4a.N8,react-rt4a,thinking: three moving dots in place of the N while the answer comes,x1
+react-rt4a.N9,react-rt4a,unread: the reply that came while the panel was closed puts a small badge on the button; opening the panel clears it,x1
+react-rt4a.N10,react-rt4a,the favicon is NovaMark (the orb and the N) in the accent colour,x1
+react-rt4a.N11,react-rt4a,listening: the ring of twelve bars moves in turn while the microphone is on,x1
+react-rt4a.N12,react-rt4a,prefers-reduced-motion: the halo does not breathe,x1
+react-rt4a.N13,react-rt4a,sign-in: NovaMark with one line about Nova,x1
+react-rt4a.N14,react-rt4a,About: the Assistant row shows NovaMark and Nova,x1
+react-rt4a.N15,react-rt4a,"the N on the orb is 4.5:1 or more for every accent (default, #FFE066, black, blue), light and dark",x1
+react-rt4a.N16,react-rt4a,"not blue by default: at the default accent the orb is the accent (deep teal), not a blue hue",x1
+react-rt4a.V1,react-rt4a,"no speech-to-text in this browser (Firefox): said in the panel at once, not only hidden",x1
+react-rt4a.V2,react-rt4a,"voice, blocked: a clear message under the box",x1
+react-rt4a.V3,react-rt4a,"voice, nomic: a clear message under the box",x1
+react-rt4a.V4,react-rt4a,"voice, quiet: a clear message under the box",x1
+react-rt4a.V5,react-rt4a,"voice, network: a clear message under the box",x1
+react-rt4a.V6,react-rt4a,offline: said before the microphone is started (the speech service needs the network),x1
+react-rt4a.V7,react-rt4a,"a microphone that never starts (no sound at all within 8 s) is stopped and said, never left silent",x1
+react-rt4a.V8,react-rt4a,Test microphone (ok): the answer in words; the microphone is closed at once,x1
+react-rt4a.V9,react-rt4a,Test microphone (NotAllowedError): the answer in words,x1
+react-rt4a.V10,react-rt4a,Test microphone (NotFoundError): the answer in words,x1
+react-rt4a.V11,react-rt4a,Test microphone (NotReadableError): the answer in words,x1
+react-rt4a.B1.412.light,react-rt4a,"412 light dashboard/hr.html: menu, mark, title, theme, search, bell, avatar inside the bar (4 px from each end), in order, apart (2 px between buttons); no Nova in the bar; a long title ends in an ellipsis",x1
+react-rt4a.B1.412.light.apply-leave,react-rt4a,"412 light leave/apply-leave.html: menu, mark, title, theme, search, bell, avatar inside the bar (4 px from each end), in order, apart (2 px between buttons); no Nova in the bar; a long title ends in an ellipsis",x1
+react-rt4a.B1.412.light.team-attendance,react-rt4a,"412 light attendance/team-attendance.html: menu, mark, title, theme, search, bell, avatar inside the bar (4 px from each end), in order, apart (2 px between buttons); no Nova in the bar; a long title ends in an ellipsis",x1
+react-rt4a.B1.412.dark,react-rt4a,"412 dark dashboard/hr.html: menu, mark, title, theme, search, bell, avatar inside the bar (4 px from each end), in order, apart (2 px between buttons); no Nova in the bar; a long title ends in an ellipsis",x1
+react-rt4a.B1.412.dark.apply-leave,react-rt4a,"412 dark leave/apply-leave.html: menu, mark, title, theme, search, bell, avatar inside the bar (4 px from each end), in order, apart (2 px between buttons); no Nova in the bar; a long title ends in an ellipsis",x1
+react-rt4a.B1.412.dark.team-attendance,react-rt4a,"412 dark attendance/team-attendance.html: menu, mark, title, theme, search, bell, avatar inside the bar (4 px from each end), in order, apart (2 px between buttons); no Nova in the bar; a long title ends in an ellipsis",x1
+react-rt4a.B1.360.light,react-rt4a,"360 light dashboard/hr.html: menu, mark, title, theme, search, bell, avatar inside the bar (4 px from each end), in order, apart (2 px between buttons); no Nova in the bar; a long title ends in an ellipsis",x1
+react-rt4a.B1.360.light.apply-leave,react-rt4a,"360 light leave/apply-leave.html: menu, mark, title, theme, search, bell, avatar inside the bar (4 px from each end), in order, apart (2 px between buttons); no Nova in the bar; a long title ends in an ellipsis",x1
+react-rt4a.B1.360.light.team-attendance,react-rt4a,"360 light attendance/team-attendance.html: menu, mark, title, theme, search, bell, avatar inside the bar (4 px from each end), in order, apart (2 px between buttons); no Nova in the bar; a long title ends in an ellipsis",x1
+react-rt4a.B1.360.dark,react-rt4a,"360 dark dashboard/hr.html: menu, mark, title, theme, search, bell, avatar inside the bar (4 px from each end), in order, apart (2 px between buttons); no Nova in the bar; a long title ends in an ellipsis",x1
+react-rt4a.B1.360.dark.apply-leave,react-rt4a,"360 dark leave/apply-leave.html: menu, mark, title, theme, search, bell, avatar inside the bar (4 px from each end), in order, apart (2 px between buttons); no Nova in the bar; a long title ends in an ellipsis",x1
+react-rt4a.B1.360.dark.team-attendance,react-rt4a,"360 dark attendance/team-attendance.html: menu, mark, title, theme, search, bell, avatar inside the bar (4 px from each end), in order, apart (2 px between buttons); no Nova in the bar; a long title ends in an ellipsis",x1
+react-rt4a.S-1280-light,react-rt4a,1280 light: no sideways page scroll on the 13 changed screens,x1
+react-rt4a.S-1280-dark,react-rt4a,1280 dark: no sideways page scroll on the 13 changed screens,x1
+react-rt4a.S-412-light,react-rt4a,412 light: no sideways page scroll on the 13 changed screens,x1
+react-rt4a.S-412-dark,react-rt4a,412 dark: no sideways page scroll on the 13 changed screens,x1
+react-rt4a.E1,react-rt4a,no page error and no console error in the whole run,x1
 react-sd1.N1,react-sd1,"Aarav Mehta: the groups they may open, in order; empty ones not drawn",x5 (5 roles)
 react-sd1.N1.it,react-sd1,"Isha Kulkarni: the groups they may open, in order; empty ones not drawn",x1
 react-sd1.N2,react-sd1,"Home: Dashboard and My to-do (no Approvals for someone with none); fixed open, with no fold button",x1
@@ -3308,8 +3411,8 @@ react-sd1.X1.768.dark,react-sd1,"768px dark: 18 screens, none scrolls sideways, 
 react-sd1.X2.768.dark,react-sd1,768px dark: no ISO date or record id in what is read,x1
 react-sd1.X1.1280.dark,react-sd1,"1280px dark: 18 screens, none scrolls sideways, no table wider than its card",x1
 react-sd1.X2.1280.dark,react-sd1,1280px dark: no ISO date or record id in what is read,x1
-react-sd1.Z1.light,react-sd1,light: every new text pair reaches 4.5:1 (101 read),x1
-react-sd1.Z1.dark,react-sd1,dark: every new text pair reaches 4.5:1 (101 read),x1
+react-sd1.Z1.light,react-sd1,light: every new text pair reaches 4.5:1 (95 read),x1
+react-sd1.Z1.dark,react-sd1,dark: every new text pair reaches 4.5:1 (95 read),x1
 react-sd1.Z9,react-sd1,no page or console errors,x1
 react-sd2.A1,react-sd2,"Aarav Mehta: the greeting is on exactly one route, the home one (dashboard/admin.html)",x2 (2 roles)
 react-sd2.A1#2,react-sd2,"Kabir Shah: the greeting is on exactly one route, the home one (dashboard/finance.html)",x1
@@ -3348,7 +3451,7 @@ react-sd2.M7,react-sd2,motion.css + rt2.css: every @keyframes moves only transfo
 react-sd2.M8,react-sd2,"motion.css + rt2.css: every transition is of transform or opacity, or one of RT2's colour / fold exceptions (20 read)",x1
 react-sd2.M9,react-sd2,"motion.css: the durations are 120 / 220 / 420 ms, and every animation lasts 600 ms or less, none loops (the two ambient ones aside)",x1
 react-sd2.M10,react-sd2,"motion.css: off under prefers-reduced-motion, data-motion=""reduce"" and data-motion=""off""",x1
-react-sd2.N1,react-sd2,"the launcher: a 72 px orb with Nova's mark, the online dot, and ""Ask Nova"" beside it the first time",x1
+react-sd2.N1,react-sd2,"the launcher: a 72 px NovaMark (RT4a: no online dot; a badge only for an unread reply), and ""Ask Nova"" beside it the first time",x1
 react-sd2.N2,react-sd2,"the panel: about 440 x 720 (no taller than 88% of the window), ""Nova"", ""Online · answers from your office data""",x1
 react-sd2.N3,react-sd2,the role's suggestions as cards in two columns; the emoji is decorative and the words stay,x1
 react-sd2.N4,react-sd2,"a typing row comes before the answer, and it is gone once the answer is in",x1
@@ -3369,9 +3472,9 @@ react-sd2.X1.768.dark,react-sd2,"768px dark: 16 screens and states, none scrolls
 react-sd2.X2.768.dark,react-sd2,768px dark: no ISO date or record id on a dashboard or the IT desk,x1
 react-sd2.X1.1280.dark,react-sd2,"1280px dark: 16 screens and states, none scrolls sideways",x1
 react-sd2.X2.1280.dark,react-sd2,1280px dark: no ISO date or record id on a dashboard or the IT desk,x1
-react-sd2.Z1.light,react-sd2,light: every word on the new pieces reaches 4.5:1 and every icon 3:1 (184 read),x1
+react-sd2.Z1.light,react-sd2,light: every word on the new pieces reaches 4.5:1 and every icon 3:1 (158 read),x1
 react-sd2.Z2.light,react-sd2,light: every domain colour pair from the tokens (72) meets its contrast,x1
-react-sd2.Z1.dark,react-sd2,dark: every word on the new pieces reaches 4.5:1 and every icon 3:1 (184 read),x1
+react-sd2.Z1.dark,react-sd2,dark: every word on the new pieces reaches 4.5:1 and every icon 3:1 (158 read),x1
 react-sd2.Z2.dark,react-sd2,dark: every domain colour pair from the tokens (72) meets its contrast,x1
 react-sd2.Z9,react-sd2,no page or console errors,x1
 react-sh1.R,react-sh1,admin: opens the Shifts page,x2 (2 roles)
