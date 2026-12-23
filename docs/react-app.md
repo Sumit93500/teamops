@@ -210,5 +210,15 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
   at 412, 360 and 320, the screen-only band, NovaMark on the button, panel, sign-in, About and favicon, its states, reduced motion, 4.5:1 on
   every accent; V voice: no support, blocked, no microphone, nothing heard, offline, never started, Test microphone; B the phone top bar at 412
   and 360; S 13 changed screens at 1280 and 412, light and dark; E errors); `tests/live/react/rt4a.mjs`. See [design.md](design.md), RT4a.
+- **rt4b:** RT4b (T every shared Table in the source and on 117 pages as Admin, HR and an employee has Filters and Export or a stated
+  reason, every hand-drawn table its two reasons; X Excel (real numbers, dates, the Indian money format, a frozen header), CSV (BOM, CRLF,
+  the rows and columns shown), PDF (title, filters, date and who, the rupee sign, "Page x of y", the © footer on every page), one
+  export-created audit row with no data, the PDF libraries loaded only when asked, a column the viewer can't see never exported; R a report
+  for each of the 67 modules, the Reports page grouped by the sidebar's modules, search and saved filters, every report a full table; P the
+  payslip's and the settlement's Download PDF on one A4 page, and print; F the Approvals filters (type, people, text, days), chips, "N of
+  M", the export following them, remembered per person, role safety for a manager and an employee, the phone's bottom sheet with nothing
+  over its buttons; N Nova stepping aside on a phone (scroll, a focused field, reduced motion) and the Pulse bars' states; D Do next never
+  an empty card; B the check-in banner: the arc and marker, the ripple once, the wave, hidden tab, checked out, reduced motion, no new
+  height, 4.5:1; S 14 changed screens at 1280 and 412, light and dark; E errors); `tests/live/react/rt4b.mjs`. See [design.md](design.md), RT4b.
 - **status:** RT2's one status (M each module's stored values as Pending / Approved / Denied / Withdrawn / Expired; U each module's page draws the shared pill; T the filter chips, sorting by status, the three looks; O other places: dashboards, the bell, the request-state shots).
 - **node_modules:** `tools/modules_guard.py` (see [../CLAUDE.md](../CLAUDE.md)); `tests/live/modguard.mjs`.

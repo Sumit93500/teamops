@@ -444,9 +444,9 @@ react-cd1.R3,react-cd1,"the run page: filters, a result table with only the team
 react-cd1.R4,react-cd1,Save these filters stores them for this person only,x1
 react-cd1.R5,react-cd1,reopening the report uses the saved filters,x1
 react-cd1.R6,react-cd1,"a report the person may not run says so (no table), never runs",x1
-react-cd1.R7,react-cd1,"HR's list is grouped People, Attendance, Leave, Money, Documents, Assets and IT, Admin",x1
+react-cd1.R7,react-cd1,"HR's list is grouped by module: Home, Me, People, Time, Assets and IT, Help and Learning, Reports, Masters, Setup",x1
 react-cd1.R8,react-cd1,"Export CSV: the report's columns in order, one row per result",x1
-react-cd1.R9,react-cd1,Finance sees the Money group,x1
+react-cd1.R9,react-cd1,Finance sees the Pay group,x1
 react-cd1.X1,react-cd1,"the review set: 22 screens at 1280 and 412, light and dark, none scrolls sideways",x1
 react-cd1.Z1,react-cd1,no page errors and no console errors,x1
 react-ch1.A1,react-ch1,Sneha's Approved tab lists the trip she approved at the manager stage,x1
@@ -1454,7 +1454,7 @@ react-ft1.N5,react-ft1,the Exit list counts down in the last-day cell,x1
 react-ft1.N6,react-ft1,the notice by grade card lists Level 3 with 60,x1
 react-ft1.N7,react-ft1,the leaver's Resignation card counts down and says the notice was waived,x1
 react-ft1.N8,react-ft1,the leaver sees their notice but can't act on it,x1
-react-ft1.R1,react-ft1,the Reports page has the new Assets and IT and Admin groups,x1
+react-ft1.R1,react-ft1,the Reports page has the Assets and IT and Setup groups,x1
 react-ft1.R2,react-ft1,the new reports are listed for the Admin,x1
 react-ft1.R3,react-ft1,Connected apps status runs: nine rows,x1
 react-ft1.R4,react-ft1,the CSV writes ONE audit row with the report id and the row count,x1
@@ -3301,16 +3301,16 @@ react-rt4a.N4.360,react-rt4a,360: no sideways scroll,x1
 react-rt4a.N1.320,react-rt4a,"320: Nova floats at the bottom right (56 px, inside the screen, out of the top bar), over a band under the content (88 px); at the end nothing to press is under it",x1
 react-rt4a.N4.320,react-rt4a,320: no sideways scroll,x1
 react-rt4a.N5,react-rt4a,"1280: as before, a 72 px orb at the bottom right and the 72 px band",x1
-react-rt4a.N6,react-rt4a,"the button is NovaMark, idle: the halo breathes; no bars, no dots, the N shown",x1
+react-rt4a.N6,react-rt4a,"the button is NovaMark, idle: still (RT4b: the Pulse bars, five bars, no loop; was the breathing halo)",x1
 react-rt4a.N7,react-rt4a,the panel's header shows NovaMark too,x1
-react-rt4a.N8,react-rt4a,thinking: three moving dots in place of the N while the answer comes,x1
+react-rt4a.N8,react-rt4a,"thinking: a ripple runs through the bars, left to right, while the answer comes (RT4b; was three dots in place of the N)",x1
 react-rt4a.N9,react-rt4a,unread: the reply that came while the panel was closed puts a small badge on the button; opening the panel clears it,x1
-react-rt4a.N10,react-rt4a,the favicon is NovaMark (the orb and the N) in the accent colour,x1
-react-rt4a.N11,react-rt4a,listening: the ring of twelve bars moves in turn while the microphone is on,x1
-react-rt4a.N12,react-rt4a,prefers-reduced-motion: the halo does not breathe,x1
+react-rt4a.N10,react-rt4a,the favicon is NovaMark (RT4b: the accent circle and the five bars; was the orb and the N) in the accent colour,x1
+react-rt4a.N11,react-rt4a,listening: the bars move out of step while the microphone is on (RT4b; was the ring of twelve bars),x1
+react-rt4a.N12,react-rt4a,prefers-reduced-motion: the bars stand still (RT4b; was: the halo does not breathe),x1
 react-rt4a.N13,react-rt4a,sign-in: NovaMark with one line about Nova,x1
 react-rt4a.N14,react-rt4a,About: the Assistant row shows NovaMark and Nova,x1
-react-rt4a.N15,react-rt4a,"the N on the orb is 4.5:1 or more for every accent (default, #FFE066, black, blue), light and dark",x1
+react-rt4a.N15,react-rt4a,"the bars on the circle (RT4b; was the N on the orb) are 4.5:1 or more for every accent (default, #FFE066, black, blue), light and dark",x1
 react-rt4a.N16,react-rt4a,"not blue by default: at the default accent the orb is the accent (deep teal), not a blue hue",x1
 react-rt4a.V1,react-rt4a,"no speech-to-text in this browser (Firefox): said in the panel at once, not only hidden",x1
 react-rt4a.V2,react-rt4a,"voice, blocked: a clear message under the box",x1
@@ -3340,6 +3340,61 @@ react-rt4a.S-1280-dark,react-rt4a,1280 dark: no sideways page scroll on the 13 c
 react-rt4a.S-412-light,react-rt4a,412 light: no sideways page scroll on the 13 changed screens,x1
 react-rt4a.S-412-dark,react-rt4a,412 dark: no sideways page scroll on the 13 changed screens,x1
 react-rt4a.E1,react-rt4a,no page error and no console error in the whole run,x1
+react-rt4b.T1,react-rt4b,"the source: every shared Table's exempt reason is words (3 exempt of 99), and every hand-drawn table states both reasons (28)",x1
+react-rt4b.T2,react-rt4b,"the sweep: every shared table drawn has Filters and Export (or its reason, or the page's own permission keeps Export away), every hand-drawn one its two reasons (49 + 22)",x1
+react-rt4b.X1,react-rt4b,"Excel: a real .xlsx (opens as a zip with a sheet), named after the table and today",x1
+react-rt4b.X2,react-rt4b,"Excel: money cells are numbers (no ₹ text) in the Indian money format; dates are dates (serial days, dd mmm yyyy)",x1
+react-rt4b.X3,react-rt4b,"Excel: the header row is frozen, bold (its own style), widths set, and it is the columns shown (no Actions)",x1
+react-rt4b.X4,react-rt4b,"CSV: starts with a BOM, lines end CRLF, one line per row shown, every column shown in it",x1
+react-rt4b.X5,react-rt4b,"PDF: the title, ""Filters: none"", ""Exported on … by Aarav Mehta · N rows"", the rupee sign in the figures",x1
+react-rt4b.X6,react-rt4b,"PDF: every page has ""Page x of y"" and the © footer; the header row on each page",x1
+react-rt4b.X7,react-rt4b,"each export leaves ONE audit row export-created: the table, the format, the count; no data from the rows",x1
+react-rt4b.X8,react-rt4b,"the PDF libraries load only when a PDF is asked for (jsPDF, autotable and the font's data are not in the entry chunk)",x1
+react-rt4b.X9,react-rt4b,a column a viewer can't see is never exported: HR's file has Employment type and Status (as drawn for HR); Finance and an employee see neither and get no Export,x1
+react-rt4b.R1,react-rt4b,"every permission module has a report (67 modules, 74 reports); no exception left; every id is a real report",x1
+react-rt4b.R2,react-rt4b,"the Reports page: grouped module by module, each group in its module's colour, every card names its module",x1
+react-rt4b.R3,react-rt4b,"search narrows the list (""N of M reports""); Save keeps it for the person, Clear saved forgets it",x1
+react-rt4b.R4,react-rt4b,"every report opens as a full table with Export and Filters, none chart-only (74 opened)",x1
+react-rt4b.P1,react-rt4b,"the payslip: ""Download PDF"" beside Print; the file is exactly one A4 page: title, company, net pay in ₹, ""Page 1 of 1"", the © footer",x1
+react-rt4b.P2,react-rt4b,print check: the payslip still prints on one A4 page,x1
+react-rt4b.P3,react-rt4b,"the final settlement: ""Download PDF"", exactly one A4 page, the same footer and page line",x1
+react-rt4b.P4,react-rt4b,print check: a report prints (the table's Filters and Export are not printed),x1
+react-rt4b.F1,react-rt4b,"the Filters panel: Request type (a choice), Requested by (people), Details (text), Waiting (days, from-to); nothing for Actions",x1
+react-rt4b.F2,react-rt4b,"by Request type (""Leave""): only those rows; a chip, ""N of M"", Filters shows 1",x1
+react-rt4b.F3,react-rt4b,"by Requested by (""Ananya Iyer""): only theirs",x1
+react-rt4b.F4,react-rt4b,"by Details (contains ""casua"", any case)",x1
+react-rt4b.F5,react-rt4b,"by Waiting (2 to 88 days): the chip says ""Waiting: 2 to 88 days""",x1
+react-rt4b.F6,react-rt4b,"combined (a type AND the waiting range): both hold; two chips, Filters shows 2",x1
+react-rt4b.F7,react-rt4b,"the export follows the filters: exactly the rows left, only the columns shown (no Actions)",x1
+react-rt4b.F8,react-rt4b,remembered per person (officeos:filters:<employeeId>:inbox-pending): the two chips come back after a reload; HR starts with none; one Clear removes them and the stored record,x1
+react-rt4b.F9,react-rt4b,"role safety: the manager's Requested by lists only their team (2 names, all in their 2 reports) and only names in their own rows; their types only the ones they see",x1
+react-rt4b.F10,react-rt4b,role safety: an employee's list holds only their own name (or nothing),x1
+react-rt4b.F11,react-rt4b,"on a phone (412) the panel is a bottom sheet across the screen, over a scrim; nothing (Nova's button) covers Clear or Done",x1
+react-rt4b.N1,react-rt4b,"on a phone the button steps aside while the page scrolls down (fades out, can't be pressed) and comes back on scroll up",x1
+react-rt4b.N2,react-rt4b,while a text field has focus the button steps aside; on blur it comes back,x1
+react-rt4b.N3,react-rt4b,a field inside Nova itself doesn't hide it,x1
+react-rt4b.N4,react-rt4b,"under reduced motion: it still steps aside, with no fade (no transition)",x1
+react-rt4b.N5,react-rt4b,at 1280 the button stays (the tuck is a phone's),x1
+react-rt4b.N6,react-rt4b,"Pulse bars: an accent circle (112 viewBox) with five white rounded bars 32/56/76/56/32 tall, 8 wide, 6 apart, centred; idle is still",x1
+react-rt4b.N7,react-rt4b,listening: the bars move out of step (each its own pace); thinking: one ripple left to right (each bar a little later),x1
+react-rt4b.N8,react-rt4b,the panel's header and the favicon are the Pulse bars too (five bars on the accent circle),x1
+react-rt4b.N9,react-rt4b,under reduced motion the bars stand still in every state,x1
+react-rt4b.D1,react-rt4b,"the plan: with every tile's page offered above, Do next has no tile left (the employee's 8 tiles; 6 on their own dashboard)",x1
+react-rt4b.D2,react-rt4b,the rule that draws it: the Do next card only when a tile is left (DashFrame.jsx),x1
+react-rt4b.D3,react-rt4b,every dashboard: the Do next card is there only with tiles in it (never an empty card),x1
+react-rt4b.B1,react-rt4b,"not checked in (10:00, past the 9:30 start): the day arc and the marker drawn, in the warning amber; the old mesh gone; the dots quiet",x1
+react-rt4b.B2,react-rt4b,"the marker sits at the office time between the shift's start and end (30 of 540 minutes), placed by transform",x1
+react-rt4b.B3,react-rt4b,"checking in: one calm green ripple from the status dot (once, 600 ms), then it rests; the arc back to white, the dots' wave starts",x1
+react-rt4b.B4,react-rt4b,"the roster dots: a soft wave of light every 6 s, strip after strip (opacity only)",x1
+react-rt4b.B5,react-rt4b,a hidden tab rests the wave (paused),x1
+react-rt4b.B6,react-rt4b,"checked out (5:00 PM): calm, muted and still (no loop in the banner; the marker where the day stands)",x1
+react-rt4b.B7,react-rt4b,"the marker moves once a minute, by transform only (one minute = 96/540 % of the banner's width)",x1
+react-rt4b.B8,react-rt4b,"under reduced motion nothing moves: no wave, no ripple, no glide; the arc, the marker and the state still drawn",x1
+react-rt4b.B9,react-rt4b,"no new height: the drawing takes no room in any state (the hero is as tall without it), and before a check-in the hero is within its pins (190 px at 1280, 360 at 412), light and dark",x1
+react-rt4b.B10,react-rt4b,"the greeting keeps 4.5:1 on the banner in each state, light and dark",x1
+react-rt4b.B11,react-rt4b,the banner's and the mark's motion is transform and opacity only,x1
+react-rt4b.S1,react-rt4b,"no sideways page scroll on the 14 changed screens at 1280 and 412, light and dark",x1
+react-rt4b.E1,react-rt4b,no page error and no console error in the whole run,x1
 react-sd1.N1,react-sd1,"Aarav Mehta: the groups they may open, in order; empty ones not drawn",x5 (5 roles)
 react-sd1.N1.it,react-sd1,"Isha Kulkarni: the groups they may open, in order; empty ones not drawn",x1
 react-sd1.N2,react-sd1,"Home: Dashboard and My to-do (no Approvals for someone with none); fixed open, with no fold button",x1
@@ -3444,10 +3499,10 @@ react-sd2.K4,react-sd2,"after it ends nothing in-between is left: no counting la
 react-sd2.M1,react-sd2,"data-motion=""off"" (the harnesses'): not one animation runs, Nova open too",x1
 react-sd2.M2,react-sd2,prefers-reduced-motion: not one animation runs,x1
 react-sd2.M3,react-sd2,"the account menu's Reduce motion: on, kept for the person, and after a reload nothing runs",x1
-react-sd2.M4,react-sd2,"motion on: the page animates as it enters, and 900 ms later only the two ambient loops still run (Nova's glow, the live dot)",x1
+react-sd2.M4,react-sd2,"motion on: the page animates as it enters, and 900 ms later only ambient loops still run, if any (RT4b: none before a check-in)",x1
 react-sd2.M5,react-sd2,no layout shift on the dashboard while it animates in (CLS under 0.01),x1
 react-sd2.M6,react-sd2,a hidden tab rests the ambient loops (paused),x1
-react-sd2.M7,react-sd2,motion.css + rt2.css: every @keyframes moves only transform and opacity (38 read),x1
+react-sd2.M7,react-sd2,motion.css + rt2.css: every @keyframes moves only transform and opacity (35 read),x1
 react-sd2.M8,react-sd2,"motion.css + rt2.css: every transition is of transform or opacity, or one of RT2's colour / fold exceptions (20 read)",x1
 react-sd2.M9,react-sd2,"motion.css: the durations are 120 / 220 / 420 ms, and every animation lasts 600 ms or less, none loops (the two ambient ones aside)",x1
 react-sd2.M10,react-sd2,"motion.css: off under prefers-reduced-motion, data-motion=""reduce"" and data-motion=""off""",x1
