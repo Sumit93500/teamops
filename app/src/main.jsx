@@ -14,6 +14,7 @@ import "./design/prefs.css";   // A1: density, text size and motion through the 
 import "./design/motion.css";   // SD2: the motion system (docs/motion.md)
 import "./ui/motion.js";   // SD2: the tab-hidden mark that rests the ambient loops
 import { initPrefs } from "./data/prefs.js";
+import { startNovaFavicon } from "./nova/favicon.js";   // RT4a
 import { ToastProvider } from "./ui/Toast.jsx";
 import { ConfirmProvider } from "./components/Confirm.jsx";
 import { router } from "./router.jsx";
@@ -27,6 +28,7 @@ import "./design/rt4a.css";   // RT4a: the payslip on one A4 page, Do next tiles
 import { startTabStrips } from "./ui/tabStrips.js";   // RT3: a scrolling tab strip's edge fade and its picked tab in view
 
 initPrefs();
+startNovaFavicon();   // RT4a: the tab's icon is NovaMark in the accent
 initScrollHints();
 startTabStrips();
 // CH1: job changes whose day has come take effect when the app loads (each once, in date order; data/employment-history.js). A read never does it.
