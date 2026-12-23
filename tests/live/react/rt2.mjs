@@ -265,7 +265,7 @@ if (ONLY.includes("S")) {
 }
 
 // ---------------------------------------------------------------- M. motion ----------------------------------------------------------------
-const LOOPS = ["m-glow", "m-live", "m-drift-a", "m-drift-b", "m-spin-slow", "rt2-float"];
+const LOOPS = ["m-glow", "nm-breathe", "m-live", "m-drift-a", "m-drift-b", "m-spin-slow", "rt2-float"];   // RT4a: NovaMark idle
 if (ONLY.includes("M")) {
   console.log("\n--- M. Motion ---");
   const n = await make("admin", { motion: true }); await go(n, "dashboard/admin.html");

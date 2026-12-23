@@ -40,11 +40,11 @@ let passed = 0, failed = 0;
 const check = (n, label, cond, detail = "") => { cond ? passed++ : failed++; console.log(`${cond ? "PASS" : "FAIL"}  ${String(n).padEnd(16)} ${label}${detail !== "" ? `  -> ${String(detail).slice(0, 500)}` : ""}`); };
 const j = JSON.stringify;
 
-async function open(base, who, page, { width = 1280, theme = "light" } = {}) {
+async function open(base, who, page, { width = 1280, theme = "light", clock = null } = {}) {   // RT4a: clock (November's payslip)
   const ctx = await browser.newContext({ ...SIZES[width], timezoneId: "Asia/Kolkata" });
   await ctx.addInitScript(F2_PAST);
   await useLocalFonts(ctx);
-  await ctx.clock.setFixedTime(new Date(process.env.CLOCK ?? "2026-09-28T10:00:00+05:30"));
+  await ctx.clock.setFixedTime(new Date(clock ?? process.env.CLOCK ?? "2026-09-28T10:00:00+05:30"));
   await ctx.addInitScript(([w, th]) => {
     if (sessionStorage.getItem("a-set")) return;
     sessionStorage.setItem("a-set", "1"); localStorage.clear();
@@ -116,7 +116,8 @@ async function pages(letter, page, rolesFn) {
 //   S  my payslips, as each role: as opened; each financial year
 //   V  payslip view: your own (no link), each role; a month; a month with no payslip; a month not started; a link that isn't a
 //      month; someone else's (403 without payslips:view; with it, the way back is the payroll run); an unknown employee
-//   Q  payslip view printed (print media, A4): the same number of pages, old and new (one)
+//   Q  payslip view printed (print media, A4): the same number of pages, old and new (one); RT4a: November 2026 too (its employer box and notes),
+//      one page on the app (the old payroll.css 700 px rule, without `screen`, stacked the columns on A4's 688 px: 3 pages before RT4a)
 const settle = (t, ms = 250) => t.waitForTimeout(ms);
 const same = (n, label, a, b) => { const bad = a.map((v, i) => j(v) === j(b[i])).indexOf(false); check(n, label, bad === -1 && a.length === b.length, bad === -1 ? `${a.length} steps` : `step ${bad}: ${where(j(a[bad]), j(b[bad]))}`); };
 async function pair(n, who, url, more) {
@@ -223,6 +224,16 @@ if (ONLY.includes("Q")) {
     };
     const [a, b] = [await pdfPages(O), await pdfPages(N)];
     check(`Q1.${who}`, `${who}: printed on A4: one page, old and new, the same text printed`, a[0] === 1 && b[0] === 1 && a[1] === b[1], a[1] === b[1] ? `${a[0]} | ${b[0]} pages` : `${a[0]} | ${b[0]} pages; ${where(a[1], b[1])}`);
+  }
+  // RT4a: November 2026 (the clock on 28 November): the employer's contributions and the notes make it the longest payslip; one A4 page on the app
+  for (const [who, q] of [["emp", ""], ["fin", "?employee=EMP-1105&month=2026-11"]]) {
+    const x = await open(N, who, `payroll/payslip-view.html${q}`, { clock: "2026-11-28T10:00:00+05:30" });
+    const shown = await x.t.evaluate(() => ({ crumb: document.querySelector("#payslip-crumb")?.textContent ?? "", employer: Boolean(document.querySelector("#payslip-employer:not([hidden])")) }));
+    await x.t.emulateMedia({ media: "print" });
+    const pdf = (await x.t.pdf({ format: "A4", printBackground: true })).toString("latin1");
+    const n = (pdf.match(/\/Type\s*\/Page[^s]/g) ?? []).length;
+    await x.ctx.close();
+    check(`Q1.${who}.nov`, `${who}: November 2026's payslip (with the employer's box) prints on one A4 page`, n === 1 && /November 2026/.test(shown.crumb) && shown.employer, `${n} pages; ${j(shown)}`);
   }
 }
 

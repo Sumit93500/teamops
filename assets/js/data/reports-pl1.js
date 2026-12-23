@@ -8,7 +8,7 @@ const col = (key, label, type = "text") => ({ key, label, type });
 const areaFilter = { key: "area", label: "Area", type: "select", options: [{ value: "", label: "Every area" }, ...POLICY_AREAS.map((a) => ({ value: a, label: a }))] };
 
 export const PL1_DEFS = [
-  { id: "policy-ack-status", title: "Policy acknowledgement status", group: "Documents", permission: "policies:manage",
+  { id: "policy-ack-status", title: "Policy Library acknowledgement status", group: "Documents", permission: "policies:manage",   // RT4a: the title (the id is kept)
     about: "Each published policy: how many people it applies to, how many have acknowledged its current version, how many only an older version, and how many not yet. Counts only.",
     columns: [col("policy", "Policy"), col("area", "Area"), col("version", "Version", "number"), col("from", "In effect from", "date"), col("audience", "Applies to", "number"),
       col("acknowledged", "Acknowledged", "number"), col("newVersion", "Older version only", "number"), col("pending", "Not yet", "number")],

@@ -147,7 +147,7 @@ const panel = async (t) => ({ ...(await t.evaluate(() => {
     button: btn ? [btn.id, btn.disabled, btn.innerText.replace(/\s+/g, " ").trim()] : null, notice: tx("checkin-notice"), since: tx("checkin-since"), sofar: tx("checkin-sofar"), done: tx("checkin-done"), last: tx("checkin-last"), missed: tx("checkin-missed"),
     why: tx("checkin-why"), error: tx("checkin-error"), buttons: document.querySelectorAll("#checkin-panel button:not(.sel-button)").length, asked: window.__geo };
 })), options: await optionLabels(t, "checkin-from"), chosen: await chosenLabel(t, "checkin-from") });   // CI2: the picker is a listbox (tests/live/edge/lib/listbox.mjs)
-const NOTICE = "Your location is read once to record where you checked in.";
+const NOTICE = "Your location is read only on a press, to record your check-in.";   // RT4a (NOTICE_WHERE)
 
 // ---------- A ----------
 if (ONLY.includes("A")) {
@@ -157,8 +157,8 @@ if (ONLY.includes("A")) {
   await sleep(n.t, 1500);
   let s = await panel(n.t);
   check("A1", "the hero has one Check in button, a Check in from list (Head office, Client visit), the short notice; nothing was asked of the browser yet (not on load, not in the background)",
-    s.state === "check-in" && j(s.button) === j(["check-in-btn", false, "Check in"]) && j(s.options) === j(["Head office", "Client visit"]) && s.chosen === "Head office" && s.notice === NOTICE && s.asked === 0 && s.buttons === 1, j(s));
-  check("A2", "one button, one place: no Mark attendance button, and Do next has no Check in pill", !(await n.t.$("#dash-mark")) && (await n.t.$$eval("#dash-next .dh-pill", (a) => a.map((x) => x.innerText))).every((x) => !/check in|mark attendance/i.test(x)));
+    s.state === "check-in" && j(s.button) === j(["check-in-btn", false, "Check in"]) && j(s.options) === j(["Head office", "Client visit"]) && s.chosen === "Head office" && s.notice === NOTICE && s.asked === 0 && s.buttons === 2, j(s));   // RT4a: Check in and Check where I am
+  check("A2", "one button, one place: no Mark attendance button, and Do next has no Check in pill", !(await n.t.$("#dash-mark")) && (await n.t.$$eval("#dash-next .dh-tile", (a) => a.map((x) => x.innerText))).every((x) => !/check in|mark attendance/i.test(x)));
   await n.t.click("#check-in-btn"); await sleep(n.t, 900);
   let r = await rec(n.t);
   check("A3", "one press: checked in at 10:00 from Head office, source manual, the place rounded to 3 decimals, the location asked for exactly once, the toast",

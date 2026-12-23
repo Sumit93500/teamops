@@ -33,6 +33,8 @@ export const ARM_DAYS = 7;
 export const TEMP_MAX_DAYS = 180;
 export const SAVE_DECIMALS = 5;
 export const OPEN_CHANGE = ["waiting-manager", "waiting-it", "armed"];
+// RT4a: a check-in refused in "block" mode for want of a location (the card adds the link to the regularisation request)
+export const NO_LOCATION_REFUSAL = "Turn on location to check in here, or ask for a regularisation.";
 
 const KEY = "saved-places";
 const store = pureBox(KEY, 1, () => ({ nextPlace: 1, nextChange: 1, places: [], changes: [] }), (b) => Array.isArray(b.places) && Array.isArray(b.changes));
@@ -145,6 +147,7 @@ export function judgePunch(userId, ref, reading, side = "checkIn", date = office
     const needsCapture = side === "checkIn" && (!place || place.state === "approved" || Boolean(armed));
     Object.assign(extra, { placeType: type, placeName: name, radiusM: radius });
     if (needsCapture) {
+      if (!read && side === "checkIn" && settings.mode[type] === "block") return fail(NO_LOCATION_REFUSAL, null, "no-location");   // RT4a
       if (!read) { extra.flagReasons.push("no-location"); return { ok: true, extra, capture: null }; }
       if (!Number.isFinite(acc) || acc > CAPTURE_ACCURACY_M) return fail(`Your location is only accurate to about ${Number.isFinite(acc) ? Math.round(acc) : "?"} m. Saving this place needs ${CAPTURE_ACCURACY_M} m or better: try again outdoors or near a window.`, null, "inaccurate");
       extra.distanceM = 0;
@@ -161,6 +164,7 @@ export function judgePunch(userId, ref, reading, side = "checkIn", date = office
     point = office;
   }
   const mode = settings.mode[type];
+  if (!read && mode === "block" && side === "checkIn") return fail(NO_LOCATION_REFUSAL, null, "no-location");   // RT4a: block refuses a check-in with no usable location; a check-out never
   if (!read) { if (mode !== "record") extra.flagReasons.push("no-location"); return { ok: true, extra, capture: null }; }
   if (!point) return { ok: true, extra, capture: null };
   extra.distanceM = Math.round(distanceM({ lat, lng }, point));
@@ -170,6 +174,37 @@ export function judgePunch(userId, ref, reading, side = "checkIn", date = office
     if (mode !== "record") { extra.outsideByM = by; extra.flagReasons.push("outside-place"); }
   }
   return { ok: true, extra, capture: null };
+}
+
+// RT4a: "Check where I am" (the check-in card): where a reading is against one of the person's places, before any punch. Reads only; nothing
+// is stored or flagged. -> { state, name, mode, radiusM, distanceM?, outsideByM?, accuracyM? }
+//   state  "inside" | "outside" | "off" (no usable reading: location off, denied or not available) | "unsaved" (a home or temporary place with
+//          no saved point yet: the first check-in saves it) | "unknown" (not one of the person's places)
+export function placeWhere(userId, ref, reading, date = officeNow().date) {
+  const settings = placeSettings();
+  const lat = Number(reading?.lat), lng = Number(reading?.lng), acc = Number(reading?.accuracyM ?? reading?.accuracy);
+  const read = Boolean(reading) && !coordsProblem(lat, lng);
+  const accuracyM = read && Number.isFinite(acc) ? Math.round(acc) : null;
+  let point = null, name = null, radius = null, type = null;
+  if (ref === "home" || ref === "homePermanent" || String(ref ?? "").startsWith("temp:")) {
+    const place = placeByRef(userId, ref);
+    type = String(ref).startsWith("temp:") ? "temporary" : "home";
+    name = type === "home" ? "Home" : place?.name ?? "Temporary place";
+    radius = settings.radius[type];
+    point = place && place.state !== "approved" && Number.isFinite(Number(place.lat)) && place.lat !== null ? place : null;
+  } else {
+    const office = placesFor(userId).find((p) => p.place === ref) ?? null;
+    if (!office) return { state: "unknown", name: null, mode: null, radiusM: null };
+    type = "office";
+    name = office.name.charAt(0).toUpperCase() + office.name.slice(1);
+    radius = settings.radius.office ?? office.radiusM;
+    point = office.lat !== null && Number.isFinite(Number(office.lat)) ? office : null;
+  }
+  const mode = settings.mode[type];
+  if (!read) return { state: "off", name, mode, radiusM: radius };
+  if (!point) return { state: "unsaved", name, mode, radiusM: radius, accuracyM };
+  const d = Math.round(distanceM({ lat, lng }, point));
+  return d > radius ? { state: "outside", name, mode, radiusM: radius, distanceM: d, outsideByM: d - radius, accuracyM } : { state: "inside", name, mode, radiusM: radius, distanceM: d, accuracyM };
 }
 
 // Saves the point of a first capture (or of an armed new capture) after its check-in was written.

@@ -5,7 +5,9 @@
 //                    shared PageHeader instead.
 //   numbers          the page's own key numbers (its StatStrip), passed in
 //   Needs you        what waits on the person, a row each: a status dot, the area's icon, the words, the count
-//   Do next          the role's main pages as coloured pills, by permission, with counts; a page offered above isn't repeated
+//   Do next          the role's main pages, by permission, with counts; a page offered above isn't repeated. RT4a: a 2-column grid of
+//                    equal tiles (a small icon, the module's colour as a thin accent, the label, "· 3" or "· draft"), 6 at most; no
+//                    card at all when Needs you and the cards already offer everything
 //                    (QF1: My to-do always, with its open count and the overdue ones in red)
 //   My team today    for someone with direct reports: who is in, late, on leave or not in yet, and the team's overdue tasks
 //   Announcements    three one-line items at most (pinned first, a date chip), and View all
@@ -135,26 +137,27 @@ function Attention({ items }) {
   );
 }
 
-// a tile's name for screen readers: "Approvals, 3"; QF1, a tile that also counts overdue ones: "My to-do, 5 open, 2 overdue"
-const tileName = (t) => (t.late ? `${t.label}, ${t.count ?? 0} open, ${t.late} overdue` : t.count ? `${t.label}, ${t.count}` : undefined);
+// a tile's name for screen readers: "Approvals, 3"; QF1, a tile that also counts overdue ones: "My to-do, 5 open, 2 overdue"; RT4a: "Payroll run, draft"
+const tileName = (t) => (t.late ? `${t.label}, ${t.count ?? 0} open, ${t.late} overdue` : t.count ? `${t.label}, ${t.count}` : t.status ? `${t.label}, ${t.status}` : undefined);
+// RT4a: equal tiles in two columns; the caller leaves the card out when there is no tile
 function Tiles({ tiles }) {
   return (
     <section className="dh-panel dh-next" aria-labelledby="dash-next-title" id="dash-next">
       <header className="dh-panel__head"><h2 className="dh-h2" id="dash-next-title">Do next</h2></header>
-      {tiles.length === 0 ? <p className="dh-empty">Everything you use most is linked above.</p> : (
-        <ul className="dh-pills dh-tiles">
-          {tiles.map((t) => (
-            <li key={t.key}>
-              <Link className="dh-pill dh-tile m-lift m-ring" to={pageUrl(t.href)} data-tile={t.key} data-dom={t.dom} aria-label={tileName(t)}>
-                <span className="dh-blob" aria-hidden="true"><Icon d={ICONS[t.icon] ?? ICONS.default} /></span>
-                <span className="dh-pill__label dh-tile__label">{t.label}</span>
-                {t.count ? <span className="dh-pill__count dh-tile__count" aria-hidden="true">{t.count}</span> : null}
-                {t.late ? <span className="dh-pill__count dh-pill__count--late dh-tile__late" data-dom="alert" aria-hidden="true">{t.late} overdue</span> : null}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className="dh-tiles dh-tiles--grid">
+        {tiles.map((t) => (
+          <li key={t.key}>
+            <Link className="dh-tile m-ring" to={pageUrl(t.href)} data-tile={t.key} data-dom={t.dom} aria-label={tileName(t)}>
+              <span className="dh-tile__icon" aria-hidden="true"><Icon d={ICONS[t.icon] ?? ICONS.default} /></span>
+              <span className="dh-tile__text">
+                <span className="dh-tile__label">{t.label}</span>
+                {t.count ? <span className="dh-tile__count" aria-hidden="true">{t.count}</span> : t.status ? <span className="dh-tile__count dh-tile__status" aria-hidden="true">{t.status}</span> : null}
+                {t.late ? <span className="dh-tile__late" data-dom="alert" aria-hidden="true">{t.late} overdue</span> : null}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -244,7 +247,7 @@ export default function DashFrame({ kind, numbers = null, actions = null, title 
       <div className={`dh-grid m-stagger${team ? " dh-grid--team" : ""}`}>
         {numbers && <div className="dh-cell dh-cell--kpis">{numbers}</div>}
         <div className="dh-cell dh-cell--needs"><Attention items={plan.items} /></div>
-        <div className="dh-cell dh-cell--next"><Tiles tiles={plan.tiles} /></div>
+        {plan.tiles.length > 0 && <div className="dh-cell dh-cell--next"><Tiles tiles={plan.tiles} /></div>}{/* RT4a: no card when nothing is left */}
         {team && <div className="dh-cell dh-cell--team"><TeamToday taskOverdue={c.tasks?.team?.overdue ?? 0} /></div>}
         <div className="dh-cell dh-cell--posts"><AnnouncementsCard /></div>
         {praise && <div className="dh-cell dh-cell--praise"><RecognitionCard /></div>}

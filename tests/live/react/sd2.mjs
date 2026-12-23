@@ -120,8 +120,8 @@ if (ONLY.includes("A")) {
 
 // ---------- C ----------
 const TOP = {
-  admin: ["/pages/requests/approvals-inbox.html", "/pages/users/users-list.html", "/pages/access/roles-list.html", "/pages/it/dashboard.html", "/pages/payroll/payroll-run.html", "/pages/inventory/items.html", "/pages/announcements/announcements.html", "/pages/system/settings.html"],
-  hr: ["/pages/requests/approvals-inbox.html", "/pages/leave/leave-approvals.html", "/pages/users/users-list.html", "/pages/attendance/team-attendance.html", "/pages/attendance/shifts.html", "/pages/people/import-employees.html", "/pages/announcements/announcements.html", "/pages/system/export-data.html"],
+  admin: ["/pages/requests/approvals-inbox.html", "/pages/users/users-list.html", "/pages/access/roles-list.html", "/pages/it/dashboard.html", "/pages/payroll/payroll-run.html", "/pages/inventory/items.html", "/pages/announcements/announcements.html"],   // RT4a: 6 tiles at most: Settings is in the sidebar
+  hr: ["/pages/requests/approvals-inbox.html", "/pages/leave/leave-approvals.html", "/pages/users/users-list.html", "/pages/attendance/team-attendance.html", "/pages/announcements/announcements.html"],   // RT4a: 6 tiles at most: Shifts, Import employees, Export data are in the sidebar
   fin: ["/pages/requests/approvals-inbox.html", "/pages/payroll/payroll-run.html", "/pages/finance/expenses.html", "/pages/payroll/salary-structure.html", "/pages/finance/tax-deductions.html", "/pages/system/export-data.html"],
   emp: ["/pages/leave/apply-leave.html", "/pages/tasks/my-todo.html", "/pages/requests/my-requests.html", "/pages/requests/claim-expense.html", "/pages/payroll/payslips.html", "/pages/attendance/my-attendance.html"],
   mgr: ["/pages/requests/approvals-inbox.html", "/pages/attendance/team-attendance.html", "/pages/leave/team-leave.html", "/pages/tasks/team.html", "/pages/leave/apply-leave.html", "/pages/tasks/my-todo.html"],
@@ -240,7 +240,7 @@ if (ONLY.includes("M")) {
   const early = await n.t.evaluate(() => document.getAnimations().length);
   await sleep(n.t, 900);
   const left = await n.t.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").map((a) => [a.animationName, a.effect.getTiming().iterations]));
-  check("M4", "motion on: the page animates as it enters, and 900 ms later only the two ambient loops still run (Nova's glow, the live dot)", early > 0 && left.length > 0 && left.every(([name, it]) => ["m-glow", "m-live", "m-drift-a", "m-drift-b", "m-spin-slow", "rt2-float"].includes(name) && it === Infinity /* RT1: the banner's drifting shapes loop too; RT2: an empty state's icon floats */), j([early, left]));
+  check("M4", "motion on: the page animates as it enters, and 900 ms later only the two ambient loops still run (Nova's glow, the live dot)", early > 0 && left.length > 0 && left.every(([name, it]) => ["m-glow", "nm-breathe", "m-live", "m-drift-a", "m-drift-b", "m-spin-slow", "rt2-float"].includes(name) && it === Infinity /* RT1: the banner's drifting shapes loop too; RT2: an empty state's icon floats */), j([early, left]));
   const shift = await n.t.evaluate(() => window.__layoutShift);
   check("M5", "no layout shift on the dashboard while it animates in (CLS under 0.01)", shift < 0.01, shift);
   await n.t.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); });
@@ -272,8 +272,8 @@ if (ONLY.includes("N")) {
   console.log("\n--- N. Nova ---");
   const n = await make("emp", { width: 1280 });
   await go(n, LANDING.emp, "emp");
-  const fab = await n.t.evaluate(() => { const r = document.querySelector("#nova-open").getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), !!document.querySelector("#nova-open .nova-orb__mark"), !!document.querySelector("#nova-open .nova-fab__dot"), document.querySelector(".nova-launch__label")?.getAttribute("data-label") ?? null]; });
-  check("N1", "the launcher: a 72 px orb with Nova's mark, the online dot, and \"Ask Nova\" beside it the first time", j(fab) === j([72, 72, true, true, "Ask Nova"]), j(fab));
+  const fab = await n.t.evaluate(() => { const r = document.querySelector("#nova-open").getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), !!document.querySelector("#nova-open .nova-mark"), !!document.querySelector("#nova-open .nova-fab__dot"), document.querySelector(".nova-launch__label")?.getAttribute("data-label") ?? null]; });
+  check("N1", "the launcher: a 72 px NovaMark (RT4a: no online dot; a badge only for an unread reply), and \"Ask Nova\" beside it the first time", j(fab) === j([72, 72, true, false, "Ask Nova"]), j(fab));
   await n.t.click("#nova-open"); await sleep(n.t, 300);
   const panel = await n.t.evaluate(() => { const r = document.querySelector("#nova-panel").getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), document.querySelector("#nova-title").textContent, document.querySelector(".nova-head__status").textContent.trim()]; });
   check("N2", "the panel: about 440 x 720 (no taller than 88% of the window), \"Nova\", \"Online · answers from your office data\"", panel[0] === 440 && panel[1] <= 0.88 * 900 && panel[1] >= 600 && panel[2] === "Nova" && panel[3] === "Online · answers from your office data", j(panel));
@@ -360,7 +360,7 @@ if (ONLY.includes("Z")) {
     for (const el of document.querySelectorAll(nonText)) { if (!el.getClientRects().length) continue; const holder = el.closest(".dh-blob, .dh-ring, .ds-kpi__icon") ?? el.parentElement; out.push([`icon in ${holder.className}`, rgba(getComputedStyle(el).color).slice(0, 3), bgOf(holder), "icon"]); }
     return out;
   }, [sels, nonText]);
-  const TEXT = "#dash-greeting, .dh-hero__role, .dh-chip, .shift-line__text strong, .shift-line__sub, .dh-h2, .dh-panel__link, .dh-row__text, .dh-pill__label, .dh-pill__count, .dh-post__title, .dh-post__date, .dh-pin, .dh-team__count strong, .dh-team__count span, .dh-face__name, .dh-face__avatar, .dh-empty, .dh .stat__label, .dh .stat__value, .dh .stat__delta, #it-numbers .ds-kpi__label, #it-numbers .ds-kpi__value, .nova-head h2, .nova-head__status, .nova-msg__text, .nova-suggest__card, .nova-msg__time, .nova-note, .nova-link, .nova-bar__label, .nova-bar__value, #nova-input";
+  const TEXT = "#dash-greeting, .dh-hero__role, .dh-chip, .shift-line__text strong, .shift-line__sub, .dh-h2, .dh-panel__link, .dh-row__text, .dh-tile__label, .dh-tile__count, .dh-post__title, .dh-post__date, .dh-pin, .dh-team__count strong, .dh-team__count span, .dh-face__name, .dh-face__avatar, .dh-empty, .dh .stat__label, .dh .stat__value, .dh .stat__delta, #it-numbers .ds-kpi__label, #it-numbers .ds-kpi__value, .nova-head h2, .nova-head__status, .nova-msg__text, .nova-suggest__card, .nova-msg__time, .nova-note, .nova-link, .nova-bar__label, .nova-bar__value, #nova-input";
   const ICONS = ".dh-blob .icon, .dh-ring .icon, #it-numbers .ds-kpi__icon .icon";
   for (const theme of ["light", "dark"]) {
     const low = [];

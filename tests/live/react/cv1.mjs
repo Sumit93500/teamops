@@ -164,7 +164,7 @@ if (ONLY.includes("C")) {
   const opts = (await optionLabels(n.t, "checkin-from")) ?? [];
   check("C1", "the Check in from list offers the person's office and Client visit", opts.includes("Head office") && opts.includes("Client visit"), j(opts));
   check("C2", "with an approved visit today the panel names it (Client visit is chosen) and hides the client list", /Today's visit: Acme Corp, Pune/.test(await text(n.t, "#checkin-visit") ?? "") && !(await visible(n.t, "#checkin-client")), await text(n.t, "#checkin-panel"));
-  check("C3", "the notice says the location is read once, and nothing has been read yet", /read once/.test(await text(n.t, "#checkin-notice") ?? "") && (await visible(n.t, "#check-in-btn")) && !(await n.t.locator("#check-in-btn").isDisabled()));
+  check("C3", "the notice says when the location is read (RT4a: only when you press), and nothing has been read yet", /read only on a press, to record your check-in/.test(await text(n.t, "#checkin-notice") ?? "") && (await visible(n.t, "#check-in-btn")) && !(await n.t.locator("#check-in-btn").isDisabled()));
   await n.t.click("#check-in-btn"); await settle(n.t, 900);
   const v1 = (await stored(n.t, "officeos:visits")).visits.find((v) => v.personId === "EMP-1105");
   check("C5", "checked in: the punch has the time, the ROUNDED coordinates and the accuracy; the visit is in progress", v1.status === "in-progress" && v1.days[TODAY].in.time === "10:00" && v1.days[TODAY].in.lat === Math.round(GEO.latitude * 1000) / 1000 && v1.days[TODAY].in.accuracy === 30 && /Checked in/.test(await toast(n.t)), j(v1.days[TODAY]?.in));

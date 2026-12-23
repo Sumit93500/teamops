@@ -25,7 +25,7 @@ The detail of a finished round is in [DECISIONS.md](../DECISIONS.md); the way a 
 - [x] My attendance, Team attendance and the dashboards: first in, last out, the total and the sessions; corrections per session
 - [x] Five place types; offices = the person's own plus HR's extras; Home only when HR enables it; Temporary places asked, approved, expiring
 - [x] First capture at 50 m or better, saved at 5 decimals, reviewed by HR (reject voids it and flags the sessions)
-- [x] Outside the radius flagged by the metres; Record / Review / Block per type; no location never refused
+- [x] Outside the radius flagged by the metres; Record / Review / Block per type; no location never refused (RT4a: except a check-in under Block; offices start in Review on fresh data; Check where I am)
 - [x] Location change requests: employee, manager, IT pins or arms a 7-day capture, HR's check; `places:request`, `places:approve`, `places:manage`
 - [x] The shared picker (`ui/Select.jsx`): keyboard, ARIA, icons, hints, a tick, dark mode, a bottom sheet at 412
 - [x] Docs: real permission and page counts in rbac.md, ARCHITECTURE.md and README.md
@@ -98,7 +98,7 @@ Detail: [calendar-directory-reports.md](calendar-directory-reports.md).
 - [x] Exit: resignation (manager then HR through the resolver), notice period per employment type, clearances, asset return, exit interview for HR only, settlement record, Complete exit with the letters
 - [x] Document centre: company documents with versions, audience and acknowledgement, who has not read it, reminders in the bell; My documents with expiry
 - [x] Announcements: importance, office audience, start date, drafts, edits kept, read confirmation and read counts, search
-- [x] Report: Policy acknowledgements
+- [x] Report: Policy acknowledgements (RT4a: titled "Company document acknowledgements"; the Policy Library's is "Policy Library acknowledgement status")
 - [ ] Notification preferences
 - [ ] Onboarding and exit reports
 - [ ] An exit HR starts without a resignation (contract end, termination)

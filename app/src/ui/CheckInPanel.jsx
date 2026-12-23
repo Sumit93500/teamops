@@ -11,12 +11,17 @@
 //   until the day's most sessions. Location: read once, when the button is pressed (ui/readLocation.js), never in the background; a denied
 //   or missing reading never blocks the punch (stored as "location not captured"). The short notice stays under the row.
 //   A missing check-out (an earlier day) and a wrong check-out are answered with the existing correction flow (Attendance requests).
+// RT4a: "Check where I am", a pin button in the row between the picker and Check in: pressed by the person (never on its own), it reads
+//   the location once and says, in the place's colour, on a line above the row, where they are against the chosen place: "Inside Head
+//   office, 40 m", "320 m outside Head office", or location off / not available (the card keeps TE1's compact height until then).
+//   A Check in or Check out press within 2 minutes (WHERE_FRESH_MS) uses that reading; later it reads again. In "block" mode a
+//   check-in with no usable location is refused, with the link to ask for a regularisation (Attendance requests).
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ICONS } from "../../../assets/js/ui/icons.js";
 import { officeNow } from "../../../assets/js/data/shift-engine.js";
 import { shiftDayFor } from "../../../assets/js/data/shift-days.js";
-import { checkInChoices, checkInFrom, checkOutNow, choiceRefusal, punchStatus, todaySessions, soFar, NOTICE } from "../../../assets/js/data/check-in.js";
+import { checkInChoices, checkInFrom, checkOutNow, choiceRefusal, punchStatus, todaySessions, soFar, placeCheck, NOTICE_WHERE, WHERE_FRESH_MS } from "../../../assets/js/data/check-in.js";
 import { maySetTemporaryHome } from "../../../assets/js/data/saved-places.js";
 import { clientsList } from "../../../assets/js/data/clients.js";
 import { formatDay } from "../../../assets/js/ui/leave-view.js";
@@ -31,6 +36,17 @@ import { lookOf, duration, twelve, flagWords } from "./placeLook.js";
 import "../design/checkin.css";
 
 const OTHER = "__other";
+const PIN = "M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z";
+// RT4a: Check where I am, in words and a tone (success / warning / danger / neutral)
+export function whereWords(w) {
+  if (!w) return null;
+  if (w.state === "inside") return { tone: "success", text: `Inside ${w.name}, ${w.distanceM} m` };
+  if (w.state === "outside") return { tone: w.mode === "block" ? "danger" : "warning", text: `${w.outsideByM} m outside ${w.name}`, sub: w.mode === "block" ? "A check-in here is refused." : w.mode === "review" ? "A check-in here is flagged for your manager." : "" };
+  if (w.state === "off") return { tone: w.mode === "block" ? "danger" : "neutral", text: "Location off or not available", sub: w.mode === "block" ? "Turn it on to check in here." : "" };
+  if (w.state === "unsaved") return { tone: "neutral", text: `${w.name} has no saved location yet`, sub: "Your check-in saves it." };
+  if (w.state === "client") return { tone: "neutral", text: "A client visit has no fixed place to check" };
+  return { tone: "neutral", text: "That place can't be checked" };
+}
 const CLIENT_ICON = lookOf("client").icon;
 const CHEVRON = "M6 9l6 6 6-6";
 
@@ -113,6 +129,9 @@ export default function CheckInPanel({ userId }) {
   const tick = useMinute();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [errorCode, setErrorCode] = useState("");   // RT4a: "no-location" adds the regularisation link
+  const [spot, setSpot] = useState(null);           // RT4a: { reading, at } from Check where I am
+  const [locating, setLocating] = useState(false);
   const [picked, setPicked] = useState(null);      // the choice key the person picked
   const [client, setClient] = useState("");        // a client id, or OTHER
   const [typed, setTyped] = useState("");          // a new client's name
@@ -135,15 +154,25 @@ export default function CheckInPanel({ userId }) {
   const clientOptions = [...clients.map((c) => ({ value: c.id, label: c.name, hint: c.provisional ? "New, to be reviewed" : "On the client list", icon: CLIENT_ICON, dom: "tasks" })),
     { value: OTHER, label: "Another client…", hint: "Type the name: your manager or HR reviews it", icon: CLIENT_ICON, dom: "neutral" }];
 
+  // RT4a: read once, on this press; the status shows before the Check in button is pressed
+  const checkWhere = async () => {
+    if (busy || locating) return;
+    setLocating(true);
+    try { setSpot({ reading: await readLocationOnce(), at: Date.now() }); } finally { setLocating(false); }
+  };
+  const whereNow = spot && !out && choice ? whereWords(placeCheck(userId, choice, spot.reading, d.now)) : null;
   const press = async () => {
     if (busy) return;
-    setBusy(true); setError("");
+    setBusy(true); setError(""); setErrorCode("");
     try {
-      const reading = await readLocationOnce();   // once, now, on this press
+      // RT4a: a Check where I am reading under 2 minutes old is used; otherwise read once, now, on this press
+      const fresh = spot?.reading && Date.now() - spot.at < WHERE_FRESH_MS;
+      const reading = fresh ? spot.reading : await readLocationOnce();
+      if (!fresh) setSpot({ reading, at: Date.now() });
       let r;
       if (out) r = checkOutNow(userId, reading);
       else r = checkInFrom(userId, asClient ? { kind: "client", clientId: client && client !== OTHER ? client : undefined, clientName: client === OTHER ? typed : undefined } : { kind: "place", place: choice.place }, reading);
-      if (!r.ok) { setError(r.error ?? "That didn't work."); return; }
+      if (!r.ok) { setError(r.error ?? "That didn't work."); setErrorCode(r.code ?? ""); return; }
       bump();
       const where = r.via === "visit" ? ` for ${r.siteName ?? "the visit"}` : "";
       const loc = r.located ? "" : " Location not captured.";
@@ -163,6 +192,13 @@ export default function CheckInPanel({ userId }) {
         <p className="ci-line" id="checkin-done">{`Checked out at ${twelve(status.checkOut)}. That's the most check-ins a day allows. Wrong time? `}{fixLink}</p>
       ) : (
         <>
+          {!out && (
+            <p className="ci-where" id="checkin-where-line" hidden={!whereNow || undefined}>{/* RT4a: the status, above the row, once there is one (the card keeps its height until then) */}
+              <span className="ci-where__status" id="checkin-where" role="status" data-tone={whereNow?.tone ?? undefined} hidden={!whereNow || undefined}>
+                {whereNow && <><span className="ci-where__dot" aria-hidden="true" /><span className="ci-where__text">{whereNow.text}</span>{whereNow.sub && <span className="ci-where__sub">{whereNow.sub}</span>}</>}
+              </span>
+            </p>
+          )}
           <div className="ci-row">
             {out ? (
               <p className="ci-since" id="checkin-since">
@@ -172,7 +208,12 @@ export default function CheckInPanel({ userId }) {
             ) : (
               <Select id="checkin-from" label="Check in from" className="ci-pick" value={key ?? ""} options={pickOptions} disabled={busy || !choices.length} placeholder="No place set"
                 footer={d.setTemp ? <Link className="link" id="checkin-ask-place" to={`${pageUrl(MY_LOCATIONS)}#set-temporary-home`}>Need a PG or another place? Set a temporary home</Link> : null}
-                onChange={(v) => { setPicked(v); setError(""); }} />
+                onChange={(v) => { setPicked(v); setError(""); setErrorCode(""); }} />
+            )}
+            {!out && (   /* RT4a: Check where I am, a pin button in the row (its name for screen readers and as its tooltip) */
+              <button type="button" className="ds-btn ci-where__btn m-press" id="checkin-where-btn" title="Check where I am" onClick={checkWhere} disabled={busy || locating || !choice} aria-busy={locating || undefined}>
+                <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={PIN} /></svg><span className="visually-hidden">{locating ? "Checking…" : "Check where I am"}</span>
+              </button>
             )}
             <button type="button" className="ds-btn ds-btn--primary dh-mark m-press ci-button" id={out ? "check-out-btn" : "check-in-btn"} disabled={!canPress || (asClient && !out && !visitToday && !(client && (client !== OTHER || typed.trim().length >= 2)))} onClick={press} aria-busy={busy || undefined}>
               <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.clock} /></svg>{busy ? (out ? "Checking out…" : "Checking in…") : (out ? "Check out" : "Check in")}
@@ -190,8 +231,8 @@ export default function CheckInPanel({ userId }) {
           )}
           {!out && asClient && visitToday && <p className="ci-line" id="checkin-visit">{`Today's visit: ${visitToday.siteName}`}</p>}
           {why && <p className="ci-line ci-line--warn" id="checkin-why">{why}</p>}
-          <p className="ci-notice" id="checkin-notice">{NOTICE}</p>
-          {error && <p className="ds-field__error" id="checkin-error" role="alert">{error}</p>}
+          <p className="ci-notice" id="checkin-notice">{NOTICE_WHERE}</p>
+          {error && <p className="ds-field__error" id="checkin-error" role="alert">{error}{errorCode === "no-location" && <> <Link className="link" to={pageUrl(ATT_REQUESTS)} id="checkin-regularise">Ask for a regularisation</Link></>}</p>}
         </>
       )}
       {today.count > 0 && (

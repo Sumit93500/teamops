@@ -228,6 +228,26 @@ Look, layout and navigation only (and two payroll rulings, see [payroll-payment-
 
 **The policy link.** One chip (`ui/PolicyLink.jsx`): a small rounded link with the policy icon in the growth colour, under a page's subtitle or at the top of a card or dialog; nothing (not an empty line) when no published policy applies; never printed. On seven pages, not on any dashboard.
 
+## RT4a: fixes (2026-12-23)
+
+**The payslip on paper.** A4's content box is 688 px wide, so the old payroll.css phone rule (`max-width: 700px`, written without
+`screen`) stacked Earnings over Deductions on paper; November 2026 (the employer's contributions and more notes) then ran to 3 pages.
+`design/rt4a.css` puts the two columns back on paper only and tightens the payslip's print padding: September and November each print on
+one A4 page.
+
+**Do next.** Every dashboard: a 2-column grid of equal tiles (52 px, a 48 px tap area and more), a small icon in the module's colour and a
+3 px accent of it on the left (no filled circle), the label (two lines at most) and a live count after a dot ("Payroll run · draft",
+"My to-do · 3"). At most 6 tiles a role, My to-do among them; what Needs you or a card already offers is left out; no card at all when
+nothing is left (Needs you then takes the row).
+
+**Check where I am.** On the check-in card: a 48 px pin button in the row between the place picker and Check in (the card keeps TE1's
+compact height); once pressed, a line above the row shows the status as a pill in the attendance (inside), leave (outside, review) or
+alert (outside or off, block) colour.
+
+**NovaMark** (see [nova.md](nova.md)): the accent's soft orb with a flowing N; idle, listening, thinking, unread. On a phone Nova floats at the
+bottom right over an 88 px screen-only band; the phone top bar (menu, mark, title, theme, search, bell, avatar) gets 4 / 6 px insets and
+2 px between its 44 px buttons, the title ending in an ellipsis.
+
 ## Checks
 
 | check | file | what it covers |
@@ -245,6 +265,7 @@ Look, layout and navigation only (and two payroll rulings, see [payroll-payment-
 | rt2 | `tests/live/react/rt2.mjs` | RT2: derive() over 300 random colours and 10 extremes, light and dark, and the head script's agreement; the white guard; the chooser (dropdown, sheet, swatches, custom, hex, Reset, per person, legacy); the sidebar (pins, stars, accordion, Find a page, recents, rail, drawer, no overlap); motion; no white surface on six pages |
 | back | `tests/live/react/back.mjs` | RT2's Back: pages checked N of M, every child page's link and its target, the history and parent-map cases, no loop, restored search and filters, Save returning to the origin, Leave without saving (Back, browser back, Alt+Left), recents, phone |
 | rt3 | `tests/live/react/rt3.mjs` | RT3: the look audit over every page in light and dark (zero findings past the documented exceptions), 412 tab strips and long emails, Nova clear of the page, the sidebar's fade once a session, ticket ids padded in the audit log, the gratuity-years setting, the RULE 1 hook |
+| rt4a | `tests/live/react/rt4a.mjs` | RT4a: September and November payslips on one A4 page and what is never printed, policy acknowledgements in one place, the location rules (review on fresh data, block refuses no location, check-out never refused, stored settings kept), Check where I am, Do next tiles on every dashboard, Nova on a phone, NovaMark and its states, voice messages and Test microphone, the phone top bar, the changed screens at 1280 and 412 light and dark |
 | pl1 | `tests/live/react/pl1.mjs` | PL1: the Policy Library's list, acknowledging per version, the lifecycle (draft, publish, a new version keeps the old one, retire), who manages (page and store), the policy link on seven pages and none without a published policy, copyright and About, the two reports and the audit, print, 1280 and 412 light and dark |
 | status | `tests/live/react/status.mjs` | RT2's one status: each module's stored values, modules checked N of M on their pages, chips and counts, Pending sorts first, decision lines, request details in three states |
 | pixel baseline | `Target/tools/react/xbase.mjs` (outside the repo) | each round compares the app's own look with D2a's recording |

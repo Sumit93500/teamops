@@ -201,5 +201,14 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
   sign-in page and in the sidebar, LICENSE and the notices, About this app; R the two reports, the CSV's audit row, the audit log; Q the payslip
   on one A4 page and the link never printed; V 14 screens at 1280 and 412, light and dark; E errors); `tests/live/react/pl1.mjs`. See
   [policies.md](policies.md).
+- **rt4a:** RT4a (P the September and November 2026 payslips each on one A4 page, and the policy chip, Nova and the Documents line never
+  printed; D the Documents line opens the Policy Library's pending / acknowledged view, nothing stored, the two reports' distinct titles;
+  L the location rules in the data layer: offices in review on fresh data, block refuses a check-in with no usable or an outside reading,
+  check-out never refused, stored settings read and kept byte for byte, placeCheck; W Check where I am on the card before any check-in, the
+  2-minute reuse, block's refusal with the regularisation link, the Offices page's mode lines; T Do next on the five dashboards at 1280 and
+  412, light and dark: 6 tiles at most, two columns, equal heights, the accent, no destination twice, Payroll run · draft; N Nova on a phone
+  at 412, 360 and 320, the screen-only band, NovaMark on the button, panel, sign-in, About and favicon, its states, reduced motion, 4.5:1 on
+  every accent; V voice: no support, blocked, no microphone, nothing heard, offline, never started, Test microphone; B the phone top bar at 412
+  and 360; S 13 changed screens at 1280 and 412, light and dark; E errors); `tests/live/react/rt4a.mjs`. See [design.md](design.md), RT4a.
 - **status:** RT2's one status (M each module's stored values as Pending / Approved / Denied / Withdrawn / Expired; U each module's page draws the shared pill; T the filter chips, sorting by status, the three looks; O other places: dashboards, the bell, the request-state shots).
 - **node_modules:** `tools/modules_guard.py` (see [../CLAUDE.md](../CLAUDE.md)); `tests/live/modguard.mjs`.

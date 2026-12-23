@@ -213,13 +213,23 @@ The consumers of hours, late and early leave, each through that rule:
 
 | type | offered when | radius | mode (default) |
 |---|---|---|---|
-| Head office, Branch office | the person's own office, plus the extra offices HR adds (Users, the user form) | each office's own, or HR's | Record |
+| Head office, Branch office | the person's own office, plus the extra offices HR adds (Users, the user form) | each office's own, or HR's | Review (RT4a; Record before, and kept where it is stored) |
 | Client visit | `visits:request` (CV1's rules, unchanged) | none | none |
 | Home (one per person) | HR turned it on for them (audited) | 100 m | Review |
 | Temporary place | asked by the employee, approved by the manager; only from its first to its last day | 100 m | Review |
 
-- **Record** keeps the distance only; **Review** flags the session ("Outside the place by X m"); **Block** refuses a check-in outside the
-  radius. A check-in with **no location** is never refused (flagged `no-location` under Review and Block).
+- **Record** keeps the distance only; **Review** flags the session ("Outside the place by X m", or `no-location`); **Block** refuses a
+  check-in outside the radius and (RT4a) a check-in with **no usable location** (missing, denied, or not a real position): "Turn on location
+  to check in here, or ask for a regularisation.", with the link to Attendance requests on the card. A **check-out** is never refused, only
+  flagged. HR's Offices page shows one plain line for each mode (`MODE_WHAT` in `data/place-settings.js`).
+- **Fresh data (RT4a):** offices start in **Review** (`DEFAULT_SETTINGS.mode.office`). Settings already stored are read as they are and are
+  never rewritten, so an install that saved Record keeps Record.
+- **Check where I am (RT4a):** a pin button in the check-in card's row, between the place picker and Check in (named "Check where I am" for
+  screen readers and as its tooltip, so the card keeps TE1's compact height). Pressed by the person, never on its own: the location is read
+  once and a line above the row says, in its colour, "Inside Head office, 40 m", "320 m outside Head office" (with what the mode will do),
+  "Location off or not available", or that a home has no saved point yet. Nothing is stored. A Check in or Check out within 2 minutes
+  (`WHERE_FRESH_MS`) uses that reading; later the press reads again. The privacy line: "Your location is read only on a press, to record your
+  check-in." (`NOTICE_WHERE`; `placeCheck()` in `data/check-in.js`, `placeWhere()` in `data/saved-places.js`.)
 - **The first check-in** at Home or a Temporary place saves its point: the reading must be good to **50 m** or better; the point is kept at
   **5 decimals**, marked a first capture, and waits for HR's check.
 - **HR's check** (Team attendance, "New locations to check"): HR or an Admin confirms or rejects (with a reason); the manager sees their
@@ -277,6 +287,6 @@ place               { id "PL-n", userId, type "home"|"temporary", name, lat, lng
 change              { id "PC-n", userId, placeId, placeType, placeName, reason, status "waiting-manager"|"waiting-it"|"armed"|"done"|"rejected"|
                       "cancelled" (read as "expired" once armedUntil has passed), managerId, stage, itRequestId, armedUntil,
                       from {lat,lng}|null, to {lat,lng}|null, note, createdAt, history[] }
-"officeos:place-settings" { version 1, maxSessions 8, radius { office null, home 100, temporary 100 }, mode { office "record", home "review",
+"officeos:place-settings" { version 1, maxSessions 8, radius { office null, home 100, temporary 100 }, mode { office "review" (RT4a; "record" before), home "review",
                       temporary "review" }, manageDepartment null, extras { "<userId>": [officeId] } }
 ```

@@ -285,8 +285,9 @@ if (ONLY.includes("B")) {
     const twice = all.filter((h, i) => all.indexOf(h) !== i);
     check(`B4.${who}`, `${WHO[who][0]}: no destination twice on the dashboard (the hero, Needs you, Do next, the cards' links)`, twice.length === 0, j(twice));
     const keys = p.map((x) => x.key);
-    const lost = BASE_PILLS[who].filter((k) => !keys.includes(k));
-    check(`B5.${who}`, `${WHO[who][0]}: every pill the base showed is still there (none pushed out by My to-do)`, lost.length === 0, j([lost, keys]));
+    // RT4a: Do next holds 6 tiles at most, My to-do among them: the others are the base's tiles in order, as many as fit
+    const kept = keys.filter((k) => k !== "todo"), cap = BASE_PILLS[who].filter((k) => k !== "todo").slice(0, 6 - (keys.includes("todo") ? 1 : 0));
+    check(`B5.${who}`, `${WHO[who][0]}: RT4a: 6 tiles at most with My to-do among them; the rest are the base's pills in order`, keys.length <= 6 && keys.includes("todo") && j(kept) === j(cap), j([kept, cap, keys]));
   }
   if (!RECORD) {
     // the overdue tasks never hide the pill: Arjun has 4 overdue; ticking them all off leaves it, with no red count
@@ -316,7 +317,7 @@ if (ONLY.includes("B")) {
       await go(g, LANDING[who], who);
       const cells = await grid(g.t);
       const over = await g.t.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      const spill = await g.t.evaluate(() => { const p = document.querySelector("#dash-next"); if (!p) return -1; const r = p.getBoundingClientRect(); return [...p.querySelectorAll(".dh-pill")].filter((a) => { const b = a.getBoundingClientRect(); return b.right > r.right + 1 || b.left < r.left - 1; }).length; });
+      const spill = await g.t.evaluate(() => { const p = document.querySelector("#dash-next"); if (!p) return -1; const r = p.getBoundingClientRect(); return [...p.querySelectorAll(".dh-tile")].filter((a) => { const b = a.getBoundingClientRect(); return b.right > r.right + 1 || b.left < r.left - 1; }).length; });   // RT4a: tiles
       recorded.grid[`${who}.${width}`] = cells;
       if (RECORD) continue;
       const base = BASE_GRID[`${who}.${width}`];

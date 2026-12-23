@@ -2,6 +2,8 @@
 //   the list    the published policies that apply to the person, by area, with a search; each with its acknowledgement as a StatusPill
 //               (Acknowledged, Pending, New version: they agreed to an older version)
 //   ?id=POL-n   one policy: its version, the date it takes effect, who it applies to, the words, and "I have read and agree"
+//   ?view=      RT4a: pending (not yet agreed to the version in use) or acknowledged: the list filtered so; the Documents page's
+//               "Policy acknowledgements" line opens it (one list of policy acknowledgements, not two)
 //   Manage      policies:manage (HR; the Admin), on the same page: new, edit (a published policy's change is its next version: the published
 //               one is never edited), publish, retire, who it applies to, who has not acknowledged, every version
 // Data: data/policies.js, which checks every permission again.
@@ -17,7 +19,7 @@ import OwnPage from "../ui/OwnPage.jsx";
 import { PageHeader, Card, Pill } from "../components/Layout.jsx";
 import { Tabs, EmptyState } from "../components/Basics.jsx";
 import { Field, Input, Select, TextArea } from "../components/Form.jsx";
-import { FilterBar, FilterSearch } from "../components/Controls.jsx";
+import { FilterBar, FilterSearch, FilterSelect } from "../components/Controls.jsx";
 import { StatusPill } from "../components/StatusPill.jsx";
 import Modal from "../components/Modal.jsx";
 import { useConfirm } from "../components/Confirm.jsx";
@@ -52,20 +54,26 @@ function PolicyText({ text, id }) {
 const versionLine = (p) => `Version ${p.version}, in effect from ${day(p.effectiveFrom)}`;
 
 // ---------- the list (everyone) ----------
+export const ACK_VIEWS = [{ value: "pending", label: "Pending" }, { value: "acknowledged", label: "Acknowledged" }];   // RT4a
+const inView = (p, view) => !view || (view === "acknowledged" ? p.ackStatus === "acknowledged" : p.ackStatus !== "acknowledged");
 function ReadList() {
   const { userId } = useSession();
   const list = useData(() => policiesFor(userId), [userId]);
   const [q, setQ] = useState(""), [area, setArea] = useState(0);
+  const [params, setParams] = useSearchParams();   // RT4a: ?view=
+  const view = ACK_VIEWS.some((v) => v.value === params.get("view")) ? params.get("view") : "";
+  const setView = (v) => { const next = new URLSearchParams(params); if (v) next.set("view", v); else next.delete("view"); setParams(next, { replace: true }); };
   const areas = ["All", ...POLICY_AREAS.filter((a) => list.some((p) => p.area === a))];
   const words = q.trim().toLowerCase();
-  const shown = list.filter((p) => (area === 0 || p.area === areas[area]) && (!words || `${p.title} ${p.area} ${p.body}`.toLowerCase().includes(words)));
+  const shown = list.filter((p) => inView(p, view) && (area === 0 || p.area === areas[area]) && (!words || `${p.title} ${p.area} ${p.body}`.toLowerCase().includes(words)));
   const done = list.filter((p) => p.ackStatus === "acknowledged").length;
   if (!list.length) return <EmptyState title="No policies for you yet." text="The company's policies show here once HR publishes them." />;
   return (
     <div className="ds-stack">
       <p className="pl1-count" id="pl1-count"><b>{done}</b>{` of ${list.length} acknowledged`}</p>
-      <FilterBar label="Policy filters" active={Boolean(q) || area > 0} onClearAll={() => { setQ(""); setArea(0); }}>
+      <FilterBar label="Policy filters" active={Boolean(q) || area > 0 || Boolean(view)} onClearAll={() => { setQ(""); setArea(0); setView(""); }}>
         <FilterSearch label="Search" value={q} onChange={setQ} placeholder="Title or words" />
+        <FilterSelect label="Acknowledgement" value={view} onChange={setView} options={ACK_VIEWS} allLabel="Every policy" />
       </FilterBar>
       <Tabs pill active={Math.min(area, areas.length - 1)} onChange={setArea} tabs={areas.map((a) => ({ label: a, count: String(a === "All" ? list.length : list.filter((p) => p.area === a).length) }))} />
       {!shown.length ? <p className="ds-hint" id="pl1-none">No policy matches.</p> : (

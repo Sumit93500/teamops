@@ -6,7 +6,8 @@
 //   L  every page, light and dark, as the first role that may open it: no white or old-blue surfaces, no old shadows, a StatusPill on every
 //      request status, the shared tabs and tables, a Back control below the top level, the motion layer (documented exceptions below)
 //   P  412: a tab strip that scrolls shows an edge fade where tabs wait and keeps the picked tab in view; a long email is cut, whole on tap
-//   O  Nova: at 412 the button sits in the top bar, over nothing; at 1280 its hint shows only on hover or focus (Team leave's columns)
+//   O  Nova: at 412 the button floats at the bottom right over a band under the content (RT4a; it sat in the top bar before); at 1280 its hint
+//      shows only on hover or focus (Team leave's columns)
 //   F  the sidebar's fade plays once a session, on the first paint; not on a reload or another page
 //   A  the audit log shows a ticket id as HD-0001; the row itself keeps HD-1
 //   G  the gratuity-years setting on Payroll inputs > Settlements (HR saves it; Finance reads it)
@@ -262,16 +263,32 @@ const under = (t) => t.evaluate(() => {
   const bar = document.querySelector(".topbar").getBoundingClientRect();
   return { fab: [Math.round(r.left), Math.round(r.top), Math.round(r.width)], inBar: r.top >= bar.top - 1 && r.bottom <= bar.bottom + 1 && r.right <= window.innerWidth, hit };
 });
+// RT4a: what a person could press in the page under the (floating) Nova button
+const endHit = (t) => t.evaluate(() => {
+  const f = document.querySelector(".nova-launch .nova-fab").getBoundingClientRect();
+  return [...document.querySelectorAll('#main a[href], #main button, #main input, #main select, #main textarea, #main summary, #main [role="button"], #main [role="tab"]')].filter((e) => {
+    const s = getComputedStyle(e), b = e.getBoundingClientRect(); return s.visibility !== "hidden" && s.display !== "none" && b.width > 1 && b.height > 1 && b.left < f.right && b.right > f.left && b.top < f.bottom && b.bottom > f.top; }).map((e) => e.textContent.trim().slice(0, 24));
+});
 const hint = (t) => t.evaluate(() => { const l = document.querySelector(".nova-launch__label"); if (!l) return { label: false }; const s = getComputedStyle(l), b = l.getBoundingClientRect();
   const hit = [...document.querySelectorAll("#main th, #main td")].filter((e) => { const c = e.getBoundingClientRect(); return s.visibility !== "hidden" && Number(s.opacity) > 0.05 && c.left < b.right && c.right > b.left && c.top < b.bottom && c.bottom > b.top; }).map((e) => e.textContent.trim().slice(0, 24));
   return { label: true, shown: s.visibility !== "hidden" && Number(s.opacity) > 0.05, hit }; });
 if (ONLY.includes("O")) {
   console.log("\n--- O. Nova ---");
   const p = await make("hr", { width: 412 }); await go(p, "leave/team-leave.html");
-  const top = await under(p.t);
-  await p.t.evaluate(() => window.scrollTo(0, 600)); await sleep(p.t, 300);
-  const scrolled = await under(p.t);
-  check("O1", "412: the Nova button sits inside the top bar, over nothing, before and after a scroll", top.inBar && top.hit.length === 0 && scrolled.inBar && scrolled.hit.length === 0, j({ top, scrolled }));
+  // RT4a: on a phone Nova floats at the bottom right (56 px) above the safe area, out of the top bar; an 88 px band under the content (screen
+  // only) keeps the end of every page clear of it
+  const spot = () => p.t.evaluate(() => {
+    const f = document.querySelector(".nova-launch .nova-fab").getBoundingClientRect(), bar = document.querySelector(".topbar").getBoundingClientRect();
+    const hit = [...document.querySelectorAll('#main a[href], #main button, #main input, #main select, #main textarea, #main summary, #main [role="button"], #main [role="tab"]')].filter((e) => {
+      const s = getComputedStyle(e), b = e.getBoundingClientRect(); return s.visibility !== "hidden" && s.display !== "none" && b.width > 1 && b.height > 1 && b.left < f.right && b.right > f.left && b.top < f.bottom && b.bottom > f.top; }).map((e) => e.textContent.trim().slice(0, 24));
+    return { w: Math.round(f.width), right: Math.round(document.documentElement.clientWidth - f.right), bottom: Math.round(window.innerHeight - f.bottom), inBar: f.top < bar.bottom && f.bottom > bar.top,
+      band: getComputedStyle(document.querySelector(".main > .content")).paddingBottom, hit };
+  });
+  const top = await spot();
+  await p.t.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight)); await sleep(p.t, 300);
+  const scrolled = await spot();
+  check("O1", "412 (RT4a): the Nova button floats at the bottom right (56 px, out of the top bar) over an 88 px band; scrolled to the end nothing to press is under it",
+    top.w === 56 && !top.inBar && top.right >= 8 && top.bottom >= 8 && top.band === "88px" && !scrolled.inBar && scrolled.hit.length === 0, j({ top, scrolled }));
   await p.t.click(".topbar__menu-toggle"); await sleep(p.t, 500);
   check("O2", "412: the drawer hides it while open", await p.t.evaluate(() => getComputedStyle(document.querySelector(".nova-launch")).visibility === "hidden"));
   await SHOT(p.t, "o-nova-412"); await p.ctx.close();
@@ -358,15 +375,16 @@ if (ONLY.includes("V")) {
       const n = await make(who, { width }); await go(n, page);
       const side = await n.t.evaluate(() => document.scrollingElement.scrollWidth > window.innerWidth + 1);
       if (width === 412) {
-        const u = await under(n.t); await n.t.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await sleep(n.t, 300); const v = await under(n.t);
-        if (side || !u.inBar || u.hit.length || !v.inBar || v.hit.length) bad.push([page, side, u, v]);
+        // RT4a: Nova floats at the bottom right on a phone: out of the top bar, and scrolled to the end nothing in the page under it
+        const u = await under(n.t); await n.t.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight)); await sleep(n.t, 300); const v = await under(n.t); const w = await endHit(n.t);
+        if (side || u.inBar || v.inBar || w.length) bad.push([page, side, u, v, w]);
       } else {
         const h = await hint(n.t);
         if (side || (h.label && (h.shown || h.hit.length))) bad.push([page, side, h]);
       }
       await n.ctx.close();
     }
-    check(`V-${width}`, `${width}: the eight RT2 screens and Team leave: no sideways scroll; ${width === 412 ? "nothing under the Nova button, at the top and the bottom" : "the hint hidden until hover"}`, bad.length === 0, j(bad));
+    check(`V-${width}`, `${width}: the eight RT2 screens and Team leave: no sideways scroll; ${width === 412 ? "Nova out of the top bar, and nothing to press under it at the end (RT4a)" : "the hint hidden until hover"}`, bad.length === 0, j(bad));
   }
 }
 

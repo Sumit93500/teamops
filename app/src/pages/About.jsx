@@ -11,6 +11,7 @@ import { PRODUCT } from "../data/company.js";   // PL1
 import { Kv } from "../components/Form.jsx";   // PL1
 import { version } from "../../package.json";   // PL1
 import "../design/pl1.css";   // PL1
+import NovaMark from "../nova/NovaMark.jsx";   // RT4a
 import { useEffect, useLayoutEffect } from "react";
 import { Navigate } from "react-router-dom";
 import { activeHeadcount, getAllDepartments } from "../../../assets/js/data/store.js";
@@ -92,7 +93,7 @@ function AboutThisApp() {
   const openNotices = (e) => { e.preventDefault(); const d = document.getElementById("about-notices"); d.open = true; load(); d.scrollIntoView({ block: "start", behavior: "smooth" }); };
   return (
     <Card id="about-this-app" title="About this app" meta={PRODUCT}>
-      <Kv id="about-this-app-list" rows={[["App", PRODUCT], ["Version", version], ["Build", BUILD], ["Licence", LICENCE],
+      <Kv id="about-this-app-list" rows={[["App", PRODUCT], ["Assistant", <span key="nova" className="about-nova" id="about-nova"><NovaMark size={24} still />Nova</span>], ["Version", version], ["Build", BUILD], ["Licence", LICENCE],
         ["Third-party notices", <a key="n" href="#about-notices" id="about-notices-link" onClick={openNotices}>The open-source packages it is built with</a>]]} />
       <p className="about__copy" id="about-copyright">{COPYRIGHT}</p>
       <details className="about__notices" id="about-notices" onToggle={(e) => { if (e.currentTarget.open) load(); }}>

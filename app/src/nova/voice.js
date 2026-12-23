@@ -6,6 +6,10 @@
 //                  never confirms or performs anything: a reply that would change data still waits for the normal Confirm click.
 //                  It stops on a second tap, on Esc, on leaving the page, and when the tab loses focus or is hidden.
 //   Nova talks     speak / stopSpeaking / useSpeaking: speechSynthesis, one utterance at a time; a new one cancels the last.
+// RT4a: it never fails silently. Each case has its words (VOICE_MESSAGES): no speech-to-text in this browser (Firefox), the microphone
+//   blocked for this site (the padlock, Site settings, Microphone), no microphone, the microphone busy, nothing heard (an error, or a session
+//   that ended with no words), no network (checked before starting too), a microphone that never started (no sound within
+//   START_WAIT_MS), a page that isn't secure. testMicrophone() asks for the microphone once, closes it at once and keeps nothing.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 export const recognitionCtor = () => (typeof window === "undefined" ? null : window.SpeechRecognition || window.webkitSpeechRecognition || null);
@@ -66,13 +70,49 @@ export async function speak(id, text, lang) {
 }
 
 // ---------- Talk to Nova ----------
-export const MIC_BLOCKED = "The microphone is blocked. Allow it in the browser's site settings.";
+// RT4a: every way it can go wrong, in plain words
+export const VOICE_MESSAGES = {
+  unsupported: "This browser can't turn speech into text (Firefox, for example). Use Chrome, Edge or Safari, or type your question.",
+  blocked: "The microphone is blocked for this site. Click the padlock in the address bar, open Site settings, set Microphone to Allow, then try again.",
+  noMic: "No microphone was found. Plug one in or switch it on, then try again.",
+  busy: "The microphone is in use by another app. Close that app, then try again.",
+  nothing: "I didn't hear anything. Tap the microphone and speak, or use Test microphone below.",
+  network: "The browser's speech service couldn't be reached. Check your connection, or type instead.",
+  notStarted: "The microphone didn't start. Use Test microphone below, or type instead.",
+  insecure: "The microphone works only on a secure (https) page.",
+  language: "This browser can't listen in that language. Choose another in Voice settings.",
+  works: "The microphone works. Tap the microphone button and speak.",
+  worksOffline: "The microphone works, but you're offline: the browser's speech service needs the internet.",
+};
+export const MIC_BLOCKED = VOICE_MESSAGES.blocked;
+export const START_WAIT_MS = 8000;
 const ERROR_WORDS = {
   "not-allowed": MIC_BLOCKED, "service-not-allowed": MIC_BLOCKED,
-  "no-speech": "I didn't hear anything. Tap the microphone and try again.",
-  "audio-capture": "No microphone was found on this device.",
-  network: "The browser's speech service couldn't be reached. You can type instead.",
+  "no-speech": VOICE_MESSAGES.nothing,
+  "audio-capture": VOICE_MESSAGES.noMic,
+  network: VOICE_MESSAGES.network,
+  "language-not-supported": VOICE_MESSAGES.language,
 };
+const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
+// RT4a: "Test microphone": the microphone asked for once and closed at once (nothing is recorded or kept) -> { ok, code, message }
+export async function testMicrophone() {
+  if (!recognitionCtor()) return { ok: false, code: "unsupported", message: VOICE_MESSAGES.unsupported };
+  if (typeof window !== "undefined" && window.isSecureContext === false) return { ok: false, code: "insecure", message: VOICE_MESSAGES.insecure };
+  const md = typeof navigator !== "undefined" ? navigator.mediaDevices : null;
+  if (!md?.getUserMedia) return { ok: false, code: "noMic", message: VOICE_MESSAGES.noMic };
+  try {
+    const stream = await md.getUserMedia({ audio: true });
+    stream.getTracks().forEach((t) => t.stop());
+  } catch (e) {
+    const name = e?.name ?? "";
+    if (name === "NotAllowedError" || name === "SecurityError" || name === "PermissionDeniedError") return { ok: false, code: "blocked", message: VOICE_MESSAGES.blocked };
+    if (name === "NotFoundError" || name === "DevicesNotFoundError" || name === "OverconstrainedError") return { ok: false, code: "noMic", message: VOICE_MESSAGES.noMic };
+    if (name === "NotReadableError" || name === "TrackStartError" || name === "AbortError") return { ok: false, code: "busy", message: VOICE_MESSAGES.busy };
+    return { ok: false, code: "notStarted", message: VOICE_MESSAGES.notStarted };
+  }
+  if (offline()) return { ok: false, code: "network", message: VOICE_MESSAGES.worksOffline };
+  return { ok: true, code: "works", message: VOICE_MESSAGES.works };
+}
 // opts: { lang, sendOnStop, getText(), setText(string), send(string) } read fresh on every use (kept in a ref)
 export function useVoiceInput(opts) {
   const [listening, setListening] = useState(false);
@@ -92,9 +132,11 @@ export function useVoiceInput(opts) {
   };
   const start = () => {
     const R = recognitionCtor();
-    if (!R || session.current) return;
+    if (!R) { setMessage(VOICE_MESSAGES.unsupported); return; }   // RT4a: never silent
+    if (session.current) return;
+    if (offline()) { setMessage(VOICE_MESSAGES.network); return; }   // RT4a: the speech service needs the network
     setMessage("");
-    const s = { rec: null, reason: null, base: o.current.getText().trim() };
+    const s = { rec: null, reason: null, base: o.current.getText().trim(), sound: false, failed: false, timer: 0 };
     let rec;
     try { rec = new R(); } catch { setMessage(ERROR_WORDS.network); return; }
     s.rec = rec;
@@ -105,21 +147,28 @@ export function useVoiceInput(opts) {
       heard = Array.from(e.results ?? []).map((r) => r?.[0]?.transcript ?? "").join(" ").replace(/\s+/g, " ").trim();
       o.current.setText(s.base ? `${s.base} ${heard}` : heard);   // the words fill the box; nothing is sent here
     };
+    rec.onaudiostart = () => { s.sound = true; };   // RT4a: the microphone really started
     rec.onerror = (e) => {
       const code = e?.error ?? "error";
+      window.clearTimeout(s.timer);
       if (code === "aborted") return;
+      s.failed = true;
       if (session.current === s) { session.current = null; setListening(false); }
       s.reason = s.reason ?? "error";
       setMessage(ERROR_WORDS[code] ?? "Voice input stopped. You can type instead.");
     };
     rec.onend = () => {
       const natural = session.current === s;
+      window.clearTimeout(s.timer);
       if (natural) { session.current = null; setListening(false); }
+      if (natural && !heard && !s.failed) setMessage(VOICE_MESSAGES.nothing);   // RT4a: it ended on its own with no words and no error
       // "Send when I stop speaking" (off by default): only after the person stopped, by pausing or by tapping, never after Esc, leaving, losing focus or an error
       if ((natural || s.reason === "tap") && heard && o.current.sendOnStop) o.current.send(s.base ? `${s.base} ${heard}` : heard);
     };
     session.current = s;
-    try { rec.start(); setListening(true); } catch { session.current = null; setListening(false); setMessage("Voice input couldn't start. You can type instead."); }
+    try { rec.start(); setListening(true); } catch { session.current = null; setListening(false); setMessage(VOICE_MESSAGES.notStarted); return; }
+    // RT4a: no sound at all within START_WAIT_MS: the microphone never started (some desktops say nothing)
+    s.timer = window.setTimeout(() => { if (session.current === s && !s.sound && !heard) { s.failed = true; stop("cancel"); setMessage(VOICE_MESSAGES.notStarted); } }, START_WAIT_MS);
   };
   const toggle = () => { if (session.current) stop("tap"); else start(); };
 
@@ -130,5 +179,5 @@ export function useVoiceInput(opts) {
     window.addEventListener("blur", off); window.addEventListener("pagehide", off); document.addEventListener("visibilitychange", hidden);
     return () => { window.removeEventListener("blur", off); window.removeEventListener("pagehide", off); document.removeEventListener("visibilitychange", hidden); stop("cancel"); };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
-  return { supported, listening, message, setMessage, toggle, stop, isOn: () => session.current !== null };
+  return { supported, listening, message, setMessage, toggle, stop, isOn: () => session.current !== null, unsupportedMessage: supported ? "" : VOICE_MESSAGES.unsupported };
 }

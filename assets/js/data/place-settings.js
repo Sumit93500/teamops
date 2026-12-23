@@ -4,6 +4,8 @@
 // manageDepartment, extras: { "<userId>": [officeId] } }, read through pureBox (a read stores nothing).
 //   radius   metres; office null = each office's own radius, as before
 //   mode     "record" (keep the distance, flag nothing), "review" (flag the session for the manager) or "block" (refuse the check-in)
+//            RT4a: in "block" a check-in with no usable location is refused too (a check-out never is); fresh data starts offices in "review"
+//            (DEFAULT_SETTINGS only: settings already stored are read as they are, never rewritten)
 //   manageDepartment   null = IT (places:manage); else a department code whose people may also complete a location change
 //
 //   placeSettings()   maxSessions()   savePlaceSettings(actorId, changes)   mayEditPlaceSettings(actorId)
@@ -18,11 +20,17 @@ import { remove } from "../core/storage.js";
 
 export const MODES_OF_PLACE = ["record", "review", "block"];
 export const MODE_LABEL = { record: "Record", review: "Review", block: "Block" };
+// RT4a: what each mode does, in one plain line (the settings page)
+export const MODE_WHAT = {
+  record: "Record: keeps the distance. Nothing is flagged or refused.",
+  review: "Review: a check-in outside the radius, or with location off, is flagged for the manager.",
+  block: "Block: a check-in outside the radius, or with location off, is refused. A check-out is never refused.",
+};
 export const SESSIONS_MIN = 1, SESSIONS_MAX = 20, RADIUS_MIN = 10, RADIUS_MAX = 5000;
 export const DEFAULT_SETTINGS = {
   maxSessions: 8,
   radius: { office: null, home: 100, temporary: 100 },
-  mode: { office: "record", home: "review", temporary: "review" },
+  mode: { office: "review", home: "review", temporary: "review" },   // RT4a: offices "review" (was "record")
   manageDepartment: null,
 };
 

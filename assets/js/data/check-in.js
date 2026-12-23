@@ -26,6 +26,8 @@
 //   todaySessions(userId, now?)                  -> the hero's "Today" timeline: daySummary() with each session's place in words
 //   checkInFrom(userId, choice, reading?, ...)   -> the punch's answer (ok + record) or a refusal
 //   checkOutNow(userId, reading?, ...)           -> the same for a check-out
+//   placeCheck(userId, choice, reading, now?)    -> RT4a: "Check where I am": where a reading is against the chosen place (saved-places.js placeWhere)
+// RT4a: in "block" mode a check-in with no usable location is refused (code "no-location"); a check-out is never refused, only flagged.
 import { getUser } from "./store.js";
 import { hasPermission } from "../config/roles.js";
 import { placesFor } from "./locations-store.js";
@@ -39,13 +41,16 @@ import { requestVisit, visitCheckIn, visitCheckOut, SITE_MIN, SITE_MAX } from ".
 import { clientsList, addProvisionalClient, findClient } from "./clients.js";
 import { officeNow, addDays, dayNo, toMin, DAY } from "./shift-engine.js";
 import { sessionsOf, openSessionOf, daySummary } from "./day-sessions.js";
-import { savedChoices, judgePunch, saveCapture, placeByRef } from "./saved-places.js";
+import { savedChoices, judgePunch, saveCapture, placeByRef, placeWhere } from "./saved-places.js";
 import { placeSettings, maxSessions } from "./place-settings.js";
 
 export const PUNCH_SOURCES = ["manual", "mobile", "biometric", "integration"];
 export const LOCATION_DECIMALS = 3;
 export const NOT_CAPTURED = "location not captured";
 export const NOTICE = "Your location is read once to record where you checked in.";
+// RT4a: the card's line now that "Check where I am" reads it too (NOTICE stays for the pages that show it)
+export const NOTICE_WHERE = "Your location is read only on a press, to record your check-in.";
+export const WHERE_FRESH_MS = 120000;   // RT4a: a Check where I am reading younger than this is used by the Check in press
 export const MISSED_DAYS = 7;   // how far back a missing check-out is looked for
 export const TAP_GAP_MS = 60000;   // CI2: a second press within a minute of the last punch is ignored
 export const TYPE_LABEL = { head: "Head office", branch: "Branch office", client: "Client visit", home: "Home", temporary: "Temporary place" };
@@ -272,6 +277,13 @@ export function checkOutNow(userId, reading = null, now = officeNow(), token) {
   const judged = st.place ? judgePunch(userId, st.place, reading, "checkOut", st.date) : { ok: true, extra: {} };
   const r = checkOutDirect(userId, token, now, extraFor(reading, judged.ok ? judged.extra : null));
   return r.ok ? { ...r, via: "office", located: locationFields(reading).lat !== null } : r;
+}
+
+// RT4a: "Check where I am": the chosen place against a reading, nothing stored. A client visit has no fixed place.
+export function placeCheck(userId, choice, reading, now = officeNow()) {
+  if (!choice) return { state: "unknown", name: null };
+  if (choice.kind === "client") return { state: "client", name: choice.label ?? TYPE_LABEL.client };
+  return placeWhere(userId, choice.place, reading, now.date);
 }
 
 // "7h 05m so far" / "45 min so far"

@@ -17,7 +17,7 @@ import { useEffect } from "react";
 import Modal from "../components/Modal.jsx";
 import { useConfirm } from "../components/Confirm.jsx";
 import { Field, Input, TextArea } from "../components/Form.jsx";
-import { placeSettings, savePlaceSettings, mayEditPlaceSettings, MODES_OF_PLACE, MODE_LABEL, SESSIONS_MIN, SESSIONS_MAX, RADIUS_MIN, RADIUS_MAX,
+import { placeSettings, savePlaceSettings, mayEditPlaceSettings, MODES_OF_PLACE, MODE_LABEL, MODE_WHAT, SESSIONS_MIN, SESSIONS_MAX, RADIUS_MIN, RADIUS_MAX,
   extraOfficesOf } from "../../../assets/js/data/place-settings.js";
 import { isHomeEligible } from "../../../assets/js/data/locations-store.js";
 import { placeRoute } from "../../../assets/js/data/saved-places.js";   // MG1
@@ -155,13 +155,14 @@ export function PlaceSettingsCard() {
                   <select className="select select--sm" id={`pls-mode-${type}`} aria-label={`${label}: outside the radius`} value={v.mode[type]} onChange={(e) => set(["mode", type], e.target.value)}>
                     {MODES_OF_PLACE.map((m) => <option key={m} value={m}>{MODE_LABEL[m]}</option>)}
                   </select>
+                  <span className="form-hint pl-mode-what" id={`pls-mode-${type}-what`}>{MODE_WHAT[v.mode[type]] ?? ""}</span>{/* RT4a */}
                   {err(`mode-${type}`)}
                 </td>
               </tr>
             ))}
           </tbody>
         </table></div>
-        <p className="form-hint" id="pls-modes">Record keeps the distance only. Review flags the check-in for the manager. Block refuses a check-in outside the radius. A check-in with no location is never refused.</p>
+        <ul className="form-hint pl-modes" id="pls-modes">{MODES_OF_PLACE.map((m) => <li key={m} data-mode={m}>{MODE_WHAT[m]}</li>)}</ul>{/* RT4a: one plain line a mode */}
         <div className="form-field">
           <label className="form-label" htmlFor="pls-manageDepartment">Who sets a new location after a change is approved</label>
           <select className="select" id="pls-manageDepartment" value={v.manageDepartment} onChange={(e) => set(["manageDepartment"], e.target.value)}>

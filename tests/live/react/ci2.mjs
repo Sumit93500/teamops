@@ -367,7 +367,7 @@ if (ONLY.includes("G")) {
   console.log("\n--- G. HR's settings and the extra offices ---");
   let n = await make("hr", { scene: "offices" });
   await go(n, "company/offices.html");
-  check("G1", "HR sees the Check-in settings on Offices: most check-ins a day 8, Home and Temporary 100 m, Review", (await n.t.inputValue("#pls-maxSessions")) === "8" && (await n.t.inputValue("#pls-radius-home")) === "100" && (await n.t.inputValue("#pls-mode-home")) === "review" && (await n.t.inputValue("#pls-mode-office")) === "record");
+  check("G1", "HR sees the Check-in settings on Offices: most check-ins a day 8, Home and Temporary 100 m, Review", (await n.t.inputValue("#pls-maxSessions")) === "8" && (await n.t.inputValue("#pls-radius-home")) === "100" && (await n.t.inputValue("#pls-mode-home")) === "review" && (await n.t.inputValue("#pls-mode-office")) === "review");   // RT4a: offices start in Review on fresh data
   await n.t.fill("#pls-maxSessions", "0"); await n.t.click("#pls-save"); await sleep(n.t, 300);
   check("G2", "a wrong number is refused at the field", /from 1 to 20/.test(await txt(n.t, "#pls-maxSessions-error") ?? ""));
   await n.t.fill("#pls-maxSessions", "3"); await n.t.fill("#pls-radius-home", "150"); await n.t.selectOption("#pls-mode-temporary", "block"); await n.t.click("#pls-save"); await sleep(n.t, 500);

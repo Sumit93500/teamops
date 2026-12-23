@@ -81,7 +81,7 @@ writes one audit row. The Admin can turn a report off, mark it recommended or re
 | Trips over estimate and over budget | Money | `advances:manage` | no |
 | Petty cash by fund | Money | `pettycash:view` | no |
 | Letters issued | Documents | `letters:issue` | no |
-| Policy acknowledgements (OX1) | Documents | `documents:manage` | no |
+| Company document acknowledgements (OX1; RT4a: was "Policy acknowledgements", id `policy-acknowledgements` kept) | Documents | `documents:manage` | no |
 
 "Save these filters" keeps the filters per person and report. The Admin's report catalog, the column picker and saved views
 came in AD1. **Later rounds:** building a new report from the screen, Excel and drill-down.

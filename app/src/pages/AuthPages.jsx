@@ -21,6 +21,7 @@ import { bump } from "../data/bus.js";
 import { COMPANY, tabTitle } from "../data/company.js";
 import { pageUrl } from "../routes.js";
 import { CompanyMark, PoweredBy } from "../shell/Brand.jsx";
+import NovaMark from "../nova/NovaMark.jsx";   // RT4a
 import { Field } from "../components/Form.jsx";
 import { DEMO } from "../../../assets/js/config/demo.js";
 import { Icon, ICON } from "../components/icons.jsx";
@@ -61,7 +62,7 @@ function BrandPanel() {
   );
 }
 
-function AuthLayout({ title, lead, docTitle, children, after = null }) {
+function AuthLayout({ title, lead, docTitle, children, after = null, nova = false }) {   // RT4a: nova, the sign-in page's line about Nova
   const heading = useRef(null);
   useLayoutEffect(() => { document.title = tabTitle(docTitle ?? title); document.documentElement.dataset.role = "admin"; window.scrollTo(0, 0); }, [title, docTitle]);
   return (
@@ -77,6 +78,7 @@ function AuthLayout({ title, lead, docTitle, children, after = null }) {
               {children}
             </section>
             {after}
+            {nova && <p className="auth-nova" id="auth-nova"><NovaMark size={28} still /><span>Nova, your assistant, is ready once you sign in.</span></p>}
           </div>
         </main>
         <PoweredBy className="app-footer--auth" withCompany />
@@ -181,7 +183,7 @@ export function Login() {
     </section>
   );
   return (
-    <AuthLayout title="Sign in" lead="Use your work email and password." docTitle="Sign in" after={demoSection}>
+    <AuthLayout title="Sign in" lead="Use your work email and password." docTitle="Sign in" after={demoSection} nova>
       {error && <Message>{error}</Message>}
       <form noValidate onSubmit={submit} aria-describedby={error ? "auth-message" : undefined} aria-busy={busy ? "true" : undefined}>
         <Field id="email" label="Work email" required>

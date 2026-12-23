@@ -155,7 +155,7 @@ section("C. The places offered");
   const yes = inAt("14:00", `office:${pune.id}`);
   const s = rec(ARJUN)?.sessions?.[0];
   check("C8", "checking in from Pune: the session is a branch office session, named", yes.ok && s?.placeType === "branch" && s.placeRef === `office:${pune.id}` && s.placeName === "Pune branch", j(s));
-  check("C9", "offices keep today's behaviour (Record): no flag, though no location was read", s?.flags?.length === 0 && rec(ARJUN).flagged !== true, j(s?.flags));
+  check("C9", "RT4a: offices start in Review on fresh data: a check-in with no location goes through, flagged no-location", (s?.flags ?? []).includes("no-location"), j(s?.flags));
   fresh();
   check("C10", "Home is not offered until HR turns it on; a check-in from it is refused", !places(ARJUN).includes("home") && !inAt("14:00", "home", GOOD).ok);
   homeOn();
@@ -201,9 +201,10 @@ section("D. Home: the first capture, the distance, the radius");
   before = snapshot();
   const blocked = inAt("18:00", "home", FAR);
   check("D13", "Block: a check-in outside the radius is refused, saying by how much; nothing written", !blocked.ok && blocked.code === "outside" && blocked.error.includes(`${full - 100} m outside Home`) && snapshot() === before, err(blocked));
+  before = snapshot();
   const unread = inAt("18:00", "home", null);
-  check("D14", "Block never refuses a check-in with no location (flagged instead)", unread.ok && rec(ARJUN).sessions[4].flags.includes("no-location"), err(unread));
-  check("D15", "the radius per type: Home 100, Temporary 100, offices their own (null)", j(PS.DEFAULT_SETTINGS.radius) === j({ office: null, home: 100, temporary: 100 }) && j(PS.DEFAULT_SETTINGS.mode) === j({ office: "record", home: "review", temporary: "review" }));
+  check("D14", "RT4a: Block refuses a check-in with no location, in plain words; nothing written", !unread.ok && unread.code === "no-location" && unread.error === "Turn on location to check in here, or ask for a regularisation." && snapshot() === before, err(unread));
+  check("D15", "the radius per type: Home 100, Temporary 100, offices their own (null)", j(PS.DEFAULT_SETTINGS.radius) === j({ office: null, home: 100, temporary: 100 }) && j(PS.DEFAULT_SETTINGS.mode) === j({ office: "review", home: "review", temporary: "review" }));   // RT4a: offices "review" (was "record")
 }
 
 // ---------- E ----------

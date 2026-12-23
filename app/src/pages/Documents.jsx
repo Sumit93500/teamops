@@ -3,8 +3,12 @@
 //   My documents        the person's own files (only they add or remove); whoever holds users:view may open somebody's, and each opening is audited
 //   Manage              documents:manage (HR; the Admin): add, change, new version, archive, who has not acknowledged, nudge
 // Files are kept in the browser as data URLs of at most 1 MB until the backend stores real ones. Data: data/company-documents.js, my-documents.js.
+// RT4a: the company's policies live in the Policy Library (help/policies.html): the Company documents tab opens with ONE line, "Policy
+// acknowledgements", that opens its pending view (or its acknowledged view when nothing waits), instead of keeping a second list here.
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { policiesFor } from "../../../assets/js/data/policies.js";   // RT4a
+import { openable } from "../shell/appNav.js";   // RT4a
 import { companyDocumentsFor, allCompanyDocuments, companyFile, saveCompanyDocument, addDocumentVersion, setDocumentArchived, acknowledgeDocument, acknowledgementsOf, nudgeReaders, mayManageDocuments, DOC_CATEGORIES } from "../../../assets/js/data/company-documents.js";
 import { myDocuments, myDocumentFile, peopleWithDocuments, addMyDocument, removeMyDocument, MY_DOC_TYPES, EXPIRING_DAYS } from "../../../assets/js/data/my-documents.js";
 import { audienceChoices, audienceWords } from "../../../assets/js/data/audience.js";
@@ -25,7 +29,7 @@ import { useToast } from "../ui/Toast.jsx";
 import { downloadFile } from "../ui/impex.jsx";
 import { FilePicker, pickerHint } from "../ui/files.jsx";
 import { Icon } from "../components/icons.jsx";
-import { DOCUMENTS } from "../routes.js";
+import { DOCUMENTS, POLICIES, pageUrl } from "../routes.js";
 import "../design/ox1.css";
 
 const CAT_DOM = { Policy: "approvals", Handbook: "tasks", Form: "attendance", Guide: "it", Other: "neutral" };
@@ -37,6 +41,23 @@ function useDownload() {
 }
 const fileText = (f) => `${f.name}, ${formatSize(f.size)}`;
 
+// RT4a: the Policy Library's acknowledgements, one line: how many wait for the person, and the link to that view
+const POLICY_LINE_ICON = "M6 2h9l5 5v15H6zM14 2v6h6M9 14l2 2 4-4";
+function PolicyAcks() {
+  const { userId } = useSession();
+  const s = useData(() => { if (!openable(POLICIES)) return null; const l = policiesFor(userId); return { total: l.length, done: l.filter((p) => p.ackStatus === "acknowledged").length }; }, [userId]);
+  if (!s || !s.total) return null;
+  const waiting = s.total - s.done;
+  return (
+    <Link className="rt4a-docpol m-ring" id="docs-policy-acks" data-dom="growth" to={`${pageUrl(POLICIES)}?view=${waiting ? "pending" : "acknowledged"}`}>
+      <span className="rt4a-docpol__icon" aria-hidden="true"><Icon d={POLICY_LINE_ICON} /></span>
+      <span className="rt4a-docpol__text"><strong>Policy acknowledgements</strong>
+        <small id="docs-policy-acks-words">{waiting ? `${waiting} of ${s.total} ${s.total === 1 ? "policy waits" : "policies wait"} for you to read and agree, in the Policy Library` : `All ${s.total} acknowledged, in the Policy Library`}</small></span>
+      <span className="rt4a-docpol__go" aria-hidden="true">›</span>
+    </Link>
+  );
+}
+
 // ---------- company documents ----------
 function CompanyTab() {
   const { userId } = useSession();
@@ -46,9 +67,10 @@ function CompanyTab() {
   const list = useData(() => companyDocumentsFor(userId), [userId]);
   const shown = list.filter((d) => (!cat || d.category === cat) && d.title.toLowerCase().includes(q.trim().toLowerCase())).sort((a, b) => (a.ackRequired && !a.acknowledgedAt ? 0 : 1) - (b.ackRequired && !b.acknowledgedAt ? 0 : 1));
   const ack = (d) => { const r = acknowledgeDocument(userId, d.id, d.current.n); if (!r.ok) { toast(r.error, "danger"); return; } bump(); toast(`Recorded: you have read "${d.title}".`, "success"); };
-  if (!list.length) return <EmptyState title="No company documents yet." text="Policies, the handbook and forms show here once HR adds them." />;
+  if (!list.length) return <div className="ds-stack"><PolicyAcks /><EmptyState title="No company documents yet." text="Policies, the handbook and forms show here once HR adds them." /></div>;
   return (
     <div className="ds-stack">
+      <PolicyAcks />
       <FilterBar label="Document filters" active={Boolean(q || cat)} onClearAll={() => { setQ(""); setCat(""); }}>
         <FilterSearch label="Search" value={q} onChange={setQ} placeholder="Document title" />
         <FilterSelect label="Category" value={cat} onChange={setCat} options={DOC_CATEGORIES} allLabel="All categories" />

@@ -467,7 +467,7 @@ if (ONLY.includes("V")) {
   const errsBefore = errs.length;
   await n.t.click("#nova-mic"); await sleep(n.t, 500);
   const blocked = await txt(n.t, "#nova-voice-msg");
-  check("V44", "a blocked microphone: a plain line under the box, listening off, the panel works, no error", blocked === "The microphone is blocked. Allow it in the browser's site settings." && (await listening(n.t)) === "" && (await n.t.locator("#nova-input").isEnabled()) && errs.length === errsBefore, j([blocked, errs.slice(errsBefore)]));
+  check("V44", "a blocked microphone: a plain line under the box, listening off, the panel works, no error", blocked === "The microphone is blocked for this site. Click the padlock in the address bar, open Site settings, set Microphone to Allow, then try again."   /* RT4a */ && (await listening(n.t)) === "" && (await n.t.locator("#nova-input").isEnabled()) && errs.length === errsBefore, j([blocked, errs.slice(errsBefore)]));
   await n.t.fill("#nova-input", "what is my leave balance"); await n.t.press("#nova-input", "Enter"); await sleep(n.t, 900);
   check("V45", "typing to Nova still works after that", (await novaCount(n.t)) === 2);
   await n.ctx.close();

@@ -113,7 +113,7 @@ who recorded it.
 **Company documents:** title, category, audience, an optional "I have read and understood", and versions. A version has an effective date, a
 note and a file; the current one is the newest whose date has come. Old versions are kept for HR; a reader gets the current one of the
 documents for their audience. An **acknowledgement** is for one person and one version, with its time, so a new version asks again. HR sees who
-has and has not read it (the Manage tab, and the report "Policy acknowledgements" in Reports, `documents:manage`) and may remind those who have
+has and has not read it (the Manage tab, and the report "Company document acknowledgements" in Reports, `documents:manage`; RT4a renamed it from "Policy acknowledgements", id kept) and may remind those who have
 not: one line in their bell, no email, one unread reminder per document at a time. An archived document is gone for readers and kept for HR.
 
 **My documents:** a person's own files with a type and an optional expiry date. The person adds and removes them; `users:view` holders (HR, the

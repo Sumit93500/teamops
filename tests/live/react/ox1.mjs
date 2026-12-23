@@ -293,7 +293,7 @@ if (ONLY.includes("D")) {
   const hers = await n.t.locator("#my-docs").innerText();
   check("D12", "HR may open a person's documents and is told each opening is recorded; HR can't add one for them", /Passport/.test(hers) && /is recorded/.test(hers) && (await n.t.locator("#mydoc-add").count()) === 0);
   await go(n, REP, "?id=policy-acknowledgements"); await sleep(n.t, 300);
-  check("D13", "Reports has Policy acknowledgements for HR", /Policy acknowledgements/.test(await main(n.t)) && /Leave and attendance policy/.test(await main(n.t)));
+  check("D13", "Reports has Company document acknowledgements for HR (RT4a: the title; the id kept)", /Company document acknowledgements/.test(await main(n.t)) && /Leave and attendance policy/.test(await main(n.t)));
   await n.ctx.close();
 }
 

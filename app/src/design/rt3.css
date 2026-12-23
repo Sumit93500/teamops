@@ -41,8 +41,9 @@
 
 /* ---------- 6. Nova ----------
    the "Ask Nova" hint shows only while the round button is hovered or focused, beside it (never over a table's header by itself); the group
-   lets the page take clicks around the button. On a phone the orb docks at the right end of the sticky top bar (44 px, inside the safe area),
-   so it never sits over the page; the top bar keeps that corner free; the drawer hides it while open */
+   lets the page take clicks around the button. RT4a: on a phone too it floats at the bottom right (56 px), above the safe area and the
+   browser's own bar, with a band of its height under the content (screen only), so the end of any page scrolls clear of it; the top bar no
+   longer keeps a corner for it; the drawer hides it while open */
 .nova-launch { pointer-events: none; }
 .nova-launch .nova-fab, .nova-launch .nova-panel { pointer-events: auto; }
 .nova-launch__label { visibility: hidden; opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
@@ -55,12 +56,14 @@
   .app:has(.nova-launch) .app-footer { padding-bottom: var(--ds-space-6); }
 }
 @media (max-width: 560px) {
-  .nova-launch { top: calc(env(safe-area-inset-top, 0px) + (var(--topbar-height, 56px) - 44px) / 2); right: calc(env(safe-area-inset-right, 0px) + 6px); bottom: auto; z-index: 61; }
-  .nova-launch .nova-orb--lg, .nova-launch .nova-fab { width: 44px; height: 44px; }
-  .nova-launch .nova-fab__dot { right: 1px; bottom: 1px; width: 10px; height: 10px; box-shadow: 0 0 0 2px var(--ds-surface-1); }
-  .nova-launch .nova-orb__glow { inset: -4px; }
-  .topbar { padding-right: calc(env(safe-area-inset-right, 0px) + 54px); }
+  .nova-launch { top: auto; right: calc(env(safe-area-inset-right, 0px) + 14px); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); z-index: 61; }
+  .nova-launch .nova-orb--lg, .nova-launch .nova-fab { width: 56px; height: 56px; --nm-size: 56px; }
   html:has(.sidebar.is-open) .nova-launch { visibility: hidden; }
+}
+/* RT4a: the phone's band under the content, the button's 56 px and its 16 px, plus the safe area; on paper there is no button */
+@media screen and (max-width: 560px) {
+  .main > .content { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 88px); }
+  .app:has(.nova-launch) .app-footer { padding-bottom: var(--ds-space-6); }
 }
 
 /* ---------- 7. The sidebar's labels fade in once a session, on the first paint, and when the person widens it (not on every load or page) ---------- */

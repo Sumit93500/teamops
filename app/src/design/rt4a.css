@@ -1,0 +1,155 @@
+/* RT4a (2026-12-23): imported LAST in main.jsx (after rt3.css).
+   1. the payslip on ONE A4 page (print only)
+   2. Do next: a 2-column grid of equal tiles
+   3. Check where I am (the check-in card)
+   4. Nova: NovaMark, the phone's floating button and the band under the content, the voice lines
+   5. the phone top bar without Nova */
+
+/* ---------- 1. The payslip on paper: one A4 page ----------
+   The cause: A4's content box is 688 px wide (210 mm less 14 mm margins), so the old payroll.css phone rule "@media (max-width: 700px)",
+   written without `screen`, matched on paper and stacked Earnings over Deductions. September still fitted; November 2026 adds the employer's
+   contributions (PY2) and more notes, about 1,510 px on A4's 1,017 px, and print.css keeps the payslip whole (break-inside: avoid): 3 pages.
+   On paper only: the two columns back, the employer's box across both, tighter padding, its lines in two columns. The screen keeps its look. */
+@media print {
+  .payslip__head { padding: 8px 18px; }
+  .payslip__period { text-align: right; }
+  .payslip__info { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px 14px; padding: 8px 18px; font-size: 11px; }
+  .payslip__info dt { font-size: 10px; }
+  .payslip__info dd { margin-top: 0; overflow-wrap: anywhere; }
+  .payslip__cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .payslip__col + .payslip__col { border-left: 1px solid var(--color-border); border-top: 0; }
+  .payslip__employer { border-top: 1px solid var(--color-border); }
+  .payslip .ds-note { margin: 4px 18px; padding: 4px 10px; font-size: 11px; }
+  .payslip__col { padding: 8px 18px; }
+  .payslip__col h3 { margin: 0 0 2px; font-size: 13px; }
+  .payslip__col > p { margin: 0 0 2px; font-size: 11px; }
+  .payslip .pay-line { padding: 3px 0; font-size: 11px; }
+  .payslip .pay-line--total { padding-top: 5px; }
+  .payslip__employer > dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
+  .payslip__employer .pay-line--total { grid-column: 1 / -1; }
+  .payslip__net { padding: 8px 18px; }
+  .payslip__net strong { font-size: 22px; }
+  .payslip__words, .payslip__pf { padding: 4px 18px; font-size: 11px; }
+  .payslip__foot { gap: 2px 12px; padding: 6px 18px; font-size: 10px; }
+}
+
+/* ---------- 1b. Documents: the Policy Library's acknowledgements, one line (Help and Learning's colour) ---------- */
+.rt4a-docpol { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 12px 16px; border-radius: var(--ds-radius-lg); background: var(--ds-surface-1);
+  box-shadow: var(--ds-shadow-1), inset 4px 0 0 var(--dom); color: var(--ds-text); text-decoration: none; }
+.rt4a-docpol:hover { background: var(--ds-surface-2); }
+.rt4a-docpol__icon { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 12px; background: var(--dom-soft); color: var(--dom-ink); }
+.rt4a-docpol__icon .icon { width: 18px; height: 18px; }
+.rt4a-docpol__text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.rt4a-docpol__text strong { font-size: var(--ds-text-sm); font-weight: 650; }
+.rt4a-docpol__text small { font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+.rt4a-docpol__go { flex: none; color: var(--ds-text-2); font-size: 20px; line-height: 1; }
+@media print { .rt4a-docpol { display: none !important; } }
+
+/* ---------- 2. Do next: two columns of equal tiles ----------
+   Same height for every tile (the grid's rows are equal), 52 px at least (a 48 px tap area and more), a small icon in the module's colour and
+   a thin accent of it on the left; no filled circle. The label wraps to two lines at most; the live count follows it after a dot. */
+.dh-next .dh-tiles--grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.dh-next .dh-tiles--grid > li { display: flex; min-width: 0; }
+.dh-next .dh-tile { display: flex; flex: 1 1 auto; align-items: center; gap: 10px; min-width: 0; min-height: 52px; padding: 8px 12px 8px 11px; border-radius: 14px;
+  border: 1px solid var(--ds-border); border-left: 3px solid var(--dom, var(--ds-primary)); background: var(--ds-surface-2); color: var(--ds-text);
+  text-decoration: none; font-size: var(--ds-text-sm); font-weight: 600; line-height: 1.3; }
+.dh-next .dh-tile:hover { background: var(--ds-surface-1); border-color: var(--ds-border-strong); border-left-color: var(--dom, var(--ds-primary)); }
+.dh-tile__icon { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; color: var(--dom-ink, var(--dom, var(--ds-primary))); }
+.dh-tile__icon .icon { width: 18px; height: 18px; }
+.dh-tile__text { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; flex: 1 1 auto; min-width: 0; }
+.dh-tile__label { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.dh-next .dh-tile__count { min-width: 0; padding: 0; border-radius: 0; background: none; color: var(--ds-text-2); font-size: var(--ds-text-sm); font-weight: 600; line-height: inherit; white-space: nowrap; }
+.dh-next .dh-tile__count::before { content: "· "; }
+.dh-next .dh-tile__late { margin: 0; color: var(--dom-alert-ink, var(--ds-danger)); font-size: var(--ds-text-xs); font-weight: 700; white-space: nowrap; }
+/* no Do next card: Needs you takes the row */
+.dh-grid:not(:has(> .dh-cell--next)) > .dh-cell--needs { grid-column: span 12; }
+@media (max-width: 560px) {
+  .dh-next .dh-tiles--grid { gap: 8px; }
+  .dh-next .dh-tile { padding: 8px 10px 8px 9px; gap: 8px; }
+}
+
+/* ---------- 3. Check where I am (the check-in card): a pin button in the row; the status on a line above the row once there is one ----------
+   The card keeps TE1's compact height (ci3.mjs H: 190 px at 1280, 360 at 412) until the person presses it. */
+.ci-where { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; margin: 0; }
+.ci-where[hidden] { display: none; }
+.ci-row > .ci-where__btn { display: inline-grid; place-items: center; flex: none; width: 48px; min-height: 48px; padding: 0; }
+.ci-where__btn .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; }
+/* a phone: the place's name keeps its room beside the pin (the Check in button's clock and the picker's icon tile step aside) */
+@media (max-width: 560px) {
+  .ci-row:has(> .ci-where__btn) > .ci-button > .icon { display: none; }
+  .ci-row:has(> .ci-where__btn) > .ci-where__btn { width: 44px; }
+  .ci-row:has(> .ci-where__btn) .ci-pick .sel-button .sel-opt__icon { display: none; }
+}
+.ci-where__status { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; padding: 4px 10px; border-radius: var(--ds-radius-pill);
+  font-size: var(--ds-text-xs); font-weight: 600; background: var(--ds-surface-2); color: var(--ds-text); }
+.ci-where__status[hidden] { display: none; }
+.ci-where__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ds-text-2); }
+.ci-where__sub { font-weight: 400; color: var(--ds-text-2); }
+.ci-where__status[data-tone="success"] { background: var(--dom-attendance-soft); color: var(--dom-attendance-ink); }
+.ci-where__status[data-tone="success"] .ci-where__dot { background: var(--dom-attendance); }
+.ci-where__status[data-tone="warning"] { background: var(--dom-leave-soft); color: var(--dom-leave-ink); }
+.ci-where__status[data-tone="warning"] .ci-where__dot { background: var(--dom-leave); }
+.ci-where__status[data-tone="danger"] { background: var(--dom-alert-soft); color: var(--dom-alert-ink); }
+.ci-where__status[data-tone="danger"] .ci-where__dot { background: var(--dom-alert); }
+.ci-where__status[data-tone] .ci-where__sub { color: inherit; opacity: 0.9; }
+/* ---------- 4. NovaMark (nova/NovaMark.jsx): the accent's soft orb with a flowing N ----------
+   The orb's body is --ds-primary where the N runs (the inner 60 %), so the N in --ds-on-primary keeps derive()'s 4.5:1; only its rim lightens.
+   Nova's own colours follow the accent now (the indigo-to-cyan sphere is gone). */
+:root { --nova-a: var(--ds-primary); --nova-b: var(--ds-primary); }
+.nova-mark { position: relative; display: inline-grid; place-items: center; flex: none; width: var(--nm-size, 40px); height: var(--nm-size, 40px); }
+.nova-mark__svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.nova-mark__stop1, .nova-mark__stop2 { stop-color: var(--ds-primary); }
+.nova-mark__stop3 { stop-color: color-mix(in srgb, var(--ds-primary) 72%, #ffffff); }
+.nova-mark__halo1 { stop-color: color-mix(in srgb, var(--ds-primary) 34%, transparent); }
+.nova-mark__halo2 { stop-color: color-mix(in srgb, var(--ds-primary) 0%, transparent); }
+.nova-mark__n { fill: none; stroke: var(--ds-on-primary, #ffffff); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.nova-mark__dots { opacity: 0; }
+.nova-mark__dots circle { fill: var(--ds-on-primary, #ffffff); transform-box: fill-box; transform-origin: center; }
+.nova-mark__bars { opacity: 0; }
+.nova-mark__bar { fill: var(--ds-primary); }
+.nova-mark__halo { transform-box: view-box; transform-origin: 24px 24px; }
+.nova-mark__badge { position: absolute; top: 2%; right: 2%; width: max(8px, calc(var(--nm-size, 40px) * 0.2)); height: max(8px, calc(var(--nm-size, 40px) * 0.2)); border-radius: 50%;
+  background: var(--dom-alert, #d92d20); box-shadow: 0 0 0 2px var(--ds-surface-1); }
+/* the states */
+.nova-mark--listening .nova-mark__halo { opacity: 0; }
+.nova-mark--listening .nova-mark__bars { opacity: 1; }
+.nova-mark--thinking .nova-mark__n { opacity: 0; }
+.nova-mark--thinking .nova-mark__dots { opacity: 1; }
+@keyframes nm-breathe { 0%, 100% { transform: scale(0.9); opacity: 0.55; } 50% { transform: scale(1.04); opacity: 1; } }
+@keyframes nm-bar { 0%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
+@keyframes nm-dot { 0%, 80%, 100% { transform: translateY(0); opacity: 0.55; } 40% { transform: translateY(-2.5px); opacity: 1; } }
+.nova-mark--idle:not(.nova-mark--still) .nova-mark__halo { animation: nm-breathe 4200ms ease-in-out infinite; }
+.nova-mark--listening:not(.nova-mark--still) .nova-mark__bar { animation: nm-bar 1200ms linear infinite; animation-delay: calc(var(--i) * 100ms); }
+.nova-mark--thinking:not(.nova-mark--still) .nova-mark__dots circle { animation: nm-dot 1000ms ease-in-out infinite; animation-delay: calc(var(--i) * 150ms); }
+:root[data-tab-hidden] .nova-mark * { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .nova-mark * { animation: none !important; } }
+html[data-motion="reduce"] .nova-mark *, html[data-motion="off"] .nova-mark * { animation: none !important; }
+/* the button: the mark itself, the shadow in the accent (no indigo) */
+.nova-fab { filter: drop-shadow(0 10px 22px color-mix(in srgb, var(--ds-primary) 32%, transparent)); }
+.nova-fab > .nova-mark { width: 100%; height: 100%; }
+/* the sign-in page and About */
+.auth-nova { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0; font-size: var(--ds-text-sm); color: var(--ds-text-2); }
+.about-nova { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+/* voice: Test microphone, one small line under the box */
+.nova-mictest { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; padding: 0 16px 6px; background: var(--ds-surface-1); font-size: var(--ds-text-xs); color: var(--ds-text); }
+.nova-mictest__btn { min-height: 32px; padding: 0 10px; border: 1px solid var(--ds-border-control, var(--ds-border)); border-radius: 999px; background: var(--ds-surface-1); color: var(--ds-text);
+  font: inherit; font-size: var(--ds-text-xs); font-weight: 650; cursor: pointer; }
+.nova-mictest__btn:hover { background: var(--ds-surface-2); }
+.nova-mictest__btn:focus-visible { outline: 2px solid var(--ds-focus-color, var(--ds-primary)); outline-offset: 2px; }
+.nova-mictest [data-ok="false"] { font-weight: 600; }
+@media print { .nova-mark { display: none; } }
+
+/* ---------- 5. The phone top bar without Nova: menu, the company's mark, the title, theme, search, bell, the avatar ----------
+   Nova's corner is gone (it floats at the bottom now), so the bar gets its edges back: a small inset at both ends (inside the safe area),
+   a 2 px gap between the 44 px buttons, a little air after the mark and before the actions; the title takes what is left and ends in an
+   ellipsis, never pushing a button off. */
+@media (max-width: 560px) {
+  .topbar { padding-left: calc(env(safe-area-inset-left, 0px) + 4px); padding-right: calc(env(safe-area-inset-right, 0px) + 6px); }
+  .topbar__brand { margin-right: 4px; }
+  .topbar .topbar__left { flex: 1 1 auto; min-width: 0; }
+  .topbar .topbar__left strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topbar .topbar__actions { flex: none; gap: 2px; margin-left: 6px; }
+}
+
+.pl-modes { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
+.pl-mode-what { display: block; margin-top: 4px; max-width: 34ch; }

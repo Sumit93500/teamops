@@ -8,6 +8,9 @@
 //   messages   bubbles with a small avatar and the office time; a typing row before each answer; result cards (leave bars, a task
 //              list); a Confirm card for anything that changes data, which does nothing until Confirm; a friendly error if an
 //              answer fails. The first message offers the role's suggestions as cards (emoji decorative, the words kept).
+// RT4a: the mark is NovaMark (nova/NovaMark.jsx: the accent's orb with a flowing N; idle, listening, thinking, unread); on a phone the
+//   button floats at the bottom right above the safe area (design/rt3.css); "Test microphone" under the box when voice is on, and the
+//   reason in words whenever voice can't work (nova/voice.js VOICE_MESSAGES)
 // Answers come through nova/provider.js from the signed-in person's own records. The chat lives in memory (nova/chat.js) and goes on
 // sign out.
 import { useEffect, useRef, useState } from "react";
@@ -25,11 +28,11 @@ import { askNova, confirmNova, chipsFor, greetingFor, providerNote } from "./pro
 import { useChat, addMessage, updateMessage, setOpen } from "./chat.js";
 import { motionMs } from "../ui/motion.js";
 import { novaVoiceEnabled } from "../../../assets/js/data/nova-settings.js";   // FX1: the Admin's switch
-import { useVoiceInput, useSpeaking, speak, stopSpeaking, replyWords, synth, pickVoice, voicesReady, noVoiceMessage } from "./voice.js";   // FX1
+import { useVoiceInput, useSpeaking, speak, stopSpeaking, replyWords, synth, pickVoice, voicesReady, noVoiceMessage, testMicrophone } from "./voice.js";   // FX1; RT4a: testMicrophone
+import NovaMark from "./NovaMark.jsx";   // RT4a
 import { useVoicePrefs, setVoicePrefs, LANGS, noticeSeen, markNoticeSeen } from "./voicePrefs.js";   // FX1
 import "../design/nova.css";
 
-const MARK = "M12 2.5c.7 4.9 2.6 6.8 7.5 7.5-4.9.7-6.8 2.6-7.5 7.5-.7-4.9-2.6-6.8-7.5-7.5 4.9-.7 6.8-2.6 7.5-7.5z";
 const CLOSE = "M6 6l12 12M18 6L6 18";
 const SEND = "M5 12h13M12 5l7 7-7 7";
 const EXPAND = "M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7";
@@ -41,16 +44,10 @@ const SLIDERS = "M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6";
 const SPEAKER = "M5 9.5v5h3l4.5 3.5v-12L8 9.5H5zM16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10";
 const STOPSQ = "M7.5 7.5h9v9h-9z";
 const Icon = ({ d, cls = "icon" }) => <svg className={cls} viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
-// the orb: the mark on its sphere, a ring of orbit; the glint and the glow are separate layers
-export function Orb({ size = "lg" }) {
-  return (
-    <span className={`nova-orb nova-orb--${size}`} aria-hidden="true">
-      {size === "lg" && <span className="nova-orb__glow" />}
-      <span className="nova-orb__sphere">
-        <svg className="nova-orb__mark" viewBox="0 0 24 24"><ellipse className="nova-orb__orbit" cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-24 12 12)" /><path d={MARK} /></svg>
-      </span>
-    </span>
-  );
+// RT4a: the orb is NovaMark at Nova's three sizes; a message's small one is still
+const ORB_PX = { lg: 72, md: 36, sm: 26 };
+export function Orb({ size = "lg", state = "idle", unread = false }) {
+  return <NovaMark size={ORB_PX[size] ?? 40} state={state} unread={unread} still={size === "sm"} className={`nova-orb nova-orb--${size}`} />;
 }
 // a suggestion's decorative emoji, by what it is about
 const EMOJI = [[/leave|holiday/i, "🏖️"], [/attendance/i, "🕘"], [/task|to-do/i, "✅"], [/payslip|payroll|expense/i, "💸"], [/team|approval|users|manager/i, "👥"], [/announcement/i, "📣"], [/it /i, "💻"], [/settings/i, "⚙️"]];
@@ -135,6 +132,8 @@ export default function Nova() {
   const [side, setSide] = useState(false);
   const [away, setAway] = useState(false);   // scrolled up from the latest
   const [hint, setHint] = useState(() => (userId ? !hinted(userId) : false));
+  const [seenCount, setSeenCount] = useState(0);   // RT4a: replies read so far (a reply that came while closed is unread)
+  const [micTest, setMicTest] = useState(null);    // RT4a: { busy } | { ok, code, message }
   const fab = useRef(null), input = useRef(null), logRef = useRef(null);
   const open = chat.open;
   // FX1: voice. voiceOn is the Admin's switch ("Voice for Nova"); prefs are this person's own (language, read aloud, send when I stop speaking).
@@ -167,6 +166,7 @@ export default function Nova() {
   }, [open, vSet, prefs.lang]);
 
   useEffect(() => { setHint(userId ? !hinted(userId) : false); }, [userId]);
+  useEffect(() => { if (open) setSeenCount(chat.messages.length); }, [open, chat.messages.length]);   // RT4a
   const close = () => { voice.stop("cancel"); setOpen(false); window.requestAnimationFrame(() => fab.current?.focus()); };
   const opened = () => {
     setOpen(true);
@@ -229,6 +229,10 @@ export default function Nova() {
     setVoiceNote(r.ok ? "" : r.message);
   };
   const micPress = () => { markNoticeSeen(userId); setSeen(true); setVoiceNote(""); voice.toggle(); };
+  // RT4a: the microphone asked for once, closed at once; the answer in words
+  const runMicTest = async () => { if (micTest?.busy) return; markNoticeSeen(userId); setSeen(true); setMicTest({ busy: true }); setMicTest(await testMicrophone()); };
+  const markState = busy ? "thinking" : voice.listening ? "listening" : "idle";
+  const unread = !open && chat.messages.slice(seenCount).some((m) => m.from === "nova");
   const phone = () => window.matchMedia("(max-width: 560px)").matches;
   const last = chat.messages.length - 1;
 
@@ -238,14 +242,13 @@ export default function Nova() {
         {hint && !open && <span className="nova-launch__label" aria-hidden="true" data-label="Ask Nova" />}
         <button type="button" className="nova-fab m-press" id="nova-open" ref={fab} aria-label={open ? "Close Nova" : "Ask Nova"} aria-expanded={String(open)} aria-controls="nova-panel"
           onClick={() => (open ? close() : opened())}>
-          {open ? <span className="nova-fab__close"><Icon d={CLOSE} /></span> : <Orb />}
-          {!open && <span className="nova-fab__dot m-live-dot" aria-hidden="true" />}
+          {open ? <span className="nova-fab__close"><Icon d={CLOSE} /></span> : <Orb state={markState} unread={unread} />}{/* RT4a: NovaMark; its badge says a reply is unread */}
         </button>
       </div>
       {open && (
         <section className={`nova-panel${side ? " nova-panel--side" : ""}`} id="nova-panel" role="dialog" aria-modal="false" aria-labelledby="nova-title">
           <header className="nova-head">
-            <Orb size="md" />
+            <Orb size="md" state={markState} />
             <div className="nova-head__text">
               <h2 id="nova-title">Nova</h2>
               <p className="nova-head__status"><span className="nova-head__dot m-live-dot" aria-hidden="true" />Online · answers from your office data</p>
@@ -296,6 +299,16 @@ export default function Nova() {
             <button type="submit" className="nova-send m-press" id="nova-send" aria-label="Send" disabled={!text.trim() || busy}><Icon d={SEND} /></button>
           </form>
           {(voiceNote || voice.message) && <p className="nova-voice-msg" id="nova-voice-msg" role="status">{voiceNote || voice.message}</p>}
+          {voiceOn && (
+            <p className="nova-mictest" id="nova-mic-test">{/* RT4a: never silent: no speech-to-text says so; otherwise a test of the microphone */}
+              {!voice.supported ? <span id="nova-mic-test-result" role="status">{voice.unsupportedMessage}</span> : (
+                <>
+                  <button type="button" className="nova-mictest__btn" id="nova-mic-test-btn" onClick={runMicTest} disabled={micTest?.busy || voice.listening}>{micTest?.busy ? "Testing…" : "Test microphone"}</button>
+                  <span id="nova-mic-test-result" role="status" data-ok={micTest && !micTest.busy ? String(micTest.ok) : undefined}>{micTest && !micTest.busy ? micTest.message : ""}</span>
+                </>
+              )}
+            </p>
+          )}
           <p className="nova-note" id="nova-note">{providerNote}</p>
         </section>
       )}

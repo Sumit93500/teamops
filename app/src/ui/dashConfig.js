@@ -11,6 +11,8 @@
 // QF1: My to-do is ALWAYS in Do next, on every role's dashboard (count: open tasks; the overdue ones in red), and never steps aside: it
 // is outside the 8-tile limit (no other tile is pushed out) and its page is taken before Needs you. The overdue and due-today rows in
 // Needs you each open THAT task (My to-do with ?task=<id>, a different destination than the list), at most TASK_ROWS of them.
+// RT4a: at most TILE_MAX (6) tiles a dashboard, My to-do counted among them (it still never steps aside: it is placed first); a tile may
+// carry a live state in words instead of a number (Payroll run: this month's run, draft / prepared / approved).
 import { openable } from "../shell/appNav.js";
 import { can } from "../../../assets/js/core/rbac.js";
 import { waitingCount } from "../data/waiting.js";
@@ -27,6 +29,7 @@ import { isManager } from "../../../assets/js/data/reporting.js";
 import { MY_TODO, TEAM_TASKS, IT_DASHBOARD, IT_REQUESTS, IT_NEW, IT_MINE, IT_LICENCES, IT_OFFBOARDING, ANNOUNCEMENTS, EXPORT_DATA, IMPORT_EMPLOYEES, HELP, ATT_REQUESTS, ROSTER, BULK_ATTENDANCE } from "../routes.js";
 import { dayFixesVisibleTo } from "../../../assets/js/data/attendance-requests.js";   // AT1
 import { shiftRequestsVisibleTo, OPEN as SHIFT_OPEN } from "../../../assets/js/data/shift-requests.js";
+import { runMonth, storedRun } from "../../../assets/js/data/payroll-store.js";   // RT4a: the Payroll run tile's state
 
 const INBOX = "requests/approvals-inbox.html";
 export const TEAM_ATTENDANCE = "attendance/team-attendance.html";
@@ -50,7 +53,7 @@ const TILES = {
   importPeople: { label: "Import employees", href: IMPORT_EMPLOYEES, icon: "doc", dom: "people" },
   announcements: { label: "Announcements", href: ANNOUNCEMENTS, icon: "megaphone", dom: "neutral", count: (c) => c.newPosts },
   exportData: { label: "Export data", href: EXPORT_DATA, icon: "doc", dom: "system" },
-  payrollRun: { label: "Payroll run", href: "payroll/payroll-run.html", icon: "wallet", dom: "money" },
+  payrollRun: { label: "Payroll run", href: "payroll/payroll-run.html", icon: "wallet", dom: "money", status: (c) => c.payroll },   // RT4a
   expenses: { label: "Expenses", href: "finance/expenses.html", icon: "cash", dom: "money", count: (c) => c.toPay },
   salary: { label: "Salary structure", href: "payroll/salary-structure.html", icon: "bars", dom: "growth" },
   tax: { label: "Tax and deductions", href: "finance/tax-deductions.html", icon: "percent", dom: "system" },
@@ -102,9 +105,16 @@ export function dashCounts(userId, roleKey, now = Date.now()) {
     newPosts: announcementNoticesFor(userId, { unreadOnly: true }, now).length,
     manager: isManager(userId),
     // AT1: your own day fixes and shift requests still open
+    payroll: payrollState(now),   // RT4a
     myAttOpen: dayFixesVisibleTo(userId).filter((r) => r.userId === userId && r.status === "pending").length + shiftRequestsVisibleTo(userId).filter((r) => r.userId === userId && SHIFT_OPEN.includes(r.status)).length,
   };
 }
+
+// RT4a: this month's payroll run in a word (the run page opens on this month): "draft" until it is prepared, then "prepared", "approved"
+function payrollState(now) {
+  try { const m = runMonth(officeNow(now).date); if (!m) return null; return storedRun(m.year, m.month)?.status ?? "draft"; } catch { return null; }
+}
+export const TILE_MAX = 6;   // RT4a
 
 // QF1: the person's own open tasks that are overdue (oldest first) or due today, for the Needs you rows: [{ id, title, dueDate, overdue }]
 export const TASK_ROWS = 3;
@@ -120,7 +130,8 @@ function dueTasks(userId, now) {
 const num = (n) => (Number.isFinite(n) && n > 0 ? n : null);
 const tile = (key, c) => {
   const t = TILES[key];
-  return { key, label: t.label, href: t.href, icon: t.icon, dom: t.dom, count: num(t.count ? t.count(c) : null), late: num(t.late ? t.late(c) : null), always: Boolean(t.always) };
+  return { key, label: t.label, href: t.href, icon: t.icon, dom: t.dom, count: num(t.count ? t.count(c) : null), late: num(t.late ? t.late(c) : null), always: Boolean(t.always),
+    status: t.status ? t.status(c) ?? null : null };   // RT4a
 };
 // The kind's tiles the person may open, in order, each once (at most 8, not counting an always-shown tile: QF1), before the one-place rule.
 export function dashTiles(kind, c, limit = 8) {
@@ -163,14 +174,14 @@ export function attentionItems(kind, c) {
 // buttons); cards: the cards' links (announcements' View all, the team card's). Attention items come next, then the tiles not
 // already offered; a tile's page that is offered above isn't repeated.
 // QF1: an always-shown tile (My to-do) takes its page first, so it never steps aside; a Needs you row to that same destination would be
-// left out (the task rows go to ?task=<id>, so none is). The 8-tile limit counts the other tiles only.
+// left out (the task rows go to ?task=<id>, so none is). RT4a: TILE_MAX (6) counts every tile, the always-shown one too.
 export function dashPlan(kind, c, { hero = [], cards = [] } = {}) {
   const all = dashTiles(kind, c, Infinity);
   const always = all.filter((t) => t.always && ![...hero, ...cards].includes(t.href));
   const taken = new Set([...hero, ...cards, ...always.map((t) => t.href)]);
   const items = attentionItems(kind, c).filter((a) => !taken.has(a.href) && taken.add(a.href));
-  let n = 0;
-  const tiles = all.filter((t) => (t.always ? always.includes(t) : !taken.has(t.href) && taken.add(t.href) && n++ < 8));   // a page offered above frees its tile's place
+  let n = always.length;   // RT4a: My to-do takes one of the six
+  const tiles = all.filter((t) => (t.always ? always.includes(t) : !taken.has(t.href) && taken.add(t.href) && n++ < TILE_MAX));   // a page offered above frees its tile's place
   return { hero: [...hero], cards: [...cards], items, tiles };
 }
 // Every destination that appears more than once on a plan (none, by the rule above): [href]. A destination is the page AND its query:

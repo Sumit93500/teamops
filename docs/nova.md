@@ -26,6 +26,25 @@ Built in NOVA (2026-11-28). Nova answers questions about the signed-in person's 
 | `app/src/nova/chat.js` | the conversation, in memory only: cleared on sign out (`data/hooks.js` `signOutNow`) and whenever someone else is signed in |
 | `assets/js/data/demo-it.js` | the demo's IT person, made on first use (below) |
 
+## RT4a: NovaMark, Nova on a phone, voice never silent
+
+- **NovaMark** (`app/src/nova/NovaMark.jsx`): an original mark, a soft orb in the person's accent colour (`--ds-primary`, which `derive()`
+  keeps at 4.5:1 with `--ds-on-primary`) with one flowing "N" line in `--ds-on-primary`; the orb's rim lightens, never where the N runs. States:
+  **idle** (the halo breathes slowly), **listening** (a ring of twelve bars, moving in turn), **thinking** (three dots in place of the N),
+  **unread** (a small badge: a reply came while the panel was closed). `prefers-reduced-motion` and the app's Motion setting stop every loop.
+  It replaces the indigo-to-cyan sphere and the online dot on the button, the panel's header and its messages; it is on the sign-in page
+  ("Nova, your assistant, is ready once you sign in."), on About (the Assistant row) and is the browser tab's icon (`nova/favicon.js`: an SVG
+  data URL drawn from the page's colours, again when the theme or the accent changes; no HTML page was edited).
+- **On a phone** (560 px and narrower) the button leaves the top bar and floats at the bottom right (56 px), 16 px above the safe area
+  (`env(safe-area-inset-bottom)`) and the browser's own bar; `.main > .content` keeps an 88 px band under every page (screen only), so the end
+  of a page scrolls clear of it. Above 560 px nothing changed (72 px, the 72 px band). The drawer still hides it while open.
+- **Voice never fails silently** (`nova/voice.js` `VOICE_MESSAGES`): no speech-to-text in this browser (Firefox, for example; said in the
+  panel, not only by hiding the microphone), the microphone blocked for this site (with "click the padlock in the address bar, open Site
+  settings, set Microphone to Allow"), no microphone, the microphone in use by another app, nothing heard (an error, or a session that ended
+  with no words), no network (also checked before starting), a microphone that never started (no sound within 8 s), a page that isn't https.
+  **Test microphone** (a small line under the box, when Voice for Nova is on) asks for the microphone once and closes it at once; nothing is
+  recorded or kept.
+
 ## Voice (FX1)
 
 Browser speech only: `SpeechRecognition` (and the webkit-prefixed one) and `speechSynthesis`. No package, no backend, no request made by

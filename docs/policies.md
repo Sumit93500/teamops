@@ -69,9 +69,17 @@ Areas: Conduct, Time, People, Pay, Assets and IT, Help, Privacy.
 `policy-drafted` (a new policy, a draft changed, a next version saved), `policy-published`, `policy-retired`, `policy-acknowledged` (the
 Documents area). The detail names the policy, its key and the version: "POL-2 (leave), version 2".
 
+## One place for policy acknowledgements (RT4a)
+
+The Documents page's Company documents tab opens with one line, **Policy acknowledgements** ("2 of 10 policies wait for you to read and
+agree, in the Policy Library"), that opens this page's pending view, `help/policies.html?view=pending` (or `?view=acknowledged` when nothing
+waits). The list's **Acknowledgement** filter (Every policy, Pending, Acknowledged) is the same view; Pending means not yet agreed to the
+version in use (pending, or a new version). Nothing is stored by the line or the view.
+
 ## Reports
 
-In the Documents group, both `policies:manage`, counts only (never a policy's words): **Policy acknowledgement status**
+In the Documents group, both `policies:manage`, counts only (never a policy's words): **Policy Library acknowledgement status** (RT4a: the
+title, so it can't be taken for the Documents page's report, now **Company document acknowledgements**; the id is kept)
 (`policy-ack-status`: each published policy, its audience, acknowledged this version, an older version only, not yet) and **Policy versions**
 (`policy-versions`: every version, the one in use, the replaced ones and a next version in draft). Both are in `REPORT_COVERAGE.policies`.
 
