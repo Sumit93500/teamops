@@ -146,7 +146,7 @@ export default function Regularization() {
             </div>
           </div>
           <div className="table-wrap">
-            <table className="table table--tight" data-export-name="regularization-requests">
+            <table className="table table--tight" data-export-name="regularization-requests" data-export-exempt="the page's own Export writes it (the old exporter); filters are the page's own" data-filter-exempt="the page's own Export writes it (the old exporter); filters are the page's own">
               <thead><tr><th>Employee</th><th>Date</th><th>Issue</th><th>Recorded, requested</th><th>Reason</th><th>Status</th><th className="table__actions" hidden={tab !== "pending" || undefined}>Actions</th></tr></thead>
               <Nodes as="tbody" deps={[d, tab, search, current, canDecide]} build={() => {
                 if (pageRows.length) return pageRows.map((r) => row(r, tab, d.mineIds, on, canDecide));

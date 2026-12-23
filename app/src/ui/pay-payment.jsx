@@ -55,7 +55,7 @@ function FilesCard({ view, onMark }) {
     <Card id="pay-files" title="Bank files" meta={view.files.length ? plural(view.files.length, "file") : undefined}>
       {!view.files.length ? <p className="ds-hint">No file yet.</p> : (
         <div className="pp-scroll" tabIndex={0} role="region" aria-label="Bank files, scrolls sideways">
-          <table className="pp-table" id="pay-files-table">
+          <table className="pp-table" id="pay-files-table" data-export-exempt="the bank files of a run; each file downloads itself" data-filter-exempt="the bank files of a run; each file downloads itself">
             <thead><tr><th scope="col">File</th><th scope="col">Made</th><th scope="col" className="num">Payments</th><th scope="col" className="num">Total</th><th scope="col">Fingerprint</th><th scope="col">Actions</th></tr></thead>
             <tbody>
               {view.files.map((f) => (

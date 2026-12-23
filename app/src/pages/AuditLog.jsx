@@ -101,7 +101,7 @@ function Content() {
           <FilterSearch label="Words" value={f.q} onChange={set("q")} placeholder="In the action or the detail" />
         </FilterBar>
       </Card>
-      <Table title="Activity" columns={phone ? [columns[0], columns[3], columns[1], columns[2], columns[4], columns[5]] : columns} rows={data.rows} pageSize={10} page={page} onPageChange={setPage} tableId="al-table" empty="No rows for these filters." rowProps={(r) => ({ "data-kind": r.kind })} />
+      <Table title="Activity" columns={phone ? [columns[0], columns[3], columns[1], columns[2], columns[4], columns[5]] : columns} rows={data.rows} pageSize={10} page={page} onPageChange={setPage} tableId="al-table" exportWhen={canExport} empty="No rows for these filters." rowProps={(r) => ({ "data-kind": r.kind })} />
       <Modal open={Boolean(open)} onClose={() => setOpen(null)} title={open?.label ?? ""} id="al-panel" guard={false}
         footer={<button type="button" className="ds-btn ds-btn--primary" onClick={() => setOpen(null)}>Close</button>}>
         {open && <Kv id="al-panel-kv" rows={[["When", when(open.at)], ["Who", open.actor], ["Whom it concerns", open.person || "—"], ["Area", <Area key="a" area={open.area} />], ["Kind", <code key="k" className="al-code">{open.kind}</code>], ["Row", open.id], ["Detail", <span key="d" className="al-detail al-detail--full">{shown(open.detail) || "—"}</span>]]} />}

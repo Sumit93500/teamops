@@ -303,7 +303,7 @@ export default function MyAttendance() {
             <label className="ds-check" htmlFor="log-flagged"><input type="checkbox" id="log-flagged" checked={flaggedOnly} onChange={(e) => { setFlaggedOnly(e.target.checked); setPage(1); }} />{`Flagged only (${flaggedCount})`}</label>
           </div>
           <div className="table-wrap">
-            <table className="table table--tight">
+            <table className="table table--tight" data-export-exempt="the person's own month, drawn by hand (parked: move to the shared Table)" data-filter-exempt="the person's own month, drawn by hand (parked: move to the shared Table)">
               <thead><tr><th>Date</th><th>Check-in</th><th>Place</th><th>Check-out</th><th className="table__num">Hours</th><th>Shift</th><th className="table__num">Overtime</th><th>Status</th><th className="table__actions">Actions</th></tr></thead>
               <Nodes as="tbody" deps={[d, year, month, current, canFix, flaggedOnly]} build={() => {
                 if (pageDays.length) return pageDays.map((x) => logRow(x, today, on, canFix, stampOf(x), d.ot.get(x.date)));

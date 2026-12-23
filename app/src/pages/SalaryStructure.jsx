@@ -191,7 +191,6 @@ export default function SalaryStructure() {
           <p className="page-header__subtitle">How gross pay is built, and what gets deducted</p>
         </div>
         <div className="page-header__actions">
-          <button className="btn" type="button" data-permission="salary:view" data-export>Export</button>
         </div>
       </div>
       <div className="stack">

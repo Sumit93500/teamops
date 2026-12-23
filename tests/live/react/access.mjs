@@ -57,6 +57,8 @@ async function open(base, who, page, { width = 1280, theme = "light" } = {}) {
   return { ctx, t, errs, at: new URL(t.url()).pathname };
 }
 const read = (t) => t.evaluate(() => {
+  // RT4b: the table tools (Filters, Export, the chips) are new on every table and not on the old pages; read past them
+  if (!document.getElementById("rt4b-past")) document.head.append(Object.assign(document.createElement("style"), { id: "rt4b-past", textContent: ".tx-bar,.tx-filters,.tx-menu,.tx-chips-row{display:none!important}" }));
   const m = document.querySelector("main#main");
   if (!m) return null;
   document.querySelectorAll("[data-back-link]").forEach((e) => { e.style.display = "none"; });   // CI1: the app's shared back link is new on a child page: not part of the parity
@@ -183,6 +185,8 @@ if (ONLY.includes("D")) {
     String(USERS.filter((u) => u.status !== "inactive" && u.designation === d.title).length), "Edit"]);
   const shared = (t) => t.evaluate(() => {
     const tx = (s) => (s ?? "").replace(/\s+/g, " ").trim();
+    // RT4b: the table tools (Filters, Export, the chips) are new on every table and not on the old pages; read past them
+    if (!document.getElementById("rt4b-past")) document.head.append(Object.assign(document.createElement("style"), { id: "rt4b-past", textContent: ".tx-bar,.tx-filters,.tx-menu,.tx-chips-row{display:none!important}" }));
     const m = document.querySelector("main#main");
     // the department and role options are the store's and the config's now (D5, D6): masked here
     return [tx(m.querySelector(".page-header")?.innerText), tx(m.querySelector("aside")?.innerText.replace(/Select department[\s\S]*?Default role/, "Select department … Default role").replace(/Select role[\s\S]*?New employees/, "Select role … New employees"))];

@@ -366,9 +366,10 @@ const underFab = (t) => t.evaluate(() => {
     return s.visibility !== "hidden" && s.display !== "none" && b.width > 1 && b.height > 1 && b.left < f.right && b.right > f.left && b.top < f.bottom && b.bottom > f.top;
   }).map((e) => `${e.tagName.toLowerCase()} "${(e.textContent || e.value || "").trim().slice(0, 24)}"`);
 });
-const mark = (t, sel) => t.evaluate((s) => { const m = document.querySelector(s); if (!m) return null; const halo = m.querySelector(".nova-mark__halo"), bar = m.querySelector(".nova-mark__bar"), dot = m.querySelector(".nova-mark__dots circle");
-  return { state: m.dataset.state, badge: Boolean(m.querySelector(".nova-mark__badge")), halo: getComputedStyle(halo).animationName, bars: getComputedStyle(m.querySelector(".nova-mark__bars")).opacity, bar: getComputedStyle(bar).animationName,
-    dots: getComputedStyle(m.querySelector(".nova-mark__dots")).opacity, dot: getComputedStyle(dot).animationName, n: getComputedStyle(m.querySelector(".nova-mark__n")).opacity }; }, sel);
+// RT4b: the mark is the Pulse bars (five bars on the accent circle): idle still, listening out of step (nb-listen), thinking a ripple (nb-think)
+const mark = (t, sel) => t.evaluate((s) => { const m = document.querySelector(s); if (!m) return null; const bars = [...m.querySelectorAll(".nova-mark__bar")];
+  return { state: m.dataset.state, badge: Boolean(m.querySelector(".nova-mark__badge")), bars: bars.length, bar: getComputedStyle(bars[0]).animationName, delays: bars.map((b) => getComputedStyle(b).animationDelay),
+    durations: [...new Set(bars.map((b) => getComputedStyle(b).animationDuration))].length }; }, sel);
 if (ONLY.includes("N")) {
   console.log("\n--- N. Nova ---");
   for (const width of [412, 360, 320]) {
@@ -376,9 +377,11 @@ if (ONLY.includes("N")) {
     await go(n, "leave/team-leave.html");
     const top = await fabBox(n.t);
     await n.t.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight)); await sleep(n.t, 400);
+    const tucked = await n.t.evaluate(() => document.querySelector(".nova-launch")?.dataset.tucked ?? null);   // RT4b: scrolling down, Nova steps aside
+    await n.t.evaluate(() => window.scrollBy(0, -12)); await sleep(n.t, 400);   // RT4b: a small scroll up brings it back
     const end = await fabBox(n.t), hit = await underFab(n.t);
     check(`N1.${width}`, `${width}: Nova floats at the bottom right (56 px, inside the screen, out of the top bar), over a band under the content (88 px); at the end nothing to press is under it`,
-      top && top.w === 56 && !top.inBar && top.r <= top.vw - 8 && top.b <= top.vh - 8 && top.pos !== "auto" && top.band === "88px" && end.b === top.b && hit.length === 0, j({ top, end, hit }));
+      top && top.w === 56 && !top.inBar && top.r <= top.vw - 8 && top.b <= top.vh - 8 && top.pos !== "auto" && top.band === "88px" && end.b === top.b && hit.length === 0 && tucked === "true", j({ top, tucked, end, hit }));
     if (width === 412) {
       await n.t.emulateMedia({ media: "print" });
       const pr = await n.t.evaluate(() => getComputedStyle(document.querySelector(".main > .content")).paddingBottom);
@@ -398,7 +401,7 @@ if (ONLY.includes("N")) {
   check("N5", "1280: as before, a 72 px orb at the bottom right and the 72 px band", wide.w === 72 && wide.band === "72px" && wide.r <= wide.vw - 20, j(wide));
   // NovaMark on the button and the panel; idle breathes
   const idle = await mark(d.t, "#nova-open .nova-mark");
-  check("N6", "the button is NovaMark, idle: the halo breathes; no bars, no dots, the N shown", idle && idle.state === "idle" && idle.halo === "nm-breathe" && idle.bars === "0" && idle.dots === "0" && idle.n === "1" && !idle.badge, j(idle));
+  check("N6", "the button is NovaMark, idle: still (RT4b: the Pulse bars, five bars, no loop; was the breathing halo)", idle && idle.state === "idle" && idle.bars === 5 && idle.bar === "none" && !idle.badge, j(idle));
   await d.t.click("#nova-open"); await sleep(d.t, 400);
   const head = await mark(d.t, ".nova-head .nova-mark");
   check("N7", "the panel's header shows NovaMark too", head && head.state === "idle", j(head));
@@ -406,7 +409,7 @@ if (ONLY.includes("N")) {
   await d.t.fill("#nova-input", "my leave balance"); await d.t.press("#nova-input", "Enter");
   await sleep(d.t, 40);
   const thinking = await mark(d.t, ".nova-head .nova-mark");
-  check("N8", "thinking: three moving dots in place of the N while the answer comes", thinking && thinking.state === "thinking" && thinking.dots === "1" && thinking.n === "0" && thinking.dot === "nm-dot", j(thinking));
+  check("N8", "thinking: a ripple runs through the bars, left to right, while the answer comes (RT4b; was three dots in place of the N)", thinking && thinking.state === "thinking" && thinking.bar === "nb-think" && thinking.delays.every((x, i, a) => i === 0 || parseFloat(x) > parseFloat(a[i - 1])), j(thinking));
   await d.t.click("#nova-close"); await sleep(d.t, 1500);
   const unread = await mark(d.t, "#nova-open .nova-mark");
   await d.t.click("#nova-open"); await sleep(d.t, 400); await d.t.click("#nova-close"); await sleep(d.t, 300);
@@ -416,7 +419,7 @@ if (ONLY.includes("N")) {
   const fav = await d.t.evaluate(() => { const l = document.querySelector("link#nova-favicon"); const probe = document.createElement("i"); probe.style.color = "var(--ds-primary)"; document.body.appendChild(probe); const c = getComputedStyle(probe).color; probe.remove(); return { href: l?.getAttribute("href") ?? "", rel: l?.rel, primary: c }; });
   const favSvg = decodeURIComponent(fav.href.replace(/^data:image\/svg\+xml,/, ""));
   const hexOf = (c) => { const m = c.match(/color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/); const v = m ? [m[1], m[2], m[3]].map((x) => Math.round(x * 255)) : c.match(/[\d.]+/g).slice(0, 3).map(Number); return "#" + v.map((x) => x.toString(16).padStart(2, "0")).join(""); };
-  check("N10", "the favicon is NovaMark (the orb and the N) in the accent colour", fav.rel === "icon" && favSvg.includes("<circle") && favSvg.includes("<path d=\"M16 31") && favSvg.includes(`fill="${hexOf(fav.primary)}"`), j({ fav: favSvg.slice(0, 160), primary: fav.primary }));
+  check("N10", "the favicon is NovaMark (RT4b: the accent circle and the five bars; was the orb and the N) in the accent colour", fav.rel === "icon" && favSvg.includes("<circle") && (favSvg.match(/<rect /g) ?? []).length === 5 && favSvg.includes(`fill="${hexOf(fav.primary)}"`), j({ fav: favSvg.slice(0, 160), primary: fav.primary }));
   await d.ctx.close();
   // listening: the ring of bars
   d = await make("emp", { speech: { recognition: true, behave: "listen" }, motion: true });
@@ -424,13 +427,13 @@ if (ONLY.includes("N")) {
   await d.t.click("#nova-voice-notice-ok").catch(() => {});
   await d.t.click("#nova-mic"); await sleep(d.t, 200);
   const listening = await mark(d.t, ".nova-head .nova-mark");
-  check("N11", "listening: the ring of twelve bars moves in turn while the microphone is on", listening && listening.state === "listening" && listening.bars === "1" && listening.bar === "nm-bar" && listening.halo === "none", j(listening));
+  check("N11", "listening: the bars move out of step while the microphone is on (RT4b; was the ring of twelve bars)", listening && listening.state === "listening" && listening.bar === "nb-listen" && listening.durations >= 4, j(listening));
   await d.t.click("#nova-mic"); await d.ctx.close();
   // reduced motion: every loop rests, the states still differ by shape
   d = await make("emp", { reduced: true, motion: true });
   await go(d, LANDING.emp);
   const rm = await mark(d.t, "#nova-open .nova-mark");
-  check("N12", "prefers-reduced-motion: the halo does not breathe", rm && rm.halo === "none", j(rm));
+  check("N12", "prefers-reduced-motion: the bars stand still (RT4b; was: the halo does not breathe)", rm && rm.bar === "none", j(rm));
   await d.ctx.close();
   // the sign-in page and About
   d = await make(null);
@@ -450,7 +453,7 @@ if (ONLY.includes("N")) {
       const parse = (c) => { const x = c.match(/color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/); return x ? [x[1] * 255, x[2] * 255, x[3] * 255] : c.match(/[\d.]+/g).slice(0, 3).map(Number); };
       const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
       const m = document.querySelector("#nova-open .nova-mark");
-      const body = parse(getComputedStyle(m.querySelector(".nova-mark__stop2")).stopColor), ink = parse(getComputedStyle(m.querySelector(".nova-mark__n")).stroke);
+      const body = parse(getComputedStyle(m.querySelector(".nova-mark__orb")).fill), ink = parse(getComputedStyle(m.querySelector(".nova-mark__bar")).fill);   // RT4b: the circle and its bars (was the orb's stop and the N)
       const a = lum(body), b = lum(ink);
       const [r, g, bl] = body, mx = Math.max(r, g, bl), mn = Math.min(r, g, bl);
       const hue = mx === mn ? null : Math.round(((mx === r ? (g - bl) / (mx - mn) : mx === g ? 2 + (bl - r) / (mx - mn) : 4 + (r - g) / (mx - mn)) * 60 + 360) % 360);
@@ -458,7 +461,7 @@ if (ONLY.includes("N")) {
     })]);
     await m.ctx.close();
   }
-  check("N15", "the N on the orb is 4.5:1 or more for every accent (default, #FFE066, black, blue), light and dark", rows.every(([, , r]) => r.ratio >= 4.5), j(rows));
+  check("N15", "the bars on the circle (RT4b; was the N on the orb) are 4.5:1 or more for every accent (default, #FFE066, black, blue), light and dark", rows.every(([, , r]) => r.ratio >= 4.5), j(rows));
   const def = rows.filter(([, a]) => a === "default").map(([, , r]) => r.hue);
   check("N16", "not blue by default: at the default accent the orb is the accent (deep teal), not a blue hue", def.every((h) => h !== null && (h < 200 || h > 250)), j(def));
 }

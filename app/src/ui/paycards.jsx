@@ -72,7 +72,7 @@ export function TaxExplain({ userId }) {
             ["Health and education cess", rupees(Math.round(t.annual.cess))], ["Tax for the year", rupees(Math.round(t.annual.total))], ["An even month's share", rupees(t.monthly)]].map(([k, v]) => <div className="kv__row" key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
         </dl>
         <h3 className="ds-card__title">Your months</h3>
-        <table className="table" id="tax-months"><thead><tr><th>Month</th><th className="num">Paid</th><th className="num">Tax taken</th><th>Figures</th></tr></thead>
+        <table className="table" id="tax-months" data-export-exempt="a card of the person's own pay, month by month" data-filter-exempt="a card of the person's own pay, month by month"><thead><tr><th>Month</th><th className="num">Paid</th><th className="num">Tax taken</th><th>Figures</th></tr></thead>
           <tbody>{d.months.map((x) => <tr key={x.key}><td>{monthLabel(x.key)}</td><td className="num">{x.pay ? rupees(x.pay.gross) : "—"}</td><td className="num">{x.pay ? rupees(x.pay.deductions.tds) : "—"}</td><td>{x.pay ? (x.final ? "Final" : "Draft, not final") : "—"}</td></tr>)}</tbody></table>
         <h3 className="ds-card__title">Slabs, {t.regime === "old" ? "old" : "new"} regime</h3>
         <ul id="tax-slabs">{slabs.map((s) => <li key={`${s[0]}${s[1]}`}>{`${slabText(s)}: ${s[2] === 0 ? "nil" : pct(s[2])}`}</li>)}</ul>
@@ -153,7 +153,7 @@ export function SalaryPlan({ userId, name }) {
         {d.ctc ? (
           <>
             {d.ctc.unverified && <UnverifiedNote id="ctc-unverified" />}
-            <table className="table" id="ctc-table"><thead><tr><th>Part</th><th className="num">A month</th><th className="num">A year</th></tr></thead>
+            <table className="table" id="ctc-table" data-export-exempt="a card of the person's own pay parts" data-filter-exempt="a card of the person's own pay parts"><thead><tr><th>Part</th><th className="num">A month</th><th className="num">A year</th></tr></thead>
               <tbody>
                 {[["Gross pay", d.ctc.monthly.gross], ["Employer provident fund", d.ctc.monthly.employer.pf], ["Employer EDLI and PF admin charge", d.ctc.monthly.employer.edli + d.ctc.monthly.employer.pfAdmin], ["Employer state insurance", d.ctc.monthly.employer.esi],
                   ["Employer labour welfare fund", d.ctc.monthly.employer.lwf], ["Gratuity accrual (a cost, not paid out now)", d.ctc.monthly.employer.gratuity], ["Cost to company", d.ctc.monthly.total]].map(([k, v]) => <tr key={k}><td>{k}</td><td className="num">{rupees(v)}</td><td className="num">{rupees(v * 12)}</td></tr>)}

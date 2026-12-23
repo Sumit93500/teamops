@@ -89,7 +89,7 @@ function Content() {
         </div>
         {r.rows.length === 0 ? <EmptyState title="Nobody to show" text="No one matches these filters." /> : (
           <div className="rs-wrap" role="region" aria-label={`Roster, ${label}`} tabIndex={0}>
-            <table className={`rs-grid${compact ? " rs-grid--month" : ""}`} id="rs-grid">
+            <table className={`rs-grid${compact ? " rs-grid--month" : ""}`} id="rs-grid" data-export-exempt="the roster grid (people by days), a planning view with its own filters" data-filter-exempt="the roster grid (people by days), a planning view with its own filters">
               <thead>
                 <tr>
                   <th scope="col" className="rs-head rs-head--person">Person</th>

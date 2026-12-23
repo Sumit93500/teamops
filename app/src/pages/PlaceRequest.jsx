@@ -69,7 +69,7 @@ function Requests() {
   if (!d.temps.length && !d.changes.length) return <Card id="place-requests" title="Your requests"><p className="text-muted" id="place-requests-none">You haven't asked for a place or a change yet.</p></Card>;
   return (
     <Card id="place-requests" title="Your requests">
-      <div className="table-wrap"><table className="table pl-requests">
+      <div className="table-wrap"><table className="table pl-requests" data-export-exempt="the person's own place requests, drawn by hand (parked: move to the shared Table)" data-filter-exempt="the person's own place requests, drawn by hand (parked: move to the shared Table)">
         <thead><tr><th scope="col">Request</th><th scope="col">Place</th><th scope="col">Where it stands</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>
           {d.temps.map((p) => (

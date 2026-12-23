@@ -86,7 +86,7 @@ export default function Directory() {
         <FilterSelect label="Designation" value={f.designation} onChange={set("designation")} options={d.choices.designations} allLabel="All designations" />
         {d.hr && <FilterSelect label="Employment type" value={f.employmentType} onChange={set("employmentType")} options={d.choices.employmentTypes} allLabel="All types" />}
       </FilterBar>
-      <Table title={`${d.rows.length} ${d.rows.length === 1 ? "person" : "people"}`} columns={columns} rows={d.rows} rowKey={(r) => r.id} pageSize={10} empty="No one matches." tableId="dir-table" />
+      <Table title={`${d.rows.length} ${d.rows.length === 1 ? "person" : "people"}`} columns={columns} rows={d.rows} rowKey={(r) => r.id} pageSize={10} empty="No one matches." tableId="dir-table" exportWhen={d.may} />
     </OwnPage>
   );
 }

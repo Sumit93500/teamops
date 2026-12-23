@@ -201,7 +201,7 @@ export default function FinanceDashboard() {
             </div>
           </div>
           <div className="table-wrap">
-            <table className="table" data-export-name="finance-dashboard-payroll">
+            <table className="table" data-export-name="finance-dashboard-payroll" data-export-exempt="a dashboard card; the dashboard's own Export writes it with the numbers" data-filter-exempt="a dashboard card; the dashboard's own Export writes it with the numbers">
               <thead><tr><th>Employee</th><th className="table__num">Gross</th><th className="table__num">Deductions</th><th className="table__num">Net pay</th><th>Status</th></tr></thead>
               <Nodes as="tbody" id="fin-run-rows" build={() => (d.run ? d.run.rows.map(buildRow) : [])} deps={[d]} />
             </table>

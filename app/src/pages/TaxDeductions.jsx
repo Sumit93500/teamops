@@ -90,7 +90,6 @@ export default function TaxDeductions() {
           <p className="page-header__subtitle" id="tax-subtitle">{`Statutory deductions, filing dates and tax slabs for ${label}`}</p>
         </div>
         <div className="page-header__actions">
-          <button className="btn" type="button" data-permission="reports:export" hidden={!canExport || undefined} data-export>Export</button>
           <NotBuilt what="Generate challans" className="btn btn--primary" data-permission="tax:manage" hidden={!canManage || undefined}>Generate challans</NotBuilt>
         </div>
       </div>
@@ -108,14 +107,14 @@ export default function TaxDeductions() {
                 <h3 className="card__title">Statutory deductions</h3>
                 <span className="card__meta" id="tax-month">{label}</span>
               </div>
-              <Table bare pager={false} oldExport exportName="statutory-deductions" tableClass="table table--fit" columns={deductionColumns} rows={DEDUCTIONS} rowKey={(r) => r[0]} />
+              <Table bare pager={false} oldExport exportName="statutory-deductions" exportWhen={canExport} tableClass="table table--fit" columns={deductionColumns} rows={DEDUCTIONS} rowKey={(r) => r[0]} />
             </section>
             <section className="card">
               <div className="card__header">
                 <h3 className="card__title">Tax slabs, new regime</h3>
                 <span className="card__meta">Highlighted: annual income of ₹9,00,000</span>
               </div>
-              <Table bare pager={false} oldExport exportName="tax-slabs" columns={slabColumns} rows={SLABS} rowKey={(r) => r[0]} rowProps={(r) => ({ className: r[2] ? "slab-row is-current" : "slab-row" })} />
+              <Table bare pager={false} oldExport exportName="tax-slabs" exportWhen={canExport} columns={slabColumns} rows={SLABS} rowKey={(r) => r[0]} rowProps={(r) => ({ className: r[2] ? "slab-row is-current" : "slab-row" })} />
             </section>
             <p className="form-hint" id="slab-note">{`These rates apply only after a ${rupees(TAX_SAMPLE.standardDeduction)} standard deduction. If what's left is ${rupees(TAX_SAMPLE.rebateLimit)} or less there's no tax at all, and above it the tax is never more than the amount over ${rupees(TAX_SAMPLE.rebateLimit)}, so the highlighted ${rupees(SLAB_EXAMPLE)} pays ${tax ? `${rupees(tax)} a year` : "nothing"}.`}</p>
             <div className="alert alert--warning">These slabs and rates are sample values for the design. When the real app is built, use the current government rates. Professional tax also depends on the state, so it is set per work location.</div>

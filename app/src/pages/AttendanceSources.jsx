@@ -98,7 +98,7 @@ function ImportDialog({ source, userId, onClose, done }) {
           <div id="as-check" role="status">
             <p className="a2-check"><Pill tone="success">{`${plural(check.days.length, "day")} ready`}</Pill>{check.problems.length > 0 && <Pill tone="warning">{`${plural(check.problems.length, "row")} left out`}</Pill>}<span className="a2-help">Nothing has been added yet.</span></p>
             {check.days.length > 0 && (
-              <div className="a2-scroll" tabIndex={0} role="region" aria-label="Days to add"><table className="a2-table" id="as-days"><thead><tr><th scope="col">Person</th><th scope="col">Day</th><th scope="col">In</th><th scope="col">Out</th></tr></thead>
+              <div className="a2-scroll" tabIndex={0} role="region" aria-label="Days to add"><table className="a2-table" id="as-days" data-export-exempt="the rows of a file being imported, shown only to check it" data-filter-exempt="the rows of a file being imported, shown only to check it"><thead><tr><th scope="col">Person</th><th scope="col">Day</th><th scope="col">In</th><th scope="col">Out</th></tr></thead>
                 <tbody>{check.days.slice(0, 50).map((d) => <tr key={`${d.userId}-${d.date}`}><td>{d.name}</td><td>{d.day}</td><td>{d.in}</td><td>{d.out ?? "None"}</td></tr>)}</tbody></table></div>
             )}
             {check.days.length > 50 && <p className="a2-help">{`And ${check.days.length - 50} more.`}</p>}

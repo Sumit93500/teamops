@@ -63,7 +63,7 @@ function Content() {
   return (
     <div className="fs-page">
       <PageHeader title={s.own ? "Your final settlement" : `Final settlement: ${s.name}`} subtitle={s.status === "draft" ? "A draft: worked out from today's records" : undefined}
-        actions={<>{s.own && <SettlementTag status={s.status} />}<button type="button" className="ds-btn" id="settlement-print" onClick={() => window.print()}>Print or save as PDF</button></>} />
+        actions={<>{s.own && <SettlementTag status={s.status} />}<button type="button" className="ds-btn" id="settlement-pdf" onClick={async (e) => { const b = e.currentTarget; b.disabled = true; try { const { sheetPdf } = await import("../ui/sheetPdf.js"); await sheetPdf(document.getElementById("settlement"), { name: `settlement-${s.id}`, title: `Final settlement ${s.id}`, actorId: userId }); } finally { b.disabled = false; } }}>Download PDF</button>{/* RT4b: one A4 page (ui/sheetPdf.js) */}<button type="button" className="ds-btn" id="settlement-print" onClick={() => window.print()}>Print or save as PDF</button></>} />
       <div className="ds-stack">
         {!s.own && <Manage s={s} />}
         <Statement s={s} />

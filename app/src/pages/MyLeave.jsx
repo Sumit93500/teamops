@@ -148,7 +148,7 @@ export default function MyLeave() {
             </div>
 
             <div className="table-wrap">
-              <table className="table" {...cols.table}>
+              <table className="table" {...cols.table} data-export-exempt="the person's own leave, drawn by hand (parked: move to the shared Table)" data-filter-exempt="the person's own leave, drawn by hand (parked: move to the shared Table)">
                 <thead>
                   <tr>
                     {HEADS.map((h, i) => <th key={h} className={i === 2 ? "table__num" : i === 5 ? "table__actions" : undefined} {...cols.th()}>{h}</th>)}

@@ -45,7 +45,7 @@ function BudgetGrid({ month, me }) {
   return (
     <form id="budget-form" noValidate onSubmit={save}>
       <div className="table-wrap">
-        <table className="table te-budget" id="budget-grid">
+        <table className="table te-budget" id="budget-grid" data-export-exempt="the budget form: one amount to type per department and category" data-filter-exempt="the budget form: one amount to type per department and category">
           <caption className="sr-only">{`Budgets for ${monthWords(month)}, in rupees, by department and category`}</caption>
           <thead><tr><th scope="col">Department</th>{BUDGET_KEYS.map((c) => <th scope="col" key={c}>{BUDGET_CATEGORIES[c]}</th>)}</tr></thead>
           <tbody>

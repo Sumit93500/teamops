@@ -57,9 +57,22 @@ def collect():
             continue
         seen[key] = {"name": key[0], "version": key[1], "licence": licence_of(pkg), "home": home_of(pkg), "texts": texts_of(folder)}
         todo += [(n, folder) for n in sorted(pkg.get("dependencies", {}))]
+        todo += [(n, folder) for n in sorted(pkg.get("optionalDependencies", {}))]   # RT4b: installed ones ship too (jspdf's html2canvas, dompurify, ...)
     return sorted(seen.values(), key=lambda p: (p["name"].lower(), p["version"]))
 
+# RT4b (2026-12-23): open material the app ships that is not an npm package: (name, version, licence, home, licence file under the repo)
+EMBEDDED = [("Inter (font subset)", "4.1", "OFL-1.1", "https://github.com/rsms/inter", os.path.join("app", "src", "ui", "pdfFont-OFL.txt"),
+             "Inter Regular and SemiBold, subset to Latin and the rupee sign (U+20B9), embedded in app/src/ui/pdfFont.js for the PDF exports.")]
+
+def embedded():
+    out = []
+    for name, version, lic, home, rel, note in EMBEDDED:
+        t = open(os.path.join(ROOT, rel), encoding="utf-8").read().replace("\r\n", "\n").strip()
+        out.append({"name": name, "version": version, "licence": lic, "home": home, "texts": [(os.path.basename(rel), note + "\n\n" + t)]})
+    return out
+
 def render(pkgs):
+    extra = embedded()
     lines = ["THIRD-PARTY NOTICES", "",
              "OfficeOS is proprietary software: Copyright (c) 2026 Sumit Yadav. All rights reserved. See LICENSE.",
              "It is built with the open-source packages below, each under its own licence, reproduced as the package ships it.",
@@ -74,6 +87,12 @@ def render(pkgs):
             lines += ["", f"(The package ships no licence file. Its package.json states: {p['licence']}.)"]
         for f, t in p["texts"]:
             lines += ["", f"--- {f} ---", t]
+    if extra:   # RT4b
+        lines += ["", "=" * 78, f"Also shipped, not an npm package ({len(extra)}):"]
+        for p in extra:
+            lines += ["", "=" * 78, f"{p['name']} {p['version']}", f"Licence: {p['licence']}", f"Home: {p['home']}"]
+            for f, t in p["texts"]:
+                lines += ["", f"--- {f} ---", t]
     return "\n".join(lines) + "\n"
 
 if __name__ == "__main__":

@@ -279,7 +279,7 @@ export default function EmployeeDashboard() {
             <Link className="link text-sm" to={pageUrl("attendance/my-attendance.html")}>View full month</Link>
           </div>
           <div className="table-wrap">
-            <table className="table">
+            <table className="table" data-export-exempt="a dashboard card of a few rows" data-filter-exempt="a dashboard card of a few rows">
               <thead>
                 <tr><th>Date</th><th>Check-in</th><th>Check-out</th><th className="table__num">Hours</th><th>Status</th></tr>
               </thead>

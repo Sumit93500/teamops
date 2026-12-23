@@ -83,7 +83,7 @@ function Frame({ id, label, summary, empty, above, legend, table, describe, init
       {legend && <ul className="ds-chart__legend" aria-label="Legend">{legend(rid)}</ul>}
       {footnote && <p className="ds-chart__credit">{footnote}</p>}
       <div className={showTable ? "ds-chart__table-wrap" : "visually-hidden"}>
-        <table className="ds-chart__table">
+        <table className="ds-chart__table" data-export-exempt="a chart's own figures, read out to screen readers" data-filter-exempt="a chart's own figures, read out to screen readers">
           <caption>{label}</caption>
           <thead><tr>{table.head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
           <tbody>{table.rows.map((r, i) => <tr key={i}>{r.map((c, k) => (k ? <td key={k}>{c}</td> : <th key={k} scope="row">{c}</th>))}</tr>)}</tbody>

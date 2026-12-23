@@ -219,7 +219,7 @@ export default function HrDashboard() {
               <Link className="link text-sm" to={pageUrl("attendance/shifts.html")}>Shifts</Link>
             </div>
             <div className="table-wrap">
-              <table className="table">
+              <table className="table" data-export-exempt="a dashboard card of a few rows" data-filter-exempt="a dashboard card of a few rows">
                 <thead><tr><th>Shift</th><th>Hours</th><th className="table__num">People</th><th className="table__num">In</th><th className="table__num">Incomplete</th></tr></thead>
                 <tbody>
                   {d.byShift.length ? d.byShift.map((s) => (
@@ -239,7 +239,7 @@ export default function HrDashboard() {
               <span className="card__meta">Last 7 days</span>
             </div>
             <div className="table-wrap">
-              <table className="table">
+              <table className="table" data-export-exempt="a dashboard card of a few rows" data-filter-exempt="a dashboard card of a few rows">
                 <thead><tr><th>Employee</th><th>Date</th><th>Place</th><th>Why</th></tr></thead>
                 <tbody>
                   {d.flagged.length ? d.flagged.map((x) => (
@@ -265,7 +265,7 @@ export default function HrDashboard() {
             </div>
           </div>
           <div className="table-wrap">
-            <table className="table" data-export-name="hr-dashboard-leave-requests">
+            <table className="table" data-export-name="hr-dashboard-leave-requests" data-export-exempt="a dashboard card; the dashboard's own Export writes it with the numbers" data-filter-exempt="a dashboard card; the dashboard's own Export writes it with the numbers">
               <thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th className="table__num">Days</th><th>Status</th></tr></thead>
               <Nodes as="tbody" id="leave-rows" build={() => (shown.length ? shown.map(leaveRow) : [emptyRow(d.all.length ? "No requests match these filters." : "No leave requests yet.")])} deps={[d, search, status]} />
             </table>

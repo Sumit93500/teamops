@@ -293,7 +293,7 @@ export default function AdminDashboard() {
               </div>
             </div>
             <div className="table-wrap">
-              <table className="table table--tight" data-export-name="admin-dashboard-attendance">
+              <table className="table table--tight" data-export-name="admin-dashboard-attendance" data-export-exempt="a dashboard card; the dashboard's own Export writes it with the numbers" data-filter-exempt="a dashboard card; the dashboard's own Export writes it with the numbers">
                 <thead>
                   <tr><th>Employee</th><th>ID</th><th>Department</th><th>Shift</th><th>Status</th><th>Check-in</th><th className="table__num">Hours</th></tr>
                 </thead>

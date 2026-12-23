@@ -305,7 +305,7 @@ if (ONLY.includes("R")) {
   await go(n, `${REP}?id=policy-ack-status`);
   const rows = await t.evaluate(() => [...document.querySelectorAll("#rep-table tbody tr")].map((r) => r.innerText));
   check("R2", "Policy acknowledgement status: one row per published policy; Code of conduct counts 2", rows.length === 8 && /Code of conduct/.test(rows.find((r) => /Code of conduct/.test(r)) ?? "") && /\b2\b/.test(rows.find((r) => /Code of conduct/.test(r)) ?? ""), j(rows.slice(0, 2)));
-  const dl = t.waitForEvent("download"); await clip(t, "#rep-export"); await dl;
+  const dl = t.waitForEvent("download"); await clip(t, ".tx-btn--export"); await clip(t, "#rep-export"); await dl;   /* RT4b: Export is the table's menu (Excel, PDF, CSV); its CSV is the report's own file */
   const ex = (await events(t)).filter((e) => e.kind === "report-exported");
   check("R3", "its CSV writes one audit row", ex.length === 1 && ex[0].detail === "report policy-ack-status: 8 rows", j(ex));
   await go(n, `${REP}?id=policy-versions`);

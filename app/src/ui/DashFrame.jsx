@@ -1,5 +1,5 @@
 // SD1: the layout every dashboard shares, from one config per role (ui/dashConfig.js). SD2 redesigned it:
-//   the hero         ONLY on the person's home dashboard (their role's landing page): a soft mesh, "Good morning, Sneha" with a wave,
+//   the hero         ONLY on the person's home dashboard (their role's landing page): a soft mesh (RT4b: the day arc and roster dots, ui/heroArc.jsx), "Good morning, Sneha" with a wave,
 //                    chips for today's attendance ("Checked in at 9:12 AM ✓"), the shift and the office date, and the Check in / Check out panel
 //                    (CI1: the only place it is offered). Any other page framed here (a dashboard that isn't the person's home) has the
 //                    shared PageHeader instead.
@@ -31,6 +31,7 @@ import { ShiftLine } from "./shifts.jsx";
 import { initialsFrom } from "../shell/media.js";
 import { dashCounts, dashPlan, TEAM_ATTENDANCE, TONE_DOM } from "./dashConfig.js";
 import CheckInPanel from "./CheckInPanel.jsx";   // CI1
+import HeroArc, { bannerState, useCheckInRipple } from "./heroArc.jsx";   // RT4b: the check-in banner
 import { RecognitionCard } from "./feedback.jsx";   // PM1
 import { PollCard } from "./polls.jsx";   // EN1
 import { dashboardPoll } from "../../../assets/js/data/polls.js";
@@ -74,18 +75,20 @@ export function useHome() {
 function useToday(userId) {
   const canMark = useCan("attendance:mark");
   const today = todayIso();
-  const d = useData(() => { const day = shiftDayFor(userId, today); return { words: todayWords(day), needed: markNeeded(day) || Boolean(day?.checkIn && day?.checkOut) }; }, [userId, today]);
+  const d = useData(() => { const day = shiftDayFor(userId, today); return { day, words: todayWords(day), needed: markNeeded(day) || Boolean(day?.checkIn && day?.checkOut) }; }, [userId, today]);
   // AT1: the button only when today still needs a punch (one action, one place: the hero); the chip says where the day stands
   // CI1: the hero holds the Check in / Check out panel (ui/CheckInPanel.jsx) while today needs a punch, and after the check-out (the fix link)
-  return { today, words: d.words, showPanel: canMark && d.needed };
+  return { today, words: d.words, showPanel: canMark && d.needed, day: d.day };   // RT4b: the day, for the banner's arc
 }
 
-function Hero({ actions, today, words, showPanel }) {
+function Hero({ actions, today, words, showPanel, day }) {
   const { user, role, userId } = useSession();
   const minutes = officeNow().minutes;
+  const state = bannerState(day);   // RT4b
+  const ripple = useCheckInRipple(state);
   return (
-    <section className="dh-hero" id="dash-hello" aria-labelledby="dash-greeting">
-      <div className="dh-mesh" aria-hidden="true"><span className="dh-mesh__shape" /><span className="dh-mesh__shape" /><span className="dh-mesh__shape" /></div>
+    <section className="dh-hero" id="dash-hello" aria-labelledby="dash-greeting" data-banner={state}>
+      <HeroArc day={day} state={state} />{/* RT4b: the day arc and the roster dots, in place of the drifting mesh */}
       <div className="dh-hero__main">
         <div className="dh-hero__head">
           <h1 id="dash-greeting">{greetingFor(minutes)}, {firstName(user?.name)}</h1><span className="dh-wave" aria-hidden="true">👋</span>
@@ -96,7 +99,7 @@ function Hero({ actions, today, words, showPanel }) {
           <li><span className="dom-chip dh-chip" data-dom="neutral" id="dash-date">{weekdayName(today)}, {formatDay(today, true)}</span></li>
           {words && (
             <li><span className="dom-chip dh-chip" data-dom={TODAY_DOM[words.tone]} id="dash-today" role="status">
-              <span className="dh-chip__dot" aria-hidden="true" />{words.text}{words.tick && <span className="dh-chip__tick" aria-hidden="true"> ✓</span>}
+              <span className="dh-chip__dot" aria-hidden="true">{ripple > 0 && <span className="b4-ripple" key={ripple} />}</span>{words.text}{words.tick && <span className="dh-chip__tick" aria-hidden="true"> ✓</span>}
             </span></li>
           )}
           {!showPanel && <li className="dh-chips__shift"><ShiftLine userId={userId} id="dash-shift" compact /></li>}   {/* CI2: in the panel while it shows */}
@@ -234,7 +237,7 @@ function TeamToday({ taskOverdue }) {
 export default function DashFrame({ kind, numbers = null, actions = null, title = "Dashboard", subtitle = "", children }) {
   const { userId, role } = useSession();
   const home = useHome();
-  const { today, words, showPanel } = useToday(userId);
+  const { today, words, showPanel, day } = useToday(userId);
   const c = useData(() => dashCounts(userId, role?.key), [userId, role?.key]);
   const team = kind === "emp" && c.manager;
   const praise = useData(() => recognition(userId).length > 0, [userId]);
@@ -242,7 +245,7 @@ export default function DashFrame({ kind, numbers = null, actions = null, title 
   const plan = dashPlan(kind, c, { hero: [], cards: [ANNOUNCEMENTS, ...(team ? [TEAM_ATTENDANCE] : [])] });
   return (
     <div className={`dh${home ? " dh--home" : ""}`} data-dash={kind} data-home={home ? "" : undefined}>
-      {home ? <Hero actions={actions} today={today} words={words} showPanel={showPanel} />
+      {home ? <Hero actions={actions} today={today} words={words} showPanel={showPanel} day={day} />
         : <PageHeader title={title} subtitle={subtitle} actions={actions} />}
       <div className={`dh-grid m-stagger${team ? " dh-grid--team" : ""}`}>
         {numbers && <div className="dh-cell dh-cell--kpis">{numbers}</div>}

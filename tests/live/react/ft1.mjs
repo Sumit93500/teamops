@@ -292,14 +292,14 @@ if (ONLY.includes("R")) {
   console.log("\n--- R. Reports ---");
   const n = await make("admin"), t = n.t;
   await go(n, "reports/reports.html");
-  const heads = await texts(t, ".cd-group__title");
-  check("R1", "the Reports page has the new Assets and IT and Admin groups", heads.includes("Assets and IT") && heads.includes("Admin"), j(heads));
+  const heads = (await texts(t, ".cd-group__title")).map((x) => x.split("\n")[0].trim());   /* RT4b: the groups are the sidebar's modules (a title carries its count); Admin's reports sit under Setup */
+  check("R1", "the Reports page has the Assets and IT and Setup groups", heads.includes("Assets and IT") && heads.includes("Setup"), j(heads));
   const ids = await t.evaluate(() => [...document.querySelectorAll(".cd-report")].map((a) => a.dataset.report));
   check("R2", "the new reports are listed for the Admin", ["exit-pipeline", "asset-recovery", "onboarding-documents", "exit-documents", "tickets-age-sla", "salary-tickets", "connected-apps", "masters-usage"].every((x) => ids.includes(x)), j(ids));
   await go(n, "reports/reports.html?id=connected-apps");
   const rows = await t.evaluate(() => document.querySelectorAll("#rep-table tbody tr").length);
   check("R3", "Connected apps status runs: nine rows", rows === 9, rows);
-  const dl = t.waitForEvent("download"); await clip(t, "#rep-export"); await dl;
+  const dl = t.waitForEvent("download"); await clip(t, ".tx-btn--export"); await clip(t, "#rep-export"); await dl;   /* RT4b: Export is the table's menu (Excel, PDF, CSV); its CSV is the report's own file */
   const ex = (await events(t)).filter((e) => e.kind === "report-exported");
   check("R4", "the CSV writes ONE audit row with the report id and the row count", ex.length === 1 && ex[0].detail === "report connected-apps: 9 rows", j(ex));
   await go(n, "reports/reports.html?id=exit-pipeline");

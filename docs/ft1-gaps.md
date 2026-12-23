@@ -36,7 +36,10 @@ only**: no stored record is rewritten, and no route, id or permission name that 
 ## Reports for every module
 
 `REPORT_COVERAGE` in `assets/js/data/reports-ft1.js` lists every permission module: the reports that cover it, or why none should. The FT1
-harness checks it: **modules with at least one report 46 of 46** (20 deliberate exceptions, each with its reason). Each new report follows the
+harness checks it: **modules with at least one report 46 of 46** (20 deliberate exceptions, each with its reason). RT4b closed the 20
+exceptions (`assets/js/data/reports-rt4b.js`, 17 new reports; each line in `REPORT_COVERAGE` keeps the old reason in a comment): all 67 permission
+modules have a report, every report opens as a table with Filters and Export (Excel, PDF and the report's own CSV), and the Reports page lists
+them module by module in the sidebar's order and colours (`tests/live/react/rt4b.mjs` R). Each new report follows the
 catalog's rules (`assets/js/data/reports.js`): the permission first, then the module's own scope, then whether the Admin turned it off; filters,
 saved views, and a CSV export that writes ONE audit row with the report id and the row count, never data. Grievances and anonymous tickets keep
 their redaction (counts only); HR's restriction rules are unchanged.

@@ -148,7 +148,7 @@ function Content() {
         </form>
       </Card>
       <Card id="leave-bands" title="By band" meta="Sample numbers" footer={<span className="ds-card__meta">A person is an intern if their employment type says so; otherwise Under 1 year until their first work anniversary and Over 1 year from that day. Whether the Occupational Safety, Health and Working Conditions Code's annual leave rule covers this office is not confirmed: it is a note, not enforced. Until the payroll step reads the policy, only leave applied for as Unpaid leave is deducted from pay.</span>}>
-        <Table bare pager={false} columns={columns} rows={TYPES.map(([type, label]) => ({ type, label }))} rowKey={(r) => r.type} />
+        <Table bare pager={false} filterExempt="the policy grid: one row per leave type, each edited in place" columns={columns} rows={TYPES.map(([type, label]) => ({ type, label }))} rowKey={(r) => r.type} />
       </Card>
       <Card id="leave-close" title="Close a leave year" meta="Once a year, by an Admin">
         {open.length ? (

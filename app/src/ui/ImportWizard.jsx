@@ -186,7 +186,7 @@ export default function ImportWizard({ spec }) {
               </div>
             </Card>
             <Card id="preview-card" title="The first rows" meta={countText(Math.min(5, check.rows.length), check.rows.length, "row")}>
-              <Table bare tableClass="table table--tight" columns={previewCols} rows={check.rows.slice(0, 5)} rowKey={(r) => r.row} tableId="preview-table" />
+              <Table bare tableClass="table table--tight" exportExempt="the first five rows of the person's own file, shown only to check it" filterExempt="a five-row preview" columns={previewCols} rows={check.rows.slice(0, 5)} rowKey={(r) => r.row} tableId="preview-table" />
             </Card>
             <Card id="problems-card" title="Problems" footer={check.problems.length ? <span className="ix-sub" id="row-numbers">Row numbers are the spreadsheet's: the header is row 1.</span> : null} meta={check.problems.length ? countText(shownProblems.length, check.problems.length, "problem", { range: `${(page - 1) * PER + 1}–${(page - 1) * PER + shownProblems.length}` }) : "None"}
               actions={check.problems.length ? <button type="button" className="ds-btn ds-btn--sm" id="error-report" onClick={() => report(check.problems)}><Icon d={ICON.download} />Download error report</button> : null}>

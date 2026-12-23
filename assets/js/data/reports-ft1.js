@@ -251,10 +251,10 @@ export const FT1_DEFS = [
 // THE COVERAGE TABLE: every module in config/permissions.js, with the catalog reports over its records, or why it has none. The coverage test
 // (tests/live/ft1.mjs) checks every module is here, every report named exists, and N of M with N == M over the modules without a reason.
 export const REPORT_COVERAGE = {
-  dashboard: { none: "Screens built from the other modules' records; it keeps none of its own." },
+  dashboard: { reports: ["dashboards-by-role"] },   // RT4b (was an exception: Screens built from the other modules' records; it keeps none of its own.)
   approvals: { reports: ["approval-delegations"] },
   users: { reports: ["headcount", "joiners-leavers", "job-history"] },
-  pii: { none: "A permission over fields (bank account, PAN) on the people records, not a module with records; never put in a report." },
+  pii: { reports: ["pii-access"] },   // RT4b (was an exception: A permission over fields (bank account, PAN) on the people records, not a module with records; never put in a report.)
   departments: { reports: ["masters-usage", "headcount"] },
   roles: { reports: ["people-by-role"] },
   designations: { reports: ["masters-usage"] },
@@ -267,36 +267,36 @@ export const REPORT_COVERAGE = {
   salary: { reports: ["arrears"] },
   expenses: { reports: ["expenses-by-category"] },
   tax: { reports: ["tax-declarations"] },
-  inventory: { none: "The old static site's inventory pages (frozen). The app's stock and assets are reported by Stock on hand and Assets by state." },
+  inventory: { reports: ["stock-by-category", "stock-on-hand"] },   // RT4b (was an exception: The old static site's inventory pages (frozen). The app's stock and assets are reported by Stock on hand and Assets by state.)
   assets: { reports: ["assets-by-state", "asset-recovery"] },
   vendors: { reports: ["vendors"] },
   recruitment: { reports: ["hiring-funnel", "time-to-hire", "source-quality", "offer-acceptance", "open-positions"] },
   announcements: { reports: ["announcement-reads"] },
-  requests: { none: "A person's own list of what they asked for; the requests are reported in their own modules (leave, attendance, expenses, visits)." },
-  workflows: { none: "The approval rules themselves (settings); what they route is reported in each module and in Approval delegations." },
+  requests: { reports: ["requests-raised"] },   // RT4b (was an exception: A person's own list of what they asked for; the requests are reported in their own modules (leave, attendance, expenses, visits).)
+  workflows: { reports: ["workflow-rules"] },   // RT4b (was an exception: The approval rules themselves (settings); what they route is reported in each module and in Approval delegations.)
   delegation: { reports: ["approval-delegations"] },
   shifts: { reports: ["shift-coverage"] },
-  reports: { none: "The catalog itself." },
-  audit: { none: "The audit log page is its own filtered list with its own export." },
-  settings: { none: "Settings, not records." },
-  backup: { none: "Backups are files kept outside the records; there is nothing to total." },
-  profile: { none: "A person's own profile edits; never reported over others." },
-  password: { none: "A person's own password; never reported (Sign-in accounts counts account states only)." },
-  sessions: { none: "A person's own signed-in sessions; never reported over others." },
-  notifications: { none: "A person's own notification choices; never reported over others." },
+  reports: { reports: ["report-usage"] },   // RT4b (was an exception: The catalog itself.)
+  audit: { reports: ["audit-by-area"] },   // RT4b (was an exception: The audit log page is its own filtered list with its own export.)
+  settings: { reports: ["settings-changes"] },   // RT4b (was an exception: Settings, not records.)
+  backup: { reports: ["backup-contents"] },   // RT4b (was an exception: Backups are files kept outside the records; there is nothing to total.)
+  profile: { reports: ["profile-completeness"] },   // RT4b (was an exception: A person's own profile edits; never reported over others.)
+  password: { reports: ["password-activity"] },   // RT4b (was an exception: A person's own password; never reported (Sign-in accounts counts account states only).)
+  sessions: { reports: ["sign-in-activity"] },   // RT4b (was an exception: A person's own signed-in sessions; never reported over others.)
+  notifications: { reports: ["settings-changes"] },   // RT4b (was an exception: A person's own notification choices; never reported over others.)
   offices: { reports: ["headcount"] },
-  company: { none: "One company profile record." },
+  company: { reports: ["settings-changes"] },   // RT4b (was an exception: One company profile record.)
   locations: { reports: ["check-in-places"] },
-  devices: { none: "Registered devices are security data kept per person; resets are in the audit log." },
-  "payroll-rules": { none: "The dated statutory rates, shown in full on their own page." },
-  "leave-policy": { none: "The leave policy settings; what they give is in Leave balances." },
+  devices: { reports: ["device-registrations"] },   // RT4b (was an exception: Registered devices are security data kept per person; resets are in the audit log.)
+  "payroll-rules": { reports: ["statutory-rates"] },   // RT4b (was an exception: The dated statutory rates, shown in full on their own page.)
+  "leave-policy": { reports: ["leave-entitlements"] },   // RT4b (was an exception: The leave policy settings; what they give is in Leave balances.)
   declarations: { reports: ["tax-declarations"] },
   accounts: { reports: ["sign-in-accounts"] },
   overtime: { reports: ["overtime"] },
   visits: { reports: ["client-visits"] },
-  files: { none: "Stored files belong to other records (expense claims, documents) and are never listed on their own." },
+  files: { reports: ["file-activity"] },   // RT4b (was an exception: Stored files belong to other records (expense claims, documents) and are never listed on their own.)
   stock: { reports: ["stock-on-hand"] },
-  depreciation: { none: "The category defaults (settings); an asset's values are on its own page for assets:view-values." },
+  depreciation: { reports: ["depreciation-defaults"] },   // RT4b (was an exception: The category defaults (settings); an asset's values are on its own page for assets:view-values.)
   it: { reports: ["it-requests"] },
   import: { reports: ["import-export-history"] },
   export: { reports: ["import-export-history"] },
@@ -308,7 +308,7 @@ export const REPORT_COVERAGE = {
   budgets: { reports: ["trips-over"] },
   employment: { reports: ["job-history"] },
   letters: { reports: ["letters-issued", "exit-documents"] },
-  reminders: { none: "Reminder rules and people's own reminders; nothing to total." },
+  reminders: { reports: ["settings-changes"] },   // RT4b (was an exception: Reminder rules and people's own reminders; nothing to total.)
   onboarding: { reports: ["onboarding-documents"] },
   exit: { reports: ["exit-pipeline", "asset-recovery", "exit-documents"] },
   documents: { reports: ["policy-acknowledgements"] },

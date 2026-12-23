@@ -26,7 +26,7 @@ function ArrearsCard({ a }) {
     <Card id={`arrears-${a.proposalId.toLowerCase()}`} title={a.name} meta={`${a.proposalId}: ${rupees(a.newGross)} a month, ${t.net > 0 ? `${rupees(t.net)} ` : ""}${a.from === a.to ? `owed for ${monthWords(a.from)}` : `owed from ${monthWords(a.from)} to ${monthWords(a.to)}`}`}>
       <div className="ds-stack">
         <div className="pp-scroll" tabIndex={0} role="region" aria-label={`Arrears for ${a.name}, scrolls sideways`}>
-          <table className="pp-table" data-arrears={a.proposalId}>
+          <table className="pp-table" data-arrears={a.proposalId} data-export-exempt="one arrears proposal's statement" data-filter-exempt="one arrears proposal's statement">
             <thead><tr>{["Month", "Paid then", "Should be", "Difference", "PF", "ESI", "PT", "Owed"].map((h, i) => <th scope="col" className={i ? "num" : undefined} key={h}>{h}</th>)}</tr></thead>
             <tbody>{a.months.map((m) => (m.status === "approved" ? (
               <tr key={m.month} data-month={m.month}><th scope="row"><span className="te-cell"><span>{monthWords(m.month)}</span><small>{m.how}</small></span></th>{[m.oldPaid, m.newPaid, m.gross, m.pf, m.esi, m.pt, m.net].map((v, i) => <td className="num" key={i}>{rupees(v)}</td>)}</tr>

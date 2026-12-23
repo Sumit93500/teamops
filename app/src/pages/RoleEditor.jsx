@@ -129,7 +129,7 @@ export default function RoleEditor() {
             .
           </div>
           <div className="table-wrap">
-            <table className="matrix matrix--perms">
+            <table className="matrix matrix--perms" data-export-exempt="the permission grid of the role being edited (a form)" data-filter-exempt="the permission grid of the role being edited (a form)">
               <thead>
                 <tr><th>Module</th><th className="matrix__actions">Permissions</th></tr>
               </thead>

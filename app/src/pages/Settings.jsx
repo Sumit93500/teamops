@@ -71,7 +71,7 @@ export default function Settings() {
             <div className="card__body">
               <AppearancePanel idPrefix="settings-ap" />
             </div>
-            <Table bare pager={false} columns={T1_COLUMNS} rows={T1_ROWS(perm)} rowKey={(r) => r.key} rowProps={(r) => r.r ?? {}} empty={null} />
+            <Table bare pager={false} exportExempt="a fixed legend of the five role colours, not records" filterExempt="five fixed rows" columns={T1_COLUMNS} rows={T1_ROWS(perm)} rowKey={(r) => r.key} rowProps={(r) => r.r ?? {}} empty={null} />
             <div className="card__footer">
               <span className="card__meta">Each role's accent colour is set from its role, unless someone picks their own accent here or in the Appearance menu.</span>
             </div>

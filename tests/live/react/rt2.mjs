@@ -265,7 +265,7 @@ if (ONLY.includes("S")) {
 }
 
 // ---------------------------------------------------------------- M. motion ----------------------------------------------------------------
-const LOOPS = ["m-glow", "nm-breathe", "m-live", "m-drift-a", "m-drift-b", "m-spin-slow", "rt2-float"];   // RT4a: NovaMark idle
+const LOOPS = ["m-glow", "m-live", "b4-wave", "rt2-float"];   // RT4a: NovaMark idle; RT4b: NovaMark idle is still (nm-breathe went), the banner's drift (m-drift-a, m-drift-b, m-spin-slow) became the roster dots' wave (b4-wave)
 if (ONLY.includes("M")) {
   console.log("\n--- M. Motion ---");
   const n = await make("admin", { motion: true }); await go(n, "dashboard/admin.html");

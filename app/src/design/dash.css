@@ -11,16 +11,7 @@
   padding: 16px 22px;   /* TE1 (CI3): compact: 28px 32px before */
   border-radius: var(--ds-radius-xl); background: var(--ds-surface-1); box-shadow: var(--ds-shadow-2);
 }
-.dh-mesh { position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background:
-    radial-gradient(60% 90% at 0% 0%, color-mix(in srgb, var(--ds-primary) 13%, transparent), transparent 70%),
-    radial-gradient(45% 80% at 100% 100%, color-mix(in srgb, var(--dom-attendance) 12%, transparent), transparent 70%),
-    radial-gradient(35% 60% at 85% 10%, color-mix(in srgb, var(--dom-leave) 10%, transparent), transparent 70%); }
-.dh-mesh__shape { position: absolute; border-radius: 50%; filter: blur(42px); opacity: 0.5; }
-.dh-mesh__shape:nth-child(1) { width: 260px; height: 260px; left: -60px; top: -110px; background: color-mix(in srgb, var(--ds-primary) 30%, transparent); }
-.dh-mesh__shape:nth-child(2) { width: 220px; height: 220px; right: 8%; top: -90px; background: color-mix(in srgb, var(--dom-it) 26%, transparent); }
-.dh-mesh__shape:nth-child(3) { width: 240px; height: 240px; right: -70px; bottom: -130px; background: color-mix(in srgb, var(--dom-attendance) 26%, transparent); }
-[data-theme="dark"] .dh-mesh__shape { opacity: 0.42; }
+/* RT4b: the mesh and its three shapes went; ui/heroArc.jsx draws the banner (design/rt4b.css) */
 .dh-hero__main { min-width: 0; }
 /* TE1 (CI3): the greeting on ONE line, smaller; the role, the date and the chips on one line under it */
 .dh-hero__head { display: flex; align-items: center; gap: 8px; min-width: 0; }

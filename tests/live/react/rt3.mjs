@@ -117,7 +117,7 @@ const EXCEPT = {
     [/swatch--(admin|emp) bg/, "a role's own swatch"], [/avatar--xl color rgb\(79, 70, 229\)/, "the Admin role's colour on the profile avatar"]],
   P: [[/#assets-table.* "Expired"/, "an asset's warranty state, not a request's status"]],
   X: [[/rs-grid/, "the roster's day grid"], [/ds-chart__table/, "a chart's own table"], [/pf-table/, "the profile's label-and-value list"]],
-  U: [[/^(ds-segmented__option|ds-chart__toggle|pagination__btn( is-active)?|sel-button|acc__swatch|cd-layer|cd-cell__btn|cd-org__toggle|md-card|status-chip|ap-chip)/, "a shared component's own control"]],
+  U: [[/^(ds-segmented__option|ds-chart__toggle|pagination__btn( is-active)?|sel-button|acc__swatch|cd-layer|cd-cell__btn|cd-org__toggle|md-card|status-chip|ap-chip|tx-btn|tx-chip)/, "a shared component's own control"]],   // RT4b: tx-btn, tx-chip: the shared Table's Filters, Export and filter chips
 };
 const scan = (light) => {
   const vis = (e) => { const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; const s = getComputedStyle(e); return s.visibility !== "hidden" && s.display !== "none" && Number(s.opacity) > 0.05; };

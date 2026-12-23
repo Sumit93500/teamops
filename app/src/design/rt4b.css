@@ -1,0 +1,170 @@
+/* RT4b (2026-12-23): the shared Table's Filters and Export (components/Table.jsx, TableTools.jsx), its sticky header and phone first column,
+   the totals, empty and loading rows; NovaMark's Pulse bars; Nova hiding on phones while the page scrolls down or a field is focused; and the
+   check-in banner (the day arc, the roster dots, the check-in ripple). Colours from the accent (--ds-primary) and the status colours, so light,
+   dark and every accent stay right; motion is transform and opacity only, rests while the tab is hidden and is off under reduced motion.
+   Rules for a small screen say `screen`, so a printed page (A4 is 688 px of content) never takes them. */
+
+/* ---------- the table's tools ---------- */
+.tx-bar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.tx-bar--strip { margin: 0 0 8px; }
+.tx-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border-radius: var(--ds-radius-md, 10px);
+  border: 1px solid color-mix(in srgb, var(--ds-primary) 26%, var(--ds-border, #d0d5dd)); background: var(--ds-surface-1); color: var(--ds-text, #111);
+  font: inherit; font-size: var(--ds-text-sm, 14px); font-weight: 600; line-height: 1; cursor: pointer; white-space: nowrap;
+  transition: background-color 160ms ease, border-color 160ms ease; }
+.tx-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--ds-primary) 8%, var(--ds-surface-1)); border-color: color-mix(in srgb, var(--ds-primary) 50%, transparent); }
+.tx-btn:focus-visible, .tx-chip:focus-visible, .tx-clear:focus-visible, .tx-menu__item:focus-visible { outline: 2px solid var(--ds-focus-color, var(--ds-primary)); outline-offset: 2px; }
+.tx-btn:disabled { opacity: 0.55; cursor: default; }
+.tx-btn.is-active { border-color: var(--ds-primary); background: color-mix(in srgb, var(--ds-primary) 10%, var(--ds-surface-1)); }
+.tx-btn--primary { background: var(--ds-primary); border-color: var(--ds-primary); color: var(--ds-on-primary, #fff); }
+.tx-btn--primary:hover:not(:disabled) { background: color-mix(in srgb, var(--ds-primary) 88%, #000); color: var(--ds-on-primary, #fff); }
+.tx-btn--ghost { background: transparent; }
+.tx-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tx-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--ds-primary); color: var(--ds-on-primary, #fff);
+  font-size: 12px; font-weight: 700; }
+.tx-filters, .tx-menu { position: relative; }
+.tx-pop { position: absolute; z-index: 60; top: calc(100% + 6px); right: 0; background: var(--ds-surface-1); color: var(--ds-text, #111);
+  border: 1px solid var(--ds-border, #d0d5dd); border-radius: var(--ds-radius-lg, 14px); box-shadow: var(--ds-shadow-float, 0 12px 32px rgb(16 24 40 / 0.18));
+  transform-origin: top right; animation: tx-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes tx-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
+.tx-pop--menu { min-width: 250px; padding: 6px; display: grid; gap: 2px; }
+.tx-menu__item { display: grid; gap: 2px; width: 100%; padding: 9px 10px; border: 0; border-radius: var(--ds-radius-md, 10px); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tx-menu__item:hover:not(:disabled) { background: color-mix(in srgb, var(--ds-primary) 9%, transparent); }
+.tx-menu__label { font-size: var(--ds-text-sm, 14px); font-weight: 600; }
+.tx-menu__hint { font-size: var(--ds-text-xs, 12px); color: var(--ds-text-2, #555); }
+.tx-pop--panel { width: min(380px, calc(100vw - 32px)); display: flex; flex-direction: column; max-height: min(70vh, 560px); }
+.tx-scrim { display: none; }
+.tx-panel__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 14px 16px 6px; }
+.tx-panel__title { margin: 0; font-size: var(--ds-text-md, 16px); font-weight: 700; }
+.tx-panel__of { font-size: var(--ds-text-xs, 12px); color: var(--ds-text-2, #555); }
+.tx-panel__body { overflow: auto; padding: 4px 16px 12px; display: grid; gap: 14px; }
+.tx-panel__foot { display: flex; justify-content: space-between; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--ds-border, #e4e7ec); }
+.tx-field { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: 6px; }
+.tx-field__label { padding: 0; font-size: var(--ds-text-xs, 12px); font-weight: 700; letter-spacing: 0.02em; color: var(--ds-text-2, #555); }
+.tx-field--pair { grid-template-columns: 1fr 1fr; column-gap: 8px; }
+.tx-field--pair > legend { grid-column: 1 / -1; margin-bottom: 6px; }
+.tx-pair { display: grid; gap: 3px; font-size: var(--ds-text-xs, 12px); color: var(--ds-text-2, #555); }
+.tx-input { width: 100%; min-height: 36px; padding: 6px 10px; border: 1px solid var(--ds-border, #d0d5dd); border-radius: var(--ds-radius-md, 10px); background: var(--ds-surface-1);
+  color: var(--ds-text, #111); font: inherit; font-size: var(--ds-text-sm, 14px); }
+.tx-input:focus { outline: 2px solid color-mix(in srgb, var(--ds-primary) 55%, transparent); outline-offset: 0; border-color: var(--ds-primary); }
+.tx-checks { display: grid; gap: 2px; max-height: 196px; overflow: auto; }
+.tx-check { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; min-height: 32px; padding: 2px 6px; border-radius: 8px; cursor: pointer; font-size: var(--ds-text-sm, 14px); }
+.tx-check:hover { background: color-mix(in srgb, var(--ds-primary) 7%, transparent); }
+.tx-check input { width: 16px; height: 16px; accent-color: var(--ds-primary); }
+.tx-check__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tx-check__n { font-size: var(--ds-text-xs, 12px); color: var(--ds-text-2, #555); font-variant-numeric: tabular-nums; }
+.tx-none { margin: 4px 6px; font-size: var(--ds-text-sm, 14px); color: var(--ds-text-2, #555); }
+.tx-chips-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; }
+.card > .tx-chips-row { margin: 10px 18px 0; }
+.tx-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.tx-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 6px 0 10px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--ds-primary) 40%, transparent);
+  background: color-mix(in srgb, var(--ds-primary) 10%, var(--ds-surface-1)); color: var(--ds-text, #111); font: inherit; font-size: var(--ds-text-xs, 12px); font-weight: 600; cursor: pointer; }
+.tx-chip__x { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: color-mix(in srgb, var(--ds-primary) 18%, transparent); font-size: 14px; line-height: 1; }
+.tx-chip:hover .tx-chip__x { background: var(--ds-primary); color: var(--ds-on-primary, #fff); }
+.tx-of { font-size: var(--ds-text-xs, 12px); font-weight: 600; color: var(--ds-text-2, #555); font-variant-numeric: tabular-nums; }
+.tx-clear { padding: 2px 4px; border: 0; background: none; color: var(--ds-link, var(--ds-primary)); font: inherit; font-size: var(--ds-text-xs, 12px); font-weight: 700; text-decoration: underline; cursor: pointer; }
+.tx-clear--inline { font-size: inherit; }
+
+/* ---------- table quality ---------- */
+.tx-wrap--tall { max-height: min(72vh, 760px); overflow: auto; }
+.tx-wrap--tall > .table > thead th { position: sticky; top: 0; z-index: 2; }
+.table__totals th, .table__totals td { padding: 10px 18px; border-top: 2px solid var(--ds-border, #d0d5dd); font-weight: 700; background: color-mix(in srgb, var(--ds-primary) 4%, var(--ds-surface-1)); }
+.table__totals th { text-align: left; }
+.tx-skel { display: block; height: 12px; width: 70%; border-radius: 6px; background: color-mix(in srgb, var(--ds-text, #111) 10%, transparent); animation: tx-pulse 1200ms ease-in-out infinite; }
+@keyframes tx-pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+.tx-empty-row td { padding: 22px 18px; text-align: center; }
+@media screen and (max-width: 560px) {
+  .tx-bar--strip { justify-content: flex-start; }
+  .table__toolbar > .tx-bar { margin-left: 0; width: 100%; justify-content: flex-start; }
+  /* the sheet and its scrim sit over Nova's button (61), so Done is never under it; Nova's own panel (70) stays on top */
+  .tx-scrim { display: block; position: fixed; inset: 0; z-index: 62; background: rgb(10 14 30 / 0.36); animation: tx-fade 160ms ease both; }
+  .tx-pop--panel { position: fixed; z-index: 63; left: 0; right: 0; bottom: 0; top: auto; width: 100%; max-height: 82vh; border-radius: 18px 18px 0 0;
+    padding-bottom: env(safe-area-inset-bottom); transform-origin: bottom center; animation: tx-up 160ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .tx-pop--menu { right: auto; left: 0; }
+  /* a table that stays a table on a phone (3 columns or fewer, or one that scrolls sideways): its first column stays while the rest scroll */
+  .table-wrap > .table:not([data-cards]) th:first-child, .table-wrap > .table:not([data-cards]) td:first-child {
+    position: sticky; left: 0; z-index: 1; background: var(--ds-surface-1); box-shadow: 1px 0 0 var(--ds-border, #e4e7ec); }
+}
+@keyframes tx-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tx-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tx-pop, .tx-scrim, .tx-skel { animation: none !important; } .tx-btn { transition: none; } }
+html[data-motion="reduce"] .tx-pop, html[data-motion="off"] .tx-pop, html[data-motion="reduce"] .tx-scrim, html[data-motion="off"] .tx-scrim { animation: none !important; }
+@media print { .tx-bar, .tx-chips-row .tx-clear, .tx-chip__x { display: none !important; } }
+
+/* ---------- the Reports page: module by module (pages/Reports.jsx) ---------- */
+.rep-find { padding: 14px 18px; margin-bottom: var(--ds-space-5, 20px); }
+.rep-find__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.rep-find__search { flex: 1 1 240px; min-width: 0; }
+.rep-find__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.rep-find__count { margin: 10px 0 0; font-size: var(--ds-text-xs, 12px); font-weight: 600; color: var(--ds-text-2, #555); }
+.rep-mod__title { display: flex; align-items: center; gap: 8px; color: var(--ds-text); }
+.rep-mod__dot { width: 12px; height: 12px; border-radius: 4px; background: var(--dom, var(--ds-primary)); flex: none; }
+.rep-mod__n { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--dom-soft, color-mix(in srgb, var(--ds-primary) 14%, transparent));
+  color: var(--dom-ink, var(--ds-text)); font-size: 12px; font-weight: 700; }
+.rep-card { border-top: 3px solid var(--dom, var(--ds-primary)); }
+.rep-card__module { align-self: flex-start; padding: 2px 8px; border-radius: 999px; background: var(--dom-soft, color-mix(in srgb, var(--ds-primary) 12%, transparent)); color: var(--dom-ink, var(--ds-text));
+  font-size: var(--ds-text-xs, 12px); font-weight: 700; }
+/* a bare table straight in a card: its tools and chips keep the card's inner edge */
+.card > .tx-bar--strip, .card > .tx-chips-row { margin-left: 18px; margin-right: 18px; }
+.card > .tx-bar--strip { margin-top: 12px; }
+
+/* ---------- NovaMark: Pulse bars (nova/NovaMark.jsx) ----------
+   The accent circle with five rounded bars in --ds-on-primary (white on the default and dark accents; derive() keeps 4.5:1 for any accent).
+   idle: still. listening: the bars move up and down out of step. thinking: a ripple runs left to right. Transform and opacity only. */
+.nova-mark__orb { fill: var(--ds-primary); }
+.nova-mark__bar { fill: var(--ds-on-primary, #ffffff); transform-box: fill-box; transform-origin: center; }
+@keyframes nb-listen { 0%, 100% { transform: scaleY(0.42); } 50% { transform: scaleY(1); } }
+@keyframes nb-think { 0%, 55%, 100% { transform: scaleY(1); opacity: 0.55; } 22% { transform: scaleY(1.16); opacity: 1; } }
+.nova-mark--listening:not(.nova-mark--still) .nova-mark__bar { animation: nb-listen 820ms ease-in-out infinite; }
+.nova-mark--listening:not(.nova-mark--still) .nova-mark__bar:nth-child(2) { animation-duration: 640ms; animation-delay: -210ms; }
+.nova-mark--listening:not(.nova-mark--still) .nova-mark__bar:nth-child(3) { animation-duration: 900ms; animation-delay: -480ms; }
+.nova-mark--listening:not(.nova-mark--still) .nova-mark__bar:nth-child(4) { animation-duration: 700ms; animation-delay: -90ms; }
+.nova-mark--listening:not(.nova-mark--still) .nova-mark__bar:nth-child(5) { animation-duration: 760ms; animation-delay: -350ms; }
+.nova-mark--thinking:not(.nova-mark--still) .nova-mark__bar { animation: nb-think 1100ms ease-in-out infinite; animation-delay: calc(var(--i) * 110ms); }
+:root[data-tab-hidden] .nova-mark * { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .nova-mark * { animation: none !important; } }
+html[data-motion="reduce"] .nova-mark *, html[data-motion="off"] .nova-mark * { animation: none !important; }
+
+/* ---------- Nova on a phone: the closed button steps aside while the page scrolls down or a field has focus (nova/Nova.jsx) ---------- */
+@media screen and (max-width: 560px) {
+  .nova-launch .nova-fab { transition: opacity 160ms ease-out, transform 160ms ease-out, visibility 0s linear 0s; }
+  .nova-launch.is-tucked .nova-fab { opacity: 0; transform: translateY(16px) scale(0.92); visibility: hidden; pointer-events: none;
+    transition: opacity 160ms ease-in, transform 160ms ease-in, visibility 0s linear 160ms; }
+}
+@media screen and (max-width: 560px) and (prefers-reduced-motion: reduce) { .nova-launch .nova-fab, .nova-launch.is-tucked .nova-fab { transition: none; } }
+html[data-motion="reduce"] .nova-launch .nova-fab, html[data-motion="off"] .nova-launch .nova-fab { transition: none; }
+
+/* ---------- the check-in banner (ui/heroArc.jsx): the day arc, the roster dots, one ripple on check-in ----------
+   Behind the words, absolutely placed (no new height). The banner is always the deep accent with white words (rt1/rt2), so the drawing is
+   white at low strength; not checked in: the arc and marker in the status amber (dark theme's warning, which reads on the deep fill).
+   Transform and opacity only; the loops rest while the tab is hidden; nothing moves under reduced motion (the final state is drawn). */
+.dh-hero { --b4-ink: var(--on-banner, #ffffff); --b4-warn: #f5b25c; --b4-ok: #12a66a; }
+.b4-deco { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.b4-dots { position: absolute; inset: 0; display: flex; -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.3), #000 55%); mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.3), #000 55%); }
+.b4-dots__strip { flex: none; width: 144px; height: 100%; opacity: 0.4;
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--b4-ink) 30%, transparent) 1.3px, transparent 1.8px); background-size: 18px 18px; background-position: 9px 9px; }
+@keyframes b4-wave { 0%, 100% { opacity: 0.4; } 7% { opacity: 1; } 18% { opacity: 0.4; } }
+.dh-hero[data-banner="in"] .b4-dots__strip { animation: b4-wave 6000ms ease-in-out infinite; animation-delay: calc(var(--i) * 140ms); }
+.b4-arc { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.b4-arc__track { fill: none; stroke: color-mix(in srgb, var(--b4-ink) 46%, transparent); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.b4-mark-x, .b4-mark-y { position: absolute; inset: 0; transition: transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.b4-mark { position: absolute; left: 0; top: 0; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--b4-ink);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--b4-ink) 22%, transparent), 0 0 18px 5px color-mix(in srgb, var(--b4-ink) 50%, transparent); }
+/* not checked in: amber, the dots quiet */
+.dh-hero[data-banner="due"] .b4-arc__track { stroke: var(--b4-warn); opacity: 0.85; }
+.dh-hero[data-banner="due"] .b4-mark { background: var(--b4-warn); box-shadow: 0 0 0 4px color-mix(in srgb, var(--b4-warn) 28%, transparent), 0 0 18px 5px color-mix(in srgb, var(--b4-warn) 55%, transparent); }
+.dh-hero[data-banner="due"] .b4-dots__strip { opacity: 0.28; }
+/* checked out, or a day off: calm, muted, still */
+.dh-hero[data-banner="out"] .b4-arc__track { stroke: color-mix(in srgb, var(--b4-ink) 24%, transparent); }
+.dh-hero[data-banner="out"] .b4-mark { background: color-mix(in srgb, var(--b4-ink) 55%, transparent); box-shadow: none; }
+.dh-hero[data-banner="out"] .b4-dots__strip { opacity: 0.25; }
+/* the status dot: one calm green ripple when the day turns checked in, then it rests; amber while not checked in, muted when the day is done */
+.dh-chip__dot { position: relative; }
+.dh-hero[data-banner="due"] .dh-chip__dot { background: #c27803; }
+.dh-hero[data-banner="out"] .dh-chip__dot { background: #8b94a3; }
+.b4-ripple { position: absolute; inset: 0; border-radius: 50%; background: var(--b4-ok); opacity: 0; animation: b4-ripple 600ms cubic-bezier(0.2, 0.8, 0.2, 1) 1 both; }
+@keyframes b4-ripple { from { transform: scale(1); opacity: 0.6; } to { transform: scale(3.4); opacity: 0; } }
+:root[data-tab-hidden] .b4-dots__strip, :root[data-tab-hidden] .b4-ripple { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .b4-dots__strip, .b4-ripple { animation: none !important; } .b4-mark-x, .b4-mark-y { transition: none; } }
+html[data-motion="reduce"] .b4-dots__strip, html[data-motion="off"] .b4-dots__strip, html[data-motion="reduce"] .b4-ripple, html[data-motion="off"] .b4-ripple { animation: none !important; }
+html[data-motion="reduce"] .b4-mark-x, html[data-motion="off"] .b4-mark-x, html[data-motion="reduce"] .b4-mark-y, html[data-motion="off"] .b4-mark-y { transition: none; }
+@media print { .b4-deco { display: none; } }

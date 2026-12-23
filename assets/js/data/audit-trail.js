@@ -115,6 +115,8 @@ export const AUDIT_KINDS = [
   "exit-asset-marked", "exit-asset-waived", "exit-notice-waived", "exit-notice-bought-out", "exit-notice-cleared",
   // PL1: data/policies.js (the policy id, its key and the version number; never a policy's words)
   "policy-drafted", "policy-published", "policy-retired", "policy-acknowledged",
+  // RT4b: app/src/ui/tableExport.js (a table's Export: the table's name, the format and the row count; never a row of data)
+  "export-created",
 ];
 export const AUDIT_LABEL = {
   "report-disabled": "Report turned off", "report-enabled": "Report turned on", "report-recommended": "Report marked recommended",   // AD1
@@ -244,6 +246,7 @@ export const AUDIT_LABEL = {
   "exit-asset-marked": "Exit asset recorded", "exit-asset-waived": "Exit asset waived or waiver taken back", "exit-notice-waived": "Notice shortfall waived",
   "exit-notice-bought-out": "Notice shortfall bought out", "exit-notice-cleared": "Notice waiver or buyout taken back",
   "policy-drafted": "Policy drafted", "policy-published": "Policy published", "policy-retired": "Policy retired", "policy-acknowledged": "Policy acknowledged",   // PL1
+  "export-created": "Table exported",   // RT4b
 };
 
 const empty = () => ({ version: 1, nextNum: 1, events: [] });

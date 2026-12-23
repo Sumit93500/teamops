@@ -61,7 +61,7 @@ function Rows({ userId, field }) {
   return (
     <div className="pf-rows">
       <div className="pf-table-wrap">
-        <table className="pf-table" data-list={field.key}>
+        <table className="pf-table" data-list={field.key} data-export-exempt="a section of one person's profile" data-filter-exempt="a section of one person's profile">
           <thead><tr>{field.columns.map((c) => <th key={c.key} scope="col">{c.label}</th>)}{field.key === "documents" && <th scope="col">File</th>}</tr></thead>
           <tbody>{rows.map((r, i) => <tr key={i}>{field.columns.map((c) => <td key={c.key}>{c.kind === "yesno" ? (r[c.key] === "yes" ? "Yes" : "") : r[c.key] || ""}</td>)}{field.key === "documents" && <td><DocFile userId={userId} slot={i} docType={r.type} /></td>}</tr>)}</tbody>
         </table>
@@ -293,7 +293,7 @@ export function History({ userId }) {
     <Card id="profile-history" title="Change history" meta={String(list.length)}>
       {!list.length ? <p className="ds-hint">No changes yet.</p> : (
         <div className="pf-table-wrap">
-          <table className="pf-table" id="history-table">
+          <table className="pf-table" id="history-table" data-export-exempt="one person's record history on their profile" data-filter-exempt="one person's record history on their profile">
             <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Field</th><th scope="col">From</th><th scope="col">To</th></tr></thead>
             <tbody>{list.slice(0, 25).map((h, i) => <tr key={i}><td>{when(h.at)}</td><td>{nameOf(h.actorId)}{h.how === "request" ? " (request)" : ""}</td><td>{h.label}</td><td>{h.from}</td><td>{h.to}</td></tr>)}</tbody>
           </table>

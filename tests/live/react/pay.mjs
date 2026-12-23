@@ -57,6 +57,8 @@ async function open(base, who, page, { width = 1280, theme = "light", clock = nu
   return { ctx, t, errs, at: new URL(t.url()).pathname };
 }
 const read = (t) => t.evaluate(() => {
+  // RT4b: the table tools (Filters, Export, the chips) are new on every table and not on the old pages; read past them
+  if (!document.getElementById("rt4b-past")) document.head.append(Object.assign(document.createElement("style"), { id: "rt4b-past", textContent: ".tx-bar,.tx-filters,.tx-menu,.tx-chips-row{display:none!important}" }));
   const m = document.querySelector("main#main");
   if (!m) return null;
   document.querySelectorAll(".pl1-chip-line").forEach((e) => { e.style.display = "none"; });   // PL1: the policy chip line is the app's own (react/pl1.mjs K): not part of the parity

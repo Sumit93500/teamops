@@ -282,12 +282,12 @@ if (ONLY.includes("R")) {
   n = await make("mgr");
   await go(n, REP);
   const cards = await n.t.evaluate(() => [...document.querySelectorAll(".cd-report")].map((a) => a.dataset.report));
-  check("R2", "a manager sees the seven team reports, grouped, each marked Your team", j(cards) === j(["training-status", "goal-progress", "oneonone-cadence", "review-completion" /* PM2 (behaviour: their team's manager reviews, counts) */, "attendance-summary", "overtime", "leave-balances"]) /* PM1 (behaviour: goals and 1:1s of their team) */ /* HD1 (behaviour: Training status is a team report too) */ && (await n.t.locator(".cd-report__scope", { hasText: "Your team" }).count()) === 7 && (await sidebarLinks(n.t)).includes("Reports"));
+  check("R2", "a manager sees the seven team reports, grouped, each marked Your team", j([...cards].sort()) === j([   /* RT4b: grouped by the sidebar's modules (in its order); a title carries its count */"training-status", "goal-progress", "oneonone-cadence", "review-completion" /* PM2 (behaviour: their team's manager reviews, counts) */, "attendance-summary", "overtime", "leave-balances"].sort()) /* PM1 (behaviour: goals and 1:1s of their team) */ /* HD1 (behaviour: Training status is a team report too) */ && (await n.t.locator(".cd-report__scope", { hasText: "Your team" }).count()) === 7 && (await sidebarLinks(n.t)).includes("Reports"));
   await go(n, REP, "?id=attendance-summary");
   await sleep(n.t, 300);
   const rows = await n.t.locator("#rep-table tbody tr").count();
   const t = await n.t.locator("#rep-table").innerText();
-  check("R3", "the run page: filters, a result table with only the team (Rohan, Arjun), Export CSV and Save", rows === 2 && /Rohan Gupta/.test(t) && /Arjun Kapoor/.test(t) && !/Aarav|Priya|Ananya/.test(t) && (await n.t.locator("#rep-export").count()) === 1 && (await n.t.locator("#rep-save").count()) === 1 && (await n.t.locator(".ds-back, .ds-breadcrumb").count()) === 0, t.slice(0, 200));
+  check("R3", "the run page: filters, a result table with only the team (Rohan, Arjun), Export CSV and Save", rows === 2 && /Rohan Gupta/.test(t) && /Arjun Kapoor/.test(t) && !/Aarav|Priya|Ananya/.test(t) && (await n.t.locator(".tx-btn--export").count()) === 1 /* RT4b: Export is the table's menu (Excel, PDF, CSV); its CSV is the report's own file */ && (await n.t.locator("#rep-save").count()) === 1 && (await n.t.locator(".ds-back, .ds-breadcrumb").count()) === 0, t.slice(0, 200));
   await n.t.fill("#rep-from", "2026-12-02"); await sleep(n.t, 300);
   await n.t.click("#rep-save"); await sleep(n.t, 300);
   check("R4", "Save these filters stores them for this person only", (await store(n.t, `report-filters:${SNEHA}`))?.byReport?.["attendance-summary"]?.from === "2026-12-02" && (await store(n.t, `report-filters:${PRIYA}`)) === null);
@@ -298,16 +298,17 @@ if (ONLY.includes("R")) {
   await n.ctx.close();
   n = await make("hr");
   await go(n, REP);
-  const groups = await n.t.evaluate(() => [...document.querySelectorAll(".cd-group__title")].map((e) => e.textContent.trim()));
-  check("R7", "HR's list is grouped People, Attendance, Leave, Money, Documents, Assets and IT, Admin", j(groups) === j(["People", "Attendance", "Leave", "Money", "Documents", "Assets and IT", "Admin"]) /* FT1 (behaviour; was People, Attendance, Leave, Documents: the FT1 catalog reports, react/ft1.mjs) */, j(groups));
+  const groups = await n.t.evaluate(() => [...document.querySelectorAll(".cd-group__title")].map((e) => [...e.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent).join("").trim()));   /* RT4b: grouped by the sidebar's modules (in its order); a title carries its count */
+  check("R7", "HR's list is grouped by module: Home, Me, People, Time, Assets and IT, Help and Learning, Reports, Masters, Setup", j(groups) === j(["Home", "Me", "People", "Time", "Assets and IT", "Help and Learning", "Reports", "Masters", "Setup"]) /* FT1 (behaviour; was People, Attendance, Leave, Documents: the FT1 catalog reports, react/ft1.mjs) */, j(groups));
   await go(n, REP, "?id=headcount");
+  await n.t.click(".tx-btn--export");   /* RT4b: Export is the table's menu (Excel, PDF, CSV); its CSV is the report's own file */
   const [dl] = await Promise.all([n.t.waitForEvent("download"), n.t.click("#rep-export")]);
   const file = fs.readFileSync(await dl.path(), "utf8");
   check("R8", "Export CSV: the report's columns in order, one row per result", dl.suggestedFilename() === "headcount.csv" && file.replace(/^﻿/, "").split("\r\n")[0] === "By,Value,People" && file.split("\r\n").length > 5);
   await n.ctx.close();
   n = await make("fin");
   await go(n, REP);
-  check("R9", "Finance sees the Money group", (await n.t.evaluate(() => [...document.querySelectorAll(".cd-group__title")].map((e) => e.textContent.trim()))).includes("Money"));
+  check("R9", "Finance sees the Pay group", (await n.t.evaluate(() => [...document.querySelectorAll(".cd-group__title")].map((e) => [...e.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent).join("").trim()))).includes("Pay"));   /* RT4b: grouped by the sidebar's modules (in its order); a title carries its count */
   await n.ctx.close();
 }
 

@@ -159,9 +159,9 @@ A new look, drawn from the tokens: bright, friendly and colour-coded. Look only:
 
 - **A person's accent still wins.** The default blue is `:root:not([data-accent]) { --primary-base: #2457f5 }`; Appearance's accents are `[data-accent]` rules and are unchanged. The role colour (`--role-primary`) stays on avatars and the role swatches.
 - **Shell.** White sidebar (line icons, stroke 2, 18 px; 44 px rows; the active row a primary tint with primary text), a white top bar with a rounded pill search and an avatar circle, a plain title row on pages.
-- **Dashboards.** One primary-blue welcome banner (radius 24) with the greeting, the role and the status chips, three drifting circles and one rotated amber square (CSS only, in the existing `aria-hidden` mesh). The chips on it are solid white with dark ink so their text keeps its contrast on the blue in both themes. Only on a person's home dashboard.
+- **Dashboards.** One primary-blue welcome banner (radius 24) with the greeting, the role and the status chips, three drifting circles and one rotated amber square (CSS only, in the existing `aria-hidden` mesh; RT4b replaced them with the day arc and the roster dots, below). The chips on it are solid white with dark ink so their text keeps its contrast on the blue in both themes. Only on a person's home dashboard.
 - **Controls.** Buttons 44 px tall, radius 12: solid blue primary, outline or ghost secondary, `.btn--dark` for one key action; hover brightness, press scale .97. Fields 44 px, radius 12, a primary focus ring. Tables: 52 px rows, muted header labels, a tint on hover, status as pill chips (always with their text); wide tables scroll inside their box.
-- **Motion.** Staggered rise-in (16 px, 0.6 s, steps of 80 ms), card hover lift (3 px and the deeper shadow), bars and rings draw in, a pulsing dot for "checked in", drifting banner shapes. Nothing starts hidden: the final state is the element's own, the entrance is in the keyframe `from`. Off with `prefers-reduced-motion` and the person's Reduce motion choice. See [motion.md](motion.md).
+- **Motion.** Staggered rise-in (16 px, 0.6 s, steps of 80 ms), card hover lift (3 px and the deeper shadow), bars and rings draw in, a pulsing dot for "checked in", drifting banner shapes (RT4b: the dot ripples once on check-in and rests; the shapes became the day arc and the roster dots' wave). Nothing starts hidden: the final state is the element's own, the entrance is in the keyframe `from`. Off with `prefers-reduced-motion` and the person's Reduce motion choice. See [motion.md](motion.md).
 - **Contrast.** `Target/tools/react/contrast.mjs`: 65 pairs, both themes, 28 settings (every role and accent): 130 measurements, 0 below the minimum. The banner's white text on `#2457f5` is 5.9:1.
 - **Pins moved (marked RT1):** the checks that asserted the solid coloured header, the dark sidebar's colours, the warm canvas or the old motion limits.
 - **Sweep 2** restyles the rest of the screens; those stay coherent through the shared components but are not final.
@@ -244,9 +244,27 @@ nothing is left (Needs you then takes the row).
 compact height); once pressed, a line above the row shows the status as a pill in the attendance (inside), leave (outside, review) or
 alert (outside or off, block) colour.
 
-**NovaMark** (see [nova.md](nova.md)): the accent's soft orb with a flowing N; idle, listening, thinking, unread. On a phone Nova floats at the
+**NovaMark** (see [nova.md](nova.md)): RT4a's soft orb with a flowing N became, in RT4b, the **Pulse bars**: the accent circle with five rounded bars; idle, listening, thinking, unread. On a phone Nova floats at the
 bottom right over an 88 px screen-only band; the phone top bar (menu, mark, title, theme, search, bell, avatar) gets 4 / 6 px insets and
 2 px between its 44 px buttons, the title ending in an ellipsis.
+
+**RT4b, the check-in banner** (`app/src/ui/heroArc.jsx`, `design/rt4b.css`): behind the greeting, absolutely placed (no new height), a thin
+arc across the banner is the working day (the shift's start at the left, its end at the right) with a glowing marker at the office time,
+moved once a minute by transform; a faint grid of roster dots with a soft wave of light about every 6 s (opacity only). Checked in: calm,
+and the status dot ripples once, green, when the day turns checked in. Not checked in on a working day: the arc and marker in the status
+amber, the dots quiet. Checked out or a day off: muted and still. The wave rests while the tab is hidden; under reduced motion nothing
+moves and the final state is drawn.
+
+**RT4b, every table** (`components/Table.jsx`, `components/TableTools.jsx`, `ui/tableFilters.js`, `ui/tableExport.js`): Filters (a panel,
+a bottom sheet on a phone; one field per column: contains, a checkbox list of the values present, from-to numbers or dates, people) with
+removable chips, "N of M" and one Clear, remembered per person (`officeos:filters:<employeeId>:<table>`); Export as Excel (.xlsx: real
+numbers and dates, the Indian money format, the header frozen), PDF (A4, the title, the filters, the date, who exported it, "Page x of y",
+the © footer; jsPDF, autotable and an Inter subset load only when asked for) and CSV (with a BOM). An export holds what the table shows
+for this person (the filters, the search, the columns drawn) and leaves one audit row `export-created`. A table that must not have one
+says why (`exportExempt` / `filterExempt`; a hand-drawn table `data-export-exempt` / `data-filter-exempt`). The tools' buttons and chips
+(`tx-btn`, `tx-chip`) are the shared Table's own controls: rt3's look audit lists them with the other shared components. On a phone the
+Filters sheet sits over Nova's button. The Reports page is grouped by the sidebar's modules; a catalog group the Admin renamed shows on its
+reports' cards.
 
 ## Checks
 
@@ -266,6 +284,7 @@ bottom right over an 88 px screen-only band; the phone top bar (menu, mark, titl
 | back | `tests/live/react/back.mjs` | RT2's Back: pages checked N of M, every child page's link and its target, the history and parent-map cases, no loop, restored search and filters, Save returning to the origin, Leave without saving (Back, browser back, Alt+Left), recents, phone |
 | rt3 | `tests/live/react/rt3.mjs` | RT3: the look audit over every page in light and dark (zero findings past the documented exceptions), 412 tab strips and long emails, Nova clear of the page, the sidebar's fade once a session, ticket ids padded in the audit log, the gratuity-years setting, the RULE 1 hook |
 | rt4a | `tests/live/react/rt4a.mjs` | RT4a: September and November payslips on one A4 page and what is never printed, policy acknowledgements in one place, the location rules (review on fresh data, block refuses no location, check-out never refused, stored settings kept), Check where I am, Do next tiles on every dashboard, Nova on a phone, NovaMark and its states, voice messages and Test microphone, the phone top bar, the changed screens at 1280 and 412 light and dark |
+| rt4b | `tests/live/react/rt4b.mjs` | RT4b: every table has Filters and Export (or a stated reason), Excel / CSV / PDF read back (numbers, dates, the frozen header, the BOM, the rupee sign, Page x of y, the footer), columns a viewer can't see never exported, a report for every module and the Reports page by module, the payslip and settlement PDFs on one page, Approvals' four filters and role safety, Nova's phone tuck and the Pulse bars, Do next when empty, the check-in banner's three states, the changed screens at 1280 and 412 light and dark |
 | pl1 | `tests/live/react/pl1.mjs` | PL1: the Policy Library's list, acknowledging per version, the lifecycle (draft, publish, a new version keeps the old one, retire), who manages (page and store), the policy link on seven pages and none without a published policy, copyright and About, the two reports and the audit, print, 1280 and 412 light and dark |
 | status | `tests/live/react/status.mjs` | RT2's one status: each module's stored values, modules checked N of M on their pages, chips and counts, Pending sorts first, decision lines, request details in three states |
 | pixel baseline | `Target/tools/react/xbase.mjs` (outside the repo) | each round compares the app's own look with D2a's recording |

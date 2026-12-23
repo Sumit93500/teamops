@@ -53,6 +53,40 @@ export function Orb({ size = "lg", state = "idle", unread = false }) {
 const EMOJI = [[/leave|holiday/i, "🏖️"], [/attendance/i, "🕘"], [/task|to-do/i, "✅"], [/payslip|payroll|expense/i, "💸"], [/team|approval|users|manager/i, "👥"], [/announcement/i, "📣"], [/it /i, "💻"], [/settings/i, "⚙️"]];
 const emojiFor = (label) => EMOJI.find(([re]) => re.test(`${label} `))?.[1] ?? "✨";
 const nowWords = () => { const m = officeNow().minutes, h = Math.floor(m / 60); return `${((h + 11) % 12) + 1}:${String(m % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+// RT4b: on a phone the closed button steps aside while the page scrolls down and while a text field has focus, and comes back on
+//   scroll up or blur (a fade in design/rt4b.css; none under reduced motion). A field inside Nova itself doesn't count.
+const FIELD = "input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=range]), textarea, select, [contenteditable=''], [contenteditable='true']";
+function usePhoneTuck(open) {
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    if (open) { setTucked(false); return undefined; }
+    const mq = window.matchMedia("(max-width: 560px)");
+    let lastY = window.scrollY, typing = false, down = false;
+    const sync = () => setTucked(mq.matches && (typing || down));
+    const onScroll = () => {
+      const y = window.scrollY, d = y - lastY;
+      if (Math.abs(d) < 6) return;
+      down = d > 0 && y > 24;
+      lastY = y;
+      sync();
+    };
+    const isField = (el) => el instanceof Element && el.matches(FIELD) && !el.closest(".nova-launch, .nova-panel");
+    const onIn = (e) => { typing = isField(e.target); sync(); };
+    const onOut = () => { window.setTimeout(() => { typing = isField(document.activeElement); sync(); }, 0); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    document.addEventListener("focusin", onIn);
+    document.addEventListener("focusout", onOut);
+    mq.addEventListener?.("change", sync);
+    typing = isField(document.activeElement); sync();
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      document.removeEventListener("focusin", onIn);
+      document.removeEventListener("focusout", onOut);
+      mq.removeEventListener?.("change", sync);
+    };
+  }, [open]);
+  return tucked;
+}
 const hintKey = (id) => `officeos:nova-hinted:${id}`;
 const hinted = (id) => { try { return localStorage.getItem(hintKey(id)) === "1"; } catch { return true; } };
 const markHinted = (id) => { try { localStorage.setItem(hintKey(id), "1"); } catch { /* the label just shows again next visit */ } };
@@ -136,6 +170,7 @@ export default function Nova() {
   const [micTest, setMicTest] = useState(null);    // RT4a: { busy } | { ok, code, message }
   const fab = useRef(null), input = useRef(null), logRef = useRef(null);
   const open = chat.open;
+  const tucked = usePhoneTuck(open);   // RT4b
   // FX1: voice. voiceOn is the Admin's switch ("Voice for Nova"); prefs are this person's own (language, read aloud, send when I stop speaking).
   const voiceOn = useData(() => novaVoiceEnabled(), []);
   const prefs = useVoicePrefs(userId);
@@ -238,7 +273,7 @@ export default function Nova() {
 
   return (
     <>
-      <div className={`nova-launch${open ? " is-open" : ""}`}>
+      <div className={`nova-launch${open ? " is-open" : ""}${tucked ? " is-tucked" : ""}`} data-tucked={tucked ? "true" : undefined}>
         {hint && !open && <span className="nova-launch__label" aria-hidden="true" data-label="Ask Nova" />}
         <button type="button" className="nova-fab m-press" id="nova-open" ref={fab} aria-label={open ? "Close Nova" : "Ask Nova"} aria-expanded={String(open)} aria-controls="nova-panel"
           onClick={() => (open ? close() : opened())}>

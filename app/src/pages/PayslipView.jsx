@@ -145,6 +145,7 @@ export default function PayslipView() {
         </div>
         <div className="page-header__actions">
           <Link className="btn" to={back[0]} id="payslip-back">{back[2]}</Link>
+          <button className="btn" type="button" id="payslip-pdf" hidden={!slip || undefined} onClick={async (e) => { const b = e.currentTarget; b.disabled = true; try { const { sheetPdf } = await import("../ui/sheetPdf.js"); await sheetPdf(document.getElementById("payslip"), { name: `payslip-${slip.month}`, title: `Payslip, ${label}${whose}`, actorId: me }); } finally { b.disabled = false; } }}>Download PDF</button>{/* RT4b: one A4 page (ui/sheetPdf.js) */}
           <button className="btn btn--primary" type="button" id="payslip-print" onClick={() => window.print()} hidden={!slip || undefined}>Print or save as PDF</button>
         </div>
       </div>

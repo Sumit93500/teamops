@@ -66,6 +66,9 @@ const stripP4a = (t) => t.evaluate(() => {
 });
 const read = async (t) => { await stripP4a(t); return read0(t); };
 const read0 = (t) => t.evaluate(() => {
+  // RT4b: the table tools (Filters, Export, the chips) are new on every table and not on the old pages; read past them, and past the
+  // old page's own Export button (it moved into each table's Export menu on these pages)
+  if (!document.getElementById("rt4b-past")) document.head.append(Object.assign(document.createElement("style"), { id: "rt4b-past", textContent: ".tx-bar,.tx-filters,.tx-menu,.tx-chips-row,main button[data-export]{display:none!important}" }));
   const m = document.querySelector("main#main");
   if (!m) return null;
   const vis = (e) => e.getClientRects().length > 0;
@@ -138,8 +141,22 @@ const settle = (t, ms = 250) => t.waitForTimeout(ms);
 const same = (n, label, a0, b) => { const a = f2Old(a0); const bad = a.map((v, i) => j(v) === j(b[i])).indexOf(false); check(n, label, bad === -1 && a.length === b.length, bad === -1 ? `${a.length} steps` : `step ${bad}: ${where(j(a[bad]), j(b[bad]))}`); };
 const files = async (t, n = 1) => {
   const got = []; t.on("download", async (dl) => got.push([dl.suggestedFilename(), fs.readFileSync(await dl.path(), "utf8")]));
-  const exp = await t.$("main button[data-export]:visible"); if (!exp) return "no Export";
-  await exp.click(); await t.waitForTimeout(1500); return got.sort((a, b) => a[0].localeCompare(b[0]));
+  await t.evaluate(() => document.getElementById("rt4b-past")?.remove());   // RT4b: the Export buttons are read past only while reading
+  const exp = await t.$("main button[data-export]:visible");
+  if (exp) await exp.click();
+  else {   // RT4b: the page's Export is each table's Export menu now (Excel, PDF, CSV); its CSV is the old exporter's file
+    const picks = await t.evaluate(() => {
+      document.querySelectorAll("[data-rt4b-pick]").forEach((b) => delete b.dataset.rt4bPick); let n = 0;
+      for (const tb of document.querySelectorAll("main table[data-export-name]")) {
+        let e = tb.parentElement; while (e && !e.querySelector(".tx-btn--export")) e = e.parentElement;
+        const b = e?.querySelector(".tx-btn--export"); if (b && b.getClientRects().length && !b.dataset.rt4bPick) b.dataset.rt4bPick = String(n++);
+      }
+      return n;
+    });
+    if (!picks) return "no Export";
+    for (let i = 0; i < picks; i++) { await t.click(`[data-rt4b-pick="${i}"]`); await t.click(".tx-pop--menu [data-format=csv]"); await t.waitForTimeout(300); }
+  }
+  await t.waitForTimeout(1500); return got.sort((a, b) => a[0].localeCompare(b[0]));
 };
 const fileCheck = (n, label, fa, fb, count) => check(n, label, j(fa) === j(fb) && fa.length === count,
   j([typeof fa === "string" ? fa : fa.map((f) => [f[0], f[1].length]), typeof fb === "string" ? fb : fb.map((f) => [f[0], f[1].length])]));

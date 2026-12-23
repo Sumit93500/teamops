@@ -5,7 +5,8 @@
 // star here) or rename a group; a view (chosen columns and filters, shareable with a role) is picked in the filters card (ui/reportviews.jsx).
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { reportsFor, runReport, reportCsv, savedFilters, saveFilters, clearSavedFilters, cleanFilters, REPORT_GROUPS } from "../../../assets/js/data/reports.js";
+import { reportsFor, runReport, reportCsvFrom, savedFilters, saveFilters, clearSavedFilters, cleanFilters } from "../../../assets/js/data/reports.js";
+import { downloadFile } from "../ui/impex.jsx";
 import { formatDay } from "../../../assets/js/ui/leave-view.js";
 import OwnPage from "../ui/OwnPage.jsx";
 import { PageHeader, Card, Pill } from "../components/Layout.jsx";
@@ -13,7 +14,7 @@ import { Field, Input } from "../components/Form.jsx";
 import { FilterSelect } from "../components/Controls.jsx";
 import { EmptyState } from "../components/Basics.jsx";
 import Table from "../components/Table.jsx";
-import { downloadFile } from "../ui/impex.jsx";
+// RT4b: a report's export is its table's (Excel, PDF, CSV; components/Table.jsx)
 import "../design/perf.css";   // PM1: .rep-tone
 import { useToast } from "../ui/Toast.jsx";
 import { minutesText } from "../../../assets/js/data/overtime.js";
@@ -24,6 +25,9 @@ import ViewsDialog from "../ui/reportviews.jsx";
 import "../design/ad1.css";
 import { REPORTS_PAGE, pageUrl } from "../routes.js";
 import "../design/cd1.css";
+import { groupReports, groupOf, moduleOf, moduleWords } from "../shell/reportModules.js";   // RT4b
+import { storageKey } from "../ui/tableFilters.js";
+import { load, save, remove } from "../../../assets/js/core/storage.js";
 
 const TONE_DOM = { good: "money", warn: "leave", bad: "alert" };   // PM1
 const cell = (type, v) => (v === "" || v == null ? "" : type === "money" ? `₹${Number(v).toLocaleString("en-IN")}` : type === "minutes" ? minutesText(v) : type === "date" ? formatDay(v, true) : String(v));
@@ -46,14 +50,16 @@ function Run({ id }) {
   const applyView = (v) => { setViewId(v?.id ?? ""); setCols(v ? v.columns : null); setF(v ? cleanFilters(def, v.filters) : null); };
   const chosen = views.find((v) => v.id === viewId) ?? null;
   const shownColumns = cols ? cols.map((k) => def.columns.find((c) => c.key === k)).filter(Boolean) : def.columns;
-  const csv = () => { const r = reportCsv(userId, id, filters, cols); if (!r.ok) { toast(r.error, "error"); return; } downloadFile({ name: r.name, mime: "text/csv;charset=utf-8", text: r.text }); toast(`Exported ${r.count} ${r.count === 1 ? "row" : "rows"}.`, "success"); bump(); };
   const save = () => { const r = saveFilters(userId, id, filters); if (!r.ok) { toast(r.error, "error"); return; } bump(); toast("Filters saved for this report.", "success"); };
   const clear = () => { clearSavedFilters(userId, id); bump(); setF(null); toast("Saved filters cleared.", "success"); };
-  const columns = (shownColumns.length ? shownColumns : def.columns).map((c) => ({ key: c.key, label: c.label, num: c.type === "number" || c.type === "money" || c.type === "minutes", sort: (r) => (c.type === "text" ? r[c.key] ?? "" : r[c.key] ?? 0), render: (r) => (c.tone && r[c.key] ? <span className="rep-tone" data-dom={TONE_DOM[c.tone]}><i aria-hidden="true" />{cell(c.type, r[c.key])}</span> : cell(c.type, r[c.key])) }));   // PM1: a coloured dot beside a count that has a tone
+  // RT4b: the table's CSV is the report's own file (data/reports.js reportCsvFrom: raw values, one report-exported row) from the rows the
+  // table shows (its filters and search applied) and the columns shown; Excel and PDF are the table's own (export-created)
+  const csvOf = (rows, keys) => { const r = reportCsvFrom(userId, id, rows, keys); if (!r.ok) { toast(r.error, "error"); return; } downloadFile({ name: r.name, mime: "text/csv;charset=utf-8", text: r.text }); toast(`Exported ${r.count} ${r.count === 1 ? "row" : "rows"}.`, "success"); bump(); };
+  const columns = (shownColumns.length ? shownColumns : def.columns).map((c) => ({ key: c.key, label: c.label, type: c.type === "minutes" ? "text" : c.type, filter: c.type === "number" || c.type === "money" ? "range" : c.type === "date" ? "date" : undefined, num: c.type === "number" || c.type === "money" || c.type === "minutes", sort: (r) => (c.type === "text" ? r[c.key] ?? "" : r[c.key] ?? 0), render: (r) => (c.tone && r[c.key] ? <span className="rep-tone" data-dom={TONE_DOM[c.tone]}><i aria-hidden="true" />{cell(c.type, r[c.key])}</span> : cell(c.type, r[c.key])) }));   // PM1: a coloured dot beside a count that has a tone
   return (
     <>
       <PageHeader title={def.title} subtitle={def.about} back={null}
-        actions={<><Link className="ds-btn" id="rep-all" to={pageUrl(REPORTS_PAGE)}>All reports</Link><button type="button" className="ds-btn" id="rep-export" disabled={!result?.ok} onClick={csv}>Export CSV</button></>} />
+        actions={<Link className="ds-btn" id="rep-all" to={pageUrl(REPORTS_PAGE)}>All reports</Link>} />{/* RT4b: Export is the table's own (Excel, PDF, CSV) */}
       <Card id="rep-filters" title="Filters" meta={<Pill tone="info">{def.scope === "your team" ? "Your team" : "Everyone"}</Pill>}>
         <form className="cd-filters" onSubmit={(e) => e.preventDefault()}>
           {views.length > 0 && <FilterSelect label="View" value={viewId} onChange={(v) => applyView(views.find((x) => x.id === v) ?? null)} allLabel="Standard"
@@ -68,7 +74,8 @@ function Run({ id }) {
           </div>
         </form>
       </Card>
-      {result?.ok ? <Table title={`${result.rows.length} ${result.rows.length === 1 ? "row" : "rows"}`} columns={columns} rows={result.rows} rowKey={(r) => JSON.stringify(r)} pageSize={10} empty="Nothing in this report for these filters." tableId="rep-table" />
+      {result?.ok ? <Table title={`${result.rows.length} ${result.rows.length === 1 ? "row" : "rows"}`} columns={columns} rows={result.rows} rowKey={(r) => JSON.stringify(r)} pageSize={10} empty="Nothing in this report for these filters." tableId="rep-table"
+          exportName={id} exportTitle={def.title} filterKey={`report-${id}`} csvExport={{ id: "rep-export", run: csvOf }} />
         : <p className="cd-note" role="alert" id="rep-error">{result?.error}</p>}
       {dialog && <ViewsDialog userId={userId} reportId={id} columns={def.columns} chosen={cols} filters={filters} view={chosen?.mine ? chosen : null}
         onClose={() => setDialog(false)} onUse={(keys) => { setCols(keys); setDialog(false); }}
@@ -84,24 +91,62 @@ export default function Reports() {
   const list = useData(() => reportsFor(userId), [userId]);
   return (
     <OwnPage page={REPORTS_PAGE} title="Reports" allowed={list.length > 0}>
-      {id ? <Run id={id} /> : (
-        <>
-          <PageHeader title="Reports" subtitle="Run a report over the people and records you may see." />
-          {REPORT_GROUPS.filter((g) => list.some((r) => r.group === g)).map((g) => (
-            <section key={g} className="cd-group" aria-labelledby={`rep-g-${g.replace(/[^A-Za-z0-9]+/g, "-")}`}>{/* FT1: ids from group names with spaces */}
-              <h2 className="cd-group__title" id={`rep-g-${g.replace(/[^A-Za-z0-9]+/g, "-")}`}>{list.find((r) => r.group === g).groupLabel ?? g}</h2>
-              <div className="cd-reports">
-                {list.filter((r) => r.group === g).map((r) => (
-                  <Link key={r.id} className="cd-report" data-report={r.id} to={`${pageUrl(REPORTS_PAGE)}?id=${r.id}`}>
-                    <span className="cd-report__title">{r.title}</span>{r.recommended && <span className="al-recommended"><span aria-hidden="true">★</span> Recommended</span>}<span className="cd-report__about">{r.about}</span>
-                    <span className="cd-report__scope">{r.scope === "your team" ? "Your team" : "Everyone"}</span>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          ))}
-        </>
-      )}
+      {id ? <Run id={id} /> : <ReportList userId={userId} list={list} />}
     </OwnPage>
+  );
+}
+
+// RT4b: the list, module by module in the sidebar's order and colours (shell/reportModules.js), with a search, filters (module, who it covers)
+// and saved filters (kept per person, as a table's are: officeos:filters:<employeeId>:reports-list). Only the reports this person may run.
+const LIST_KEY = "reports-list";
+function ReportList({ userId, list }) {
+  const toast = useToast();
+  const sk = storageKey(userId, LIST_KEY);
+  const [saved, setSaved] = useState(() => load(sk));
+  const [q, setQ] = useState(saved?.q ?? "");
+  const [group, setGroup] = useState(saved?.group ?? "");
+  const [scope, setScope] = useState(saved?.scope ?? "");
+  const words = q.trim().toLowerCase();
+  const groups = groupReports(list);
+  const shown = groupReports(list.filter((r) => (!words || `${r.title} ${r.about} ${moduleWords(moduleOf(r))}`.toLowerCase().includes(words))
+    && (!group || groupOf(r) === group) && (!scope || (scope === "team" ? r.scope === "your team" : r.scope !== "your team"))));
+  const count = shown.reduce((n, g) => n + g.reports.length, 0);
+  const keep = () => { const v = { q: q.trim(), group, scope }; save(sk, v); setSaved(v); toast("These filters are saved for the reports list.", "success"); };
+  const forget = () => { remove(sk); setSaved(null); setQ(""); setGroup(""); setScope(""); toast("Saved filters cleared.", "success"); };
+  const idOf = (g) => `rep-g-${g.replace(/[^A-Za-z0-9]+/g, "-")}`;
+  return (
+    <>
+      <PageHeader title="Reports" subtitle="Run a report over the people and records you may see. Every report opens as a table you can filter and export." />
+      <section className="card rep-find" id="rep-find" aria-label="Find a report">
+        <div className="rep-find__row">
+          <div className="ds-field ds-field--search rep-find__search">
+            <label className="ds-field__label" htmlFor="rep-search">Search</label>
+            <input className="tx-input" id="rep-search" type="search" placeholder="Find a report…" value={q} onChange={(e) => setQ(e.target.value)} />
+          </div>
+          <FilterSelect label="Module" value={group} onChange={setGroup} allLabel="Every module" options={groups.map((g) => ({ value: g.group, label: `${g.group} (${g.reports.length})` }))} />
+          <FilterSelect label="Covers" value={scope} onChange={setScope} allLabel="Everyone and your team" options={[{ value: "all", label: "Everyone" }, { value: "team", label: "Your team" }]} />
+          <div className="rep-find__actions">
+            <button type="button" className="ds-btn" id="rep-list-save" onClick={keep}>Save these filters</button>
+            {saved && <button type="button" className="ds-btn" id="rep-list-clear" onClick={forget}>Clear saved</button>}
+          </div>
+        </div>
+        <p className="rep-find__count" id="rep-count" role="status">{count === list.length ? `${list.length} ${list.length === 1 ? "report" : "reports"}` : `${count} of ${list.length} reports`}</p>
+      </section>
+      {shown.length === 0 && <EmptyState title="No report matches" text="Try other words, or clear the filters." />}
+      {shown.map((g) => (
+        <section key={g.group} className="cd-group rep-mod" data-dom={g.dom} data-group={g.group} aria-labelledby={idOf(g.group)}>
+          <h2 className="cd-group__title rep-mod__title" id={idOf(g.group)}><span className="rep-mod__dot" aria-hidden="true" />{g.group}<span className="rep-mod__n">{g.reports.length}</span></h2>
+          <div className="cd-reports">
+            {g.reports.map((r) => (
+              <Link key={r.id} className="cd-report rep-card" data-report={r.id} data-module={moduleOf(r) ?? ""} to={`${pageUrl(REPORTS_PAGE)}?id=${r.id}`}>
+                <span className="rep-card__module">{moduleWords(moduleOf(r) ?? r.group)}{r.groupLabel ? ` · ${r.groupLabel}` : ""}</span>
+                <span className="cd-report__title">{r.title}</span>{r.recommended && <span className="al-recommended"><span aria-hidden="true">★</span> Recommended</span>}<span className="cd-report__about">{r.about}</span>
+                <span className="cd-report__scope">{r.scope === "your team" ? "Your team" : "Everyone"}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ))}
+    </>
   );
 }

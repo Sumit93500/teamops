@@ -151,7 +151,7 @@ export function Bars({ counts, label, wide = false }) {
 }
 function CountTable({ counts, total, head }) {
   return (
-    <table className="en-table"><thead><tr><th scope="col">{head}</th><th scope="col">Answers</th><th scope="col">Share</th></tr></thead>
+    <table className="en-table" data-export-exempt="one survey question's answer counts" data-filter-exempt="one survey question's answer counts"><thead><tr><th scope="col">{head}</th><th scope="col">Answers</th><th scope="col">Share</th></tr></thead>
       <tbody>{counts.map((c) => <tr key={c.label}><th scope="row">{c.label}</th><td>{c.count}</td><td>{total ? `${Math.round((c.count / total) * 100)}%` : "0%"}</td></tr>)}</tbody></table>
   );
 }

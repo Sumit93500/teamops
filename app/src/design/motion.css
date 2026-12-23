@@ -99,19 +99,8 @@
 /* ---------- the bell, once, when something new arrives ---------- */
 .m-wiggle .icon { transform-origin: 50% 10%; animation: m-wiggle 600ms var(--ease-out) 1; }
 
-/* ---------- the dashboard banner's shapes settle once, then drift slowly (RT1: the circles and the amber square; transform only, they
-   rest while the tab is hidden and stop with reduced motion; the final state is in the elements' own style) ---------- */
-@keyframes m-drift-a { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(18px, 12px, 0); } }
-@keyframes m-drift-b { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(-16px, -10px, 0); } }
-@keyframes m-spin-slow { 0%, 100% { transform: rotate(18deg); } 50% { transform: rotate(32deg) translateY(-6px); } }
-.dh-mesh__shape { animation: m-settle 600ms var(--ease-out) both, m-drift-a 14s var(--ease-in-out) 600ms infinite; }
-.dh-mesh__shape:nth-child(2) { animation: m-settle 600ms var(--ease-out) both, m-drift-b 11s var(--ease-in-out) 600ms infinite; }
-.dh-mesh__shape:nth-child(3) { animation: m-settle 600ms var(--ease-out) both, m-drift-a 17s var(--ease-in-out) 600ms infinite; }
-.dh-mesh::after { animation: m-spin-slow 9s var(--ease-in-out) infinite; }
-.dh-chip__dot { animation: m-live 2000ms var(--ease-in-out) infinite; }   /* the "checked in" dot pulses */
-:root[data-tab-hidden] .dh-mesh__shape, :root[data-tab-hidden] .dh-mesh::after, :root[data-tab-hidden] .dh-chip__dot { animation-play-state: paused; }
-.dh-mesh__shape:nth-child(2) { --from-x: 16px; --from-y: -10px; }
-.dh-mesh__shape:nth-child(3) { --from-x: -14px; --from-y: 8px; }
+/* ---------- RT4b: the dashboard banner's drifting shapes and the chip dot's endless pulse went (design/rt4b.css: the day arc,
+   the roster dots' wave, one ripple on check-in) ---------- */
 
 /* ---------- the older pieces brought under the same rules: the old skeleton stops by itself, a progress bar grows instead of
    animating its width, the sign-in spinner turns a few times ---------- */

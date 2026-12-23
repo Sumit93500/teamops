@@ -137,7 +137,7 @@ if (ONLY.includes("C")) {
   check("C7", "a group renamed is saved", (await store(a.t, "report-catalog-settings")).groupNames.People === "Our people");
   await as(a, "hr"); await go(a, REP);
   check("C8", "HR: the report is gone from the Reports page", !(await has(a.t, '[data-report="overtime"]')) && (await has(a.t, '[data-report="attendance-summary"]')));
-  check("C9", "the group has its new name and the recommended report a star", (await texts(a.t, ".cd-group__title")).some((x) => /Our people/i.test(x)) && /Recommended/.test(await a.t.locator('[data-report="headcount"]').innerText()) && !/Recommended/.test(await a.t.locator('[data-report="attendance-summary"]').innerText()));
+  check("C9", "the group has its new name and the recommended report a star", (await texts(a.t, ".rep-card__module")).some((x) => /Our people/i.test(x)) /* RT4b: the groups are the sidebar's modules; a renamed group shows on its reports' cards */ && /Recommended/.test(await a.t.locator('[data-report="headcount"]').innerText()) && !/Recommended/.test(await a.t.locator('[data-report="attendance-summary"]').innerText()));
   check("C10", "and from the search: its name finds no report; another report is found", !/Overtime by person/.test(await search(a.t, "overtime by")) && /Attendance summary/.test(await search(a.t, "attendance summ")));
   await go(a, REP, "?id=overtime");
   check("C11", "its own address says it isn't available", /isn't available/.test(await main(a.t)) && !(await has(a.t, "#rep-export")));
@@ -165,7 +165,7 @@ if (ONLY.includes("V")) {
   check("V2", "saved: columns in the chosen order, shared with Employee, no data in it", views.length === 1 && views[0].columns.join() === "late,person,present,halfDay,absent,onLeave" && views[0].shareWith === "emp" && !j(views).includes("Arjun"), j(views));
   check("V3", "the table follows it", (await heads(n.t, "rep-table")).join() === "Late,Person,Present,Half days,Absent,On leave", await heads(n.t, "rep-table"));
   const count = (await events(n.t)).filter((e) => e.kind === "report-exported").length;
-  const csv = await grab(n.t, () => n.t.click("#rep-export")); await sleep(n.t);
+  const csv = await grab(n.t, async () => { await n.t.click(".tx-btn--export"); await n.t.click("#rep-export"); }); await sleep(n.t);   /* RT4b: Export is the table's menu (Excel, PDF, CSV); its CSV is the report's own file */
   const rows = (await events(n.t)).filter((e) => e.kind === "report-exported");
   check("V4", "the CSV has the view's columns in that order", csv[0] === "Late,Person,Present,Half days,Absent,On leave", csv[0]);
   check("V5", "one export row: the report, the row count and the viewer", rows.length === count + 1 && rows.at(-1).actorId === PRIYA && rows.at(-1).detail === `report attendance-summary: ${csv.length - 1} rows`, j(rows.at(-1)));

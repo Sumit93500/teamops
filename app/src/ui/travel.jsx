@@ -372,7 +372,7 @@ export function SettingsCard() {
           {box("car", "Mileage, car (₹ a km)")}{box("bike", "Mileage, bike (₹ a km)")}{box("fuelCap", "Fuel cap a month (₹)")}
           {box("pettyCap", "Petty cash voucher needs Finance above (₹)")}{box("pettyLowPct", "New fund's low mark (% of the float)")}
         </div>
-        <div className="table-wrap"><table className="table te-tiers">
+        <div className="table-wrap"><table className="table te-tiers" data-export-exempt="the travel policy's tiers (a settings form)" data-filter-exempt="the travel policy's tiers (a settings form)">
           <caption className="sr-only">Daily allowance and hotel cap by city tier</caption>
           <thead><tr><th scope="col">City tier</th><th scope="col">Daily allowance (₹)</th><th scope="col">Hotel a night (₹)</th></tr></thead>
           <tbody>{TIERS.map((t) => (

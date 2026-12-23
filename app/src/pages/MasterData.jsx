@@ -109,7 +109,7 @@ function ImportDialog({ list, userId, onClose, done }) {
         {check && (
           <div id="md-check" role="status">
             <p className="a2-check"><Pill tone="success">{`${check.counts.new} new`}</Pill><Pill tone="info">{`${check.counts.changed} changed`}</Pill><Pill>{`${check.counts.unchanged} unchanged`}</Pill>{check.counts.refused > 0 && <Pill tone="warning">{`${check.counts.refused} refused`}</Pill>}<span className="a2-help">Nothing has been written yet.</span></p>
-            <div className="a2-scroll" tabIndex={0} role="region" aria-label="Rows of the file"><table className="a2-table" id="md-rows"><thead><tr><th scope="col">Row</th><th scope="col">Code</th><th scope="col">Name</th><th scope="col">Result</th></tr></thead>
+            <div className="a2-scroll" tabIndex={0} role="region" aria-label="Rows of the file"><table className="a2-table" id="md-rows" data-export-exempt="the rows of a file being imported, shown only to check it" data-filter-exempt="the rows of a file being imported, shown only to check it"><thead><tr><th scope="col">Row</th><th scope="col">Code</th><th scope="col">Name</th><th scope="col">Result</th></tr></thead>
               <tbody>{check.rows.slice(0, 100).map((r) => <tr key={r.row} data-result={r.result}><td>{r.row}</td><td>{r.code}</td><td>{r.label}</td><td>{r.result === "refused" ? <span className="a2-bad">{`Refused: ${r.reason}`}</span> : r.result}</td></tr>)}</tbody></table></div>
           </div>
         )}

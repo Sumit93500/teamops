@@ -139,7 +139,7 @@ export function PlaceSettingsCard() {
           <span className="form-hint" id="pls-temp-hint">How long after its start a temporary home someone sets may last. They set it themselves, with no approval.</span>
           {err("temporaryMaxDays")}
         </div>
-        <div className="table-wrap"><table className="table pl-settings__table">
+        <div className="table-wrap"><table className="table pl-settings__table" data-export-exempt="a settings form" data-filter-exempt="a settings form">
           <caption className="sr-only">Radius and mode of each kind of place</caption>
           <thead><tr><th scope="col">Place</th><th scope="col">Radius (m)</th><th scope="col">Outside the radius</th></tr></thead>
           <tbody>

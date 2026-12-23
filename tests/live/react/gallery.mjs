@@ -64,7 +64,7 @@ for (const width of [1280, 412]) for (const theme of ["light", "dark"]) {
     stats: document.querySelectorAll(".stat-strip .stat").length, cols: document.querySelectorAll(".chart .chart__col").length,
     readout: document.querySelector(".chart__readout")?.textContent, readoutShown: document.querySelector(".chart__readout")?.getClientRects().length > 0,
     bars: document.querySelectorAll(".bar-row").length, rows: document.querySelectorAll(".table tbody tr").length, pager: document.querySelector(".pagination span")?.textContent ?? "(none)",
-    sortable: document.querySelectorAll("th.is-sortable").length, search: Boolean(document.querySelector(".input--search")), exp: [...document.querySelectorAll(".table__toolbar .btn")].some((b) => b.textContent === "Export"),
+    sortable: document.querySelectorAll("th.is-sortable").length, search: Boolean(document.querySelector(".input--search")), exp: [...document.querySelectorAll(".table__toolbar .btn, .table__toolbar .tx-btn--export")].some((b) => b.textContent.trim() === "Export"),   /* RT4b: Export is the table's menu (Excel, PDF, CSV) */
     tabs: document.querySelectorAll(".tabs__tab").length, badges: document.querySelectorAll(".gallery__row .badge").length, person: document.querySelector(".gallery__section > .table__user .table__user-name")?.textContent,
     steps: document.querySelectorAll(".stepper__step").length, empty: [...document.querySelectorAll(".empty__title")].map((e) => e.textContent), notBuilt: document.querySelectorAll("[data-not-implemented]").length,
     shell: Boolean(document.querySelector(".sidebar .nav__item")), scroll: document.documentElement.scrollWidth <= innerWidth, cards: document.querySelector(".table").hasAttribute("data-cards"),
@@ -97,7 +97,7 @@ for (const width of [1280, 412]) for (const theme of ["light", "dark"]) {
   await t.fill(".input--search", ""); await t.waitForTimeout(100);
   let file = null, header = null;
   if (width === 1280) {
-    const [dl] = await Promise.all([t.waitForEvent("download"), t.click(".table__toolbar .btn:has-text('Export')")]);
+    const [dl] = await Promise.all([t.waitForEvent("download"), t.click(".table__toolbar .tx-btn--export").then(() => t.click(".table__toolbar .tx-pop--menu [data-format=csv]"))]);   /* RT4b: Export is the table's menu (Excel, PDF, CSV) */
     file = dl.suggestedFilename(); header = fs.readFileSync(await dl.path(), "utf8").split("\r\n")[0].replace(/^﻿/, "");
   }
   const tOk = j(first) === j(sortedAsc) && j(desc) === j([...desc].sort((a, b) => b.localeCompare(a, "en", { numeric: true }))) && desc[0].localeCompare(first.at(-1)) > 0 && sortState[0] === "descending" && sortState[1].includes("▼") && found.length === 1 && found[0] === "Arjun Kapoor"

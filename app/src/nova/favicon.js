@@ -1,7 +1,7 @@
-// nova/favicon.js (RT4a): the browser tab's icon is NovaMark's orb and N (nova/NovaMark.jsx), in the person's accent: drawn as a small SVG
+// nova/favicon.js (RT4a; RT4b Pulse bars): the browser tab's icon is NovaMark's circle and bars (nova/NovaMark.jsx), in the person's accent: drawn as a small SVG
 // from the colours the page resolves (--ds-primary, --ds-on-primary), and drawn again when the theme or the accent changes. No file, no
 // network: a data: URL on one <link rel="icon"> that this module owns (the pages' HTML is not touched).
-import { N_PATH } from "./NovaMark.jsx";
+import { PULSE_BARS } from "./NovaMark.jsx";   // RT4b: the Pulse bars
 
 const ID = "nova-favicon";
 const hex = (c) => {
@@ -18,8 +18,9 @@ function resolved(name, fallback) {
   return hex(c) ?? fallback;
 }
 export function faviconSvg(fill, ink) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="${fill}"/>`
-    + `<path d="${N_PATH}" fill="none" stroke="${ink}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  // RT4b: the accent circle and NovaMark's five bars (a touch wider here, so they hold at 16 px)
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 112"><circle cx="56" cy="56" r="56" fill="${fill}"/>`
+    + PULSE_BARS.map((b) => `<rect x="${b.x - 1}" y="${b.y}" width="${b.w + 2}" height="${b.h}" rx="5" fill="${ink}"/>`).join("") + "</svg>";
 }
 let last = "";
 export function drawNovaFavicon() {

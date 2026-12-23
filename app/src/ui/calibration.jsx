@@ -111,7 +111,7 @@ export function Distribution({ cycle, ratings }) {
       <div className="pf2-bars" role="img" aria-label={`Ratings of ${plural(total, "person", "people")}. ${list.map((d) => `${d.value}: ${d.count}`).join(", ")}`}>{list.map((d, i) => (
         <span className="pf2-bar" key={d.value} title={`${d.value}, ${d.label}: ${d.count} (${share(d.count)})`}><b>{d.count}</b><i style={{ height: `${(d.count / max) * 100}%`, "--i": i }} data-count={d.count} /><span>{d.value}</span></span>
       ))}</div>
-      <table className="pf2-dist__table"><caption className="visually-hidden">People per rating</caption><thead><tr><th scope="col">Rating</th><th scope="col">People</th><th scope="col">Share</th></tr></thead><tbody>{list.map((d) => <tr key={d.value}><th scope="row">{`${d.value}, ${d.label}`}</th><td>{d.count}</td><td>{share(d.count)}</td></tr>)}</tbody></table>
+      <table className="pf2-dist__table" data-export-exempt="a five-row summary beside a chart" data-filter-exempt="a five-row summary beside a chart"><caption className="visually-hidden">People per rating</caption><thead><tr><th scope="col">Rating</th><th scope="col">People</th><th scope="col">Share</th></tr></thead><tbody>{list.map((d) => <tr key={d.value}><th scope="row">{`${d.value}, ${d.label}`}</th><td>{d.count}</td><td>{share(d.count)}</td></tr>)}</tbody></table>
     </div>
   );
 }

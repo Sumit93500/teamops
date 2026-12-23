@@ -60,6 +60,7 @@ import { catalogSettings, isDisabled } from "./report-settings.js";   // AD1
 import { logEvent } from "./audit-trail.js";
 import { FT1_DEFS, FT1_GROUPS } from "./reports-ft1.js";   // FT1: a report for every module (data/reports-ft1.js REPORT_COVERAGE)
 import { PL1_DEFS } from "./reports-pl1.js";   // PL1: the Policy Library's two reports
+import { RT4B_DEFS } from "./reports-rt4b.js";   // RT4b: the reports that close the last coverage exceptions
 
 export const REPORT_GROUPS = ["People", "Attendance", "Leave", "Money", "Documents", ...FT1_GROUPS];
 export const MAX_RANGE_DAYS = 366;
@@ -293,6 +294,7 @@ const DEFS = [
     run: () => { const c = arrearsCounts(), words = { waiting: "Waiting for a run", ready: "Ready to add", added: "Added as one-time items", none: "Nothing owed" }; return Object.keys(words).filter((k) => c[k].count).map((k) => ({ state: words[k], ...c[k] })); } },
   ...FT1_DEFS,   // FT1
   ...PL1_DEFS,   // PL1
+  ...RT4B_DEFS,   // RT4b
 ];
 
 // the viewer's scope for a report: { scope: null | Set } or null (not allowed)
@@ -367,6 +369,18 @@ export function reportCsv(viewerId, id, filters = {}, columns = null, now = Date
   const cols = picked.length ? picked : r.columns;
   logEvent({ actorId: viewerId, kind: "report-exported", detail: `report ${id}: ${r.rows.length} rows` }, now);
   return { ok: true, name: `${id}.csv`, count: r.rows.length, text: toCsv([cols.map((c) => c.label), ...r.rows.map((row) => cols.map((c) => row[c.key] ?? ""))]) };
+}
+
+// RT4b: the same file from the rows the report's table shows this person (its column filters and search applied; the rows come from
+// runReport for this viewer, so nothing beyond what they may see), and the same ONE audit row. columns: the keys shown, in order.
+export function reportCsvFrom(viewerId, id, rows, columns = null, now = Date.now()) {
+  const r = runReport(viewerId, id, {});
+  if (!r.ok) return r;
+  const list = Array.isArray(rows) ? rows : [];
+  const picked = [...new Set(Array.isArray(columns) ? columns : [])].map((k) => r.columns.find((c) => c.key === k)).filter(Boolean);
+  const cols = picked.length ? picked : r.columns;
+  logEvent({ actorId: viewerId, kind: "report-exported", detail: `report ${id}: ${list.length} rows` }, now);
+  return { ok: true, name: `${id}.csv`, count: list.length, text: toCsv([cols.map((c) => c.label), ...list.map((row) => cols.map((c) => row[c.key] ?? ""))]) };
 }
 
 // ---------- saved filters (per person) ----------

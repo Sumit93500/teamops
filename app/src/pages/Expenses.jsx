@@ -155,7 +155,6 @@ export default function Expenses() {
           <p className="page-header__subtitle">Expense claims at every stage, from sending to payment</p>
         </div>
         <div className="page-header__actions">
-          <button className="btn" type="button" data-permission="expenses:view" data-export>Export</button>
           <button className="btn btn--primary" type="button" data-permission="expenses:pay" id="pay-approved" hidden={!canPay || undefined} disabled={!mine.length || undefined} title={payTitle}
             aria-describedby={!mine.length ? reasonId : undefined} onClick={payApproved}>Pay approved claims</button>
           <Reason id={reasonId} text={!mine.length ? `${payTitle}.` : ""} permission="expenses:pay" hidden={!canPay} />

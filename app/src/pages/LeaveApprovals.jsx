@@ -101,7 +101,6 @@ export default function LeaveApprovals() {
         </div>
         <div className="page-header__actions">
           <Link className="btn" to={pageUrl("leave/holidays.html")}>Holiday calendar</Link>
-          <button className="btn btn--primary" type="button" data-permission="reports:export" hidden={!canExport || undefined} data-export>Export</button>
         </div>
       </div>
       <div className="stack">
@@ -125,7 +124,7 @@ export default function LeaveApprovals() {
                 </select>
               </div>
             </div>
-            <Table bare oldExport exportName="leave-requests" columns={columns} rows={rows} page={page} onPageChange={setPage}
+            <Table bare oldExport exportName="leave-requests" exportWhen={canExport} columns={columns} rows={rows} page={page} onPageChange={setPage}
               empty={which === "pending" && !search && !type ? "Nothing is waiting for a decision." : "No requests match these filters."} />
           </section>
           <aside className="stack">

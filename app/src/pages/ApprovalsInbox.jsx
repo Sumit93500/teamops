@@ -380,6 +380,8 @@ export default function ApprovalsInbox() {
     <NotBuilt what="Reject" className="btn btn--sm" data-permission="approvals:decide" hidden={!canDecideSamples || undefined}>Reject</NotBuilt>
     <NotBuilt what="Approve" className="btn btn--primary btn--sm" data-permission="approvals:decide" hidden={!canDecideSamples || undefined}>Approve</NotBuilt>
   </div>;
+  // RT4b: the Waiting column's words as whole days ("Just now", "5 hours" -> 0; "3 days" -> 3), for its from-to filter
+  const waitDays = (w) => { const m = /^(\d+) days?$/.exec(String(w ?? "")); return m ? Number(m[1]) : /min|hour|Just now/.test(String(w ?? "")) ? 0 : ""; };
   const titleCell = (r) => {
     if (r.sample) {
       return <div className="table__user">{!r.decidedClone && <div className={r.av}>{r.ini}</div>}<div><span className="table__user-name">{r.title}</span></div></div>;
@@ -396,11 +398,12 @@ export default function ApprovalsInbox() {
     );
   };
   const columns = [
-    { key: "title", label: "Request", render: titleCell },
-    { key: "type", label: "Type", render: (r) => <Badge square>{r.badge}</Badge> },
-    { key: "by", label: "Requested by", render: (r) => r.by },
-    { key: "details", label: "Details", render: (r) => r.details },
-    { key: "when", label: which === "pending" ? "Waiting" : "Decided", render: (r) => r.when },
+    { key: "title", label: "Request", filter: false, render: titleCell },   // RT4b: the four filters below (Details holds what the request says)
+    { key: "type", label: "Type", filterLabel: "Request type", filter: "choice", render: (r) => <Badge square>{r.badge}</Badge> },   // RT4b: the filters' first proof
+    { key: "by", label: "Requested by", filter: "people", render: (r) => r.by },
+    { key: "details", label: "Details", filter: "text", render: (r) => r.details },
+    { key: "when", label: which === "pending" ? "Waiting" : "Decided", render: (r) => r.when,
+      ...(which === "pending" ? { filter: "range", filterUnit: "days", filterValue: (r) => waitDays(r.when) } : { filter: "date" }) },
     { key: "actions", label: "Actions", actions: true, render: (r) => {
       if (r.sample) return r.decidedClone ? null : sampleButtons;
       if (!r.pending) return null;
@@ -458,7 +461,7 @@ export default function ApprovalsInbox() {
                 rowProps={(r) => ({ "data-change-id": r.id, "data-status": r.status })} empty="No home location changes yet." />
               <div className="card__footer"><span className="card__meta">{`${d.locView.length} location ${d.locView.length === 1 ? "change" : "changes"}, read-only`}</span></div>
             </> : <>
-            <Table bare pager={false} tableClass="table table--fit" tableId="inbox-table" columns={columns} rows={shown} rowKey={(r) => `${r.kind ?? r.type}-${r.id ?? r.title}`}
+            <Table bare pager={false} tableClass="table table--fit" tableId="inbox-table" filterKey={`inbox-${which}`} exportTitle="Approvals" columns={columns} rows={shown} rowKey={(r) => `${r.kind ?? r.type}-${r.id ?? r.title}`}
               rowProps={(r) => ({ "data-type": r.type, ...(r.attrs ?? {}) })} empty={which === "pending" && !type ? "Nothing is waiting for you." : "Nothing here for these filters."} />
             <div className="card__footer"><span className="card__meta">{countText(shown.length, all.length, `${which} request`, { filtered: shown.length !== all.length })}</span></div>
             </>}
