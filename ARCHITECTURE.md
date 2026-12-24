@@ -21,6 +21,10 @@ Nothing in `config/`, `core/`, `data/` or `ui/` touches `window`, `document` or 
 - **Derived figures are never stored.** Leave balances, attendance status, a stock level and a month's pay are worked out from the records on each read, so they can't drift. Approved payroll runs are the exception: they fix their figures.
 - **Rules are plain functions with no storage and no clock:** `payroll.js` (earnings, PF, professional tax, TDS), `expenses.js` (categories, approval stages), `inventory.js`, `holidays.js` (date maths in UTC on whole days), `asset-rules.js` and `depreciation.js` (AS1: the asset lifecycle, stock and depreciation in exact paise; see [docs/assets.md](docs/assets.md)).
 - **No store has a change event.** The React app adds one (below).
+- **Every stored key** (localStorage and sessionStorage), what writes it and its first shape, and the audit trail's kinds are listed in
+  [docs/data-shapes.md](docs/data-shapes.md), made by `tools/data-shapes.py`; `tools/check-docs.py` flags a key it doesn't list.
+- **Existing records and settings are never rewritten.** A field a newer round adds is missing from an older record, and missing means
+  "none".
 
 Area notes: [docs/attendance.md](docs/attendance.md), [docs/shifts.md](docs/shifts.md), [docs/leave.md](docs/leave.md), [docs/payroll.md](docs/payroll.md), [docs/expenses.md](docs/expenses.md), [docs/assets.md](docs/assets.md), [docs/charts.md](docs/charts.md).
 
@@ -38,7 +42,7 @@ Pages import the stores directly (`../../../assets/js/data/...`). Vite bundles t
 ## RBAC
 
 - **Five roles** (`config/roles.js`): Admin, HR Manager, Finance Manager, Employee and IT (IT1; nobody holds it in the seed).
-- **171 permissions** in 66 modules (`config/permissions.js`), each a `module:action` string. Admin holds 166 (all but the three `files` ones, `export:expenses` and `helpdesk:grievances`: FS1, I2, HD1), HR 100, Finance 75, Employee 42 and IT 57 (FT1 added `integrations:manage`, see [docs/connected-apps.md](docs/connected-apps.md); PY1 `payroll:settings`; RC1 `recruitment:manage`; EN1 added `engagement`, see [docs/engagement.md](docs/engagement.md); PM1 added `performance`, see [docs/performance-1.md](docs/performance-1.md) and, for PM2, which added none, [docs/performance-2.md](docs/performance-2.md); HD1 added `helpdesk` and `learning`, see [docs/helpdesk-learning.md](docs/helpdesk-learning.md); OX1 added `onboarding`, `exit` and `documents`, see [docs/onboarding-exit-documents.md](docs/onboarding-exit-documents.md); CH1 added `employment`, `letters` and `reminders`, see [docs/core-hr.md](docs/core-hr.md); TE1 added `travel`, `advances`, `pettycash` and `budgets`, see [docs/travel-expenses.md](docs/travel-expenses.md); MG1 added `approvals:delegate` and `approvals:settings`, see [docs/approvals.md](docs/approvals.md); CI2 added the `places` module, see [docs/check-in.md](docs/check-in.md); AT1 added `attendance:bulk-mark`; TD1 added the `tasks` module, see [docs/todo.md](docs/todo.md); I1 added the `import` and `export` modules, see [docs/import-export.md](docs/import-export.md); IT1 added the `it` module and the IT role, see [docs/it-desk.md](docs/it-desk.md); AS1 added nine for the assets and inventory data layer, with the modules `stock` and `depreciation`; FS1 added the `files` module, CV1 added the four `visits` ones, F1 added `attendance:any-office`, E1 `accounts:reset` and `accounts:unlock`, SH1 the shift and overtime ones).
+- **173 permissions** in 67 modules (`config/permissions.js`), each a `module:action` string. Admin holds 168 (all but the three `files` ones, `export:expenses` and `helpdesk:grievances`: FS1, I2, HD1), HR 102, Finance 76, Employee 43 and IT 58 (PL1 added `policies:read` for everyone and `policies:manage` for HR and the Admin, see [docs/policies.md](docs/policies.md); Round C added none; FT1 added `integrations:manage`, see [docs/connected-apps.md](docs/connected-apps.md); PY1 `payroll:settings`; RC1 `recruitment:manage`; EN1 added `engagement`, see [docs/engagement.md](docs/engagement.md); PM1 added `performance`, see [docs/performance-1.md](docs/performance-1.md) and, for PM2, which added none, [docs/performance-2.md](docs/performance-2.md); HD1 added `helpdesk` and `learning`, see [docs/helpdesk-learning.md](docs/helpdesk-learning.md); OX1 added `onboarding`, `exit` and `documents`, see [docs/onboarding-exit-documents.md](docs/onboarding-exit-documents.md); CH1 added `employment`, `letters` and `reminders`, see [docs/core-hr.md](docs/core-hr.md); TE1 added `travel`, `advances`, `pettycash` and `budgets`, see [docs/travel-expenses.md](docs/travel-expenses.md); MG1 added `approvals:delegate` and `approvals:settings`, see [docs/approvals.md](docs/approvals.md); CI2 added the `places` module, see [docs/check-in.md](docs/check-in.md); AT1 added `attendance:bulk-mark`; TD1 added the `tasks` module, see [docs/todo.md](docs/todo.md); I1 added the `import` and `export` modules, see [docs/import-export.md](docs/import-export.md); IT1 added the `it` module and the IT role, see [docs/it-desk.md](docs/it-desk.md); AS1 added nine for the assets and inventory data layer, with the modules `stock` and `depreciation`; FS1 added the `files` module, CV1 added the four `visits` ones, F1 added `attendance:any-office`, E1 `accounts:reset` and `accounts:unlock`, SH1 the shift and overtime ones).
 - **`can(permission)`** (`core/rbac.js`) checks the signed-in person's permissions on record: their role's, plus any per-person overrides. It is the only check pages use.
 - **Each page needs one permission** (`config/routes.js`, 48 signed-in pages). `core/guard.js` sends a person without it to 403. The React app's `RequireRoute` does the same.
 - **Being a manager is a relationship, not a role.** Someone is a manager when a request from a direct report would reach them (`data/reporting.js`, `managerFor()` in `leave-store.js`). Managers see their direct reports' attendance and leave, and decide the manager stage of their requests. Direct reports only.
@@ -52,6 +56,17 @@ Every page keeps its URL, `/pages/<area>/<page>.html`, in both sites. `config/ro
 ## Charts
 
 Each chart's numbers come from one function in `data/chart-data.js` that returns `{ title, unit, labels, series: [{ name, values }], marks?, period?, empty, emptyReason }`. Values are plain numbers; drawing them (bars, words, money) is the page's job. A chart with nothing in range has `empty: true` and shows "No data in this range." See [docs/charts.md](docs/charts.md).
+
+Since CH2 (Round C) the React app draws every chart with its own shared components in `app/src/components/charts/` (no chart
+library in the drawing path), each with its table and accessible name.
+
+## Nova
+
+Nova, the assistant (`app/src/nova/`), has no network and no language model: `data/nova.js` answers by rules over the signed-in
+person's own records, through the same functions and permission checks the pages use. It reaches the app through one documented
+interface, `answerProvider` in `app/src/nova/provider.js`, which a real assistant can replace later. Since NV2 (Round C) it can act
+(`data/nova-actions.js`), each action only after the person presses Confirm and through the store's own write, with a `nova-action`
+audit row; and it reads Hindi and Hinglish (`data/nova-hindi.js`). See [docs/nova.md](docs/nova.md).
 
 ## Deploy
 

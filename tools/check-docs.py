@@ -6,6 +6,7 @@
 #   3. a function name `name()` in docs/payroll-rules.md, docs/payroll.md and docs/leave.md that is exported by no file in assets/js
 #   4. the test counts: the newest line of tests/RESULTS.csv must equal what the suites.csv rows add up to (checks and runs)
 #   5. the code graph report must be newer than the last commit that touched assets/js or app/src
+#   6. a stored key or an audit kind in the code that docs/data-shapes.md doesn't list (tools/data-shapes.py --check)
 # usage: python tools/check-docs.py        exit 1 when anything is flagged
 import csv, os, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -72,6 +73,10 @@ code = git("log", "-1", "--format=%ct", "--", "assets/js", "app/src")
 graph = git("log", "-1", "--format=%ct", "--", "docs/graph/GRAPH_REPORT.md")
 if code and graph and int(graph) < int(code) - 60 and not git("status", "--porcelain", "docs/graph"):
     flags.append("docs/graph/GRAPH_REPORT.md: older than the last commit that touched assets/js or app/src (python tools/graph.py)")
+
+# every stored key and audit kind in docs/data-shapes.md (Round C): tools/data-shapes.py --check names any that is missing
+ds = subprocess.run([sys.executable, os.path.join("tools", "data-shapes.py"), "--check"], capture_output=True, text=True)
+flags += [line.strip() for line in ds.stdout.splitlines() if line.strip()]
 
 for f in flags: print("FLAG  " + f)
 print(f"check-docs: {len(flags)} flagged ({count} permissions, {len(exports)} exported names, {len(docs)} docs read)")
