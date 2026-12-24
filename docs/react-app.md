@@ -244,13 +244,14 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
   screens; `tests/live/react/ch2.mjs`. Mutants: a raw money axis fails F1, a tooltip fed every row fails T5. See [charts.md](charts.md#ch2-round-c-2026-12-24-one-chart-layer).
 - **banner3 (Round C, the check-in banner v3):** V the aurora (10, 13 and 16 s loops, 40 to 60 s once out, about 35 percent of the width,
   colour at 0.8 or more, the greeting at 4.5:1 in every part of the day, light and dark, at 1280 and 412); L the rising lights (twelve,
-  3 to 7 px, at most 0.6, 5 to 9 s, moving on the first paint, four and slower once out); C the live clock (aria-hidden, about 84 px,
-  twelve ticks, the hands from the office time, the second hand from the current second, covering nothing, no room, none below 600 px
-  or in print); W the worked time ("0h 28m", "worked today", the count-up, once a minute, "Not checked in yet" in amber, muted once
+  3 to 7 px, at most 0.6, 5 to 9 s, moving on the first paint, four and slower once out); B the shift bar (block 1, in place of the live clock:
+  its geometry in node for 0 min, mid-day, a full day, over midnight and a late or early check-in; on the page the labels, the segment
+  drawn in once, the late stripes, the tick, the NOW dot and its ring, once a minute, a night shift, none on a day off, 20 px at most,
+  full width on a phone; the worked time's and the labels' contrast in V6); W the worked time ("0h 28m", "worked today", the count-up, once a minute, "Not checked in yet" in amber, muted once
   out, nothing on a day off, under the greeting on a phone, one sentence for screen readers, the check-in moment); M motion (the pixels
   differ between 0 s and 4 s with motion on, identical with reduced motion, paused in a hidden tab, transform and opacity only, no loop
   on a pressed element); G the Motion line in Settings; S 18 screens; `tests/live/react/banner3.mjs`. Mutants: the fields' animation
-  removed fails V1, the second hand removed fails C2. See [design.md](design.md), the check-in banner v3.
+  removed fails V1; the segment ignoring the check-in time and the NOW dot at the wrong place fail B (block 1). See [design.md](design.md), the check-in banner v3.
 - **tabs2 (Round C, the open-page tabs):** O the Tab options chevron only while the tabs overflow (3 tabs at 1440: none and its width
   not reserved; 8 at 900: the chevron, the Open tabs list with the page shown marked, Close all, the active tab in view, the fade at
   the clipped edge, no layout shift; a resize measures again; back to 3: gone); M the tab's own menu (right-click, Shift+F10, the

@@ -11,18 +11,19 @@
 //                 counted from the check-in, once a minute, counting up once on the first draw; "Not checked in yet" in amber before a
 //                 check-in; the day's total, muted, after the check-out; nothing on a day off, leave or a holiday. Under the greeting on a
 //                 phone. Screen readers get one sentence ("0 hours 28 minutes worked today").
-//   live clock    a decorative clock face (about 84 px, aria-hidden): twelve ticks, the hour and minute hands from the office time (once a
-//                 minute), a thin amber second hand turning once in 60 s, started at the current second. Placed where it covers nothing
-//                 (the greeting, the worked time, the chips, the panel), smaller or not at all when there is no room; none below 600 px.
+//   shift bar     (Round C, block 1, in place of the live clock) a slim bar under the chips: the shift's start and end at its ends, an amber
+//                 segment from the check-in to now, the late minutes striped, a tick at the check-in and the NOW dot with a pulsing ring
+//                 (ShiftBar below, ui/shiftBar.js measures it); none on a day off, leave or a holiday.
 //   due           the Check in button breathes (scale 1 to 1.03 and a soft glow, 2.4 s)
 //   check-in      once: one calm ripple spreads from the button and the worked time's numbers flash (about 900 ms)
 //   out           the aurora slows to a drift
 // Transform and opacity only; paused while the tab is hidden (:root[data-tab-hidden]); nothing moves under reduced motion or the Motion
-// setting off (the final still frame is drawn). Nothing takes room: the aurora, the lights and the clock are absolutely placed, the worked
-// time sits in the greeting row's right padding. design/roundb.css draws it.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+// setting off (the final still frame is drawn). Nothing takes room but the shift bar (20 px at most): the aurora and the lights are
+// absolutely placed, the worked time sits in the greeting row's right padding. design/roundb.css draws it.
+import { useEffect, useRef, useState } from "react";
 import { officeNow } from "../../../assets/js/data/shift-engine.js";
 import { motionOn } from "./motion.js";
+import { shiftBarGeometry } from "./shiftBar.js";
 
 const toMin = (hm) => { if (!hm) return null; const [h, m] = String(hm).split(":").map(Number); return Number.isFinite(h) ? h * 60 + (Number.isFinite(m) ? m : 0) : null; };
 // "in" | "due" | "out", from the person's day under its rules (data/shift-days.js)
@@ -137,70 +138,26 @@ export function WorkedTime({ day, state, minute }) {
   );
 }
 
-// where the clock goes: the largest face (84 px down to 60) that covers nothing on the banner, beside the worked time or at the right
-// of the greeting's column, nearest its middle; null when there is no room (and below 600 px)
-const OBSTACLES = "#dash-greeting, .dh-wave, .hb-time, .dh-hero__role, .dh-chips > li, .dh-hero__actions > *";
-function clockSpot(hero) {
-  if (window.innerWidth < 600) return null;
-  const H = hero.getBoundingClientRect(), main = hero.querySelector(".dh-hero__main")?.getBoundingClientRect(), time = hero.querySelector(".hb-time")?.getBoundingClientRect();
-  if (!main || !H.width) return null;
-  const blocks = [...hero.querySelectorAll(OBSTACLES)].map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height);
-  const free = (x, y, s) => x >= H.left + 8 && y >= H.top + 6 && y + s <= H.bottom - 6
-    && blocks.every((r) => x + s + 8 <= r.left || x - 8 >= r.right || y + s + 6 <= r.top || y - 6 >= r.bottom);
-  const mid = (main.top + main.bottom) / 2;
-  for (let s = 84; s >= 60; s -= 6) {
-    for (const right of [time ? time.left - 14 : null, main.right].filter((v) => v !== null)) {
-      const x = Math.round(right - s);
-      for (let d = 0; d <= H.height; d += 3) {
-        for (const y of [Math.round(mid - s / 2 - d), Math.round(mid - s / 2 + d)]) if (free(x, y, s)) return { x: x - H.left, y: y - H.top, s };
-      }
-    }
-  }
-  return null;
-}
-function useClockSpot(ref) {
-  const [spot, setSpot] = useState(null);
-  useLayoutEffect(() => {
-    const hero = ref.current?.closest(".dh-hero");
-    if (!hero) return undefined;
-    let raf = 0;
-    const place = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => setSpot((was) => { const s = clockSpot(hero); return was && s && was.x === s.x && was.y === s.y && was.s === s.s ? was : s; })); };
-    const ro = new ResizeObserver(place);
-    ro.observe(hero);
-    for (const el of hero.querySelectorAll(".dh-hero__main, .dh-hero__head, .dh-hero__meta, .dh-hero__actions")) ro.observe(el);
-    const mo = new MutationObserver(place);
-    mo.observe(hero, { childList: true, subtree: true, characterData: true });
-    window.addEventListener("resize", place);
-    hero.addEventListener("animationend", place);   // a card that slid in is measured where it rests
-    hero.addEventListener("transitionend", place);
-    document.fonts?.ready?.then(place);
-    place();
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); mo.disconnect(); window.removeEventListener("resize", place); hero.removeEventListener("animationend", place); hero.removeEventListener("transitionend", place); };
-  }, [ref]);
-  return spot;
-}
-
-const TICKS = Array.from({ length: 12 }, (_, i) => i);
-// the live clock: decorative (aria-hidden); the hour and minute hands follow the office minute, the second hand turns once a minute from
-// the current second (a negative animation delay), so it is exactly right; with motion off it rests at the second the page was drawn
-export function LiveClock({ minute }) {
-  const ref = useRef(null);
-  const spot = useClockSpot(ref);
-  const [sec] = useState(() => (Date.now() % 60000) / 1000);
-  const hDeg = ((Math.floor(minute / 60) % 12) + (minute % 60) / 60) * 30, mDeg = (minute % 60) * 6;
+// the shift bar (Round C, block 1, in place of the live clock): under the chips, the shift from its start (left) to its end (right); an amber
+// segment from the check-in to now (it draws in once from the left, 900 ms), the late minutes before the check-in striped, a tick at the
+// check-in, and the NOW dot at the office time with a ring that pulses on its own layer. Not checked in: only the amber NOW dot. Checked
+// out: the segment muted, no dot. The caller draws it on a working day only. One sentence for screen readers. ui/shiftBar.js measures it.
+const pc = (f) => `${Math.round(f * 10000) / 100}%`;
+export function ShiftBar({ day, minute }) {
+  const { worked } = hoursOf(day, minute);
+  const g = shiftBarGeometry(day, minute, worked);
+  if (!g) return null;
   return (
-    <div className="hb-clock" ref={ref} aria-hidden="true" data-placed={spot ? "" : undefined} data-hour-deg={hDeg} data-minute-deg={mDeg}
-      style={spot ? { left: spot.x, top: spot.y, width: spot.s, height: spot.s } : undefined}>
-      <svg className="hb-clock__svg" viewBox="0 0 100 100" focusable="false">
-        <circle className="hb-clock__face" cx="50" cy="50" r="47" />
-        {TICKS.map((i) => <line key={i} className={`hb-clock__tick${i % 3 === 0 ? " is-major" : ""}`} x1="50" y1={i % 3 === 0 ? 8 : 10} x2="50" y2="16" transform={`rotate(${i * 30} 50 50)`} />)}
-        <line className="hb-clock__hand hb-clock__hand--h" x1="50" y1="54" x2="50" y2="29" transform={`rotate(${hDeg} 50 50)`} />
-        <line className="hb-clock__hand hb-clock__hand--m" x1="50" y1="56" x2="50" y2="17" transform={`rotate(${mDeg} 50 50)`} />
-        <g className="hb-clock__sec" style={{ "--hb-sec": `${sec * 6}deg`, animationDelay: `-${sec}s` }}>
-          <line className="hb-clock__hand hb-clock__hand--s" x1="50" y1="60" x2="50" y2="12" />
-        </g>
-        <circle className="hb-clock__pin" cx="50" cy="50" r="3" />
-      </svg>
+    <div className="hb-shift" id="dash-shiftbar" role="img" aria-label={g.sentence} data-state={g.state}
+      data-seg={g.seg ? g.seg.join(",") : undefined} data-now={g.now ?? undefined} data-cin={g.cin ?? undefined} data-late={g.late ? g.late.join(",") : undefined}>
+      <span className="hb-shift__label hb-shift__label--start" aria-hidden="true">{g.start}</span>
+      <span className="hb-shift__track" aria-hidden="true">
+        {g.late && <span className="hb-shift__late" style={{ left: pc(g.late[0]), width: pc(g.late[1] - g.late[0]) }} />}
+        {g.seg && <span className="hb-shift__seg" style={{ left: pc(g.seg[0]), width: pc(g.seg[1] - g.seg[0]) }} />}
+        {g.cin !== null && <span className="hb-shift__tick" style={{ left: pc(g.cin) }} />}
+        {g.now !== null && <span className="hb-shift__now" style={{ left: pc(g.now) }} />}
+      </span>
+      <span className="hb-shift__label hb-shift__label--end" aria-hidden="true">{g.end}</span>
     </div>
   );
 }

@@ -681,8 +681,11 @@ if (ONLY.includes("B")) {
   for (const width of [1280, 412]) for (const theme of ["light", "dark"]) {
     const h = await make("emp", { width, theme, geo: true, motion: true });
     await go(h, LANDING.emp, 1100);
-    const room = () => h.t.evaluate(() => { const hero = document.querySelector("#dash-hello"), height = hero.getBoundingClientRect().height, bits = [...hero.querySelectorAll(innerWidth < 600 ? ".hb-aurora, .hb-clock" : ".hb-aurora, .hb-time, .hb-clock")], spots = bits.map((b) => [b, b.parentNode, b.nextSibling]);
-      for (const b of bits) b.remove(); const without = hero.getBoundingClientRect().height; for (const [b, p, nx] of spots.reverse()) p.insertBefore(b, nx);   /* ROUNDC: back in reverse (the clock follows the aurora) */ return { state: hero.dataset.banner, height: Math.round(height), same: height === without }; });
+    const room = () => h.t.evaluate(() => { const hero = document.querySelector("#dash-hello"), height = hero.getBoundingClientRect().height, bits = [...hero.querySelectorAll(innerWidth < 600 ? ".hb-aurora" : ".hb-aurora, .hb-time")], spots = bits.map((b) => [b, b.parentNode, b.nextSibling]), bar = hero.querySelector("#dash-shiftbar");
+      for (const b of bits) b.remove(); const without = hero.getBoundingClientRect().height; for (const [b, p, nx] of spots.reverse()) p.insertBefore(b, nx);   /* ROUNDC: back in reverse */
+      /* ROUNDC (block 1): the shift bar takes 20 px at most by design; the hero's pins are read without it */
+      let barH = 0; if (bar) { const sp = [bar.parentNode, bar.nextSibling]; bar.remove(); barH = height - hero.getBoundingClientRect().height; sp[0].insertBefore(bar, sp[1]); }
+      return { state: hero.dataset.banner, height: Math.round(height - barH), bar: Math.round(barH * 10) / 10, same: height === without }; });
     const round = async (state) => {
       hs.push([width, theme, await room()]);
       for (const p of PERIODS) { await showPeriod(h.t, p); await sleep(h.t, 80); cs.push([width, theme, state, p, await greetingContrast(h.t)]); const f = `B-${state}-${p}-${width}-${theme}`; try { await h.t.locator("#dash-hello").screenshot({ path: path.join(SHOTS, `${f}.png`) }); shots.push(f); } catch {} }
@@ -698,8 +701,8 @@ if (ONLY.includes("B")) {
   }
   const made = shots.filter((f) => fs.existsSync(path.join(SHOTS, `${f}.png`))).length;
   console.log(`   banner screens: ${made} of 48 (3 states x 4 parts of the day x 1280/412 x light/dark); the greeting's lowest contrast ${Math.min(...cs.map((r) => r[4]))}`);
-  check("B11", "ROUNDC: no new height: the aurora, the worked time and the clock take no room in any state (on a phone the worked time is under the greeting, by design), and before a check-in the hero is within its pins (190 px at 1280, 360 at 412; once checked in the panel's session rows add their own height, as before), light and dark; the 48 banner screens made",
-    hs.length === 12 && hs.every(([w, , s]) => s.same && (s.state !== "due" || s.height <= (w === 1280 ? 190 : 360))) && made === 48, j([hs, made]));
+  check("B11", "ROUNDC: no new height: the aurora and the worked time take no room in any state (on a phone the worked time is under the greeting, by design); the shift bar (block 1) 20 px at most; before a check-in the hero without the bar is within its pins (190 px at 1280, 360 at 412; once checked in the panel's session rows add their own height, as before), light and dark; the 48 banner screens made",
+    hs.length === 12 && hs.every(([w, , s]) => s.same && s.bar <= 20 && (s.state !== "due" || s.height <= (w === 1280 ? 190 : 360))) && made === 48, j([hs, made]));
   check("B12", "ROUNDB: the greeting keeps 4.5:1 on the banner in every part of the day and every state, light and dark, at 1280 and 412 (the brightest pixel under the words, the loops at four points)",
     cs.length === 48 && cs.every((r) => r[4] >= 4.5), j(cs.filter((r) => r[4] < 4.6).concat([["min", Math.min(...cs.map((r) => r[4]))]])));
   const css = fs.readFileSync(path.join(ROOT, "app", "src", "design", "roundb.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -708,8 +711,8 @@ if (ONLY.includes("B")) {
   const names = [...new Set(hbRules.flatMap((b) => [...b.matchAll(/animation\s*:\s*([\w-]+)/g)].map((x) => x[1])))];
   const trans = hbRules.flatMap((b) => [...b.matchAll(/transition\s*:\s*([^;]+)/g)].map((x) => x[1].trim())).filter((v) => v !== "none");
   const old = fs.readFileSync(path.join(ROOT, "app", "src", "design", "rt4b.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  check("B13", "ROUNDC: the banner's motion is transform and opacity only (its nine keyframes; the ring's rt2-draw gone with it); transitions of opacity; RT4b's b4- and nb- keyframes gone",
-    frames.length === 9 && frames.every(([, props]) => props.every((p) => p === "transform" || p === "opacity")) && names.every((a) => /^hb-/.test(a) || a === "none") && !names.includes("rt2-draw")
+  check("B13", "ROUNDC: the banner's motion is transform and opacity only (its ten keyframes: the clock's hb-sec went, the shift bar's hb-seg and hb-now came; the ring's rt2-draw gone with it); transitions of opacity; RT4b's b4- and nb- keyframes gone",
+    frames.length === 10 /* ROUNDC (block 1): was 9 */ && frames.every(([, props]) => props.every((p) => p === "transform" || p === "opacity")) && names.every((a) => /^hb-/.test(a) || a === "none") && !names.includes("rt2-draw")
       && trans.every((v) => /^opacity\b/.test(v)) && !/@keyframes\s+(b4-|nb-)/.test(old), j({ frames, names, trans }));
 }
 

@@ -131,8 +131,9 @@ Built in TE1 (2026-12-08).
 **The hero**, on every role's dashboard: the greeting on one line; the role, the date and the chips on one line; the check-in card is the
 shift on one line (its full words in a tooltip) with a **Late** chip, the picker and the ONE button side by side, and, once there are
 sessions, a summary line ("N sessions, Xh Ym so far") whose chevron opens the day's timeline (closed at first, animated, keyboard
-accessible: a button with `aria-expanded`; the closed part is inert). At most 190 px tall at 1280 with no session, 230 px with the
-summary, 360 px at 412; nothing scrolls sideways. The last check-out line moved inside the timeline. The page's own buttons (Export,
+accessible: a button with `aria-expanded`; the closed part is inert). At most 210 px tall at 1280 with no session, 250 px with the
+summary, 385 px at 412 (440 px with the page's own buttons under the greeting); nothing scrolls sideways. (Round C: 20 px more at every
+size for the shift bar; at 412 the worked-time line and the status chip of Round B's banner had already passed the old 360.) The last check-out line moved inside the timeline. The page's own buttons (Export,
 Add employee) sit under the greeting while the card shows, so the greeting is never cut short.
 
 **The temporary home** (`data/saved-places.js` `setTemporaryHome`, `endTemporaryHome`, `currentTemporaryHome`):

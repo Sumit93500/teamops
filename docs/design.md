@@ -270,11 +270,15 @@ before the greeting's row; four, slower, once checked out. **Worked time** (in p
 row: no new height): "0h 28m" (the numbers 28 px, 600, tabular; h and m 13 px at 70 percent) with "worked today" under it; it counts
 up once and follows the office minute; "Not checked in yet" in amber before a check-in; the day's total, muted, after the check-out;
 nothing on a day off, leave or a holiday; under the greeting on a phone; one sentence for screen readers ("0 hours 28 minutes worked
-today"). The check-in moment is one ripple from the button and the numbers flashing once. **Live clock**: a decorative face (about 84 px,
-aria-hidden) with twelve ticks, the hour and minute hands from `officeNow()` (once a minute) and a thin amber second hand turning once in
-60 s, started with a negative delay equal to the current second. `ui/heroBanner.jsx` places it where it covers nothing (beside the worked
-time or under it, the largest of 84 down to 60 px that fits; none when nothing fits), measured again on resize, a font load and a change
-in the banner; none below 600 px or in print. Settings > Appearance says under Motion what is in effect ("Animations: On", "Off by your
+today"). The check-in moment is one ripple from the button and the numbers flashing once. **Shift bar** (Round C, block 1, in place of the
+live clock, which is gone with its `hb-sec` loop): a slim bar under the chips line, 6 px high, its row adding 20 px at most. The shift's
+start and end sit at its ends (11 px, 10 px on a phone, on a soft dark backing so the rising lights passing under them keep them at
+4.5:1). An amber segment runs from the check-in to now and draws in once from the left (`hb-seg`, scaleX, 900 ms). The minutes between
+the shift's start and a late check-in are striped, a small tick marks the check-in, and the NOW dot sits at the office time with a ring
+that pulses on its own layer (`hb-now` on `::after`, scale 1 to 1.6 and fading, 2 s). It moves once a minute. Before a check-in only the
+NOW dot shows, in amber; after the check-out the segment is muted and the dot is gone; there is no bar on a day off, leave or a holiday,
+or in print. A night shift runs past midnight as `hoursOf()` counts it (`ui/shiftBar.js`, pure, measures every part as a fraction of the
+shift). Screen readers get one sentence ("0 hours 28 minutes worked; shift 9:30 to 18:30"). Settings > Appearance says under Motion what is in effect ("Animations: On", "Off by your
 device", "Off by this setting"). `tests/live/react/banner3.mjs` reads it, with a pixel check: the banner's pixels between 0 s and 4 s
 changed 21 percent in v2 and 56 percent in v3 with motion on, none with reduced motion.
 

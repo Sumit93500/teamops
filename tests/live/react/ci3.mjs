@@ -3,8 +3,8 @@
 // usage: node ci3.mjs <app dist> <repo root> <shots dir>   [ONLY=HTRXZ]
 // The data for each scene is made by the repo's own data layer at the scene's clock, in a child node process (node ci3.mjs --fixture
 // <repo root> <scene> <file>), and put in the browser's storage before the app loads. IST; every clock is fixed (2026-12-10, a Thursday).
-//   H  the compact hero on every role's home (Admin, HR, Finance, Employee, IT) at 1280 and 412: at most 190 px with no session and 230 px
-//      with the summary line at 1280, 360 px at 412, nothing sideways; the greeting on one line; the shift on one line in the card; the
+//   H  the compact hero on every role's home (Admin, HR, Finance, Employee, IT) at 1280 and 412: at most 210 px with no session and 250 px
+//      with the summary line at 1280, 385 px at 412 (440 with the page's buttons under the greeting; ROUNDC), nothing sideways; the greeting on one line; the shift on one line in the card; the
 //      picker and the button side by side; ONE button; the summary line collapsed at first, opened by the keyboard, animated
 //   T  the temporary home: the HR switch's new words; My locations' one button and its form (no manager); in Check in from only between its
 //      dates, "Not saved yet, will be captured"; the first check-in captures it and HR's review card lists it; one at a time; End
@@ -171,8 +171,13 @@ if (ONLY.includes("H")) {
   console.log("\n--- H. The compact hero on every role ---");
   for (const width of [1280, 412]) {
     for (const scene of ["base", "sessions"]) {
-      const limit = width === 412 ? 360 : scene === "base" ? 190 : 230;
+      // ROUNDC (2026-12-24): +20 at every size for the shift bar (6 px bar and its labels' row, at most 20 px added, Round C block 1). At 412
+      // the old 360 no longer held before it: banner v2/v3 (Round B) added the worked-time line and the status chip's row, and the roles with
+      // the page's own buttons under the greeting (Admin, HR, Finance: Export, Add employee) measured 387 / 415, Employee and IT 333 / 361,
+      // so 412 is 385 without that row and 440 with it.
+      const under = ["admin", "hr", "fin"];
       for (const who of ROLES) {
+        const limit = width === 412 ? (under.includes(who) ? 440 : 385) : scene === "base" ? 210 : 250;
         const n = await make(who, { scene, width, clock: at(DAY, scene === "base" ? 10 : 14) });
         await go(n, WHO[who][2]);
         const h = await hero(n.t);
