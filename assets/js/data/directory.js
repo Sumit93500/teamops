@@ -70,9 +70,13 @@ export function directoryChoices(viewerId) {
   };
 }
 
-export function directoryCsv(viewerId, opts = {}) {
+// Round B: the page's ONE Export menu feeds its CSV the rows its table shows (ids, in that order) and leaves out the columns hidden there
+// (keys: the columns shown; a column the table never draws, such as Work phone, stays). Without them: every row, every column, as before.
+export function directoryCsv(viewerId, opts = {}, { ids = null, hidden = [] } = {}) {
   if (!mayExportDirectory(viewerId)) return { ok: false, error: "Only HR or an Admin can export the directory." };
-  const cols = directoryColumns(viewerId);
-  const rows = directoryRows(viewerId, opts) ?? [];
+  const cols = directoryColumns(viewerId).filter((c) => !hidden.includes(c.key));
+  const all = directoryRows(viewerId, opts) ?? [];
+  const byId = new Map(all.map((r) => [r.id, r]));
+  const rows = ids ? ids.map((id) => byId.get(id)).filter(Boolean) : all;
   return { ok: true, name: "directory.csv", count: rows.length, text: toCsv([cols.map((c) => c.label), ...rows.map((r) => cols.map((c) => r[c.key] ?? ""))]) };
 }

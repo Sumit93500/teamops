@@ -22,6 +22,7 @@ import { PoweredBy } from "./Brand.jsx";
 import "./solid-header.css";
 import Nova from "../nova/Nova.jsx";   // NOVA: the assistant
 import { FallbackBack } from "./BackLink.jsx";   // RT2
+import OpenTabs from "./OpenTabs.jsx";   // Round B
 
 // The pages that are a step inside another page (ui/phone.js DETAIL_PAGES): at 560px and under the back arrow takes the
 // menu button's place and goes to the breadcrumb's parent (from the page's HTML, at build time).
@@ -127,6 +128,7 @@ export function ShellFrame({ page, title, back, children }) {
       <Sidebar page={page} drawerOpen={drawerOpen} closeDrawer={() => setDrawerOpen(false)} />
       <div className="main">
         <Topbar title={title} back={backTo} drawerOpen={drawerOpen} toggleDrawer={() => setDrawerOpen((o) => !o)} toggleRef={toggleRef} />
+        <OpenTabs page={page} title={title} />{/* Round B (RT4c): the open-page tabs, 900 px and wider */}
         <main className="content" id="main" data-page={page}><FallbackBack />{children}</main>
         <PoweredBy />
       </div>

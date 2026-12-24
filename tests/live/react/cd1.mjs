@@ -182,11 +182,11 @@ if (ONLY.includes("D")) {
   await n.ctx.close();
   n = await make("hr");
   await go(n, DIR);
-  check("D6", "HR has Include inactive, the Employment type filter and Export CSV; Divya appears only when asked", (await n.t.locator("#dir-inactive").count()) === 1 && (await n.t.getByText("Employment type").count()) > 0 && (await n.t.locator("#dir-export").count()) === 1 && !/Divya/.test(await body(n.t)));
+  check("D6", "HR has Include inactive, the Employment type filter and Export CSV; Divya appears only when asked", (await n.t.locator("#dir-inactive").count()) === 1 && (await n.t.getByText("Employment type").count()) > 0 && (await n.t.locator("main .tx-btn--export").count()) === 1 /* ROUNDB: one Export, the table's menu (its CSV is #dir-export) */ && !/Divya/.test(await body(n.t)));
   await n.t.locator("#dir-inactive").check(); await sleep(n.t, 300);
   check("D7", "Include inactive shows Divya with the Inactive pill", /Divya Menon/.test(await body(n.t)) && /Inactive/.test(await body(n.t)));
   await n.t.locator("#dir-inactive").uncheck(); await sleep(n.t, 200);
-  const [dl] = await Promise.all([n.t.waitForEvent("download"), n.t.click("#dir-export")]);
+  const [dl] = await Promise.all([n.t.waitForEvent("download"), (async () => { await n.t.click("main .tx-btn--export"); await n.t.click("#dir-export"); })()]);   // ROUNDB: the menu's CSV
   const file = fs.readFileSync(await dl.path(), "utf8");
   check("D8", "the export is a CSV with the directory's columns in order and no personal detail", dl.suggestedFilename() === "directory.csv" && file.replace(/^﻿/, "").split("\r\n")[0] === "Name,Designation,Department,Office,Reports to,Work email,Work phone,Employment type,Status" /* OX1 (behaviour; was without Work phone) */ && !/90000 11111|arjun\.private|Hidden Lane/.test(file));
   await n.t.locator('[data-person="' + ROHAN + '"]').first().click(); await sleep(n.t, 300);

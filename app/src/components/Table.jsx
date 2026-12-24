@@ -24,7 +24,11 @@
 //   filterKey  the table's name for the remembered filters (else tableId, exportName, the title or the page and the headings)
 //   totals     true (every number column) or [keys]: a totals row under the rows shown; loading: placeholder rows while the data comes
 //   Bare tables get the two buttons in a strip of their own above the table; a titled table in its toolbar (Filters before Export).
-import { useEffect, useMemo, useRef, useState } from "react";
+// Round B (RT4c): Columns ("Columns 8": a checkbox per column, Reset, at least one stays; per person per table in officeos:cols:<employeeId>:<table>;
+//   the exports and the totals follow the columns shown; columnsExempt turns it off), between Filters and Export; and quick status chips above
+//   a table with a Status column (one per status with its count, StatusPill's colours; a press filters through the Filters' status field, another
+//   clears it; a column may say statusChips: false).
+import { createContext, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { useLocation } from "react-router-dom";
@@ -32,8 +36,8 @@ import Pagination from "../ui/Pagination.jsx";
 import { usePhone, cardColumns, MoreButton } from "../ui/phone.jsx";
 import { csvRows, exportTableAsCsv } from "../../../assets/js/ui/csv-export.js";
 import { load, save, remove } from "../../../assets/js/core/storage.js";
-import { CsvExport } from "./StatusPill.jsx";   // RT2
-import { ExportMenu, FiltersButton, FilterChips } from "./TableTools.jsx";   // RT4b
+import { CsvExport, decisionOf } from "./StatusPill.jsx";   // RT2
+import { ExportMenu, FiltersButton, FilterChips, ColumnsButton, StatusQuick } from "./TableTools.jsx";   // RT4b; Round B: Columns, status chips
 import { kindOf, cellText, optionsFor, applyFilters, chipsOf, activeCount, storageKey, cleanState, labelText, numOf, filterable } from "../ui/tableFilters.js";
 import { exportTable, moneyValue, INR } from "../ui/tableExport.js";
 import { useSession } from "../data/hooks.js";
@@ -71,13 +75,16 @@ function Row({ row, columns, cols, rowProps }) {
   );
 }
 
+// Round B: true while a row is drawn off the page for an export (a cell that moves live DOM nodes in, as My attendance's, draws a copy instead)
+export const TableDetached = createContext(false);
+
 // The rows as table rows (DOM nodes) for the old exporter: drawn by Row into a tbody of their own, read, then let go.
 // RT4b: forOld false draws them as the person sees them (StatusPill's own words), for the shared export.
 function detachedRows(list, columns, rowKey, rowProps, forOld = true) {
   const tbody = document.createElement("tbody");
   const root = createRoot(tbody);
   const flat = cardColumns(columns.map((c) => c.label), false);
-  flushSync(() => root.render(<CsvExport.Provider value={forOld}>{list.map((r) => <Row key={rowKey(r)} row={r} columns={columns} cols={flat} rowProps={rowProps} />)}</CsvExport.Provider>));
+  flushSync(() => root.render(<TableDetached.Provider value><CsvExport.Provider value={forOld}>{list.map((r) => <Row key={rowKey(r)} row={r} columns={columns} cols={flat} rowProps={rowProps} />)}</CsvExport.Provider></TableDetached.Provider>));
   const out = [...tbody.children];
   setTimeout(() => root.unmount());
   return out;
@@ -93,9 +100,23 @@ function useTableFilters(key, userId, kinds, enabled) {
   return [state, write];
 }
 
+// Round B (RT4c): the columns this person hid in one table ("officeos:cols:<employeeId>:<table>": [column key]); never all of them
+const colsKey = (userId, key) => `cols:${userId ?? "anyone"}:${key}`;
+function useColumnChoice(key, userId, choosable) {
+  const sk = colsKey(userId, key);
+  const clean = (v) => { const off = Array.isArray(v) ? v.filter((k) => choosable.includes(k)) : []; return off.length >= choosable.length ? [] : off; };
+  const [off, setOff] = useState(() => clean(load(sk)));
+  const loaded = useRef(sk);
+  useEffect(() => { if (loaded.current !== sk) { loaded.current = sk; setOff(clean(load(sk))); } }, [sk]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const write = (next) => { const v = clean(next); setOff(v); if (v.length) save(sk, v); else remove(sk); };
+  return [off, write];
+}
+// a column that holds the rows' status (its key or its heading), for the quick status chips
+const isStatusCol = (c) => !c.actions && c.statusChips !== false && (c.key === "status" || /^status$/i.test(labelText(c)));
+
 export default function Table({ title, columns, rows, rowKey = (r) => r.id, filter, exportName, pageSize = 10, empty = "Nothing to show.", tools, initialSort = null,
   bare = false, page: pageProp, onPageChange, rowProps, oldExport = false, pager = true, extraRows = null, tbodyId, tableClass = "table", tableId,
-  exportExempt, filterExempt, exportWhen = true, filterKey, exportTitle, totals = null, loading = false, csvExport = null }) {
+  exportExempt, filterExempt, exportWhen = true, filterKey, exportTitle, totals = null, loading = false, csvExport = null, columnsExempt = false }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState(initialSort);   // { key, dir: "ascending" | "descending" }
   const [ownPage, setOwnPage] = useState(1);
@@ -117,6 +138,11 @@ export default function Table({ title, columns, rows, rowKey = (r) => r.id, filt
   const [fstate, setFstate] = useTableFilters(key, userId, kinds, canFilter);
   const active = canFilter ? activeCount(fstate) : 0;
   const cols = cardColumns(columns.map((c) => c.label), phone);
+  // Round B: the Columns chooser (the shown columns draw, total and export) and the status chips
+  const choosable = useMemo(() => columns.filter((c) => !c.hidden && !c.actions && labelText(c) !== "" && labelText(c) !== "Actions").map((c) => c.key), [columns]);
+  const [offCols, setOffCols] = useColumnChoice(key, userId, choosable);
+  const colsShown = useMemo(() => (offCols.length ? cols2.map((c) => (offCols.includes(c.key) ? { ...c, hidden: true } : c)) : cols2), [cols2, offCols]);
+  const canChoose = !columnsExempt && choosable.length >= 2;
 
   const filtered = useMemo(() => (active ? applyFilters(rows, columns, fstate) : rows), [rows, columns, fstate, active]);
   const shown = useMemo(() => {
@@ -154,7 +180,7 @@ export default function Table({ title, columns, rows, rowKey = (r) => r.id, filt
   // RT4b: the export: the shown columns (no action column), every row the filters, search and sort leave, as drawn for this person
   const canExport = !exportExempt && exportWhen;
   const doExport = async (format) => {
-    const keep = cols2.filter((c) => !c.actions && !c.hidden && labelText(c) !== "" && labelText(c) !== "Actions");
+    const keep = colsShown.filter((c) => !c.actions && !c.hidden && labelText(c) !== "" && labelText(c) !== "Actions");
     const name = exportName ?? tableId ?? key;
     const heading = exportTitle ?? (typeof title === "string" && title ? title : document.querySelector("main h1, h1")?.textContent?.trim() || name);
     const words = [...(query.trim() ? [`Search: "${query.trim()}"`] : []), ...chips.map((ch) => ch.text)];
@@ -170,10 +196,10 @@ export default function Table({ title, columns, rows, rowKey = (r) => r.id, filt
   };
 
   // RT4b: a totals row of the number columns, over every row shown
-  const totalKeys = totals === true ? cols2.filter((c) => c.num || c.autoNum).map((c) => c.key) : Array.isArray(totals) ? totals : [];
+  const totalKeys = totals === true ? colsShown.filter((c) => c.num || c.autoNum).map((c) => c.key) : Array.isArray(totals) ? totals : [];
   const totalRow = totalKeys.length > 0 && shown.length > 0 && (
     <tfoot className="table__totals">
-      <tr>{cols2.map((c, i) => {
+      <tr>{colsShown.map((c, i) => {
         if (i === 0) return <th key={c.key} scope="row" hidden={c.hidden || undefined}>Total</th>;
         if (!totalKeys.includes(c.key)) return <td key={c.key} hidden={c.hidden || undefined} />;
         const t = shown.map((r) => cellText(c, r));
@@ -186,9 +212,21 @@ export default function Table({ title, columns, rows, rowKey = (r) => r.id, filt
 
   const exemptMarks = { "data-export-exempt": exportExempt || undefined, "data-filter-exempt": filterExempt || undefined,
     "data-export-off": !exportExempt && !exportWhen ? "permission" : undefined };   // the page's own permission keeps Export away from this person
-  const toolButtons = (canFilter || canExport) && (
+  const statusCol = canFilter ? columns.find((c) => isStatusCol(c) && kinds[c.key] === "choice") ?? null : null;
+  const statusItems = useMemo(() => {
+    if (!statusCol) return [];
+    const counts = new Map();
+    for (const v of texts[statusCol.key] ?? []) if (v && v !== "—") counts.set(v, (counts.get(v) ?? 0) + 1);
+    return counts.size > 8 ? [] : [...counts].map(([value, count]) => ({ value, count, tone: decisionOf(value) ?? "other" }));
+  }, [statusCol, texts]);
+  const picked = statusCol && fstate[statusCol.key]?.in?.length === 1 ? fstate[statusCol.key].in[0] : null;
+  const pickStatus = (v) => (picked === v ? dropOne(statusCol.key) : setOne(statusCol.key, { kind: "choice", in: [v] }));
+  const colList = canChoose ? columns.filter((c) => choosable.includes(c.key)).map((c) => ({ key: c.key, label: labelText(c), on: !offCols.includes(c.key) })) : [];
+  const toggleCol = (k) => setOffCols(offCols.includes(k) ? offCols.filter((x) => x !== k) : [...offCols, k]);
+  const toolButtons = (canFilter || canExport || canChoose) && (
     <>
       {canFilter && <FiltersButton fields={fields} state={fstate} setOne={setOne} clear={clearAll} active={active} total={rows.length} shownCount={shown.length} />}
+      {canChoose && <ColumnsButton list={colList} onToggle={toggleCol} onReset={() => setOffCols([])} changed={offCols.length > 0} />}
       {canExport && <ExportMenu onExport={doExport} count={shown.length} disabled={loading} csvId={csvExport?.id} />}
     </>
   );
@@ -198,12 +236,13 @@ export default function Table({ title, columns, rows, rowKey = (r) => r.id, filt
   const body = (
     <>
       {bare && toolButtons && <div className="tx-bar tx-bar--strip" data-tx={key}>{toolButtons}</div>}
+      {statusItems.length > 0 && <StatusQuick items={statusItems} picked={picked} onPick={pickStatus} label={labelText(statusCol)} />}
       {canFilter && <FilterChips chips={chips} onRemove={dropOne} onClear={clearAll} shownCount={shown.length} total={rows.length} />}
       <div className={`table-wrap${tall ? " tx-wrap--tall" : ""}`}>
         <table className={tableClass} id={tableId} ref={tableRef} data-export-name={oldExport ? exportName : undefined} data-tx-table={key} aria-busy={loading ? "true" : undefined} {...exemptMarks} {...cols.table}>
           <thead>
             <tr>
-              {cols2.map((c) => {
+              {colsShown.map((c) => {
                 const sorted = sort?.key === c.key ? sort.dir : undefined;
                 const cls = [tdClass(c), c.sort && "is-sortable"].filter(Boolean).join(" ") || undefined;
                 return (
@@ -221,9 +260,9 @@ export default function Table({ title, columns, rows, rowKey = (r) => r.id, filt
           </thead>
           <tbody id={tbodyId}>
             {loading
-              ? [0, 1, 2].map((i) => <tr key={`sk${i}`} className="tx-skeleton" aria-hidden="true">{cols2.map((c) => <td key={c.key} hidden={c.hidden || undefined}><span className="tx-skel" /></td>)}</tr>)
+              ? [0, 1, 2].map((i) => <tr key={`sk${i}`} className="tx-skeleton" aria-hidden="true">{colsShown.map((c) => <td key={c.key} hidden={c.hidden || undefined}><span className="tx-skel" /></td>)}</tr>)
               : visible.length
-                ? visible.map((r) => <Row key={rowKey(r)} row={r} columns={cols2} cols={cols} rowProps={rowProps} />)
+                ? visible.map((r) => <Row key={rowKey(r)} row={r} columns={colsShown} cols={cols} rowProps={rowProps} />)
                 : empty === null && !query && !active ? null : <tr className="tx-empty-row"><td className="text-muted" colSpan={columns.length}>{emptyText}{active > 0 && !shown.length && rows.length > 0 && <> <button type="button" className="tx-clear tx-clear--inline" onClick={clearAll}>Clear filters</button></>}</td></tr>}
             {extraRows}
           </tbody>

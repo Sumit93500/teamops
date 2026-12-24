@@ -26,12 +26,14 @@ Built in NOVA (2026-11-28). Nova answers questions about the signed-in person's 
 | `app/src/nova/chat.js` | the conversation, in memory only: cleared on sign out (`data/hooks.js` `signOutNow`) and whenever someone else is signed in |
 | `assets/js/data/demo-it.js` | the demo's IT person, made on first use (below) |
 
-## RT4b: the Pulse bars, Nova steps aside on a phone
+## Round B: the N orb is back
 
-- **NovaMark is the Pulse bars** (`app/src/nova/NovaMark.jsx`): an accent circle (`--ds-primary`) with five rounded vertical bars in
-  `--ds-on-primary` (white on the default and on dark accents), 32 / 56 / 76 / 56 / 32 tall in a 112 viewBox, 8 wide, 6 apart. **idle**:
-  still; **listening**: the bars move up and down out of step; **thinking**: a ripple runs through them left to right; **unread**: the
-  small badge. Reduced motion: still in every state. The same five bars are the favicon (`nova/favicon.js`, started from `main.jsx`).
+- **NovaMark is RT4a's orb again** (`app/src/nova/NovaMark.jsx`, `nova/favicon.js` and the mark's rules in `design/rt4a.css`, exactly as
+  at fd056eb): RT4b's Pulse bars (five bars on the accent circle) went, everywhere they were: Nova's button, the panel's header and its
+  messages, the sign-in page, About and the browser tab's icon. See RT4a below for the orb and its states.
+
+## RT4b: Nova steps aside on a phone
+
 - **On a phone** the closed button steps aside (a 160 ms fade, none under reduced motion) while the page scrolls down and while a text field
   has focus, and comes back on scroll up and on blur. A field inside Nova itself doesn't count. Above 560 px nothing changes.
 

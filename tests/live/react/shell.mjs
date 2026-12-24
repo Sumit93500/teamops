@@ -148,7 +148,7 @@ const readShell = (t) => t.evaluate(() => {
       title: tx(s.querySelector(".nav__group-title")),
       items: [...s.querySelectorAll(".nav__panel a")].map((a) => [tx(a), path(a), a.classList.contains("is-active"), a.getAttribute("aria-current"), a.dataset.label ?? null, a.querySelector("svg").getAttribute("class"), a.querySelector("svg path").getAttribute("d").slice(0, 20)]),
     })),
-    signout: tx(sb.querySelector(".nav__signout")), footer: [sb.querySelector(".sidebar__footer").getAttribute("aria-label"), tx(sb.querySelector(".sidebar__footer-text"))],
+    signout: tx(sb.querySelector(".nav__signout")), footer: sb.querySelector(".sidebar__footer") ? [sb.querySelector(".sidebar__footer").getAttribute("aria-label"), tx(sb.querySelector(".sidebar__footer-text"))] : null,
     crumbs: tx(top.querySelector(".topbar__left")), actions,
     avatar: [tx(top.querySelector(".avatar")), top.querySelector(".avatar").getAttribute("title")],
     account: [...top.querySelectorAll(".dropdown:last-child .dropdown__item")].map((a) => [tx(a), a.href ? path(a) : null]),
@@ -165,7 +165,10 @@ if (ONLY.includes("D")) {
   for (const who of Object.keys(PAGES)) for (const page of PAGES[who]) {
     const o = await open(O, who, page), n = await open(N, who, page);
     const od = sd1Old(await readShell(o.t));   // SD1: the links as one list (above)
-    compare(`D.${who}.${page.split("/")[1].replace(".html", "")}`, `${who} on ${page}`, od, sd1New(await readShell(n.t), who));
+    // ROUNDB (RT4c, ruled): the sidebar's brand, profile row, Sign out and footer became OfficeOS's head and one user card: read past
+    // here on both sides; roundb.mjs H and U check them
+    const rb = (s) => ({ ...s, brand: "ROUNDB", profile: "ROUNDB", signout: "ROUNDB", footer: "ROUNDB" });
+    compare(`D.${who}.${page.split("/")[1].replace(".html", "")}`, `${who} on ${page}`, rb(od), rb(sd1New(await readShell(n.t), who)));
     if (o.errs.length || n.errs.length) check(`D.${who}.err`, "no page errors", false, j([o.errs, n.errs]));
     await o.ctx.close(); await n.ctx.close();
   }
@@ -319,7 +322,8 @@ if (ONLY.includes("P")) {
     };
     // SD1: which group is open and the focused words are read past (the group of the page you're on opens; the drawer focuses that
     // page's link, or the first stop); that focus is inside the drawer is compared (inSidebar)
-    const sd1Phone = (r) => r.map(({ open: _o, focus: _f, ...x }) => x);
+    // ROUNDB: the drawer's profile row and Sign out became the user card (roundb.mjs U7): read past
+    const sd1Phone = (r) => r.map(({ open: _o, focus: _f, profile: _p, signout: _s, ...x }) => x);
     const [a, b] = [sd1Phone((await steps(o.t)).map(ruledPhone)), sd1Phone(await steps(n.t))];
     const name = `P.${who}.${page.split("/")[1].replace(".html", "")}`;
     check(name, `${who} on ${page} at 412: topbar, drawer open, another section, Esc`, j(a) === j(b), j(a) === j(b) ? j(b.at(-1)).slice(0, 300) : `see ${name}.json`);

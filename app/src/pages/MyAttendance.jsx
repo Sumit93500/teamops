@@ -14,7 +14,7 @@
 // and the regular time); the day's flags (Forgot to check out, Less than 11 h rest, ...) are small pills beside the status; a night
 // shift's day is one row, "10 Dec (night)".
 import PolicyLink from "../ui/PolicyLink.jsx";   // PL1: the policy link
-import { useRef, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { getUser } from "../../../assets/js/data/store.js";
 import { managerFor } from "../../../assets/js/data/leave-store.js";
@@ -27,7 +27,7 @@ import { barRow } from "../../../assets/js/ui/chart.js";
 import { monthAttendanceChart, valuesOf } from "../../../assets/js/data/chart-data.js";
 import Frame from "../ui/Frame.jsx";
 import Nodes from "../ui/Nodes.jsx";
-import Pagination from "../ui/Pagination.jsx";
+import Table, { TableDetached } from "../components/Table.jsx";   // Round B: the daily log on the shared Table
 import { useToast } from "../ui/Toast.jsx";
 import Modal from "../components/Modal.jsx";
 import { useConfirm } from "../components/Confirm.jsx";
@@ -137,6 +137,17 @@ function logRow(day, today, on, canFix, stamp, ot = null) {   // RS1: ot, the da
   return tr;
 }
 
+// Round B: the daily log's columns on the shared Table (the same headings and classes as the hand-drawn table); each cell holds the nodes
+// logRow drew for it (their buttons keep their handlers), in a wrapper that adds no box (design/roundb.css .dom-cell)
+const LOG_HEADS = [["Date", "date", { filter: "text" }], ["Check-in", "checkIn", { filter: "text" }], ["Place", "place"], ["Check-out", "checkOut", { filter: "text" }], ["Hours", "hours", { num: true }],
+  ["Shift", "shift"], ["Overtime", "overtime", { num: true }], ["Status", "status"], ["Actions", "actions", { actions: true }]];
+function DomCell({ td }) {
+  const detached = useContext(TableDetached);   // drawn off the page for an export: a copy, so the page's own nodes stay where they are
+  if (!td.$nodes) td.$nodes = [...td.childNodes];
+  if (detached) return <Nodes as="span" className="dom-cell" build={() => td.$nodes.map((n) => n.cloneNode(true))} deps={[td]} />;
+  return <Nodes as="span" className="dom-cell" build={() => td.$nodes} deps={[td]} />;
+}
+
 const EMPTY_FORM = { date: "", issue: "", session: "0", time: "", timeOut: "", reason: "" };
 const FIELD_ID = { date: "reg-date", issue: "reg-issue", session: "reg-session", time: "reg-time", timeOut: "reg-time-out", reason: "reg-reason" };
 // AT1: the form's fields as a day fix, and the day fix's field names back to the form's
@@ -191,6 +202,7 @@ export default function MyAttendance() {
     bump();
   };
 
+  const built = useRef({ deps: [], map: new Map() });   // Round B: the daily log's cells, built once per month, data and permission
   if (!d.summary) return <Frame page={PAGE}><div /></Frame>;
   const { summary } = d;
   // stats (my-attendance.js renderStats)
@@ -226,10 +238,17 @@ export default function MyAttendance() {
   const alert = summary.lateMarks && !penalised ? `You have ${plural(summary.lateMarks, "late mark", "late marks")} this month. Late marks don't cost pay under the shift rules.` : summary.lateMarks
     ? `You have ${plural(summary.lateMarks, "late mark", "late marks")} this month. Every ${ordinal(every)} late mark counts as half a day.${summary.penaltyHalfDays ? ` That's ${plural(summary.penaltyHalfDays, "half day", "half days")} this month.` : ` ${left === 1 ? "The next one" : `${left} more`} would count as half a day.`} Each half day is taken from your pay, not your leave balance, when payroll is processed.`
     : null;
-  // log
-  const totalPages = Math.max(1, Math.ceil(logDays.length / PAGE_SIZE));
-  const current = Math.min(Math.max(1, page), totalPages);
-  const pageDays = logDays.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+  // log (Round B: on the shared Table; each row's cells are still the old helpers' (logRow), drawn into the Table's own cells)
+  const deps = [d, year, month, canFix, today];
+  if (deps.some((x, i) => x !== built.current.deps[i])) built.current = { deps, map: new Map() };
+  const cellsOf = (x) => {
+    let c = built.current.map.get(x.date);
+    if (!c) { c = [...logRow(x, today, on, canFix, stampOf(x), d.ot.get(x.date)).children]; built.current.map.set(x.date, c); }
+    return c;
+  };
+  const logColumns = LOG_HEADS.map(([label, key, extra], i) => ({ key, label, ...extra,
+    cellProps: (x) => ({ className: cellsOf(x)[i].className || undefined }),
+    render: (x) => <DomCell td={cellsOf(x)[i]} />, csv: (x) => cellsOf(x)[i].textContent.replace(/\s+/g, " ").trim() }));
   const minDate = new Date((dayNumber(today) - R.requestWindowDays) * 86400000).toISOString().slice(0, 10);
   const fieldError = (name) => (error?.field === name ? <span className="form-error" id={`${FIELD_ID[name]}-error`}>{error.message}</span> : null);
   const set = (name) => (e) => { setModal({ ...modal, [name]: e.target.value }); setError(null); };
@@ -302,17 +321,9 @@ export default function MyAttendance() {
             <span className="card__meta">{`${monthName(month)}, ${plural(allLogDays.length, "working day", "working days")} so far`}</span>
             <label className="ds-check" htmlFor="log-flagged"><input type="checkbox" id="log-flagged" checked={flaggedOnly} onChange={(e) => { setFlaggedOnly(e.target.checked); setPage(1); }} />{`Flagged only (${flaggedCount})`}</label>
           </div>
-          <div className="table-wrap">
-            <table className="table table--tight" data-export-exempt="the person's own month, drawn by hand (parked: move to the shared Table)" data-filter-exempt="the person's own month, drawn by hand (parked: move to the shared Table)">
-              <thead><tr><th>Date</th><th>Check-in</th><th>Place</th><th>Check-out</th><th className="table__num">Hours</th><th>Shift</th><th className="table__num">Overtime</th><th>Status</th><th className="table__actions">Actions</th></tr></thead>
-              <Nodes as="tbody" deps={[d, year, month, current, canFix, flaggedOnly]} build={() => {
-                if (pageDays.length) return pageDays.map((x) => logRow(x, today, on, canFix, stampOf(x), d.ot.get(x.date)));
-                const td = el("td", "text-muted", flaggedOnly && allLogDays.length ? "No flagged days this month." : NO_DATA); td.colSpan = 9;
-                const tr = el("tr"); tr.append(td); return [tr];
-              }} />
-            </table>
-          </div>
-          <Pagination totalItems={logDays.length} pageSize={PAGE_SIZE} currentPage={current} onPageChange={setPage} />
+          <Table bare tableClass="table table--tight" filterKey="my-attendance-log" exportName="my-attendance" exportTitle={`My attendance, ${monthName(month)} ${year}`}
+            columns={logColumns} rows={logDays} rowKey={(x) => x.date} rowProps={(x) => ({ "data-date": x.date })} pageSize={PAGE_SIZE} page={page} onPageChange={setPage}
+            empty={flaggedOnly && allLogDays.length ? "No flagged days this month." : NO_DATA} />
         </section>
       </div>
 

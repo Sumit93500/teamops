@@ -1,5 +1,5 @@
 // RT4b's harness (bundled Chromium, headless): exports, filters, reports for every module, the payslip and settlement PDFs, Nova on a phone,
-// the Pulse bars mark and the check-in banner, read by meaning (words, attributes, stored records, file bytes, computed styles), never by pixels.
+// NovaMark (ROUNDB: the orb and the N again) and the check-in banner (ROUNDB: v2), read by meaning (words, attributes, stored records, file bytes, computed styles), never by pixels.
 // usage: node rt4b.mjs <app dist> <repo root> <shots dir>   [ONLY=TXRPFNDBSE]
 //   T  every table: the shared Table has Filters and Export (or a stated exempt reason, or the page's own permission keeps Export away);
 //      every hand-drawn table states both reasons; swept over every page as Admin, HR and an employee; the exempt ones listed
@@ -11,11 +11,12 @@
 //   P  the payslip and the final settlement: Download PDF is exactly one A4 page, the same footer; the print check (payslip, one report)
 //   F  Approvals: Filters by Request type, Requested by, Details and Waiting, and combined; chips, "N of M", one Clear; ROLE SAFETY (the
 //      manager's names are their team's, an employee's only their own); remembered per person; the export follows the filters; the phone sheet
-//   N  Nova on a phone hides while the page scrolls down and while a text field has focus, back on scroll up and blur; the Pulse bars mark
-//      (button, panel, favicon) and its states; reduced motion
+//   N  Nova on a phone hides while the page scrolls down and while a text field has focus, back on scroll up and blur; NovaMark
+//      (ROUNDB: the orb and the N; button, panel, favicon) and its states; reduced motion
 //   D  Do next hides when empty (the plan with nothing left, the rule that draws it, and every dashboard)
-//   B  the check-in banner: the day arc and marker, amber when not checked in, one green ripple on check-in, calm when checked out, the
-//      minute's move by transform, paused in a hidden tab, nothing moving under reduced motion, hero heights within their pins, contrast
+//   B  the check-in banner (ROUNDB: v2): the aurora and its colours by the office time, the hours ring (draws in once, counts up, amber at 0,
+//      once a minute, muted when out), the Check in button's breathe, the check-in moment once, paused in a hidden tab, nothing moving
+//      under reduced motion, hero heights within their pins, the greeting's contrast in every period and state, transform and opacity only (B12 alone reads pixels: the brightest under the hidden greeting)
 //   S  the changed screens at 1280 and 412, light and dark (a sheet of four per screen); no sideways scroll
 //   E  no page or console error
 // The data is made by the repo's own data layer in a child process (node rt4b.mjs --fixture <repo root> <file>). Today is Wednesday
@@ -300,7 +301,8 @@ if (ONLY.includes("X")) {
   const viewers = [];
   for (const who of ["fin", "emp"]) { const v = await make(who); await go(v, "users/directory.html", 700); viewers.push({ who, heads: await heads(v.t, "dir-table"), tools: await tools(v.t, "dir-table"), off: await v.t.getAttribute("table[data-tx-table='dir-table']", "data-export-off") }); await v.ctx.close(); }
   check("X9", "a column a viewer can't see is never exported: HR's file has Employment type and Status (as drawn for HR); Finance and an employee see neither and get no Export",
-    j(hf[0]) === j(hh) && hh.includes("Employment type") && hh.includes("Status") && viewers.every((v) => !v.heads.includes("Status") && !v.heads.includes("Employment type") && !v.tools.export && v.off === "permission" && v.tools.filters), j({ hh, hf: hf[0], viewers }));
+    // ROUNDB: the menu's CSV is Directory's own file (one Export per table), which adds the file-only Work phone after Work email
+    j(hf[0].filter((x) => x !== "Work phone")) === j(hh) && hh.includes("Employment type") && hh.includes("Status") && viewers.every((v) => !v.heads.includes("Status") && !v.heads.includes("Employment type") && !v.tools.export && v.off === "permission" && v.tools.filters), j({ hh, hf: hf[0], viewers }));
 }
 
 // ---------------------------------------------------------------- R. reports ----------------------------------------------------------------
@@ -451,10 +453,10 @@ if (ONLY.includes("F")) {
   await ph.ctx.close();
 }
 
-// ---------------------------------------------------------------- N. Nova on a phone, Pulse bars ----------------------------------------------------------------
+// ---------------------------------------------------------------- N. Nova on a phone, NovaMark -----------------------------------------------------------------
 const tuck = (t) => t.evaluate(() => { const l = document.querySelector(".nova-launch"), f = document.querySelector("#nova-open"); return l ? { tucked: l.classList.contains("is-tucked"), opacity: getComputedStyle(f).opacity, vis: getComputedStyle(f).visibility, events: getComputedStyle(f).pointerEvents, dur: getComputedStyle(f).transitionDuration } : null; });
 if (ONLY.includes("N")) {
-  console.log("\n--- N. Nova: the phone tuck and the Pulse bars ---");
+  console.log("\n--- N. Nova: the phone tuck and NovaMark ---");
   const n = await make("emp", { width: 412, motion: true });
   await go(n, LANDING.emp, 700);
   const t0 = await tuck(n.t);
@@ -487,32 +489,34 @@ if (ONLY.includes("N")) {
   const wideDown = await tuck(w.t);
   check("N5", "at 1280 the button stays (the tuck is a phone's)", !wide.tucked && !wideDown.tucked && wideDown.opacity === "1", j([wide, wideDown]));
   await w.t.evaluate(() => window.scrollTo(0, 0));
+  // ROUNDB: NovaMark is RT4a's orb with the flowing N again (RT4b's Pulse bars went); N6-N9 read the orb
   const mark = await w.t.evaluate(() => {
-    const m = document.querySelector("#nova-open .nova-mark"), svg = m.querySelector("svg"), orb = m.querySelector(".nova-mark__orb"), bars = [...m.querySelectorAll(".nova-mark__bar")];
-    return { vb: svg.getAttribute("viewBox"), r: orb?.getAttribute("r"), orb: getComputedStyle(orb).fill, bar: getComputedStyle(bars[0]).fill, h: bars.map((b) => Number(b.getAttribute("height"))), wd: bars.map((b) => Number(b.getAttribute("width"))), x: bars.map((b) => Number(b.getAttribute("x"))),
-      rx: bars.map((b) => b.getAttribute("rx")), mid: bars.map((b) => Number(b.getAttribute("y")) + Number(b.getAttribute("height")) / 2), anim: bars.map((b) => b.getAnimations().length), state: m.dataset.state };
+    const m = document.querySelector("#nova-open .nova-mark"), svg = m.querySelector("svg"), orb = m.querySelector(".nova-mark__orb"), n = m.querySelector(".nova-mark__n"), halo = m.querySelector(".nova-mark__halo");
+    return { vb: svg.getAttribute("viewBox"), r: orb?.getAttribute("r"), n: n?.getAttribute("d")?.slice(0, 6), ink: n ? getComputedStyle(n).stroke : null, nOn: n ? getComputedStyle(n).opacity : null, halo: halo ? getComputedStyle(halo).animationName : null,
+      bars: getComputedStyle(m.querySelector(".nova-mark__bars")).opacity, dots: getComputedStyle(m.querySelector(".nova-mark__dots")).opacity, rects: m.querySelectorAll("rect").length, state: m.dataset.state };
   });
-  check("N6", "Pulse bars: an accent circle (112 viewBox) with five white rounded bars 32/56/76/56/32 tall, 8 wide, 6 apart, centred; idle is still",
-    mark.vb === "0 0 112 112" && mark.r === "56" && j(mark.h) === j([32, 56, 76, 56, 32]) && mark.wd.every((x) => x === 8) && mark.x.slice(1).every((x, i) => x - mark.x[i] === 14) && mark.rx.every((x) => x === "4") && mark.mid.every((y) => y === 56)
-      && mark.state === "idle" && mark.anim.every((x) => x === 0) && mark.orb !== mark.bar, j(mark));
+  check("N6", "NovaMark (ROUNDB: the orb again): the accent orb (48 viewBox, r 18) with the flowing N; idle: the halo breathes, no bars, no dots",
+    mark.vb === "0 0 48 48" && mark.r === "18" && mark.n === "M16 31" && mark.nOn === "1" && mark.halo === "nm-breathe" && mark.bars === "0" && mark.dots === "0" && mark.rects === 12 && mark.state === "idle", j(mark));
   const states = await w.t.evaluate(() => {
     const m = document.querySelector("#nova-open .nova-mark");
-    const read = (cls) => { m.className = `nova-mark nova-mark--${cls}`; const bars = [...m.querySelectorAll(".nova-mark__bar")]; return bars.map((b) => { const s = getComputedStyle(b); return [s.animationName, s.animationDuration, s.animationDelay]; }); };
+    const read = (cls) => { m.className = `nova-mark nova-mark--${cls}`; const st = (s) => getComputedStyle(m.querySelector(s)); return { bars: st(".nova-mark__bars").opacity, n: st(".nova-mark__n").opacity, dots: st(".nova-mark__dots").opacity,
+      bar: [...m.querySelectorAll(".nova-mark__bar")].map((b) => [getComputedStyle(b).animationName, parseFloat(getComputedStyle(b).animationDelay)]), dot: [...m.querySelectorAll(".nova-mark__dots circle")].map((c) => getComputedStyle(c).animationName) }; };
     const out = { listening: read("listening"), thinking: read("thinking") };
     m.className = "nova-mark nova-mark--idle";
     return out;
   });
-  const lDur = new Set(states.listening.map((x) => x[1])), tDel = states.thinking.map((x) => parseFloat(x[2]));
-  check("N7", "listening: the bars move out of step (each its own pace); thinking: one ripple left to right (each bar a little later)",
-    states.listening.every((x) => x[0] === "nb-listen") && lDur.size >= 4 && states.thinking.every((x) => x[0] === "nb-think") && tDel.every((d, i) => i === 0 || d > tDel[i - 1]), j(states));
+  const L = states.listening, T = states.thinking;
+  check("N7", "listening: the ring of twelve bars moving in turn (each a little later); thinking: three dots in place of the N (ROUNDB: back from RT4b's bars)",
+    L.bars === "1" && L.bar.length === 12 && L.bar.every(([a]) => a === "nm-bar") && L.bar.every(([, d], i, a) => i === 0 || d > a[i - 1][1]) && T.n === "0" && T.dots === "1" && T.dot.length === 3 && T.dot.every((a) => a === "nm-dot"), j(states));
   await w.t.click("#nova-open"); await sleep(w.t, 400);
-  const panelMark = await w.t.evaluate(() => [document.querySelectorAll("#nova-panel .nova-head .nova-mark__bar").length, document.querySelector("#nova-favicon")?.getAttribute("href") ?? ""]);
+  const panelMark = await w.t.evaluate(() => [document.querySelector("#nova-panel .nova-head .nova-mark .nova-mark__n")?.getAttribute("d")?.slice(0, 6) ?? null, document.querySelector("#nova-favicon")?.getAttribute("href") ?? ""]);
   const fav = decodeURIComponent(panelMark[1]);
-  check("N8", "the panel's header and the favicon are the Pulse bars too (five bars on the accent circle)", panelMark[0] === 5 && /viewBox="0 0 112 112"/.test(fav) && (fav.match(/<rect /g) ?? []).length === 5 && /<circle cx="56" cy="56" r="56"/.test(fav), j([panelMark[0], fav.slice(0, 200)]));
+  check("N8", "the panel's header and the favicon are the orb and the N too (ROUNDB: no bars)", panelMark[0] === "M16 31" && /viewBox="0 0 48 48"/.test(fav) && /<circle cx="24" cy="24" r="22"/.test(fav) && fav.includes("<path d=\"M16 31") && !fav.includes("<rect"), j([panelMark[0], fav.slice(0, 200)]));
   await w.ctx.close();
   const rm = await make("emp", { motion: true, reduced: true }); await go(rm, LANDING.emp, 500);
-  const still = await rm.t.evaluate(() => { const m = document.querySelector("#nova-open .nova-mark"); m.className = "nova-mark nova-mark--listening"; const a = [...m.querySelectorAll(".nova-mark__bar")].map((b) => getComputedStyle(b).animationName); m.className = "nova-mark nova-mark--idle"; return a; });
-  check("N9", "under reduced motion the bars stand still in every state", still.every((x) => x === "none"), j(still));
+  const still = await rm.t.evaluate(() => { const m = document.querySelector("#nova-open .nova-mark"); const all = () => [...m.querySelectorAll("*")].map((e) => getComputedStyle(e).animationName).filter((a) => a !== "none");
+    const out = []; for (const s of ["idle", "listening", "thinking"]) { m.className = `nova-mark nova-mark--${s}`; out.push([s, all()]); } m.className = "nova-mark nova-mark--idle"; return out; });
+  check("N9", "under reduced motion the mark stands still in every state (ROUNDB: the halo, the bars and the dots)", still.every(([, a]) => a.length === 0), j(still));
   await rm.ctx.close();
 }
 
@@ -528,92 +532,184 @@ if (ONLY.includes("D")) {
 }
 
 // ---------------------------------------------------------------- B. the check-in banner ----------------------------------------------------------------
+// ROUNDB: the banner v2 (ui/heroBanner.jsx, design/roundb.css): the aurora, the hours ring, the Check in button's breathe, the check-in moment.
+// B1-B12 read it (RT4b's day arc, marker and roster dots went; their checks moved here).
 const parse = (c) => { const x = String(c).match(/color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/); return x ? [x[1] * 255, x[2] * 255, x[3] * 255].map(Math.round) : (String(c).match(/[\d.]+/g) ?? []).slice(0, 3).map(Number); };
 const banner = (t) => t.evaluate(() => {
   const h = document.querySelector("#dash-hello"); if (!h) return null;
-  const track = h.querySelector(".b4-arc__track"), mk = h.querySelector(".b4-mark"), x = h.querySelector(".b4-mark-x");
+  const au = h.querySelector(".hb-aurora"), ring = h.querySelector(".hb-ring"), val = h.querySelector(".hb-ring__value"), track = h.querySelector(".hb-ring__track"), num = h.querySelector(".hb-ring__n");
+  const btn = h.querySelector("#check-in-btn"), tim = (a) => (a ? [a.animationName, a.effect.getTiming().duration, a.effect.getTiming().iterations] : null);
   const running = h.getAnimations({ subtree: true }).filter((a) => a.playState === "running").map((a) => a.animationName ?? a.transitionProperty);
-  return { state: h.dataset.banner, arc: Boolean(track), d: track?.getAttribute("d"), stroke: track ? getComputedStyle(track).stroke : null, mark: mk ? getComputedStyle(mk).backgroundColor : null, t: Number(x?.dataset.t), tx: x?.style.transform,
-    dotsAnim: [...h.querySelectorAll(".b4-dots__strip")].map((s) => getComputedStyle(s).animationName), strips: h.querySelectorAll(".b4-dots__strip").length, ripple: Boolean(h.querySelector(".b4-ripple")), running,
-    mesh: Boolean(h.querySelector(".dh-mesh")), height: Math.round(h.getBoundingClientRect().height), dot: getComputedStyle(h.querySelector(".dh-chip__dot") ?? h).backgroundColor };
+  return { state: h.dataset.banner, period: h.dataset.period, auPeriod: au?.dataset.period, sets: au ? au.querySelectorAll(".hb-set").length : 0, fields: au ? au.querySelectorAll(".hb-field").length : 0,
+    on: [...(au?.querySelectorAll(".hb-set.is-on") ?? [])].map((s) => s.dataset.set), scrim: Boolean(au?.querySelector(".hb-scrim")), setFade: au ? getComputedStyle(au.querySelector(".hb-set")).transition : null,
+    flow: [...(au?.querySelectorAll(".hb-set.is-on .hb-field") ?? [])].map((f) => tim(f.getAnimations()[0])),
+    ring: ring ? { state: ring.dataset.state, worked: Number(ring.dataset.worked), total: Number(ring.dataset.total), frac: Number(ring.dataset.frac), label: ring.getAttribute("aria-label"), opacity: getComputedStyle(ring).opacity,
+      value: Boolean(val), dash: val?.getAttribute("stroke-dasharray") ?? null, draw: tim(val?.getAnimations()[0]), track: getComputedStyle(track).stroke, n: num?.textContent, nColor: getComputedStyle(num).color } : null,
+    breathe: btn ? ((b, g) => [b.animationName, b.animationDuration, b.animationIterationCount, g.animationName, getComputedStyle(btn).transform])(getComputedStyle(btn, "::before"), getComputedStyle(btn, "::after")) : null,
+    moment: h.hasAttribute("data-moment"), running, old: Boolean(h.querySelector(".b4-deco, .dh-mesh, .b4-ripple")), height: Math.round(h.getBoundingClientRect().height) };
 });
-const AMBER = [245, 178, 92];
+const AMBER = [255, 196, 107];
+// a PNG's pixels (8-bit RGB or RGBA, as the browser writes them) for the greeting's contrast, read under the words with the words hidden
+function pngPixels(buf) {
+  let p = 8, w = 0, h = 0, type = 6; const idat = [];
+  while (p < buf.length) { const len = buf.readUInt32BE(p), kind = buf.toString("ascii", p + 4, p + 8), data = buf.subarray(p + 8, p + 8 + len);
+    if (kind === "IHDR") { w = data.readUInt32BE(0); h = data.readUInt32BE(4); type = data[9]; } else if (kind === "IDAT") idat.push(data); else if (kind === "IEND") break; p += 12 + len; }
+  const bpp = type === 6 ? 4 : 3, raw = zlib.inflateSync(Buffer.concat(idat)), stride = w * bpp, out = Buffer.alloc(h * stride);
+  for (let y = 0; y < h; y++) {
+    const f = raw[y * (stride + 1)], src = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+    for (let x = 0; x < stride; x++) {
+      const a = x >= bpp ? out[y * stride + x - bpp] : 0, b = y ? out[(y - 1) * stride + x] : 0, c = x >= bpp && y ? out[(y - 1) * stride + x - bpp] : 0;
+      const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c), pr = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+      out[y * stride + x] = (src[x] + [0, a, b, (a + b) >> 1, pr][f]) & 255;
+    }
+  }
+  return { w, h, bpp, px: out };
+}
+const lumOf = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+// the greeting's worst contrast on the banner: the words hidden, the loops stopped at four points of their cycle, the brightest pixel under the words
+async function greetingContrast(t) {
+  const box = await t.evaluate(() => {
+    const s = document.createElement("style"); s.id = "probe-hide"; s.textContent = "#dash-hello h1, #dash-hello .dh-wave { visibility: hidden !important; }"; document.head.append(s);
+    const r = document.querySelector("#dash-greeting").getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height, ink: getComputedStyle(document.querySelector("#dash-greeting")).color };
+  });
+  let worst = 0;
+  for (const k of [0, 0.25, 0.5, 0.75]) {
+    await t.evaluate((k) => { for (const a of document.querySelector("#dash-hello").getAnimations({ subtree: true })) { const d = a.effect.getTiming().duration; if (a.effect.getTiming().iterations === Infinity) { a.pause(); a.currentTime = k * d; } else a.finish(); } }, k);
+    await t.waitForTimeout(60);
+    const img = pngPixels(await t.screenshot({ clip: { x: Math.round(box.x), y: Math.round(box.y), width: Math.round(box.width), height: Math.round(box.height) } }));
+    for (let i = 0; i < img.px.length; i += img.bpp) worst = Math.max(worst, lumOf([img.px[i], img.px[i + 1], img.px[i + 2]]));
+  }
+  await t.evaluate(() => { document.querySelector("#probe-hide")?.remove(); for (const a of document.querySelector("#dash-hello").getAnimations({ subtree: true })) if (a.playState === "paused") a.play(); });
+  const ink = lumOf(parse(box.ink));
+  return Math.round(((Math.max(ink, worst) + 0.05) / (Math.min(ink, worst) + 0.05)) * 100) / 100;
+}
+// shows a part of the day's colours at once (the set and its scrim, no cross-fade): the states are real, the period is set by hand here
+// (B2 reads the period from the office time itself)
+const showPeriod = (t, p) => t.evaluate((p) => { const h = document.querySelector("#dash-hello"), au = h.querySelector(".hb-aurora"); h.dataset.period = p; au.dataset.period = p;
+  for (const s of au.querySelectorAll(".hb-set")) { s.style.transition = "none"; s.classList.toggle("is-on", s.dataset.set === p); } }, p);
+const PERIODS = ["morning", "day", "evening", "night"];
 if (ONLY.includes("B")) {
-  console.log("\n--- B. The check-in banner ---");
+  console.log("\n--- B. The check-in banner (ROUNDB: v2) ---");
   const n = await make("emp", { geo: true, motion: true });
-  await go(n, LANDING.emp, 900);
+  await go(n, LANDING.emp, 1100);
   const due = await banner(n.t);
-  check("B1", "not checked in (10:00, past the 9:30 start): the day arc and the marker drawn, in the warning amber; the old mesh gone; the dots quiet",
-    due.state === "due" && due.arc && /^M 2 96 Q 50 40 98 96$/.test(due.d) && j(parse(due.stroke)) === j(AMBER) && j(parse(due.mark)) === j(AMBER) && !due.mesh && due.strips === 12 && due.dotsAnim.every((a) => a === "none"), j(due));
-  check("B2", "the marker sits at the office time between the shift's start and end (30 of 540 minutes), placed by transform", Math.abs(due.t - 30 / 540) < 0.002 && /^translateX\([\d.]+%\)$/.test(due.tx), j([due.t, due.tx]));
-  await n.t.click("#check-in-btn"); await sleep(n.t, 120);
-  const rip = await n.t.evaluate(() => { const r = document.querySelector("#dash-hello .b4-ripple"); const a = r?.getAnimations()[0]; return r ? { name: a?.animationName, it: a?.effect.getTiming().iterations, dur: a?.effect.getTiming().duration, color: getComputedStyle(r).backgroundColor } : null; });
-  await sleep(n.t, 900);
+  check("B1", "ROUNDB: the aurora behind the greeting: four parts of the day of three soft fields each, the scrim, the 10:00 set (morning) shown; the fields flow in 18, 22 and 26 s loops; RT4b's arc, marker and dots gone",
+    due.sets === 4 && due.fields === 12 && due.scrim && j(due.on) === j(["morning"]) && due.period === "morning" && due.auPeriod === "morning" && !due.old
+      && j(due.flow) === j([["hb-flow-a", 18000, null], ["hb-flow-b", 22000, null], ["hb-flow-c", 26000, null]].map(([a, d]) => [a, d, Infinity])) , j(due));
+  check("B3", "ROUNDB: not checked in: the hours ring and its label in the warning amber at 0 (no value drawn yet)",
+    due.state === "due" && due.ring && due.ring.state === "due" && due.ring.worked === 0 && due.ring.total === 540 && !due.ring.value && j(parse(due.ring.track)) === j(AMBER) && j(parse(due.ring.nColor)) === j(AMBER) && due.ring.n === "0:00" && /Worked today: 0 min of 9 h 0 min/.test(due.ring.label), j(due.ring));
+  check("B4", "ROUNDB: not checked in: the Check in button breathes (its face scales, 2.4 s loop) with a soft glow (opacity); the button's own box stays still",
+    due.breathe && j(due.breathe) === j(["hb-breathe", "2.4s", "infinite", "hb-glow", "none"]), j(due.breathe));
+  await n.t.click("#check-in-btn"); await sleep(n.t, 150);
+  const moment = await n.t.evaluate(() => { const h = document.querySelector("#dash-hello"), g = h.querySelector(".hb-ring__glint-turn"), tick = h.querySelector(".hb-ring__tick"), b = h.querySelector(".ci-button");
+    const tim = (a) => (a ? [a.animationName, a.effect.getTiming().duration, a.effect.getTiming().iterations] : null);
+    return { on: h.hasAttribute("data-moment"), glint: tim(g?.getAnimations()[0]), tick: tim(tick?.getAnimations()[0]), ripple: b ? getComputedStyle(b, "::before").animationName : null, rippleMs: b ? getComputedStyle(b, "::before").animationDuration : null }; });
+  await sleep(n.t, 1400);
   const inn = await banner(n.t);
-  check("B3", "checking in: one calm green ripple from the status dot (once, 600 ms), then it rests; the arc back to white, the dots' wave starts",
-    rip && rip.name === "b4-ripple" && rip.it === 1 && rip.dur === 600 && j(parse(rip.color)) === j([18, 166, 106]) && inn.state === "in" && !inn.running.includes("b4-ripple") && inn.dotsAnim.every((a) => a === "b4-wave") && j(parse(inn.stroke)) !== j(AMBER), j({ rip, inn }));
-  const wave = await n.t.evaluate(() => [...document.querySelectorAll("#dash-hello .b4-dots__strip")].map((s) => { const a = s.getAnimations()[0]; return a ? [a.effect.getTiming().duration, a.effect.getTiming().iterations, a.effect.getTiming().delay] : null; }));
-  check("B4", "the roster dots: a soft wave of light every 6 s, strip after strip (opacity only)", wave.every((w) => w && w[0] === 6000 && w[1] === Infinity) && wave.every((w, i) => i === 0 || w[2] > wave[i - 1][2]), j(wave.slice(0, 4)));
+  check("B5", "ROUNDB: the check-in moment plays once (about 900 ms): a glint round the ring, a tick drawn, one ripple from the button; then it rests (no moment, no breathe, the ring white)",
+    moment.on && j(moment.glint) === j(["hb-turn", 900, 1]) && moment.tick && moment.tick[0] === "rt2-draw" && moment.tick[2] === 1 && moment.ripple === "hb-ripple" && moment.rippleMs === "0.9s"
+      && inn.state === "in" && !inn.moment && !inn.running.some((a) => /^hb-(turn|glint|ripple)$|^rt2-draw$/.test(a)) && !inn.breathe && inn.ring?.state === "in" && j(parse(inn.ring.track)) !== j(AMBER), j({ moment, inn }));
   await n.t.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); });
   await sleep(n.t, 150);
-  const paused = await n.t.evaluate(() => [document.documentElement.hasAttribute("data-tab-hidden"), [...document.querySelectorAll("#dash-hello .b4-dots__strip")].map((s) => s.getAnimations()[0]?.playState)]);
-  check("B5", "a hidden tab rests the wave (paused)", paused[0] && paused[1].every((s) => s === "paused"), j(paused));
+  const paused = await n.t.evaluate(() => [document.documentElement.hasAttribute("data-tab-hidden"), document.querySelector("#dash-hello").getAnimations({ subtree: true }).filter((a) => a.effect.getTiming().iterations === Infinity).map((a) => [a.animationName, a.playState])]);
+  check("B6", "ROUNDB: a hidden tab rests the aurora (paused)", paused[0] && paused[1].length >= 12 && paused[1].every(([, s]) => s === "paused"), j(paused));
   await n.t.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => false }); document.dispatchEvent(new Event("visibilitychange")); });
+  // later in the day the page opens with time worked: the ring draws in once over 900 ms and its number counts up once
+  await n.ctx.clock.setFixedTime(new Date(`${VIEW}T13:00:00+05:30`));
+  await n.t.goto(N + "/pages/" + LANDING.emp);
+  const count = await n.t.evaluate(() => new Promise((done) => { const seen = []; const t0 = performance.now(); const step = () => { const r = document.querySelector("#dash-hello .hb-ring__n"); if (r && seen.at(-1) !== r.textContent) seen.push(r.textContent);
+    if (performance.now() - t0 < 1600) requestAnimationFrame(step); else { const v = document.querySelector("#dash-hello .hb-ring__value"), a = v?.getAnimations()[0]; done({ seen, dash: v?.getAttribute("stroke-dasharray"), draw: a ? [a.animationName, a.effect.getTiming().duration, a.effect.getTiming().iterations, a.playState] : null }); } };
+    requestAnimationFrame(step); }));
+  const mins = (s) => { const [h, m] = String(s).split(":").map(Number); return h * 60 + m; };
+  check("B2", "ROUNDB: the hours ring draws in once over 900 ms (rt2-draw) at 180 of 540 minutes, and its number counts up once to 3:00",
+    count.draw && count.draw[0] === "rt2-draw" && count.draw[1] === 900 && count.draw[2] === 1 && /^8 100$/.test(count.dash ?? "") && count.seen.length >= 3 && count.seen.at(-1) === "3:00" && mins(count.seen[0]) < 180 && count.seen.every((s, i, a) => i === 0 || mins(s) >= mins(a[i - 1])), j(count));
   await n.ctx.close();
-  // checked out: calm, muted, still
+  // the period follows the office time: morning, day, evening, night; a change is seen within a minute and cross-fades over 2 s
+  const per = [];
+  for (const [hm, want] of [["07:00", "morning"], ["12:00", "day"], ["17:30", "evening"], ["21:00", "night"], ["02:00", "night"]]) {
+    const p = await make("emp", { clock: `${VIEW}T${hm}:00+05:30`, motion: true }); await go(p, LANDING.emp, 500);
+    const b = await banner(p.t); const fill = await p.t.evaluate(() => getComputedStyle(document.querySelector("#dash-hello .hb-set.is-on .hb-field--1")).backgroundImage);
+    per.push([hm, want, b.period, j(b.on), fill.slice(0, 60)]); await p.ctx.close();
+  }
+  const tk = await make("emp", { clock: `${VIEW}T10:59:30+05:30`, install: true, motion: true }); await go(tk, LANDING.emp, 500);
+  const pre = await banner(tk.t); await tk.t.clock.runFor(61000); await sleep(tk.t, 100); const post = await banner(tk.t);
+  await tk.ctx.close();
+  check("B7", "ROUNDB: the aurora's colours follow the office time (morning warm, daytime the accent's tints, evening amber dusk, night indigo-teal), each its own; read again once a minute (10:59 -> 11:00), cross-fading over 2 s",
+    per.every(([, want, got, on]) => got === want && on === j([want])) && new Set(per.slice(0, 4).map((x) => x[4])).size === 4 && pre.period === "morning" && post.period === "day" && j(post.on) === j(["day"]) && /opacity 2s/.test(post.setFade ?? ""), j({ per, pre: [pre.period, pre.on], post: [post.period, post.on, post.setFade] }));
+  // checked out: the aurora slows to a drift, the ring muted at the day's total
   const o = await make("emp", { geo: true, motion: true });
   await go(o, LANDING.emp, 700);
-  await o.t.click("#check-in-btn"); await sleep(o.t, 900);
+  await o.t.click("#check-in-btn"); await sleep(o.t, 1300);
   await o.ctx.clock.setFixedTime(new Date(`${VIEW}T17:00:00+05:30`));
   await go(o, LANDING.emp, 700);
-  await o.t.click("#check-out-btn"); await sleep(o.t, 900);
+  await o.t.click("#check-out-btn"); await sleep(o.t, 1300);
   const out = await banner(o.t);
-  await SHOT(o.t, "B-out-1280-light");
-  check("B6", "checked out (5:00 PM): calm, muted and still (no loop in the banner; the marker where the day stands)", out.state === "out" && out.running.filter((a) => a !== "b4-ripple").length === 0 && out.dotsAnim.every((a) => a === "none") && Math.abs(out.t - 450 / 540) < 0.002 && j(parse(out.stroke)) !== j(AMBER), j(out));
+  check("B8", "ROUNDB: checked out (5:00 PM): the ring rests muted at the day's total, no breathe; the aurora slows to a drift (72, 88, 104 s)",
+    out.state === "out" && out.ring && out.ring.state === "out" && out.ring.worked > 0 && Number(out.ring.opacity) < 1 && out.breathe?.[0] !== "hb-breathe" && j(out.flow.map((f) => f && f[1])) === j([72000, 88000, 104000]), j(out));
   await o.ctx.close();
-  // the minute: the marker moves by transform, once a minute
-  const mn = await make("emp", { install: true });
+  // while checked in the ring moves once a minute
+  const mn = await make("emp", { geo: true, install: true, motion: true });
   await go(mn, LANDING.emp, 700);
+  await mn.t.click("#check-in-btn"); await sleep(mn.t, 1300);
   const before = await banner(mn.t);
   await mn.t.clock.runFor(61000); await sleep(mn.t, 100);
   const after = await banner(mn.t);
-  const pct = (tx) => Number((/translateX\(([\d.]+)%\)/.exec(tx ?? "") ?? [])[1]);
-  check("B7", "the marker moves once a minute, by transform only (one minute = 96/540 % of the banner's width)", Math.abs((pct(after.tx) - pct(before.tx)) - 96 / 540) < 0.002, j([before.tx, after.tx]));
+  check("B9", "ROUNDB: while checked in the ring and its number move once a minute", before.ring && after.ring && after.ring.worked === before.ring.worked + 1 && after.ring.n !== before.ring.n, j([before.ring, after.ring]));
   await mn.ctx.close();
-  // reduced motion: the final state drawn, nothing moving, no ripple
-  const r = await make("emp", { geo: true, motion: true, reduced: true });
-  await go(r, LANDING.emp, 700);
-  const rdue = await banner(r.t);
-  await r.t.click("#check-in-btn"); await sleep(r.t, 300);
-  const rin = await banner(r.t);
-  const trans = await r.t.evaluate(() => getComputedStyle(document.querySelector("#dash-hello .b4-mark-x")).transitionDuration);
-  check("B8", "under reduced motion nothing moves: no wave, no ripple, no glide; the arc, the marker and the state still drawn", rdue.state === "due" && rin.state === "in" && rin.running.length === 0 && rin.dotsAnim.every((a) => a === "none") && parseFloat(trans) === 0 && rin.arc, j({ rdue, rin, trans }));
-  await r.ctx.close();
-  // hero heights within the compact pins (190 at 1280, 360 at 412), contrast of the words in each state, light and dark
+  // reduced motion: the final state drawn, nothing moving
   const rows = [];
+  for (const opt of [{ reduced: true }, { prefs: "reduce" }]) {
+    const r = await make("emp", { geo: true, motion: true, reduced: Boolean(opt.reduced) });
+    if (opt.prefs) { await r.t.evaluate(() => { const k = Object.keys(localStorage).find((x) => /^officeos:prefs:/.test(x)); const v = JSON.parse(localStorage.getItem(k) ?? "{}"); v.motion = "reduce"; localStorage.setItem(k, JSON.stringify(v)); }); }
+    await go(r, LANDING.emp, 700);
+    const rdue = await banner(r.t);
+    await r.t.click("#check-in-btn"); await sleep(r.t, 150);
+    const rin = await banner(r.t);
+    await r.ctx.clock.setFixedTime(new Date(`${VIEW}T13:00:00+05:30`));   // 180 minutes worked: the number is there at once, no count-up
+    await r.t.goto(N + "/pages/" + LANDING.emp); await sleep(r.t, 30);
+    const first = await r.t.evaluate(() => document.querySelector("#dash-hello .hb-ring__n")?.textContent ?? null);
+    await sleep(r.t, 600);
+    const settled = await banner(r.t);
+    rows.push([opt.reduced ? "os" : "pref", rdue.running, rin.running, first, settled.ring?.n, Boolean(settled.ring?.value)]);
+    await r.ctx.close();
+  }
+  check("B10", "ROUNDB: under reduced motion (and the Reduce motion choice) nothing in the banner moves: no aurora, no breathe, no draw-in, no moment, no count-up; the final state drawn",
+    rows.every(([, a, b, first, last, value]) => a.length === 0 && b.length === 0 && first === "3:00" && first === last && value), j(rows));
+  // the heights (190 px at 1280, 360 at 412), no room taken, and the greeting's contrast in every period and state, light and dark; the screens
+  const hs = [], cs = [], shots = [];
   for (const width of [1280, 412]) for (const theme of ["light", "dark"]) {
-    const h = await make("emp", { width, theme, geo: true });
+    const h = await make("emp", { width, theme, geo: true, motion: true });
+    await go(h, LANDING.emp, 1100);
+    const room = () => h.t.evaluate(() => { const hero = document.querySelector("#dash-hello"), height = hero.getBoundingClientRect().height, bits = [...hero.querySelectorAll(".hb-aurora, .hb-ring")], spots = bits.map((b) => [b, b.parentNode, b.nextSibling]);
+      for (const b of bits) b.remove(); const without = hero.getBoundingClientRect().height; for (const [b, p, nx] of spots) p.insertBefore(b, nx); return { state: hero.dataset.banner, height: Math.round(height), same: height === without }; });
+    const round = async (state) => {
+      hs.push([width, theme, await room()]);
+      for (const p of PERIODS) { await showPeriod(h.t, p); await sleep(h.t, 80); cs.push([width, theme, state, p, await greetingContrast(h.t)]); const f = `B-${state}-${p}-${width}-${theme}`; try { await h.t.locator("#dash-hello").screenshot({ path: path.join(SHOTS, `${f}.png`) }); shots.push(f); } catch {} }
+    };
+    await round("due");
+    await h.t.click("#check-in-btn"); await sleep(h.t, 1300);
+    await round("in");
+    await h.ctx.clock.setFixedTime(new Date(`${VIEW}T17:00:00+05:30`));
     await go(h, LANDING.emp, 700);
-    const read = async () => h.t.evaluate(() => {
-      const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
-      const p = (c) => { const x = String(c).match(/color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/); return x ? [x[1] * 255, x[2] * 255, x[3] * 255] : String(c).match(/[\d.]+/g).slice(0, 3).map(Number); };
-      const hero = document.querySelector("#dash-hello"), a = lum(p(getComputedStyle(hero.querySelector("h1")).color)), b = lum(p(getComputedStyle(hero).backgroundColor));
-      const height = hero.getBoundingClientRect().height, deco = hero.querySelector(".b4-deco"), next = deco?.nextSibling;
-      deco?.remove(); const without = hero.getBoundingClientRect().height; if (deco) hero.insertBefore(deco, next);   // the drawing takes no room
-      return { state: hero.dataset.banner, height: Math.round(height), same: height === without, ratio: Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100 };
-    });
-    const s1 = await read(); await SHOT(h.t, `B-due-${width}-${theme}`);
-    await h.t.click("#check-in-btn"); await sleep(h.t, 800);
-    const s2 = await read(); await SHOT(h.t, `B-in-${width}-${theme}`);
-    rows.push([width, theme, s1, s2]);
+    await h.t.click("#check-out-btn"); await sleep(h.t, 1300);
+    await round("out");
     await h.ctx.close();
   }
-  check("B9", "no new height: the drawing takes no room in any state (the hero is as tall without it), and before a check-in the hero is within its pins (190 px at 1280, 360 at 412), light and dark",
-    rows.every(([w, , a, b]) => a.same && b.same && a.height <= (w === 1280 ? 190 : 360)), j(rows));
-  check("B10", "the greeting keeps 4.5:1 on the banner in each state, light and dark", rows.every(([, , a, b]) => a.ratio >= 4.5 && b.ratio >= 4.5), j(rows.map(([w, th, a, b]) => [w, th, a.ratio, b.ratio])));
-  const css = fs.readFileSync(path.join(ROOT, "app", "src", "design", "rt4b.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  const frames = [...css.matchAll(/@keyframes\s+(b4-[\w-]+|nb-[\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*[^{}]*)\}/g)].map(([, name, body]) => [name, [...new Set([...body.matchAll(/([a-z-]+)\s*:/g)].map((x) => x[1]))]]);
-  check("B11", "the banner's and the mark's motion is transform and opacity only", frames.length === 4 && frames.every(([, props]) => props.every((p) => p === "transform" || p === "opacity")), j(frames));
+  const made = shots.filter((f) => fs.existsSync(path.join(SHOTS, `${f}.png`))).length;
+  console.log(`   banner screens: ${made} of 48 (3 states x 4 parts of the day x 1280/412 x light/dark); the greeting's lowest contrast ${Math.min(...cs.map((r) => r[4]))}`);
+  check("B11", "ROUNDB: no new height: the aurora and the ring take no room in any state, and before a check-in the hero is within its pins (190 px at 1280, 360 at 412; once checked in the panel's session rows add their own height, as before), light and dark; the 48 banner screens made",
+    hs.length === 12 && hs.every(([w, , s]) => s.same && (s.state !== "due" || s.height <= (w === 1280 ? 190 : 360))) && made === 48, j([hs, made]));
+  check("B12", "ROUNDB: the greeting keeps 4.5:1 on the banner in every part of the day and every state, light and dark, at 1280 and 412 (the brightest pixel under the words, the loops at four points)",
+    cs.length === 48 && cs.every((r) => r[4] >= 4.5), j(cs.filter((r) => r[4] < 4.6).concat([["min", Math.min(...cs.map((r) => r[4]))]])));
+  const css = fs.readFileSync(path.join(ROOT, "app", "src", "design", "roundb.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const frames = [...css.matchAll(/@keyframes\s+(hb-[\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*[^{}]*)\}/g)].map(([, name, body]) => [name, [...new Set([...body.matchAll(/([a-z-]+)\s*:/g)].map((x) => x[1]))]]);
+  const hbRules = [...css.matchAll(/([^{}]*\.hb-[^{}]*|[^{}]*#check-in-btn[^{}]*|[^{}]*\.ci-button[^{}]*)\{([^{}]*)\}/g)].map((x) => x[2]);
+  const names = [...new Set(hbRules.flatMap((b) => [...b.matchAll(/animation\s*:\s*([\w-]+)/g)].map((x) => x[1])))];
+  const trans = hbRules.flatMap((b) => [...b.matchAll(/transition\s*:\s*([^;]+)/g)].map((x) => x[1].trim())).filter((v) => v !== "none");
+  const old = fs.readFileSync(path.join(ROOT, "app", "src", "design", "rt4b.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  check("B13", "ROUNDB: the banner's motion is transform and opacity only (its keyframes), plus rt2-draw for the ring and the tick; transitions of opacity; RT4b's b4- and nb- keyframes gone",
+    frames.length === 8 && frames.every(([, props]) => props.every((p) => p === "transform" || p === "opacity")) && names.every((a) => /^hb-/.test(a) || a === "rt2-draw" || a === "none") && names.includes("rt2-draw")
+      && trans.every((v) => /^opacity\b/.test(v)) && !/@keyframes\s+(b4-|nb-)/.test(old), j({ frames, names, trans }));
 }
 
 // ---------------------------------------------------------------- S. the changed screens ----------------------------------------------------------------

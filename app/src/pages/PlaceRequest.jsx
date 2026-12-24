@@ -20,6 +20,7 @@ import { PlaceChangePanel, tempWaitWords } from "../ui/places.jsx";   // MG1: te
 import { Link } from "react-router-dom";
 import "../design/places.css";
 import { StatusPill } from "../components/StatusPill.jsx";
+import Table from "../components/Table.jsx";   // Round B: Your requests on the shared Table
 
 const TEMP_WORDS = { pending: "Waiting for your manager", approved: "Approved: saved at your first check-in there", saved: "Approved and saved", voided: "Location rejected by HR: ask for a change", declined: "Not approved", cancelled: "Cancelled" };
 const dates = (p) => (p.from === p.to ? formatDay(p.from) : `${formatDay(p.from)} to ${formatDay(p.to)}`);
@@ -67,25 +68,23 @@ function Requests() {
   }, [userId]);
   const cancel = (id) => { const r = cancelTemporaryPlace(userId, id); if (r.ok) { bump(); toast("Request cancelled.", "success"); } else toast(r.error, "danger"); };
   if (!d.temps.length && !d.changes.length) return <Card id="place-requests" title="Your requests"><p className="text-muted" id="place-requests-none">You haven't asked for a place or a change yet.</p></Card>;
+  // Round B: the requests on the shared Table (Filters, Columns, Export; cards on a phone), the same cells as the hand-drawn table
+  const rows = [...d.temps.map((p) => ({ ...p, rk: "temp" })), ...d.changes.map((c) => ({ ...c, rk: "change" }))];
+  const words = (r) => (r.rk === "temp" ? tempWaitWords(r) ?? TEMP_WORDS[r.state] ?? r.state : CHANGE_WORDS[r.status] ?? r.status);
+  const columns = [
+    { key: "request", label: "Request", csv: (r) => (r.rk === "temp" ? `${r.id}: temporary place` : `${r.id}: location change`), filter: "text",
+      render: (r) => (r.rk === "temp" ? <>{`${r.id}: temporary place`}<small>{dates(r)}</small></>
+        : <><Link className="link" to={`${pageUrl(PLACE_REQUEST)}?id=${r.id}`}>{`${r.id}: location change`}</Link><small>{formatDay(officeNow(Date.parse(r.createdAt)).date)}</small></>) },
+    { key: "place", label: "Place", csv: (r) => (r.rk === "temp" ? r.name : r.placeName), render: (r) => (r.rk === "temp" ? r.name : r.placeName) },
+    { key: "status", label: "Where it stands", csv: words,
+      render: (r) => (r.rk === "temp" ? <><StatusPill value={r.state} quiet />{words(r)}</> : <><StatusPill value={r.status} module="place" quiet />{words(r)}</>) },
+    { key: "actions", label: <span className="sr-only">Actions</span>, actions: true,
+      render: (r) => (r.rk === "temp" && r.state === "pending" ? <button className="btn btn--sm" type="button" onClick={() => cancel(r.id)}>Cancel</button> : null) },
+  ];
   return (
     <Card id="place-requests" title="Your requests">
-      <div className="table-wrap"><table className="table pl-requests" data-export-exempt="the person's own place requests, drawn by hand (parked: move to the shared Table)" data-filter-exempt="the person's own place requests, drawn by hand (parked: move to the shared Table)">
-        <thead><tr><th scope="col">Request</th><th scope="col">Place</th><th scope="col">Where it stands</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
-        <tbody>
-          {d.temps.map((p) => (
-            <tr key={p.id} data-temp-request={p.id}>
-              <td>{`${p.id}: temporary place`}<small>{dates(p)}</small></td><td>{p.name}</td><td><StatusPill value={p.state} quiet />{tempWaitWords(p) ?? TEMP_WORDS[p.state] ?? p.state}</td>
-              <td>{p.state === "pending" && <button className="btn btn--sm" type="button" onClick={() => cancel(p.id)}>Cancel</button>}</td>
-            </tr>
-          ))}
-          {d.changes.map((c) => (
-            <tr key={c.id} data-change-request={c.id}>
-              <td><Link className="link" to={`${pageUrl(PLACE_REQUEST)}?id=${c.id}`}>{`${c.id}: location change`}</Link><small>{formatDay(officeNow(Date.parse(c.createdAt)).date)}</small></td>
-              <td>{c.placeName}</td><td><StatusPill value={c.status} module="place" quiet />{CHANGE_WORDS[c.status] ?? c.status}</td><td />
-            </tr>
-          ))}
-        </tbody>
-      </table></div>
+      <Table bare tableClass="table pl-requests" filterKey="place-requests" exportName="place-requests" exportTitle="Your check-in place requests" columns={columns} rows={rows}
+        rowKey={(r) => r.id} rowProps={(r) => (r.rk === "temp" ? { "data-temp-request": r.id } : { "data-change-request": r.id })} pager={false} />
     </Card>
   );
 }

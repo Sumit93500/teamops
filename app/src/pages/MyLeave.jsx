@@ -4,15 +4,14 @@
 // calls; a cancel goes through cancelLeave() and every view re-reads (useAction bumps the bus). P4b: from the leave policy's start
 // date (Leave policy page) the balances are the policy's: the band badge, accrual to date, carry-forward and encashment, loss of
 // pay and how the balance is worked out (ui/leaveband.jsx); before it the page is exactly as it was.
-import { useState } from "react";
+import { useState } from "react";   // the history's year and page
 import { Link } from "react-router-dom";
 import Frame from "../ui/Frame.jsx";
-import Pagination from "../ui/Pagination.jsx";
+import Table from "../components/Table.jsx";   // Round B: the history on the shared Table
 import { useToast } from "../ui/Toast.jsx";
 import { useConfirm } from "../components/Confirm.jsx";
 import { StatusBadge, PendingSteps } from "../ui/leave.jsx";
 import { StatusPill } from "../components/StatusPill.jsx";   // RT2
-import { usePhone, cardColumns, MoreButton } from "../ui/phone.jsx";
 import { useData, useAction, useSession, useCan } from "../data/hooks.js";
 import { pageUrl } from "../routes.js";
 import { PolicyBalances, BandBadge, leavePolicyOn } from "../ui/leaveband.jsx";
@@ -65,32 +64,26 @@ function Balances({ userId }) {
   );
 }
 
-function HistoryRow({ request, canCancel, onCancel, cols }) {
-  const [open, setOpen] = useState(false);
-  const note = request.status === "rejected" ? rejectionNote(request) : "";
-  const more = (i) => (i === cols.moreAt ? <MoreButton open={open} onToggle={() => setOpen(!open)} /> : null);
-  return (
-    <tr {...cols.row()} className={open && cols.moreAt >= 0 ? "is-open" : undefined}>
-      <td {...cols.cell(0)}><span className="table__user-name">{typeLabel(request.type)}</span>{more(0)}</td>
-      <td {...cols.cell(1)}>{requestDates(request)}{more(1)}</td>
-      <td className="table__num" {...cols.cell(2)}>{String(request.days)}{more(2)}</td>
-      <td {...cols.cell(3)}>{formatDay(request.appliedOn)}{more(3)}</td>
-      <td {...cols.cell(4)}><StatusBadge status={request.status} /></td>
-      <td className="table__actions" {...cols.cell(5)}>
-        {request.status === "pending"
-          ? <button className="btn btn--sm btn--danger" type="button" data-permission="leave:cancel" hidden={!canCancel} onClick={() => onCancel(request)}>Cancel</button>
-          : note ? <span className="text-sm text-muted">{note}</span> : null}
-      </td>
-    </tr>
-  );
-}
+// Round B: the history on the shared Table (Filters, Columns, Export; cards on a phone), the same columns and cells as the hand-drawn one
+const historyColumns = (canCancel, onCancel) => [
+  { key: "type", label: HEADS[0], render: (r) => <span className="table__user-name">{typeLabel(r.type)}</span>, csv: (r) => typeLabel(r.type) },
+  { key: "dates", label: HEADS[1], render: (r) => requestDates(r), csv: (r) => requestDates(r), filter: "text" },
+  { key: "days", label: HEADS[2], num: true, render: (r) => String(r.days), csv: (r) => String(r.days) },
+  { key: "applied", label: HEADS[3], render: (r) => formatDay(r.appliedOn), csv: (r) => formatDay(r.appliedOn) },
+  { key: "status", label: HEADS[4], render: (r) => <StatusBadge status={r.status} /> },
+  { key: "actions", label: HEADS[5], actions: true, render: (r) => {
+    const note = r.status === "rejected" ? rejectionNote(r) : "";
+    return r.status === "pending"
+      ? <button className="btn btn--sm btn--danger" type="button" data-permission="leave:cancel" hidden={!canCancel} onClick={() => onCancel(r)}>Cancel</button>
+      : note ? <span className="text-sm text-muted">{note}</span> : null;
+  } },
+];
 
 export default function MyLeave() {
   const { userId } = useSession();
   const canCreate = useCan("leave:create");
   const canCancel = useCan("leave:cancel");
   const showToast = useToast();
-  const cols = cardColumns(HEADS, usePhone());
   const thisYear = Number(todayIso().slice(0, 4));
   const [year, setYear] = useState(thisYear);
   const [currentPage, setCurrentPage] = useState(1);
@@ -98,9 +91,6 @@ export default function MyLeave() {
   const requests = useData(() => requestsFor(userId), [userId]);
   const years = [...new Set([thisYear, thisYear - 1, ...requests.map((r) => Number(r.from.slice(0, 4)))])].sort((a, b) => b - a);
   const rows = requests.filter((r) => Number(r.from.slice(0, 4)) === year).sort(byNewest);
-  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const page = Math.min(Math.max(1, currentPage), totalPages);
-  const pageRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const pending = newestPending(requests);
   const holidays = useData(() => {
     const today = todayIso();
@@ -138,32 +128,14 @@ export default function MyLeave() {
         {leavePolicyOn(undefined, userId) ? <PolicyBalances userId={userId} /> : <Balances userId={userId} />}
 
         <div className="grid grid-main-aside">
-          <section className="card">
-            <div className="table__toolbar">
-              <h3 className="card__title">Leave history</h3>
+          <Table title="Leave history" filterKey="my-leave-history" exportName="my-leave" columns={historyColumns(canCancel, cancelRequest)} rows={rows} pageSize={PAGE_SIZE}
+            page={currentPage} onPageChange={setCurrentPage} empty={`No leave requests in ${year}.`}
+            tools={(
               <select className="select select--sm" aria-label="Filter by year" value={String(year)}
                 onChange={(e) => { setYear(Number(e.target.value)); setCurrentPage(1); }}>
                 {years.map((y) => <option key={y} value={String(y)}>{String(y)}</option>)}
               </select>
-            </div>
-
-            <div className="table-wrap">
-              <table className="table" {...cols.table} data-export-exempt="the person's own leave, drawn by hand (parked: move to the shared Table)" data-filter-exempt="the person's own leave, drawn by hand (parked: move to the shared Table)">
-                <thead>
-                  <tr>
-                    {HEADS.map((h, i) => <th key={h} className={i === 2 ? "table__num" : i === 5 ? "table__actions" : undefined} {...cols.th()}>{h}</th>)}
-                  </tr>
-                </thead>
-                <tbody>
-                  {pageRows.length
-                    ? pageRows.map((r) => <HistoryRow key={r.id} request={r} canCancel={canCancel} onCancel={cancelRequest} cols={cols} />)
-                    : <tr><td className="text-muted" colSpan={6}>{`No leave requests in ${year}.`}</td></tr>}
-                </tbody>
-              </table>
-            </div>
-
-            <Pagination totalItems={rows.length} pageSize={PAGE_SIZE} currentPage={page} onPageChange={setCurrentPage} />
-          </section>
+            )} />
 
           <aside className="stack">
             <section className="card" id="pending-request" hidden={!pending}>

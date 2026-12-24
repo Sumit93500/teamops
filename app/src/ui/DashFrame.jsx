@@ -1,5 +1,5 @@
 // SD1: the layout every dashboard shares, from one config per role (ui/dashConfig.js). SD2 redesigned it:
-//   the hero         ONLY on the person's home dashboard (their role's landing page): a soft mesh (RT4b: the day arc and roster dots, ui/heroArc.jsx), "Good morning, Sneha" with a wave,
+//   the hero         ONLY on the person's home dashboard (their role's landing page): a soft mesh (Round B: the aurora and the hours ring, ui/heroBanner.jsx), "Good morning, Sneha" with a wave,
 //                    chips for today's attendance ("Checked in at 9:12 AM ✓"), the shift and the office date, and the Check in / Check out panel
 //                    (CI1: the only place it is offered). Any other page framed here (a dashboard that isn't the person's home) has the
 //                    shared PageHeader instead.
@@ -12,6 +12,8 @@
 //   My team today    for someone with direct reports: who is in, late, on leave or not in yet, and the team's overdue tasks
 //   Announcements    three one-line items at most (pinned first, a date chip), and View all
 //   Recognition      PM1: the latest three public praises, only when there are any (the bell never lists them)
+//   Celebrations     CE1 (Round B): today's birthdays and anniversaries, the next 7 days and the person's own wishes (ui/celebrations.jsx),
+//                    only when there is any; on the home dashboard the person's own day has its banner, and the day's first open a burst
 //   then the page's own cards and charts (children), on the same grid
 // ONE ACTION, ONE PLACE: dashConfig.js dashPlan() hands out each destination once (hero, then Needs you, then the cards' links, then
 // the tiles). The grid: one alignment, rows of equal height; 768 stacks in a fixed order, 412 in priority order (hero, Needs you,
@@ -31,11 +33,12 @@ import { ShiftLine } from "./shifts.jsx";
 import { initialsFrom } from "../shell/media.js";
 import { dashCounts, dashPlan, TEAM_ATTENDANCE, TONE_DOM } from "./dashConfig.js";
 import CheckInPanel from "./CheckInPanel.jsx";   // CI1
-import HeroArc, { bannerState, useCheckInRipple } from "./heroArc.jsx";   // RT4b: the check-in banner
+import { bannerState, periodOf, useMinute, useCheckInMoment, HeroAurora, HoursRing } from "./heroBanner.jsx";   // Round B: the check-in banner v2
 import { RecognitionCard } from "./feedback.jsx";   // PM1
 import { PollCard } from "./polls.jsx";   // EN1
 import { dashboardPoll } from "../../../assets/js/data/polls.js";
 import { recognition } from "../../../assets/js/data/feedback.js";
+import { CelebrationsCard, CelebrationBanner, Confetti, useCelebrationBurst, useCelebrationState } from "./celebrations.jsx";   // CE1 (Round B)
 import "../design/dash.css";
 
 const Icon = ({ d }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
@@ -85,13 +88,16 @@ function Hero({ actions, today, words, showPanel, day }) {
   const { user, role, userId } = useSession();
   const minutes = officeNow().minutes;
   const state = bannerState(day);   // RT4b
-  const ripple = useCheckInRipple(state);
+  const minute = useMinute();   // Round B: the office minute, once a minute (the aurora's period, the ring while checked in)
+  const moment = useCheckInMoment(state);
+  const ring = Boolean(words) && (state === "due" || Boolean(day?.checkIn));   // a working day: not on a day off or leave
   return (
-    <section className="dh-hero" id="dash-hello" aria-labelledby="dash-greeting" data-banner={state}>
-      <HeroArc day={day} state={state} />{/* RT4b: the day arc and the roster dots, in place of the drifting mesh */}
+    <section className="dh-hero" id="dash-hello" aria-labelledby="dash-greeting" data-banner={state} data-period={periodOf(minute)} data-moment={moment.on ? "" : undefined}>
+      <HeroAurora period={periodOf(minute)} state={state} />{/* Round B: the aurora, in place of RT4b's day arc and roster dots */}
       <div className="dh-hero__main">
-        <div className="dh-hero__head">
+        <div className={`dh-hero__head${ring ? " has-ring" : ""}`}>
           <h1 id="dash-greeting">{greetingFor(minutes)}, {firstName(user?.name)}</h1><span className="dh-wave" aria-hidden="true">👋</span>
+          {ring && <HoursRing day={day} state={state} minute={minute} moment={moment} />}
         </div>
         <div className="dh-hero__meta">   {/* TE1 (CI3): the role, the date and the chips on one line */}
         <p className="dh-hero__role" id="dash-role">{role?.label ?? ""}{user?.designation && user.designation !== role?.label ? `, ${user.designation}` : ""}</p>
@@ -99,7 +105,7 @@ function Hero({ actions, today, words, showPanel, day }) {
           <li><span className="dom-chip dh-chip" data-dom="neutral" id="dash-date">{weekdayName(today)}, {formatDay(today, true)}</span></li>
           {words && (
             <li><span className="dom-chip dh-chip" data-dom={TODAY_DOM[words.tone]} id="dash-today" role="status">
-              <span className="dh-chip__dot" aria-hidden="true">{ripple > 0 && <span className="b4-ripple" key={ripple} />}</span>{words.text}{words.tick && <span className="dh-chip__tick" aria-hidden="true"> ✓</span>}
+              <span className="dh-chip__dot" aria-hidden="true" />{words.text}{words.tick && <span className="dh-chip__tick" aria-hidden="true"> ✓</span>}
             </span></li>
           )}
           {!showPanel && <li className="dh-chips__shift"><ShiftLine userId={userId} id="dash-shift" compact /></li>}   {/* CI2: in the panel while it shows */}
@@ -243,10 +249,14 @@ export default function DashFrame({ kind, numbers = null, actions = null, title 
   const praise = useData(() => recognition(userId).length > 0, [userId]);
   const poll = useData(() => Boolean(dashboardPoll(userId)), [userId]);   // EN1
   const plan = dashPlan(kind, c, { hero: [], cards: [ANNOUNCEMENTS, ...(team ? [TEAM_ATTENDANCE] : [])] });
+  const cel = useCelebrationState(today);   // CE1: the card only when it has something; the burst once a day on the home dashboard
+  const burst = useCelebrationBurst(home && cel.today, today);
   return (
     <div className={`dh${home ? " dh--home" : ""}`} data-dash={kind} data-home={home ? "" : undefined}>
       {home ? <Hero actions={actions} today={today} words={words} showPanel={showPanel} day={day} />
         : <PageHeader title={title} subtitle={subtitle} actions={actions} />}
+      {home && <CelebrationBanner today={today} />}
+      {burst === "confetti" && <Confetti mode="confetti" />}
       <div className={`dh-grid m-stagger${team ? " dh-grid--team" : ""}`}>
         {numbers && <div className="dh-cell dh-cell--kpis">{numbers}</div>}
         <div className="dh-cell dh-cell--needs"><Attention items={plan.items} /></div>
@@ -255,6 +265,7 @@ export default function DashFrame({ kind, numbers = null, actions = null, title 
         <div className="dh-cell dh-cell--posts"><AnnouncementsCard /></div>
         {praise && <div className="dh-cell dh-cell--praise"><RecognitionCard /></div>}
         {poll && <div className="dh-cell dh-cell--praise"><PollCard /></div>}
+        {cel.card && <div className="dh-cell dh-cell--celebrate"><CelebrationsCard today={today} sparkle={burst === "sparkle"} /></div>}
       </div>
       <div className="dh-more m-stagger">{children}</div>
     </div>

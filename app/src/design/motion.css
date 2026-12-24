@@ -99,8 +99,8 @@
 /* ---------- the bell, once, when something new arrives ---------- */
 .m-wiggle .icon { transform-origin: 50% 10%; animation: m-wiggle 600ms var(--ease-out) 1; }
 
-/* ---------- RT4b: the dashboard banner's drifting shapes and the chip dot's endless pulse went (design/rt4b.css: the day arc,
-   the roster dots' wave, one ripple on check-in) ---------- */
+/* ---------- RT4b: the dashboard banner's drifting shapes and the chip dot's endless pulse went (Round B: design/roundb.css draws the
+   banner: the aurora, the hours ring, the Check in button's breathe, the check-in moment) ---------- */
 
 /* ---------- the older pieces brought under the same rules: the old skeleton stops by itself, a progress bar grows instead of
    animating its width, the sign-in spinner turns a few times ---------- */

@@ -11,7 +11,7 @@
   padding: 16px 22px;   /* TE1 (CI3): compact: 28px 32px before */
   border-radius: var(--ds-radius-xl); background: var(--ds-surface-1); box-shadow: var(--ds-shadow-2);
 }
-/* RT4b: the mesh and its three shapes went; ui/heroArc.jsx draws the banner (design/rt4b.css) */
+/* RT4b: the mesh and its three shapes went; Round B: ui/heroBanner.jsx draws the banner (design/roundb.css) */
 .dh-hero__main { min-width: 0; }
 /* TE1 (CI3): the greeting on ONE line, smaller; the role, the date and the chips on one line under it */
 .dh-hero__head { display: flex; align-items: center; gap: 8px; min-width: 0; }

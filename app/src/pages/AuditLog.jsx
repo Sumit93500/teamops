@@ -76,7 +76,8 @@ function Content() {
   const logged = useRef(false);
   useEffect(() => { if (logged.current) return; logged.current = true; recordAuditView(userId, filters); bump(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!data.ok) return null;
-  const csv = () => { const r = auditCsv(userId, filters); if (!r.ok) { toast(r.error, "error"); return; } downloadFile({ name: r.name, mime: "text/csv;charset=utf-8", text: r.text }); bump(); toast(`Exported ${r.count} ${r.count === 1 ? "row" : "rows"}.`, "success"); };
+  // Round B: ONE Export, the table's menu (exportWhen); its CSV is the audit log's own file (and its audit-exported row), of the rows and columns shown
+  const csv = (shownRows = null, keys = null) => { const r = auditCsv(userId, filters, Date.now(), { ids: shownRows ? shownRows.map((x) => x.id) : null, hidden: keys ? ["at", "actor", "person", "label", "detail"].filter((k) => !keys.includes(k)) : [] }); if (!r.ok) { toast(r.error, "error"); return; } downloadFile({ name: r.name, mime: "text/csv;charset=utf-8", text: r.text }); bump(); toast(`Exported ${r.count} ${r.count === 1 ? "row" : "rows"}.`, "success"); };
   const active = f.range.preset !== "7d" || Boolean(f.actorId || f.userId || f.kind || f.q);
   const columns = [
     { key: "at", label: "When", sort: (r) => r.at, render: (r) => <span className="al-when">{when(r.at)}</span> },
@@ -88,8 +89,7 @@ function Content() {
   ];
   return (
     <div className="al-page">
-      <PageHeader title="Audit log" subtitle="Who did what, and when. Rows can't be changed or deleted here." back={null}
-        actions={canExport ? <button type="button" className="ds-btn" id="al-export" disabled={!data.rows.length} onClick={csv}>Export CSV</button> : null} />
+      <PageHeader title="Audit log" subtitle="Who did what, and when. Rows can't be changed or deleted here." back={null} />
       {!data.full && <p className="al-note" id="al-limited">You see rows about people. Admin and settings changes are shown to Admins only.</p>}
       {check && <LogCheck check={check} />}
       <Card id="al-filters" title="Filters" meta={<Pill tone="info">{data.rows.length} of {data.total} rows</Pill>}>
@@ -101,7 +101,7 @@ function Content() {
           <FilterSearch label="Words" value={f.q} onChange={set("q")} placeholder="In the action or the detail" />
         </FilterBar>
       </Card>
-      <Table title="Activity" columns={phone ? [columns[0], columns[3], columns[1], columns[2], columns[4], columns[5]] : columns} rows={data.rows} pageSize={10} page={page} onPageChange={setPage} tableId="al-table" exportWhen={canExport} empty="No rows for these filters." rowProps={(r) => ({ "data-kind": r.kind })} />
+      <Table title="Activity" columns={phone ? [columns[0], columns[3], columns[1], columns[2], columns[4], columns[5]] : columns} rows={data.rows} pageSize={10} page={page} onPageChange={setPage} tableId="al-table" exportWhen={canExport} csvExport={{ id: "al-export", run: (rows, keys) => csv(rows, keys) }} empty="No rows for these filters." rowProps={(r) => ({ "data-kind": r.kind })} />
       <Modal open={Boolean(open)} onClose={() => setOpen(null)} title={open?.label ?? ""} id="al-panel" guard={false}
         footer={<button type="button" className="ds-btn ds-btn--primary" onClick={() => setOpen(null)}>Close</button>}>
         {open && <Kv id="al-panel-kv" rows={[["When", when(open.at)], ["Who", open.actor], ["Whom it concerns", open.person || "—"], ["Area", <Area key="a" area={open.area} />], ["Kind", <code key="k" className="al-code">{open.kind}</code>], ["Row", open.id], ["Detail", <span key="d" className="al-detail al-detail--full">{shown(open.detail) || "—"}</span>]]} />}

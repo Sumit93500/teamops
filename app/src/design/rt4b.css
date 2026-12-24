@@ -1,6 +1,6 @@
 /* RT4b (2026-12-23): the shared Table's Filters and Export (components/Table.jsx, TableTools.jsx), its sticky header and phone first column,
-   the totals, empty and loading rows; NovaMark's Pulse bars; Nova hiding on phones while the page scrolls down or a field is focused; and the
-   check-in banner (the day arc, the roster dots, the check-in ripple). Colours from the accent (--ds-primary) and the status colours, so light,
+   the totals, empty and loading rows; Nova hiding on phones while the page scrolls down or a field is focused; and the
+   check-in banner's status dot (Round B: the Pulse bars and the day arc are gone). Colours from the accent (--ds-primary) and the status colours, so light,
    dark and every accent stay right; motion is transform and opacity only, rests while the tab is hidden and is off under reduced motion.
    Rules for a small screen say `screen`, so a printed page (A4 is 688 px of content) never takes them. */
 
@@ -107,22 +107,7 @@ html[data-motion="reduce"] .tx-pop, html[data-motion="off"] .tx-pop, html[data-m
 .card > .tx-bar--strip, .card > .tx-chips-row { margin-left: 18px; margin-right: 18px; }
 .card > .tx-bar--strip { margin-top: 12px; }
 
-/* ---------- NovaMark: Pulse bars (nova/NovaMark.jsx) ----------
-   The accent circle with five rounded bars in --ds-on-primary (white on the default and dark accents; derive() keeps 4.5:1 for any accent).
-   idle: still. listening: the bars move up and down out of step. thinking: a ripple runs left to right. Transform and opacity only. */
-.nova-mark__orb { fill: var(--ds-primary); }
-.nova-mark__bar { fill: var(--ds-on-primary, #ffffff); transform-box: fill-box; transform-origin: center; }
-@keyframes nb-listen { 0%, 100% { transform: scaleY(0.42); } 50% { transform: scaleY(1); } }
-@keyframes nb-think { 0%, 55%, 100% { transform: scaleY(1); opacity: 0.55; } 22% { transform: scaleY(1.16); opacity: 1; } }
-.nova-mark--listening:not(.nova-mark--still) .nova-mark__bar { animation: nb-listen 820ms ease-in-out infinite; }
-.nova-mark--listening:not(.nova-mark--still) .nova-mark__bar:nth-child(2) { animation-duration: 640ms; animation-delay: -210ms; }
-.nova-mark--listening:not(.nova-mark--still) .nova-mark__bar:nth-child(3) { animation-duration: 900ms; animation-delay: -480ms; }
-.nova-mark--listening:not(.nova-mark--still) .nova-mark__bar:nth-child(4) { animation-duration: 700ms; animation-delay: -90ms; }
-.nova-mark--listening:not(.nova-mark--still) .nova-mark__bar:nth-child(5) { animation-duration: 760ms; animation-delay: -350ms; }
-.nova-mark--thinking:not(.nova-mark--still) .nova-mark__bar { animation: nb-think 1100ms ease-in-out infinite; animation-delay: calc(var(--i) * 110ms); }
-:root[data-tab-hidden] .nova-mark * { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) { .nova-mark * { animation: none !important; } }
-html[data-motion="reduce"] .nova-mark *, html[data-motion="off"] .nova-mark * { animation: none !important; }
+/* Round B: NovaMark is RT4a's orb with a flowing N again (design/rt4a.css); RT4b's Pulse bars rules are gone */
 
 /* ---------- Nova on a phone: the closed button steps aside while the page scrolls down or a field has focus (nova/Nova.jsx) ---------- */
 @media screen and (max-width: 560px) {
@@ -133,38 +118,8 @@ html[data-motion="reduce"] .nova-mark *, html[data-motion="off"] .nova-mark * { 
 @media screen and (max-width: 560px) and (prefers-reduced-motion: reduce) { .nova-launch .nova-fab, .nova-launch.is-tucked .nova-fab { transition: none; } }
 html[data-motion="reduce"] .nova-launch .nova-fab, html[data-motion="off"] .nova-launch .nova-fab { transition: none; }
 
-/* ---------- the check-in banner (ui/heroArc.jsx): the day arc, the roster dots, one ripple on check-in ----------
-   Behind the words, absolutely placed (no new height). The banner is always the deep accent with white words (rt1/rt2), so the drawing is
-   white at low strength; not checked in: the arc and marker in the status amber (dark theme's warning, which reads on the deep fill).
-   Transform and opacity only; the loops rest while the tab is hidden; nothing moves under reduced motion (the final state is drawn). */
-.dh-hero { --b4-ink: var(--on-banner, #ffffff); --b4-warn: #f5b25c; --b4-ok: #12a66a; }
-.b4-deco { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-.b4-dots { position: absolute; inset: 0; display: flex; -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.3), #000 55%); mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.3), #000 55%); }
-.b4-dots__strip { flex: none; width: 144px; height: 100%; opacity: 0.4;
-  background-image: radial-gradient(circle, color-mix(in srgb, var(--b4-ink) 30%, transparent) 1.3px, transparent 1.8px); background-size: 18px 18px; background-position: 9px 9px; }
-@keyframes b4-wave { 0%, 100% { opacity: 0.4; } 7% { opacity: 1; } 18% { opacity: 0.4; } }
-.dh-hero[data-banner="in"] .b4-dots__strip { animation: b4-wave 6000ms ease-in-out infinite; animation-delay: calc(var(--i) * 140ms); }
-.b4-arc { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.b4-arc__track { fill: none; stroke: color-mix(in srgb, var(--b4-ink) 46%, transparent); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.b4-mark-x, .b4-mark-y { position: absolute; inset: 0; transition: transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-.b4-mark { position: absolute; left: 0; top: 0; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--b4-ink);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--b4-ink) 22%, transparent), 0 0 18px 5px color-mix(in srgb, var(--b4-ink) 50%, transparent); }
-/* not checked in: amber, the dots quiet */
-.dh-hero[data-banner="due"] .b4-arc__track { stroke: var(--b4-warn); opacity: 0.85; }
-.dh-hero[data-banner="due"] .b4-mark { background: var(--b4-warn); box-shadow: 0 0 0 4px color-mix(in srgb, var(--b4-warn) 28%, transparent), 0 0 18px 5px color-mix(in srgb, var(--b4-warn) 55%, transparent); }
-.dh-hero[data-banner="due"] .b4-dots__strip { opacity: 0.28; }
-/* checked out, or a day off: calm, muted, still */
-.dh-hero[data-banner="out"] .b4-arc__track { stroke: color-mix(in srgb, var(--b4-ink) 24%, transparent); }
-.dh-hero[data-banner="out"] .b4-mark { background: color-mix(in srgb, var(--b4-ink) 55%, transparent); box-shadow: none; }
-.dh-hero[data-banner="out"] .b4-dots__strip { opacity: 0.25; }
-/* the status dot: one calm green ripple when the day turns checked in, then it rests; amber while not checked in, muted when the day is done */
+/* ---------- the check-in banner: Round B replaced RT4b's day arc, marker and roster dots (design/roundb.css, ui/heroBanner.jsx) ----------
+   The status dot keeps its colours: amber while not checked in, muted when the day is done. */
 .dh-chip__dot { position: relative; }
 .dh-hero[data-banner="due"] .dh-chip__dot { background: #c27803; }
 .dh-hero[data-banner="out"] .dh-chip__dot { background: #8b94a3; }
-.b4-ripple { position: absolute; inset: 0; border-radius: 50%; background: var(--b4-ok); opacity: 0; animation: b4-ripple 600ms cubic-bezier(0.2, 0.8, 0.2, 1) 1 both; }
-@keyframes b4-ripple { from { transform: scale(1); opacity: 0.6; } to { transform: scale(3.4); opacity: 0; } }
-:root[data-tab-hidden] .b4-dots__strip, :root[data-tab-hidden] .b4-ripple { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) { .b4-dots__strip, .b4-ripple { animation: none !important; } .b4-mark-x, .b4-mark-y { transition: none; } }
-html[data-motion="reduce"] .b4-dots__strip, html[data-motion="off"] .b4-dots__strip, html[data-motion="reduce"] .b4-ripple, html[data-motion="off"] .b4-ripple { animation: none !important; }
-html[data-motion="reduce"] .b4-mark-x, html[data-motion="off"] .b4-mark-x, html[data-motion="reduce"] .b4-mark-y, html[data-motion="off"] .b4-mark-y { transition: none; }
-@media print { .b4-deco { display: none; } }

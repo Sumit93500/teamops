@@ -34,7 +34,7 @@ export function ExportMenu({ onExport, count, disabled, csvId }) {
   return (
     <div className="tx-menu" ref={box}>
       <button type="button" className="tx-btn tx-btn--export" data-tx-toggle="" aria-haspopup="menu" aria-expanded={String(open)} aria-controls={`${id}-m`}
-        disabled={disabled || undefined} onClick={() => setOpen((o) => !o)}><Icon d={DOWN_ICON} />Export</button>
+        disabled={disabled || undefined} onClick={() => setOpen((o) => !o)}><Icon d={DOWN_ICON} /><span className="tx-btn__label">Export</span></button>
       {open && (
         <div className="tx-pop tx-pop--menu" role="menu" id={`${id}-m`} aria-label={`Export ${count} ${count === 1 ? "row" : "rows"}`}>
           {FORMATS.map((f) => (
@@ -91,7 +91,7 @@ export function FiltersButton({ fields, state, setOne, clear, active, total, sho
   return (
     <div className="tx-filters" ref={box}>
       <button type="button" className={`tx-btn tx-btn--filters${active ? " is-active" : ""}`} data-tx-toggle="" aria-expanded={String(open)} aria-controls={`${uid}-p`}
-        onClick={() => setOpen((o) => !o)}><Icon d={FILTER_ICON} />Filters{active > 0 && <span className="tx-count" aria-label={`${active} in use`}>{active}</span>}</button>
+        onClick={() => setOpen((o) => !o)}><Icon d={FILTER_ICON} /><span className="tx-btn__label">Filters</span>{active > 0 && <span className="tx-count" aria-label={`${active} in use`}>{active}</span>}</button>
       {open && (
         <>
           <div className="tx-scrim" aria-hidden="true" onClick={() => setOpen(false)} />
@@ -107,6 +107,64 @@ export function FiltersButton({ fields, state, setOne, clear, active, total, sho
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+// Round B (RT4c): "Columns 8": a checkbox per column the person may hide (the action column and hidden ones aren't offered), Reset; at least one
+// stays on (its box can't be cleared). The choice is kept per person per table (Table.jsx: officeos:cols:<employeeId>:<tableKey>); the exports
+// follow the columns shown. A bottom sheet on a phone, as Filters.
+const COLS_ICON = "M4 5h16v14H4zM9.5 5v14M14.5 5v14";
+export function ColumnsButton({ list, onToggle, onReset, changed }) {
+  const [open, setOpen, box] = usePop();
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const panel = useRef(null);
+  const on = list.filter((c) => c.on).length;
+  useEffect(() => { if (open) panel.current?.querySelector("input:not(:disabled)")?.focus({ preventScroll: true }); }, [open]);
+  return (
+    <div className="tx-cols" ref={box}>
+      <button type="button" className={`tx-btn tx-btn--columns${changed ? " is-active" : ""}`} data-tx-toggle="" aria-expanded={String(open)} aria-controls={`${uid}-c`}
+        aria-label={`Columns, ${on} of ${list.length} shown`} onClick={() => setOpen((o) => !o)}><Icon d={COLS_ICON} /><span className="tx-btn__label">Columns</span><span className="tx-btn__n" aria-hidden="true">{on}</span></button>
+      {open && (
+        <>
+          <div className="tx-scrim" aria-hidden="true" onClick={() => setOpen(false)} />
+          <div className="tx-pop tx-pop--panel tx-pop--cols" id={`${uid}-c`} role="dialog" aria-label="Columns" ref={panel}>
+            <header className="tx-panel__head"><h2 className="tx-panel__title">Columns</h2><span className="tx-panel__of">{on} of {list.length} shown</span></header>
+            <div className="tx-panel__body">
+              <div className="tx-checks tx-checks--cols">
+                {list.map((c) => (
+                  <label key={c.key} className="tx-check" data-col={c.key}>
+                    <input type="checkbox" checked={c.on} disabled={(c.on && on === 1) || undefined} onChange={() => onToggle(c.key)} />
+                    <span className="tx-check__text">{c.label}</span>
+                  </label>
+                ))}
+              </div>
+              {on === 1 && <p className="tx-none" role="status">At least one column stays shown.</p>}
+            </div>
+            <footer className="tx-panel__foot">
+              <button type="button" className="tx-btn tx-btn--ghost" data-cols-reset="" onClick={onReset} disabled={!changed || undefined}>Reset</button>
+              <button type="button" className="tx-btn tx-btn--primary" onClick={() => setOpen(false)}>Done</button>
+            </footer>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// Round B (RT4c): quick status chips above a table whose rows have a status: one per status with its count, in StatusPill's colours; one press
+// filters to it (the Filters' own status field, so the chips, "N of M" and Clear stay in step), another press clears it.
+export function StatusQuick({ items, picked, onPick, label = "Status" }) {
+  if (items.length < 2) return null;
+  return (
+    <div className="tx-chips-row tx-status" data-tx-status="">
+      <div className="status-chips" role="group" aria-label={`Quick filter: ${label}`}>
+        {items.map((s) => (
+          <button key={s.value} type="button" className={`status-chip${picked === s.value ? " is-on" : ""}`} data-status-quick={s.value} aria-pressed={String(picked === s.value)} onClick={() => onPick(s.value)}>
+            <span className={`status-chip__dot status-chip__dot--${s.tone}`} aria-hidden="true" />{s.value}<span className="status-chip__n">{s.count}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

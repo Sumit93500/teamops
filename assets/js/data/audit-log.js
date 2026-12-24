@@ -102,10 +102,17 @@ export function recordAuditView(actorId, filters = {}, now = Date.now()) {
 }
 
 const stamp = (iso) => { const d = new Date(iso), p = (n) => String(n).padStart(2, "0"); return `${localDay(iso)} ${p(d.getHours())}:${p(d.getMinutes())}`; };
-export function auditCsv(actorId, filters = {}, now = Date.now()) {
+// Round B: the page's ONE Export menu feeds its CSV the rows its table shows (ids, in that order) and the table's columns it hid (hidden: the
+// table's keys at, actor, person, label (Action and Area), detail). Without them: every row the filters leave, every column, as before.
+const CSV_COLS = [["at", "When", (x) => stamp(x.at)], ["actor", "Who", (x) => x.actor], ["person", "Whom it concerns", (x) => x.person], ["label", "Action", (x) => x.label],
+  ["label", "Area", (x) => x.area], ["detail", "Detail", (x) => x.detail]];
+export function auditCsv(actorId, filters = {}, now = Date.now(), { ids = null, hidden = [] } = {}) {
   if (!mayExportAudit(actorId) || !mayOpenAuditLog(actorId)) return fail("You can't export the audit log.");
   const r = auditRows(actorId, filters);
-  const text = toCsv([["When", "Who", "Whom it concerns", "Action", "Area", "Detail"], ...r.rows.map((x) => [stamp(x.at), x.actor, x.person, x.label, x.area, x.detail])]);
-  logEvent({ actorId, kind: "audit-exported", detail: `${r.rows.length} rows; ${filterWords(r.filters)}` }, now);
-  return { ok: true, name: "audit-log.csv", count: r.rows.length, text };
+  const byId = new Map(r.rows.map((x) => [x.id, x]));
+  const rows = ids ? ids.map((id) => byId.get(id)).filter(Boolean) : r.rows;
+  const cols = CSV_COLS.filter(([k]) => !hidden.includes(k));
+  const text = toCsv([cols.map((c) => c[1]), ...rows.map((x) => cols.map((c) => c[2](x)))]);
+  logEvent({ actorId, kind: "audit-exported", detail: `${rows.length} rows; ${filterWords(r.filters)}` }, now);
+  return { ok: true, name: "audit-log.csv", count: rows.length, text };
 }

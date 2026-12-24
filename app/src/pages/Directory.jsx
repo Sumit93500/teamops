@@ -12,6 +12,7 @@ import { FilterBar, FilterSelect, FilterSearch } from "../components/Controls.js
 import { Switch, Person } from "../components/Form.jsx";
 import Table from "../components/Table.jsx";
 import { downloadFile } from "../ui/impex.jsx";
+import { logEvent } from "../../../assets/js/data/audit-trail.js";   // Round B: the export's audit row
 import { useToast } from "../ui/Toast.jsx";
 import { useData, useSession } from "../data/hooks.js";
 import { DIRECTORY, pageUrl } from "../routes.js";
@@ -55,10 +56,13 @@ export default function Directory() {
   const openPerson = (id) => setParams((p) => { const n = new URLSearchParams(p); n.set("person", id); return n; }, { replace: false });
   const closeCard = () => setParams((p) => { const n = new URLSearchParams(p); n.delete("person"); return n; });
   const active = Object.entries(f).some(([k, v]) => v !== NONE[k]);
-  const exportCsv = () => {
-    const r = directoryCsv(userId, f);
+  // Round B: ONE Export, the table's menu (HR and the Admin: exportWhen); its CSV is the directory's own file, of the rows and columns shown
+  const exportCsv = (shown = null, keys = null) => {
+    const hidden = keys ? columns.map((c) => c.key).filter((k) => !keys.includes(k)) : [];
+    const r = directoryCsv(userId, f, { ids: shown ? shown.map((x) => x.id) : null, hidden });
     if (!r.ok) { toast(r.error, "error"); return; }
     downloadFile({ name: r.name, mime: "text/csv;charset=utf-8", text: r.text });
+    try { logEvent({ actorId: userId, kind: "export-created", detail: `dir-table: csv, ${r.count} ${r.count === 1 ? "row" : "rows"}` }); } catch { /* the file is saved */ }
     toast(`Exported ${r.count} ${r.count === 1 ? "person" : "people"}.`, "success");
   };
 
@@ -75,8 +79,7 @@ export default function Directory() {
 
   return (
     <OwnPage page={DIRECTORY} title="Directory">
-      <PageHeader title="Directory" subtitle="Find people at work: who they are, where they sit and who they report to."
-        actions={d.may ? <button type="button" className="ds-btn" id="dir-export" onClick={exportCsv}>Export CSV</button> : null} />
+      <PageHeader title="Directory" subtitle="Find people at work: who they are, where they sit and who they report to." />
       {card && <PersonCard row={card} onClose={closeCard} onPerson={openPerson} />}
       <FilterBar label="Directory filters" active={active} onClearAll={() => setF({ ...NONE })}
         end={d.hr ? <Switch id="dir-inactive" label="Include inactive people" checked={f.includeInactive} onChange={set("includeInactive")} /> : null}>
@@ -86,7 +89,8 @@ export default function Directory() {
         <FilterSelect label="Designation" value={f.designation} onChange={set("designation")} options={d.choices.designations} allLabel="All designations" />
         {d.hr && <FilterSelect label="Employment type" value={f.employmentType} onChange={set("employmentType")} options={d.choices.employmentTypes} allLabel="All types" />}
       </FilterBar>
-      <Table title={`${d.rows.length} ${d.rows.length === 1 ? "person" : "people"}`} columns={columns} rows={d.rows} rowKey={(r) => r.id} pageSize={10} empty="No one matches." tableId="dir-table" exportWhen={d.may} />
+      <Table title={`${d.rows.length} ${d.rows.length === 1 ? "person" : "people"}`} columns={columns} rows={d.rows} rowKey={(r) => r.id} pageSize={10} empty="No one matches." tableId="dir-table" exportWhen={d.may}
+        csvExport={{ id: "dir-export", run: (shown, keys) => exportCsv(shown, keys) }} />
     </OwnPage>
   );
 }

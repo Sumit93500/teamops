@@ -65,7 +65,7 @@ const brandState = (t) => t.evaluate(() => {
   const brand = document.querySelector(".sidebar__brand"), crumb = document.querySelector(".topbar__company"), mark = document.querySelector(".topbar__brand");
   const footer = document.querySelector(".app-footer"), main = document.querySelector("main");
   const name = (el) => el ? (el.getAttribute("aria-label") || el.innerText || el.textContent).trim() : null;
-  const topText = [...document.querySelectorAll(".sidebar__brand, .topbar")].map((e) => e.innerText).join(" ");
+  const topText = [...document.querySelectorAll(".topbar")].map((e) => e.innerText).join(" ");   // ROUNDB: the sidebar's head is OfficeOS's own (RT4c); the header keeps the company
   const last = [...document.body.querySelectorAll("*")].filter((e) => vis(e) && e.innerText?.trim() && !e.closest("#root > div > .sidebar, .card-host, [id^='approval'], [id^='bell'], .toast-region, #recharts_measurement_span")).at(-1);   // D2b: Recharts measures label widths in a span at top -20000px
   return {
     brand: brand && { tag: brand.tagName, href: brand.getAttribute("href"), name: brand.textContent.trim(), title: brand.title, vis: vis(brand) },
@@ -88,7 +88,7 @@ for (const who of ["admin", "hr", "fin", "emp", "mgr"]) for (const width of [128
   const common = s.footer?.text === "Powered by OfficeOS" && s.footer.below && s.footer.afterMain && s.footer.lastText === "Powered by OfficeOS" && !s.officeosOnTop
     && s.title === `${pageTitle} | ${COMPANY}` && s.scroll;
   const ok = width === 1280
-    ? common && s.brand?.tag === "A" && s.brand.href === ABOUT && s.brand.name === `N${COMPANY}` && s.brand.vis && s.crumb?.href === ABOUT && s.crumb.text === COMPANY && s.crumb.vis && s.left === `${COMPANY} / ${pageTitle}` && !s.mark?.vis
+    ? common && s.brand?.tag === "A" && s.brand.href === `/pages/${LANDING[who]}` && s.brand.name === "OfficeOS" && s.brand.vis /* ROUNDB: the sidebar's mark goes to the Dashboard */ && s.crumb?.href === ABOUT && s.crumb.text === COMPANY && s.crumb.vis && s.left === `${COMPANY} / ${pageTitle}` && !s.mark?.vis
     : common && s.mark?.vis && s.mark.href === ABOUT && s.mark.label === `About ${COMPANY}` && !s.crumb?.vis && s.left === pageTitle;
   check(`B.${tag}`, `branding: company link${width === 1280 ? "s (rail + header)" : " (header mark)"} to About, footer last, tab title`, ok, j(s));
   if (theme === "light" && (who === "admin" || who === "emp")) {
@@ -119,7 +119,7 @@ for (const who of ["admin", "hr", "fin", "emp", "mgr"]) {
     };
   });
   const ok = a.h1 === "About" && a.h1count === 1 && j(a.crumbs) === j(["Company", "About"]) && j(a.details) === j(DETAILS) && a.employees === a.storeEmployees && a.departments === a.storeDepartments
-    && a.sidebarCount === `${a.storeEmployees} employees` && a.hero.includes(`${a.storeEmployees} employees`) && a.hero.includes(`across ${a.storeDepartments} departments`)
+    && a.sidebarCount === undefined /* ROUNDB: the sidebar's company block (name and headcount) went; its foot is the person's card; the count is in About's hero */ && a.hero.includes(`${a.storeEmployees} employees`) && a.hero.includes(`across ${a.storeDepartments} departments`)
     && a.overview === "Not added yet." && a.mission === "Not added yet." && a.offices?.replace(/\s+/g, " ") === "Head office Head office Haryana · Sector 44, Gurugram, Haryana 122003" && a.note === "The name, overview and mission are saved in Settings; the other details are the Settings page's sample values.";   // L1 (behaviour): the offices list and the profile store
   check(`A.${who}`, "About: Settings' details, the store's counts, Not added yet, offices later", ok, j(a));
   await ctx.close();

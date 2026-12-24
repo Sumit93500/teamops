@@ -217,8 +217,22 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
   for each of the 67 modules, the Reports page grouped by the sidebar's modules, search and saved filters, every report a full table; P the
   payslip's and the settlement's Download PDF on one A4 page, and print; F the Approvals filters (type, people, text, days), chips, "N of
   M", the export following them, remembered per person, role safety for a manager and an employee, the phone's bottom sheet with nothing
-  over its buttons; N Nova stepping aside on a phone (scroll, a focused field, reduced motion) and the Pulse bars' states; D Do next never
-  an empty card; B the check-in banner: the arc and marker, the ripple once, the wave, hidden tab, checked out, reduced motion, no new
-  height, 4.5:1; S 14 changed screens at 1280 and 412, light and dark; E errors); `tests/live/react/rt4b.mjs`. See [design.md](design.md), RT4b.
+  over its buttons; N Nova stepping aside on a phone (scroll, a focused field, reduced motion) and NovaMark's states (ROUNDB: the orb and the N again); D Do next never
+  an empty card; B the check-in banner (ROUNDB: v2): the aurora and its colours by the office time, the hours ring (draws in once, counts up,
+  amber at 0, once a minute, muted when out), the button's breathe, the check-in moment once, hidden tab, reduced motion, no new height,
+  4.5:1 in every part of the day and state, transform and opacity only; S 14 changed screens at 1280 and 412, light and dark; E errors); `tests/live/react/rt4b.mjs`. See [design.md](design.md), RT4b.
+- **roundb:** Round B, RT4c and CE1 (H the sidebar's head: the OfficeOS mark and name to the Dashboard, the role chip, no company name or
+  headcount, the rail's mark only; U one user card: face, name, email cut short and whole on hover or tap, the Sign out icon button, the
+  rail's menu and Esc, the phone drawer; T the open-page tabs: Dashboard pinned and never closable or draggable, every page a tab, the row
+  sticky under the top bar, reopen with the query and the scroll, the 9th closing the least recently used, closing the shown tab, middle
+  click, arrows / Home / End, Tab options with its count, keyboard and Close all, per person, a page the person can't open never a tab,
+  the unsaved-changes guard, none at 412 and the row at 900; C Columns: the count, hide and show, one always shown, remembered, Reset, the
+  export following, the status chips; O one Export on Directory and Audit log with the module's CSV and its audit row; M My attendance, My
+  leave and the place requests on the shared Table, cards at 412; V Nova never resting on Approve or Reject at 412 and 360, nothing
+  pressable under it at the end of Approvals; B celebrations: 29 February, joined this year, no wedding date, the switch, the hide flag,
+  sharing off, never a year or an age, the card on all five dashboards and none when empty or switched off, the wish sheet, its rules,
+  edit and delete, the banner, the wall and the bell, 3 days, the confetti once a day and never under reduced motion, the audit row
+  without the note, the profile and form fields, the phone sheet; S 52 changed screens at 1280 / 900 / 412, light and dark; E errors);
+  `tests/live/react/roundb.mjs`. See [design.md](design.md), Round B, and [calendar-directory-reports.md](calendar-directory-reports.md#celebrations-ce1).
 - **status:** RT2's one status (M each module's stored values as Pending / Approved / Denied / Withdrawn / Expired; U each module's page draws the shared pill; T the filter chips, sorting by status, the three looks; O other places: dashboards, the bell, the request-state shots).
 - **node_modules:** `tools/modules_guard.py` (see [../CLAUDE.md](../CLAUDE.md)); `tests/live/modguard.mjs`.

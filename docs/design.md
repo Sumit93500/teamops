@@ -244,16 +244,22 @@ nothing is left (Needs you then takes the row).
 compact height); once pressed, a line above the row shows the status as a pill in the attendance (inside), leave (outside, review) or
 alert (outside or off, block) colour.
 
-**NovaMark** (see [nova.md](nova.md)): RT4a's soft orb with a flowing N became, in RT4b, the **Pulse bars**: the accent circle with five rounded bars; idle, listening, thinking, unread. On a phone Nova floats at the
+**NovaMark** (see [nova.md](nova.md)): the soft orb in the accent with one flowing N (RT4a; RT4b's Pulse bars went again in Round B); idle (the halo breathes), listening (a ring of twelve bars), thinking (three dots), unread. On a phone Nova floats at the
 bottom right over an 88 px screen-only band; the phone top bar (menu, mark, title, theme, search, bell, avatar) gets 4 / 6 px insets and
 2 px between its 44 px buttons, the title ending in an ellipsis.
 
-**RT4b, the check-in banner** (`app/src/ui/heroArc.jsx`, `design/rt4b.css`): behind the greeting, absolutely placed (no new height), a thin
-arc across the banner is the working day (the shift's start at the left, its end at the right) with a glowing marker at the office time,
-moved once a minute by transform; a faint grid of roster dots with a soft wave of light about every 6 s (opacity only). Checked in: calm,
-and the status dot ripples once, green, when the day turns checked in. Not checked in on a working day: the arc and marker in the status
-amber, the dots quiet. Checked out or a day off: muted and still. The wave rests while the tab is hidden; under reduced motion nothing
-moves and the final state is drawn.
+**The check-in banner** (Round B, v2: `app/src/ui/heroBanner.jsx`, `design/roundb.css`; it replaced RT4b's day arc, marker and roster
+dots, which were too faint). **Aurora**: three large soft colour fields behind the greeting, pre-blurred radial gradients (no filter, no
+animated blur), flowing by transform and opacity in loops of 18, 22 and 26 s out of phase. Their colours follow the office time: morning
+(5:00) warm gold and peach into the accent, daytime (11:00) the accent and its tints, evening (16:30) amber dusk, night (19:30) deep
+indigo-teal; the part of the day is read once a minute and a change cross-fades over 2 s. A dark scrim keeps the white greeting at 4.5:1 in
+every part of the day and state, light and dark (rt4b B12 reads the brightest pixel under the hidden words). **Hours ring** (beside the
+greeting, in its row's right padding: no new height): today's worked time against the shift; it draws in once over 900 ms (`rt2-draw`)
+and its number counts up once; while checked in it moves once a minute. Before a check-in the ring and its label are the warning amber at 0;
+after the check-out it rests at the day's total, muted. **Not checked in**: the Check in button breathes (scale 1 to 1.03 and a soft glow,
+2.4 s). **The check-in moment**: a glint once round the ring, a tick drawn, one ripple from the button (about 900 ms), then it rests.
+**Checked out**: the aurora slows to a drift (72 to 104 s). Transform and opacity only (and `rt2-draw`); the loops rest while the tab is
+hidden; nothing moves under reduced motion or the Motion setting (the final state is drawn).
 
 **RT4b, every table** (`components/Table.jsx`, `components/TableTools.jsx`, `ui/tableFilters.js`, `ui/tableExport.js`): Filters (a panel,
 a bottom sheet on a phone; one field per column: contains, a checkbox list of the values present, from-to numbers or dates, people) with
@@ -265,6 +271,46 @@ says why (`exportExempt` / `filterExempt`; a hand-drawn table `data-export-exemp
 (`tx-btn`, `tx-chip`) are the shared Table's own controls: rt3's look audit lists them with the other shared components. On a phone the
 Filters sheet sits over Nova's button. The Reports page is grouped by the sidebar's modules; a catalog group the Admin renamed shows on its
 reports' cards.
+
+## Round B: the sidebar's head and user card, open-page tabs, table tools, celebrations (2026-12-24)
+
+**The sidebar's head** (`shell/Sidebar.jsx`, `shell/Brand.jsx` OfficeMark, `design/roundb.css`): the OfficeOS mark and name link to the
+person's Dashboard, the role as a small chip, the collapse button. The company's name left the sidebar (it stays on About, payslips,
+documents, printed pages and the top bar's About link); so did the headcount line. The rail shows the mark only.
+
+**One user card** at the foot of the sidebar (and in the phone drawer): the face (initials on the person's colour), the name, the email
+cut short (whole on hover, or a tap), and a Sign out icon button. On the rail only the face shows; pressing it opens the menu (My account,
+Sign out; arrows, Esc). Menu search (Ctrl+/ and "/") and the groups' memory are as RT3 left them.
+
+**Open-page tabs** (`shell/OpenTabs.jsx`, `shell/openTabs.js`; 900 px and wider, none on a phone): a row between the top bar and the page,
+sticky under the top bar. Each page opened is a tab: its icon in the area's colour, the title with an ellipsis, a close button on the
+active tab and on the others while hovered or focused; the active one has an accent underline and a soft tint; 160 ms in and out (none
+under reduced motion). The Dashboard is tab one, pinned: never closed or dragged. Opening a page that has a tab switches to it (its
+address with the query, and its scroll). At most 8; the 9th closes the least recently used that isn't pinned. Closing the shown tab shows
+its left neighbour; a middle click closes. Tab options at the end: "Open tabs (N)", a close per row (not the Dashboard), Close all tabs in
+the danger colour (the Dashboard stays); Enter / Space, arrows, Esc. Tabs only navigate: a dirty page asks through the shell's one guard;
+Back and history are RT2's. Stored per person, `officeos:tabs:<employeeId>`; a tab for a page the person can no longer open is dropped.
+
+**Table tools** (`components/Table.jsx`, `components/TableTools.jsx`): the toolbar order is [Filters] [Columns] [Export], then the page's
+one primary action at the right. **Columns** shows the count shown ("Columns 8"): a checkbox per column, Reset, at least one stays,
+remembered per person (`officeos:cols:<employeeId>:<table>`); every export (and a module's own CSV) follows the shown columns. **Status
+chips** above a table with a Status column (2 to 8 values): a count each, the StatusPill's colour as a dot, one press filters, another
+clears. On a phone the buttons are 44 px icons and Columns, like Filters, is a bottom sheet over Nova. Directory and Audit log have ONE
+Export, the table's; its CSV is the module's own file and audit row. My attendance, My leave and the place requests moved to the shared
+Table. New shared control classes for rt3's look audit: `tx-check` (the Columns list) and `status-chip` (already listed), `otab__link`,
+`otab__x`, `otabs__more`, `otabs-pop__go`, `otabs-pop__x`, `otabs-pop__all`, `sidebar__brand`, `sidebar__user-face`,
+`sidebar__user-out`, `sidebar__user-item`, `cb-send`, `cb-link`, `cb-quick__chip`, `cb-banner__close`.
+
+**Nova on a phone, the cause:** the old phone card layout ends every card's action row at the right (`assets/css/layout/phone.css`,
+frozen), exactly where Nova's button rests, so Approve sat under it whenever a card stopped at the bottom of the screen.
+`design/roundb.css` starts the row at the left on phones (every page with cards); the 88 px band still clears the end of a page.
+
+**Celebrations** (`ui/celebrations.jsx`, data in `assets/js/data/celebrations.js`; see
+[calendar-directory-reports.md](calendar-directory-reports.md#celebrations-ce1)): one card on every role's dashboard, today's tiles
+(birthday violet, work blue, wedding rose, from tokens that follow light and dark), Send wishes (44 px) opening a sheet (a bottom sheet on
+a phone), "Coming up" for 7 days; not drawn when empty. The person's own day: a banner ("Happy Birthday, Arjun!") dismissible for the day,
+"Wishes for you", and the bell. The confetti: one CSS burst of 48 shapes (transform and opacity, about 2.2 s, no pointer events, paused in
+a hidden tab) on the first dashboard open of a day with a celebration; a still sparkle under reduced motion; never twice a day.
 
 ## Checks
 
@@ -284,7 +330,8 @@ reports' cards.
 | back | `tests/live/react/back.mjs` | RT2's Back: pages checked N of M, every child page's link and its target, the history and parent-map cases, no loop, restored search and filters, Save returning to the origin, Leave without saving (Back, browser back, Alt+Left), recents, phone |
 | rt3 | `tests/live/react/rt3.mjs` | RT3: the look audit over every page in light and dark (zero findings past the documented exceptions), 412 tab strips and long emails, Nova clear of the page, the sidebar's fade once a session, ticket ids padded in the audit log, the gratuity-years setting, the RULE 1 hook |
 | rt4a | `tests/live/react/rt4a.mjs` | RT4a: September and November payslips on one A4 page and what is never printed, policy acknowledgements in one place, the location rules (review on fresh data, block refuses no location, check-out never refused, stored settings kept), Check where I am, Do next tiles on every dashboard, Nova on a phone, NovaMark and its states, voice messages and Test microphone, the phone top bar, the changed screens at 1280 and 412 light and dark |
-| rt4b | `tests/live/react/rt4b.mjs` | RT4b: every table has Filters and Export (or a stated reason), Excel / CSV / PDF read back (numbers, dates, the frozen header, the BOM, the rupee sign, Page x of y, the footer), columns a viewer can't see never exported, a report for every module and the Reports page by module, the payslip and settlement PDFs on one page, Approvals' four filters and role safety, Nova's phone tuck and the Pulse bars, Do next when empty, the check-in banner's three states, the changed screens at 1280 and 412 light and dark |
+| rt4b | `tests/live/react/rt4b.mjs` | RT4b: every table has Filters and Export (or a stated reason), Excel / CSV / PDF read back (numbers, dates, the frozen header, the BOM, the rupee sign, Page x of y, the footer), columns a viewer can't see never exported, a report for every module and the Reports page by module, the payslip and settlement PDFs on one page, Approvals' four filters and role safety, Nova's phone tuck and NovaMark (ROUNDB: the orb and the N again), Do next when empty, the check-in banner (ROUNDB: v2, the aurora and the hours ring), the changed screens at 1280 and 412 light and dark |
+| roundb | `tests/live/react/roundb.mjs` | Round B: the sidebar's head and user card, the open-page tabs (pinned Dashboard, reopen, 8 at most, close, Tab options, per person, the guard, none on a phone), Columns and status chips, one Export on Directory and Audit log, three pages on the shared Table, Nova clear of Approve at 412 / 360, celebrations (data rules, card on every dashboard, wishes, banner, wall, confetti once), 52 screens |
 | pl1 | `tests/live/react/pl1.mjs` | PL1: the Policy Library's list, acknowledging per version, the lifecycle (draft, publish, a new version keeps the old one, retire), who manages (page and store), the policy link on seven pages and none without a published policy, copyright and About, the two reports and the audit, print, 1280 and 412 light and dark |
 | status | `tests/live/react/status.mjs` | RT2's one status: each module's stored values, modules checked N of M on their pages, chips and counts, Pending sorts first, decision lines, request details in three states |
 | pixel baseline | `Target/tools/react/xbase.mjs` (outside the repo) | each round compares the app's own look with D2a's recording |

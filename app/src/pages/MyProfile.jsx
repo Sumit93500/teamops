@@ -28,6 +28,7 @@ import { Badge, badgeOf, NotBuilt } from "../components/Basics.jsx";
 import { Avatar } from "../ui/avatar.jsx";   // FS1
 import { useToast } from "../ui/Toast.jsx";
 import { PastReviews } from "../ui/results.jsx";   // PM2
+import { CelebrationPrefs } from "../ui/celebrations.jsx";   // CE1 (Round B)
 import { useData, useSession } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { usePerm } from "../ui/perm.js";
@@ -211,6 +212,7 @@ export default function MyProfile() {
             <aside className="stack">
               <CheckInPlaces userId={user.id} />
               <MyDevices userId={user.id} />
+              <CelebrationPrefs userId={user.id} />{/* CE1 (Round B): the wedding anniversary, share it, hide my celebrations */}
             </aside>
           </div>
         ) : <p className="ds-note ds-note--warning">Your employee record wasn't found, so there's nothing to show here. Ask HR.</p>}

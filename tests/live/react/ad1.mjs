@@ -214,7 +214,7 @@ if (ONLY.includes("A")) {
   check("A10", "Clear All returns to the last 7 days", (await n.t.locator('#al-filters select[id$="-preset"]').inputValue()) === "7d");
   await n.t.getByRole("searchbox", { name: "Words" }).fill("experience letter"); await sleep(n.t);
   const exportsBefore = (await events(n.t)).filter((e) => e.kind === "audit-exported").length;
-  const csv = await grab(n.t, () => n.t.click("#al-export")); await sleep(n.t);
+  const csv = await grab(n.t, async () => { await n.t.click("main .tx-btn--export"); await n.t.click("#al-export"); }); await sleep(n.t);   // ROUNDB: the menu's CSV
   const exported = (await events(n.t)).filter((e) => e.kind === "audit-exported");
   check("A11", "the CSV has the filtered rows and writes one audit-exported row", csv[0] === "When,Who,Whom it concerns,Action,Area,Detail" && csv.length === 2 && /Experience letter\./.test(csv[1]) && exported.length === exportsBefore + 1 && exported.at(-1).detail.startsWith("1 rows;"), j([csv, exported.at(-1)]));
   const card = await n.t.locator("#al-check").innerText();
@@ -224,7 +224,7 @@ if (ONLY.includes("A")) {
   await n.t.locator('#al-filters select[id$="-preset"]').selectOption(""); await sleep(n.t);
   const hrKinds = await texts(n.t, "#al-kind option");
   check("A14", "HR sees the note and only rows about people: no Admin kinds", (await has(n.t, "#al-limited")) && !(await n.t.locator('#al-kind optgroup[label="Admin"]').count()) && !hrKinds.some((k) => /Region and overtime|Letter template/.test(k)) && !/Region changed/.test(await main(n.t)), j(hrKinds));
-  check("A15", "HR may export", await has(n.t, "#al-export"));
+  check("A15", "HR may export", await has(n.t, "main .tx-btn--export"));   // ROUNDB: the table's one Export
   for (const who of ["fin", "mgr", "emp"]) { await as(n, who); await go(n, AUDIT); check(`A16-${who}`, `${who}: refused, with no audit-viewed row`, path_(n.t).endsWith("errors/403.html") && (await n.t.locator(`aside a[href$="${AUDIT}"]`).count()) === 0 && !(await events(n.t)).some((e) => e.kind === "audit-viewed" && e.actorId === WHO[who][1]), path_(n.t)); }
   await n.ctx.close();
 }

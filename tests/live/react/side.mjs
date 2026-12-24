@@ -145,7 +145,8 @@ if (ONLY.includes("A")) {
   let n = await open("admin", PAGE, { width: 1280, side: "collapsed" });
   const names = await n.t.evaluate(() => [...document.querySelectorAll("#sidebar__nav .nav__trigger, #sidebar__nav .nav__section--single a, #sidebar-toggle, .sidebar__brand")]
     .map((e) => (e.getAttribute("aria-label") || e.textContent || "").replace(/\s+/g, " ").trim()));
-  check("A1", "collapsed: every rail button and link has a name (the brand: the company's name)", names.length > 8 && names.every(Boolean) && names[0].endsWith("Northwind Technologies Pvt. Ltd."), j(names));
+  // ROUNDB: the brand is OfficeOS's mark, a link to the Dashboard (the company's name left the sidebar)
+  check("A1", "collapsed: every rail button and link has a name (the brand: OfficeOS, to the Dashboard)", names.length > 8 && names.every(Boolean) && names[0] === "OfficeOS, go to the Dashboard", j(names));
   const chip = (sel) => n.t.evaluate((sel) => getComputedStyle(document.querySelector(sel), "::before").content, sel);
   await n.t.hover("#sidebar__nav .nav__trigger >> nth=0"); await settle(n.t, 80);
   const hoverChip = await chip("#sidebar__nav .nav__trigger");
@@ -160,10 +161,10 @@ if (ONLY.includes("A")) {
     return { current: a?.getAttribute("aria-current"), activeBg: getComputedStyle(a).backgroundColor, otherBg: getComputedStyle(o).backgroundColor }; });
   check("A3", "collapsed: the active item is marked (aria-current, its own background)", marks.current === "page" && marks.activeBg !== marks.otherBg && marks.activeBg !== "rgba(0, 0, 0, 0)", j(marks));
   const headings = await vis(n.t, "#sidebar__nav .nav__group-title");
-  const brand = await n.t.evaluate(() => ({ name: Math.round(document.querySelector(".sidebar__brand-name").getBoundingClientRect().width), mark: Math.round(document.querySelector(".sidebar__brand .brand-mark").getBoundingClientRect().width) }));
+  const brand = await n.t.evaluate(() => ({ name: Math.round(document.querySelector(".sidebar__brand-name").getBoundingClientRect().width), mark: Math.round(document.querySelector(".sidebar__brand .office-mark").getBoundingClientRect().width) }));   // ROUNDB: OfficeOS's mark
   const count = await n.t.evaluate(() => { const c = document.querySelector("[data-count-waiting] .nav__count"), i = c?.closest("a").getBoundingClientRect(), r = c?.getBoundingClientRect();
     return c ? { text: c.textContent, w: Math.round(r.width), inside: r.left >= i.left - 1 && r.right <= i.right + 1 && r.top >= i.top - 1 } : null; });
-  const profile = await vis(n.t, ".nav__profile");
+  const profile = await vis(n.t, ".sidebar__user-name, .sidebar__user-email, #sidebar-signout");   // ROUNDB: the user card's words and button (the rail: the face only)
   const avatar = await vis(n.t, ".topbar .avatar, .topbar [aria-haspopup] .avatar, .topbar__avatar");
   check("A4", "collapsed: no group headings; the brand is its mark only; the count is a small number on the icon; the person's avatar stays in the header",
     headings.every((v) => !v) && brand.name <= 1 && brand.mark >= 28 && count && Number(count.text) > 0 && count.w <= 24 && count.inside && profile.every((v) => !v) && avatar.some(Boolean), j([brand, count, profile, avatar]));
@@ -176,12 +177,12 @@ if (ONLY.includes("A")) {
     return { items: items.length, open: open.length, folded: document.querySelectorAll("#sidebar__nav [data-folded]").length, labelled: items.filter((a) => shown(a) && a.innerText.trim() && a.getBoundingClientRect().width > 150 && shown(a.querySelector("svg"))).length,
       headings: [...document.querySelectorAll("#sidebar__nav .nav__section:not(.nav__section--single) .nav__group-title")].filter(shown).map((h) => h.textContent),
       triggers: [...document.querySelectorAll("#sidebar__nav .nav__trigger")].filter(shown).length,
-      brand: Math.round(document.querySelector(".sidebar__brand-name").getBoundingClientRect().width), person: document.querySelector(".nav__profile")?.innerText.replace(/\s+/g, " ").trim(),
-      avatar: shown(document.querySelector(".nav__profile-avatar")), count: document.querySelector("[data-count-waiting] .nav__count")?.textContent,
+      brand: Math.round(document.querySelector(".sidebar__brand-name").getBoundingClientRect().width), person: document.querySelector("#sidebar-user")?.innerText.replace(/\s+/g, " ").trim(),   // ROUNDB: the user card
+      avatar: shown(document.querySelector(".sidebar__user-face")), count: document.querySelector("[data-count-waiting] .nav__count")?.textContent,
       active: document.querySelector("#sidebar__nav [aria-current=page]")?.innerText.trim() };
   });
   check("A5", "expanded: every item of the open group shows its icon and label (RT2: the others are folded); the group headings; no section buttons; the brand's name; the avatar and name; the count; Dashboard current",
-    ex.items > 20 && ex.open > 0 && ex.folded > 0 && ex.labelled === ex.open && ex.headings.length >= 4 && ex.triggers === 0 && ex.brand > 60 && ex.person === "AM Aarav Mehta Administrator" && ex.avatar && Number(ex.count) > 0 && ex.active === "Dashboard", j(ex));
+    ex.items > 20 && ex.open > 0 && ex.folded > 0 && ex.labelled === ex.open && ex.headings.length >= 4 && ex.triggers === 0 && ex.brand > 40 /* ROUNDB: "OfficeOS" (60 px), not the company's name */ && ex.person === "AM Aarav Mehta aarav.mehta@northwind.com" && ex.avatar && Number(ex.count) > 0 && ex.active === "Dashboard", j(ex));
   await n.ctx.close();
 }
 
@@ -262,9 +263,9 @@ if (ONLY.includes("C")) {
       const ratio = (e, prop = "color") => { const bg = bgOf(e), fg = over(rgb(getComputedStyle(e)[prop]), bg); const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x); return Math.round(((a + 0.05) / (b + 0.05)) * 100) / 100; };
       const q = (s) => document.querySelector(s);
       return { label: ratio(q("#sidebar__nav .nav__section:not(.nav__section--single) a.nav__item:not(.is-active)")), active: ratio(q("#sidebar__nav a.nav__item.is-active")),
-        heading: ratio(q("#sidebar__nav .nav__section:not(.nav__section--single) .nav__group-title")), name: ratio(q(".nav__profile-text strong")), role: ratio(q(".nav__profile-text span")),
+        heading: ratio(q("#sidebar__nav .nav__section:not(.nav__section--single) .nav__group-title")), name: ratio(q(".sidebar__user-name")), role: ratio(q("#sidebar-role")),   // ROUNDB: the user card's name, the role chip
         brand: ratio(q(".sidebar__brand-name")), toggle: ratio(q("#sidebar-toggle")), count: q("[data-count-waiting] .nav__count") ? ratio(q("[data-count-waiting] .nav__count")) : 99,
-        footer: ratio(q(".sidebar__footer-text")) };
+        footer: ratio(q(".sidebar__user-email")) };   // ROUNDB: the footer is the user card (its email)
     });
     const low = Object.entries(r).filter(([k, v]) => v < (k === "toggle" ? 3 : 4.5));
     check(`C1.${who}.${theme}`, `${who}, ${theme}: sidebar text 4.5:1 or more, the toggle's icon 3:1 or more`, low.length === 0, j(r));

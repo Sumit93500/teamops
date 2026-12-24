@@ -35,6 +35,23 @@ most 62 days a read.
 - Keyboard: arrows move between days, Enter opens the day panel, Esc closes it. Reduced motion is honoured. On a phone the month is a list by
   day.
 
+## Celebrations (CE1)
+
+`assets/js/data/celebrations.js`, shown by `app/src/ui/celebrations.jsx` on every role's dashboard (Round B, 2026-12-24).
+
+- **Occasions:** the birthday (`dob`), the work anniversary (`dateOfJoining`, from the first full year: "N years at work") and the wedding
+  anniversary (`marriageDate`, optional, shown only when entered AND `shareMarriage` is true; default false). 29 February falls on
+  28 February in a year that isn't a leap year. A birth year, a wedding year or an age is never shown.
+- **The switch:** the company switch above (`calendarSettings().showBirthdays`) governs everything: off, nothing anywhere (card, banner,
+  wall, bell). A person may hide their own (`hideCelebrations`), and is then shown to no one.
+- **Who:** only people the viewer can see in the directory, today and the next 7 days (`celebrationsFor(viewer, date)`), the viewer left
+  out (their own day has its banner).
+- **Wishes:** a quick wish (6 or 7 chips with emoji, by occasion) and/or a note of 200 characters at most, plain text; never to oneself;
+  one per sender, person, occasion and day (a repeat changes nothing and says so); only on the day; seen only by the person wished and the
+  sender; on the person's wall until 3 days after the day; the sender may edit or delete their own. Never who did not wish. Each wish
+  leaves the audit row `wish-sent` (the sender, the person and the occasion, never the note). No permission of its own.
+- **Fields:** My Profile's Celebrations card (the person's own) and the HR employee form's Personal section (`users:edit`).
+
 ## Directory
 
 Name, designation, department, office, who the person reports to, the work email and the work phone (OX1). HR (`users:view`) also sees employment type and
@@ -91,3 +108,8 @@ came in AD1. **Later rounds:** building a new report from the screen, Excel and 
 `officeos:calendar-settings` `{ version: 1, showBirthdays, setBy, setAt }`; `officeos:search-recent:<userId>` `{ version: 1, list }`;
 `officeos:report-filters:<userId>` `{ version: 1, byReport: { <reportId>: { <filter>: text } } }`. Nothing else is stored: the calendar,
 directory, org chart and reports read the existing stores.
+
+CE1 (Round B): `officeos:celebration-profile` `{ version: 1, people: { <employeeId>: { marriageDate, shareMarriage, hideCelebrations,
+setBy, setAt } } }` (kept apart from the user records, so none is rewritten; a person missing has none); `officeos:wishes` `{ version: 1,
+nextNum, list: [{ id "WS-n", toId, fromId, occasion, day, text, quick, at }] }`; `officeos:celebrated:<employeeId>` "YYYY-MM-DD" (the
+confetti's day); `officeos:celebration-banner:<employeeId>` "YYYY-MM-DD" (the banner dismissed for that day).

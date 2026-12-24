@@ -76,6 +76,7 @@ import { payItemFor } from "../../../assets/js/data/pay-items.js";   // PY1
 import { settlementFor } from "../../../assets/js/data/settlements.js";   // PY2
 import { markPayNoticeRead } from "../../../assets/js/data/pay-notices.js";
 import { payNews, settlementUrl } from "../data/payNews.js";
+import { wishNews } from "../data/wishNews.js";   // CE1 (Round B): the wishes on their wall, a count
 import { monthWords } from "../../../assets/js/data/pay-inputs-store.js";
 import { PAYROLL_INPUTS } from "../routes.js";
 import { placeItem } from "../../../assets/js/data/saved-places.js";
@@ -316,7 +317,7 @@ function bellWhat(kind, r) {
 
 // AD2: "Counts only": one line for each kind of update instead of naming them (what waits for you and what moved up stay listed)
 const COUNT_WORDS = { it: ["update on your IT requests", "updates on your IT requests"], task: ["update on your tasks", "updates on your tasks"], post: ["new announcement", "new announcements"], help: ["helpdesk update", "helpdesk updates"],
-  survey: ["survey to answer", "surveys to answer"], perf: ["performance update", "performance updates"], doc: ["document to read", "documents to read"], reminder: ["reminder", "reminders"], rec: ["recruitment update", "recruitment updates"], pay: ["payroll update", "payroll updates"] };
+  survey: ["survey to answer", "surveys to answer"], perf: ["performance update", "performance updates"], doc: ["document to read", "documents to read"], reminder: ["reminder", "reminders"], rec: ["recruitment update", "recruitment updates"], pay: ["payroll update", "payroll updates"], wish: ["wish for you", "wishes for you"] };
 function BellCounts({ counts }) {
   const shown = counts.filter(([, n]) => n > 0);
   if (!shown.length) return null;
@@ -345,6 +346,8 @@ function BellPanel({ onClose }) {
   const recAll = useData(() => recNews(getCurrentUserId()), []);   // RC1: interviews, scorecards due, decisions
   const payAll = useData(() => payNews(getCurrentUserId()), []);   // PY2: failed payments, approved settlements
   const reminders = useData(() => (bellOn(getCurrentUserId(), "reminders") ? reminderCount(getCurrentUserId()) : 0), []);
+  const wishesAll = useData(() => wishNews(getCurrentUserId()), []);   // CE1
+  const wishes = counts ? 0 : wishesAll;
   const pick = (list) => (counts ? [] : list);
   const updates = pick(updatesAll), taskUpdates = pick(taskUpdatesAll), posts = pick(postsAll), nudges = pick(nudgesAll), help = pick(helpAll), perf = pick(perfAll), rec = pick(recAll), pay = pick(payAll), surveys = counts ? 0 : surveysAll;
   const inbox = useData(() => canOpenPage("requests/approvals-inbox.html"), []);
@@ -485,6 +488,18 @@ function BellPanel({ onClose }) {
             </ul>
           </>
         )}
+        {wishes > 0 && (
+          <>
+            <div className="bell-panel__header"><h3 className="bell-panel__title" id="bell-wish-title">Celebrations</h3></div>
+            <ul className="bell-panel__list" id="bell-wishes" aria-labelledby="bell-wish-title">
+              <li data-wishes={wishes}>
+                <a className="bell-panel__item" href={pageUrl(getCurrentRole()?.landing ?? "dashboard/employee.html")}>
+                  <span className="bell-panel__text"><span className="bell-panel__name">{`${wishes} ${wishes === 1 ? "wish" : "wishes"} for you`}</span><span className="bell-panel__what">Open your dashboard to read them</span></span>
+                </a>
+              </li>
+            </ul>
+          </>
+        )}
         {moved.length > 0 && (
           <>
             <div className="bell-panel__header"><h3 className="bell-panel__title" id="bell-moved-title">Your requests</h3></div>
@@ -500,7 +515,7 @@ function BellPanel({ onClose }) {
           </>
         )}
         {counts && <BellCounts counts={[["it", updatesAll.length, pageUrl(IT_MINE)], ["task", taskUpdatesAll.length, pageUrl(MY_TODO)], ["post", postsAll.length, pageUrl(ANNOUNCEMENTS)], ["help", helpAll.length, pageUrl(HELP)],
-          ["survey", surveysAll, `${pageUrl(ENGAGEMENT)}?tab=surveys`], ["perf", perfAll.length, pageUrl(PERFORMANCE)], ["doc", nudgesAll.length, pageUrl(DOCUMENTS)], ["rec", recAll.length, recAll[0]?.to ?? pageUrl(MY_INTERVIEWS)], ["pay", payAll.length, payAll[0]?.to ?? pageUrl("payroll/payslips.html")], ["reminder", reminders, pageUrl(getCurrentRole()?.landing ?? "account/my-profile.html")]]} />}
+          ["survey", surveysAll, `${pageUrl(ENGAGEMENT)}?tab=surveys`], ["perf", perfAll.length, pageUrl(PERFORMANCE)], ["doc", nudgesAll.length, pageUrl(DOCUMENTS)], ["rec", recAll.length, recAll[0]?.to ?? pageUrl(MY_INTERVIEWS)], ["pay", payAll.length, payAll[0]?.to ?? pageUrl("payroll/payslips.html")], ["reminder", reminders, pageUrl(getCurrentRole()?.landing ?? "account/my-profile.html")], ["wish", wishesAll, pageUrl(getCurrentRole()?.landing ?? "dashboard/employee.html")]]} />}
         {!counts && reminders > 0 && <BellReminders userId={getCurrentUserId()} shown={BELL_SHOWN} />}{/* CH1: HR's (and a manager's team) reminders */}
         {inbox && <div className="bell-panel__footer"><InboxLink text="See all" /></div>}
       </div>

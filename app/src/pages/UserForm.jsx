@@ -45,6 +45,10 @@ import { bankFromIfsc } from "../../../assets/js/config/ifsc-banks.js";   // F2
 import { profileView, saveFields } from "../../../assets/js/data/employee-record.js";   // F2
 import { ShareDetails } from "../ui/profile.jsx";
 import { Avatar, PhotoEditor } from "../ui/files.jsx";   // FS1: Upload photo (was NotBuilt since F2)
+import { celebrationProfile, setCelebrationProfile } from "../../../assets/js/data/celebrations.js";   // CE1 (Round B)
+
+// CE1: the person's optional celebration fields for the form (a new employee has none)
+const celebrationFields = (id) => { const p = id ? celebrationProfile(id) : null; return { cbMarriage: p?.marriageDate ?? "", cbShare: p?.shareMarriage ?? false, cbHide: p?.hideCelebrations ?? false }; };
 
 const PAGE = "users/user-form.html";
 const LIST = pageUrl("users/users-list.html");
@@ -128,6 +132,7 @@ function Form({ editing, editId, startAt, joiner = null }) {
     office: editing ? officeIdOf(editing.id) : joiner?.officeId ?? officeIdOf(null), home: editing ? isHomeEligible(editing.id) : false, extras: extraOfficesStart(editing?.id),   // CI2
     workPhone: editing?.workPhone ?? "", probationEnd: editing?.probationEnd ?? "", confirmationDate: editing?.confirmationDate ?? "", contractEnd: editing?.contractEnd ?? "",   // OX1
     peopleManager: editing ? isPeopleManager(editing.id) : false,   // MG1: the stored flag, else "someone reports to them"
+    ...celebrationFields(editing?.id),   // CE1 (Round B): optional, personal; kept apart from the record (data/celebrations.js)
   }));
   const [f, setF] = useState(f0);
   const set = (k) => (v) => setF((s) => ({ ...s, [k]: v && v.target ? v.target.value : v }));
@@ -254,6 +259,10 @@ function Form({ editing, editId, startAt, joiner = null }) {
     if (canEditPeople && f.peopleManager !== isPeopleManager(id)) { const pr = setPeopleManager(userId, id, f.peopleManager); if (!pr.ok) toast(pr.error, "danger"); }   // MG1
     if (canEditPeople) { const xr = setExtraOffices(userId, id, f.extras.filter((o) => o !== (f.office ?? officeIdOf(id)))); if (!xr.ok) toast(xr.error, "danger"); }   // CI2: unchanged ones write nothing
     if (joiner) { const jr = linkJoiner(userId, joiner.id, id); if (!jr.ok) toast(jr.error, "danger"); }   // RC1
+    if (f.cbMarriage !== f0.cbMarriage || f.cbShare !== f0.cbShare || f.cbHide !== f0.cbHide) {   // CE1: only when one of them changed
+      const cr = setCelebrationProfile(userId, id, { marriageDate: f.cbMarriage, shareMarriage: f.cbShare, hideCelebrations: f.cbHide });
+      if (!cr.ok) toast(cr.error, "danger");
+    }
     const next = after ?? `${pageUrl(ONBOARDING)}?start=${id}`;
     bump();
     setSaving(true);
@@ -341,6 +350,13 @@ function Form({ editing, editId, startAt, joiner = null }) {
             <Field id="last-name" label="Last name" required error={err("last-name")}><Input id="last-name" type="text" placeholder="Rao" required value={f.last} error={err("last-name")} onChange={set("last")} /></Field>
             <Field id="dob" label="Date of birth"><Input id="dob" type="date" value={f.dob} onChange={set("dob")} /></Field>
             <Field id="emp-id" label="Employee ID" hint="Generated automatically."><Input id="emp-id" type="text" disabled value={editing ? editing.id : peekNextId()} hint="Generated automatically." /></Field>
+            {/* CE1 (Round B): optional and personal; only the day and month are ever shown, and the anniversary only when shared */}
+            <Field id="marriage-date" label="Wedding anniversary (optional, personal)" hint="Only the day and month are ever shown, and only when shared."><Input id="marriage-date" type="date" value={f.cbMarriage} hint="Only the day and month are ever shown, and only when shared." onChange={set("cbMarriage")} /></Field>
+            <div className="ds-field" id="celebrations-field">
+              <span className="ds-field__label">Celebrations (personal)</span>
+              <Switch id="share-marriage" label="Share the wedding anniversary with colleagues" checked={f.cbShare} onChange={set("cbShare")} />
+              <Switch id="hide-celebrations" label="Hide their birthday and anniversaries" checked={f.cbHide} onChange={set("cbHide")} />
+            </div>
           </div>
         </>)}
         {sectionCard("contact", (

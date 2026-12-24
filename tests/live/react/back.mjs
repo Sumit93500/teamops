@@ -220,11 +220,12 @@ if (ONLY.includes("F")) {
   await n.t.getByRole("button", { name: "Stay" }).click(); await sleep(n.t, 400);
   await n.t.keyboard.press("Alt+ArrowLeft"); await sleep(n.t, 500);
   const alt = await n.t.locator(SEL_DIALOG).count();
+  // ROUNDB: exact, since the open-page tabs' close buttons ("Close My leave", "Close Apply for leave") also hold the word
   if (alt) {
     check("F5", "Alt+Left asks too", true);
-    await n.t.getByRole("button", { name: "Leave" }).click(); await sleep(n.t, 600);
+    await n.t.getByRole("button", { name: "Leave", exact: true }).click(); await sleep(n.t, 600);
   } else check("F5", "Alt+Left asks too (headless Chromium may not map it to history back: then the page simply stays)", (await here(n)) === "leave/apply-leave.html", await here(n));
-  if (!alt) { await clickBack(n); await n.t.getByRole("button", { name: "Leave" }).click(); await sleep(n.t, 600); }
+  if (!alt) { await clickBack(n); await n.t.getByRole("button", { name: "Leave", exact: true }).click(); await sleep(n.t, 600); }
   check("F6", "Leave goes back", (await here(n)) === "leave/my-leave.html", await here(n));
   await n.ctx.close();
 }

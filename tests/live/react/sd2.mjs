@@ -240,14 +240,14 @@ if (ONLY.includes("M")) {
   const early = await n.t.evaluate(() => document.getAnimations().length);
   await sleep(n.t, 900);
   const left = await n.t.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").map((a) => [a.animationName, a.effect.getTiming().iterations]));
-  check("M4", "motion on: the page animates as it enters, and 900 ms later only ambient loops still run, if any (RT4b: none before a check-in)", early > 0 /* RT4b: before a check-in nothing loops at all (the banner is quiet) */ && left.every(([name, it]) => ["m-glow", "m-live", "b4-wave", "rt2-float"].includes(name) && it === Infinity /* RT1: the banner's drifting shapes loop too; RT2: an empty state's icon floats; RT4b: the drift (m-drift-a, m-drift-b, m-spin-slow) became the roster dots' wave (b4-wave), NovaMark idle is still (nm-breathe went) */), j([early, left]));
+  check("M4", "motion on: the page animates as it enters, and 900 ms later only ambient loops still run (ROUNDB: the banner's aurora, the Check in button's breathe, NovaMark's halo)", early > 0 && left.length > 0 /* RT4b: before a check-in nothing loops at all (the banner is quiet) */ && left.every(([name, it]) => ["m-glow", "nm-breathe", "m-live", "hb-flow-a", "hb-flow-b", "hb-flow-c", "hb-breathe", "hb-glow", "rt2-float"].includes(name) && it === Infinity /* ROUNDB: NovaMark idle breathes again (nm-breathe); the banner's aurora (hb-flow-a, -b, -c) and the Check in button's breathe (hb-breathe, hb-glow) replace b4-wave */ /* RT1: the banner's drifting shapes loop too; RT2: an empty state's icon floats; RT4b: the drift (m-drift-a, m-drift-b, m-spin-slow) became the roster dots' wave (b4-wave), NovaMark idle is still (nm-breathe went) */), j([early, left]));
   const shift = await n.t.evaluate(() => window.__layoutShift);
   check("M5", "no layout shift on the dashboard while it animates in (CLS under 0.01)", shift < 0.01, shift);
-  await n.t.evaluate(() => { const h = document.querySelector("[data-banner]"); if (h) h.dataset.banner = "in"; }); await sleep(n.t, 200);   // RT4b: the wave runs once checked in; the banner is marked so
+  // ROUNDB: the aurora always runs on the home dashboard (RT4b marked the banner checked in here to start its wave)
   await n.t.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); });
   await sleep(n.t, 100);
-  const paused = await n.t.evaluate(() => [document.documentElement.hasAttribute("data-tab-hidden"), document.getAnimations().filter((a) => ["m-glow", "m-live", "b4-wave"].includes(a.animationName)).map((a) => a.playState) /* RT4b: the banner's wave rests too */]);
-  check("M6", "a hidden tab rests the ambient loops (paused)", paused[0] && paused[1].length > 0 && paused[1].every((s) => s === "paused"), j(paused));
+  const paused = await n.t.evaluate(() => [document.documentElement.hasAttribute("data-tab-hidden"), document.getAnimations().filter((a) => a.effect.getTiming().iterations === Infinity).map((a) => [a.animationName, a.playState]) /* ROUNDB: every loop still running (the aurora, the breathe, NovaMark's halo) rests */]);
+  check("M6", "a hidden tab rests the ambient loops (paused; ROUNDB: the aurora, the Check in button's breathe and NovaMark's halo among them)", paused[0] && paused[1].some(([a]) => /^hb-flow-/.test(a)) && paused[1].every(([, s]) => s === "paused"), j(paused));
   await n.ctx.close();
   // motion.css itself: only transform and opacity, 600 ms at most (the two ambient loops aside)
   const css = fs.readFileSync(path.join(ROOT, "app", "src", "design", "motion.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");

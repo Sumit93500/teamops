@@ -25,7 +25,8 @@ import "./design/rt1.css";   // RT1: the restyle (sweep 1)
 import "./design/rt2.css";   // RT2: cream, colour, depth, chooser, sidebar, Back, status, motion; last, so it wins over every page's own css
 import "./design/rt3.css";   // RT3: the last of the old look, phone strips and emails, Nova clear of the page, the sidebar's fade once; after rt2.css
 import "./design/rt4a.css";   // RT4a: the payslip on one A4 page, Do next tiles, Check where I am, NovaMark, Nova on a phone; after rt3.css
-import "./design/rt4b.css";   // RT4b: table tools (Filters, Export), Reports by module, Nova's Pulse bars and its phone tuck, the check-in banner; last
+import "./design/rt4b.css";   // RT4b: table tools (Filters, Export), Reports by module, Nova's phone tuck, the banner's status dot (Round B: no Pulse bars, no day arc)
+import "./design/roundb.css";   // Round B: the sidebar's head and user card, the open-page tabs, Columns and status chips, Celebrations; last
 import { startTabStrips } from "./ui/tabStrips.js";   // RT3: a scrolling tab strip's edge fade and its picked tab in view
 
 initPrefs();

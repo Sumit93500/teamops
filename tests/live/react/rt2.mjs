@@ -212,9 +212,10 @@ if (ONLY.includes("S")) {
     const groups = await n.t.locator(".sidebar .nav__section:not(.nav__pinned)").count();
     const pins = await n.t.evaluate(() => [...document.querySelectorAll(".nav__pin")].map((a) => a.dataset.pin));
     const brand = await n.t.evaluate(() => { const e = document.querySelector(".sidebar__brand-name"); return e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1 && getComputedStyle(e).textOverflow !== "ellipsis"; });
-    const order = await n.t.evaluate(() => { const y = (s) => document.querySelector(s)?.getBoundingClientRect().top ?? -1; return [y(".sidebar__brand"), y(".nav__profile"), y(".sidebar .menu-search, .sidebar [role=search], .sidebar input"), y(".nav__pinned"), y(".sidebar .nav__section:not(.nav__pinned)")]; });
-    check(`S1-${who}`, `${who}: 264 px, at most 11 groups (RT3: the module groups; was 7 areas), ${PINS[who]} pinned by default, the company name whole`, Math.round(w) === 264 && groups <= 11 && pins.length === PINS[who] && brand, j({ w, groups, pins, brand }));
-    check(`S2-${who}`, `${who}: brand, person, Find a page, Pinned, then the groups, top to bottom`, order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])), j(order));
+    // ROUNDB: the person left the head for the user card at the foot (after the groups)
+    const order = await n.t.evaluate(() => { const y = (s) => document.querySelector(s)?.getBoundingClientRect().top ?? -1; return [y(".sidebar__brand"), y(".sidebar .menu-search, .sidebar [role=search], .sidebar input"), y(".nav__pinned"), y(".sidebar .nav__section:not(.nav__pinned)"), y("#sidebar-user")]; });
+    check(`S1-${who}`, `${who}: 264 px, at most 11 groups (RT3: the module groups; was 7 areas), ${PINS[who]} pinned by default, the product name whole (ROUNDB: OfficeOS)`, Math.round(w) === 264 && groups <= 11 && pins.length === PINS[who] && brand, j({ w, groups, pins, brand }));
+    check(`S2-${who}`, `${who}: brand, Find a page, Pinned, the groups, then the person's card, top to bottom`, order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])), j(order));
     const open = await n.t.evaluate(() => [...document.querySelectorAll(".nav__group-fold")].filter((b) => b.getAttribute("aria-expanded") === "true").map((b) => b.closest(".nav__section").dataset.group));
     const cur = await n.t.evaluate(() => document.querySelector(".nav__item.is-active")?.closest(".nav__section")?.dataset.group ?? null);
     check(`S3-${who}`, `${who}: one group open, the current page's`, open.length <= 1 && (cur === null || open[0] === cur || open.length === 0), j({ open, cur }));
@@ -249,7 +250,10 @@ if (ONLY.includes("S")) {
     const overlap = await n.t.evaluate(() => {
       const f = document.querySelector(".sidebar input")?.getBoundingClientRect(); if (!f) return "no Find a page";
       const hits = [...document.querySelectorAll("body *")].filter((e) => !e.closest(".sidebar") && getComputedStyle(e).position.match(/fixed|absolute|sticky/) && e.offsetParent !== null).filter((e) => {
-        const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.left < f.right && r.right > f.left && r.top < f.bottom && r.bottom > f.top; });
+        // ROUNDB: what is drawn, the box clipped by every ancestor that clips (the banner's aurora fields reach past the banner, which hides the rest)
+        const r = e.getBoundingClientRect(); let [l, t, rt, b] = [r.left, r.top, r.right, r.bottom];
+        for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) { const s = getComputedStyle(a); if (s.overflowX !== "visible" || s.overflowY !== "visible") { const q = a.getBoundingClientRect(); l = Math.max(l, q.left); t = Math.max(t, q.top); rt = Math.min(rt, q.right); b = Math.min(b, q.bottom); } }
+        return r.width > 0 && r.height > 0 && rt > l && b > t && l < f.right && rt > f.left && t < f.bottom && b > f.top; });
       return hits.map((e) => e.className).join(",");
     });
     check(`S10-${who}`, `${who}: nothing is drawn over Find a page`, overlap === "", overlap);
@@ -265,7 +269,7 @@ if (ONLY.includes("S")) {
 }
 
 // ---------------------------------------------------------------- M. motion ----------------------------------------------------------------
-const LOOPS = ["m-glow", "m-live", "b4-wave", "rt2-float"];   // RT4a: NovaMark idle; RT4b: NovaMark idle is still (nm-breathe went), the banner's drift (m-drift-a, m-drift-b, m-spin-slow) became the roster dots' wave (b4-wave)
+const LOOPS = ["m-glow", "nm-breathe", "m-live", "hb-flow-a", "hb-flow-b", "hb-flow-c", "hb-breathe", "hb-glow", "rt2-float"];   // RT4a: NovaMark idle; ROUNDB: NovaMark idle breathes again (the orb is back, nm-breathe), the banner's aurora (hb-flow-a, -b, -c) and the Check in button's breathe (hb-breathe, hb-glow) replace RT4b's roster dots' wave (b4-wave)
 if (ONLY.includes("M")) {
   console.log("\n--- M. Motion ---");
   const n = await make("admin", { motion: true }); await go(n, "dashboard/admin.html");

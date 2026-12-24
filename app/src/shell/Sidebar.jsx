@@ -1,10 +1,10 @@
-// The sidebar, as ui/sidebar.js + ui/rail.js leave it once drawn: the brand, the person's name (shown in the drawer), the
-// sections from config/nav.js (only the items this person may see; a one-page section is a plain link), Sign out (drawer),
-// and the footer (one icon in the rail, its two lines in a chip). Above 820px a section's button opens a flyout beside it,
+// The sidebar: Round B's head (the OfficeOS mark and name, a link to the Dashboard, the role chip, the collapse button), the menu
+// search, the sections from config/nav.js (only the items this person may see; a one-page section is a plain link), and ONE user card at
+// the foot (avatar, name, email, sign-out icon; the avatar alone in the rail, with the same menu), then the copyright line. Above 820px a section's button opens a flyout beside it,
 // on hover (with delays), click, tap or the keyboard; at 820px and below the sections expand in place, one at a time, and
 // the drawer opens on the section of the page you're on. Links go through the router.
 // S1: above 820px the sidebar collapses (the rail, as above) or expands (every item with its label under its group's
-// heading, no flyouts): the toggle under the company's mark (shell/navWide.js keeps the choice; design/sidebar.css).
+// heading, no flyouts): the toggle under the mark (shell/navWide.js keeps the choice; design/sidebar.css).
 // SD1: the groups are by area (shell/appNav.js SD1_GROUPS). In the expanded sidebar each group's heading folds it, kept per person
 // (shell/navFolds.js); the group of the page you're on is always open. A menu search above the groups ("Find a page", "/" or Ctrl+/)
 // lists the pages you may open that match; arrows move, Enter opens, Esc clears. In the rail the shortcut goes to the top bar's search.
@@ -15,17 +15,17 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { APP_NAV as NAV, APP_OTHER_PAGES, openable } from "./appNav.js";
 import { can } from "../../../assets/js/core/rbac.js";
 import { ICONS, SECTION_ICONS } from "../../../assets/js/ui/icons.js";
-import { activeHeadcount } from "../../../assets/js/data/store.js";
 import { managesAnyone, pendingFor } from "../../../assets/js/data/expenses-store.js";
 import { isManager as hasReports } from "../../../assets/js/data/reporting.js";
 import { waitingCount } from "../data/waiting.js";
 import { useData, useSession, signOutNow } from "../data/hooks.js";
-import { pageUrl, ABOUT, MASTER_DATA } from "../routes.js";
+import { pageUrl, MASTER_DATA } from "../routes.js";
 import { useMedia, RAIL, inRail as railWidth, initialsFrom } from "./media.js";
 import { useNavWide, setWide } from "./navWide.js";
 import { useFolded, setFolded, rememberedOpen, rememberOpen } from "./navFolds.js";   // RT3: rememberedOpen
-import { COMPANY } from "../data/company.js";
-import { CompanyMark } from "./Brand.jsx";
+import { PRODUCT } from "../data/company.js";
+import { OfficeMark } from "./Brand.jsx";   // Round B: the product's mark in the head
+import { avatarClass } from "../../../assets/js/ui/leave-view.js";   // Round B: the user card's initials on the person's colour
 import "../design/navfind.css";   // SD1
 import { motionMs } from "../ui/motion.js";   // SD2
 import { recentPages } from "./backNav.js";   // RT2: the last 5 pages visited, first
@@ -115,6 +115,53 @@ function MenuSearch({ userId, role, inputRef }) {
   );
 }
 
+// Round B (RT4c): ONE user card at the foot: the initials on the person's colour, the name, the work email (cut short with an ellipsis; the
+// whole of it on hover, and on a tap or Enter) and a sign-out icon button. In the rail only the avatar shows; pressing it (or the avatar in
+// the card) opens the same small menu: who is signed in, My account, Sign out. Esc closes it and gives focus back.
+function UserCard({ user, userId, role, onSignOut }) {
+  const [menu, setMenu] = useState(false);
+  const [full, setFull] = useState(false);
+  const faceRef = useRef(null), menuRef = useRef(null);
+  useEffect(() => {
+    if (!menu) return undefined;
+    menuRef.current?.querySelector("a, button")?.focus();
+    const away = (e) => { if (!menuRef.current?.contains(e.target) && !faceRef.current?.contains(e.target)) setMenu(false); };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [menu]);
+  const onMenuKey = (e) => {
+    const items = [...menuRef.current.querySelectorAll('[role="menuitem"]')], i = items.indexOf(document.activeElement);
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setMenu(false); faceRef.current?.focus(); }
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus(); }
+  };
+  const email = user.email ?? "";
+  return (
+    <div className="sidebar__user" id="sidebar-user">
+      <button type="button" className={`${avatarClass(userId)} sidebar__user-face`} ref={faceRef} aria-haspopup="menu" aria-expanded={String(menu)}
+        aria-controls={menu ? "sidebar-user-menu" : undefined} aria-label={`${user.name}: account menu`} data-label={user.name} onClick={() => setMenu((m) => !m)}>
+        {initialsFrom(user.name)}
+      </button>
+      <span className="sidebar__user-text">
+        <strong className="sidebar__user-name">{user.name}</strong>
+        <span className={`sidebar__user-email${full ? " is-full" : ""}`} id="sidebar-user-email" title={email} tabIndex={0} role="button" aria-expanded={String(full)}
+          aria-label={`Work email: ${email}`} onClick={() => setFull((f) => !f)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setFull((f) => !f); } }}>{email}</span>
+      </span>
+      <button type="button" className="sidebar__user-out" id="sidebar-signout" aria-label="Sign out" title="Sign out" onClick={onSignOut}><Icon d={SIGN_OUT_ICON} /></button>
+      {menu && (
+        <div className="sidebar__user-menu" id="sidebar-user-menu" role="menu" aria-label={user.name} ref={menuRef} onKeyDown={onMenuKey}>
+          <div className="sidebar__user-who" role="none">
+            <strong>{user.name}</strong>
+            <span title={email}>{email}</span>
+            {role && <span className="sidebar__role sidebar__role--menu">{role.label}</span>}
+          </div>
+          <Link role="menuitem" className="sidebar__user-item" to={pageUrl("account/my-profile.html")} onClick={() => setMenu(false)}>My account</Link>
+          <button type="button" role="menuitem" className="sidebar__user-item sidebar__user-item--out" id="sidebar-user-signout" onClick={() => { setMenu(false); onSignOut(); }}><Icon d={SIGN_OUT_ICON} />Sign out</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Sidebar({ page, drawerOpen, closeDrawer }) {
   const { user, role, userId } = useSession();
   const navigate = useNavigate();
@@ -166,7 +213,6 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
     return { group, index, items };
   }).filter((s) => s.items.length), [userId, role?.key]);
   const waiting = useData(() => waitingCount(userId, role?.key), [userId, role?.key]);
-  const headcount = useData(() => activeHeadcount());
 
   const listHref = listParam && sections.some((s) => s.items.some((i) => i.href === `${MASTER_DATA}?list=${listParam}`)) ? `${MASTER_DATA}?list=${listParam}` : null;
   const activeHref = listHref ?? page;
@@ -289,28 +335,24 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
   };
   const onFocusOut = (e) => { if (inRail() && !navRef.current.contains(e.relatedTarget) && document.hasFocus()) setOpen(null); };
 
-  const footerText = `${COMPANY.shortName} ${headcount} ${headcount === 1 ? "employee" : "employees"}`;
+  const home = role?.landing ?? "auth/login.html";
   return (
     <aside className={`sidebar${drawerOpen ? " is-open" : ""}`} id="sidebar" ref={sidebarRef}
       onClick={(e) => { if (e.target.closest("a")) closeDrawer(); }}>
-      {/* D2a: the company's name (data/company.js), a link to About; the rail shows its mark, the name stays its accessible name */}
+      {/* Round B (RT4c): the OfficeOS mark and the product's name, a link to the Dashboard (tab one), and the role as a small chip; the
+          rail shows the mark only. The company's name left the sidebar (it stays on About, payslips, documents and printed pages). */}
       <div className="sidebar__head">
-        <Link className="sidebar__brand" to={pageUrl(ABOUT)} title={COMPANY.name}>
-          <CompanyMark />
-          <span className="sidebar__brand-name">{COMPANY.name}</span>
+        <Link className="sidebar__brand" to={pageUrl(home)} title={`${PRODUCT}: Dashboard`} aria-label={`${PRODUCT}, go to the Dashboard`} data-home-link="">
+          <OfficeMark />
+          <span className="sidebar__brand-name">{PRODUCT}</span>
         </Link>
+        {role && <span className="sidebar__role" id="sidebar-role">{role.label}</span>}
         {/* S1: collapse / expand (desktop only; hidden in the phone's drawer) */}
         <button type="button" className="sidebar__toggle" id="sidebar-toggle" aria-label={wide ? "Collapse sidebar" : "Expand sidebar"} aria-expanded={String(wide)}
           aria-controls="sidebar__nav" data-label={wide ? undefined : "Expand sidebar"} onClick={() => setWide(!wide)}>
           <Icon d={wide ? CHEVRON_LEFT : CHEVRON_RIGHT} />
         </button>
       </div>
-      {user && (
-        <div className="nav__profile">
-          <span className="nav__profile-avatar" aria-hidden="true">{initialsFrom(user.name)}</span>
-          <span className="nav__profile-text"><strong>{user.name}</strong><span>{user.designation ?? ""}</span></span>
-        </div>
-      )}
       {user && <MenuSearch userId={userId} role={role} inputRef={findRef} />}
       <nav className="sidebar__nav" id="sidebar__nav" aria-label="Main navigation" ref={navRef}
         onPointerOver={onPointerOver} onPointerOut={onPointerOut} onKeyDown={onKeyDown} onBlur={onFocusOut}
@@ -390,16 +432,7 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
         })}
         <span className="nav__indicator" ref={markerRef} aria-hidden="true" />
       </nav>
-      <button type="button" className="nav__signout" onClick={() => { signOutNow(); navigate(pageUrl("auth/login.html")); }}>
-        <Icon d={SIGN_OUT_ICON} />Sign out
-      </button>
-      <div className="sidebar__footer" role="group" aria-label={footerText} tabIndex={rail && !wide ? 0 : undefined}>
-        <Icon d={SECTION_ICONS.company} solid />
-        <span className="sidebar__footer-text">
-          <strong>{COMPANY.shortName}</strong>{" "}
-          <span id="sidebar-headcount">{`${headcount} ${headcount === 1 ? "employee" : "employees"}`}</span>
-        </span>
-      </div>
+      {user && <UserCard user={user} userId={userId} role={role} onSignOut={() => { signOutNow(); navigate(pageUrl("auth/login.html")); }} />}
       <p className="sidebar__copy" id="sidebar-copyright">{COPYRIGHT}</p>
     </aside>
   );

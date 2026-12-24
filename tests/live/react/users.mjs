@@ -658,7 +658,7 @@ if (ONLY.includes("C")) {
   const e2 = await n.t.evaluate(() => document.getElementById("cp-overview-error")?.textContent);
   check("C2", "the store's checks at their fields: no name, an overview of 1,001 characters", e1 === "Enter the company name." && e2 === "The overview can be at most 1000 characters (it has 1001).", j([e1, e2]));
   await n.t.fill("#cp-overview", "We build calm software for busy offices."); await n.t.fill("#cp-mission", "Make office work simple."); await n.t.click('#company-profile button[type="submit"]'); await settle(n.t, 350);
-  const saved = await n.t.evaluate(() => [document.querySelector(".toast:last-child .toast__text")?.textContent, document.querySelector(".sidebar__brand")?.textContent.trim(), document.title]);
+  const saved = await n.t.evaluate(() => [document.querySelector(".toast:last-child .toast__text")?.textContent, document.querySelector(".topbar__company, .topbar__brand")?.getAttribute("aria-label") ?? document.querySelector(".topbar__company")?.textContent.trim(), document.title]);   // ROUNDB: the sidebar shows OfficeOS; the header keeps the company
   check("C3", "saved: toast; the shell's brand and the tab title follow at once", saved[0] === "Company profile saved." && saved[1].endsWith("Contoso Ltd.") && saved[2].endsWith("| Contoso Ltd."), j(saved));
   await n.t.goto(N + "/pages/company/about.html"); await settle(n.t, 400);
   const about = await n.t.evaluate(() => [document.querySelector("#about-overview .ds-card__body")?.innerText.trim(), document.querySelector("#about-mission .ds-card__body")?.innerText.trim(), document.querySelector(".ds-page-header__subtitle")?.textContent]);
