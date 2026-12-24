@@ -38,7 +38,7 @@ Imported after `assets/css/style.css`. Where a name overlaps (`--color-*`, `--ra
 | SelectField | Controls.jsx | a labelled select with an icon, a helper line and a status line (a dot and words) |
 | Segmented, Toggle | Controls.jsx | a radio group (one Tab stop, arrow keys) and a switch that says On / Off |
 | IconButton, DownloadMenu | Controls.jsx | icon-only, named by `aria-label`. The menu opens on its first item; arrows move, Esc closes |
-| AreaChart, BarChart, DonutChart, IndiaMap | charts/Charts.jsx | D2b's charts; the drawing loads on first use. See [charts.md](charts.md) |
+| FlowArea, ModernBars, DonutList, IndiaMap | charts/Charts.jsx | the charts (Round C block 3 names); the drawing loads on first use. See [charts.md](charts.md) |
 
 The old Tabs, Badge, Table, Modal, Toast and EmptyState keep their behaviour and take the tokens. Tabs gain the arrow, Home and End keys.
 
@@ -385,6 +385,14 @@ a hidden tab) on the first dashboard open of a day with a celebration; a still s
   `hf-drift`, `hf-spin`) are on the ambient list.
 - **Settings > Festival themes** (`settings:edit`): one switch for all, then a switch and the next date per festival and one for the
   company's own holidays; stored as `officeos:festival-themes` (`{ version: 1, all, off: [ids] }`, missing = all on), audited.
+
+## Charts: FlowArea, DonutList, ModernBars (Round C, block 3, 2026-12-24)
+
+- **Over time = FlowArea:** a 3 px monotone curve, a fill from 0.38 to 0, a dashed grid (3 4), three y ticks, the peak's ring and halo (2.4 s, on its own layer) and its darker label, the dark tooltip with a pointer on the peak at rest.
+- **Parts of a whole = DonutList:** stroke 13 on r 40, gaps of 2, the total in the centre (lakh or crore for money), the list beside the ring (under it on a phone), at most 7 slices with a grey "Others".
+- **Categories = ModernBars.**
+- **The dark tooltip** (#171a2f, ink #f4f5fb) is the one bubble for both; text stays in the text inks, a key carries the series colour.
+- Motion: transform and opacity (and `rt2-draw`), once; the halo pauses with the tab and is off under reduced motion. See [charts.md](charts.md#block-3-round-c-2026-12-24-flowarea-donutlist-modernbars).
 
 ## Checks
 

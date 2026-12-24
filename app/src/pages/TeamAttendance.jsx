@@ -27,7 +27,6 @@ import { csvColumns, csvValue, exportTableAsCsv } from "../../../assets/js/ui/cs
 import { placeLabel } from "../data/stamps.js";
 import { el, weekdayName, todayIso, formatDay, initials, avatarClass, departmentName, shortDate, plural, personCell, showReason } from "../../../assets/js/ui/leave-view.js";
 import { dayBadge, presentNote, checkInCell, hoursCell } from "../../../assets/js/ui/attendance-view.js";
-import { barRow } from "../../../assets/js/ui/chart.js";
 import { departmentPresenceChart, valuesOf } from "../../../assets/js/data/chart-data.js";
 import Frame from "../ui/Frame.jsx";
 import Nodes from "../ui/Nodes.jsx";
@@ -35,7 +34,8 @@ import { usePhone } from "../ui/phone.jsx";
 import Pagination from "../ui/Pagination.jsx";
 import { useToast } from "../ui/Toast.jsx";
 import { StatStrip, StatCard } from "../components/Basics.jsx";
-import { NoData, NO_DATA } from "../components/Charts.jsx";
+import { NO_DATA } from "../components/Charts.jsx";
+import { ModernBars } from "../components/charts/Charts.jsx";   // Round C, block 3
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { pageUrl } from "../routes.js";
 import { shiftTeamFor, shiftRangeFor } from "../../../assets/js/data/shift-days.js";
@@ -328,12 +328,9 @@ export default function TeamAttendance() {
                 <h3 className="card__title">Attendance by department</h3>
                 <span className="card__meta" id="team-dept-date">{d.chart.period.date === today ? "Today" : shortDate(d.chart.period.date)}</span>
               </div>
-              <Nodes className="card__body" id="team-dept-bars" hidden={d.chart.empty || undefined} deps={[d]} build={() => d.chart.labels.map((name, i) => {
-                const bar = barRow(name, rate[i] === null ? "–" : `${rate[i]}%`, rate[i] ?? 0);
-                bar.title = expected[i] ? `${present[i]} of ${expected[i]} expected are in` : "Nobody expected";
-                return bar;
-              })} />
-              {d.chart.empty && <NoData />}
+              <div className="card__body" id="team-dept-bars"><ModernBars id="team-dept-chart" horizontal labelHeader="Department" label="Attendance by department"
+                chart={{ title: "Attendance by department", unit: "%", labels: d.chart.labels, empty: d.chart.empty, series: [{ name: "In", values: rate }],
+                  notes: d.chart.labels.map((_, i) => (expected[i] ? `${present[i]} of ${expected[i]} expected are in` : "nobody expected")) }} /></div>
             </section>
             <section className="card">
               <div className="card__header">

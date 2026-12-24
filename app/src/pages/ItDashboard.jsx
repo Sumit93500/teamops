@@ -13,7 +13,7 @@ import "../design/dash.css";   // SD2: the numbers row (#it-numbers)
 import Table from "../components/Table.jsx";
 import { KpiCard, Card, PageHeader } from "../components/Layout.jsx";
 import { EmptyState } from "../components/Basics.jsx";
-import { BarRows } from "../components/Charts.jsx";
+import { DonutList } from "../components/charts/Charts.jsx";   // Round C, block 3
 import { ICON } from "../components/icons.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { pageUrl, IT_DASHBOARD, IT_REQUESTS, IT_REQUEST, IT_LICENCES, IT_OFFBOARDING } from "../routes.js";
@@ -21,7 +21,6 @@ import { StatusChip, PriorityChip, DueCell, typeLabel, PRIORITY_LABEL } from "..
 
 const TITLE = "IT desk";
 const view = (v) => `${pageUrl(IT_REQUESTS)}?view=${v}`;
-const percentOf = (n, max) => (max ? Math.round((n / max) * 100) : 0);
 const latest = (r) => (r.timeline ?? []).reduce((m, t) => (t.at > m ? t.at : m), r.createdAt ?? "");
 
 function RequestTable({ rows, id, empty }) {
@@ -55,10 +54,8 @@ function Content() {
   if (!d) return <EmptyState title="You can't see the IT desk." text="It is for IT and the Admin." />;
   const s = d.sum;
   const statusKeys = Object.keys(STATUSES);
-  const maxStatus = Math.max(0, ...statusKeys.map((k) => s.byStatus[k]));
-  const maxType = Math.max(0, ...TYPE_KEYS.map((t) => s.byType[t]));
-  const typeRows = TYPE_KEYS.filter((t) => s.byType[t] > 0 || maxType === 0).map((t) => ({ label: typeLabel(t), percent: percentOf(s.byType[t], maxType), value: String(s.byType[t]) })).sort((a, b) => Number(b.value) - Number(a.value));
-  const statusRows = statusKeys.map((k) => ({ label: STATUSES[k].label, percent: percentOf(s.byStatus[k], maxStatus), value: String(s.byStatus[k]) }));
+  const typeChart = { title: "Open requests by type", unit: "requests", labels: TYPE_KEYS.map(typeLabel), series: [{ name: "Open", values: TYPE_KEYS.map((t) => s.byType[t]) }] };
+  const statusChart = { title: "Requests by status", unit: "requests", labels: statusKeys.map((k) => STATUSES[k].label), series: [{ name: "Requests", values: statusKeys.map((k) => s.byStatus[k]) }] };
   const numbers = (
     <div className="ds-grid it-kpis" role="group" aria-label="Key numbers" id="it-numbers">
       <Link className="it-link" to={view("open")}><KpiCard id="kpi-open" label="Open requests" value={String(s.open)} icon={ICON.layers} /></Link>
@@ -74,10 +71,10 @@ function Content() {
       {numbers}
       <div className="it-two">
         <Card id="by-type" title="Open requests by type" meta={`${s.open} open`}>
-          {s.open === 0 ? <EmptyState title="Nothing is open." text="Every request is finished." /> : <BarRows id="type-bars" rows={typeRows} />}
+          {s.open === 0 ? <EmptyState title="Nothing is open." text="Every request is finished." /> : <DonutList id="type-bars" chart={typeChart} labelHeader="Type" caption="open" />}
         </Card>
         <Card id="by-status" title="Requests by status" meta={`${s.total} in all`}>
-          {s.total === 0 ? <EmptyState title="No requests yet." text="Requests appear here as people raise them." /> : <BarRows id="status-bars" rows={statusRows} />}
+          {s.total === 0 ? <EmptyState title="No requests yet." text="Requests appear here as people raise them." /> : <DonutList id="status-bars" chart={statusChart} labelHeader="Status" caption="in all" />}
         </Card>
       </div>
       <Card id="recent-card" title="Latest changes" meta={d.recent.length ? `${d.recent.length} shown` : "None"}>

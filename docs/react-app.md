@@ -16,10 +16,10 @@ app/src/data/             bus.js (version counter), hooks.js (useData, useAction
 app/src/shell/            Shell, Sidebar (rail + flyouts), Topbar (search, bell, theme menu), phone drawer, Brand (the
                           company's mark, "Powered by OfficeOS")
 app/src/components/       the round 4 components: Table, Basics (StatCard, Badge, PersonCell, Stepper, EmptyState,
-                          NotBuilt, Tabs, Reason), Charts (ColumnChart, BarRows, NoData), Modal, Confirm, Decision;
+                          NotBuilt, Tabs, Reason), Charts (NoData; Round C block 3 removed ColumnChart and BarRows), Modal, Confirm, Decision;
                           D2a's: Layout (PageHeader, Card, HeroCard, KpiCard, Pill), Controls (FilterBar, DateRange,
                           FilterSelect, FilterSearch, SelectField, Segmented, Toggle, IconButton, DownloadMenu), icons;
-                          D2b's charts/ (AreaChart, BarChart, DonutChart, IndiaMap; drawing in lazy chunks, see charts.md)
+                          D2b's charts/ (FlowArea, ModernBars, DonutList, IndiaMap: Round C block 3 names; drawing in lazy chunks, see charts.md)
 app/src/pages/            one component per page
 app/src/ui/               Frame, Toast, phone.jsx (phone cards), ApprovalCard (bell + card), perm.js, sample.js,
                           Nodes.jsx (the old-helper bridge, still used on the round 6-9 pages until round 23b)
@@ -242,6 +242,10 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
   chart card (title, subtitle, period chip, Export of the chart's own figures, one audit row); K the KPI tiles' sparkline and delta chip;
   H the heat grids (My attendance's own days, HR's people on leave per day: the store's counts, no names; keyboard; 412); P phone; S 24
   screens; `tests/live/react/ch2.mjs`. Mutants: a raw money axis fails F1, a tooltip fed every row fails T5. See [charts.md](charts.md#ch2-round-c-2026-12-24-one-chart-layer).
+  Block 3: W FlowArea (the band check, the peak tooltip, the table, keys, all zero, sparse, layered, draw-in and halo), O DonutList
+  (geometry, centre, list, hover and keys, one part, all zero, nine parts, money, draw-in), Q the scan (every page as five roles: only
+  the shared charts, no old class, every chart named and tabled). Mutants: a cardinal spline fails W1; the centre without a slice fails
+  O1; the tooltip naming the next department fails O2 and O3.
 - **banner3 (Round C, the check-in banner v3):** V the aurora (10, 13 and 16 s loops, 40 to 60 s once out, about 35 percent of the width,
   colour at 0.8 or more, the greeting at 4.5:1 in every part of the day, light and dark, at 1280 and 412); L the rising lights (twelve,
   3 to 7 px, at most 0.6, 5 to 9 s, moving on the first paint, four and slower once out); B the shift bar (block 1, in place of the live clock:

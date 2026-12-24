@@ -12,7 +12,7 @@
 //   M  map: 36 states with names; zoom in / out / reset; arrow keys move between states; the tooltip; hatched "No data"
 //   S  "Show as table" shows and hides the table (aria-pressed)
 //   D  dark: the series colour is the dark token
-//   P  the Admin dashboard's headcount: BarChart, a bar per department with people, the table matches the store's active headcount
+//   P  the Admin dashboard's headcount: a DonutList (ROUNDC, block 3), a slice per department with people, the table matches the store's active headcount
 //   E  no page or console errors
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
@@ -70,7 +70,7 @@ for (const width of [1280, 412]) for (const theme of ["light", "dark"]) {
     const f = document.getElementById(id);
     if (!f) return [id, "missing"];
     const plot = f.querySelector(".ds-chart__plot");
-    return [id, Boolean(f.querySelector(".ds-plot__svg, .ds-map__svg")), plot?.getAttribute("aria-label")?.length > 10, (f.querySelector(".ds-chart__readout")?.textContent ?? "").length > 3,
+    return [id, Boolean(f.querySelector(".ds-plot__svg, .ds-map__svg, .ds-donut__svg"))   /* ROUNDC (block 3): the DonutList draws .ds-donut__svg */, plot?.getAttribute("aria-label")?.length > 10, (f.querySelector(".ds-chart__readout")?.textContent ?? "").length > 3,
       f.querySelectorAll(".ds-chart__table tbody tr").length, f.getBoundingClientRect().right <= f.closest(".ds-card").getBoundingClientRect().right + 1];
   }), CHARTS);
   const scroll = await t.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
@@ -92,9 +92,9 @@ for (const width of [1280, 412]) for (const theme of ["light", "dark"]) {
     await bars[2]?.scrollIntoViewIfNeeded(); await bars[2]?.tap(); await t.waitForTimeout(200);
     const after = await readout(t, "g-grouped-chart");
     check("T.bar", "412: a tapped bar is read out", before.startsWith("Highest: 26 Sep") && after === "24 Sep: Planned 166 check-ins, Actual 103 check-ins", j([before, after]));
-    const slice = await t.$$("#g-donut-chart .ds-plot__slice");
-    await slice[1]?.scrollIntoViewIfNeeded(); await slice[1]?.tap(); await t.waitForTimeout(200);
-    check("T.donut", "412: a tapped donut part is read out", (await readout(t, "g-donut-chart")) === "Sick: 26 days (21.0%)"   /* ROUNDC: percent to one decimal */, await readout(t, "g-donut-chart"));
+    const slice = t.locator("#g-donut-chart .ds-donut__row", { hasText: "Sick" })   /* ROUNDC (block 3): a DonutList's list row is its tap target (sorted biggest first) */;
+    await slice.scrollIntoViewIfNeeded(); await slice.tap(); await t.waitForTimeout(200);
+    check("T.donut", "412: a tapped donut part is read out", (await readout(t, "g-donut-chart")) === "Sick: 26 days (21%)"   /* ROUNDC: percent to one decimal; block 3: a DonutList shows whole percents (the table keeps one decimal) */, await readout(t, "g-donut-chart"));
     const ka = await t.$('#g-map-chart path[data-state="Karnataka"]');
     await ka.scrollIntoViewIfNeeded(); await ka.tap(); await t.waitForTimeout(200);
     const tip = await t.evaluate(() => document.querySelector("#g-map-chart .ds-map__tip")?.textContent);
@@ -141,7 +141,8 @@ for (const width of [1280, 412]) for (const theme of ["light", "dark"]) {
   await t.keyboard.press("Home"); const k2 = await readout(t, "g-area-chart");
   await t.keyboard.press("End"); const k3 = await readout(t, "g-area-chart");
   const tabStops = await t.evaluate(() => [...document.querySelectorAll("#g-area-chart .ds-chart__plot *")].filter((e) => e.tabIndex >= 0 && e.getAttribute("tabindex") !== null).length);
-  check("K", "keyboard: one Tab stop; arrows, Home and End move the readout", k0.startsWith("28 Sep:") && k1.startsWith("27 Sep:") && k2.startsWith("1 Jul:") && k3 === k0 && tabStops === 0, j([k0, k1, k2, k3, tabStops]));
+  // ROUNDC (block 3): a FlowArea starts at its peak (28 Aug), not the latest point; End goes to the latest (28 Sep)
+  check("K", "keyboard: one Tab stop; arrows, Home and End move the readout", k0.startsWith("28 Aug:") && k1.startsWith("27 Aug:") && k2.startsWith("1 Jul:") && k3.startsWith("28 Sep:") && tabStops === 0, j([k0, k1, k2, k3, tabStops]));
   // S: Show as table
   const tg = t.locator("#g-donut-chart .ds-chart__toggle");
   const vis = () => t.evaluate(() => { const w = document.querySelector("#g-donut-chart .ds-chart__table").parentElement; return [w.className, w.getBoundingClientRect().height > 40]; });
@@ -178,12 +179,15 @@ for (const width of [1280, 412]) {
     const users = JSON.parse(localStorage.getItem("officeos:users") ?? "null")?.records ?? [];
     const deps = JSON.parse(localStorage.getItem("officeos:departments") ?? "null")?.records ?? [];
     const want = deps.map((d) => [d.name, String(users.filter((u) => u.department === d.code && u.status !== "inactive").length)]);
-    return { bars: f?.querySelectorAll(".ds-plot__bar").length, rows: [...(f?.querySelectorAll(".ds-chart__table tbody tr") ?? [])].map((r) => [...r.cells].map((c) => c.textContent)), want,
+    // ROUNDC (block 3): a DonutList; the table lists the departments biggest first (ties in the store's order), nobody's at the end with 0,
+    // and a Share column the check leaves out
+    const sorted = [...want.filter((r) => r[1] !== "0").sort((a, b) => Number(b[1]) - Number(a[1])), ...want.filter((r) => r[1] === "0")];
+    return { bars: f?.querySelectorAll(".ds-donut__slice").length, rows: [...(f?.querySelectorAll(".ds-chart__table tbody tr") ?? [])].map((r) => [...r.cells].slice(0, 2).map((c) => c.textContent)), want: sorted,
       readout: f?.querySelector(".ds-chart__readout")?.textContent, meta: document.getElementById("headcount-meta")?.textContent, scroll: document.documentElement.scrollWidth <= innerWidth };
   });
   const total = p.want.reduce((s, r) => s + Number(r[1]), 0);
   // a department with nobody draws no bar (zero length); it stays in the table with 0
-  check(`P.${width}`, "Admin dashboard headcount: BarChart of the store's active headcount per department", p.bars === p.want.filter((r) => r[1] !== "0").length && j(p.rows) === j(p.want) && p.want.length > 0 && p.meta === `${total} total` && p.readout?.startsWith("Highest: ") && p.scroll, j(p));
+  check(`P.${width}`, "Admin dashboard headcount: DonutList of the store's active headcount per department (ROUNDC, block 3)", p.bars === Math.min(7, p.want.filter((r) => r[1] !== "0").length) && j(p.rows) === j(p.want) && p.want.length > 0 && p.meta === `${total} total` && p.readout?.startsWith("Largest: ") && p.scroll, j(p));
   await t.locator("#headcount-bars").scrollIntoViewIfNeeded();
   await (await t.$("#headcount-bars"))?.screenshot({ path: path.join(SHOTS, `proof-headcount-${width}.png`) });
   await ctx.close();

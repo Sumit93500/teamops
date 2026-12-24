@@ -87,11 +87,48 @@
 .ds-chart__empty-words strong { color: var(--ds-text); font-weight: var(--ds-weight-semibold); }
 .ds-chart__next { color: var(--ds-text-2); }
 
-/* the donut's total, in the ring's middle */
-.ds-chart__donut { position: relative; }
-.ds-chart__center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
-.ds-chart__center strong { font-size: var(--ds-text-xl); font-weight: var(--ds-weight-semibold); color: var(--ds-text); line-height: 1.1; }
-.ds-chart__center span { font-size: var(--ds-text-xs); color: var(--ds-text-2); }
+/* Round C, block 3: the dark tooltip with its pointer (FlowArea, DonutList). Its own two colours, the same in light and dark (16:1) */
+.ds-plot__tip--dark { --tip-bg: #171a2f; --tip-ink: #f4f5fb; min-width: 0; width: max-content; max-width: min(280px, 86vw); padding: 6px 10px; border-color: transparent;
+  background: var(--tip-bg); color: var(--tip-ink); transform: translate(-50%, calc(-100% - 8px)); }
+.ds-plot__tip--dark::after { content: ""; position: absolute; top: 100%; left: calc(50% + var(--tip-dx, 0px)); margin-left: -6px; border: 6px solid transparent; border-top-color: var(--tip-bg); }
+.ds-plot__tip--dark.ds-plot__tip--below { transform: translate(-50%, 16px); }
+.ds-plot__tip--dark.ds-plot__tip--below::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--tip-bg); }
+.ds-plot__tip--dark .ds-plot__tip-title { font-weight: var(--ds-weight-medium); }
+
+/* FlowArea: a 3 px curve, a dashed light grid, the peak's label darker, the peak's halo (a loop on its own circle, 2.4 s) and ring */
+.ds-plot--flow .ds-plot__line { stroke-width: 3; }
+.ds-plot--flow .ds-plot__gridline { stroke-dasharray: 3 4; shape-rendering: auto; }
+.ds-plot__tick.is-peak { fill: var(--ds-text); font-weight: var(--ds-weight-semibold); }
+.ds-plot__peak { pointer-events: none; }
+.ds-plot__halo { opacity: 0.2; transform-box: fill-box; transform-origin: center; animation: ds-halo 2.4s ease-in-out infinite; }
+.ds-plot__ring--peak { fill: var(--ds-surface-1); stroke-width: 2.5; }
+@keyframes ds-halo { 0%, 100% { transform: scale(0.7); opacity: 0.3; } 50% { transform: scale(1.25); opacity: 0.06; } }
+:root[data-tab-hidden] .ds-plot__halo { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .ds-plot__halo { animation: none; } }
+.ds-plot__calm { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); margin: 0; padding: 6px 12px; border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-2); color: var(--ds-text-2); font-size: var(--ds-text-sm); white-space: nowrap; }
+@media (max-width: 599px) { .ds-plot__tick { font-size: 11px; } }
+
+/* DonutList: the ring (stroke 13 on r 40) with its total, the list beside it (under it when the card is narrow) */
+.ds-plot--donutlist { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--ds-space-4) var(--ds-space-5); }
+.ds-donut__ring { position: relative; flex: 0 0 176px; width: 176px; height: 176px; }
+.ds-donut__svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ds-donut__track { fill: none; stroke: var(--ds-surface-2); stroke-width: 13; }
+.ds-donut__slice { stroke-width: 13; cursor: pointer; pointer-events: stroke; transition: opacity var(--ds-fast) var(--ds-ease); }
+.ds-donut__slice.is-dim, .ds-donut__row.is-dim { opacity: 0.4; }
+.ds-donut__centre { position: absolute; inset: 0; display: grid; place-content: center; gap: 2px; padding: 0 36px; text-align: center; pointer-events: none; }
+.ds-donut__centre strong { font-size: var(--ds-text-xl); font-weight: var(--ds-weight-semibold); color: var(--ds-text); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ds-donut__centre span { font-size: var(--ds-text-xs); color: var(--ds-text-2); line-height: 1.25; overflow-wrap: anywhere; }
+.ds-donut__list { flex: 1 1 230px; display: grid; gap: 2px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.ds-donut__row { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto 40px; align-items: center; gap: 2px 10px; padding: 6px 8px; border-radius: var(--ds-radius-sm);
+  font-size: var(--ds-text-sm); cursor: pointer; transition: opacity var(--ds-fast) var(--ds-ease), background var(--ds-fast) var(--ds-ease); }
+.ds-donut__row.is-active { background: var(--ds-surface-2); }
+.ds-donut__dot { width: 10px; height: 10px; border-radius: 50%; }
+.ds-donut__name { min-width: 0; overflow: hidden; color: var(--ds-text); text-overflow: ellipsis; white-space: nowrap; }
+.ds-donut__value { color: var(--ds-text); font-weight: var(--ds-weight-medium); font-variant-numeric: tabular-nums; }
+.ds-donut__share { color: var(--ds-text-2); text-align: right; font-variant-numeric: tabular-nums; }
+.ds-donut__members { grid-column: 2 / -1; color: var(--ds-text-2); font-size: var(--ds-text-xs); }
+.ds-donut__tip { z-index: 4; }
 
 /* /gallery's chart section */
 .gallery__charts { display: grid; gap: var(--ds-space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); }

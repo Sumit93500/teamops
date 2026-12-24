@@ -7,7 +7,7 @@ import OwnPage from "../ui/OwnPage.jsx";
 import { PageHeader, Card } from "../components/Layout.jsx";
 import { EmptyState, NO_DATA } from "../components/Basics.jsx";
 import { DateRange, FilterBar, FilterSelect } from "../components/Controls.jsx";
-import { BarChart } from "../components/charts/Charts.jsx";
+import { ModernBars } from "../components/charts/Charts.jsx";
 import Table from "../components/Table.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { countText } from "../data/counts.js";
@@ -63,7 +63,7 @@ function Content() {
           {progress.length === 0 ? <EmptyState title="Nobody reports to you." text="Tasks of the people who report to you appear here." />
             : (
               <div className="ds-stack">
-                <BarChart id="team-bars" chart={chart} horizontal stacked labelHeader="Person" />
+                <ModernBars id="team-bars" chart={chart} horizontal stacked labelHeader="Person" />
                 <Table bare tableClass="table table--tight" columns={peopleCols} rows={progress} rowKey={(p) => p.id} tableId="people-table" />
               </div>)}
         </Card>

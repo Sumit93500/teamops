@@ -9,7 +9,7 @@ God nodes (most connected):
   8. Card() - 319 edges
   9. pageUrl() - 289 edges
   10. save() - 273 edges
-  11. el() - 260 edges
+  11. el() - 259 edges
   12. hasPermission() - 256 edges
   13. Field() - 246 edges
   14. getAllUsers() - 244 edges

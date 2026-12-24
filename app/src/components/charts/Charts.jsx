@@ -1,4 +1,5 @@
-// The design system's charts (D2b; CH2): AreaChart, BarChart, DonutChart and IndiaMap, each drawing the chart-data contract
+// The design system's charts (D2b; CH2; Round C block 3): FlowArea (everything over time), DonutList (parts of a whole), ModernBars
+// (categories that don't add up) and IndiaMap, each drawing the chart-data contract
 // (assets/js/data/chart-data.js): { title, unit, labels, series: [{ name, values }], empty, emptyReason }.
 // This file stays in the main bundle and is small: the frame (readout, tooltip on/off, legend, "Show as table", the empty state, the
 // first-view draw-in). The drawing is loaded on first use, in its own chunks: plots.jsx (hand-built SVG since CH2; no chart library)
@@ -22,7 +23,7 @@ import "./charts.css";
 
 const AreaPlot = lazy(() => import("./plots.jsx").then((m) => ({ default: m.AreaPlot })));
 const BarPlot = lazy(() => import("./plots.jsx").then((m) => ({ default: m.BarPlot })));
-const DonutPlot = lazy(() => import("./plots.jsx").then((m) => ({ default: m.DonutPlot })));
+const DonutListPlot = lazy(() => import("./plots.jsx").then((m) => ({ default: m.DonutListPlot })));
 const IndiaPlot = lazy(() => import("./IndiaPlot.jsx"));
 
 // CH2: the empty chart's words (the old pages' tables keep Basics.jsx's NO_DATA, "No data in this range.")
@@ -39,7 +40,7 @@ export function withUnit(v, unit, compact = false) {
   if (unit === "₹") return compact ? inrCompact(v) : inr(v);
   const n = nf.format(v);
   if (!unit) return n;
-  return `${n} ${Math.abs(v) === 1 && unit.endsWith("s") ? unit.slice(0, -1) : unit}`;
+  return `${n} ${Math.abs(v) !== 1 ? unit : unit === "people" ? "person" : unit.endsWith("s") ? unit.slice(0, -1) : unit}`;   // Round C: 1 person
 }
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH = /^\d{4}-\d{2}$/;   // F1: a month ("2026-11") reads "Nov 2026"
@@ -50,6 +51,7 @@ export function monthSpan(from, to) {
   return String(from).slice(0, 4) === String(to).slice(0, 4) ? `${a.slice(0, -5)} – ${b}` : `${a} – ${b}`;
 }
 const pct = (part, whole) => (whole ? (part / whole) * 100 : 0);
+const wholeShare = (p) => (p > 0 && p < 1 ? "<1%" : `${Math.round(p)}%`);   // the donut's shares: 32%, <1%
 
 // ---------- draw-in: once per chart per session, when it first comes into view ----------
 const SEEN = new Set();
@@ -77,7 +79,7 @@ function useDrawIn(ref, key, ready) {
 
 // ---------- the frame ----------
 // keyed: the active point is an index (arrow keys step through 0..count-1); a map passes keyed={false} and moves focus itself.
-function Frame({ id, label, summary, empty, emptyNext, above, legend, table, describe, initial, initialWord, count, keyed = true, footnote, className = "", children }) {
+function Frame({ id, label, summary, empty, emptyTitle, emptyNext, above, legend, table, describe, initial, initialWord, count, keyed = true, footnote, className = "", children }) {
   const rid = cleanId(useId());
   const plotRef = useRef(null);
   const [active, setActive] = useState(null);
@@ -90,7 +92,7 @@ function Frame({ id, label, summary, empty, emptyNext, above, legend, table, des
         {above}
         <div className="ds-chart__empty" role="status" data-no-data="">
           <span className="ds-chart__empty-icon" aria-hidden="true"><Icon d={ICON.pulse} /></span>
-          <span className="ds-chart__empty-words"><strong>{CHART_EMPTY}</strong><span className="ds-chart__next">{emptyNext}</span></span>
+          <span className="ds-chart__empty-words"><strong>{emptyTitle ?? CHART_EMPTY}</strong><span className="ds-chart__next">{emptyNext}</span></span>
         </div>
       </div>
     );
@@ -136,28 +138,34 @@ function Frame({ id, label, summary, empty, emptyNext, above, legend, table, des
 }
 
 // The contract's rows: [{ label, s0, s1, ... }] for the points given (indexes into labels).
-const rowsOf = (chart, idx) => idx.map((i) => Object.fromEntries([["label", chart.labels[i]], ...chart.series.map((s, k) => [`s${k}`, s.values[i] ?? null])]));
+const rowsOf = (chart, idx) => idx.map((i) => Object.fromEntries([["label", chart.labels[i]], ["note", chart.notes?.[i] || null], ...chart.series.map((s, k) => [`s${k}`, s.values[i] ?? null])]));
 const hasValue = (row, n) => Array.from({ length: n }, (_, k) => row[`s${k}`]).some((v) => v != null);
-const pointWords = (chart, row) => `${labelText(row.label)}: ${chart.series.map((s, k) => (chart.series.length > 1 ? `${s.name} ${withUnit(row[`s${k}`], chart.unit)}` : withUnit(row[`s${k}`], chart.unit))).join(", ")}`;
+const pointWords = (chart, row) => `${labelText(row.label)}: ${chart.series.map((s, k) => (chart.series.length > 1 ? `${s.name} ${withUnit(row[`s${k}`], chart.unit)}` : withUnit(row[`s${k}`], chart.unit))).join(", ")}${row.note ? `, ${row.note}` : ""}`;
 const seriesTable = (chart, data, labelHeader) => ({
-  head: [labelHeader, ...chart.series.map((s) => (chart.unit && chart.unit !== "%" && chart.unit !== "₹" ? `${s.name} (${chart.unit})` : s.name))],
-  rows: data.map((r) => [labelText(r.label), ...chart.series.map((s, k) => (r[`s${k}`] == null ? "–" : withUnit(r[`s${k}`], chart.unit === "%" || chart.unit === "₹" ? chart.unit : "")))]),
+  head: [labelHeader, ...chart.series.map((s) => (chart.unit && chart.unit !== "%" && chart.unit !== "₹" ? `${s.name} (${chart.unit})` : s.name)), ...(chart.notes ? ["Note"] : [])],
+  rows: data.map((r) => [labelText(r.label), ...chart.series.map((s, k) => (r[`s${k}`] == null ? "–" : withUnit(r[`s${k}`], chart.unit === "%" || chart.unit === "₹" ? chart.unit : ""))), ...(chart.notes ? [r.note ?? ""] : [])]),
 });
 // CH2: a chart's figures as an export table ({ head, rows }), for ChartCard's Export (the same words as the chart's own table)
 export const chartTable = (chart, labelHeader = "Item") => seriesTable(chart, rowsOf(chart, chart.labels.map((_, i) => i)), labelHeader);
 const lineLegend = (chart) => (chart.series.length > 1 ? (p) => chart.series.map((s, k) => <li key={s.name}><Swatch index={k} line prefix={p} />{s.name}</li>) : null);
 const fillLegend = (chart) => (chart.series.length > 1 ? (p) => chart.series.map((s, k) => <li key={s.name}><Swatch index={k} prefix={p} />{s.name}</li>) : null);
 
-// ---------- AreaChart ----------
-// dateFilter: the labels are ISO dates; a FilterBar above picks a range (presets, Custom) with Clear All. today: ISO, the
-// presets' end. line (CH2): a value over time (a book value), drawn as a line without the area's fill.
-export function AreaChart({ chart, id, label = chart.title, height = 260, dateFilter = false, today, labelHeader = "Date", line = false, emptyNext }) {
+// ---------- FlowArea (Round C, block 3; was AreaChart) ----------
+// Everything over time: the flowing area (plots.jsx AreaPlot). The peak (the highest value shown) is ringed and glows, and the dark
+// tooltip sits on it until the pointer, a tap or the keys pick another point. Two or more series are layered, with a legend. All zeros:
+// the line lies on the baseline with the calm note (calm). dateFilter: the labels are ISO dates; a FilterBar above picks a range
+// (presets, Custom) with Clear All. today: ISO, the presets' end. line (CH2): a value over time (a book value), the line without the fill.
+export function FlowArea({ chart, id, label = chart.title, height = 260, dateFilter = false, today, labelHeader = "Date", line = false, emptyNext, calm = "Nothing in this period yet." }) {
   const [range, setRange] = useState({ preset: "", from: "", to: "" });
   const idx = useMemo(() => chart.labels.map((_, i) => i).filter((i) => !range.preset || !range.from || !range.to || (chart.labels[i] >= range.from && chart.labels[i] <= range.to)), [chart, range]);
   const data = useMemo(() => rowsOf(chart, idx), [chart, idx]);
   const n = chart.series.length;
-  const empty = Boolean(chart.empty) || !data.some((r) => hasValue(r, n));
+  // all zeros (Round C, block 3) are not "no data": the line lies on the baseline with the calm note, never the empty card
+  const allZero = data.some((r) => hasValue(r, n)) && data.every((r) => Array.from({ length: n }, (_, k) => r[`s${k}`]).every((v) => v == null || v === 0));
+  const empty = (Boolean(chart.empty) && !allZero) || !data.some((r) => hasValue(r, n));
   const last = data.map((r, i) => (hasValue(r, n) ? i : -1)).filter((i) => i >= 0).at(-1);
+  // the peak: the row holding the highest value of any series, the latest of equals (none when every value is 0)
+  const peak = useMemo(() => { let b = null, bv = 0; data.forEach((r, i) => { for (let k = 0; k < n; k++) { const v = r[`s${k}`]; if (v != null && v > 0 && v >= bv) { bv = v; b = i; } } }); return b; }, [data, n]);
   const above = dateFilter ? (
     <FilterBar label={`${label}: date range`} active={Boolean(range.preset)} onClearAll={() => setRange({ preset: "", from: "", to: "" })}>
       <DateRange value={range} onChange={setRange} today={today} />
@@ -166,19 +174,20 @@ export function AreaChart({ chart, id, label = chart.title, height = 260, dateFi
   const span = data.length ? `${labelText(data[0].label)} to ${labelText(data.at(-1).label)}` : "";
   return (
     <Frame id={id} label={label} empty={empty} emptyNext={emptyNext ?? (range.preset ? NEXT_RANGE : chart.emptyReason || NEXT_DEFAULT)} above={above}
-      className={`ds-chart--area${line ? " ds-chart--line" : ""}`} count={data.length} initial={last} initialWord="Latest"
+      className={`ds-chart--area ds-chart--flow${line ? " ds-chart--line" : ""}`} count={data.length} initial={peak ?? last} initialWord={peak != null ? "Peak" : "Latest"}
       summary={`${label}: ${line ? "line" : "area"} chart, ${data.length} ${data.length === 1 ? "point" : "points"}${span ? `, ${span}` : ""}; ${chart.series.map((s) => s.name).join(" and ")}. Arrow keys read each point.`}
       describe={(i) => pointWords(chart, data[i])} legend={lineLegend(chart)} table={seriesTable(chart, data, labelHeader)}>
       {({ active, setActive, prefix, tip, onTip, draw }) => <AreaPlot data={data} series={chart.series} unit={chart.unit} active={active} onActive={setActive} tip={tip} onTip={onTip} draw={draw}
-        height={height} prefix={prefix} labelText={labelText} withUnit={withUnit} line={line} />}
+        height={height} prefix={prefix} labelText={labelText} withUnit={withUnit} line={line} peak={peak} calm={calm} />}
     </Frame>
   );
 }
 
-// ---------- BarChart ----------
-// horizontal: bars run left to right with the labels beside them (long names); stacked: series on top of each other.
-// latest (F1): the labels are in time order (months), so the readout starts at the latest point with a value, not the highest.
-export function BarChart({ chart, id, label = chart.title, height, horizontal = false, stacked = false, labelHeader = "Item", latest = false, emptyNext }) {
+// ---------- ModernBars (Round C, block 3; was BarChart) ----------
+// Categories that don't add up to a whole (a count per person, by status). horizontal: bars run left to right with the labels beside
+// them (long names); stacked: series on top of each other. latest (F1): the labels are in time order, so the readout starts at the
+// latest point with a value, not the highest.
+export function ModernBars({ chart, id, label = chart.title, height, horizontal = false, stacked = false, labelHeader = "Item", latest = false, emptyNext }) {
   const data = useMemo(() => rowsOf(chart, chart.labels.map((_, i) => i)), [chart]);
   const n = chart.series.length;
   const empty = Boolean(chart.empty) || !data.some((r) => hasValue(r, n));
@@ -198,24 +207,29 @@ export function BarChart({ chart, id, label = chart.title, height, horizontal = 
   );
 }
 
-// ---------- DonutChart ----------
-// One series; each slice's share is printed outside the ring and in the legend.
-export function DonutChart({ chart, id, label = chart.title, height = 280, labelHeader = "Item", emptyNext }) {
+// ---------- DonutList (Round C, block 3, design B; was DonutChart) ----------
+// Parts of a whole, one series: the ring with the total in its middle (caption: what it counts) and the list beside it, biggest first;
+// at most 7 parts: the 6 biggest, then the 7th or "Others" (the rest added up, its names under its row). The table lists every part.
+// emptyTitle: the words when nothing is there yet ("No people yet"); all zero is empty.
+const OTHERS = "Others";
+export function DonutList({ chart, id, label = chart.title, labelHeader = "Item", emptyNext, emptyTitle, caption = "" }) {
   const values = chart.series[0]?.values ?? [];
-  const data = useMemo(() => chart.labels.map((l, i) => ({ label: l, labelWords: labelText(l), value: values[i] ?? 0 })).filter((d) => d.value > 0), [chart, values]);
-  const total = data.reduce((t, d) => t + d.value, 0);
+  const all = useMemo(() => chart.labels.map((l, i) => ({ label: l, labelWords: labelText(l), value: values[i] ?? 0 })).filter((d) => d.value > 0).sort((a, b) => b.value - a.value), [chart, values]);
+  const data = useMemo(() => (all.length <= 7 ? all
+    : [...all.slice(0, 6), { label: OTHERS, labelWords: OTHERS, value: all.slice(6).reduce((t, d) => t + d.value, 0), members: all.slice(6).map((d) => d.labelWords) }]), [all]);
+  // the table: every part, biggest first, a part with nothing (no slice) at the end with 0
+  const rowsAll = useMemo(() => [...all, ...chart.labels.map((l, i) => ({ label: l, labelWords: labelText(l), value: values[i] ?? 0 })).filter((d) => !(d.value > 0)).map((d) => ({ ...d, value: 0 }))], [all, chart, values]);
+  const total = all.reduce((t, d) => t + d.value, 0);
   const empty = Boolean(chart.empty) || total === 0;
-  const top = data.reduce((b, d, i) => (d.value > (data[b]?.value ?? -Infinity) ? i : b), 0);
-  const words = (i) => `${labelText(data[i].label)}: ${withUnit(data[i].value, chart.unit)} (${percent1(pct(data[i].value, total))})`;
+  const words = (i) => `${data[i].labelWords}: ${withUnit(data[i].value, chart.unit)} (${wholeShare(pct(data[i].value, total))})${data[i].members ? `: ${data[i].members.join(", ")}` : ""}`;
   return (
-    <Frame id={id} label={label} empty={empty} emptyNext={emptyNext ?? (chart.emptyReason || NEXT_DEFAULT)} className="ds-chart--donut" count={data.length} initial={top} initialWord="Largest"
-      summary={`${label}: donut chart, ${data.length} parts, ${withUnit(total, chart.unit)} in all. Arrow keys read each part.`}
+    <Frame id={id} label={label} empty={empty} emptyTitle={emptyTitle} emptyNext={emptyNext ?? (chart.emptyReason || NEXT_DEFAULT)} className="ds-chart--donutlist" count={data.length} initial={empty ? null : 0} initialWord="Largest"
+      summary={`${label}: donut chart, ${data.length} ${data.length === 1 ? "part" : "parts"}, ${withUnit(total, chart.unit)} in all. Arrow keys read each part.`}
       describe={words}
-      legend={(p) => data.map((d, k) => <li key={d.label}><Swatch index={k} prefix={p} />{labelText(d.label)} <span className="ds-chart__legend-num">{percent1(pct(d.value, total))}</span></li>)}
-      table={{ head: [labelHeader, chart.unit && chart.unit !== "%" && chart.unit !== "₹" ? `${chart.series[0]?.name ?? "Value"} (${chart.unit})` : chart.series[0]?.name ?? "Value", "Share"],
-        rows: data.map((d) => [labelText(d.label), withUnit(d.value, chart.unit === "₹" ? "₹" : ""), percent1(pct(d.value, total))]) }}>
-      {({ active, setActive, prefix, tip, onTip, draw }) => <DonutPlot data={data} total={total} unit={chart.unit} active={active} onActive={setActive} tip={tip} onTip={onTip} draw={draw}
-        height={height} prefix={prefix} withUnit={withUnit} share={percent1} />}
+      table={{ head: [labelHeader, chart.unit && chart.unit !== "%" && chart.unit !== "₹" ? chart.unit[0].toUpperCase() + chart.unit.slice(1) : chart.series[0]?.name ?? "Value", "Share"],
+        rows: rowsAll.map((d) => [d.labelWords, withUnit(d.value, chart.unit === "₹" ? "₹" : ""), percent1(pct(d.value, total))]) }}>
+      {({ active, setActive, prefix, tip, onTip, draw }) => <DonutListPlot data={data} total={total} unit={chart.unit} active={active} onActive={setActive} tip={tip} onTip={onTip} draw={draw}
+        prefix={prefix} withUnit={withUnit} caption={caption} />}
     </Frame>
   );
 }

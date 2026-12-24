@@ -89,7 +89,7 @@ export function HeroCard({ icon, title, pills = [], value, caption, series = [],
       {caption && <p className="ds-hero__caption">{caption}</p>}
       {series.length > 0 && (
         <>
-          <div className="ds-hero__plot" role="img" aria-label={plotLabel}>
+          <div className="ds-hero__plot" role="img" aria-label={plotLabel} data-chart-exempt="hero trend">
             {band && (
               <div className="ds-hero__band" style={{ left: `${(band.from / n) * 100}%`, width: `${((band.to - band.from) / n) * 100}%` }}>
                 <span className="ds-hero__band-label">{band.label}</span>

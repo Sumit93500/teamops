@@ -240,6 +240,10 @@ if (ONLY.includes("B")) {
 // ---------- H ----------
 const tableOf = (t, id) => t.evaluate((id) => [...document.querySelectorAll(`#${id} .ds-chart__table tbody tr`)].map((r) => [...r.children].map((c) => c.textContent.trim())), id);
 const barsOf = (t, id) => t.evaluate((id) => [...document.querySelectorAll(`#${id} .ds-plot__bar`)]   /* ROUNDC: CH2 */.filter((p) => p.getBoundingClientRect().height > 0.5 && p.getBoundingClientRect().width > 0.5).length, id);
+// ROUNDC (block 3): a FlowArea draws a line (its width read), a DonutList its slices; the calm note of an all-zero flow
+const flowOf = (t, id) => t.evaluate((id) => { const l = document.querySelector(`#${id} .ds-plot__line`); return l ? Math.round(l.getBoundingClientRect().width) : 0; }, id);
+const slicesOf = (t, id) => t.evaluate((id) => document.querySelectorAll(`#${id} .ds-donut__slice`).length, id);
+const calmOf = (t, id) => t.evaluate((id) => document.querySelector(`#${id} .ds-plot__calm`)?.textContent ?? null, id);
 const emptyOf = (t, id) => t.evaluate((id) => !!document.querySelector(`#${id}.ds-chart--empty, #${id} .ds-chart__empty`), id);
 if (ONLY.includes("H")) {
   console.log("\n--- H. HR and Finance graphs ---");
@@ -250,14 +254,15 @@ if (ONLY.includes("H")) {
     const tag = reload ? "after a reload" : "first load";
     check(`H1.${reload ? "r" : "f"}`, `HR (${tag}): leave requests per month, Jun to Nov 2026, the seed's real counts`,
       j(rows) === j([["Jun 2026", "0"], ["Jul 2026", "1"], ["Aug 2026", "1"], ["Sep 2026", "7"], ["Oct 2026", "0"], ["Nov 2026", "0"]]), j(rows));
-    check(`H2.${reload ? "r" : "f"}`, `HR (${tag}): bars drawn (3 with a value), no empty message, the card's words`,
-      (await barsOf(n.t, "leave-chart")) >= 3 && !(await emptyOf(n.t, "leave-chart")) && (await n.t.textContent("#leave-range")) === "Jun – Nov 2026", await barsOf(n.t, "leave-chart"));
+    check(`H2.${reload ? "r" : "f"}`, `HR (${tag}): the flow drawn across the card (ROUNDC: a FlowArea), no empty message, the card's words`,
+      (await flowOf(n.t, "leave-chart")) > 200 && !(await emptyOf(n.t, "leave-chart")) && (await n.t.textContent("#leave-range")) === "Jun – Nov 2026", await flowOf(n.t, "leave-chart"));
     await n.ctx.close();
   }
   {
     // a range that truly has nothing: June 2028, no request sent in Jan-Jun 2028
     const n = await open("hr", "dashboard/hr.html", { now: "2028-06-15T10:00:00+05:30" });
-    check("H3", "HR in June 2028 (no request in the 6 months): \"No data for this period\"", (await emptyOf(n.t, "leave-chart")) && (await n.t.textContent("#leave-chart")).includes("No data for this period"));   // ROUNDC: CH2's words
+    // ROUNDC (block 3): all zero lies on the baseline with a calm note, not the empty state
+    check("H3", "HR in June 2028 (no request in the 6 months): the flow on the baseline with \"No leave requests in these 6 months.\"", !(await emptyOf(n.t, "leave-chart")) && (await calmOf(n.t, "leave-chart")) === "No leave requests in these 6 months.", await calmOf(n.t, "leave-chart"));
     await n.ctx.close();
   }
   for (const reload of [false, true]) {
@@ -269,7 +274,7 @@ if (ONLY.includes("H")) {
     check(`H4.${reload ? "r" : "f"}`, `Finance (${tag}): monthly payroll cost, Jun to Nov 2026, every month a rupee value; November equals the Payroll stat`,
       j(months.map((r) => r[0])) === j(["Jun 2026", "Jul 2026", "Aug 2026", "Sep 2026", "Oct 2026", "Nov 2026"]) && months.every((r) => /^₹[\d,]+$/.test(r[1])) && months.at(-1)[1] === novStat,
       j([months, novStat]));
-    check(`H5.${reload ? "r" : "f"}`, `Finance (${tag}): 6 month bars drawn, no empty message`, (await barsOf(n.t, "fin-monthly-chart")) === 6 && !(await emptyOf(n.t, "fin-monthly-chart")), await barsOf(n.t, "fin-monthly-chart"));
+    check(`H5.${reload ? "r" : "f"}`, `Finance (${tag}): the 6 months' flow drawn (ROUNDC: a FlowArea), no empty message`, months.length === 6 && (await flowOf(n.t, "fin-monthly-chart")) > 200 && !(await emptyOf(n.t, "fin-monthly-chart")), await flowOf(n.t, "fin-monthly-chart"));
     // the departments against the run table on the same page: each department's gross is the sum of its people's
     const depts = await tableOf(n.t, "fin-dept-bars");
     const sums = await n.t.evaluate(() => {
@@ -284,15 +289,15 @@ if (ONLY.includes("H")) {
     const money = (v) => Number(String(v).replace(/[^\d]/g, ""));
     check(`H6.${reload ? "r" : "f"}`, `Finance (${tag}): gross by department matches the run's rows (Engineering ₹4,58,000)`,
       depts.length >= 5 && depts.every(([d, v]) => money(v) === (sums[d] ?? 0)) && depts.find((r) => r[0] === "Engineering")?.[1] === "₹4,58,000", j([depts, sums]));
-    check(`H7.${reload ? "r" : "f"}`, `Finance (${tag}): department bars drawn`, (await barsOf(n.t, "fin-dept-bars")) >= 5);
+    check(`H7.${reload ? "r" : "f"}`, `Finance (${tag}): department slices drawn (ROUNDC: a DonutList)`, (await slicesOf(n.t, "fin-dept-bars")) >= 5, await slicesOf(n.t, "fin-dept-bars"));
     await n.ctx.close();
   }
   {
     const n = await open("admin", "dashboard/admin.html");
-    check("H8", "the Admin's headcount and attendance-rate charts still draw", (await barsOf(n.t, "headcount-bars")) >= 5 && (await n.t.locator("#rate-chart .chart__col").count()) === 14);
+    check("H8", "the Admin's headcount and attendance-rate charts still draw (ROUNDC: a DonutList and a FlowArea of 14 days)", (await slicesOf(n.t, "headcount-bars")) >= 5 && (await tableOf(n.t, "rate-chart")).length === 14 && (await flowOf(n.t, "rate-chart")) > 100);
     await n.ctx.close();
     const e = await open("emp", "dashboard/employee.html");
-    check("H9", "the Employee's working hours chart still draws", (await e.t.locator("#hours-chart .chart__col").count()) === 14);
+    check("H9", "the Employee's working hours chart still draws (ROUNDC: a FlowArea of 14 days)", (await tableOf(e.t, "hours-chart")).length === 14 && (await flowOf(e.t, "hours-chart")) > 100);
     await e.ctx.close();
   }
   for (const w of [412, 768]) {
@@ -322,10 +327,12 @@ const tokens = (t) => t.evaluate(() => {
   const probe = document.createElement("span"); document.body.append(probe);
   const rgb = (v) => { probe.style.color = v; const c = getComputedStyle(probe).color; probe.style.color = ""; const m = c.match(/rgba?\(([^)]+)\)/); if (m) return m[1].split(/[ ,/]+/).filter(Boolean).slice(0, 3).map(Number); const k = c.match(/color\(srgb ([^)]+)\)/); return k ? k[1].trim().split(/\s+/).slice(0, 3).map((x) => Math.round(Number(x) * 255)) : null; };
   const out = { primary: rgb("var(--ds-primary)"), surface: rgb("var(--ds-surface-1)"), series: [1, 2, 3, 4, 5, 6].map((i) => rgb(`var(--ds-chart-${i})`)), seq: [1, 2, 3, 4, 5].map((i) => rgb(`var(--ds-seq-${i})`)) };
-  const rect = document.querySelector("#headcount-bars pattern rect, #leave-chart pattern rect, #fin-monthly-chart pattern rect");
-  out.bar = rect ? rgb(getComputedStyle(rect).fill) : null;
-  const col = document.querySelector(".chart__bar:not(.chart__bar--leave):not(.chart__bar--absent):not(.chart__bar--incomplete)");
-  out.col = col ? rgb(getComputedStyle(col).backgroundColor) : null;
+  // ROUNDC (block 3): the headcount's first slice (a DonutList), the leave and payroll flows' line (FlowArea); "col" is now the attendance
+  // rate's flow (the old column chart went)
+  const rect = document.querySelector("#headcount-bars .ds-donut__slice, #leave-chart .ds-plot__line, #fin-monthly-chart .ds-plot__line");
+  out.bar = rect ? rgb(getComputedStyle(rect).stroke) : null;
+  const col = document.querySelector("#rate-chart .ds-plot__line");
+  out.col = col ? rgb(getComputedStyle(col).stroke) : null;
   probe.remove();
   return out;
 });

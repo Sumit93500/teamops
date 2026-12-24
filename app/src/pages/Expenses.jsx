@@ -20,7 +20,7 @@ import { useConfirm } from "../components/Confirm.jsx";
 import { useDecision, EXPENSE_FLOW, DecisionButtons } from "../components/Decision.jsx";
 import { StatStrip, StatCard, Badge, badgeOf, PersonCell, Tabs, Reason } from "../components/Basics.jsx";
 import { Attachment } from "../ui/files.jsx";   // FS1
-import { BarRows } from "../components/Charts.jsx";
+import { DonutList } from "../components/charts/Charts.jsx";   // Round C, block 3
 import { rupees } from "../ui/payroll.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
@@ -109,8 +109,6 @@ export default function Expenses() {
   ];
   // spend by category
   const spend = expenseSpendChart(d.claims);
-  const spent = valuesOf(spend, "Approved and paid");
-  const top = Math.max(...spent);
   // the policy card
   const chain = chainText();
   const policy = [["Every claim", chain.always], [`Above ${rupees(EXPENSE_POLICY.adminAbove)}`, `Then ${chain.extra} too`], ["Receipt needed above", rupees(EXPENSE_POLICY.receiptAbove)],
@@ -188,7 +186,8 @@ export default function Expenses() {
                 <h3 className="card__title">Spend by category</h3>
                 <span className="card__meta" id="expense-spend-meta">Approved and paid claims</span>
               </div>
-              <BarRows id="expense-spend" className="card__body value-bars" rows={spend.labels.map((k, i) => ({ label: categoryLabel(k), value: rupees(spent[i]), percent: top ? Math.round((spent[i] / top) * 100) : 0 }))} empty={spend.empty} />
+              <div className="card__body"><DonutList id="expense-spend" chart={{ ...spend, labels: spend.labels.map(categoryLabel) }} label="Spend by category, approved and paid claims" labelHeader="Category"
+                caption="approved and paid" emptyTitle="No approved claims yet" emptyNext="Approved and paid claims appear here by category." /></div>
             </section>
             <section className="card">
               <div className="card__header"><h3 className="card__title">Expense policy</h3></div>

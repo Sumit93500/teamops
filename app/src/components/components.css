@@ -1,20 +1,6 @@
 /* Round 4's components: what assets/css doesn't already draw. App-only; assets/css is unchanged. */
 
-/* The chart's value readout at every width (phone.css shows it at 560px and under only). */
-.chart__readout.chart__readout--all { display: block; margin-top: 6px; min-height: 20px; font-size: var(--text-sm); color: var(--color-text-muted); }
-.chart__col { cursor: pointer; }
-.chart__col.is-selected .chart__bar { outline: 2px solid var(--color-text); outline-offset: 1px; }
-.chart__col:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
-/* F1: the shared chart theme (design/tokens.css). A plain bar is series 1, the person's accent, as in every other chart; the
-   bars that mean leave, absent or a missing check-out keep their status colours (and their patterns below). */
-.chart__bar:not(.chart__bar--leave):not(.chart__bar--absent):not(.chart__bar--incomplete), .bar-row__fill { background-color: var(--ds-chart-1); }
-
-/* The non-colour cue: a pattern over each bar whose meaning was colour alone. */
-.chart__bar--leave { background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.55) 0 2px, transparent 2px 6px); }
-.chart__bar--absent { background-image: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.6) 0 2px, transparent 2px 5px); }
-.chart__bar--incomplete { background-image: radial-gradient(circle, rgb(255 255 255 / 0.7) 1px, transparent 1.5px); background-size: 5px 5px; }
-.chart__bar--muted { background-image: repeating-linear-gradient(45deg, rgb(0 0 0 / 0.12) 0 2px, transparent 2px 6px); }
-[data-theme="dark"] .chart__bar--muted { background-image: repeating-linear-gradient(45deg, rgb(255 255 255 / 0.18) 0 2px, transparent 2px 6px); }
+/* Round C, block 3: the old column chart's and bar rows' rules are gone with ColumnChart and BarRows (assets/css keeps the old site's). */
 
 /* The in-app confirm: the question in the title's size, its further lines under it. */
 .confirm-dialog .confirm-dialog__question { margin: 0 0 var(--space-2); white-space: pre-line; }

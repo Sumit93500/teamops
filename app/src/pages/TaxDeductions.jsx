@@ -14,7 +14,7 @@ import { taxRegimeChart, valuesOf } from "../../../assets/js/data/chart-data.js"
 import Frame from "../ui/Frame.jsx";
 import Table from "../components/Table.jsx";
 import { StatStrip, StatCard, Badge, NotBuilt } from "../components/Basics.jsx";
-import { BarRows } from "../components/Charts.jsx";
+import { DonutList } from "../components/charts/Charts.jsx";   // Round C, block 3
 import { rupees } from "../ui/payroll.jsx";
 import { useData, useCan, useSession } from "../data/hooks.js";
 import { TaxExplain } from "../ui/paycards.jsx";
@@ -57,7 +57,6 @@ export default function TaxDeductions() {
   const label = `${monthName(month)} ${year}`;
   const chart = taxRegimeChart(run);
   const [onNew, onOld] = valuesOf(chart, "Employees");
-  const top = Math.max(1, chart.total);
   const amounts = { pf: totals.pf, "employer-pf": employerPf, pt: totals.pt, tds: totals.tds };
   const dues = { pf: due.pf, "employer-pf": due.pf, pt: due.pt, tds: due.tds };
   const stats = [["tds", "Income tax (TDS)", rupees(totals.tds), `Deposit by ${formatDay(due.tds)}`], ["pf", "Provident fund", rupees(totals.pf + employerPf), "Employee plus employer"],
@@ -144,7 +143,7 @@ export default function TaxDeductions() {
                 <span className="card__meta" id="regime-meta">{plural(chart.total, "employee", "employees")}</span>
               </div>
               <div className="card__body">
-                <BarRows id="regime-bars" className={null} rows={[{ label: "New regime", value: String(onNew), percent: Math.round((onNew / top) * 100) }, { label: "Old regime", value: String(onOld), percent: Math.round((onOld / top) * 100) }]} empty={chart.empty} />
+                <DonutList id="regime-bars" chart={{ ...chart, labels: ["New regime", "Old regime"], unit: "people" }} label="Tax regime of each person" labelHeader="Regime" caption="people" emptyTitle="No salary records yet" />
                 <p className="form-hint mt-2">From each person's salary record. Under the old rules only the new regime has tax rates; from the statutory rules month each person chooses theirs.</p>
               </div>
             </section>

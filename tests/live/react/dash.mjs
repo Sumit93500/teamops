@@ -87,15 +87,21 @@ const read = (t) => t.evaluate(() => {
     // SD1: the header is the shared greeting (ui/DashFrame.jsx): its buttons are read from there; the title and subtitle are read past
     buttons: [...m.querySelectorAll(".page-header__actions .btn, #dash-hello .dh-hello__actions .btn, .dh > .ds-page-header .ds-page-header__actions .btn")]   /* SD2: a dashboard that isn't the viewer's home has its PageHeader */.filter((b) => vis(b) && b.id !== "dash-mark").map(tx),
     stats: [...m.querySelectorAll(".stat")].map((s) => [s.dataset.stat, vis(s), tx(s.querySelector(".stat__label")), tx(s.querySelector(".stat__value")), tx(s.querySelector(".stat__delta")), s.querySelector(".stat__delta")?.className ?? null]),
-    chartLabel: chart?.getAttribute("aria-label") ?? null,
-    bars: chart ? [...chart.querySelectorAll(".chart__bar")].map((b) => [b.title, b.className.replace("chart__bar", "").trim().replace("chart__bar--", ""), b.style.getPropertyValue("--h")]) : null,
-    labels: chart ? [...chart.querySelectorAll(".chart__label")].map(tx) : null,
+    // ROUNDC (block 3): the attendance rate and the working hours are a FlowArea on the new side; both sides are read as their figures,
+    // [day, value] (old: each bar's title "Tue, 15 Sep: 9.5 hours", a day off null; new: the chart's table, a gap null), so the numbers
+    // compare exactly and the drawing doesn't
+    bars: chart ? [...chart.querySelectorAll(".chart__bar")].map((b) => [b.title.split(":")[0].replace(/^\w+, /, ""), ((v) => (Number.isFinite(v) ? v : null))(parseFloat(b.title.split(": ")[1]))])
+      : (() => { const f = m.querySelector("#rate-chart.ds-chart, #hours-chart.ds-chart, #rate-chart .ds-chart, #hours-chart .ds-chart"); const rows = f ? [...f.querySelectorAll(".ds-chart__table tbody tr")] : [];
+          return f && !f.matches(".ds-chart--empty") && !f.querySelector(".ds-chart--empty") ? rows.map((r) => [r.cells[0].textContent.trim().replace(/^\w+, /, ""), ((v) => (Number.isFinite(v) ? v : null))(parseFloat(r.cells[1].textContent))]) : null; })(),
     metas: [...m.querySelectorAll(".card__meta")].filter((e) => !e.closest("#admin-it-card, #leave-heat-card")).map(tx), /* IT2: the Admin dashboard's IT card is the app's; ROUNDC: so is CH2's leave heat grid */ notes: [...m.querySelectorAll(".card__body > p.text-xs")].map(tx),
     // D2b: the headcount card is the design system's BarChart on the new side; both sides are read as "<department> <count>"
     // pairs (old: the bar rows; new: the chart's data table), so the text compares exactly and the drawing doesn't
-    cards: [...m.querySelectorAll(".list, .activity, #headcount-bars, #fin-dept-bars, #balance-card")].map((c) => [c.id || c.className, c.id !== "headcount-bars" && c.id !== "fin-dept-bars" ? tx(c)
-      : c.querySelector(".bar-row") ? [...c.querySelectorAll(".bar-row")].map((r) => `${tx(r.firstElementChild)} ${tx(r.querySelector(".bar-row__value"))}`).join(" ")
-      : [...c.querySelectorAll(".ds-chart__table tbody tr")].map((r) => [...r.cells].map(tx).join(" ")).join(" ")]),
+    cards: [...m.querySelectorAll(".list, .activity, #headcount-bars, #fin-dept-bars, #balance-card")].map((c) => [c.id || c.className, c.id === "balance-card" && c.querySelector(".ds-chart")
+      // ROUNDC (block 3): the leave balance is a ModernBars on the new side: its table's "<type> <days>" pairs, then the card's own words
+      ? [...[...c.querySelectorAll(".ds-chart__table tbody tr")].map((r) => `${tx(r.cells[0])} ${parseFloat(r.cells[1].textContent)}`), ...[...c.children].filter((x) => !x.matches(".ds-chart") && !x.querySelector(".ds-chart")).map(tx)].join(" ")
+      : c.id !== "headcount-bars" && c.id !== "fin-dept-bars" ? tx(c)
+      : c.querySelector(".bar-row") ? [...c.querySelectorAll(".bar-row")].map((r) => `${tx(r.firstElementChild)} ${tx(r.querySelector(".bar-row__value"))}`).sort().join(" ")
+      : [...c.querySelectorAll(".ds-chart__table tbody tr")].map((r) => [...r.cells].slice(0, 2).map(tx).join(" ")).sort().join(" ")]),   /* ROUNDC (block 3): a DonutList's table is biggest first with a Share column: the name and value pairs, both sides in name order */
     links: [...m.querySelectorAll(".card__header a, .list__item a")].map((a) => [tx(a), new URL(a.href).pathname]),
     tables: [...m.querySelectorAll("table:not(.ds-chart__table)")].map((tb) => { const heads = [...tb.querySelectorAll("thead th")].map(tx); const s = heads.indexOf("Shift");   // SH1: the Shift column read past
       return [heads.filter((_, i) => i !== s), [...tb.querySelectorAll("tbody tr")].map((r) => [...r.cells].filter((_, i) => r.cells.length === 1 || i !== s).map(tx))]; }),
@@ -114,12 +120,17 @@ const read = (t) => t.evaluate(() => {
 const countCanon = (s) => s.replace(/^Showing (?:\d+–)?(\d+) of (\d+)(?: matching)? /, "#$1/$2 ").replace(/^(\d+) (?=[a-z])/, "#$1/$1 ");
 const canon = (v) => (typeof v === "string" ? countCanon(v) : Array.isArray(v) ? v.map(canon) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, canon(x)])) : v);
 const PLACEHOLDER = /\/pages\/(inventory|announcements|recruitment|system\/(reports|audit-log|backup)|access\/(delegation|approval-workflows)|account\/(notifications|sessions))/;
+const NOTE_NOW = {   // ROUNDC (block 3)
+  "Present out of expected. Weekends and holidays are shown lighter; today is faded until the shift ends.": "Present out of expected. Weekends and holidays leave a gap; today counts so far until the shift ends.",
+  "Weekends and holidays are days off. Short marks: blue is leave, red is absent, amber is a missing check-out.": "Weekends, holidays and a day before its check-in leave a gap. Leave, an absence and a missing check-out count 0 hours; the tooltip and the table name them.",
+};
 const EMPTY_NOW = { "my-requests-list": "Nothing waiting for a decision.", updates: "Nothing new yet." };
 const pastOld = (a) => a && ({ ...a,
   buttons: a.buttons.filter((b) => b !== "Post job opening" && !["Apply for leave", "Mark attendance", "Open payroll run"].includes(b)),   /* SD1: Mark attendance is in the greeting (#dash-mark), Apply for leave and Open payroll run are Do next tiles (sd1.mjs C) */
   stats: a.stats.filter((s) => s[0] !== "positions" && s[4] !== "Sample, not built yet"),
   cards: a.cards.map(([id, t]) => [id, typeof t === "string" ? ((s) => (EMPTY_NOW[id] && !s ? EMPTY_NOW[id] : s))(t.replace(/ ?(Announcement|Interview scheduled): [^]*?Sample, not built yet/g, "").trim()) : t]),   /* F2b: an empty card now says so (EMPTY_NOW) */
   metas: a.metas.filter((m) => m !== "Sample, not built yet"),
+  notes: a.notes.map((x) => NOTE_NOW[x] ?? x),   /* ROUNDC (block 3): the charts' notes say how a FlowArea shows the days */
   links: a.links.filter(([, p]) => !PLACEHOLDER.test(p)) });
 // SD1 (the brief, C): every dashboard opens with the shared greeting ("Good morning, Aarav", the date, the role), so the old title and
 // subtitle are read past; react/sd1.mjs C checks the greeting
@@ -288,8 +299,12 @@ if (ONLY.includes("Y")) {
     const z = await open(N, who, page, { prep });
     const after = await read(z.t);
     const rowsText = await z.t.evaluate((s) => document.querySelector(s)?.innerText.replace(/\s+/g, " ").trim().slice(0, 80), sel);
-    const ok = before.noData.length === 0 && after.noData.length === count && after.noData.every((x) => /^No data for this period\b/.test(x)) && !z.errs.length;   // ROUNDC: CH2's words and the next step
-    check(n, `${who} on ${page}: "No data for this period" in the chart's place`, ok, j({ before: before.noData, after: after.noData, rows: rowsText, errs: z.errs }));
+    // ROUNDC (block 3): an over-time chart with every value 0 lies on the baseline with its calm note (HR's leave, Finance's monthly cost);
+    // the departments' DonutList with nothing is the empty state
+    await z.t.waitForFunction(() => !document.querySelector(".ds-chart__loading"), null, { timeout: 15000 }).catch(() => {});   // the drawing is a lazy chunk
+    const calm = await z.t.evaluate(() => [...document.querySelectorAll(".ds-plot__calm")].map((e) => e.textContent));
+    const ok = before.noData.length === 0 && after.noData.length === count - 1 && after.noData.every((x) => /^No data for this period\b/.test(x)) && j(calm) === j([who === "hr" ? "No leave requests in these 6 months." : "No gross pay in these months."]) && !z.errs.length;
+    check(n, `${who} on ${page}: the over-time chart on its baseline with a calm note; any other chart "No data for this period"`, ok, j({ before: before.noData, after: after.noData, calm, rows: rowsText, errs: z.errs }));
     await z.t.screenshot({ path: path.join(SHOTS, `empty-${page.split("/")[1].replace(".html", "")}-${who}-1280-new.png`), fullPage: true });
     await live.ctx.close(); await z.ctx.close();
   }
@@ -341,9 +356,13 @@ if (ONLY.includes("Z")) {
     const z = await open(N, who, page, { prep });
     const after = await read(z.t);
     const keptCard = (r) => r.cards.find((c) => c[0] === keep);
-    const ok = before.bars?.length === 14 && before.noData.length === 0 && after.bars === null && j(after.noData) === j(["No data in this range."]) && after.metas[0] && after.metas[0] !== "–"
+    // ROUNDC (block 3): a chart with no value at all is the empty state ("No data for this period" and the next step): the attendance
+    // rate with no working day; a new joiner's hours (the days before joining and today before the check-in are gaps)
+    const calm = null;
+    const emptyOk = after.bars === null && after.noData.length === 1 && /^No data for this period\b/.test(after.noData[0]);
+    const ok = before.bars?.length === 14 && before.noData.length === 0 && emptyOk && after.metas[0] && after.metas[0] !== "–"
       && after.notes[0] === before.notes[0] && Boolean(keptCard(after)?.[1]) && !z.errs.length;
-    check(n, `${page}: "No data in this range." in the chart's place, the range and note kept, the other cards still drawn`, ok, j({ before: [before.bars?.length, before.noData], after: [after.bars, after.noData, after.metas[0], after.notes[0], keptCard(after)?.[1]?.slice(0, 40)], errs: z.errs }));
+    check(n, `${page}: "No data for this period" in the chart's place, the range and note kept, the other cards still drawn`, ok, j({ before: [before.bars?.length, before.noData], after: [after.bars, after.noData, calm, after.metas[0], after.notes[0], keptCard(after)?.[1]?.slice(0, 40)], errs: z.errs }));
     await z.t.screenshot({ path: path.join(SHOTS, `empty-${page.split("/")[1].replace(".html", "")}-1280-new.png`), fullPage: true });
     await live.ctx.close(); await z.ctx.close();
   }

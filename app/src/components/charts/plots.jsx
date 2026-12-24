@@ -4,6 +4,8 @@
 //   - a light grid, a clean baseline, round ticks (format.js: ₹1.2 L / ₹3.4 Cr on a money axis), 4px rounded data ends, square at
 //     the baseline; a 2px surface gap between stacked parts; soft area gradients; one direct label (the latest or highest point)
 //   - the tooltip is built from `data`, the rows the frame shows (a date range's rows only), so it never says what the table doesn't
+//   - Round C, block 3: AreaPlot is the flowing area (FlowArea: the curve, the peak's halo and ring, the dark tooltip on the peak
+//     at rest), DonutListPlot is the ring with its total and list (DonutList; the old DonutPlot is gone)
 //   - draw-in (draw = true, the frame's first view): columns grow from the baseline, lines draw (rt2-draw in a mask), the donut
 //     sweeps (rt2-draw in a mask) and its total counts up; transforms, opacity and rt2-draw only; motion.css's rules stop it all
 //     under reduced motion and pause it while the tab is hidden
@@ -82,10 +84,11 @@ function monotone(pts) {
 }
 
 // The tooltip: what the active point holds, in words, from the shown rows only
-function Tip({ x, y, w, title, lines, below = false }) {
+// dark (Round C, block 3): the dark bubble with a pointer at the point (FlowArea, DonutList), one line of words
+function Tip({ x, y, w, title, lines, below = false, dark = false }) {
   const left = Math.min(Math.max(x, 84), Math.max(84, w - 84));
   return (
-    <div className={`ds-plot__tip${below ? " ds-plot__tip--below" : ""}`} style={{ left, top: y }} aria-hidden="true" data-tip="">
+    <div className={`ds-plot__tip${dark ? " ds-plot__tip--dark" : ""}${below ? " ds-plot__tip--below" : ""}`} style={{ left, top: y, "--tip-dx": `${rounded(x - left)}px` }} aria-hidden="true" data-tip="">
       <strong className="ds-plot__tip-title">{title}</strong>
       {lines.map((l, i) => (
         <span className="ds-plot__tip-row" key={i}>
@@ -133,14 +136,21 @@ const hitProps = (i, onActive, onTip) => ({
   onPointerDown: () => { onActive(i); onTip(true); },
 });
 
-// ---------- AreaPlot (line = true: the line alone, no fill) ----------
-export function AreaPlot({ data, series, unit, active, onActive, onTip = () => {}, tip = false, height, prefix, labelText, withUnit, draw = false, line = false }) {
+// ---------- FlowPlot (Round C, block 3: the flowing area for everything over time; line = true: the line alone, no fill) ----------
+// A monotone cubic curve (Fritsch-Carlson: never below the baseline or above the highest value between points), 3 px, round caps; a soft
+// vertical gradient from the series colour (about 0.38 at the line to 0 at the baseline; layered series lighter); a light dashed grid
+// (3 4), a solid baseline, 3 round value ticks, the labels along the bottom with the peak's darker. The highest point has a glowing dot (a
+// halo that pulses on its own layer, 2.4 s) and a ring; the others show a ring on hover or focus. The tooltip is a dark bubble with a
+// pointer ("Sep 2026 · 7 requests"): on the peak when the chart first appears, then where the pointer, a tap or the keys are; it is built
+// from the shown rows only. An all-zero series lies on the baseline with a calm note and no peak.
+export function AreaPlot({ data, series, unit, active, onActive, onTip = () => {}, tip = false, height, prefix, labelText, withUnit, draw = false, line = false, peak = null, calm = "" }) {
   const [ref, w] = useWidth();
   const n = data.length;
   const vals = data.flatMap((r) => series.map((_, k) => r[`s${k}`])).filter((v) => v != null);
-  const scale = niceScale(Math.min(0, ...vals), Math.max(0, ...vals), 4);
+  const allZero = vals.length > 0 && vals.every((v) => v === 0);
+  const scale = niceScale(Math.min(0, ...vals), Math.max(0, ...vals), 2, unit !== "₹" && unit !== "%" && vals.every((v) => Number.isInteger(v)));
   const fmt = axisFormat(unit, scale.ticks);
-  const box = { left: valueWidth(fmt, scale.ticks), right: Math.max(0, w - 16), top: 12, bottom: height - 26 };
+  const box = { left: valueWidth(fmt, scale.ticks), right: Math.max(0, w - 18), top: 16, bottom: height - 28 };
   const y = (v) => box.bottom - ((v - scale.min) / (scale.max - scale.min || 1)) * (box.bottom - box.top);
   const x = (i) => (n === 1 ? (box.left + box.right) / 2 : box.left + (i / (n - 1)) * (box.right - box.left));
   const base = y(Math.max(0, scale.min));
@@ -154,18 +164,20 @@ export function AreaPlot({ data, series, unit, active, onActive, onTip = () => {
     if (run.length) runs.push(run);
     return runs;
   });
-  const a = active != null && data[active] ? active : null;
-  const lastIdx = data.map((r, i) => (r.s0 != null ? i : -1)).filter((i) => i >= 0).at(-1);
+  const a = tip && active != null && data[active] ? active : null;   // picked while the pointer or the focus is on the plot; else the peak
+  const p = allZero ? null : peak;
+  const pk = p != null && data[p] ? series.map((_, k) => k).reduce((b, k) => ((data[p][`s${k}`] ?? -Infinity) > (data[p][`s${b}`] ?? -Infinity) ? k : b), 0) : null;
   const topAt = (i) => Math.min(...series.map((_, k) => (data[i][`s${k}`] == null ? box.bottom : y(data[i][`s${k}`]))));
+  const layered = series.length > 1;
   return (
-    <div className={`ds-plot ds-plot--area${draw ? " is-drawing" : ""}`} ref={ref} style={{ height }} onPointerLeave={() => onTip(false)}>
+    <div className={`ds-plot ds-plot--area ds-plot--flow${draw ? " is-drawing" : ""}`} ref={ref} style={{ height }} data-peak={p ?? undefined} onPointerLeave={(e) => { if (e.pointerType === "mouse") onActive(null); }}>
       {w > 0 && (
         <svg className="ds-plot__svg" width={w} height={height} viewBox={`0 0 ${w} ${height}`} aria-hidden="true" focusable="false">
           <defs>
             {series.map((_, i) => (
               <linearGradient key={i} id={`${prefix}-g${i}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" style={{ stopColor: colorVar(i), stopOpacity: series.length > 1 ? 0.1 : 0.2 }} />
-                <stop offset="100%" style={{ stopColor: colorVar(i), stopOpacity: 0.02 }} />
+                <stop offset="0%" style={{ stopColor: colorVar(i), stopOpacity: layered ? 0.22 : 0.38 }} />
+                <stop offset="100%" style={{ stopColor: colorVar(i), stopOpacity: 0 }} />
               </linearGradient>
             ))}
             {draw && series.map((_, k) => (
@@ -175,9 +187,9 @@ export function AreaPlot({ data, series, unit, active, onActive, onTip = () => {
             ))}
           </defs>
           <Grid scale={scale} fmt={fmt} box={box} pos={y} />
-          <line className="ds-plot__axis" x1={box.left} x2={box.right} y1={base} y2={base} />
-          {data.map((r, i) => (shows(i) ? (
-            <text key={i} className="ds-plot__tick ds-plot__tick--cat" x={x(i)} y={box.bottom + 18} textAnchor={n > 1 && i === 0 ? "start" : n > 1 && i === n - 1 ? "end" : "middle"}>{cut(labelText(r.label), 12)}</text>
+          <line className="ds-plot__axis ds-plot__baseline" x1={box.left} x2={box.right} y1={base} y2={base} />
+          {data.map((r, i) => (shows(i) || i === p ? (
+            <text key={i} className={`ds-plot__tick ds-plot__tick--cat${i === p ? " is-peak" : ""}`} x={x(i)} y={box.bottom + 20} textAnchor={n > 1 && i === 0 ? "start" : n > 1 && i === n - 1 ? "end" : "middle"}>{cut(labelText(r.label), 12)}</text>
           ) : null))}
           {series.map((s, k) => lines[k].map((r, j) => (
             <g key={`${k}-${j}`} className="ds-plot__series" data-series={k}>
@@ -187,16 +199,17 @@ export function AreaPlot({ data, series, unit, active, onActive, onTip = () => {
                 : <circle className="ds-plot__dot" cx={r[0][0]} cy={r[0][1]} r="4" style={{ fill: colorVar(k) }} />}
             </g>
           )))}
-          {series.length === 1 && lastIdx != null && n > 1 && (
-            <g className="ds-plot__label" data-label="end">
-              <circle className="ds-plot__dot" cx={x(lastIdx)} cy={y(data[lastIdx].s0)} r="4" style={{ fill: colorVar(0) }} />
-              <text className="ds-plot__direct" x={x(lastIdx) - 8} y={y(data[lastIdx].s0) - 10} textAnchor="end">{withUnit(data[lastIdx].s0, unit)}</text>
+          {p != null && pk != null && data[p][`s${pk}`] != null && (
+            <g className="ds-plot__peak" data-label="peak" transform={`translate(${rounded(x(p))} ${rounded(y(data[p][`s${pk}`]))})`}>
+              <circle className="ds-plot__halo" r="12" style={{ fill: colorVar(pk) }} />
+              <circle className="ds-plot__ring ds-plot__ring--peak" r="6" style={{ stroke: colorVar(pk) }} />
+              <circle className="ds-plot__dot" r="3.5" style={{ fill: colorVar(pk) }} />
             </g>
           )}
           {a != null && (
             <g className="ds-plot__focus">
               <line className="ds-plot__guide" x1={x(a)} x2={x(a)} y1={box.top} y2={box.bottom} />
-              {series.map((s, k) => (data[a][`s${k}`] == null ? null : <circle key={s.name} className="ds-plot__ring" cx={x(a)} cy={y(data[a][`s${k}`])} r="5" style={{ stroke: colorVar(k) }} />))}
+              {series.map((s, k) => (data[a][`s${k}`] == null || (a === p && k === pk) ? null : <circle key={s.name} className="ds-plot__ring" cx={x(a)} cy={y(data[a][`s${k}`])} r="5" style={{ stroke: colorVar(k) }} />))}
             </g>
           )}
           {data.map((_, i) => {
@@ -206,10 +219,13 @@ export function AreaPlot({ data, series, unit, active, onActive, onTip = () => {
           })}
         </svg>
       )}
-      {w > 0 && tip && a != null && (
-        <Tip x={x(a)} y={topAt(a) - 10} w={w} title={labelText(data[a].label)} below={topAt(a) < 70}
-          lines={series.map((s, k) => ({ swatch: series.length > 1 ? k : null, name: series.length > 1 ? s.name : "", value: withUnit(data[a][`s${k}`], unit) }))} />
-      )}
+      {allZero && calm && <p className="ds-plot__calm" role="status">{calm}</p>}
+      {(() => {
+        const at = a ?? p;
+        if (!(w > 0 && at != null && data[at])) return null;   // at rest (no pointer, no focus) it sits on the peak
+        const words = series.map((s, k) => (data[at][`s${k}`] == null ? null : `${layered ? `${s.name} ` : ""}${withUnit(data[at][`s${k}`], unit)}`)).filter(Boolean).join(" · ");
+        return <Tip x={x(at)} y={topAt(at) - 14} w={w} dark title={[labelText(data[at].label), words, data[at].note].filter(Boolean).join(" · ")} lines={[]} below={topAt(at) < 64} />;
+      })()}
     </div>
   );
 }
@@ -316,62 +332,81 @@ export function BarPlot({ data, series, unit, active, onActive, onTip = () => {}
   );
 }
 
-// ---------- DonutPlot ----------
-const RAD = Math.PI / 180;
-const arcPoint = (cx, cy, r, deg) => [cx + r * Math.cos((deg - 90) * RAD), cy + r * Math.sin((deg - 90) * RAD)];
-function slicePath(cx, cy, r0, r1, a0, a1) {
-  const large = a1 - a0 > 180 ? 1 : 0;
-  const [x0, y0] = arcPoint(cx, cy, r1, a0), [x1, y1] = arcPoint(cx, cy, r1, a1);
-  const [x2, y2] = arcPoint(cx, cy, r0, a1), [x3, y3] = arcPoint(cx, cy, r0, a0);
-  return `M${rounded(x0)},${rounded(y0)}A${r1},${r1} 0 ${large} 1 ${rounded(x1)},${rounded(y1)}L${rounded(x2)},${rounded(y2)}A${r0},${r0} 0 ${large} 0 ${rounded(x3)},${rounded(y3)}Z`;
+// ---------- DonutListPlot (Round C, block 3: parts of a whole, design B) ----------
+// A ring (r 40, stroke 13, gaps of 2 between slices; one slice is a whole ring) with the TOTAL and its caption in the middle (money: the
+// number in lakh or crore, the word in the caption), and a list beside it (under it when there is no room): a dot, the name, the value and
+// the share, biggest first. The frame hands at most 7 parts: 6 in the validated colours and a 7th (one more part, or "Others", the rest
+// added up, whose names show under its row while it is picked) in a quiet grey. Hover, a tap or the keys on a slice OR a row pick both:
+// the others dim (opacity), the middle shows the picked part, and a dark tooltip says "Engineering · 10 people · 32%". It draws in once
+// (the ring sweeps, rt2-draw in a mask; the total counts up); never under reduced motion. Built from `data` only, the rows given.
+const C40 = 2 * Math.PI * 40;
+const slotColor = (i) => (i < 6 ? colorVar(i) : "var(--ds-text-3)");
+// the middle's number and its scale word: ₹12.4 + "lakh", ₹1.2 + "crore"; a count as it is
+function centreWords(v, unit, withUnit) {
+  const n = Math.round(Number(v) || 0);
+  if (unit === "₹" && Math.abs(n) >= 1e7) return [`₹${(n / 1e7).toFixed(1).replace(/\.0$/, "")}`, "crore"];
+  if (unit === "₹" && Math.abs(n) >= 1e5) return [`₹${(n / 1e5).toFixed(1).replace(/\.0$/, "")}`, "lakh"];
+  return [withUnit(n, unit === "₹" ? "₹" : ""), ""];
 }
-export function DonutPlot({ data, total, unit, active, onActive, onTip = () => {}, tip = false, height, prefix, withUnit, draw = false, share = (v) => `${v}%` }) {
-  const [ref, w] = useWidth();
+export const wholeShare = (p) => (p > 0 && p < 1 ? "<1%" : `${Math.round(p)}%`);
+export function DonutListPlot({ data, total, unit, active, onActive, onTip = () => {}, tip = false, prefix, withUnit, draw = false, caption = "" }) {
   const shown = useCountUp(total, draw);
-  const cx = w / 2, cy = height / 2;
-  const r1 = Math.max(20, Math.min(w / 2 - 56, height / 2 - 24)), r0 = r1 * 0.66;
+  const a = active != null && data[active] ? active : null;
+  const one = data.length === 1;
+  const gap = one ? 0 : 2;
   let at = 0;
   const parts = data.map((d) => {
-    const sweep = total ? (d.value / total) * 360 : 0;
-    const p = { ...d, a0: at, a1: at + sweep, mid: at + sweep / 2, pct: total ? (d.value / total) * 100 : 0 };
-    at += sweep;
+    const len = total ? (d.value / total) * C40 : 0;
+    const p = { ...d, start: at, len, mid: at + len / 2, pct: total ? (d.value / total) * 100 : 0 };
+    at += len;
     return p;
   });
-  const pad = parts.length > 1 ? 0.8 : 0;
-  const a = active != null && parts[active] ? active : null;
-  const tipPos = a != null ? arcPoint(cx, cy, r1 + 6, parts[a].mid) : null;
+  const words = (p) => `${p.labelWords} · ${withUnit(p.value, unit)} · ${wholeShare(p.pct)}`;
+  const tipAt = a != null ? (() => { const ang = (parts[a].mid / C40) * 2 * Math.PI - Math.PI / 2; return [50 + 47 * Math.cos(ang), 50 + 47 * Math.sin(ang)]; })() : null;
+  const centre = a != null ? parts[a] : null;
+  const [big, scale] = centreWords(centre ? centre.value : draw ? shown : total, unit, withUnit);
   return (
-    <div className={`ds-chart__donut ds-plot ds-plot--donut${draw ? " is-drawing" : ""}`} ref={ref} style={{ height }} onPointerLeave={() => onTip(false)}>
-      {w > 0 && (
-        <svg className="ds-plot__svg" width={w} height={height} viewBox={`0 0 ${w} ${height}`} aria-hidden="true" focusable="false">
-          <PatternDefs prefix={prefix} count={data.length} />
+    <div className={`ds-plot ds-plot--donutlist${draw ? " is-drawing" : ""}`} data-total={total} onPointerLeave={(e) => { if (e.pointerType === "mouse") { onActive(null); onTip(false); } }}>
+      <div className="ds-donut__ring">
+        <svg className="ds-donut__svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
           {draw && (
             <defs>
-              <mask id={`${prefix}-sweep`} maskUnits="userSpaceOnUse" x="0" y="0" width={w} height={height}>
-                <circle className="ds-plot__reveal ds-plot__reveal--ring" stroke="#fff" fill="none" cx={cx} cy={cy} r={(r0 + r1) / 2} strokeWidth={r1 - r0 + 12} pathLength="24" transform={`rotate(-90 ${cx} ${cy})`} />
+              <mask id={`${prefix}-sweep`} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+                <circle className="ds-plot__reveal ds-plot__reveal--ring" stroke="#fff" fill="none" cx="50" cy="50" r="40" strokeWidth="20" pathLength="24" transform="rotate(-90 50 50)" />
               </mask>
             </defs>
           )}
-          <g mask={draw ? `url(#${prefix}-sweep)` : undefined}>
-            {parts.map((p, i) => (parts.length === 1
-              ? <path key={p.label} className={`ds-plot__slice${a === i ? " is-active" : ""}`} data-index={i} fillRule="evenodd" fill={`url(#${prefix}-p${i})`}
-                  d={`M${cx - r1},${cy}a${r1},${r1} 0 1 0 ${2 * r1},0a${r1},${r1} 0 1 0 ${-2 * r1},0ZM${cx - r0},${cy}a${r0},${r0} 0 1 0 ${2 * r0},0a${r0},${r0} 0 1 0 ${-2 * r0},0Z`}
-                  {...hitProps(i, onActive, onTip)} />
-              : <path key={p.label} className={`ds-plot__slice${a === i ? " is-active" : ""}`} data-index={i} fill={`url(#${prefix}-p${i})`} d={slicePath(cx, cy, r0, r1, p.a0 + pad, Math.max(p.a0 + pad + 0.1, p.a1 - pad))}
-                  {...hitProps(i, onActive, onTip)} />))}
+          <circle className="ds-donut__track" cx="50" cy="50" r="40" />
+          <g mask={draw ? `url(#${prefix}-sweep)` : undefined} transform="rotate(-90 50 50)">
+            {parts.map((p, i) => (
+              <circle key={p.label} className={`ds-donut__slice${a != null && a !== i ? " is-dim" : ""}${a === i ? " is-active" : ""}`} data-index={i} data-value={p.value}
+                cx="50" cy="50" r="40" fill="none" style={{ stroke: slotColor(i) }}
+                strokeDasharray={one ? undefined : `${Math.max(0.01, p.len - gap)} ${C40}`} strokeDashoffset={one ? undefined : -(p.start + gap / 2)}
+                {...hitProps(i, onActive, onTip)} />
+            ))}
           </g>
-          {parts.map((p) => {
-            if (p.pct < 3) return null;   // parts under 3% are named in the legend and table only
-            const [x, y] = arcPoint(cx, cy, r1 + 14, p.mid);
-            return <text key={p.label} className="ds-plot__direct ds-plot__share" x={x} y={y} textAnchor={x > cx + 1 ? "start" : x < cx - 1 ? "end" : "middle"} dominantBaseline="central">{share(p.pct)}</text>;
-          })}
         </svg>
-      )}
-      <div className="ds-chart__center" aria-hidden="true"><strong>{withUnit(draw ? Math.round(shown) : total, unit === "₹" ? "₹" : "")}</strong>{unit && unit !== "₹" && unit !== "%" && <span>{unit}</span>}</div>
-      {w > 0 && tip && a != null && (
-        <Tip x={tipPos[0]} y={tipPos[1]} w={w} title={parts[a].labelWords ?? String(parts[a].label)} below={tipPos[1] < cy}
-          lines={[{ swatch: null, name: "", value: `${withUnit(parts[a].value, unit)} (${share(parts[a].pct)})` }]} />
-      )}
+        <div className="ds-donut__centre" aria-hidden="true" data-centre={centre ? centre.value : total}>
+          <strong>{big}</strong>
+          <span>{centre ? centre.labelWords : [scale, caption].filter(Boolean).join(" · ")}</span>
+        </div>
+        {tip && centre && (
+          <div className="ds-plot__tip ds-plot__tip--dark ds-donut__tip" style={{ left: `${tipAt[0]}%`, top: `${tipAt[1]}%` }} aria-hidden="true" data-tip="">
+            <strong className="ds-plot__tip-title">{words(centre)}</strong>
+          </div>
+        )}
+      </div>
+      <ul className="ds-donut__list" aria-hidden="true">
+        {parts.map((p, i) => (
+          <li key={p.label} className={`ds-donut__row${a != null && a !== i ? " is-dim" : ""}${a === i ? " is-active" : ""}`} data-index={i} {...hitProps(i, onActive, onTip)}>
+            <i className="ds-donut__dot" style={{ background: slotColor(i) }} />
+            <span className="ds-donut__name">{p.labelWords}</span>
+            <b className="ds-donut__value">{withUnit(p.value, unit === "₹" ? "₹" : "")}</b>
+            <span className="ds-donut__share">{wholeShare(p.pct)}</span>
+            {p.members && a === i && <span className="ds-donut__members">{p.members.join(", ")}</span>}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

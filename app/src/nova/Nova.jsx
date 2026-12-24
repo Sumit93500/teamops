@@ -26,7 +26,7 @@ import { waitingFor } from "../data/waiting.js";
 import { findablePages } from "../shell/Sidebar.jsx";
 import { helpFor, guideAnswers } from "../pages/Help.jsx";
 import { readLocationOnce } from "../ui/readLocation.js";   // NV2: a punch confirmed in Nova reads the location once, on the press
-import { BarChart, AreaChart } from "../components/charts/Charts.jsx";   // NV2: charts by asking
+import { DonutList, FlowArea } from "../components/charts/Charts.jsx";   // NV2: charts by asking
 import "../design/nv2.css";
 import { openable } from "../shell/appNav.js";
 import { can } from "../../../assets/js/core/rbac.js";
@@ -130,8 +130,8 @@ function ResultCard({ card, id }) {
   if (card?.kind === "chart") return (
     <div className="nova-card nova-card--chart" data-chart-type={card.type}>
       {card.type === "area"
-        ? <AreaChart chart={card.chart} id={`nova-chart-${id}`} height={170} labelHeader="Day" />
-        : <BarChart chart={card.chart} id={`nova-chart-${id}`} height={190} labelHeader="Kind" />}
+        ? <FlowArea chart={card.chart} id={`nova-chart-${id}`} height={170} labelHeader="Day" />
+        : <DonutList chart={card.chart} id={`nova-chart-${id}`} labelHeader="Kind" caption={card.chart.unit ?? ""} />}   {/* Round C, block 3: parts of a whole */}
     </div>
   );
   return null;

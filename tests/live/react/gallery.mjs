@@ -60,10 +60,12 @@ async function open(width, theme) {
 for (const width of [1280, 412]) for (const theme of ["light", "dark"]) {
   const tag = `${width}.${theme}`;
   const { ctx, t, errs } = await open(width, theme);
+  // ROUNDC (block 3): the charts' drawing is a lazy chunk; on a cold load it can come after the 300 ms wait
+  await t.waitForFunction(() => document.querySelector("#g-rate-chart .ds-plot__svg") && document.querySelector("#g-leave-types .ds-donut__svg"), null, { timeout: 15000 }).catch(() => {});
   const g = await t.evaluate(() => ({
-    stats: document.querySelectorAll(".stat-strip .stat").length, cols: document.querySelectorAll(".chart .chart__col").length,
-    readout: document.querySelector(".chart__readout")?.textContent, readoutShown: document.querySelector(".chart__readout")?.getClientRects().length > 0,
-    bars: document.querySelectorAll(".bar-row").length, rows: document.querySelectorAll(".table tbody tr").length, pager: document.querySelector(".pagination span")?.textContent ?? "(none)",
+    stats: document.querySelectorAll(".stat-strip .stat").length, cols: document.querySelectorAll("#g-rate-chart .ds-chart__table tbody tr").length,   /* ROUNDC (block 3): the column chart and bar rows went; their demos are a FlowArea and a DonutList */
+    readout: document.querySelector("#g-rate-chart .ds-chart__readout")?.textContent, readoutShown: document.querySelector("#g-rate-chart .ds-chart__readout")?.getClientRects().length > 0,
+    bars: document.querySelectorAll("#g-leave-types .ds-donut__row").length, rows: document.querySelectorAll(".table tbody tr").length, pager: document.querySelector(".pagination span")?.textContent ?? "(none)",
     sortable: document.querySelectorAll("th.is-sortable").length, search: Boolean(document.querySelector(".input--search")), exp: [...document.querySelectorAll(".table__toolbar .btn, .table__toolbar .tx-btn--export")].some((b) => b.textContent.trim() === "Export"),   /* RT4b: Export is the table's menu (Excel, PDF, CSV) */
     tabs: document.querySelectorAll(".tabs__tab").length, badges: document.querySelectorAll(".gallery__row .badge").length, person: document.querySelector(".gallery__section > .table__user .table__user-name")?.textContent,
     steps: document.querySelectorAll(".stepper__step").length, empty: [...document.querySelectorAll(".empty__title")].map((e) => e.textContent), notBuilt: document.querySelectorAll("[data-not-implemented]").length,
@@ -74,14 +76,14 @@ for (const width of [1280, 412]) for (const theme of ["light", "dark"]) {
   check(`G.${tag}`, `everything drawn at ${width} ${theme}`, okG, j(g));
 
   // K: the chart
-  const hint = width === 412 ? "Tap a bar for its value" : "Select a bar for its value";
-  await t.click(".chart__col:nth-child(4)"); await t.waitForTimeout(100);
-  const k1 = await t.evaluate(() => [document.querySelector(".chart__readout").textContent, document.querySelector(".chart__col:nth-child(4)").classList.contains("is-selected")]);
-  await t.focus(".chart__col:nth-child(6)"); await t.waitForTimeout(100);
-  const k2 = await t.evaluate(() => document.querySelector(".chart__readout").textContent);
-  const cue = await t.evaluate(() => [...document.querySelectorAll(".chart__bar")].map((b) => [b.className.replace("chart__bar", "").trim() || "plain", getComputedStyle(b).backgroundImage !== "none"]));
-  const cueOk = cue.every(([kind, has]) => (kind === "plain" ? !has : has)) && new Set(cue.map(([k]) => k)).size === 5;
-  check(`K.${tag}`, "the readout: hint, click, focus; a pattern on every colour-only bar", g.readout === hint && k1[0] === "Thu, 17 Sep: Absent" && k1[1] && k2 === "Sat, 19 Sep: On leave" && cueOk, j([g.readout, k1, k2, cue]));
+  // ROUNDC (block 3): the readout of the FlowArea demo: at rest the peak; Home and End move it to the first and last day of the table
+  const th = await t.evaluate(() => [...document.querySelectorAll("#g-rate-chart .ds-chart__table tbody th")].map((x) => x.textContent));
+  await t.focus("#g-rate-chart .ds-chart__plot"); await t.keyboard.press("Home"); await t.waitForTimeout(100);
+  const k1 = await t.evaluate(() => document.querySelector("#g-rate-chart .ds-chart__readout").textContent);
+  await t.keyboard.press("End"); await t.waitForTimeout(100);
+  const k2 = await t.evaluate(() => document.querySelector("#g-rate-chart .ds-chart__readout").textContent);
+  await t.evaluate(() => document.activeElement?.blur());
+  check(`K.${tag}`, "the readout: the peak at rest; Home and End read the first and the last day", g.readout?.startsWith("Peak: ") && th.length === 14 && k1.startsWith(`${th[0]}:`) && k2.startsWith(`${th[13]}:`), j([g.readout, th[0], k1, th[13], k2]));
 
   // T: the table
   const names = () => t.evaluate(() => [...document.querySelectorAll(".table tbody tr")].map((r) => r.querySelector(".table__user-name")?.textContent ?? r.textContent.trim()));
@@ -241,7 +243,6 @@ for (const width of [1280, 412]) for (const theme of ["light", "dark"]) {
   if (theme === "light") await t.locator(".gallery__foundation").screenshot({ path: path.join(SHOTS, `foundation-${width}-${theme}.png`) });
 
   await t.evaluate(() => document.querySelectorAll(".toast").forEach((x) => x.remove()));
-  await t.click(".chart__col:nth-child(4)");
   await t.screenshot({ path: path.join(SHOTS, `gallery-${width}-${theme}.png`), fullPage: true, animations: "disabled" });
   await ctx.close();
 }

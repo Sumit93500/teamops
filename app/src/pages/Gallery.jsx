@@ -9,14 +9,13 @@ import { useToast } from "../ui/Toast.jsx";
 import Modal from "../components/Modal.jsx";
 import { useConfirm } from "../components/Confirm.jsx";
 import Table from "../components/Table.jsx";
-import { ColumnChart, BarRows } from "../components/Charts.jsx";
 import { StatStrip, StatCard, EmptyState, Badge, PersonCell, Stepper, NotBuilt, Tabs } from "../components/Basics.jsx";
 import { todayIso } from "../../../assets/js/ui/leave-view.js";
 import { PageHeader, Card as DsCard, HeroCard, KpiCard, Pill } from "../components/Layout.jsx";
 import { FilterBar, DateRange, FilterSelect, FilterSearch, SelectField, Segmented, Toggle, IconButton, DownloadMenu, rangeWords } from "../components/Controls.jsx";
 import { ICON as DSICON } from "../components/icons.jsx";
 import { tabTitle } from "../data/company.js";
-import { AreaChart, BarChart, DonutChart, IndiaMap } from "../components/charts/Charts.jsx";
+import { FlowArea, ModernBars, DonutList, IndiaMap } from "../components/charts/Charts.jsx";
 import { addDays } from "../../../assets/js/data/holidays.js";
 
 const DAYS = [52, 91, 93, 0, 92, 94, 90, 53, 48, 89, 95, 70, 88, 93].map((h, i) => ({
@@ -121,20 +120,35 @@ function ChartsGallery() {
       <PageHeader title="Charts and map" level={2} id="g-charts" subtitle="Sample data in the chart-data contract; the drawing loads on first use"
         breadcrumb={[{ label: "Gallery", to: "/gallery" }, { label: "Charts and map" }]} />
       <div className="gallery__charts">
-        <DsCard id="g-area" title={c.area.title} meta="AreaChart"><AreaChart id="g-area-chart" chart={c.area} dateFilter today={today} /></DsCard>
-        <DsCard id="g-donut" title={c.donut.title} meta="DonutChart"><DonutChart id="g-donut-chart" chart={c.donut} labelHeader="Leave type" /></DsCard>
-        <DsCard id="g-grouped" title={c.grouped.title} meta="BarChart, grouped"><BarChart id="g-grouped-chart" chart={c.grouped} labelHeader="Day" /></DsCard>
-        <DsCard id="g-stacked" title={c.stacked.title} meta="BarChart, stacked"><BarChart id="g-stacked-chart" chart={c.stacked} stacked labelHeader="Month" /></DsCard>
+        <DsCard id="g-area" title={c.area.title} meta="FlowArea"><FlowArea id="g-area-chart" chart={c.area} dateFilter today={today} /></DsCard>
+        <DsCard id="g-donut" title={c.donut.title} meta="DonutList"><DonutList id="g-donut-chart" chart={c.donut} labelHeader="Leave type" caption="days" /></DsCard>
+        <DsCard id="g-grouped" title={c.grouped.title} meta="ModernBars, grouped"><ModernBars id="g-grouped-chart" chart={c.grouped} labelHeader="Day" /></DsCard>
+        <DsCard id="g-stacked" title={c.stacked.title} meta="ModernBars, stacked"><ModernBars id="g-stacked-chart" chart={c.stacked} stacked labelHeader="Month" /></DsCard>
       </div>
       <DsCard id="g-map" title={c.map.title} meta="IndiaMap"><IndiaMap id="g-map-chart" chart={c.map} /></DsCard>
       <h3 className="gallery__subhead">Chart cases</h3>
       <div className="gallery__charts">
-        <DsCard id="g-empty" title={c.empty.title} meta="Empty"><AreaChart id="g-empty-chart" chart={c.empty} /></DsCard>
-        <DsCard id="g-one" title={c.one.title} meta="One point"><BarChart id="g-one-chart" chart={c.one} labelHeader="Department" /></DsCard>
-        <DsCard id="g-many" title={c.many.title} meta="Many points"><AreaChart id="g-many-chart" chart={c.many} dateFilter today={today} /></DsCard>
-        <DsCard id="g-negative" title={c.negative.title} meta="Negative values"><BarChart id="g-negative-chart" chart={c.negative} labelHeader="Month" /></DsCard>
-        <DsCard id="g-long" title={c.long.title} meta="Long labels, bars"><BarChart id="g-long-chart" chart={c.long} horizontal labelHeader="Department" /></DsCard>
-        <DsCard id="g-long-cols" title={c.long.title} meta="Long labels, columns"><BarChart id="g-long-cols-chart" chart={c.long} labelHeader="Department" /></DsCard>
+        <DsCard id="g-empty" title={c.empty.title} meta="Empty"><FlowArea id="g-empty-chart" chart={c.empty} /></DsCard>
+        <DsCard id="g-one" title={c.one.title} meta="One point"><ModernBars id="g-one-chart" chart={c.one} labelHeader="Department" /></DsCard>
+        <DsCard id="g-many" title={c.many.title} meta="Many points"><FlowArea id="g-many-chart" chart={c.many} dateFilter today={today} /></DsCard>
+        <DsCard id="g-negative" title={c.negative.title} meta="Negative values"><ModernBars id="g-negative-chart" chart={c.negative} labelHeader="Month" /></DsCard>
+        <DsCard id="g-long" title={c.long.title} meta="Long labels, bars"><ModernBars id="g-long-chart" chart={c.long} horizontal labelHeader="Department" /></DsCard>
+        <DsCard id="g-long-cols" title={c.long.title} meta="Long labels, columns"><ModernBars id="g-long-cols-chart" chart={c.long} labelHeader="Department" /></DsCard>
+      </div>
+      <h3 className="gallery__subhead">FlowArea and DonutList cases</h3>
+      <div className="gallery__charts">
+        <DsCard id="g-peak" title="Leave requests, a busy September" meta="FlowArea, zeros after the peak"><FlowArea id="g-peak-chart" chart={{ title: "Leave requests sent per month", unit: "requests",
+          labels: ["2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"], series: [{ name: "Requests", values: [1, 1, 7, 0, 0, 0] }] }} labelHeader="Month" /></DsCard>
+        <DsCard id="g-flat" title="Leave requests, none sent" meta="FlowArea, all zero"><FlowArea id="g-flat-chart" chart={{ title: "Leave requests sent per month", unit: "requests", empty: true, emptyReason: "no-records",
+          labels: ["2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09"], series: [{ name: "Requests", values: [0, 0, 0, 0, 0, 0] }] }} labelHeader="Month" calm="No leave requests in these 6 months." /></DsCard>
+        <DsCard id="g-one-part" title="Headcount, one department" meta="DonutList, one part"><DonutList id="g-one-part-chart" chart={{ title: "Headcount by department", unit: "people",
+          labels: ["Engineering"], series: [{ name: "People", values: [12] }] }} labelHeader="Department" caption="people" /></DsCard>
+        <DsCard id="g-many-parts" title="Headcount, nine departments" meta="DonutList, Others"><DonutList id="g-many-parts-chart" chart={{ title: "Headcount by department", unit: "people",
+          labels: ["Engineering", "Sales", "Operations", "Finance", "Human Resources", "Customer Success", "Legal", "Design", "Facilities"], series: [{ name: "People", values: [10, 7, 5, 3, 2, 2, 1, 1, 1] }] }} labelHeader="Department" caption="people" /></DsCard>
+        <DsCard id="g-money-parts" title="Payroll by department" meta="DonutList, money"><DonutList id="g-money-parts-chart" chart={{ title: "Payroll cost by department", unit: "₹",
+          labels: ["Engineering", "Sales", "Operations"], series: [{ name: "Gross pay", values: [1240000, 615000, 380500] }] }} labelHeader="Department" caption="gross pay" /></DsCard>
+        <DsCard id="g-no-people" title="Headcount, nobody yet" meta="DonutList, empty"><DonutList id="g-no-people-chart" chart={{ title: "Headcount by department", unit: "people",
+          labels: ["Engineering", "Sales"], series: [{ name: "People", values: [0, 0] }] }} labelHeader="Department" caption="people" emptyTitle="No people yet" emptyNext="Add people to departments to see them here." /></DsCard>
       </div>
     </section>
   );
@@ -176,10 +190,10 @@ function Content() {
         </Card>
         <div className="grid grid-main-aside">
           <Card title="Attendance rate, last 14 days">
-            <ColumnChart days={DAYS} label="Attendance rate for the last 14 days" />
+            <FlowArea id="g-rate-chart" chart={{ title: "Attendance rate", unit: "%", labels: DAYS.map((d) => d.date), series: [{ name: "Rate", values: DAYS.map((d) => (d.modifier === "muted" ? null : d.height)) }] }} label="Attendance rate for the last 14 days" height={200} />
           </Card>
           <Card title="Leave by type">
-            <BarRows rows={[{ label: "Casual", value: "12", percent: 60 }, { label: "Sick", value: "5", percent: 25 }, { label: "Work from home", value: "3", percent: 15 }]} />
+            <DonutList id="g-leave-types" chart={{ title: "Leave by type", unit: "days", labels: ["Casual", "Sick", "Work from home"], series: [{ name: "Days", values: [12, 5, 3] }] }} labelHeader="Leave type" caption="days" />
           </Card>
         </div>
         <Table title="Employees" columns={columns} rows={users} filter="Search employees" exportName="gallery-employees" pageSize={5} initialSort={{ key: "name", dir: "ascending" }}

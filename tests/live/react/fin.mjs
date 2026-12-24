@@ -76,10 +76,16 @@ const read0 = (t) => t.evaluate(() => {
   // RT2: one status vocabulary on both sides (Rejected/Declined -> Denied, Cancelled -> Withdrawn); the new sortable Status/Decision headings are read past
   const tx = (s) => s.replace(/\s+/g, " ").replace(/ ?Entered as text/g, "").trim().replace(/\b(Rejected|Declined)\b/g, "Denied").replace(/\bCancelled\b/g, "Withdrawn").replace(/\bPending (?=With )/g, "").replace(/\bWaiting (?=\u20b9)/g, "Pending ");   // RT2: the Pending pill before an expense's stage; a salary proposal's Waiting is the shared Pending
   const rt2Sort = (c) => c.classList.contains("sort-btn") && /^(Status|Decision)\b/.test(c.textContent.trim());
+  // ROUNDC (block 3): Spend by category and Tax regime are DonutLists on the new side (biggest first, the total in the middle, a share
+  // column); the old side's bar rows are in the category order. Both are read as their "<name> <value>" pairs in name order, each in
+  // the place of the block's text (the DOM is left alone: React keeps drawing it), and the chart's own table and buttons are read past
+  const blocks = [...m.querySelectorAll(".ds-chart--donutlist")].map((c) => [c, [...c.querySelectorAll(".ds-chart__table tbody tr")].map((r) => `${tx(r.cells[0].textContent)} ${tx(r.cells[1].textContent)}`)])
+    .concat([...new Set([...m.querySelectorAll(".bar-row")].map((r) => r.parentElement))].map((p) => [p, [...p.querySelectorAll(".bar-row")].map((r) => tx(r.innerText))]));
+  const canonCharts = (text) => blocks.reduce((out, [c, pairs]) => { const own = tx(c.innerText); return own && out.includes(own) ? out.replace(own, pairs.sort().join(" ")) : out; }, text);
   return {
-    text: tx(m.innerText),
-    controls: [...m.querySelectorAll("button, a.btn, input, select, textarea")].filter((c) => vis(c) && !rt2Sort(c)).map((c) => [c.tagName, tx(c.tagName === "TEXTAREA" ? "" : c.textContent) || tx(c.getAttribute("aria-label") || c.name || c.id || ""), c.disabled ?? null, c.type === "radio" || c.type === "checkbox" ? c.checked : c.value ?? null]),
-    tables: [...m.querySelectorAll("table")].map((tb) => [...tb.querySelectorAll("tbody tr")].filter(vis).map((r) => [...r.cells].map((c) => tx(c.innerText)))),
+    text: canonCharts(tx(m.innerText)),
+    controls: [...m.querySelectorAll("button, a.btn, input, select, textarea")].filter((c) => vis(c) && !rt2Sort(c) && !c.closest(".ds-chart") /* ROUNDC (block 3) */).map((c) => [c.tagName, tx(c.tagName === "TEXTAREA" ? "" : c.textContent) || tx(c.getAttribute("aria-label") || c.name || c.id || ""), c.disabled ?? null, c.type === "radio" || c.type === "checkbox" ? c.checked : c.value ?? null]),
+    tables: [...m.querySelectorAll("table:not(.ds-chart__table)")   /* ROUNDC (block 3): a chart's own table is read past */].map((tb) => [...tb.querySelectorAll("tbody tr")].filter(vis).map((r) => [...r.cells].map((c) => tx(c.innerText)))),
     hiddenIds: [...m.querySelectorAll("[id]")].filter((e) => e.hidden).map((e) => (/^reason-\d+$|^_r_\w*_$/.test(e.id) ? "reason" : e.id)).sort(),
     cal: [...m.querySelectorAll(".calendar__day")].map((c) => c.className.replace("calendar__day ", "")).join("|"),
   };
@@ -284,7 +290,7 @@ async function phoneCards(letter, list) {
   for (const [who, page] of list) {
     const o = await open(O, who, page, { width: 412 }), n = await open(N, who, page, { width: 412 });
     await o.t.waitForTimeout(700);
-    const cards = async (t) => { await stripP4a(t); return t.evaluate(() => [...document.querySelectorAll("main table")].map((tb) => ({ cards: tb.hasAttribute("data-cards"),
+    const cards = async (t) => { await stripP4a(t); return t.evaluate(() => [...document.querySelectorAll("main table:not(.ds-chart__table)")   /* ROUNDC (block 3) */].map((tb) => ({ cards: tb.hasAttribute("data-cards"),
       rows: [...tb.querySelectorAll("tbody tr")].map((r) => [...r.cells].map((c) => `${c.dataset.label}|${c.dataset.cardPart}|${c.querySelector(".table__more") ? "more" : ""}|${getComputedStyle(c).display}`)) }))); };
     let [a, b] = [await cards(o.t), await cards(n.t)];
     // F2: the Tax page's Actions cell held only Challan (not built, no longer drawn), so on a phone the empty cell is hidden

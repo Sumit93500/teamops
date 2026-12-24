@@ -183,9 +183,11 @@ if (ONLY.includes("I")) {
   const needs = async (id) => home[id] ?? null;
   check("I1", "the numbers: 4 open (the finished one is not), 1 overdue (the urgent one, 30 h old), 2 assigned to Isha (the reset and the access request), 2 unassigned, 1 awaiting approval",
     j([await kpi(n.t, "kpi-open"), await needs("it-overdue"), await kpi(n.t, "kpi-mine"), await needs("it-unassigned"), await kpi(n.t, "kpi-awaiting")]) === j(["4", "1 IT request is overdue", "2", "2 IT requests have nobody on it yet", "1"]), j([await kpi(n.t, "kpi-open"), await needs("it-overdue"), await kpi(n.t, "kpi-mine"), await needs("it-unassigned"), await kpi(n.t, "kpi-awaiting")]));
-  const bars = await n.t.evaluate(() => [...document.querySelectorAll("#type-bars .bar-row")].map((r) => r.innerText.replace(/\s+/g, " ").trim()));
-  check("I2", "open requests by type are horizontal bars ranked by count: IT issue 2 first", bars[0] === "IT issue 2" && bars.length >= 3, j(bars));
-  const sbars = await n.t.evaluate(() => [...document.querySelectorAll("#status-bars .bar-row")].map((r) => r.innerText.replace(/\s+/g, " ").trim()));
+  // ROUNDC (block 3): by type and by status are DonutLists; their tables list every part, biggest first, as "<name> <count>"
+  const rowsOf = (id) => n.t.evaluate((id) => [...document.querySelectorAll(`#${id} .ds-chart__table tbody tr`)].map((r) => [...r.cells].slice(0, 2).map((c) => c.textContent.trim()).join(" ")), id);
+  const bars = await rowsOf("type-bars");
+  check("I2", "open requests by type, ranked by count (ROUNDC: a DonutList): IT issue 2 first", bars[0] === "IT issue 2" && bars.length >= 3, j(bars));
+  const sbars = await rowsOf("status-bars");
   check("I3", "requests by status: every status has its bar, with its count", sbars.length === 7 && sbars.includes("Open 2") && sbars.includes("Done 1") && sbars.includes("Awaiting approval 1"), j(sbars));
   check("I4", "the overdue list names the urgent laptop request with an 'Overdue by' time", (await text(n.t, "#overdue-table")).includes("Laptop won't boot") && /Overdue by 26 h/.test(await text(n.t, "#overdue-table")), await text(n.t, "#overdue-table"));
   check("I5", "assigned to you: the password reset, with its status chip and due time", (await text(n.t, "#mine-table")).includes("Reset Arjun's password") && /In progress/.test(await text(n.t, "#mine-table")), await text(n.t, "#mine-table"));
@@ -802,7 +804,7 @@ if (ONLY.includes("X")) {
     const bad = [];
     for (const [who, page, q] of XPAGES) {
       await go(n, page, who, q);
-      const r = await n.t.evaluate(() => ({ page: document.documentElement.scrollWidth <= window.innerWidth + 1, wide: [...document.querySelectorAll("main table")].filter((tb) => tb.scrollWidth > (tb.closest(".table-wrap, .ds-card__body, .card, main")?.clientWidth ?? 0) + 2).map((tb) => `${tb.id}:${tb.scrollWidth}>${tb.closest(".table-wrap, .ds-card__body, .card, main")?.clientWidth}`) }));
+      const r = await n.t.evaluate(() => ({ page: document.documentElement.scrollWidth <= window.innerWidth + 1, wide: [...document.querySelectorAll("main table")].filter((tb) => !tb.closest(".visually-hidden") /* ROUNDC (block 3): a chart's screen-reader table is not laid out for the eye; shown, it scrolls in its own wrap */ && tb.scrollWidth > (tb.closest(".table-wrap, .ds-card__body, .card, main")?.clientWidth ?? 0) + 2).map((tb) => `${tb.id}:${tb.scrollWidth}>${tb.closest(".table-wrap, .ds-card__body, .card, main")?.clientWidth}`) }));
       if (!r.page || r.wide.length) bad.push(`${who} ${page}${q} ${j(r)}`);
       await SHOT(n.t, `x-${path.basename(page, ".html")}${q ? "-" + q.slice(4) : ""}-${who}-${w}-${theme}`);
     }

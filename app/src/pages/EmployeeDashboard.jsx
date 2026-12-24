@@ -22,20 +22,19 @@ import {
   shortDate, whenText, plural, monthShort, nameOf, showReason,
 } from "../../../assets/js/ui/leave-view.js";
 import { hoursText, dayBadge } from "../../../assets/js/ui/attendance-view.js";
-import { barRow } from "../../../assets/js/ui/chart.js";
 import { hoursChart, leaveBalanceChart, valuesOf } from "../../../assets/js/data/chart-data.js";
 import Frame from "../ui/Frame.jsx";
 import Nodes from "../ui/Nodes.jsx";
 import { StatStrip, StatCard } from "../components/Basics.jsx";
 import { VisitsToday } from "../ui/visits.jsx";   // CV1
-import { ColumnChart } from "../components/Charts.jsx";
+import { FlowArea, ModernBars } from "../components/charts/Charts.jsx";   // Round C, block 3
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { pageUrl } from "../routes.js";
 import { withSessions } from "../ui/sessionsList.js";   // CI2: a day's sessions in the Hours cell
 
 const PAGE = "dashboard/employee.html";
 import { statusPillEl } from "../components/StatusPill.jsx";
-const CHART_DAYS = 14, RECENT_DAYS = 5, LOOK_BACK = 31, SHOWN_DECISIONS = 3, MARKER = 6;
+const CHART_DAYS = 14, RECENT_DAYS = 5, LOOK_BACK = 31, SHOWN_DECISIONS = 3;
 const SHORT = { casual: "Casual", sick: "Sick", earned: "Earned", wfh: "WFH" };
 const ICONS = {
   present: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2",
@@ -56,26 +55,20 @@ const isOff = (day) => day.status === "weekend" || day.status === "weekly-off" |
 const asOld = (day) => (day.status === "short-leave" ? { ...day, status: "half-day" } : day.status === "weekly-off" ? { ...day, status: "weekend" } : day);
 const requestName = (r) => (r.issue ? `Regularization, ${formatDay(r.date)}` : `${typeLabel(r.type)}, ${requestDates(r)}`);
 
-// One day's bar (employee-dashboard.js barLook), as round 4's chart takes it.
-function barLook(date, minutes, mark) {
-  const look = (modifier, height, what) => ({ date, modifier, height, what });
+// One day of the hours chart (Round C, block 3: a FlowArea point; was round 4's bar): [hours or null (a gap), the day's note]. A day off,
+// no data, before joining, after leaving or a day not checked in yet is a gap; leave, an absence or a missing check-out is 0 hours, named in the note.
+function hoursPoint(minutes, mark) {
   switch (mark.kind) {
-    case "off": return look("muted", 0, mark.holiday !== null ? `${mark.holiday}, day off` : "day off");
-    case "no-data": return look("muted", 0, "no data");
-    case "not-joined": return look("muted", 0, "not yet joined");
-    case "left": return look("muted", 0, "after leaving");
-    case "on-leave": return look("leave", MARKER, "on leave");
-    case "in-progress":
-    case "worked": {
-      const hours = (minutes / 60).toFixed(1);
-      const height = Math.min(100, Math.round(minutes / 6));
-      if (mark.kind === "in-progress") return look("progress", height, `${hours} hours so far`);
-      const note = { late: ", late", "half-day": ", half day", absent: ", under 4 hours (absent)" }[mark.status] ?? "";
-      return look("", height, `${hours} hours${note}`);
-    }
-    case "incomplete": return look("incomplete", MARKER, `checked in at ${mark.checkIn}, no check-out`);
-    case "absent": return look("absent", MARKER, "absent");
-    default: return look("", 0, mark.overdue ? "not checked in yet (overdue)" : "not in yet");
+    case "off": return [null, mark.holiday !== null ? `${mark.holiday}, day off` : "day off"];
+    case "no-data": return [null, "no data"];
+    case "not-joined": return [null, "not yet joined"];
+    case "left": return [null, "after leaving"];
+    case "on-leave": return [0, "on leave"];
+    case "in-progress": return [Math.round(minutes / 6) / 10, "so far"];
+    case "worked": return [Math.round(minutes / 6) / 10, { late: "late", "half-day": "half day", absent: "under 4 hours (absent)" }[mark.status] ?? ""];
+    case "incomplete": return [0, `checked in at ${mark.checkIn}, no check-out`];
+    case "absent": return [0, "absent"];
+    default: return [null, mark.overdue ? "not checked in yet (overdue)" : "not in yet"];   // not known yet: a gap, not a drop to 0
   }
 }
 
@@ -120,13 +113,14 @@ function requestItems(leave, corrections, assets) {
   return [item];
 }
 
-function balanceNodes(data) {
+// The leave balance (Round C, block 3: ModernBars, the days left of each type, its allowance in the note; was bar rows) and its words
+function balanceOf(data) {
   const [allowance, pending, left] = ["Allowance", "Pending", "Left"].map((name) => valuesOf(data, name));
   const rows = data.labels.map((type, i) => ({ type, allowance: allowance[i], pending: pending[i], left: left[i] })).filter((r) => r.allowance !== null);
-  const bars = rows.map((r) => barRow(SHORT[r.type], String(r.left), r.allowance ? Math.min(100, Math.max(0, Math.round((r.left / r.allowance) * 100))) : 0));
+  const chart = { title: "Leave left", unit: "days", labels: rows.map((r) => SHORT[r.type]), empty: rows.length === 0,
+    series: [{ name: "Days left", values: rows.map((r) => r.left) }], notes: rows.map((r) => `of ${r.allowance}${r.type === "wfh" ? " this month" : ""}${r.pending ? `, ${r.pending} pending` : ""}`) };
   const lines = rows.map((r) => `${typeLabel(r.type)} is ${r.left} of ${plural(r.allowance, "day", "days")}${r.type === "wfh" ? " this month" : ""}${r.pending ? ` (${r.pending} pending)` : ""}.`);
-  bars.push(el("p", "text-xs text-muted mt-4", lines.join(" ")));
-  return bars;
+  return { chart, words: lines.join(" ") };
 }
 
 function assetOutcome(request) {
@@ -212,9 +206,10 @@ export default function EmployeeDashboard() {
     const minutes = valuesOf(d.hours, "Worked");
     const { from, to } = d.hours.period;
     const worked = minutes.filter((m, i) => m !== null && !d.hours.marks[i].inProgress).map((m) => m / 60);
+    const points = d.hours.labels.map((_, i) => hoursPoint(minutes[i], d.hours.marks[i]));
     chart = {
       range: formatRange(from, to),
-      days: d.hours.labels.map((date, i) => barLook(date, minutes[i], d.hours.marks[i])),
+      data: { title: "Working hours", unit: "hours", labels: d.hours.labels, empty: d.hours.empty, series: [{ name: "Hours worked", values: points.map((p) => p[0]) }], notes: points.map((p) => p[1]) },
       label: worked.length
         ? `Working hours, ${formatRange(from, to)}: ${plural(worked.length, "day", "days")} worked, between ${Math.min(...worked).toFixed(1)} and ${Math.max(...worked).toFixed(1)} hours`
         : `Working hours, ${formatRange(from, to)}: no finished days recorded`,
@@ -242,9 +237,9 @@ export default function EmployeeDashboard() {
               <span className="card__meta" id="hours-range">{chart ? chart.range : "–"}</span>
             </div>
             <div className="card__body">
-              {chart ? <ColumnChart id="hours-chart" days={chart.days} label={chart.label} empty={d.hours.empty} /> : <div className="chart" id="hours-chart" />}
+              {chart ? <FlowArea id="hours-chart" chart={chart.data} label={chart.label} labelHeader="Date" height={220} calm="No hours recorded on these days." /> : <div id="hours-chart" />}
               <p className="text-xs text-muted mt-2" id="hours-note">{chart
-                ? "Weekends and holidays are days off. Short marks: blue is leave, red is absent, amber is a missing check-out."
+                ? "Weekends, holidays and a day before its check-in leave a gap. Leave, an absence and a missing check-out count 0 hours; the tooltip and the table name them."
                 : "Attendance isn't tracked."}</p>
             </div>
           </section>
@@ -263,7 +258,9 @@ export default function EmployeeDashboard() {
               <h3 className="card__title">Leave balance</h3>
               <Link className="link text-sm" to={pageUrl("leave/my-leave.html")}>Details</Link>
             </div>
-            <Nodes className="card__body" id="balance-card" build={() => balanceNodes(d.balanceChart)} deps={[d]} />
+            <div className="card__body" id="balance-card">{(() => { const b = balanceOf(d.balanceChart); return (<>
+              <ModernBars id="balance-bars" chart={b.chart} horizontal labelHeader="Leave type" emptyNext="Your leave types appear here once they are set." />
+              <p className="text-xs text-muted mt-4">{b.words}</p></>); })()}</div>
           </section>
           <section className="card">
             <div className="card__header">

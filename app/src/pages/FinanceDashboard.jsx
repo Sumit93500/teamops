@@ -5,8 +5,8 @@
 // employees (the search box filters the rows as ui/table-filter.js did; Export).
 // F1: the Monthly payroll cost card was a note ("Not charted yet"), so the dashboard had no graph: it now charts the gross pay
 // of the last 6 months, each month's run as the payroll run page reads it (approved: its saved figures; else worked out live,
-// a draft), and the department card draws with the same design-system BarChart as the Admin's headcount (the shared chart
-// theme). The header has Mark attendance, as the Employee dashboard has.
+// a draft), drawn as a FlowArea, and the department card as a DonutList, like the Admin's headcount (Round C, block 3; the shared
+// chart theme). The header has Mark attendance, as the Employee dashboard has.
 import { useEffect, useLayoutEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { runMonth, payrollRun, storedRun, runTotals, payslipTotals } from "../../../assets/js/data/payroll-store.js";
@@ -26,7 +26,7 @@ import DashFrame from "../ui/DashFrame.jsx";   // SD1: the shared dashboard
 import Nodes from "../ui/Nodes.jsx";
 import { StatStrip, StatCard } from "../components/Basics.jsx";
 import { VisitsToday } from "../ui/visits.jsx";   // CV1
-import { BarChart, monthSpan, labelText } from "../components/charts/Charts.jsx";
+import { FlowArea, DonutList, monthSpan, labelText } from "../components/charts/Charts.jsx";   // Round C, block 3
 import { ChartCard } from "../components/charts/ChartCard.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
@@ -169,7 +169,7 @@ export default function FinanceDashboard() {
           <ChartCard id="fin-monthly" permission="payroll:view" hidden={!canPay} title="Monthly payroll cost" metaId="fin-monthly-meta" subtitle={d.monthly ? `Gross pay, ${costSpan}` : "Gross pay"}
             chart={d.monthly} labelHeader="Month" exportName="monthly-payroll-cost"
             foot={<p className="text-xs text-muted mt-2" id="fin-monthly-note">Months with an approved run use its saved figures; the others are worked out from attendance and leave, as drafts.</p>}>
-            {d.monthly && <BarChart id="fin-monthly-chart" chart={d.monthly} label={`Payroll cost per month, ${costSpan}`} labelHeader="Month" latest emptyNext="Figures appear once salaries are set and a month has attendance." />}
+            {d.monthly && <FlowArea id="fin-monthly-chart" chart={d.monthly} label={`Payroll cost per month, ${costSpan}`} labelHeader="Month" calm="No gross pay in these months." emptyNext="Figures appear once salaries are set and a month has attendance." />}
           </ChartCard>
           <section className="card" id="fin-approvals">
             <div className="card__header">
@@ -183,7 +183,7 @@ export default function FinanceDashboard() {
         <div className="grid grid-2">
           <ChartCard permission="payroll:view" hidden={!canPay} title="Payroll cost by department" metaId="fin-dept-meta" subtitle={d.depts ? `Gross pay, ${shortWithYear(d.depts.period)}` : "Gross pay"}
             chart={depts} labelHeader="Department" exportName="payroll-cost-by-department">
-            {depts && <BarChart id="fin-dept-bars" chart={depts} horizontal label={`Payroll cost by department, ${shortWithYear(d.depts.period)}`} labelHeader="Department" emptyNext="Figures appear once this month's payroll has gross pay." />}
+            {depts && <DonutList id="fin-dept-bars" chart={depts} label={`Payroll cost by department, ${shortWithYear(d.depts.period)}`} labelHeader="Department" caption="gross pay" emptyNext="Figures appear once this month's payroll has gross pay." />}
           </ChartCard>
           <section className="card" data-permission="expenses:view" hidden={!canExp || undefined}>
             <div className="card__header">

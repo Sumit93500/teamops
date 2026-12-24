@@ -113,7 +113,7 @@ async function go(n, page) { await n.t.goto(N + "/pages/" + page); await n.t.wai
 // ---------- L: the look audit ----------
 // Documented exceptions (docs/design.md, RT3): colours that ARE the design's tokens, and the shared components the scan can't tell from own ones.
 const EXCEPT = {
-  B: [[/rgb\((29, 78, 216|30, 64, 175)\)/, "the approvals domain colour (--dom-approvals, --dom-approvals-ink)"], [/acc__dot bg rgb\(36, 87, 245\)/, "the Ocean accent's own swatch"],
+  B: [[/rgb\((29, 78, 216|30, 64, 175)\)/, "the approvals domain colour (--dom-approvals, --dom-approvals-ink)"], [/acc__dot bg rgb\(36, 87, 245\)/, "the Ocean accent's own swatch"], [/ds-donut__dot bg rgb\(36, 87, 245\)/, "a chart series' key: a DonutList row's dot in the validated series blue (ROUNDC, block 3)"],
     [/swatch--(admin|emp) bg/, "a role's own swatch"], [/avatar--xl color rgb\(79, 70, 229\)/, "the Admin role's colour on the profile avatar"]],
   P: [[/#assets-table.* "Expired"/, "an asset's warranty state, not a request's status"]],
   X: [[/rs-grid/, "the roster's day grid"], [/ds-chart__table/, "a chart's own table"], [/pf-table/, "the profile's label-and-value list"]],

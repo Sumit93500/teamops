@@ -6,7 +6,7 @@
 // L3: Flagged check-ins, the last 7 days (with attendance:view-all): who, the day, where they checked in and out, and why.
 // F1: the leave chart had no data on the live site (the seed's requests were all sent by 26 Sep 2026, so a 14-day window
 // ending today is empty from 10 Oct on): it now shows the requests sent per month for the last 6 months, with the design
-// system's BarChart (the shared chart theme); "No data in this range." only when none was sent in those months. And the
+// system's FlowArea (Round C, block 3; the shared chart theme); "No data in this range." only when none was sent in those months. And the
 // header has Mark attendance, as the Employee dashboard has.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -30,7 +30,7 @@ import Frame from "../ui/Frame.jsx";
 import Nodes from "../ui/Nodes.jsx";
 import { StatStrip, StatCard } from "../components/Basics.jsx";
 import { VisitsToday, VisitsNoCheckIn } from "../ui/visits.jsx";   // CV1, CV1c
-import { BarChart, monthSpan } from "../components/charts/Charts.jsx";
+import { FlowArea, monthSpan } from "../components/charts/Charts.jsx";   // Round C, block 3
 import { HeatGrid } from "../components/charts/HeatGrid.jsx";
 import { leaveHeat } from "../ui/heatData.js";
 import { ChartCard } from "../components/charts/ChartCard.jsx";
@@ -165,7 +165,7 @@ export default function HrDashboard() {
         <div className="grid grid-main-aside">
           <ChartCard title="Leave requests, last 6 months" metaId="leave-range" subtitle={chartSpan} chart={d.chart} labelHeader="Month" exportName="leave-requests-per-month"
             foot={<p className="text-xs text-muted mt-2" id="leave-note">Each request counts in the month it was sent, whatever its status. This month is still filling in.</p>}>
-            <BarChart id="leave-chart" chart={d.chart} label={`Leave requests sent per month, ${chartSpan}`} labelHeader="Month" latest emptyNext="Leave requests appear here as people send them." />
+            <FlowArea id="leave-chart" chart={d.chart} label={`Leave requests sent per month, ${chartSpan}`} labelHeader="Month" calm="No leave requests in these 6 months." emptyNext="Leave requests appear here as people send them." />
           </ChartCard>
           <section className="card">
             <div className="card__header">

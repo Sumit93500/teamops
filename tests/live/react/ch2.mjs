@@ -1,5 +1,5 @@
 // CH2's harness (bundled Chromium, headless): the shared chart layer, read by meaning (words, classes, computed styles, stored records,
-// file bytes), never by pixels. usage: node ch2.mjs <app dist> <repo root> <shots dir>   [ONLY=ALFTDECKHPSE]
+// file bytes), never by pixels. usage: node ch2.mjs <app dist> <repo root> <shots dir>   [ONLY=ALFTDECKHPSWOQ]
 //   A  the audit's fix: the asset's book value is a line (no area fill); the other charts keep their types
 //   L  one layer, hand-built SVG: no Recharts anywhere; a light grid, a baseline, round ticks, rounded data ends, a pattern per series;
 //      series colours 3:1 and labels 4.5:1 on the card, light and dark, for the default accent and two chosen ones
@@ -13,8 +13,18 @@
 //   H  the heat grid, month by day: My attendance (own days, six kinds with marks), HR (people on leave per day); keyboard; phone
 //   P  phone: one column, no sideways scroll, labels 11 px and up
 //   S  the changed chart pages at 1280 and 412, light and dark: "N of M"
+//   W  (Round C, block 3) FlowArea: the monotone curve stays in its band ("Jul 1, Aug 1, Sep 7, then zeros"), the look (3 px, the
+//      gradient 0.38 to 0, the dashed grid, 3 ticks, the peak's halo, ring and darker label), the dark tooltip on the peak at rest, then
+//      following the pointer and the keys; the table; all zero on the baseline with the calm note; gaps; layered with a legend; draw-in
+//      once; the halo's loop paused while hidden and none under reduced motion; HR's "Leave requests, last 6 months"
+//   O  (Round C, block 3) DonutList: r 40, stroke 13, gaps of 2; the total in the middle (the table's sum) and its caption, lakh for
+//      money; the list beside (under on a phone); hover, tap and keys pick the slice and its row together, the dark tooltip
+//      "Engineering · 4 people · 44%"; at most 7 slices with "Others"; one part a whole ring; all zero "No people yet"; draw-in once
+//   Q  (Round C, block 3) the scan: every page as every role: no chart outside the shared components, no old column-chart or bar-row
+//      class, every chart named and tabled
 //   E2 no page or console error
-// The two mutant probes' anchors: F1 (the money axis shows raw numbers) and T5 (a tooltip leaks a hidden row's value).
+// The mutant probes' anchors: F1 (the money axis shows raw numbers), T5 (a tooltip leaks a hidden row's value), W1 (a cardinal spline),
+// O1 (the middle ignores a slice), O3 (a tooltip names another department).
 // Today is Monday 28 September 2026, 10:00 IST, the seed's data.
 import path from "node:path";
 import fs from "node:fs";
@@ -26,7 +36,7 @@ const EDGE = path.join(HERE, "..", "edge");
 const { chromium } = createRequire(path.join(EDGE, "x.js"))("playwright-core");
 const { useLocalFonts } = await import(new URL("file:///" + path.join(EDGE, "lib", "local-fonts.mjs").replace(/\\/g, "/")).href);
 const [DIST, ROOT, SHOTS] = process.argv.slice(2);
-const ONLY = process.env.ONLY ?? "ALFTDECKHPS";
+const ONLY = process.env.ONLY ?? "ALFTDECKHPSWOQ";
 const PORT = process.env.PORT ?? "9941";
 fs.mkdirSync(SHOTS, { recursive: true });
 const t0 = Date.now();
@@ -42,13 +52,13 @@ let passed = 0, failed = 0;
 const check = (n, label, cond, detail = "") => { cond ? passed++ : failed++; console.log(`${cond ? "PASS" : "FAIL"}  ${String(n).padEnd(8)} ${label}${!cond && detail !== "" ? `  -> ${String(detail).slice(0, 900)}` : ""}`); };
 const errs = [];
 const j = JSON.stringify;
-const WHO = { admin: ["Aarav Mehta", "EMP-1001"], hr: ["Priya Nair", "EMP-1003"], fin: ["Kabir Shah", "EMP-1008"], emp: ["Arjun Kapoor", "EMP-1105"] };
+const WHO = { admin: ["Aarav Mehta", "EMP-1001"], hr: ["Priya Nair", "EMP-1003"], fin: ["Kabir Shah", "EMP-1008"], emp: ["Arjun Kapoor", "EMP-1105"], mgr: ["Sneha Rao", "EMP-1029"] };   // ROUNDC: + a manager (Q)
 const PAGES = { admin: "/pages/dashboard/admin.html", fin: "/pages/dashboard/finance.html", hr: "/pages/dashboard/hr.html", att: "/pages/attendance/my-attendance.html", gallery: "/gallery", items: "/pages/inventory/items.html" };
 
-async function open(who, url, { width = 1280, theme = "light", motion = false, reduced = false, accent = null, route = null } = {}) {
+async function open(who, url, { width = 1280, theme = "light", motion = false, reduced = false, accent = null, route = null, date = "2026-09-28T10:00:00+05:30" } = {}) {
   const ctx = await browser.newContext({ ...size(width), timezoneId: "Asia/Kolkata", colorScheme: theme, acceptDownloads: true, ...(reduced ? { reducedMotion: "reduce" } : {}) });
   await useLocalFonts(ctx, { motion });
-  await ctx.clock.setFixedTime(new Date("2026-09-28T10:00:00+05:30"));
+  await ctx.clock.setFixedTime(new Date(date));
   if (route) await route(ctx);
   await ctx.addInitScript(([th, u, ac]) => {
     if (sessionStorage.getItem("ch2-set")) return;
@@ -67,7 +77,9 @@ async function open(who, url, { width = 1280, theme = "light", motion = false, r
   return { ctx, t };
 }
 const rows = (t, id) => t.evaluate((id) => [...document.querySelectorAll(`#${id} .ds-chart__table tbody tr`)].map((r) => [...r.cells].map((c) => c.textContent)), id);
-const tipText = (t, id) => t.evaluate((id) => { const x = document.querySelector(`#${id} .ds-plot__tip`); return x ? [x.querySelector(".ds-plot__tip-title")?.textContent, [...x.querySelectorAll(".ds-plot__tip-value")].map((v) => v.textContent)] : null; }, id);
+// ROUNDC (block 3): the dark tooltip (FlowArea, DonutList) is one line, "label · value[ · share]": read as [label, [value, ...]]
+const tipText = (t, id) => t.evaluate((id) => { const x = document.querySelector(`#${id} .ds-plot__tip`); if (!x) return null; const title = x.querySelector(".ds-plot__tip-title")?.textContent ?? "";
+  return x.classList.contains("ds-plot__tip--dark") ? [title.split(" · ")[0], title.split(" · ").slice(1)] : [title, [...x.querySelectorAll(".ds-plot__tip-value")].map((v) => v.textContent)]; }, id);
 // colours: rgb(), rgba() and color(srgb r g b) (what color-mix computes to)
 const LUM = `(() => {
   const parse = (s) => { let m = /rgba?\\(([^)]+)\\)/.exec(s); if (m) { const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return p.slice(0, 3); }
@@ -85,26 +97,31 @@ if (/[ALF]/.test(ONLY)) {
   const s = await t.evaluate(() => {
     const f = document.getElementById("fin-monthly-chart");
     const any = [...document.querySelectorAll("[class]")].some((e) => String(e.getAttribute("class")).includes("recharts"));
-    const bars = [...f.querySelectorAll(".ds-plot__bar")];
+    const area = f.querySelector(".ds-plot__area");   // ROUNDC (block 3): a FlowArea (was columns)
     return { any, svg: Boolean(f.querySelector("svg.ds-plot__svg")), grid: f.querySelectorAll(".ds-plot__gridline").length, axis: f.querySelectorAll(".ds-plot__axis").length,
-      bars: bars.length, rounded: bars.every((b) => /Q/.test(b.getAttribute("d"))), fill: bars[0]?.getAttribute("fill"), pattern: Boolean(f.querySelector("pattern")),
+      fill: area?.style.fill ?? null, gradient: Boolean(f.querySelector("linearGradient")),
       ticks: [...f.querySelectorAll(".ds-plot__tick--value")].map((x) => x.textContent), cats: [...f.querySelectorAll(".ds-plot__tick--cat")].map((x) => x.textContent),
-      direct: f.querySelector(".ds-plot__direct")?.textContent, readout: f.querySelector(".ds-chart__readout")?.textContent,
+      tip: f.querySelector(".ds-plot__tip--dark .ds-plot__tip-title")?.textContent, readout: f.querySelector(".ds-chart__readout")?.textContent,
       table: [...f.querySelectorAll(".ds-chart__table tbody tr")].map((r) => [...r.cells].map((c) => c.textContent)),
-      dept: [...document.querySelectorAll("#fin-dept-bars .ds-plot__direct")].map((x) => x.textContent), deptTicks: [...document.querySelectorAll("#fin-dept-bars .ds-plot__tick--value")].map((x) => x.textContent) };
+      dept: [...document.querySelectorAll("#fin-dept-bars .ds-donut__value")].map((x) => x.textContent), deptTicks: [] };   // ROUNDC (block 3): the departments are a DonutList (no axis)
   });
-  check("L1", "one layer: hand-built SVG, no Recharts class anywhere; a grid, a baseline, a pattern per series", !s.any && s.svg && s.grid >= 3 && s.axis === 1 && s.pattern && /^url\(#/.test(s.fill ?? ""), j(s));
-  check("L2", "columns have rounded data ends (square at the baseline), one per month", s.bars === 6 && s.rounded, j([s.bars, s.rounded]));
+  check("L1", "one layer: hand-built SVG, no Recharts class anywhere; a grid, a baseline; the monthly cost's area a gradient (ROUNDC: a FlowArea)", !s.any && s.svg && s.grid >= 3 && s.axis === 1 && s.gradient && /^url\(/.test(s.fill ?? ""), j(s));
+  {   // ROUNDC (block 3): the columns on the gallery's ModernBars (grouped): rounded data ends, a pattern per series
+    const gb = await open("admin", PAGES.gallery);
+    const b = await gb.t.evaluate(() => { const bars = [...document.querySelectorAll("#g-grouped-chart .ds-plot__bar")]; return { n: bars.length, rounded: bars.every((x) => /Q/.test(x.getAttribute("d"))), fill: bars[0]?.getAttribute("fill"), pattern: Boolean(document.querySelector("#g-grouped-chart pattern")) }; });
+    check("L2", "ModernBars: columns have rounded data ends (square at the baseline), a pattern per series", b.n >= 6 && b.rounded && b.pattern && /^url\(#/.test(b.fill ?? ""), j(b));
+    await gb.ctx.close();
+  }
   const MONEY_AXIS = /^₹0$|^₹\d+(\.\d{1,2})? (L|Cr)$/;
   check("F1", "the money axis is compact Indian: ₹0, ₹2.5 L … (one style), never raw numbers", s.ticks.length >= 3 && s.ticks.every((x) => MONEY_AXIS.test(x)) && s.ticks.some((x) => / L$/.test(x)) && s.deptTicks.every((x) => MONEY_AXIS.test(x)), j([s.ticks, s.deptTicks]));
-  check("F2", "money in words and tables has full Indian grouping (₹9,65,500); the direct label is compact (₹9.7 L); months are short", s.table.length === 6 && s.table.every(([, v]) => /^₹\d{1,2}(,\d{2})*,\d{3}$|^₹\d{1,3}$/.test(v))
-    && /₹\d+(,\d{2})*,\d{3}$/.test(s.readout) && /^₹\d+(\.\d)? L$/.test(s.direct ?? "") && s.cats.every((c) => /^[A-Z][a-z]{2} 2026$/.test(c)) && s.dept.every((x) => /^₹(\d{1,2},)*(\d{2},)?\d{1,3}$|^₹0$/.test(x)), j([s.table, s.readout, s.direct, s.cats, s.dept]));
+  check("F2", "money in words and tables has full Indian grouping (₹9,65,500); the tooltip on the peak in full (ROUNDC: no direct label on a FlowArea); months are short", s.table.length === 6 && s.table.every(([, v]) => /^₹\d{1,2}(,\d{2})*,\d{3}$|^₹\d{1,3}$/.test(v))
+    && /₹\d+(,\d{2})*,\d{3}$/.test(s.readout) && /^[A-Z][a-z]{2} 2026 · ₹\d+(,\d{2})*,\d{3}$/.test(s.tip ?? "") && s.cats.every((c) => /^[A-Z][a-z]{2} 2026$/.test(c)) && s.dept.length >= 2 && s.dept.every((x) => /^₹(\d{1,2},)*(\d{2},)?\d{1,3}$|^₹0$/.test(x)), j([s.table, s.readout, s.tip, s.cats, s.dept]));
   await ctx.close();
   // percent and dates on the gallery's samples
   const g = await open("admin", PAGES.gallery);
-  const p = await g.t.evaluate(() => ({ legend: [...document.querySelectorAll("#g-donut-chart .ds-chart__legend-num")].map((x) => x.textContent), share: [...document.querySelectorAll("#g-donut-chart .ds-chart__table tbody tr")].map((r) => r.cells[2].textContent),
-    labels: [...document.querySelectorAll("#g-donut-chart .ds-plot__share")].map((x) => x.textContent), days: [...document.querySelectorAll("#g-grouped-chart .ds-plot__tick--cat")].map((x) => x.textContent) }));
-  check("F3", "percent to one decimal (legend, table, the ring's labels); short dates (22 Sep)", p.legend.length === 6 && [...p.legend, ...p.share, ...p.labels].every((x) => /^\d+\.\d%$/.test(x)) && p.days.every((d) => /^\d{1,2} Sep$/.test(d)), j(p));
+  const p = await g.t.evaluate(() => ({ legend: [...document.querySelectorAll("#g-donut-chart .ds-donut__share")].map((x) => x.textContent), share: [...document.querySelectorAll("#g-donut-chart .ds-chart__table tbody tr")].map((r) => r.cells[2].textContent),
+    days: [...document.querySelectorAll("#g-grouped-chart .ds-plot__tick--cat")].map((x) => x.textContent) }));
+  check("F3", "percent: the table to one decimal, the DonutList's list in whole percent (ROUNDC: \"32%\"); short dates (22 Sep)", p.legend.length === 6 && p.share.every((x) => /^\d+\.\d%$/.test(x)) && p.legend.every((x) => /^\d+%$|^<1%$/.test(x)) && p.days.every((d) => /^\d{1,2} Sep$/.test(d)), j(p));
   // L3: colours, light and dark, three accents
   for (const theme of ["light", "dark"]) for (const accent of [null, "#7c3aed", "#c2410c"]) {
     const c = await open("admin", PAGES.gallery, { theme, accent });
@@ -112,7 +129,8 @@ if (/[ALF]/.test(ONLY)) {
       const { parse, ratio, colourOf } = eval(L);
       const card = parse(getComputedStyle(document.querySelector("#g-grouped")).backgroundColor);
       const series = [1, 2, 3, 4, 5, 6].map((k) => Math.round(ratio(colourOf(`var(--ds-chart-${k})`), card) * 100) / 100);
-      const text = [".ds-plot__tick", ".ds-plot__direct", ".ds-chart__readout", ".ds-chart__legend li"].map((sel) => { const e = document.querySelector(`#g-donut-chart ${sel}, #g-grouped-chart ${sel}`); const st = getComputedStyle(e); return Math.round(ratio(parse(sel.startsWith(".ds-plot") ? st.fill : st.color), card) * 100) / 100; });
+      // ROUNDC (block 3): the DonutList's names, values and shares in place of the old ring's labels
+      const text = [".ds-plot__tick", ".ds-donut__name", ".ds-donut__share", ".ds-chart__readout", ".ds-chart__legend li"].map((sel) => { const e = document.querySelector(`#g-donut-chart ${sel}, #g-grouped-chart ${sel}`); const st = getComputedStyle(e); return Math.round(ratio(parse(sel.startsWith(".ds-plot") ? st.fill : st.color), card) * 100) / 100; });
       return { series, text, card };
     }, LUM);
     check(`L3.${theme}.${accent ?? "default"}`, "series colours 3:1 or more on the card, labels 4.5:1 or more", r.series.every((x) => x >= 3) && r.text.every((x) => x >= 4.5), j(r));
@@ -141,25 +159,27 @@ if (ONLY.includes("T")) {
   const h = await tipText(t, "fin-monthly-chart");
   check("T1", "hover: the tooltip names the month and its value, as the table does", h && h[0] === table[3][0] && h[1][0] === table[3][1], j([h, table[3]]));
   await t.mouse.move(5, 5); await t.waitForTimeout(150);
-  check("T2", "the tooltip goes when the pointer leaves", (await tipText(t, "fin-monthly-chart")) === null);
+  const back = await tipText(t, "fin-monthly-chart");
+  check("T2", "the pointer leaves: the tooltip goes back to the peak (ROUNDC: a FlowArea's rests there; equal months: the latest)", back?.[0] === table[5][0] && back[1][0] === table[5][1], j(back));
   await t.focus("#fin-monthly-chart .ds-chart__plot"); await t.waitForTimeout(100);
   const k0 = await tipText(t, "fin-monthly-chart");
   await t.keyboard.press("ArrowLeft"); await t.waitForTimeout(100);
   const k1 = await tipText(t, "fin-monthly-chart");
   await t.keyboard.press("Tab"); await t.waitForTimeout(100);
   const k2 = await tipText(t, "fin-monthly-chart");
-  check("T3", "keyboard: focus shows the tooltip (the point last picked), the arrows move it, leaving hides it", k0?.[0] === table[3][0] && k1?.[0] === table[2][0] && k1?.[1][0] === table[2][1] && k2 === null, j([k0, k1, k2]));
+  check("T3", "keyboard: focus shows the tooltip (the peak), the arrows move it, leaving puts it back on the peak (ROUNDC)", k0?.[0] === table[5][0] && k1?.[0] === table[4][0] && k1?.[1][0] === table[4][1] && k2?.[0] === table[5][0], j([k0, k1, k2]));
   // T4: every chart on the page: each point's tooltip is one of the table's rows
   const all = await t.evaluate(() => [...document.querySelectorAll(".ds-chart:not(.ds-chart--empty)")].map((f) => f.id).filter(Boolean));
   const bad = [];
   for (const id of all) {
     const tb = await rows(t, id);
-    const n = await t.locator(`#${id} .ds-plot__hit`).count();
+    const hit = `#${id} .ds-plot__hit, #${id} .ds-donut__row`;   // ROUNDC (block 3): a DonutList's rows pick its slices
+    const n = await t.locator(hit).count();
     for (let i = 0; i < n; i++) {
-      await t.locator(`#${id} .ds-plot__hit`).nth(i).hover({ force: true }); await t.waitForTimeout(40);
+      await t.locator(hit).nth(i).hover({ force: true }); await t.waitForTimeout(40);
       const x = await tipText(t, id);
       const row = tb.find((r) => r[0] === x?.[0]);
-      if (!x || !row || !x[1].every((v, k) => row.slice(1).includes(v) || (row.length === 2 && k === 0 && v === row[1]))) bad.push([id, i, x, row]);
+      if (!x || !row || !x[1].every((v, k) => row.slice(1).includes(v) || (row.length === 2 && k === 0 && v === row[1]) || (k === 1 && /^\d+%$|^<1%$/.test(v)))) bad.push([id, i, x, row]);
     }
   }
   check("T4", "every point's tooltip on the Finance dashboard is a row of its chart's table", all.length === 2 && !bad.length, j([all, bad.slice(0, 3)]));
@@ -181,10 +201,10 @@ if (ONLY.includes("T")) {
   // T6: a tap at 412
   const p = await open("fin", PAGES.fin, { width: 412 });
   await p.t.locator("#fin-dept-bars").scrollIntoViewIfNeeded();
-  await p.t.locator("#fin-dept-bars .ds-plot__hit").nth(0).tap(); await p.t.waitForTimeout(150);
+  await p.t.locator("#fin-dept-bars .ds-donut__row").nth(0).tap(); await p.t.waitForTimeout(150);   // ROUNDC (block 3): a DonutList's row
   const tp = await tipText(p.t, "fin-dept-bars");
   const td = await rows(p.t, "fin-dept-bars");
-  check("T6", "412: a tap shows the tooltip for that bar", tp?.[0] === td[0][0] && tp?.[1][0] === td[0][1], j([tp, td[0]]));
+  check("T6", "412: a tap shows the tooltip for that part (the department, its value, its share)", tp?.[0] === td[0][0] && tp?.[1][0] === td[0][1] && /^\d+%$/.test(tp[1][1] ?? ""), j([tp, td[0]]));
   await p.ctx.close();
 }
 
@@ -228,7 +248,7 @@ if (ONLY.includes("D")) {
   check("D4", "a chart below the fold draws only when it comes into view (bars grow from the left)", fb === false && fa === true, j([below0, fb, fa]));
   await f.ctx.close();
   const r = await open("admin", PAGES.gallery, { motion: true, reduced: true });
-  const rd = await r.t.evaluate(() => ({ drawing: document.querySelectorAll(".ds-plot.is-drawing").length, anims: document.querySelector("#g-grouped-chart .ds-plot__col")?.getAnimations().length, total: document.querySelector("#g-donut-chart .ds-chart__center strong")?.textContent }));
+  const rd = await r.t.evaluate(() => ({ drawing: document.querySelectorAll(".ds-plot.is-drawing").length, anims: document.querySelector("#g-grouped-chart .ds-plot__col")?.getAnimations().length, total: document.querySelector("#g-donut-chart .ds-donut__centre strong")?.textContent }));   // ROUNDC (block 3): the DonutList's middle
   check("D5", "reduced motion: nothing draws in, the donut's total is there at once", rd.drawing === 0 && rd.anims === 0 && rd.total === "124", j(rd));
   await r.ctx.close();
 }
@@ -338,10 +358,199 @@ if (ONLY.includes("P")) {
   check("P1", "412: chart cards one column, no sideways scroll, chart labels 11 px and up", !bad.length, j(bad));
 }
 
+// ---------- W: FlowArea (Round C, block 3) ----------
+// the gallery's "a busy September": Jul 1, Aug 1, Sep 7, then zeros (Oct, Nov, Dec); its curve, sampled, never leaves the band between
+// two neighbouring points (a cardinal spline dips below the baseline after the peak and below 1 between Jul and Aug)
+const flowOf = (t, id) => t.evaluate((id) => {
+  const f = document.getElementById(id);
+  if (!f) return null;
+  const line = f.querySelector(".ds-plot__line"), base = f.querySelector(".ds-plot__baseline");
+  const d = line?.getAttribute("d") ?? "";
+  const nums = (s) => s.split(/[ ,]/).filter(Boolean).map(Number);
+  const knots = [nums(d.slice(1, d.indexOf("C") > 0 ? d.indexOf("C") : undefined))];
+  for (const c of d.split("C").slice(1)) { const v = nums(c); knots.push([v[4], v[5]]); }
+  const pts = [];
+  if (line) { const L = line.getTotalLength(); for (let i = 0; i <= 600; i++) { const p = line.getPointAtLength((L * i) / 600); pts.push([p.x, p.y]); } }
+  const out = pts.filter(([x, y]) => { const k = knots.findIndex((q, i) => i < knots.length - 1 && q[0] <= x + 1e-6 && x <= knots[i + 1][0] + 1e-6); if (k < 0) return false;
+    const lo = Math.min(knots[k][1], knots[k + 1][1]), hi = Math.max(knots[k][1], knots[k + 1][1]); return y < lo - 0.5 || y > hi + 0.5; });
+  const g = f.querySelector("linearGradient stop"), g2 = f.querySelectorAll("linearGradient stop")[1];
+  return { knots: knots.length, out: out.length, sample: out.slice(0, 3), base: Number(base?.getAttribute("y1")), maxY: Math.max(...pts.map((p) => p[1])),
+    stroke: line ? getComputedStyle(line).strokeWidth : null, grid: [...f.querySelectorAll(".ds-plot__gridline")].map((x) => getComputedStyle(x).strokeDasharray)[0],
+    ticks: [...f.querySelectorAll(".ds-plot__tick--value")].map((x) => x.textContent), g0: g ? getComputedStyle(g).stopOpacity : null, g1: g2 ? getComputedStyle(g2).stopOpacity : null,
+    peak: f.querySelector(".ds-plot__peak") ? { halo: Boolean(f.querySelector(".ds-plot__halo")), ring: Boolean(f.querySelector(".ds-plot__ring--peak")) } : null,
+    peakTick: [...f.querySelectorAll(".ds-plot__tick--cat.is-peak")].map((x) => [x.textContent, getComputedStyle(x).fill, getComputedStyle(x).fontWeight]),
+    tip: f.querySelector(".ds-plot__tip--dark .ds-plot__tip-title")?.textContent ?? null, tipBg: f.querySelector(".ds-plot__tip--dark") ? getComputedStyle(f.querySelector(".ds-plot__tip--dark")).backgroundColor : null,
+    pointer: f.querySelector(".ds-plot__tip--dark") ? getComputedStyle(f.querySelector(".ds-plot__tip--dark"), "::after").borderTopColor : null,
+    readout: f.querySelector(".ds-chart__readout")?.textContent, calm: f.querySelector(".ds-plot__calm")?.textContent ?? null, emptyCard: Boolean(f.querySelector(".ds-chart__empty")),
+    table: [...f.querySelectorAll(".ds-chart__table tbody tr")].map((r) => [...r.cells].map((c) => c.textContent)), name: f.querySelector(".ds-chart__plot")?.getAttribute("aria-label"),
+    lines: f.querySelectorAll(".ds-plot__line").length, legend: [...f.querySelectorAll(".ds-chart__legend li")].map((x) => x.textContent) };
+}, id);
+if (ONLY.includes("W")) {
+  const { ctx, t } = await open("admin", PAGES.gallery);
+  await t.locator("#g-peak-chart").scrollIntoViewIfNeeded(); await t.waitForTimeout(200);
+  const w = await flowOf(t, "g-peak-chart");
+  check("W1", "FlowArea: \"Jul 1, Aug 1, Sep 7, then zeros\": the monotone curve, sampled, stays within the band of each pair of points (never below the baseline after the peak, never below 1 between Jul and Aug)",
+    w && w.knots === 6 && w.out === 0 && w.maxY <= w.base + 0.5, j(w && [w.knots, w.out, w.sample, w.maxY, w.base]));
+  check("W2", "the look: a 3 px curve, the gradient 0.38 to 0, a dashed grid (3 4), 3 value ticks; the peak's halo and ring; the peak's label darker",
+    w && w.stroke === "3px" && Number(w.g0) === 0.38 && Number(w.g1) === 0 && /^3(px)?,? 4(px)?$/.test(w.grid ?? "") && w.ticks.length === 3 && w.peak?.halo && w.peak.ring
+      && w.peakTick.length === 1 && w.peakTick[0][0] === "Sep 2026" && Number(w.peakTick[0][2]) >= 600, j(w && [w.stroke, w.g0, w.g1, w.grid, w.ticks, w.peak, w.peakTick]));
+  check("W3", "at rest the dark tooltip with its pointer sits on the peak: \"Sep 2026 · 7 requests\"; the readout \"Peak: Sep 2026: 7 requests\"",
+    w && w.tip === "Sep 2026 · 7 requests" && w.readout === "Peak: Sep 2026: 7 requests" && w.tipBg && w.pointer === w.tipBg, j(w && [w.tip, w.readout, w.tipBg, w.pointer]));
+  check("W4", "the table: the six months, Jul 1 to Dec 0; the chart's name", w && j(w.table) === j([["Jul 2026", "1"], ["Aug 2026", "1"], ["Sep 2026", "7"], ["Oct 2026", "0"], ["Nov 2026", "0"], ["Dec 2026", "0"]]) && /^Leave requests sent per month: area chart, 6 points/.test(w.name ?? ""), j(w && [w.table, w.name]));
+  // hover follows, leaving goes back to the peak; the keys
+  const hit = t.locator("#g-peak-chart .ds-plot__hit");
+  await hit.nth(0).hover({ force: true }); await t.waitForTimeout(80);
+  const h0 = (await flowOf(t, "g-peak-chart")).tip;
+  await t.mouse.move(3, 3); await t.waitForTimeout(80);
+  const h1 = (await flowOf(t, "g-peak-chart")).tip;
+  await t.focus("#g-peak-chart .ds-chart__plot"); await t.keyboard.press("ArrowRight"); await t.waitForTimeout(80);
+  const k1 = (await flowOf(t, "g-peak-chart")).tip;
+  check("W5", "the tooltip follows the pointer (\"Jul 2026 · 1 request\"), goes back to the peak when it leaves, and follows the keys (Oct 2026 · 0 requests)", h0 === "Jul 2026 · 1 request" && h1 === "Sep 2026 · 7 requests" && k1 === "Oct 2026 · 0 requests", j([h0, h1, k1]));
+  // all zero: on the baseline, the calm note, no peak, no empty card
+  const z = await flowOf(t, "g-flat-chart");
+  check("W6", "all zero: the line lies on the baseline with the calm note (\"No leave requests in these 6 months.\"), no peak, no tooltip at rest, not the empty card",
+    z && z.calm === "No leave requests in these 6 months." && !z.emptyCard && z.peak === null && z.tip === null && z.out === 0 && Math.abs(z.maxY - z.base) < 0.6, j(z && [z.calm, z.emptyCard, z.peak, z.tip, z.maxY, z.base]));
+  // sparse: the days off are gaps (two runs, no line across them); layered: two series, a legend, the lighter fill
+  const sp = await flowOf(t, "g-rate-chart");
+  const ly = await flowOf(t, "g-area-chart");
+  check("W7", "sparse: a gap breaks the curve (the gallery's rate, days off: 2 runs); layered: two series in a legend, the lighter fill (0.22)", sp?.lines === 2 && ly?.legend.length >= 2 && Number(ly.g0) === 0.22, j([sp?.lines, ly?.legend, ly?.g0]));
+  await ctx.close();
+  // the HR dashboard's "Leave requests, last 6 months" (the first one converted): a FlowArea, the tooltip on its peak
+  const hr = await open("hr", PAGES.hr);
+  const l = await flowOf(hr.t, "leave-chart");
+  const pk = l?.table.reduce((b, r, i) => (Number(r[1]) >= Number(l.table[b][1]) ? i : b), 0);
+  check("W8", "HR: \"Leave requests, last 6 months\" is a FlowArea; the tooltip sits on its peak (the table's highest month, \"<Mon 2026> · N requests\")",
+    l && l.table.length === 6 && l.tip === `${l.table[pk][0]} · ${l.table[pk][1]} ${l.table[pk][1] === "1" ? "request" : "requests"}` && l.peak, j(l && [l.tip, l.table]));
+  await hr.ctx.close();
+  // draw-in once, and the halo: a loop on its own circle, paused while hidden, none under reduced motion
+  const m = await open("admin", PAGES.gallery, { motion: true });
+  await m.t.evaluate(() => document.getElementById("g-peak").scrollIntoView({ block: "center", behavior: "instant" })); await m.t.waitForTimeout(150);
+  const dm = await m.t.evaluate(() => ({ draw: document.querySelector("#g-peak-chart .ds-plot__reveal")?.getAnimations().map((a) => a.animationName) ?? [],
+    halo: document.querySelector("#g-peak-chart .ds-plot__halo")?.getAnimations().map((a) => [a.animationName, a.effect.getTiming().duration, a.effect.getTiming().iterations]) ?? [] }));
+  await m.t.evaluate(() => document.documentElement.setAttribute("data-tab-hidden", ""));
+  const hp = await m.t.evaluate(() => getComputedStyle(document.querySelector("#g-peak-chart .ds-plot__halo")).animationPlayState);
+  await m.t.evaluate(() => document.documentElement.removeAttribute("data-tab-hidden"));
+  await m.ctx.close();
+  const rm = await open("admin", PAGES.gallery, { motion: true, reduced: true });
+  const rr = await rm.t.evaluate(() => document.querySelector("#g-peak-chart .ds-plot__halo")?.getAnimations().length);
+  await rm.ctx.close();
+  check("W9", "draw-in once (rt2-draw); the peak's halo loops (ds-halo, 2.4 s) on its own circle, paused while the tab is hidden, none under reduced motion",
+    dm.draw.includes("rt2-draw") && dm.halo.length === 1 && dm.halo[0][0] === "ds-halo" && dm.halo[0][1] === 2400 && dm.halo[0][2] === Infinity && hp === "paused" && rr === 0, j([dm, hp, rr]));
+}
+
+// ---------- O: DonutList (Round C, block 3, design B) ----------
+const donutOf = (t, id) => t.evaluate((id) => {
+  const f = document.getElementById(id);
+  if (!f) return null;
+  const sl = [...f.querySelectorAll(".ds-donut__slice")];
+  return { slices: sl.map((s) => [s.getAttribute("stroke-dasharray"), getComputedStyle(s).strokeWidth, s.getAttribute("r")]), centre: f.querySelector(".ds-donut__centre strong")?.textContent,
+    caption: f.querySelector(".ds-donut__centre span")?.textContent, total: Number(f.querySelector(".ds-donut__centre")?.dataset.centre),
+    list: [...f.querySelectorAll(".ds-donut__row")].map((r) => [r.querySelector(".ds-donut__name").textContent, r.querySelector(".ds-donut__value").textContent, r.querySelector(".ds-donut__share").textContent]),
+    tip: f.querySelector(".ds-donut__tip .ds-plot__tip-title")?.textContent ?? null, active: [...f.querySelectorAll(".ds-donut__slice.is-active, .ds-donut__row.is-active")].map((e) => e.dataset.index),
+    table: [...f.querySelectorAll(".ds-chart__table tbody tr")].map((r) => [...r.cells].map((c) => c.textContent)), empty: f.querySelector(".ds-chart__empty strong")?.textContent ?? null,
+    members: f.querySelector(".ds-donut__members")?.textContent ?? null, name: f.querySelector(".ds-chart__plot")?.getAttribute("aria-label"),
+    side: (() => { const a = f.querySelector(".ds-donut__ring")?.getBoundingClientRect(), b = f.querySelector(".ds-donut__list")?.getBoundingClientRect(); return a && b ? (b.left >= a.right - 1 ? "beside" : b.top >= a.bottom - 1 ? "under" : "over") : null; })() };
+}, id);
+const num = (s) => Number(String(s).replace(/[^\d.]/g, ""));
+// a slice is a stroke on a circle: its box's middle is the hole, so the pointer goes to the middle of its arc
+async function hoverSlice(t, id, i) {
+  const at = await t.evaluate(([id, i]) => {
+    const f = document.getElementById(id), b = f.querySelector(".ds-donut__svg").getBoundingClientRect(), s = f.querySelectorAll(".ds-donut__slice")[i];
+    const C = 2 * Math.PI * 40, da = s.getAttribute("stroke-dasharray"), off = Number(s.getAttribute("stroke-dashoffset") ?? 0), len = da ? Number(da.split(" ")[0]) : C;
+    const ang = ((-off + len / 2) / C) * 2 * Math.PI - Math.PI / 2, r = 0.4 * b.width;
+    return [b.left + b.width / 2 + r * Math.cos(ang), b.top + b.height / 2 + r * Math.sin(ang)];
+  }, [id, i]);
+  await t.mouse.move(at[0], at[1]);
+}if (ONLY.includes("O")) {
+  for (const width of [1280, 412]) {
+    const { ctx, t } = await open("admin", PAGES.admin, { width });
+    await t.locator("#headcount-bars").scrollIntoViewIfNeeded(); await t.waitForTimeout(150);
+    const d = await donutOf(t, "headcount-bars");
+    const sum = d ? d.table.reduce((s, r) => s + num(r[1]), 0) : -1;
+    check(`O1.${width}`, `Admin's headcount is a DonutList: r 40, stroke 13, gaps of 2; the TOTAL in the middle (the table's sum) with "people"; the list ${width === 412 ? "under" : "beside"} it, each row the table's`,
+      d && d.slices.length >= 2 && d.slices.every(([da, sw, r]) => /^[\d.]+ [\d.]+$/.test(da ?? "") && sw === "13px" && r === "40") && d.total === sum && d.centre === String(sum) && d.caption === "people"
+        && d.side === (width === 412 ? "under" : "beside") && d.list.every((r, i) => r[0] === d.table[i][0] && r[1] === d.table[i][1]), j(d && [d.slices.slice(0, 2), d.total, sum, d.centre, d.caption, d.side, d.list, d.table]));
+    if (width === 1280) {
+      // a gap of 2 between slices: each dash is its share of the ring less 2
+      const C = 2 * Math.PI * 40;
+      const gaps = d.slices.map(([da], i) => Math.abs(Number(da.split(" ")[0]) - (num(d.table[i][1]) / sum) * C + 2) < 0.05);
+      // hover a slice, then the matching row: both pick it, the dark tooltip "Engineering · 4 people · 44%"
+      await hoverSlice(t, "headcount-bars", 0); await t.waitForTimeout(80);
+      const s0 = await donutOf(t, "headcount-bars");
+      await t.locator("#headcount-bars .ds-donut__row").nth(1).hover(); await t.waitForTimeout(80);
+      const s1 = await donutOf(t, "headcount-bars");
+      const want = (r) => `${r[0]} · ${r[1]} ${r[1] === "1" ? "person" : "people"} · ${Math.round(num(r[2]))}%`;
+      check("O2", "the ring's dashes leave gaps of 2; hover a slice or its row: both picked, the others dim, the dark tooltip \"Engineering · 4 people · 44%\", the middle names it",
+        gaps.every(Boolean) && s0.tip === want(d.table[0]) && j(s0.active) === j(["0", "0"]) && s1.tip === want(d.table[1]) && j(s1.active) === j(["1", "1"]) && s1.caption === d.table[1][0], j([gaps, s0.tip, s0.active, s1.tip, s1.active, s1.caption, d.table.slice(0, 2)]));
+      // every slice's tooltip is its own row (never another department's)
+      const bad = [];
+      for (let i = 0; i < d.slices.length; i++) { await hoverSlice(t, "headcount-bars", i); await t.waitForTimeout(40); const x = await donutOf(t, "headcount-bars"); if (x.tip !== want(d.table[i])) bad.push([i, x.tip, want(d.table[i])]); }
+      // the keys
+      await t.mouse.move(3, 3); await t.focus("#headcount-bars .ds-chart__plot"); await t.keyboard.press("ArrowRight"); await t.waitForTimeout(80);
+      const k = await donutOf(t, "headcount-bars");
+      check("O3", "every slice's tooltip names its own department, value and share; the keys move the pick (ArrowRight: the second)", !bad.length && k.tip === want(d.table[1]) && /^Engineering: \d+ people \(\d+%\)$|: \d+ (people|person) \(\d+%\)$/.test(k.active.length ? (await t.evaluate(() => document.querySelector("#headcount-bars .ds-chart__readout").textContent)) : ""), j([bad, k.tip]));
+    }
+    await ctx.close();
+  }
+  const { ctx, t } = await open("admin", PAGES.gallery);
+  const one = await donutOf(t, "g-one-part-chart");
+  const many = await donutOf(t, "g-many-parts-chart");
+  const money = await donutOf(t, "g-money-parts-chart");
+  const none = await donutOf(t, "g-no-people-chart");
+  check("O4", "one part draws a whole ring (no gaps); all zero is the empty state \"No people yet\"", one?.slices.length === 1 && one.slices[0][0] === null && one.centre === "12" && none?.empty === "No people yet" && none.slices.length === 0, j([one, none?.empty]));
+  await t.locator("#g-many-parts-chart .ds-donut__row").nth(6).hover(); await t.waitForTimeout(80);
+  const mo = await donutOf(t, "g-many-parts-chart");
+  check("O5", "nine departments: at most 7 slices (6, then \"Others\" = 3, its names under its row while picked); the table keeps all nine; the total 32",
+    many?.slices.length === 7 && many.list[6][0] === "Others" && many.list[6][1] === "3" && many.table.length === 9 && many.total === 32 && mo.members === "Legal, Design, Facilities" && mo.tip === "Others · 3 people · 9%", j([many?.list, many?.table.length, many?.total, mo.members, mo.tip]));
+  check("O6", "money: the middle in lakh (\"₹22.4\", caption \"lakh · gross pay\"), the list and table in full rupees", money?.centre === "₹22.4" && money.caption === "lakh · gross pay" && money.list[0][1] === "₹12,40,000" && money.table[0][1] === "₹12,40,000", j(money));
+  await ctx.close();
+  // draw-in once: the ring sweeps (rt2-draw), the total counts up; none under reduced motion
+  const m = await open("admin", PAGES.gallery, { motion: true });
+  await m.t.evaluate(() => document.getElementById("g-donut").scrollIntoView({ block: "center", behavior: "instant" })); await m.t.waitForTimeout(120);
+  const sw = await m.t.evaluate(() => document.querySelector("#g-donut-chart .ds-plot__reveal--ring")?.getAnimations().map((a) => a.animationName) ?? []);
+  await m.ctx.close();
+  check("O7", "the ring draws in once (rt2-draw)", sw.includes("rt2-draw"), j(sw));
+}
+
+// ---------- Q: the scan (Round C, block 3, the clarification): every page as every role ----------
+if (ONLY.includes("Q")) {
+  const ids = new Set();
+  for (const f of [path.join(ROOT, "assets", "js", "config", "routes.js"), path.join(ROOT, "app", "src", "routes.js")]) for (const m of fs.readFileSync(f, "utf8").matchAll(/"([a-z0-9-]+\/[a-z0-9-]+\.html)"/g)) ids.add(m[1]);
+  const pages = [...[...ids].filter((p) => !/^(auth|errors)\//.test(p)).sort().map((p) => `/pages/${p}`), "/gallery"];
+  const bad = [], seen = new Map();
+  let visits = 0;
+  for (const who of ["admin", "hr", "fin", "emp", "mgr"]) {
+    const { ctx, t } = await open(who, PAGES.admin.replace("admin", who === "fin" ? "finance" : who === "emp" || who === "mgr" ? "employee" : who));
+    for (const p of pages) {
+      try { await t.goto(N + p); await t.waitForLoadState("load"); } catch { continue; }
+      await t.waitForFunction(() => !document.querySelector(".ds-chart__loading"), null, { timeout: 8000 }).catch(() => {});
+      await t.waitForTimeout(250);
+      visits++;
+      const r = await t.evaluate(() => {
+        const main = document.querySelector("main") ?? document.body;
+        const old = [...main.querySelectorAll(".chart, .chart__col, .chart__bar, .bar-row, .bar-rows, .value-bars, .recharts-wrapper")].map((e) => e.className);
+        const charts = [...main.querySelectorAll(".ds-chart")].map((c) => ({ id: c.id, empty: c.classList.contains("ds-chart--empty"), name: c.querySelector(".ds-chart__plot")?.getAttribute("aria-label") ?? c.dataset.chart ?? "",
+          table: Boolean(c.querySelector(".ds-chart__table caption")?.textContent) }));
+        const stray = [...main.querySelectorAll("svg")].filter((s) => { const b = s.getBoundingClientRect(); return b.width >= 120 && b.height >= 60 && !s.closest(".ds-chart, .ds-heat, .ds-map, [data-chart-exempt]"); })
+          .map((s) => s.closest("[id]")?.id ?? String(s.getAttribute("class")));
+        return { old, charts, stray, path: location.pathname };
+      });
+      for (const c of r.charts) seen.set(`${p} ${c.id}`, c);
+      if (r.old.length || r.stray.length || r.charts.some((c) => !c.name || (!c.empty && !c.table))) bad.push([who, p, r.old.slice(0, 3), r.stray.slice(0, 3), r.charts.filter((c) => !c.name || (!c.empty && !c.table)).map((c) => c.id)]);
+    }
+    await ctx.close();
+  }
+  console.log(`   scanned ${visits} page visits; ${seen.size} charts on ${new Set([...seen.keys()].map((k) => k.split(" ")[0])).size} pages`);
+  check("Q1", `every page as every role (${visits} visits): no chart outside the shared components, no old column-chart or bar-row class, every chart named and tabled`, visits > 300 && !bad.length && seen.size >= 15, j(bad.slice(0, 8)));
+}
+
 // ---------- S: screens ----------
 if (ONLY.includes("S")) {
   let made = 0, want = 0;
-  const shots = [["admin", "admin", PAGES.admin], ["fin", "finance", PAGES.fin], ["hr", "hr", PAGES.hr], ["emp", "my-attendance", PAGES.att], ["admin", "gallery", PAGES.gallery]];
+  const shots = [["admin", "admin", PAGES.admin], ["fin", "finance", PAGES.fin], ["hr", "hr", PAGES.hr], ["emp", "my-attendance", PAGES.att], ["admin", "gallery", PAGES.gallery],
+    // ROUNDC (block 3): the other converted pages
+    ["emp", "employee", "/pages/dashboard/employee.html"], ["fin", "expenses", "/pages/finance/expenses.html"], ["admin", "it-desk", "/pages/it/dashboard.html"], ["fin", "tax", "/pages/finance/tax-deductions.html"],
+    ["hr", "team-attendance", "/pages/attendance/team-attendance.html"]];
   for (const width of [1280, 412]) for (const theme of ["light", "dark"]) for (const [who, name, url] of shots) {
     want++;
     const { ctx, t } = await open(who, url, { width, theme });

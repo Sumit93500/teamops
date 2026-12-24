@@ -1,6 +1,6 @@
 // One asset's page (AS2), at inventory/items.html?tag=AST-0217: its details, lifecycle timeline, assignment history, maintenance records and
 // warranty; and, only for assets:view-values (Finance, Admin), a depreciation panel: method, rate, book value today, what has been taken, this
-// and next year's charge, the schedule by year and a line of the book value over time (the shared AreaChart). Anyone else's page never
+// and next year's charge, the schedule by year and a line of the book value over time (the shared FlowArea, its line). Anyone else's page never
 // holds a value: the register's reads leave them out, so there is nothing to draw (depreciationOf refuses them too). An asset a person may not
 // see, or one that doesn't exist, says the same thing, so a tag can't be probed.
 import { Link } from "react-router-dom";
@@ -11,7 +11,7 @@ import Table from "../components/Table.jsx";
 import { PageHeader, Card, KpiCard, Pill } from "../components/Layout.jsx";
 import { Kv } from "../components/Form.jsx";
 import { EmptyState, Badge } from "../components/Basics.jsx";
-import { AreaChart } from "../components/charts/Charts.jsx";
+import { FlowArea } from "../components/charts/Charts.jsx";
 import { ICON } from "../components/icons.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { pageUrl } from "../routes.js";
@@ -54,7 +54,7 @@ function Depreciation({ asset, dep, today }) {
         </div>
         <Kv id="dep-kv" rows={[["Purchase price", inr(asset.purchasePrice)], ["Salvage value", inr(asset.salvageValue)], [dep.fullyDepreciated ? "Fully depreciated since" : "Fully depreciated on", dep.fullyDepreciatedOn ? dayText(dep.fullyDepreciatedOn) : "Not within 100 years"],
           ...(asset.saleValue != null || asset.bookValueAtDisposal != null ? [["Book value at disposal", inr(asset.bookValueAtDisposal)], ["Sale value", inr(asset.saleValue)], [asset.gainOrLoss >= 0 ? "Gain on disposal" : "Loss on disposal", inr(Math.abs(asset.gainOrLoss ?? 0))]] : [])]} />
-        <div id="dep-chart"><AreaChart chart={bookChart(dep)} id="book-value-chart" label={`Book value of ${asset.tag} over time`} height={240} labelHeader="Month" line /></div>
+        <div id="dep-chart"><FlowArea chart={bookChart(dep)} id="book-value-chart" label={`Book value of ${asset.tag} over time`} height={240} labelHeader="Month" line /></div>
         <Table bare pager={false} columns={columns} rows={years} rowKey={(y) => y.year} tableId="dep-schedule" empty="No schedule." rowProps={(y) => (y.from <= today && today <= y.to ? { "aria-current": "date", className: "as-row-now" } : {})} />
         <p className="ds-hint">Day by day from the purchase date (the purchase day counts); each year's charge is spread over that year's own days. The figures are rounded once to the paisa and add up exactly.</p>
       </div>

@@ -23,7 +23,6 @@ import { ATTENDANCE_RULES as R, monthFor, cancelRegularization, regularizationsF
 import { requestDayFix, cancelDayFix, isDayFix } from "../../../assets/js/data/attendance-requests.js";   // AT1
 import { el, todayIso, formatDay, monthName, localDateOf, shortDate, plural, showReason } from "../../../assets/js/ui/leave-view.js";
 import { hoursText, dayBadge } from "../../../assets/js/ui/attendance-view.js";
-import { barRow } from "../../../assets/js/ui/chart.js";
 import { monthAttendanceChart, valuesOf } from "../../../assets/js/data/chart-data.js";
 import Frame from "../ui/Frame.jsx";
 import Nodes from "../ui/Nodes.jsx";
@@ -32,7 +31,8 @@ import { useToast } from "../ui/Toast.jsx";
 import Modal from "../components/Modal.jsx";
 import { useConfirm } from "../components/Confirm.jsx";
 import { StatStrip, StatCard } from "../components/Basics.jsx";
-import { NoData, NO_DATA } from "../components/Charts.jsx";
+import { NO_DATA } from "../components/Charts.jsx";
+import { DonutList } from "../components/charts/Charts.jsx";   // Round C, block 3
 import { ChartCard } from "../components/charts/ChartCard.jsx";
 import { HeatGrid } from "../components/charts/HeatGrid.jsx";
 import { myAttendanceHeat, ATTENDANCE_KINDS } from "../ui/heatData.js";
@@ -312,8 +312,8 @@ export default function MyAttendance() {
                 <h3 className="card__title">Month summary</h3>
                 <span className="card__meta">{`${plural(chart.total, "working day", "working days")} so far`}</span>
               </div>
-              <Nodes className="card__body" hidden={chart.empty || undefined} build={() => chart.labels.map((st, i) => barRow(SUMMARY_LABEL[st], String(counts[i]), chart.total ? Math.round((counts[i] / chart.total) * 100) : 0))} deps={[d, year, month]} />
-              {chart.empty && <NoData />}
+              <div className="card__body"><DonutList id="month-bars" chart={{ ...chart, labels: chart.labels.map((st) => SUMMARY_LABEL[st]) }} label="Your working days this month, by how they went" labelHeader="Day"
+                caption="working days" emptyTitle="No working days yet" emptyNext="Your days appear here as the month goes on." /></div>
             </section>
             <div className="alert alert--warning" id="late-alert" hidden={!alert || undefined}>{alert}</div>
           </aside>

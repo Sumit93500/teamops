@@ -1,6 +1,6 @@
 // The Admin dashboard (pages/dashboard/admin.html + assets/js/pages/admin-dashboard.js), ported: the stats (total, present
-// today, this month's payroll draft, items to reorder), the attendance rate for the last 14 days (round 4's chart: its
-// readout and patterns; "No data in this range." when nobody was expected on any day, round 5's rule), what waits for the
+// today, this month's payroll draft, items to reorder), the attendance rate for the last 14 days (a FlowArea since Round C,
+// block 3; "No data in this range." when nobody was expected on any day, round 5's rule), what waits for the
 // person (the approval card's Review), headcount by department, recent activity (by permission, as before), and today's
 // attendance (search, department, 10 a page, Export). Rows and list items come from the old builders (ui/Nodes.jsx), so
 // their markup, words and the CSV export are the old page's own.
@@ -40,8 +40,7 @@ import Nodes from "../ui/Nodes.jsx";
 import { StatStrip, StatCard } from "../components/Basics.jsx";
 import { VisitsToday, VisitsNoCheckIn } from "../ui/visits.jsx";   // CV1, CV1c
 import { ticketLabel } from "../../../assets/js/data/helpdesk.js";   // FT1
-import { ColumnChart } from "../components/Charts.jsx";
-import { BarChart } from "../components/charts/Charts.jsx";
+import { FlowArea, DonutList } from "../components/charts/Charts.jsx";   // Round C, block 3: the rate flows, headcount is a donut
 import { ChartCard } from "../components/charts/ChartCard.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { countText } from "../data/counts.js";   // F2: one counter wording
@@ -195,11 +194,10 @@ export default function AdminDashboard() {
   // the rate chart (admin-dashboard.js renderChart)
   const [rate, present, expected] = ["Rate", "Present", "Expected"].map((name) => valuesOf(d.rate, name));
   const { from, to, todayOpen } = d.rate.period;
-  const days = d.rate.labels.map((date, i) => {
-    if (!expected[i]) return { date, modifier: "muted", height: 0, what: d.rate.marks[i].off ? "day off" : "nobody expected" };
-    const partial = d.rate.marks[i].partial;
-    return { date, modifier: partial ? "progress" : "", height: rate[i], what: `${rate[i]}%${partial ? " so far" : ""} (${present[i]} of ${expected[i]} expected)` };
-  });
+  // Round C, block 3: the days as a FlowArea: a day with nobody expected (a day off) is a gap; each point's note says who was in
+  const rateChart = { title: "Attendance rate", unit: "%", labels: d.rate.labels, empty: d.rate.empty,
+    series: [{ name: "Rate", values: d.rate.labels.map((_, i) => (expected[i] ? rate[i] : null)) }],
+    notes: d.rate.labels.map((_, i) => (!expected[i] ? (d.rate.marks[i].off ? "day off" : "nobody expected") : `${present[i]} of ${expected[i]} expected${d.rate.marks[i].partial ? ", so far" : ""}`)) };
   const rates = rate.filter((r, i) => expected[i] && !d.rate.marks[i].partial);
   const rateLabel = rates.length
     ? `Attendance rate, ${formatRange(from, to)}: between ${Math.min(...rates)} and ${Math.max(...rates)} percent on working days`
@@ -251,10 +249,10 @@ export default function AdminDashboard() {
                 <span className="card__meta" id="rate-range">{formatRange(from, to)}</span>
               </div>
               <div className="card__body">
-                <ColumnChart id="rate-chart" days={days} label={rateLabel} empty={d.rate.empty} />
+                <FlowArea id="rate-chart" chart={rateChart} label={rateLabel} labelHeader="Date" height={220} calm="Nobody was expected on these days." />
                 <p className="text-xs text-muted mt-2" id="rate-note">{todayOpen
-                  ? "Present out of expected. Weekends and holidays are shown lighter; today is faded until the shift ends."
-                  : "Present out of expected. Weekends and holidays are shown lighter."}</p>
+                  ? "Present out of expected. Weekends and holidays leave a gap; today counts so far until the shift ends."
+                  : "Present out of expected. Weekends and holidays leave a gap."}</p>
               </div>
             </section>
             <section className="card" id="admin-approvals">
@@ -268,9 +266,9 @@ export default function AdminDashboard() {
 
           <ItReviewCard />
           <div className="grid grid-2">
-            {/* D2b's proof chart: the same headcountChart() numbers, drawn by the design system's BarChart (CH2: in the shared ChartCard) */}
+            {/* D2b's proof chart: the same headcountChart() numbers, drawn by the design system's DonutList (Round C, block 3; CH2: in the shared ChartCard) */}
             <ChartCard title="Headcount by department" metaId="headcount-meta" subtitle={`${d.heads.total} total`} chart={d.heads} labelHeader="Department" exportName="headcount-by-department">
-              <BarChart id="headcount-bars" chart={d.heads} horizontal labelHeader="Department" emptyNext="Add people to departments to see them here." />
+              <DonutList id="headcount-bars" chart={{ ...d.heads, unit: "people" }} labelHeader="Department" caption="people" emptyTitle="No people yet" emptyNext="Add people to departments to see them here." />
             </ChartCard>
             <section className="card">
               <div className="card__header">
