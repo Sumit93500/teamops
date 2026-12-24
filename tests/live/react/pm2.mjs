@@ -222,7 +222,10 @@ if (ONLY.includes("S")) {
   check("S1", "before they submit, the form says HR sees it at calibration", /HR sees this at calibration/.test(await say(n.t, "#review-who-reads")));
   for (const c of ["quality", "ownership", "teamwork", "communication"]) await pick(n.t, "review", c, 3).catch(() => {});
   const ids = await n.t.evaluate(() => [...document.querySelectorAll("main fieldset")].map((f) => f.id)), texts2 = await n.t.evaluate(() => [...document.querySelectorAll("main textarea[required], main textarea[aria-required]")].map((f) => f.id));
-  for (const id of ids) await n.t.locator(`#${id} input[value="3"]`).first().check({ force: true });
+  // ROUNDC (found in Round C's full run; pm2 last ran in RT4b): the page scrolls smoothly (html scroll-behavior), so a forced click fired
+  // while it still moves lands on the form's sticky Save bar (.perf-sticky) and the radio stays unchecked; each radio is brought to the
+  // middle at once, then clicked
+  for (const id of ids) { const r = n.t.locator(`#${id} input[value="3"]`).first(); await r.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" })); await r.check({ force: true }); }
   for (const id of ["review-overall", "review-grow", ...texts2]) if (id && await has(n.t, `#${id}`)) await n.t.fill(`#${id}`, "Words of their own");
   await clip(n.t, 'main button:text-is("Submit")');
   check("S2", "and the question before submitting says it again", /HR sees this at calibration/.test(await asked(n.t)));

@@ -225,7 +225,9 @@ if (ONLY.includes("S")) {
   const photoUrl = await n.t.getAttribute(".topbar .avatar-photo img", "src");
   check("S1", "the header's photo is a blob URL made after the check", /^blob:/.test(photoUrl ?? ""));
   await n.t.locator('button[aria-label="Account menu"]').click(); await settle(n.t, 300);
-  await n.t.getByRole("button", { name: /Sign out/ }).click().catch(async () => { await n.t.getByRole("link", { name: /Sign out/ }).click(); });
+  // ROUNDC (Round B's slip, found in Round C's full run): the sidebar's user card has its own "Sign out" button too, so the role name
+  // matches two; the account menu's own item is read by its data-signout
+  await n.t.locator("button[data-signout]").click();
   await settle(n.t, 600);
   const rev = await n.t.evaluate(() => window.__revoked ?? []);
   check("S2", "signing out revoked the photo's object URL", rev.includes(photoUrl), j(rev.slice(-3)));

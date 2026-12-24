@@ -406,7 +406,7 @@ if (ONLY.includes("X")) {
     for (const [name, who, setup] of STATES) {
       n.who = who;
       try { await setup(n); } catch (e) { bad.push(`${name}: couldn't be used (${String(e.message).split("\n")[0]})`); continue; }
-      const r = await n.t.evaluate(() => ({ page: document.documentElement.scrollWidth <= window.innerWidth + 1, wide: [...document.querySelectorAll("main table, .modal.is-open table")].filter((tb) => tb.scrollWidth > (tb.closest(".table-wrap, .ds-card__body, .card, .modal__body, main")?.clientWidth ?? 0) + 2).map((tb) => tb.id) }));
+      const r = await n.t.evaluate(() => ({ page: document.documentElement.scrollWidth <= window.innerWidth + 1, wide: [...document.querySelectorAll("main table, .modal.is-open table")].filter((tb) => !tb.closest(".visually-hidden") /* ROUNDC (block 3): a chart's screen-reader table is not laid out for the eye; shown, it scrolls in its own wrap */ && tb.scrollWidth > (tb.closest(".table-wrap, .ds-card__body, .card, .modal__body, main")?.clientWidth ?? 0) + 2).map((tb) => tb.id) }));
       if (!r.page || r.wide.length) bad.push(`${name} ${j(r)}`);
       const said = await n.t.evaluate(() => [...document.querySelectorAll("#dash-hello, #dash-next, #dash-attention, #dash-announcements, #todo-sections, #posts, #help, #menu-search-results, #search-results")].map((e) => e.innerText).join(" | "));
       if (/\b20\d\d-\d\d-\d\d\b/.test(said) || /\b(?:EMP|ITR|AN|ANN|WT|PT|LV|RG|EXP)-\d+\b/.test(said)) words.push(`${name}: ${said.match(/\b20\d\d-\d\d-\d\d\b|\b(?:EMP|ITR|AN|ANN|WT|PT|LV|RG|EXP)-\d+\b/)?.[0]}`);

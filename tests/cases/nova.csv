@@ -71,7 +71,7 @@ react-nova.A1,react-nova,"asked: Confirm and Cancel offered, nothing stored yet"
 react-nova.A2,react-nova,"Cancel: nothing changed, and Nova says so; the buttons are gone",x1
 react-nova.A3,react-nova,Confirm: the task is stored as the person's own and audited,x1
 react-nova.A4,react-nova,it is on My to-do,x1
-react-nova.M1,react-nova,the panel fills the screen,x1
+react-nova.M1,react-nova,the panel is a bottom sheet across the screen,x1
 react-nova.M2,react-nova,its close button closes it; the round button is back,x1
 react-nova.S1,react-nova,nothing of the chat is stored,x1
 react-nova.S2,react-nova,"signed out: on the sign-in page, no button",x1

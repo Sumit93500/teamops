@@ -273,7 +273,7 @@ if (ONLY.includes("H")) {
       const row = [...tb.querySelectorAll("tbody tr")].find((r) => r.innerText.includes("Arjun Kapoor")); return { head, row: row ? [...row.cells].map((c) => c.innerText.replace(/\s+/g, " ").trim()) : null, n: tb.querySelectorAll("tbody tr").length }; });
     check(`H3.${who}`, `${who}: Team attendance has a Place column; Arjun's row shows Head office and Flagged`, t.head.includes("Place") && t.row && t.row.some((c) => c.startsWith("Head office 40 m")) && t.row.some((c) => /Flagged/.test(c)), j(t));
     await n.t.selectOption("#team-flag", "flagged"); await settle(n.t);
-    const flagged = await n.t.evaluate(() => [...document.querySelectorAll("main table tbody tr")].map((r) => r.innerText.replace(/\s+/g, " ").trim().slice(0, 30)));
+    const flagged = await n.t.evaluate(() => [...document.querySelectorAll("main table:not(.ds-chart__table) tbody tr")   /* ROUNDC (block 3): the department chart's own table (ModernBars) is read past */].map((r) => r.innerText.replace(/\s+/g, " ").trim().slice(0, 30)));
     check(`H4.${who}`, `${who}: the Flagged filter leaves Arjun only`, flagged.length === 1 && flagged[0].includes("Arjun Kapoor"), j(flagged));
     await n.ctx.close();
   }
