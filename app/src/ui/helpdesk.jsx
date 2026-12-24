@@ -1,8 +1,8 @@
 // HD1: the helpdesk's shared pieces (data/helpdesk.js, knowledge.js decide everything): status colours, the raise-a-ticket dialog with its
 // "Is this your answer?" suggestions, and the person's own tickets (My requests' Helpdesk tab).
 import PolicyLink from "./PolicyLink.jsx";   // PL1: the policy link
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { createTicket, ticketsFor, toRate, helpdeskSettings, HELPDESK_CATEGORIES, TICKET_PRIORITIES, TICKET_STATUS, GRIEVANCE, SUBJECT_MAX, TEXT_MAX } from "../../../assets/js/data/helpdesk.js";
 import { ticketLabel, ownPayslipMonths, SALARY_CATEGORY, SALARY_REASONS } from "../../../assets/js/data/helpdesk.js";   // FT1
 import { monthWords } from "../../../assets/js/data/pay-inputs-store.js";
@@ -42,10 +42,12 @@ function Suggestions({ subject, onSolved }) {
   );
 }
 
-export function NewTicketDialog({ onClose }) {
+// NV2: initial (optional): { category, subject, description } filled in, from the Help page's "No, this didn't help" (nothing is sent until Send)
+export function NewTicketDialog({ onClose, initial = null }) {
   const { userId } = useSession();
   const toast = useToast();
-  const [v, setV] = useState({ category: "", subject: "", priority: "normal", description: "", anonymous: false, salaryReason: "", salaryMonth: "" });
+  const [v, setV] = useState({ category: HELPDESK_CATEGORIES.includes(initial?.category) ? initial.category : "", subject: String(initial?.subject ?? "").slice(0, SUBJECT_MAX),
+    priority: "normal", description: String(initial?.description ?? "").slice(0, TEXT_MAX), anonymous: false, salaryReason: "", salaryMonth: "" });
   const months = useData(() => ownPayslipMonths(userId), [userId]);   // FT1: the person's own payslips
   const [file, setFile] = useState(null);
   const [error, setError] = useState(null);
@@ -89,9 +91,17 @@ export function NewTicketDialog({ onClose }) {
   );
 }
 
+// NV2: ?raise=1&category=&subject=&description= opens the dialog filled in (the Help page's "No, this didn't help"); the URL keeps the tab only
+function askedTicket(params) {
+  if (params.get("raise") !== "1") return null;
+  return { category: params.get("category") ?? "", subject: params.get("subject") ?? "", description: params.get("description") ?? "" };
+}
 export function MyTickets() {
   const { userId } = useSession();
-  const [adding, setAdding] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const [initial] = useState(() => askedTicket(params));
+  const [adding, setAdding] = useState(Boolean(initial));
+  useEffect(() => { if (params.get("raise")) setParams({ tab: "helpdesk" }, { replace: true }); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const list = useData(() => ticketsFor(userId), [userId]);
   const due = useData(() => helpdeskSettings().dueDays, []);
   return (
@@ -117,7 +127,7 @@ export function MyTickets() {
           ))}
         </ul>
       )}
-      {adding && <NewTicketDialog onClose={() => setAdding(false)} />}
+      {adding && <NewTicketDialog initial={initial} onClose={() => setAdding(false)} />}
     </div>
   );
 }

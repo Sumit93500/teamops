@@ -1,6 +1,12 @@
 // Help (SD1): short answers to the common questions, by area, for the person reading: a group shows only when they may open at least one
 // of its pages, and each answer links only to pages they may open (shell/appNav.js openable). Everyone signed in may open it.
-import { Link } from "react-router-dom";
+// NV2 (Round C): an Ask Nova box (the question goes to Nova's panel, which answers as if typed there), the step-by-step guides
+// (data/help-guides.js) with topic buttons, and under each guide "Did this help?": Yes says thanks; No opens My requests' Helpdesk with a
+// ticket filled in (nothing is sent until the person presses Send). The answer is kept in memory only, never stored.
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { GUIDE_TOPICS, guidesFor, guideTicket } from "../../../assets/js/data/help-guides.js";
+import "../design/nv2.css";
 import OwnPage from "../ui/OwnPage.jsx";
 import { PageHeader, Card } from "../components/Layout.jsx";
 import { useData, useSession } from "../data/hooks.js";
@@ -61,6 +67,81 @@ export function helpFor(may, has) {
     .filter(([, items]) => items.length);
 }
 
+// NV2: the guides as Nova reads them for "how do I ..." (first, so a guide wins over a short answer that scores the same)
+export const guideAnswers = (may, has) => guidesFor(may, has).map((g) => ({ q: g.title, a: g.summary, steps: g.steps, links: g.links }));
+
+const MY_REQUESTS = "requests/my-requests.html";
+function AskNova() {
+  const [q, setQ] = useState("");
+  const send = (e) => {
+    e.preventDefault();
+    const text = q.trim();
+    if (!text) return;
+    window.dispatchEvent(new CustomEvent("nova:ask", { detail: text.slice(0, 500) }));   // Nova (nova/Nova.jsx) opens and answers it
+    setQ("");
+  };
+  return (
+    <Card id="help-ask" title="Ask Nova">
+      <form className="help-ask" onSubmit={send}>
+        <label className="visually-hidden" htmlFor="help-ask-input">Ask Nova a question</label>
+        <input id="help-ask-input" className="input help-ask__input" type="text" value={q} maxLength={500} autoComplete="off" placeholder="How do I fix a wrong check-in time?" onChange={(e) => setQ(e.target.value)} />
+        <button type="submit" className="ds-btn ds-btn--primary" id="help-ask-send" disabled={!q.trim()}>Ask</button>
+      </form>
+      <p className="ds-hint">Nova answers from your own data and these guides, in English, Hindi or Hinglish. Anything that changes data waits for your Confirm.</p>
+    </Card>
+  );
+}
+function Helped({ g, answer, onAnswer }) {
+  const navigate = useNavigate();
+  const ticket = openable(MY_REQUESTS);
+  const no = () => {
+    onAnswer("no");
+    if (!ticket) return;
+    const t = guideTicket(g);
+    navigate(`${pageUrl(MY_REQUESTS)}?${new URLSearchParams({ tab: "helpdesk", raise: "1", category: t.category, subject: t.subject, description: t.description })}`);
+  };
+  if (answer === "yes") return <p className="help-helped__said" role="status">Glad it helped.</p>;
+  if (answer === "no" && !ticket) return <p className="help-helped__said" role="status">Sorry about that. Use the search at the top (Ctrl K) to find the page.</p>;
+  return (
+    <div className="help-helped" role="group" aria-label={`Did "${g.title}" help?`}>
+      <span className="help-helped__q">Did this help?</span>
+      <button type="button" className="ds-btn ds-btn--sm help-helped__btn" data-helped="yes" onClick={() => onAnswer("yes")}>Yes</button>
+      <button type="button" className="ds-btn ds-btn--sm help-helped__btn" data-helped="no" onClick={no}>{ticket ? "No, ask HR" : "No"}</button>
+    </div>
+  );
+}
+function Guides() {
+  const { userId } = useSession();
+  const all = useData(() => guidesFor(openable, can), [userId]);
+  const topics = GUIDE_TOPICS.filter((t) => all.some((g) => g.topic === t));
+  const [topic, setTopic] = useState("");
+  const [answers, setAnswers] = useState({});
+  const shown = topic ? all.filter((g) => g.topic === topic) : all;
+  if (!all.length) return null;
+  return (
+    <Card id="help-guides" title="Step-by-step guides" meta={`${shown.length} of ${all.length}`}>
+      <div className="help-topics" role="group" aria-label="Topics">
+        {["", ...topics].map((t) => (
+          <button key={t || "all"} type="button" className="ds-btn ds-btn--sm help-topic" data-topic={t || "all"} aria-pressed={String(topic === t)} onClick={() => setTopic(t)}>{t || "All"}</button>
+        ))}
+      </div>
+      <ul className="help-faq help-guides">
+        {shown.map((g) => (
+          <li key={g.id} data-guide={g.id} data-topic={g.topic}>
+            <details>
+              <summary>{g.title}</summary>
+              <p className="help-guide__summary">{g.summary}</p>
+              <ol className="help-steps">{g.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
+              <ul className="help-links help-guide__links">{g.links.map((l) => <li key={l.href}><Link to={pageUrl(l.href)}>{l.label} →</Link></li>)}</ul>
+              <Helped g={g} answer={answers[g.id]} onAnswer={(a) => setAnswers((s) => ({ ...s, [g.id]: a }))} />
+            </details>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 function Content() {
   const { userId } = useSession();
   const groups = useData(() => helpFor(openable, can), [userId]);
@@ -68,6 +149,8 @@ function Content() {
   return (
     <>
       <PageHeader title="Help" subtitle={`Short answers for what you can do here${manager ? ", your team included" : ""}`} />
+      <AskNova />
+      <Guides />
       <KnowledgeBase />
       <div className="help-grid" id="help">
         {groups.map(([group, items]) => (

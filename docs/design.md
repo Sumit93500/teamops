@@ -346,6 +346,22 @@ a phone), "Coming up" for 7 days; not drawn when empty. The person's own day: a 
 "Wishes for you", and the bell. The confetti: one CSS burst of 48 shapes (transform and opacity, about 2.2 s, no pointer events, paused in
 a hidden tab) on the first dashboard open of a day with a celebration; a still sparkle under reduced motion; never twice a day.
 
+## NV2: Nova acts, and the Help page (Round C, 2026-12-24)
+
+`app/src/design/nv2.css`, every rule under `:root` so it wins over SD2's Nova css without `!important`; see [nova.md](nova.md).
+
+- **The Confirm card** is tinted with the accent (`color-mix` of `--ds-primary` into the surface, a stronger accent edge), never the plain
+  panel, with its kind's mark at the left (a small emoji tile), the action's title, "Nothing changes until you confirm." and two buttons
+  that say what they do ("Confirm: send the request" / "Don't send it"). Confirm is the one primary.
+- **Chips** are soft: an 8 % accent fill with a 22 % accent edge, the text in the normal ink (4.5:1 or more in light and dark).
+- **While listening** the microphone shows a square stop mark and the word Stop; the status line says how to stop.
+- **A chart Nova draws** sits in a card inside the reply (the shared chart layer, with its table), at the reply's width.
+- **Phone (560 px and under):** the panel is a bottom sheet: the full width, 86 % of the height at most (never under the top bar), a
+  22 px radius on its top corners and a grab bar, the page still showing above it.
+- **The Help page:** an Ask Nova card first (the field and Ask; on a phone they stack), then the step-by-step guides: topic buttons
+  (pressed state shown by fill, `aria-pressed`), each guide a disclosure with its numbered steps, its page links, and "Did this help?"
+  (Yes thanks you; "No, ask HR" opens My requests' Helpdesk with a ticket filled in, nothing sent until the person sends it).
+
 ## Checks
 
 | check | file | what it covers |

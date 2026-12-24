@@ -1,17 +1,17 @@
 God nodes (most connected):
-  1. useSession() - 601 edges
-  2. getUser() - 582 edges
-  3. useData() - 464 edges
-  4. logEvent() - 377 edges
-  5. formatDay() - 373 edges
+  1. useSession() - 602 edges
+  2. getUser() - 586 edges
+  3. useData() - 465 edges
+  4. logEvent() - 379 edges
+  5. formatDay() - 376 edges
   6. useToast() - 346 edges
   7. bump() - 332 edges
-  8. Card() - 315 edges
-  9. pageUrl() - 287 edges
+  8. Card() - 317 edges
+  9. pageUrl() - 289 edges
   10. save() - 271 edges
   11. el() - 260 edges
-  12. Field() - 246 edges
-  13. hasPermission() - 245 edges
+  12. hasPermission() - 254 edges
+  13. Field() - 246 edges
   14. getAllUsers() - 244 edges
   15. KEY() - 228 edges
   16. load() - 226 edges

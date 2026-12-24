@@ -9,7 +9,7 @@
 //   Q  answers from the person's own records: a question typed, a chip pressed, a page opened by name
 //   P  PRIVACY in the panel: another person's salary and personal tasks refused, no figure or words shown
 //   A  a change only after Confirm: Cancel changes nothing; Confirm adds the task (stored, audited)
-//   M  the phone: the panel fills the screen, closes with its button
+//   M  the phone: the panel is a bottom sheet across the screen, closes with its button
 //   S  the chat is in memory only: gone after sign out (the same person signing in again starts fresh); nothing stored
 //   R  another person never sees the chat
 //   X  412, 768 and 1280, light and dark: no sideways scroll, no ISO date or id in the panel; shots
@@ -225,7 +225,8 @@ if (ONLY.includes("M")) {
   const n = await make("emp", { width: 412 });
   await openNova(n.t);
   const r = await n.t.evaluate(() => { const b = document.querySelector("#nova-panel").getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height), window.innerWidth, window.innerHeight]; });
-  check("M1", "the panel fills the screen", r[0] === 0 && r[1] === 0 && r[2] === r[4] && r[3] === r[5], j(r));
+  // ROUNDC (NV2): the phone panel is a bottom sheet (full width, flush with the bottom, most of the height), not the whole screen
+  check("M1", "the panel is a bottom sheet across the screen", r[0] === 0 && r[2] === r[4] && r[1] + r[3] === r[5] && r[3] >= r[5] * 0.8, j(r));
   await n.t.click("#nova-close"); await sleep(n.t, 250);
   check("M2", "its close button closes it; the round button is back", (await n.t.locator("#nova-panel").count()) === 0 && (await n.t.locator("#nova-open").isVisible()));
   await n.ctx.close();

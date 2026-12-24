@@ -4,7 +4,7 @@
 //   novaChips(ctx)            -> { role, chips: [label] }        the quick replies for the person's role (employee, manager, HR, Finance, IT, Admin)
 //   novaGreeting(ctx)         -> { text }                        "Good morning, Arjun. ..."
 //   novaAnswer(text, ctx)     -> { intent, text, items, links, chips, action? }
-//   novaConfirm(action, ctx)  -> { ok, text, links }             runs an action Nova offered (only "add-task" today)
+//   novaConfirm(action, ctx, lang?) -> { ok, text, links, navigate? }  runs an action Nova offered (NV2: data/nova-actions.js)
 // ctx: { userId, now, pages, help, waiting }. The app supplies what only it knows: pages (the pages this person may open, from the
 // menu search's index, already filtered by permission: [{ label, group, href }]), help (the Help page's answers for them: [{ q, a,
 // links }]) and waiting (what waits for their decision, counted by kind, from the app's waitingFor). Everything else is read here,
@@ -12,6 +12,16 @@
 // PRIVACY: Nova answers about the person asking and nobody else. A question about someone else's pay, bank or PAN details, tasks,
 // leave, attendance, documents or claims is refused in words, with what Nova can do instead (the page they may open, if any). Nova
 // reads no stored file, so whoever may not open expense files or employee documents (the Admin) gets none through it either.
+// NV2 (Round C, 2026-12-24), additive:
+//   actions      data/nova-actions.js: open a page, check in / out, apply for leave, add a to-do, raise an IT / HR ticket, approve or
+//                reject a leave request waiting for the person, mark an announcement read; each a Confirm card, run by novaConfirm
+//   own data     this month's attendance and late marks, who is on leave today (HR and the Admin: everyone; a manager: their team;
+//                nobody else), today's birthdays (data/celebrations.js: the company switch and each person's hide flag hold), my tickets
+//                (helpdesk and IT), a policy from the Policy Library (its published version and a link), the Help guides' steps
+//   charts       "chart of my attendance / hours / leave": a card { kind: "chart", type: "bar" | "area", chart } of the person's own data
+//   chips        by the page the person is on (ctx.page, the app's path) and then by role
+//   Hindi        data/nova-hindi.js: a Hindi or Hinglish question is read in English and answered in the asker's language (reply.lang)
+// ctx (NV2): + page (the path the person is on, for the chips), reading (a location read on the Confirm press, for a punch only)
 import { getUser, getAllUsers } from "./store.js";
 import { hasPermission } from "../config/roles.js";
 import { managerOf, isManager } from "./reporting.js";
@@ -21,13 +31,20 @@ import { leavePolicyActive } from "./pay-settings.js";
 import { isAppCreated } from "./employment-period.js";
 import { shiftDayFor } from "./shift-days.js";
 import { officeNow } from "./shift-engine.js";
-import { personalTasks, workTasksFor, taskSummary, createPersonalTask } from "./tasks-store.js";
+import { personalTasks, workTasksFor, taskSummary } from "./tasks-store.js";
 import { payslipsFor } from "./payroll-store.js";
 import { holidaysIn } from "./holidays.js";
 import { requestsFor as itRequestsFor } from "./it-desk.js";
 import { STATUSES as IT_STATUSES, TYPES as IT_TYPES } from "./it-rules.js";
 import { announcementsFor } from "./announcements.js";
 import { formatDay, monthName } from "../ui/leave-view.js";
+import { offerNovaAction, runNovaAction } from "./nova-actions.js";   // NV2
+import { novaLang, toEnglish, inLang } from "./nova-hindi.js";   // NV2
+import { shiftMonthFor, shiftRangeFor } from "./shift-days.js";   // NV2
+import { allRequests, requestsFor as leaveRequestsOf } from "./leave-store.js";   // NV2
+import { celebrationsFor } from "./celebrations.js";   // NV2
+import { ticketsFor, TICKET_STATUS, ticketLabel } from "./helpdesk.js";   // NV2
+import { policiesFor } from "./policies.js";   // NV2
 
 export const NOVA_NAME = "Nova";
 export const NOVA_NOTE = "Nova answers from your own office data in this browser. Nothing you type is sent anywhere.";
@@ -37,6 +54,7 @@ const P = {   // the pages Nova links to (each only when it is in ctx.pages, so 
   itMine: "it/mine.html", itNew: "it/new.html", posts: "announcements/announcements.html", help: "help/help.html", profile: "account/my-profile.html",
   payrollRun: "payroll/payroll-run.html", expenses: "finance/expenses.html", users: "users/users-list.html", settings: "system/settings.html",
   leaveApprovals: "leave/leave-approvals.html", itRequests: "it/requests.html",
+  policies: "help/policies.html", myRequests: "requests/my-requests.html", teamLeave: "leave/team-leave.html",   // NV2
 };
 const active = (id) => { const u = id ? getUser(String(id)) : null; return u && u.status !== "inactive" ? u : null; };
 const firstName = (name) => String(name ?? "").trim().split(/\s+/)[0] || "there";
@@ -64,11 +82,27 @@ const CHIPS = {
   admin: ["Approvals waiting for me", "Take me to Users", "Take me to Settings", "Latest announcements", "My tasks", "Upcoming holidays"],
 };
 const TAKE = { "Take me to Leave approvals": P.leaveApprovals, "Take me to Payroll run": P.payrollRun, "Take me to Expenses": P.expenses, "Take me to Users": P.users, "Take me to Settings": P.settings, "Take me to IT requests": P.itRequests };
+// NV2: the page's own chips come first, on the pages they belong to (a dashboard has none: the role's chips as before)
+const PAGE_CHIPS = [
+  [/\/leave\//, ["My leave balance", "Apply for leave", "Upcoming holidays"]],
+  [/\/attendance\//, ["My attendance this month", "Check me in", "Late marks this month"]],
+  [/\/payroll\//, ["My payslip"]],
+  [/\/tasks\//, ["My tasks", "Add a task"]],
+  [/\/it\//, ["My IT requests", "My tickets"]],
+  [/\/announcements\//, ["Latest announcements", "Mark the latest announcement read"]],
+  [/\/requests\//, ["My tickets", "Approvals waiting for me"]],
+  [/\/help\//, ["What can you do?", "My tickets", "Leave policy"]],
+];
+const CHIP_NEEDS = { "Check me in": "attendance:mark", "Apply for leave": "leave:create", "Leave policy": "policies:read" };
 export function novaChips(ctx) {
   const role = novaRole(ctx.userId);
   if (!role) return { role: null, chips: [] };
+  const u = active(ctx.userId);
   // a "Take me to" chip only for a page this person may open
-  return { role, chips: CHIPS[role].filter((c) => !TAKE[c] || pageOf(ctx, TAKE[c])) };
+  const own = CHIPS[role].filter((c) => !TAKE[c] || pageOf(ctx, TAKE[c]));
+  const page = (PAGE_CHIPS.find(([re]) => re.test(String(ctx.page ?? "")))?.[1] ?? [])
+    .filter((c) => (!CHIP_NEEDS[c] || hasPermission(u, CHIP_NEEDS[c])) && (c !== "Approvals waiting for me" || own.includes(c)));
+  return { role, chips: page.length ? [...new Set([...page, ...own])].slice(0, 7) : own };
 }
 
 export function novaGreeting(ctx) {
@@ -205,37 +239,124 @@ function pagesFor(q, ctx, limit = 4) {
     .filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1] || a[0].label.localeCompare(b[0].label));
   return scored.slice(0, limit).map(([p]) => ({ label: p.label, href: p.href }));
 }
+// NV2: of several pages, the one named what was said ("payslip" -> My payslips), when exactly one is
+const bare = (s) => norm(s).replace(/^my /, "").replace(/s$/, "");
 function takeMe(q, ctx) {
-  const hits = pagesFor(q.replace(/^(please )?(take me to|go to|open|navigate to|show me|where is|find)( the)? /, ""), ctx);
-  return hits.length ? reply("navigate", hits.length === 1 ? `Here is ${hits[0].label}.` : "These pages match:", { links: hits })
+  const said = q.replace(/^(please )?(take me to|go to|open|navigate to|show me|where is|find)( the)? /, "");
+  let hits = pagesFor(said, ctx);
+  let named = hits.filter((h) => bare(h.label) === bare(said));
+  if (named.length > 1) named = named.filter((h) => /^my /i.test(h.label));   // Payslip (one slip) and My payslips: the person's list
+  if (hits.length > 1 && named.length === 1) hits = named;
+  // go (NV2): asked for by a command ("take me to", "open"), so the app opens it; Hindi "kholo" reads as "open"
+  const go = /^(please )?(take me to|go to|open|navigate to)\b/.test(q) && hits.length === 1;
+  return hits.length ? { ...reply("navigate", hits.length === 1 ? `Here is ${hits[0].label}.` : "These pages match:", { links: hits }), ...(go ? { go: true } : {}) }
     : reply("navigate", "I couldn't find a page by that name that you can open.", { chips: ["Latest announcements", "My tasks"] });
 }
 function howTo(q, ctx) {
   const words = q.split(" ").filter((w) => w.length > 3 && !STOP.has(w) && !["how", "what", "when", "which", "does", "should"].includes(w));
-  const best = (ctx.help ?? []).map((h) => [h, words.filter((w) => norm(h.q).includes(w) || norm(h.a).includes(w)).length]).filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1])[0];
-  return best ? reply("how-to", best[0].a, { links: (best[0].links ?? []).filter((l) => pageOf(ctx, l.href)), chips: [] }) : null;
-}
-function addTask(q, raw, ctx) {
-  const m = /(?:remind me to|add (?:a )?task(?: to)?:?|new task:?)\s+(.+)$/i.exec(raw.trim());
-  const title = m ? m[1].replace(/[.!?]+$/, "").trim() : "";
-  if (!title) return reply("add-task", "What should the task say? For example: \"Remind me to send the weekly report\".", { chips: [] });
-  const t = title.slice(0, 120);
-  return reply("add-task", `Shall I add "${t}" to your personal to-do list? Only you will see it.`, { action: { kind: "add-task", title: t, confirm: "Confirm: add the task", cancel: "Don't add it" } });
+  const best = (ctx.help ?? []).map((h) => [h, words.filter((w) => norm(h.q).includes(w) || norm(h.a).includes(w)).length + words.filter((w) => norm(h.q).includes(w)).length]).filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1])[0];
+  // NV2: a Help guide brings its steps
+  return best ? reply("how-to", best[0].a, { items: (best[0].steps ?? []).map((s, i) => `${i + 1}. ${s}`), links: (best[0].links ?? []).filter((l) => pageOf(ctx, l.href)), chips: [] }) : null;
 }
 function capabilities(ctx) {
-  return reply("help", "I can tell you your leave balance, today's attendance, your tasks, your latest payslip, your manager, the next holidays, what waits for your decision and your IT requests, open a page for you, or add a task to your to-do list.", { chips: novaChips(ctx).chips.slice(0, 5) });
+  const u = active(ctx.userId);
+  const decides = hasPermission(u, "leave:approve") || isManager(u.id);
+  return reply("help", `I can tell you your leave balance, today's attendance, your tasks, your latest payslip, your manager, the next holidays, what waits for your decision and your IT requests, open a page for you, or add a task to your to-do list. I can also check you in or out, apply for leave, raise an IT or HR ticket, mark an announcement read, explain a policy and draw a chart of your own attendance, hours or leave${decides ? ", approve or reject a leave request waiting for you and tell you who is on leave today" : ""}. You can ask in Hindi or Hinglish too.`, { chips: novaChips(ctx).chips.slice(0, 5) });
+}
+
+// ---------- NV2: more of the person's own data ----------
+const num = (v) => (Array.isArray(v) ? v.length : Number(v) || 0);
+function monthOf(ctx) {
+  const u = active(ctx.userId), today = day(ctx.now);
+  return shiftMonthFor(u.id, Number(today.slice(0, 4)), Number(today.slice(5, 7)));
+}
+function monthChart(m) {
+  const c = m?.counts ?? {};
+  const rows = [["Present", c.present], ["Late", c.late], ["Half day", c.halfDay], ["On leave", c.onLeave], ["Absent", c.absent]].filter(([, v], i) => i < 2 || v > 0 || i === 4);
+  return { title: "My attendance this month", unit: "days", labels: rows.map((r) => r[0]), series: [{ name: "Days", values: rows.map((r) => r[1] ?? 0) }], empty: !rows.some((r) => r[1] > 0) };
+}
+function attendanceMonth(ctx, lateOnly) {
+  const m = monthOf(ctx);
+  if (!m) return reply("attendance-month", "I couldn't find your attendance for this month.", { links: link(ctx, P.myAttendance) });
+  const c = m.counts ?? {}, late = c.late ?? 0, half = num(m.penaltyHalfDays);
+  const text = lateOnly
+    ? `You have ${plural(late, "late mark")} this month${half ? `, which gives ${plural(half, "half day")} under the late policy` : ""}.`
+    : `This month so far: ${c.present ?? 0} present, ${late} late, ${c.onLeave ?? 0} on leave, ${c.absent ?? 0} absent.`;
+  return reply(lateOnly ? "late-marks" : "attendance-month", text, { links: link(ctx, P.myAttendance), chips: ["Chart of my hours", "Today's attendance"], card: lateOnly ? null : { kind: "chart", type: "bar", chart: monthChart(m) } });
+}
+function chartAnswer(q, ctx) {
+  const u = active(ctx.userId), today = day(ctx.now);
+  if (/\b(team|everyone|company|department|all)\b/.test(q)) return reply("chart", "I can chart only your own attendance, hours and leave. The dashboards have the team's charts.", { chips: ["Chart of my attendance", "Chart of my hours", "Chart of my leave"] });
+  if (/\b(hours?|worked|time)\b/.test(q)) {
+    const from = isoBack(today, 13);
+    const days = (shiftRangeFor(u.id, from, today) ?? []).filter((d) => !["weekend", "weekly-off", "holiday", "not-joined", "no-data"].includes(d.status));
+    const chart = { title: "My hours, the last two weeks", unit: "hours", labels: days.map((d) => d.date), series: [{ name: "Hours", values: days.map((d) => (d.minutesWorked == null ? null : Math.round(d.minutesWorked / 6) / 10)) }] };
+    chart.empty = !chart.series[0].values.some((v) => v > 0);
+    return reply("chart", chart.empty ? "You have no finished day in the last two weeks to chart yet." : "Your hours worked, day by day, over the last two weeks:", { links: link(ctx, P.myAttendance), card: chart.empty ? null : { kind: "chart", type: "area", chart } });
+  }
+  if (/\bleave\b/.test(q)) {
+    const y = today.slice(0, 4);
+    const taken = leaveRequestsOf(u.id).filter((r) => r.status === "approved" && r.from.startsWith(y));
+    const types = Object.keys(LEAVE_POLICY).filter((t) => taken.some((r) => r.type === t));
+    const chart = { title: `My leave taken in ${y}`, unit: "days", labels: types.map((t) => LEAVE_POLICY[t].label), series: [{ name: "Days", values: types.map((t) => taken.filter((r) => r.type === t).reduce((s, r) => s + (Number(r.days) || 0), 0)) }] };
+    return reply("chart", types.length ? `Your approved leave in ${y}, by type:` : `You have no approved leave in ${y} yet.`, { links: link(ctx, P.myLeave), card: types.length ? { kind: "chart", type: "bar", chart } : null });
+  }
+  const m = monthOf(ctx);
+  return reply("chart", m ? "Your attendance this month, by day type:" : "I couldn't find your attendance for this month.", { links: link(ctx, P.myAttendance), card: m ? { kind: "chart", type: "bar", chart: monthChart(m) } : null });
+}
+const isoBack = (iso, n) => { const d = new Date(`${iso}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
+function onLeaveToday(ctx) {
+  const u = active(ctx.userId), today = day(ctx.now);
+  const all = hasPermission(u, "leave:approve"), team = isManager(u.id);
+  if (!all && !team) return reply("on-leave", "I can tell you only about your own leave. Your manager and HR see who is away.", { chips: ["My leave balance"] });
+  const away = allRequests().filter((r) => r.status === "approved" && r.type !== "wfh" && r.from <= today && r.to >= today && r.userId !== u.id && (all || managerOf(r.userId) === u.id));
+  const names = [...new Set(away.map((r) => getUser(r.userId)?.name).filter(Boolean))].sort();
+  // names only: the kind of leave (sick, for one) is the person's own
+  return reply("on-leave", names.length ? "Who is on leave today:" : "Nobody you can see is on leave today.", { items: names, links: link(ctx, all ? P.leaveApprovals : P.teamLeave) });
+}
+function birthdaysToday(ctx) {
+  const c = celebrationsFor(ctx.userId, day(ctx.now));
+  const names = c.today.filter((i) => i.occasion === "birthday").map((i) => i.name);
+  return reply("birthdays", names.length ? "Birthdays today:" : "No birthday today.", { items: names, chips: ["Latest announcements"] });
+}
+function myTickets(ctx) {
+  const today = day(ctx.now);
+  const hd = ticketsFor(ctx.userId, today).filter((t) => !["resolved", "closed", "withdrawn"].includes(t.status));
+  const it = itRequestsFor(ctx.userId, { mine: true }).filter((r) => !["done", "cancelled", "rejected"].includes(r.status));
+  const items = [...hd.slice(0, 4).map((t) => `${ticketLabel(t.id)} ${t.subject}: ${TICKET_STATUS[t.status] ?? t.status}`), ...it.slice(0, 4).map((r) => `${r.id} ${r.title}: ${IT_STATUSES[r.status]?.label ?? r.status}`)];
+  return reply("tickets", hd.length || it.length ? `You have ${plural(hd.length, "open helpdesk ticket")} and ${plural(it.length, "open IT request")}.` : "You have no open ticket.",
+    { items, links: [...link(ctx, P.myRequests, "Open My requests"), ...link(ctx, P.itMine, "Open My IT requests")], chips: ["Raise an IT ticket", "Raise an HR ticket"] });
+}
+const POLICY_STOP = new Set(["policy", "policies", "what", "is", "the", "our", "company", "about", "on", "for", "of", "rule", "rules", "tell", "me", "show", "explain"]);
+function policyAnswer(q, ctx) {
+  const list = policiesFor(ctx.userId);
+  if (!list.length) return reply("policy", "There is no published policy you can read yet.", { links: link(ctx, P.policies) });
+  const words = q.split(" ").filter((w) => w.length > 2 && !POLICY_STOP.has(w));
+  const best = list.map((p) => [p, words.filter((w) => norm(`${p.title} ${p.area} ${p.key ?? ""}`).includes(w)).length * 3 + words.filter((w) => norm(p.body).includes(w)).length]).filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const open = pageOf(ctx, P.policies);
+  if (!best) return reply("policy", "These policies apply to you:", { items: list.slice(0, 8).map((p) => `${p.title} (${p.area})`), links: link(ctx, P.policies, "Open Policies") });
+  const lead = String(best.body ?? "").split(/\n+/)[0].split(/(?<=\.)\s+/).slice(0, 2).join(" ");
+  return reply("policy", `${best.title}, version ${best.version}: ${lead}`, { links: open ? [{ label: `Read ${best.title}`, href: `${P.policies}?id=${best.id}` }] : [], chips: ["Leave policy", "My leave balance"] });
 }
 function fallback(q, ctx) {
   const pages = pagesFor(q, ctx, 3);
   return reply("fallback", `Sorry, I didn't understand that.${pages.length ? " These pages might help:" : " Try one of these, or ask me to open a page."}`, { links: pages, chips: novaChips(ctx).chips.slice(0, 4) });
 }
 
+// NV2: a Hindi or Hinglish question is read in English and answered in its own language (reply.lang: "hi" | "hinglish")
 export function novaAnswer(text, ctx) {
   const u = active(ctx?.userId);
   if (!u) return reply("signed-out", "Please sign in first.");
-  const raw = String(text ?? "").slice(0, 500);
+  const typed = String(text ?? "").slice(0, 500);
+  const lang = novaLang(typed);
+  const a = answer(lang === "en" ? typed : toEnglish(typed), ctx, u);
+  return lang === "en" ? a : { ...a, text: inLang(a.text, lang), lang };
+}
+function answer(raw, ctx, u) {
   const q = norm(raw);
   if (!q) return capabilities(ctx);
+  // NV2: a decision on a request waiting for this person names its requester: offered before the privacy check, from pendingFor only
+  if (/^(please )?(approve|reject|decline|deny)\b/.test(q)) return offerNovaAction(q, raw, ctx, pagesFor);
   // someone else's records: refused before anything is read
   const other = otherPerson(q, u.id);
   if (other && !/\bmy manager\b|\bwho is\b/.test(q)) {
@@ -244,7 +365,16 @@ export function novaAnswer(text, ctx) {
   }
   if (/^(hi|hello|hey|hii|good (morning|afternoon|evening))\b/.test(q) && q.split(" ").length <= 3) return reply("hello", novaGreeting(ctx).text, { chips: novaChips(ctx).chips.slice(0, 5) });
   if (/\b(what can you do|help me|what do you do)\b/.test(q) || q === "help") return capabilities(ctx);
-  if (/\b(remind me to|add (a )?task|new task)\b/.test(q)) return addTask(q, raw, ctx);
+  // NV2: an action (a Confirm card, nothing written yet), then the new answers
+  const act = offerNovaAction(q, raw, ctx, pagesFor);
+  if (act) return act;
+  if (/\b(chart|graph|plot)\b/.test(q)) return chartAnswer(q, ctx);
+  if (/\bwho('s| is)?\b.*\b(on leave|off|away)\b.*\btoday\b|\bwho is on leave\b|\bon leave today\b/.test(q)) return onLeaveToday(ctx);
+  if (/\bbirthdays?\b/.test(q)) return birthdaysToday(ctx);
+  if (/\bmy (helpdesk |hr |open )?tickets?\b|\btickets? (i|i've) raised\b/.test(q)) return myTickets(ctx);
+  if (/\blate (marks?|comings?|days?)\b|\b(how many|how often) .*\blate\b|\bwas i late\b/.test(q)) return attendanceMonth(ctx, true);
+  if (/\battendance\b.*\b(this month|month|so far)\b|\b(this month|month'?s?)\b.*\battendance\b|\bdays (present|absent)\b/.test(q)) return attendanceMonth(ctx, false);
+  if (/\bpolic(y|ies)\b/.test(q)) return policyAnswer(q, ctx);
   if (/^(take me to|go to|open|navigate to|show me the|where is the)\b/.test(q)) return takeMe(q, ctx);
   if (/\b(apply|request|book|take)\b.*\bleave\b|\bleave (form|application)\b/.test(q)) return applyLeave(ctx);
   if (/\bleave\b.*\b(balance|left|remaining|have)\b|\b(balance|how many)\b.*\bleave/.test(q) || q === "my leave balance") return leaveBalance(ctx);
@@ -261,13 +391,12 @@ export function novaAnswer(text, ctx) {
   return fallback(q, ctx);
 }
 
-// Runs what Nova offered, only after Confirm. The store's own write (and its audit line) does the work.
-export function novaConfirm(action, ctx) {
+// Runs what Nova offered, only after Confirm. The store's own write (and its audit line) does the work; NV2: data/nova-actions.js
+// runs each kind and adds the nova-action row. lang: the reply's words in the language the action was asked in.
+export function novaConfirm(action, ctx, lang = "en") {
   const u = active(ctx?.userId);
   if (!u || !action) return { ok: false, text: "Nothing to confirm." };
-  if (action.kind === "add-task") {
-    const r = createPersonalTask(u.id, { title: action.title, priority: "normal" }, ctx.now ?? Date.now());
-    return r.ok ? { ok: true, text: `Added "${r.task.title}" to your to-do list.`, links: link(ctx, P.todo, "Open My to-do") } : { ok: false, text: r.error };
-  }
-  return { ok: false, text: "I can't do that." };
+  const r = runNovaAction(action, ctx);
+  return lang === "en" ? r : { ...r, text: inLang(r.text, lang) };
 }
+export const novaSay = (text, lang = "en") => inLang(text, lang);   // NV2: Nova.jsx's own lines (a cancel) in the asker's language

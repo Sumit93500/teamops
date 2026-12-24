@@ -263,5 +263,13 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
   16 px above the window's bottom, with its own scroll; S 16 screens (each popup with 8 tabs, 1618 x 900 and 1366 x 650, light and
   dark); E no error; `tests/live/react/zorder.mjs`. Mutant: the old order (the tab row back at `--z-sticky`) fails P. See
   [design.md](design.md), the stacking order.
+- **nv2 (Round C NV2, Nova acts and the Help page):** I the `answerProvider` interface (provider.js and [nova.md](nova.md)); A each
+  action (check in, leave, a to-do, IT and HR tickets, mark read, open a page; approve and reject as a manager) shows a Confirm card,
+  stores nothing until Confirm, Cancel changes nothing, Confirm writes through the store and adds one `nova-action` audit row (the
+  action's name only); D own data, charts by asking, policies, who is on leave by role, another person's net pay refused (English and
+  Hinglish); C chips by page; H 30 Hindi and Hinglish phrasings; V voice Stop, status, Test microphone, not-secure said; P the Help
+  page's Ask Nova, topics, 20 guides, Did this help? (No opens a filled-in Helpdesk ticket, nothing sent); L the accent Confirm card,
+  soft chips, the phone's bottom sheet; S screens; E no error; `tests/live/react/nv2.mjs`. Mutants: an action run without Confirm fails
+  A; Nova answering another person's net pay fails D. See [nova.md](nova.md).
 - **status:** RT2's one status (M each module's stored values as Pending / Approved / Denied / Withdrawn / Expired; U each module's page draws the shared pill; T the filter chips, sorting by status, the three looks; O other places: dashboards, the bell, the request-state shots).
 - **node_modules:** `tools/modules_guard.py` (see [../CLAUDE.md](../CLAUDE.md)); `tests/live/modguard.mjs`.

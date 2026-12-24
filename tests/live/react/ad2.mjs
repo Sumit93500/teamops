@@ -236,7 +236,8 @@ if (ONLY.includes("S")) {
   await t.setInputFiles("#st-logo", { name: "logo.png", mimeType: "image/png", buffer: png }); await sleep(t, 400);
   const shown = await has(t, "#st-logo-box img");
   await t.locator("#company-details-form button[type=submit]").click(); await sleep(t, 450);
-  check("S5", "a real picture previews, saves and shows in the sidebar", shown && (await store(t, "company-settings")).values.logo?.name === "logo.png" && (await has(t, ".sidebar img")), (await t.evaluate(() => document.querySelector(".sidebar")?.innerHTML.slice(0, 300))));
+  // ROUNDC: Round B moved the company's mark out of the sidebar (the product's mark there now); the logo shows in the top bar's About link
+  check("S5", "a real picture previews, saves and shows in the top bar's company mark", shown && (await store(t, "company-settings")).values.logo?.name === "logo.png" && (await has(t, ".topbar__brand img")), (await t.evaluate(() => document.querySelector(".topbar__brand")?.outerHTML.slice(0, 300))));
   await t.fill("#st-minPassword", "4"); await t.locator("#security-settings-form button[type=submit]").click(); await sleep(t, 400);
   check("S6", "a shortest password of 4 is refused, and focus is on it", (await has(t, "#st-minPassword-error")) && (await focusId(t)) === "st-minPassword" && (await store(t, "security-settings")) === null);
   await t.selectOption("#st-fyStart", "january"); await t.locator("#format-settings-form button[type=submit]").click(); await sleep(t, 400);

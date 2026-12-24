@@ -240,7 +240,7 @@ if (ONLY.includes("M")) {
   const early = await n.t.evaluate(() => document.getAnimations().length);
   await sleep(n.t, 900);
   const left = await n.t.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").map((a) => [a.animationName, a.effect.getTiming().iterations]));
-  check("M4", "motion on: the page animates as it enters, and 900 ms later only ambient loops still run (ROUNDB: the banner's aurora, the Check in button's breathe, NovaMark's halo)", early > 0 && left.length > 0 /* RT4b: before a check-in nothing loops at all (the banner is quiet) */ && left.every(([name, it]) => ["m-glow", "nm-breathe", "m-live", "hb-flow-a", "hb-flow-b", "hb-flow-c", "hb-breathe", "hb-glow", "rt2-float"].includes(name) && it === Infinity /* ROUNDB: NovaMark idle breathes again (nm-breathe); the banner's aurora (hb-flow-a, -b, -c) and the Check in button's breathe (hb-breathe, hb-glow) replace b4-wave */ /* RT1: the banner's drifting shapes loop too; RT2: an empty state's icon floats; RT4b: the drift (m-drift-a, m-drift-b, m-spin-slow) became the roster dots' wave (b4-wave), NovaMark idle is still (nm-breathe went) */), j([early, left]));
+  check("M4", "motion on: the page animates as it enters, and 900 ms later only ambient loops still run (ROUNDB: the banner's aurora, the Check in button's breathe, NovaMark's halo)", early > 0 && left.length > 0 /* RT4b: before a check-in nothing loops at all (the banner is quiet) */ && left.every(([name, it]) => ["m-glow", "nm-breathe", "m-live", "hb-flow-a", "hb-flow-b", "hb-flow-c", "hb-breathe", "hb-glow", "rt2-float", "hb-rise", "hb-sec"].includes(name) && it === Infinity /* ROUNDC: banner v3's rising sparkles (hb-rise) and its clock's second hand (hb-sec) loop too */ /* ROUNDB: NovaMark idle breathes again (nm-breathe); the banner's aurora (hb-flow-a, -b, -c) and the Check in button's breathe (hb-breathe, hb-glow) replace b4-wave */ /* RT1: the banner's drifting shapes loop too; RT2: an empty state's icon floats; RT4b: the drift (m-drift-a, m-drift-b, m-spin-slow) became the roster dots' wave (b4-wave), NovaMark idle is still (nm-breathe went) */), j([early, left]));
   const shift = await n.t.evaluate(() => window.__layoutShift);
   check("M5", "no layout shift on the dashboard while it animates in (CLS under 0.01)", shift < 0.01, shift);
   // ROUNDB: the aurora always runs on the home dashboard (RT4b marked the banner checked in here to start its wave)
@@ -301,7 +301,8 @@ if (ONLY.includes("N")) {
   await go(p, LANDING.emp, "emp");
   await p.t.click("#nova-open"); await sleep(p.t, 300);
   const phone = await p.t.evaluate(() => { const r = document.querySelector("#nova-panel").getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), getComputedStyle(document.querySelector("#nova-expand")).display]; });
-  check("N9", "a phone: the whole screen, no Expand (it is already full)", phone[0] === 412 && phone[1] === 915 && phone[2] === "none", j(phone));
+  // ROUNDC (NV2): the phone panel is a bottom sheet: the full width and most of the height (86 %), still no Expand
+  check("N9", "a phone: a bottom sheet across the screen, no Expand", phone[0] === 412 && phone[1] >= 915 * 0.8 && phone[2] === "none", j(phone));
   await p.ctx.close();
 }
 

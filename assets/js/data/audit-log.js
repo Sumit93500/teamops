@@ -29,7 +29,7 @@ const RULES = [
   ["Engagement", /^(engagement-|wish-)/],   // Round B (CE1): wish-sent
   ["Helpdesk and learning", /^(helpdesk-|kb-|course-|training-)/],
   ["Assets and IT", /^(stock-|asset-|vendor-|it-|licence-|seat-)/],
-  ["Tasks and news", /^(task-|announcement-)/],
+  ["Tasks and news", /^(task-|announcement-|nova-action$)/],   // NV2: an action confirmed in Nova
 ];
 export const areaOf = (kind) => (AUDIT_KINDS.includes(kind) ? RULES.find(([, re]) => re.test(kind))?.[0] ?? "Other" : "Other");
 export const labelOf = (kind) => AUDIT_LABEL[kind] ?? kind;

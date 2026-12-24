@@ -13,22 +13,30 @@
 //   reason in words whenever voice can't work (nova/voice.js VOICE_MESSAGES)
 // Answers come through nova/provider.js from the signed-in person's own records. The chat lives in memory (nova/chat.js) and goes on
 // sign out.
+// NV2 (Round C): the Confirm card in the accent, with what it will do (its kind's mark and its lines); a punch reads the location ONCE, on
+//   the Confirm press, as the dashboard's button does; a confirmed "open" goes to its page; replies and their follow-ups in the asker's
+//   language (Hindi, Hinglish); chips by the page the person is on; a chart card from the chart layer (components/charts); the Help
+//   page's Ask Nova box (window event "nova:ask") opens the panel and asks; the microphone says "Stop" while it listens and, on a page
+//   that isn't secure, says why it can't; on a phone the panel is a bottom sheet (design/nv2.css)
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useSession, useData } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { waitingFor } from "../data/waiting.js";
 import { findablePages } from "../shell/Sidebar.jsx";
-import { helpFor } from "../pages/Help.jsx";
+import { helpFor, guideAnswers } from "../pages/Help.jsx";
+import { readLocationOnce } from "../ui/readLocation.js";   // NV2: a punch confirmed in Nova reads the location once, on the press
+import { BarChart, AreaChart } from "../components/charts/Charts.jsx";   // NV2: charts by asking
+import "../design/nv2.css";
 import { openable } from "../shell/appNav.js";
 import { can } from "../../../assets/js/core/rbac.js";
 import { officeNow } from "../../../assets/js/data/shift-engine.js";
 import { pageUrl } from "../routes.js";
-import { askNova, confirmNova, chipsFor, greetingFor, providerNote } from "./provider.js";
+import { askNova, confirmNova, chipsFor, greetingFor, providerNote, sayIn } from "./provider.js";
 import { useChat, addMessage, updateMessage, setOpen } from "./chat.js";
 import { motionMs } from "../ui/motion.js";
 import { novaVoiceEnabled } from "../../../assets/js/data/nova-settings.js";   // FX1: the Admin's switch
-import { useVoiceInput, useSpeaking, speak, stopSpeaking, replyWords, synth, pickVoice, voicesReady, noVoiceMessage, testMicrophone } from "./voice.js";   // FX1; RT4a: testMicrophone
+import { useVoiceInput, useSpeaking, speak, stopSpeaking, replyWords, synth, pickVoice, voicesReady, noVoiceMessage, testMicrophone, VOICE_MESSAGES } from "./voice.js";   // FX1; RT4a: testMicrophone
 import NovaMark from "./NovaMark.jsx";   // RT4a
 import { useVoicePrefs, setVoicePrefs, LANGS, noticeSeen, markNoticeSeen } from "./voicePrefs.js";   // FX1
 import "../design/nova.css";
@@ -92,15 +100,18 @@ const hinted = (id) => { try { return localStorage.getItem(hintKey(id)) === "1";
 const markHinted = (id) => { try { localStorage.setItem(hintKey(id), "1"); } catch { /* the label just shows again next visit */ } };
 
 // What only the app knows, for the person signed in: the pages they may open, the Help answers they may follow, what waits for them
-function contextFor(userId, role) {
+// NV2: + page (the path, for the page's chips) and the Help guides (their steps) before the short answers
+function contextFor(userId, role, page = "") {
   const pages = findablePages(userId, role);
-  const help = helpFor(openable, can).flatMap(([, items]) => items);
+  const help = [...guideAnswers(openable, can), ...helpFor(openable, can).flatMap(([, items]) => items)];
   const w = waitingFor(userId, role?.key);
   const waiting = Object.fromEntries(Object.entries(w).map(([k, list]) => [k, list.length]));
-  return { userId, now: Date.now(), pages, help, waiting };
+  return { userId, now: Date.now(), pages, help, waiting, page };
 }
+// NV2: what each kind of action is, for the Confirm card's mark
+const ACTION_MARK = { "open-page": "↗️", "check-in": "🕘", "check-out": "🏁", "apply-leave": "🏖️", "add-task": "📝", "raise-ticket": "🎫", "decide-leave": "✅", "mark-read": "📣" };
 
-function ResultCard({ card }) {
+function ResultCard({ card, id }) {
   if (card?.kind === "bars") return (
     <ul className="nova-card nova-card--bars" aria-hidden="true">
       {card.rows.map((r) => (
@@ -115,26 +126,35 @@ function ResultCard({ card }) {
       {card.rows.map((r, i) => <li key={i} data-dom={r.tone}><span className="nova-task__dot" /><span className="nova-task__title">{r.title}</span><span className="nova-task__note">{r.note}</span></li>)}
     </ul>
   );
+  // NV2: a chart of the person's own data, drawn by the shared chart layer (its name, its table and its keyboard reading come with it)
+  if (card?.kind === "chart") return (
+    <div className="nova-card nova-card--chart" data-chart-type={card.type}>
+      {card.type === "area"
+        ? <AreaChart chart={card.chart} id={`nova-chart-${id}`} height={170} labelHeader="Day" />
+        : <BarChart chart={card.chart} id={`nova-chart-${id}`} height={190} labelHeader="Kind" />}
+    </div>
+  );
   return null;
 }
 
 function Message({ m, first, onChip, onConfirm, onLink, canListen = false, speakingId = null, onListen = null }) {
   const nova = m.from === "nova";
   return (
-    <div className={`nova-msg nova-msg--${m.from}`} data-from={m.from} data-intent={m.intent ?? undefined}>
+    <div className={`nova-msg nova-msg--${m.from}`} data-from={m.from} data-intent={m.intent ?? undefined} data-lang={m.lang ?? undefined}>
       {nova && <Orb size="sm" />}
       <div className="nova-msg__body">
         <div className="nova-bubble">
           <p className="nova-msg__text">{m.text}</p>
           {m.items?.length > 0 && <ul className={`nova-msg__items${m.card ? " visually-hidden" : ""}`}>{m.items.map((x, i) => <li key={i}>{x}</li>)}</ul>}
-          {m.card && <ResultCard card={m.card} />}
+          {m.card && <ResultCard card={m.card} id={m.id} />}
           {m.links?.length > 0 && (
             <div className="nova-msg__links">{m.links.map((l) => <Link key={l.href} className="nova-link" to={pageUrl(l.href)} onClick={onLink}>{l.label}<span aria-hidden="true"> →</span></Link>)}</div>
           )}
         </div>
         {m.action && m.state === "asked" && (
-          <div className="nova-confirm" role="group" aria-label="Confirm or cancel">
-            <p className="nova-confirm__what"><span aria-hidden="true">📝 </span>{m.action.title}</p>
+          <div className="nova-confirm" role="group" aria-label="Confirm or cancel" data-kind={m.action.kind}>
+            <p className="nova-confirm__what"><span className="nova-confirm__mark" aria-hidden="true">{ACTION_MARK[m.action.kind] ?? "📝"}</span>{m.action.title}</p>
+            <p className="nova-confirm__note">Nothing changes until you confirm.</p>
             <div className="nova-confirm__buttons">
               <button type="button" className="nova-btn nova-btn--confirm m-press" id="nova-confirm" onClick={() => onConfirm(m, true)}><Icon d={CHECK} />{m.action.confirm}</button>
               <button type="button" className="nova-btn m-press" id="nova-cancel" onClick={() => onConfirm(m, false)}><Icon d={CLOSE} />{m.action.cancel}</button>
@@ -206,10 +226,17 @@ export default function Nova() {
   const opened = () => {
     setOpen(true);
     if (hint) { markHinted(userId); setHint(false); }
-    if (!chat.messages.length) addMessage(userId, { from: "nova", intent: "hello", time: nowWords(), ...greetingFor(contextFor(userId, role)), chips: chipsFor(contextFor(userId, role)).chips });
+    if (!chat.messages.length) addMessage(userId, { from: "nova", intent: "hello", time: nowWords(), ...greetingFor(contextFor(userId, role, loc.pathname)), chips: chipsFor(contextFor(userId, role, loc.pathname)).chips });
   };
   const toLatest = () => { if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight; setAway(false); };
   useEffect(() => { if (open) window.requestAnimationFrame(() => input.current?.focus()); }, [open]);
+  // NV2: the Help page's Ask Nova box: open the panel and ask, as if typed here (a change still waits for Confirm)
+  useEffect(() => {
+    if (!userId) return undefined;
+    const onAsk = (e) => { const q = String(e.detail ?? "").trim(); if (!q) return; if (!chat.open) opened(); window.setTimeout(() => askRef.current?.(q), 0); };
+    window.addEventListener("nova:ask", onAsk);
+    return () => window.removeEventListener("nova:ask", onAsk);
+  });
   useEffect(() => { toLatest(); }, [chat.messages.length, open, busy]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!open) return undefined;
@@ -231,7 +258,7 @@ export default function Nova() {
     setBusy(true);
     setText("");
     addMessage(userId, { from: "you", text: question, time: nowWords() });
-    const ctx = contextFor(userId, role);
+    const ctx = contextFor(userId, role, loc.pathname);
     let a;
     try {
       // the typing row shows first, however quick the answer (a moment with motion, a frame without)
@@ -245,15 +272,19 @@ export default function Nova() {
     stopSpeaking();   // FX1: a new reply starts, so the last one stops
     const replyId = addMessage(userId, { from: "nova", time: nowWords(), ...a, state: a.action ? "asked" : undefined });
     if (canListen && prefs.readAloud) listen({ id: replyId, text: a.text, items: a.items });   // FX1: "Read replies aloud" (off by default)
-    // one page asked for by name: go there (the link stays in the chat)
-    if (a.intent === "navigate" && a.links.length === 1 && /^(take me to|go to|open|navigate to)\b/i.test(question)) navigate(pageUrl(a.links[0].href));
+    // one page asked for by name: go there (the link stays in the chat); NV2: a.go says so for a Hindi "kholo" too
+    if (a.intent === "navigate" && a.links.length === 1 && (a.go || /^(take me to|go to|open|navigate to)\b/i.test(question))) navigate(pageUrl(a.links[0].href));
   };
   const onConfirm = async (m, yes) => {
     updateMessage(userId, m.id, { state: yes ? "confirmed" : "cancelled" });
-    if (!yes) { addMessage(userId, { from: "nova", intent: "cancelled", time: nowWords(), text: "All right, nothing was changed." }); return; }
-    const r = await confirmNova(m.action, contextFor(userId, role));
+    if (!yes) { addMessage(userId, { from: "nova", intent: "cancelled", time: nowWords(), text: sayIn("All right, nothing was changed.", m.lang) }); return; }
+    // NV2: a punch reads the location once, now, on this press (as the dashboard's button does); nothing else reads it
+    const punch = m.action.kind === "check-in" || m.action.kind === "check-out";
+    const reading = punch ? await readLocationOnce() : null;
+    const r = await confirmNova(m.action, { ...contextFor(userId, role, loc.pathname), reading }, m.lang ?? "en");
     bump();
     addMessage(userId, { from: "nova", intent: r.ok ? "done" : "refused", time: nowWords(), text: r.ok ? `${r.text} ✓` : r.text, links: r.links ?? [] });
+    if (r.ok && r.navigate) navigate(pageUrl(r.navigate));
   };
   askRef.current = ask;
   // FX1: a reply's words aloud (Listen), or Stop; one utterance at a time; no voice for the language: said in one line, text only
@@ -263,7 +294,9 @@ export default function Nova() {
     const r = await speak(m.id, replyWords(m), prefs.lang);
     setVoiceNote(r.ok ? "" : r.message);
   };
-  const micPress = () => { markNoticeSeen(userId); setSeen(true); setVoiceNote(""); voice.toggle(); };
+  // NV2: on a page that isn't secure the browser won't give the microphone: said, not tried
+  const insecure = typeof window !== "undefined" && window.isSecureContext === false;
+  const micPress = () => { markNoticeSeen(userId); setSeen(true); if (insecure && !voice.listening) { setVoiceNote(VOICE_MESSAGES.insecure); return; } setVoiceNote(""); voice.toggle(); };
   // RT4a: the microphone asked for once, closed at once; the answer in words
   const runMicTest = async () => { if (micTest?.busy) return; markNoticeSeen(userId); setSeen(true); setMicTest({ busy: true }); setMicTest(await testMicrophone()); };
   const markState = busy ? "thinking" : voice.listening ? "listening" : "idle";
@@ -330,10 +363,12 @@ export default function Nova() {
             <label className="visually-hidden" htmlFor="nova-input">Ask Nova</label>
             <textarea id="nova-input" ref={input} className="nova-input" rows={1} value={text} maxLength={500} autoComplete="off" placeholder="Ask about your leave, tasks, pay…"
               onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(text); } }} />
-            {micShown && <button type="button" className={`nova-mic m-press${voice.listening ? " is-listening" : ""}`} id="nova-mic" aria-pressed={String(voice.listening)} aria-label={voice.listening ? "Stop listening" : "Speak to Nova"} onClick={micPress}><Icon d={MIC} /></button>}
+            {micShown && <button type="button" className={`nova-mic m-press${voice.listening ? " is-listening" : ""}`} id="nova-mic" aria-pressed={String(voice.listening)} aria-label={voice.listening ? "Stop listening" : "Speak to Nova"} onClick={micPress}>
+              <Icon d={voice.listening ? STOPSQ : MIC} />{voice.listening && <span className="nova-mic__stop" aria-hidden="true">Stop</span>}</button>}{/* NV2: an obvious Stop while it listens */}
             <button type="submit" className="nova-send m-press" id="nova-send" aria-label="Send" disabled={!text.trim() || busy}><Icon d={SEND} /></button>
           </form>
           {(voiceNote || voice.message) && <p className="nova-voice-msg" id="nova-voice-msg" role="status">{voiceNote || voice.message}</p>}
+          {voiceOn && micShown && insecure && <p className="nova-voice-msg" id="nova-voice-insecure" role="note">{VOICE_MESSAGES.insecure}</p>}
           {voiceOn && (
             <p className="nova-mictest" id="nova-mic-test">{/* RT4a: never silent: no speech-to-text says so; otherwise a test of the microphone */}
               {!voice.supported ? <span id="nova-mic-test-result" role="status">{voice.unsupportedMessage}</span> : (

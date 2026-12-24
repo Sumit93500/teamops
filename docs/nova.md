@@ -25,6 +25,73 @@ Built in NOVA (2026-11-28). Nova answers questions about the signed-in person's 
 | `app/src/nova/Nova.jsx`, `app/src/design/nova.css` | the button and the panel |
 | `app/src/nova/chat.js` | the conversation, in memory only: cleared on sign out (`data/hooks.js` `signOutNow`) and whenever someone else is signed in |
 | `assets/js/data/demo-it.js` | the demo's IT person, made on first use (below) |
+| `assets/js/data/nova-actions.js` | NV2: what Nova may do, each a Confirm card first (`offerNovaAction`), run after Confirm (`runNovaAction`) |
+| `assets/js/data/nova-hindi.js` | NV2: Hindi and Hinglish in (`novaLang`, `toEnglish`) and out (`inLang`), a fixed map |
+| `assets/js/data/help-guides.js` | NV2: the Help page's 20 step-by-step guides, which Nova also reads for "how do I ..." |
+| `app/src/design/nv2.css` | NV2: the accent Confirm card, soft chips, the phone's bottom sheet, the Help page's Ask Nova and guides |
+
+## NV2 (Round C): the answerProvider interface
+
+`app/src/nova/provider.js` exports one `answerProvider`. A real assistant at the backend stage replaces this object and nothing else:
+
+| member | gives |
+|---|---|
+| `ask(text, ctx)` | a Promise of an Answer |
+| `confirm(action, ctx, lang)` | a Promise of `{ ok, text, links?, navigate? }`: runs an action the person confirmed, through the stores, checking everything again |
+| `chips(ctx)` | `{ role, chips }`: the page's chips first (`ctx.page`), then the role's |
+| `greeting(ctx)` | `{ text }` |
+| `say(text, lang)` | the app's own lines (a cancel) in the asker's language |
+
+**The data a provider may be given (`ctx`), and nothing else:** `userId` (the person signed in; every answer is about them only), `now`,
+`page` (the path they are on), `pages` (the pages they may open), `help` (the Help answers and guides they may follow), `waiting` (counts
+of what waits for their decision) and, on confirming a punch only, `reading` (the location read once on the Confirm press, or null).
+
+**The Answer:** `{ intent, text, items, links, chips, action?, card?, lang?, go? }`. `action` is a Confirm card: nothing runs until the
+person presses Confirm. `card` is `bars`, `tasks` or `chart` (`{ type: "bar" | "area", chart }`, drawn by the shared chart layer with
+its name and table). `lang` is `hi` or `hinglish` when the question was. `go` opens the one link at once (a command such as "take me to").
+
+## NV2: actions, each only after Confirm
+
+| action | asked as | runs |
+|---|---|---|
+| `open-page` | "can you open my leave" (a plain "take me to ..." still goes straight there) | the router, to a page in `ctx.pages` |
+| `check-in`, `check-out` | "check me in", "check out kar do" | `data/check-in.js` `checkInFrom` / `checkOutNow`, the person's first usable place, the location read once on Confirm; the office's location policy applies as on the dashboard |
+| `apply-leave` | "casual leave tomorrow for a family function" | `applyLeaveUnderPolicy` (the Apply for leave page's call); days beyond the balance: the form |
+| `add-task` | "remind me to ..." | `createPersonalTask` |
+| `raise-ticket` | "raise an IT ticket: ...", "raise an HR ticket: ..." | `createRequest` (it-issue) / `createTicket` (the category from its words) |
+| `decide-leave` | "approve LV-2201", "reject LV-2201 because ..." | `decideLeave`, only a request in `pendingFor` the person; a rejection needs a reason |
+| `mark-read` | "mark the latest announcement read" | `markAnnouncementRead` |
+
+Each runs the store's own write, with the store's own audit row where it writes one, and then one more audit row of kind `nova-action`
+whose detail is the action's name and nothing else (no words, dates or ids; area Tasks and news). A card may be stale, so every check
+runs again on Confirm.
+
+## NV2: more answers, chips, Hindi and Hinglish
+
+- Own data: this month's attendance and late marks, charts by asking (attendance, hours, leave: the person's own only), who is on
+  leave today (HR and the Admin: everyone; a manager: their team, names only; anyone else: refused), birthdays today (the company switch
+  and each hide flag hold), my tickets (helpdesk and IT), a policy (its published version, the first lines and a link), the Help guides'
+  steps for "how do I ...", and "what can you do" by role.
+- Chips: on a page with its own (leave, attendance, payroll, tasks, IT, announcements, requests, help) those come first.
+- Hindi and Hinglish: a question with Devanagari is Hindi; one with Hindi words in Latin letters is Hinglish. It is read in English by a
+  fixed map (phrases first, then words, with word edges for both scripts) and answered sentence by sentence in its own language; names
+  of pages, leave types and people stay as the app writes them. Privacy is checked on the English form ("Rohan ki salary kitni hai" is
+  refused). 30 phrasings are tested (`nv2.mjs` H).
+
+## NV2: voice, browser support
+
+The microphone says Stop while it listens, the status line says how to stop, Test microphone checks it, and on a page that isn't secure
+(http) the reason is said under the box instead of trying.
+
+| Browser | speech to text (the microphone) | reading replies aloud |
+|---|---|---|
+| Chrome, Edge (desktop, Android) | yes (the browser's own speech service: needs the internet) | yes |
+| Safari (macOS, iOS) | yes, from Safari 14.1 | yes |
+| Firefox | no: the microphone is hidden and the reason said | yes |
+| Samsung Internet | yes, in recent versions | yes |
+| Any browser on http (not https) | no: "The microphone works only on a secure (https) page." | yes |
+
+Hindi (`hi-IN`) listening and voices depend on the device: when there is no Hindi voice, Nova says so and replies stay as text.
 
 ## Round B: the N orb is back
 
