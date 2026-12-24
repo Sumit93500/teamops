@@ -533,18 +533,19 @@ if (ONLY.includes("D")) {
 
 // ---------------------------------------------------------------- B. the check-in banner ----------------------------------------------------------------
 // ROUNDB: the banner v2 (ui/heroBanner.jsx, design/roundb.css): the aurora, the hours ring, the Check in button's breathe, the check-in moment.
+// ROUNDC: banner v3: the worked time ("0h 28m") in place of the hours ring, the aurora quicker (10, 13, 16 s; out 40, 50, 60 s); banner3.mjs reads the rest.
 // B1-B12 read it (RT4b's day arc, marker and roster dots went; their checks moved here).
 const parse = (c) => { const x = String(c).match(/color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/); return x ? [x[1] * 255, x[2] * 255, x[3] * 255].map(Math.round) : (String(c).match(/[\d.]+/g) ?? []).slice(0, 3).map(Number); };
 const banner = (t) => t.evaluate(() => {
   const h = document.querySelector("#dash-hello"); if (!h) return null;
-  const au = h.querySelector(".hb-aurora"), ring = h.querySelector(".hb-ring"), val = h.querySelector(".hb-ring__value"), track = h.querySelector(".hb-ring__track"), num = h.querySelector(".hb-ring__n");
+  const au = h.querySelector(".hb-aurora"), time = h.querySelector(".hb-time");   // ROUNDC: the worked time in place of the hours ring
   const btn = h.querySelector("#check-in-btn"), tim = (a) => (a ? [a.animationName, a.effect.getTiming().duration, a.effect.getTiming().iterations] : null);
   const running = h.getAnimations({ subtree: true }).filter((a) => a.playState === "running").map((a) => a.animationName ?? a.transitionProperty);
   return { state: h.dataset.banner, period: h.dataset.period, auPeriod: au?.dataset.period, sets: au ? au.querySelectorAll(".hb-set").length : 0, fields: au ? au.querySelectorAll(".hb-field").length : 0,
     on: [...(au?.querySelectorAll(".hb-set.is-on") ?? [])].map((s) => s.dataset.set), scrim: Boolean(au?.querySelector(".hb-scrim")), setFade: au ? getComputedStyle(au.querySelector(".hb-set")).transition : null,
     flow: [...(au?.querySelectorAll(".hb-set.is-on .hb-field") ?? [])].map((f) => tim(f.getAnimations()[0])),
-    ring: ring ? { state: ring.dataset.state, worked: Number(ring.dataset.worked), total: Number(ring.dataset.total), frac: Number(ring.dataset.frac), label: ring.getAttribute("aria-label"), opacity: getComputedStyle(ring).opacity,
-      value: Boolean(val), dash: val?.getAttribute("stroke-dasharray") ?? null, draw: tim(val?.getAnimations()[0]), track: getComputedStyle(track).stroke, n: num?.textContent, nColor: getComputedStyle(num).color } : null,
+    time: time ? { state: time.dataset.state, worked: Number(time.dataset.worked), v: time.querySelector(".hb-time__v")?.textContent ?? null, due: time.querySelector(".hb-time__due")?.textContent ?? null, opacity: getComputedStyle(time).opacity,
+      dueColor: time.querySelector(".hb-time__due") ? getComputedStyle(time.querySelector(".hb-time__due")).color : null, sr: time.querySelector(".visually-hidden")?.textContent ?? null } : null, ring: Boolean(h.querySelector(".hb-ring")),
     breathe: btn ? ((b, g) => [b.animationName, b.animationDuration, b.animationIterationCount, g.animationName, getComputedStyle(btn).transform])(getComputedStyle(btn, "::before"), getComputedStyle(btn, "::after")) : null,
     moment: h.hasAttribute("data-moment"), running, old: Boolean(h.querySelector(".b4-deco, .dh-mesh, .b4-ripple")), height: Math.round(h.getBoundingClientRect().height) };
 });
@@ -593,36 +594,36 @@ if (ONLY.includes("B")) {
   const n = await make("emp", { geo: true, motion: true });
   await go(n, LANDING.emp, 1100);
   const due = await banner(n.t);
-  check("B1", "ROUNDB: the aurora behind the greeting: four parts of the day of three soft fields each, the scrim, the 10:00 set (morning) shown; the fields flow in 18, 22 and 26 s loops; RT4b's arc, marker and dots gone",
+  check("B1", "ROUNDB: the aurora behind the greeting: four parts of the day of three soft fields each, the scrim, the 10:00 set (morning) shown; the fields flow in 10, 13 and 16 s loops (ROUNDC); RT4b's arc, marker and dots gone",
     due.sets === 4 && due.fields === 12 && due.scrim && j(due.on) === j(["morning"]) && due.period === "morning" && due.auPeriod === "morning" && !due.old
-      && j(due.flow) === j([["hb-flow-a", 18000, null], ["hb-flow-b", 22000, null], ["hb-flow-c", 26000, null]].map(([a, d]) => [a, d, Infinity])) , j(due));
-  check("B3", "ROUNDB: not checked in: the hours ring and its label in the warning amber at 0 (no value drawn yet)",
-    due.state === "due" && due.ring && due.ring.state === "due" && due.ring.worked === 0 && due.ring.total === 540 && !due.ring.value && j(parse(due.ring.track)) === j(AMBER) && j(parse(due.ring.nColor)) === j(AMBER) && due.ring.n === "0:00" && /Worked today: 0 min of 9 h 0 min/.test(due.ring.label), j(due.ring));
+      && j(due.flow) === j([["hb-flow-a", 10000, null], ["hb-flow-b", 13000, null], ["hb-flow-c", 16000, null]].map(([a, d]) => [a, d, Infinity])) , j(due));
+  check("B3", "ROUNDC: not checked in: \"Not checked in yet\" in the warning amber where the hours ring was (the ring gone; no 0h 00m)",
+    due.state === "due" && due.time && due.time.state === "due" && due.time.worked === 0 && due.time.due === "Not checked in yet" && j(parse(due.time.dueColor)) === j(AMBER) && !due.ring && due.time.v === null, j(due.time));
   check("B4", "ROUNDB: not checked in: the Check in button breathes (its face scales, 2.4 s loop) with a soft glow (opacity); the button's own box stays still",
     due.breathe && j(due.breathe) === j(["hb-breathe", "2.4s", "infinite", "hb-glow", "none"]), j(due.breathe));
   await n.t.click("#check-in-btn"); await sleep(n.t, 150);
-  const moment = await n.t.evaluate(() => { const h = document.querySelector("#dash-hello"), g = h.querySelector(".hb-ring__glint-turn"), tick = h.querySelector(".hb-ring__tick"), b = h.querySelector(".ci-button");
+  const moment = await n.t.evaluate(() => { const h = document.querySelector("#dash-hello"), v = h.querySelector(".hb-time__v"), b = h.querySelector(".ci-button");
     const tim = (a) => (a ? [a.animationName, a.effect.getTiming().duration, a.effect.getTiming().iterations] : null);
-    return { on: h.hasAttribute("data-moment"), glint: tim(g?.getAnimations()[0]), tick: tim(tick?.getAnimations()[0]), ripple: b ? getComputedStyle(b, "::before").animationName : null, rippleMs: b ? getComputedStyle(b, "::before").animationDuration : null }; });
+    return { on: h.hasAttribute("data-moment"), flash: tim(v?.getAnimations()[0]), ring: Boolean(h.querySelector(".hb-ring__glint, .hb-ring__tick")), ripple: b ? getComputedStyle(b, "::before").animationName : null, rippleMs: b ? getComputedStyle(b, "::before").animationDuration : null }; });
   await sleep(n.t, 1400);
   const inn = await banner(n.t);
-  check("B5", "ROUNDB: the check-in moment plays once (about 900 ms): a glint round the ring, a tick drawn, one ripple from the button; then it rests (no moment, no breathe, the ring white)",
-    moment.on && j(moment.glint) === j(["hb-turn", 900, 1]) && moment.tick && moment.tick[0] === "rt2-draw" && moment.tick[2] === 1 && moment.ripple === "hb-ripple" && moment.rippleMs === "0.9s"
-      && inn.state === "in" && !inn.moment && !inn.running.some((a) => /^hb-(turn|glint|ripple)$|^rt2-draw$/.test(a)) && !inn.breathe && inn.ring?.state === "in" && j(parse(inn.ring.track)) !== j(AMBER), j({ moment, inn }));
+  check("B5", "ROUNDC: the check-in moment plays once (about 900 ms): one ripple from the button and the worked time's numbers flash (the ring's glint and tick gone); then it rests (no moment, no breathe, 0h 00m)",
+    moment.on && j(moment.flash) === j(["hb-flash", 900, 1]) && !moment.ring && moment.ripple === "hb-ripple" && moment.rippleMs === "0.9s"
+      && inn.state === "in" && !inn.moment && !inn.running.some((a) => /^hb-(flash|ripple)$/.test(a)) && !inn.breathe && inn.time?.state === "in" && inn.time.v === "0h 00m", j({ moment, inn }));
   await n.t.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); });
   await sleep(n.t, 150);
   const paused = await n.t.evaluate(() => [document.documentElement.hasAttribute("data-tab-hidden"), document.querySelector("#dash-hello").getAnimations({ subtree: true }).filter((a) => a.effect.getTiming().iterations === Infinity).map((a) => [a.animationName, a.playState])]);
   check("B6", "ROUNDB: a hidden tab rests the aurora (paused)", paused[0] && paused[1].length >= 12 && paused[1].every(([, s]) => s === "paused"), j(paused));
   await n.t.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => false }); document.dispatchEvent(new Event("visibilitychange")); });
-  // later in the day the page opens with time worked: the ring draws in once over 900 ms and its number counts up once
+  // later in the day the page opens with time worked: the worked time counts up once (ROUNDC: no ring to draw in)
   await n.ctx.clock.setFixedTime(new Date(`${VIEW}T13:00:00+05:30`));
   await n.t.goto(N + "/pages/" + LANDING.emp);
-  const count = await n.t.evaluate(() => new Promise((done) => { const seen = []; const t0 = performance.now(); const step = () => { const r = document.querySelector("#dash-hello .hb-ring__n"); if (r && seen.at(-1) !== r.textContent) seen.push(r.textContent);
-    if (performance.now() - t0 < 1600) requestAnimationFrame(step); else { const v = document.querySelector("#dash-hello .hb-ring__value"), a = v?.getAnimations()[0]; done({ seen, dash: v?.getAttribute("stroke-dasharray"), draw: a ? [a.animationName, a.effect.getTiming().duration, a.effect.getTiming().iterations, a.playState] : null }); } };
+  const count = await n.t.evaluate(() => new Promise((done) => { const seen = []; const t0 = performance.now(); const step = () => { const r = document.querySelector("#dash-hello .hb-time__v"); if (r && seen.at(-1) !== r.textContent) seen.push(r.textContent);
+    if (performance.now() - t0 < 1600) requestAnimationFrame(step); else done({ seen }); };
     requestAnimationFrame(step); }));
-  const mins = (s) => { const [h, m] = String(s).split(":").map(Number); return h * 60 + m; };
-  check("B2", "ROUNDB: the hours ring draws in once over 900 ms (rt2-draw) at 180 of 540 minutes, and its number counts up once to 3:00",
-    count.draw && count.draw[0] === "rt2-draw" && count.draw[1] === 900 && count.draw[2] === 1 && /^8 100$/.test(count.dash ?? "") && count.seen.length >= 3 && count.seen.at(-1) === "3:00" && mins(count.seen[0]) < 180 && count.seen.every((s, i, a) => i === 0 || mins(s) >= mins(a[i - 1])), j(count));
+  const mins = (s) => { const x = String(s).match(/(\d+)h (\d+)m/); return x ? Number(x[1]) * 60 + Number(x[2]) : NaN; };
+  check("B2", "ROUNDC: the worked time counts up once to 3h 00m (180 minutes)",
+    count.seen.length >= 3 && count.seen.at(-1) === "3h 00m" && mins(count.seen[0]) < 180 && count.seen.every((s, i, a) => i === 0 || mins(s) >= mins(a[i - 1])), j(count));
   await n.ctx.close();
   // the period follows the office time: morning, day, evening, night; a change is seen within a minute and cross-fades over 2 s
   const per = [];
@@ -636,7 +637,7 @@ if (ONLY.includes("B")) {
   await tk.ctx.close();
   check("B7", "ROUNDB: the aurora's colours follow the office time (morning warm, daytime the accent's tints, evening amber dusk, night indigo-teal), each its own; read again once a minute (10:59 -> 11:00), cross-fading over 2 s",
     per.every(([, want, got, on]) => got === want && on === j([want])) && new Set(per.slice(0, 4).map((x) => x[4])).size === 4 && pre.period === "morning" && post.period === "day" && j(post.on) === j(["day"]) && /opacity 2s/.test(post.setFade ?? ""), j({ per, pre: [pre.period, pre.on], post: [post.period, post.on, post.setFade] }));
-  // checked out: the aurora slows to a drift, the ring muted at the day's total
+  // checked out: the aurora slows to a drift, the worked time muted at the day's total
   const o = await make("emp", { geo: true, motion: true });
   await go(o, LANDING.emp, 700);
   await o.t.click("#check-in-btn"); await sleep(o.t, 1300);
@@ -644,17 +645,17 @@ if (ONLY.includes("B")) {
   await go(o, LANDING.emp, 700);
   await o.t.click("#check-out-btn"); await sleep(o.t, 1300);
   const out = await banner(o.t);
-  check("B8", "ROUNDB: checked out (5:00 PM): the ring rests muted at the day's total, no breathe; the aurora slows to a drift (72, 88, 104 s)",
-    out.state === "out" && out.ring && out.ring.state === "out" && out.ring.worked > 0 && Number(out.ring.opacity) < 1 && out.breathe?.[0] !== "hb-breathe" && j(out.flow.map((f) => f && f[1])) === j([72000, 88000, 104000]), j(out));
+  check("B8", "ROUNDC: checked out (5:00 PM): the worked time rests muted at the day's total, no breathe; the aurora slows to a drift (40, 50, 60 s)",
+    out.state === "out" && out.time && out.time.state === "out" && out.time.worked > 0 && Number(out.time.opacity) < 1 && out.breathe?.[0] !== "hb-breathe" && j(out.flow.map((f) => f && f[1])) === j([40000, 50000, 60000]), j(out));
   await o.ctx.close();
-  // while checked in the ring moves once a minute
+  // while checked in the worked time moves once a minute
   const mn = await make("emp", { geo: true, install: true, motion: true });
   await go(mn, LANDING.emp, 700);
   await mn.t.click("#check-in-btn"); await sleep(mn.t, 1300);
   const before = await banner(mn.t);
   await mn.t.clock.runFor(61000); await sleep(mn.t, 100);
   const after = await banner(mn.t);
-  check("B9", "ROUNDB: while checked in the ring and its number move once a minute", before.ring && after.ring && after.ring.worked === before.ring.worked + 1 && after.ring.n !== before.ring.n, j([before.ring, after.ring]));
+  check("B9", "ROUNDC: while checked in the worked time moves once a minute", before.time && after.time && after.time.worked === before.time.worked + 1 && after.time.v !== before.time.v, j([before.time, after.time]));
   await mn.ctx.close();
   // reduced motion: the final state drawn, nothing moving
   const rows = [];
@@ -667,21 +668,21 @@ if (ONLY.includes("B")) {
     const rin = await banner(r.t);
     await r.ctx.clock.setFixedTime(new Date(`${VIEW}T13:00:00+05:30`));   // 180 minutes worked: the number is there at once, no count-up
     await r.t.goto(N + "/pages/" + LANDING.emp); await sleep(r.t, 30);
-    const first = await r.t.evaluate(() => document.querySelector("#dash-hello .hb-ring__n")?.textContent ?? null);
+    const first = await r.t.evaluate(() => document.querySelector("#dash-hello .hb-time__v")?.textContent ?? null);
     await sleep(r.t, 600);
     const settled = await banner(r.t);
-    rows.push([opt.reduced ? "os" : "pref", rdue.running, rin.running, first, settled.ring?.n, Boolean(settled.ring?.value)]);
+    rows.push([opt.reduced ? "os" : "pref", rdue.running, rin.running, first, settled.time?.v, settled.time?.state === "in"]);
     await r.ctx.close();
   }
-  check("B10", "ROUNDB: under reduced motion (and the Reduce motion choice) nothing in the banner moves: no aurora, no breathe, no draw-in, no moment, no count-up; the final state drawn",
-    rows.every(([, a, b, first, last, value]) => a.length === 0 && b.length === 0 && first === "3:00" && first === last && value), j(rows));
+  check("B10", "ROUNDC: under reduced motion (and the Reduce motion choice) nothing in the banner moves: no aurora, no breathe, no moment, no count-up; the final state drawn (3h 00m at once)",
+    rows.every(([, a, b, first, last, value]) => a.length === 0 && b.length === 0 && first === "3h 00m" && first === last && value), j(rows));
   // the heights (190 px at 1280, 360 at 412), no room taken, and the greeting's contrast in every period and state, light and dark; the screens
   const hs = [], cs = [], shots = [];
   for (const width of [1280, 412]) for (const theme of ["light", "dark"]) {
     const h = await make("emp", { width, theme, geo: true, motion: true });
     await go(h, LANDING.emp, 1100);
-    const room = () => h.t.evaluate(() => { const hero = document.querySelector("#dash-hello"), height = hero.getBoundingClientRect().height, bits = [...hero.querySelectorAll(".hb-aurora, .hb-ring")], spots = bits.map((b) => [b, b.parentNode, b.nextSibling]);
-      for (const b of bits) b.remove(); const without = hero.getBoundingClientRect().height; for (const [b, p, nx] of spots) p.insertBefore(b, nx); return { state: hero.dataset.banner, height: Math.round(height), same: height === without }; });
+    const room = () => h.t.evaluate(() => { const hero = document.querySelector("#dash-hello"), height = hero.getBoundingClientRect().height, bits = [...hero.querySelectorAll(innerWidth < 600 ? ".hb-aurora, .hb-clock" : ".hb-aurora, .hb-time, .hb-clock")], spots = bits.map((b) => [b, b.parentNode, b.nextSibling]);
+      for (const b of bits) b.remove(); const without = hero.getBoundingClientRect().height; for (const [b, p, nx] of spots.reverse()) p.insertBefore(b, nx);   /* ROUNDC: back in reverse (the clock follows the aurora) */ return { state: hero.dataset.banner, height: Math.round(height), same: height === without }; });
     const round = async (state) => {
       hs.push([width, theme, await room()]);
       for (const p of PERIODS) { await showPeriod(h.t, p); await sleep(h.t, 80); cs.push([width, theme, state, p, await greetingContrast(h.t)]); const f = `B-${state}-${p}-${width}-${theme}`; try { await h.t.locator("#dash-hello").screenshot({ path: path.join(SHOTS, `${f}.png`) }); shots.push(f); } catch {} }
@@ -697,7 +698,7 @@ if (ONLY.includes("B")) {
   }
   const made = shots.filter((f) => fs.existsSync(path.join(SHOTS, `${f}.png`))).length;
   console.log(`   banner screens: ${made} of 48 (3 states x 4 parts of the day x 1280/412 x light/dark); the greeting's lowest contrast ${Math.min(...cs.map((r) => r[4]))}`);
-  check("B11", "ROUNDB: no new height: the aurora and the ring take no room in any state, and before a check-in the hero is within its pins (190 px at 1280, 360 at 412; once checked in the panel's session rows add their own height, as before), light and dark; the 48 banner screens made",
+  check("B11", "ROUNDC: no new height: the aurora, the worked time and the clock take no room in any state (on a phone the worked time is under the greeting, by design), and before a check-in the hero is within its pins (190 px at 1280, 360 at 412; once checked in the panel's session rows add their own height, as before), light and dark; the 48 banner screens made",
     hs.length === 12 && hs.every(([w, , s]) => s.same && (s.state !== "due" || s.height <= (w === 1280 ? 190 : 360))) && made === 48, j([hs, made]));
   check("B12", "ROUNDB: the greeting keeps 4.5:1 on the banner in every part of the day and every state, light and dark, at 1280 and 412 (the brightest pixel under the words, the loops at four points)",
     cs.length === 48 && cs.every((r) => r[4] >= 4.5), j(cs.filter((r) => r[4] < 4.6).concat([["min", Math.min(...cs.map((r) => r[4]))]])));
@@ -707,8 +708,8 @@ if (ONLY.includes("B")) {
   const names = [...new Set(hbRules.flatMap((b) => [...b.matchAll(/animation\s*:\s*([\w-]+)/g)].map((x) => x[1])))];
   const trans = hbRules.flatMap((b) => [...b.matchAll(/transition\s*:\s*([^;]+)/g)].map((x) => x[1].trim())).filter((v) => v !== "none");
   const old = fs.readFileSync(path.join(ROOT, "app", "src", "design", "rt4b.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  check("B13", "ROUNDB: the banner's motion is transform and opacity only (its keyframes), plus rt2-draw for the ring and the tick; transitions of opacity; RT4b's b4- and nb- keyframes gone",
-    frames.length === 8 && frames.every(([, props]) => props.every((p) => p === "transform" || p === "opacity")) && names.every((a) => /^hb-/.test(a) || a === "rt2-draw" || a === "none") && names.includes("rt2-draw")
+  check("B13", "ROUNDC: the banner's motion is transform and opacity only (its nine keyframes; the ring's rt2-draw gone with it); transitions of opacity; RT4b's b4- and nb- keyframes gone",
+    frames.length === 9 && frames.every(([, props]) => props.every((p) => p === "transform" || p === "opacity")) && names.every((a) => /^hb-/.test(a) || a === "none") && !names.includes("rt2-draw")
       && trans.every((v) => /^opacity\b/.test(v)) && !/@keyframes\s+(b4-|nb-)/.test(old), j({ frames, names, trans }));
 }
 

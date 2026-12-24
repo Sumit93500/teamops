@@ -251,12 +251,17 @@ html[data-motion="reduce"] :is(.cb-tile, .cb-wish, .cb-banner), html[data-motion
   html main .table:has(thead th:nth-child(4)) td[data-card-part="actions"] { justify-content: flex-start; }
 }
 
-/* The check-in banner, v2 (Round B; ui/heroBanner.jsx; it replaces RT4b's day arc, marker and roster dots).
-   aurora: three soft colour fields per part of the day, pre-blurred radial gradients (no filter), flowing by transform and opacity in loops
-   of 18, 22 and 26 s out of phase; the part of the day's set shows, a change cross-fades over 2 s. A dark scrim keeps the greeting at 4.5:1.
-   hours ring: draws in once (rt2-draw), amber at 0 before a check-in, muted after the check-out. due: the Check in button breathes.
-   check-in: a glint round the ring, a tick, one ripple from the button (about 900 ms). out: the aurora slows to a drift.
-   Transform and opacity only (and rt2-draw on stroke-dashoffset); paused while the tab is hidden; nothing moves under reduced motion. */
+/* The check-in banner, v3 (Round B's v2, Round C's v3; ui/heroBanner.jsx; it replaces RT4b's day arc, marker and roster dots).
+   aurora: three soft colour fields per part of the day, pre-blurred radial gradients (no filter, colour at 0.8 or more), travelling about
+   35 percent of the banner's width by transform and opacity in loops of 10, 13 and 16 s out of phase (40, 50 and 60 s once the day is
+   done); the part of the day's set shows, a change cross-fades over 2 s. A scrim keeps the greeting at 4.5:1.
+   rising lights: twelve soft dots (3 to 7 px, at most 0.6) rising from the bottom edge and fading, 5 to 9 s each; four, slower, when out.
+   worked time: "0h 28m" at the right end of the greeting row (its right padding: no new height), "worked today" under it; amber "Not
+   checked in yet" before a check-in; muted after the check-out. Under the greeting on a phone.
+   live clock: decorative, placed by ui/heroBanner.jsx where it covers nothing; the amber second hand turns once in 60 s from the current
+   second. None below 600 px or in print.
+   due: the Check in button breathes. check-in: one ripple from the button, the worked time's numbers flash once.
+   Transform and opacity only; paused while the tab is hidden; nothing moves under reduced motion (the still frame is drawn). */
 .dh-hero { --hb-ink: var(--on-banner, #ffffff); --hb-warn: #ffc46b; --hb-ok: #12a66a; --hb-dusk: #0a0d1f; }
 .hb-aurora { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; border-radius: inherit; }
 .hb-set { position: absolute; inset: 0; opacity: 0; transition: opacity 2000ms ease-in-out; }
@@ -265,48 +270,70 @@ html[data-motion="reduce"] :is(.cb-tile, .cb-wish, .cb-banner), html[data-motion
 .hb-field--1 { left: -14%; top: -70%; width: 62%; height: 210%; }
 .hb-field--2 { left: 28%; top: -40%; width: 54%; height: 190%; }
 .hb-field--3 { right: -16%; top: -80%; width: 58%; height: 230%; }
-.hb-set--morning .hb-field--1 { background: radial-gradient(closest-side, rgb(255 190 110 / 0.62), rgb(255 190 110 / 0.24) 55%, transparent); }
-.hb-set--morning .hb-field--2 { background: radial-gradient(closest-side, rgb(255 140 120 / 0.55), rgb(255 140 120 / 0.2) 55%, transparent); }
-.hb-set--morning .hb-field--3 { background: radial-gradient(closest-side, color-mix(in srgb, var(--banner) 55%, #ffb36b), transparent); }
-.hb-set--day .hb-field--1 { background: radial-gradient(closest-side, color-mix(in srgb, var(--banner) 55%, rgb(255 255 255 / 0.6)), transparent); }
-.hb-set--day .hb-field--2 { background: radial-gradient(closest-side, color-mix(in srgb, var(--banner) 40%, rgb(150 200 255 / 0.62)), transparent); }
-.hb-set--day .hb-field--3 { background: radial-gradient(closest-side, color-mix(in srgb, var(--banner) 65%, rgb(255 255 255 / 0.7)), transparent); }
-.hb-set--evening .hb-field--1 { background: radial-gradient(closest-side, rgb(236 128 52 / 0.62), rgb(236 128 52 / 0.22) 55%, transparent); }
-.hb-set--evening .hb-field--2 { background: radial-gradient(closest-side, rgb(186 70 120 / 0.6), rgb(186 70 120 / 0.2) 55%, transparent); }
-.hb-set--evening .hb-field--3 { background: radial-gradient(closest-side, rgb(96 60 150 / 0.65), transparent); }
-.hb-set--night .hb-field--1 { background: radial-gradient(closest-side, rgb(30 40 120 / 0.8), rgb(30 40 120 / 0.3) 55%, transparent); }
-.hb-set--night .hb-field--2 { background: radial-gradient(closest-side, rgb(14 110 120 / 0.62), rgb(14 110 120 / 0.2) 55%, transparent); }
-.hb-set--night .hb-field--3 { background: radial-gradient(closest-side, rgb(50 28 110 / 0.75), transparent); }
-.hb-scrim { position: absolute; inset: 0; background: linear-gradient(100deg, rgb(10 13 31 / 0.34) 0%, rgb(10 13 31 / 0.2) 50%, rgb(10 13 31 / 0.06) 100%); }
-.hb-aurora[data-period="night"] .hb-scrim { background: linear-gradient(100deg, rgb(6 8 22 / 0.42) 0%, rgb(6 8 22 / 0.26) 50%, rgb(6 8 22 / 0.1) 100%); }
-[data-theme="dark"] .hb-scrim { background: linear-gradient(100deg, rgb(6 8 20 / 0.44) 0%, rgb(6 8 20 / 0.28) 50%, rgb(6 8 20 / 0.12) 100%); }
-@keyframes hb-flow-a { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.85; } 50% { transform: translate3d(14%, 8%, 0) scale(1.12); opacity: 1; } }
-@keyframes hb-flow-b { 0%, 100% { transform: translate3d(0, 0, 0) scale(1.05); opacity: 1; } 50% { transform: translate3d(-12%, -6%, 0) scale(0.94); opacity: 0.75; } }
-@keyframes hb-flow-c { 0%, 100% { transform: translate3d(0, 0, 0) scale(0.96); opacity: 0.8; } 50% { transform: translate3d(-10%, 10%, 0) scale(1.1); opacity: 1; } }
-.hb-field--1 { animation: hb-flow-a 18s ease-in-out infinite; animation-delay: -4s; }
-.hb-field--2 { animation: hb-flow-b 22s ease-in-out infinite; animation-delay: -11s; }
-.hb-field--3 { animation: hb-flow-c 26s ease-in-out infinite; animation-delay: -19s; }
-.hb-aurora[data-state="out"] .hb-field { animation-duration: 72s; }
-.hb-aurora[data-state="out"] .hb-field--2 { animation-duration: 88s; }
-.hb-aurora[data-state="out"] .hb-field--3 { animation-duration: 104s; }
-/* the hours ring: in the greeting row's right padding (no new height) */
-.dh-hero__head.has-ring { position: relative; padding-right: 58px; }
-.hb-ring { position: absolute; right: 0; top: 50%; width: 46px; height: 46px; margin-top: -23px; display: grid; place-items: center; color: var(--hb-ink); }
-.hb-ring__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.hb-ring__track { fill: rgb(10 13 31 / 0.2); stroke: color-mix(in srgb, var(--hb-ink) 26%, transparent); stroke-width: 4; }
-.hb-ring__value { fill: none; stroke: var(--hb-ink); stroke-width: 4; stroke-linecap: round; animation: rt2-draw 900ms cubic-bezier(0.2, 0.8, 0.2, 1) 1 both; }
-.hb-ring__n { position: relative; font-size: 11px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; color: var(--hb-ink); transition: opacity 200ms ease-out; }
-.hb-ring[data-state="due"] .hb-ring__track { stroke: var(--hb-warn); stroke-opacity: 0.9; }
-.hb-ring[data-state="due"] .hb-ring__n { color: var(--hb-warn); }
-.hb-ring[data-state="out"] { opacity: 0.72; }
-.hb-ring[data-state="out"] .hb-ring__value { stroke: color-mix(in srgb, var(--hb-ink) 70%, transparent); }
-/* the check-in moment: a glint round the ring, a tick, one ripple from the button */
-.hb-ring__glint-turn { transform-box: view-box; transform-origin: 50% 50%; animation: hb-turn 900ms cubic-bezier(0.3, 0.6, 0.2, 1) 1 both; }
-.hb-ring__glint { fill: none; stroke: #ffffff; stroke-width: 5; stroke-linecap: round; opacity: 0; animation: hb-glint 900ms ease-out 1 both; }
-.hb-ring__tick { fill: none; stroke: var(--hb-ink); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; animation: rt2-draw 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 380ms both; }
-.dh-hero[data-moment] .hb-ring__n { opacity: 0; }
-@keyframes hb-turn { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-@keyframes hb-glint { 0% { opacity: 0; } 15% { opacity: 1; } 80% { opacity: 0.9; } 100% { opacity: 0; } }
+.hb-set--morning .hb-field--1 { background: radial-gradient(closest-side, rgb(200 108 40 / 0.92), rgb(200 108 40 / 0.36) 55%, transparent); }
+.hb-set--morning .hb-field--2 { background: radial-gradient(closest-side, rgb(196 78 92 / 0.92), rgb(196 78 92 / 0.34) 55%, transparent); }
+.hb-set--morning .hb-field--3 { background: radial-gradient(closest-side, color-mix(in srgb, var(--banner) 50%, #d98a3a), transparent); }
+.hb-set--day .hb-field--1 { background: radial-gradient(closest-side, color-mix(in srgb, var(--banner) 45%, rgb(40 160 190 / 0.9)), transparent); }
+.hb-set--day .hb-field--2 { background: radial-gradient(closest-side, color-mix(in srgb, var(--banner) 35%, rgb(100 110 224 / 0.9)), transparent); }
+.hb-set--day .hb-field--3 { background: radial-gradient(closest-side, color-mix(in srgb, var(--banner) 55%, rgb(60 170 130 / 0.9)), transparent); }
+.hb-set--evening .hb-field--1 { background: radial-gradient(closest-side, rgb(240 124 44 / 0.9), rgb(240 124 44 / 0.34) 55%, transparent); }
+.hb-set--evening .hb-field--2 { background: radial-gradient(closest-side, rgb(196 64 122 / 0.92), rgb(196 64 122 / 0.34) 55%, transparent); }
+.hb-set--evening .hb-field--3 { background: radial-gradient(closest-side, rgb(104 58 168 / 0.9), transparent); }
+.hb-set--night .hb-field--1 { background: radial-gradient(closest-side, rgb(40 54 160 / 0.9), rgb(40 54 160 / 0.34) 55%, transparent); }
+.hb-set--night .hb-field--2 { background: radial-gradient(closest-side, rgb(14 124 136 / 0.92), rgb(14 124 136 / 0.34) 55%, transparent); }
+.hb-set--night .hb-field--3 { background: radial-gradient(closest-side, rgb(72 36 150 / 0.9), transparent); }
+.hb-scrim { position: absolute; inset: 0; background: linear-gradient(100deg, rgb(10 13 31 / 0.3) 0%, rgb(10 13 31 / 0.14) 50%, rgb(10 13 31 / 0.02) 100%); }
+.hb-aurora[data-period="night"] .hb-scrim { background: linear-gradient(100deg, rgb(6 8 22 / 0.36) 0%, rgb(6 8 22 / 0.2) 50%, rgb(6 8 22 / 0.06) 100%); }
+[data-theme="dark"] .hb-scrim { background: linear-gradient(100deg, rgb(6 8 20 / 0.38) 0%, rgb(6 8 20 / 0.22) 50%, rgb(6 8 20 / 0.08) 100%); }
+/* each field travels about 35 percent of the banner's width: its own width (62, 54, 58 percent of the banner) times its travel */
+@keyframes hb-flow-a { 0%, 100% { transform: translate3d(-28%, -4%, 0) scale(1); opacity: 0.9; } 50% { transform: translate3d(28%, 8%, 0) scale(1.12); opacity: 1; } }
+@keyframes hb-flow-b { 0%, 100% { transform: translate3d(32%, 4%, 0) scale(1.05); opacity: 1; } 50% { transform: translate3d(-33%, -6%, 0) scale(0.94); opacity: 0.9; } }
+@keyframes hb-flow-c { 0%, 100% { transform: translate3d(-30%, -4%, 0) scale(0.96); opacity: 0.9; } 50% { transform: translate3d(30%, 8%, 0) scale(1.1); opacity: 1; } }
+.hb-field--1 { animation: hb-flow-a 10s ease-in-out infinite; animation-delay: -2s; }
+.hb-field--2 { animation: hb-flow-b 13s ease-in-out infinite; animation-delay: -7s; }
+.hb-field--3 { animation: hb-flow-c 16s ease-in-out infinite; animation-delay: -11s; }
+.hb-aurora[data-state="out"] .hb-field { animation-duration: 40s; }
+.hb-aurora[data-state="out"] .hb-field--2 { animation-duration: 50s; }
+.hb-aurora[data-state="out"] .hb-field--3 { animation-duration: 60s; }
+/* the rising lights: they fade out before the greeting's row (a mask on their layer) */
+.hb-lights { position: absolute; inset: 0; -webkit-mask-image: linear-gradient(to top, #000 0%, #000 22%, transparent 50%); mask-image: linear-gradient(to top, #000 0%, #000 22%, transparent 50%); }
+.hb-light { position: absolute; bottom: -8px; border-radius: 50%; background: radial-gradient(closest-side, var(--hb-ink), color-mix(in srgb, var(--hb-ink) 45%, transparent) 60%, transparent);
+  opacity: 0; will-change: transform, opacity; animation: hb-rise var(--hb-d, 7s) linear infinite; }
+@keyframes hb-rise { 0% { transform: translate3d(0, 0, 0); opacity: 0; } 14% { opacity: 0.6; } 65% { opacity: 0.42; } 100% { transform: translate3d(0, -150px, 0); opacity: 0; } }
+.hb-aurora[data-state="out"] .hb-light:nth-child(n + 5) { display: none; }
+.hb-aurora[data-state="out"] .hb-light { animation-duration: calc(var(--hb-d, 7s) * 1.8); }
+/* the worked time: in the greeting row's right padding (no new height) */
+.dh-hero__head.has-time { position: relative; padding-right: 92px; }
+.hb-time { position: absolute; right: 0; top: 50%; transform: translateY(-50%); margin: 0; display: grid; justify-items: end; gap: 2px; color: var(--hb-ink); line-height: 1; white-space: nowrap; }
+.hb-time__v { font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.hb-time__v b { font-size: 28px; font-weight: 600; }
+.hb-time__v i { font-style: normal; font-size: 13px; font-weight: 600; opacity: 0.7; margin-left: 1px; }
+.hb-time__cap { font-size: 11px; font-weight: 600; opacity: 0.85; letter-spacing: 0.01em; }
+.hb-time[data-state="out"] { opacity: 0.72; }
+.hb-time__due { max-width: 88px; font-size: 13px; font-weight: 650; line-height: 1.2; white-space: normal; text-align: right; text-wrap: balance; color: var(--hb-warn); }
+/* the live clock: placed by ui/heroBanner.jsx (left, top and size); none until it has a place */
+.hb-clock { position: absolute; z-index: 0; pointer-events: none; color: var(--hb-ink); }
+.hb-clock:not([data-placed]) { display: none; }
+.hb-clock__svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.hb-clock__face { fill: rgb(10 13 31 / 0.24); stroke: color-mix(in srgb, var(--hb-ink) 55%, transparent); stroke-width: 2; }
+.hb-clock__tick { stroke: color-mix(in srgb, var(--hb-ink) 62%, transparent); stroke-width: 2; stroke-linecap: round; }
+.hb-clock__tick.is-major { stroke: var(--hb-ink); stroke-width: 3; }
+.hb-clock__hand { stroke: var(--hb-ink); stroke-linecap: round; }
+.hb-clock__hand--h { stroke-width: 5.5; }
+.hb-clock__hand--m { stroke-width: 3.5; }
+.hb-clock__hand--s { stroke: var(--hb-warn); stroke-width: 1.6; }
+.hb-clock__pin { fill: var(--hb-warn); }
+.hb-clock__sec { transform-box: view-box; transform-origin: 50% 50%; transform: rotate(var(--hb-sec, 0deg)); animation: hb-sec 60s linear infinite; }
+@keyframes hb-sec { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@media screen and (max-width: 599px) {
+  .hb-clock { display: none; }
+  .dh-hero__head.has-time { flex-wrap: wrap; padding-right: 0; }
+  .hb-time { position: static; transform: none; flex-basis: 100%; justify-items: start; margin-top: 6px; }
+  .hb-time__due { max-width: none; text-align: left; }
+}
+/* the check-in moment: one ripple from the button, the worked time's numbers flash once */
+.dh-hero[data-moment] .hb-time__v { animation: hb-flash 900ms ease-out 1 both; }
+@keyframes hb-flash { 0% { opacity: 1; } 30% { opacity: 0.15; } 100% { opacity: 1; } }
 .dh-hero .ci-button { position: relative; }
 .dh-hero[data-moment] .ci-button { isolation: isolate; }
 .dh-hero[data-moment] .ci-button::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: var(--hb-ok); opacity: 0;
@@ -322,13 +349,17 @@ html[data-motion="reduce"] :is(.cb-tile, .cb-wish, .cb-banner), html[data-motion
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--hb-warn) 55%, transparent), 0 0 18px 4px color-mix(in srgb, var(--hb-warn) 45%, transparent); opacity: 0; animation: hb-glow 2400ms ease-in-out infinite; }
 @keyframes hb-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
 @keyframes hb-glow { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
-:root[data-tab-hidden] .hb-field, :root[data-tab-hidden] .dh-hero[data-banner] #check-in-btn:not([hidden])::before,
-:root[data-tab-hidden] .dh-hero[data-banner] #check-in-btn:not([hidden]):not([data-x])::after { animation-play-state: paused; }   /* as specific as the rules that start them, and later */
+/* a hidden tab rests every loop: each rule as specific as the rule that starts it, and later */
+:root[data-tab-hidden] .hb-field, :root[data-tab-hidden] .hb-light, :root[data-tab-hidden] .hb-aurora[data-state] .hb-light, :root[data-tab-hidden] .hb-clock__sec,
+:root[data-tab-hidden] .dh-hero[data-banner] #check-in-btn:not([hidden])::before,
+:root[data-tab-hidden] .dh-hero[data-banner] #check-in-btn:not([hidden]):not([data-x])::after { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
-  .hb-field, .hb-ring__value, .hb-ring__glint-turn, .hb-ring__glint, .hb-ring__tick, .dh-hero .ci-button::before, .dh-hero #check-in-btn::after { animation: none !important; }
-  .hb-set, .hb-ring__n { transition: none; }
+  .hb-field, .hb-light, .hb-clock__sec, .hb-time__v, .dh-hero .ci-button::before, .dh-hero #check-in-btn::after { animation: none !important; }
+  .hb-set { transition: none; }
 }
-html[data-motion="reduce"] :is(.hb-field, .hb-ring__value, .hb-ring__glint-turn, .hb-ring__glint, .hb-ring__tick, .dh-hero .ci-button::before, .dh-hero #check-in-btn::after),
-html[data-motion="off"] :is(.hb-field, .hb-ring__value, .hb-ring__glint-turn, .hb-ring__glint, .hb-ring__tick, .dh-hero .ci-button::before, .dh-hero #check-in-btn::after) { animation: none !important; }
-html[data-motion="reduce"] :is(.hb-set, .hb-ring__n), html[data-motion="off"] :is(.hb-set, .hb-ring__n) { transition: none; }
-@media print { .hb-aurora { display: none; } }
+html[data-motion="reduce"] :is(.hb-field, .hb-light, .hb-clock__sec, .hb-time__v, .dh-hero .ci-button::before, .dh-hero #check-in-btn::after),
+html[data-motion="off"] :is(.hb-field, .hb-light, .hb-clock__sec, .hb-time__v, .dh-hero .ci-button::before, .dh-hero #check-in-btn::after) { animation: none !important; }
+html[data-motion="reduce"] .hb-set, html[data-motion="off"] .hb-set { transition: none; }
+@media print { .hb-aurora, .hb-clock { display: none; } }
+/* Round C: Settings > Appearance, under the Motion choice: what is in effect ("Animations: On", "Off by your device", "Off by this setting") */
+.ap-motion-state { margin: 8px 0 0; font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-text-2); }

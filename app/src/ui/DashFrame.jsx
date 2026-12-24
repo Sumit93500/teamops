@@ -1,5 +1,5 @@
 // SD1: the layout every dashboard shares, from one config per role (ui/dashConfig.js). SD2 redesigned it:
-//   the hero         ONLY on the person's home dashboard (their role's landing page): a soft mesh (Round B: the aurora and the hours ring, ui/heroBanner.jsx), "Good morning, Sneha" with a wave,
+//   the hero         ONLY on the person's home dashboard (their role's landing page): a soft mesh (Round B: the aurora and the hours ring, ui/heroBanner.jsx; Round C: the worked time, rising lights and a live clock), "Good morning, Sneha" with a wave,
 //                    chips for today's attendance ("Checked in at 9:12 AM ✓"), the shift and the office date, and the Check in / Check out panel
 //                    (CI1: the only place it is offered). Any other page framed here (a dashboard that isn't the person's home) has the
 //                    shared PageHeader instead.
@@ -33,7 +33,7 @@ import { ShiftLine } from "./shifts.jsx";
 import { initialsFrom } from "../shell/media.js";
 import { dashCounts, dashPlan, TEAM_ATTENDANCE, TONE_DOM } from "./dashConfig.js";
 import CheckInPanel from "./CheckInPanel.jsx";   // CI1
-import { bannerState, periodOf, useMinute, useCheckInMoment, HeroAurora, HoursRing } from "./heroBanner.jsx";   // Round B: the check-in banner v2
+import { bannerState, periodOf, useMinute, useCheckInMoment, HeroAurora, WorkedTime, LiveClock } from "./heroBanner.jsx";   // Round B: the check-in banner v2 (Round C: v3)
 import { RecognitionCard } from "./feedback.jsx";   // PM1
 import { PollCard } from "./polls.jsx";   // EN1
 import { dashboardPoll } from "../../../assets/js/data/polls.js";
@@ -88,16 +88,17 @@ function Hero({ actions, today, words, showPanel, day }) {
   const { user, role, userId } = useSession();
   const minutes = officeNow().minutes;
   const state = bannerState(day);   // RT4b
-  const minute = useMinute();   // Round B: the office minute, once a minute (the aurora's period, the ring while checked in)
+  const minute = useMinute();   // Round B: the office minute, once a minute (the aurora's period, the worked time while checked in, the clock)
   const moment = useCheckInMoment(state);
-  const ring = Boolean(words) && (state === "due" || Boolean(day?.checkIn));   // a working day: not on a day off or leave
+  const worked = Boolean(words) && (state === "due" || Boolean(day?.checkIn));   // a working day: not on a day off or leave
   return (
     <section className="dh-hero" id="dash-hello" aria-labelledby="dash-greeting" data-banner={state} data-period={periodOf(minute)} data-moment={moment.on ? "" : undefined}>
       <HeroAurora period={periodOf(minute)} state={state} />{/* Round B: the aurora, in place of RT4b's day arc and roster dots */}
+      <LiveClock minute={minute} />{/* Round C: decorative, where it covers nothing */}
       <div className="dh-hero__main">
-        <div className={`dh-hero__head${ring ? " has-ring" : ""}`}>
+        <div className={`dh-hero__head${worked ? " has-time" : ""}`}>
           <h1 id="dash-greeting">{greetingFor(minutes)}, {firstName(user?.name)}</h1><span className="dh-wave" aria-hidden="true">👋</span>
-          {ring && <HoursRing day={day} state={state} minute={minute} moment={moment} />}
+          {worked && <WorkedTime day={day} state={state} minute={minute} />}{/* Round C: in place of the hours ring */}
         </div>
         <div className="dh-hero__meta">   {/* TE1 (CI3): the role, the date and the chips on one line */}
         <p className="dh-hero__role" id="dash-role">{role?.label ?? ""}{user?.designation && user.designation !== role?.label ? `, ${user.designation}` : ""}</p>

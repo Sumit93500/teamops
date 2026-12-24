@@ -261,6 +261,23 @@ after the check-out it rests at the day's total, muted. **Not checked in**: the 
 **Checked out**: the aurora slows to a drift (72 to 104 s). Transform and opacity only (and `rt2-draw`); the loops rest while the tab is
 hidden; nothing moves under reduced motion or the Motion setting (the final state is drawn).
 
+**The check-in banner, v3** (Round C: v2 was too faint and slow on an ordinary laptop screen). **Aurora**: the three fields travel about
+35 percent of the banner's width in loops of 10, 13 and 16 s (40, 50 and 60 s once checked out), colour at 0.8 or more before a lighter
+scrim; the morning and daytime colours are deeper (copper and rose; teal, indigo and green tints) so the greeting keeps 4.5:1 in every
+part of the day, light and dark (banner3 V4 and rt4b B12). **Rising lights**: twelve soft dots (3 to 7 px, white at most 0.6) rise from the
+bottom edge and fade, 5 to 9 s each with negative delays, so they are already moving on the first paint; a mask on their layer fades them
+before the greeting's row; four, slower, once checked out. **Worked time** (in place of the hours ring, at the right end of the greeting
+row: no new height): "0h 28m" (the numbers 28 px, 600, tabular; h and m 13 px at 70 percent) with "worked today" under it; it counts
+up once and follows the office minute; "Not checked in yet" in amber before a check-in; the day's total, muted, after the check-out;
+nothing on a day off, leave or a holiday; under the greeting on a phone; one sentence for screen readers ("0 hours 28 minutes worked
+today"). The check-in moment is one ripple from the button and the numbers flashing once. **Live clock**: a decorative face (about 84 px,
+aria-hidden) with twelve ticks, the hour and minute hands from `officeNow()` (once a minute) and a thin amber second hand turning once in
+60 s, started with a negative delay equal to the current second. `ui/heroBanner.jsx` places it where it covers nothing (beside the worked
+time or under it, the largest of 84 down to 60 px that fits; none when nothing fits), measured again on resize, a font load and a change
+in the banner; none below 600 px or in print. Settings > Appearance says under Motion what is in effect ("Animations: On", "Off by your
+device", "Off by this setting"). `tests/live/react/banner3.mjs` reads it, with a pixel check: the banner's pixels between 0 s and 4 s
+changed 21 percent in v2 and 56 percent in v3 with motion on, none with reduced motion.
+
 **RT4b, every table** (`components/Table.jsx`, `components/TableTools.jsx`, `ui/tableFilters.js`, `ui/tableExport.js`): Filters (a panel,
 a bottom sheet on a phone; one field per column: contains, a checkbox list of the values present, from-to numbers or dates, people) with
 removable chips, "N of M" and one Clear, remembered per person (`officeos:filters:<employeeId>:<table>`); Export as Excel (.xlsx: real
@@ -330,7 +347,7 @@ a hidden tab) on the first dashboard open of a day with a celebration; a still s
 | back | `tests/live/react/back.mjs` | RT2's Back: pages checked N of M, every child page's link and its target, the history and parent-map cases, no loop, restored search and filters, Save returning to the origin, Leave without saving (Back, browser back, Alt+Left), recents, phone |
 | rt3 | `tests/live/react/rt3.mjs` | RT3: the look audit over every page in light and dark (zero findings past the documented exceptions), 412 tab strips and long emails, Nova clear of the page, the sidebar's fade once a session, ticket ids padded in the audit log, the gratuity-years setting, the RULE 1 hook |
 | rt4a | `tests/live/react/rt4a.mjs` | RT4a: September and November payslips on one A4 page and what is never printed, policy acknowledgements in one place, the location rules (review on fresh data, block refuses no location, check-out never refused, stored settings kept), Check where I am, Do next tiles on every dashboard, Nova on a phone, NovaMark and its states, voice messages and Test microphone, the phone top bar, the changed screens at 1280 and 412 light and dark |
-| rt4b | `tests/live/react/rt4b.mjs` | RT4b: every table has Filters and Export (or a stated reason), Excel / CSV / PDF read back (numbers, dates, the frozen header, the BOM, the rupee sign, Page x of y, the footer), columns a viewer can't see never exported, a report for every module and the Reports page by module, the payslip and settlement PDFs on one page, Approvals' four filters and role safety, Nova's phone tuck and NovaMark (ROUNDB: the orb and the N again), Do next when empty, the check-in banner (ROUNDB: v2, the aurora and the hours ring), the changed screens at 1280 and 412 light and dark |
+| rt4b | `tests/live/react/rt4b.mjs` | RT4b: every table has Filters and Export (or a stated reason), Excel / CSV / PDF read back (numbers, dates, the frozen header, the BOM, the rupee sign, Page x of y, the footer), columns a viewer can't see never exported, a report for every module and the Reports page by module, the payslip and settlement PDFs on one page, Approvals' four filters and role safety, Nova's phone tuck and NovaMark (ROUNDB: the orb and the N again), Do next when empty, the check-in banner (ROUNDB: v2, the aurora and the hours ring; ROUNDC: v3, the worked time in its place), the changed screens at 1280 and 412 light and dark |
 | roundb | `tests/live/react/roundb.mjs` | Round B: the sidebar's head and user card, the open-page tabs (pinned Dashboard, reopen, 8 at most, close, Tab options, per person, the guard, none on a phone), Columns and status chips, one Export on Directory and Audit log, three pages on the shared Table, Nova clear of Approve at 412 / 360, celebrations (data rules, card on every dashboard, wishes, banner, wall, confetti once), 52 screens |
 | pl1 | `tests/live/react/pl1.mjs` | PL1: the Policy Library's list, acknowledging per version, the lifecycle (draft, publish, a new version keeps the old one, retire), who manages (page and store), the policy link on seven pages and none without a published policy, copyright and About, the two reports and the audit, print, 1280 and 412 light and dark |
 | status | `tests/live/react/status.mjs` | RT2's one status: each module's stored values, modules checked N of M on their pages, chips and counts, Pending sorts first, decision lines, request details in three states |

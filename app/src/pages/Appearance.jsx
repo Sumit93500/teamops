@@ -27,8 +27,24 @@ function Row({ id, label, help, children }) {
   );
 }
 
+// Round C: the Motion option's effect in one line: this setting first, then the device's reduced-motion setting (followed as it changes)
+const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
+const motionWords =(choice, device) => (choice === "reduce" ? "Animations: Off by this setting" : device ? "Animations: Off by your device" : "Animations: On");
+function useDeviceReduce() {
+  const [on, setOn] = useState(() => Boolean(window.matchMedia?.(REDUCE_QUERY)?.matches));
+  useEffect(() => {
+    const mq = window.matchMedia?.(REDUCE_QUERY);
+    if (!mq) return undefined;
+    const follow = () => setOn(mq.matches);
+    mq.addEventListener?.("change", follow);
+    return () => mq.removeEventListener?.("change", follow);
+  }, []);
+  return on;
+}
+
 export function AppearancePanel({ idPrefix = "ap" }) {
   const prefs = usePrefs();
+  const deviceReduce = useDeviceReduce();
   const [status, setStatus] = useState(null);
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -50,7 +66,10 @@ export function AppearancePanel({ idPrefix = "ap" }) {
       <Row id={id("density")} label="Density" help="Compact fits more rows and fields on the screen.">{seg("density", DENSITIES, "Density")}</Row>
       <Row id={id("text")} label="Text size" help="The size of text across OfficeOS.">{seg("text", TEXT_SIZES, "Text size")}</Row>
       <Row id={id("sidebar")} label="Sidebar on a computer" help="How the sidebar opens. Remember keeps it as you last left it. On a phone it's always the menu.">{seg("sidebar", SIDEBAR_DEFAULTS, "Sidebar on a computer")}</Row>
-      <Row id={id("motion")} label="Motion" help="Always reduce stops movement such as the sidebar sliding, whatever your device says.">{seg("motion", MOTIONS, "Motion")}</Row>
+      <Row id={id("motion")} label="Motion" help="Always reduce stops movement such as the sidebar sliding, whatever your device says.">
+        {seg("motion", MOTIONS, "Motion")}
+        <p className="ap-motion-state" id={id("motion-state")}>{motionWords(prefs.motion, deviceReduce)}</p>{/* Round C: what is in effect */}
+      </Row>
       <div className="ap-foot">
         <button type="button" className="ds-btn" id={id("reset")} disabled={atDefault} onClick={() => say(resetPrefs(), "Back to the default look")}>Reset to default</button>
         <span className={`ap-saved${status?.warn ? " ap-saved--warn" : ""}`} role="status" aria-live="polite">{status?.text ?? ""}</span>

@@ -218,8 +218,8 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
   payslip's and the settlement's Download PDF on one A4 page, and print; F the Approvals filters (type, people, text, days), chips, "N of
   M", the export following them, remembered per person, role safety for a manager and an employee, the phone's bottom sheet with nothing
   over its buttons; N Nova stepping aside on a phone (scroll, a focused field, reduced motion) and NovaMark's states (ROUNDB: the orb and the N again); D Do next never
-  an empty card; B the check-in banner (ROUNDB: v2): the aurora and its colours by the office time, the hours ring (draws in once, counts up,
-  amber at 0, once a minute, muted when out), the button's breathe, the check-in moment once, hidden tab, reduced motion, no new height,
+  an empty card; B the check-in banner (ROUNDB: v2; ROUNDC: v3): the aurora and its colours by the office time, the worked time (ROUNDC, in place of the hours ring: counts up,
+  amber "Not checked in yet", once a minute, muted when out), the button's breathe, the check-in moment once, hidden tab, reduced motion, no new height,
   4.5:1 in every part of the day and state, transform and opacity only; S 14 changed screens at 1280 and 412, light and dark; E errors); `tests/live/react/rt4b.mjs`. See [design.md](design.md), RT4b.
 - **roundb:** Round B, RT4c and CE1 (H the sidebar's head: the OfficeOS mark and name to the Dashboard, the role chip, no company name or
   headcount, the rail's mark only; U one user card: face, name, email cut short and whole on hover or tap, the Sign out icon button, the
@@ -242,5 +242,14 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
   chart card (title, subtitle, period chip, Export of the chart's own figures, one audit row); K the KPI tiles' sparkline and delta chip;
   H the heat grids (My attendance's own days, HR's people on leave per day: the store's counts, no names; keyboard; 412); P phone; S 24
   screens; `tests/live/react/ch2.mjs`. Mutants: a raw money axis fails F1, a tooltip fed every row fails T5. See [charts.md](charts.md#ch2-round-c-2026-12-24-one-chart-layer).
+- **banner3 (Round C, the check-in banner v3):** V the aurora (10, 13 and 16 s loops, 40 to 60 s once out, about 35 percent of the width,
+  colour at 0.8 or more, the greeting at 4.5:1 in every part of the day, light and dark, at 1280 and 412); L the rising lights (twelve,
+  3 to 7 px, at most 0.6, 5 to 9 s, moving on the first paint, four and slower once out); C the live clock (aria-hidden, about 84 px,
+  twelve ticks, the hands from the office time, the second hand from the current second, covering nothing, no room, none below 600 px
+  or in print); W the worked time ("0h 28m", "worked today", the count-up, once a minute, "Not checked in yet" in amber, muted once
+  out, nothing on a day off, under the greeting on a phone, one sentence for screen readers, the check-in moment); M motion (the pixels
+  differ between 0 s and 4 s with motion on, identical with reduced motion, paused in a hidden tab, transform and opacity only, no loop
+  on a pressed element); G the Motion line in Settings; S 18 screens; `tests/live/react/banner3.mjs`. Mutants: the fields' animation
+  removed fails V1, the second hand removed fails C2. See [design.md](design.md), the check-in banner v3.
 - **status:** RT2's one status (M each module's stored values as Pending / Approved / Denied / Withdrawn / Expired; U each module's page draws the shared pill; T the filter chips, sorting by status, the three looks; O other places: dashboards, the bell, the request-state shots).
 - **node_modules:** `tools/modules_guard.py` (see [../CLAUDE.md](../CLAUDE.md)); `tests/live/modguard.mjs`.
