@@ -26,7 +26,7 @@ const RULES = [
   ["Money", /^(travel-|advance-|mileage-|petty-|budget-|payroll-|payitem-|settlement-)/],
   ["Documents", /^(file-|company-document-|document-|policy-)/],   // PL1: policy-
   ["Performance", /^(perf-|goal-|oneonone-|feedback-|self-review-)/],
-  ["Engagement", /^engagement-/],
+  ["Engagement", /^(engagement-|wish-)/],   // Round B (CE1): wish-sent
   ["Helpdesk and learning", /^(helpdesk-|kb-|course-|training-)/],
   ["Assets and IT", /^(stock-|asset-|vendor-|it-|licence-|seat-)/],
   ["Tasks and news", /^(task-|announcement-)/],
