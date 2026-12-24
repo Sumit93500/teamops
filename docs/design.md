@@ -307,6 +307,14 @@ address with the query, and its scroll). At most 8; the 9th closes the least rec
 its left neighbour; a middle click closes. Tab options at the end: "Open tabs (N)", a close per row (not the Dashboard), Close all tabs in
 the danger colour (the Dashboard stays); Enter / Space, arrows, Esc. Tabs only navigate: a dirty page asks through the shell's one guard;
 Back and history are RT2's. Stored per person, `officeos:tabs:<employeeId>`; a tab for a page the person can no longer open is dropped.
+Round C: the Tab options chevron shows **only while the tabs overflow the row** (a ResizeObserver on the strip and its list: measured on
+open, close, resize and when the fonts load; `data-overflow` on the row). Without it the tabs have the whole row (its width is not
+reserved); with it the active tab is scrolled into view and the row fades at the clipped edge (a mask: no layout shift). Each tab has
+its own small menu (`role="menu"`, "Tab: <title>"): right-click, a long press on touch, Shift+F10 or the context-menu key on a focused
+tab; Close tab (disabled on the pinned Dashboard), Close other tabs (the tab is shown first when the page shown goes; the Dashboard
+stays), Close all tabs; arrows, Home, End; Esc or Tab puts the focus back on the tab; a press elsewhere, the strip's own scroll or a
+resize closes it. The same store and shape (`closeOtherTabs` in `shell/openTabs.js`), the same guard; nothing new stored.
+`tests/live/react/tabs2.mjs` reads it.
 
 **Table tools** (`components/Table.jsx`, `components/TableTools.jsx`): the toolbar order is [Filters] [Columns] [Export], then the page's
 one primary action at the right. **Columns** shows the count shown ("Columns 8"): a checkbox per column, Reset, at least one stays,
@@ -315,7 +323,7 @@ chips** above a table with a Status column (2 to 8 values): a count each, the St
 clears. On a phone the buttons are 44 px icons and Columns, like Filters, is a bottom sheet over Nova. Directory and Audit log have ONE
 Export, the table's; its CSV is the module's own file and audit row. My attendance, My leave and the place requests moved to the shared
 Table. New shared control classes for rt3's look audit: `tx-check` (the Columns list) and `status-chip` (already listed), `otab__link`,
-`otab__x`, `otabs__more`, `otabs-pop__go`, `otabs-pop__x`, `otabs-pop__all`, `sidebar__brand`, `sidebar__user-face`,
+`otab__x`, `otabs__more`, `otabs-pop__go`, `otabs-pop__x`, `otabs-pop__all`, `otabs-menu__item` (Round C), `sidebar__brand`, `sidebar__user-face`,
 `sidebar__user-out`, `sidebar__user-item`, `cb-send`, `cb-link`, `cb-quick__chip`, `cb-banner__close`.
 
 **Nova on a phone, the cause:** the old phone card layout ends every card's action row at the right (`assets/css/layout/phone.css`,

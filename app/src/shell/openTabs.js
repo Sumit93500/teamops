@@ -5,7 +5,7 @@
 // included. A tab for a page the person can no longer open is dropped when read (silently). Scroll positions live in memory only.
 // Tabs are navigation only: switching goes through the router, so the unsaved-changes guard and RT2's Back and history are as before.
 //   MAX_TABS  tabsKey(id)  readTabs(id, home)  touchTab(id, home, { page, to, title })  closeTab(id, home, page) -> { tabs, next }
-//   closeAllTabs(id, home)  useTabs(id, home)  rememberScroll(page, y)  scrollOf(page)
+//   closeAllTabs(id, home)  closeOtherTabs(id, home, page) (Round C)  useTabs(id, home)  rememberScroll(page, y)  scrollOf(page)
 import { useSyncExternalStore } from "react";
 import { canOpenPage } from "../../../assets/js/core/guard.js";
 import { pageUrl } from "../routes.js";
@@ -74,6 +74,13 @@ export function closeAllTabs(id, home) {
   const dash = readTabs(id, home)[0];
   write(id, dash ? strip([dash]) : []);
   return dash ?? null;
+}
+// Round C: closes every tab but the Dashboard and `page` (the tab's menu: Close other tabs); the same key and shape, nothing new stored
+export function closeOtherTabs(id, home, page) {
+  const tabs = readTabs(id, home);
+  const keep = tabs.filter((t, i) => i === 0 || t.page === page);
+  if (keep.length !== tabs.length) write(id, strip(keep));
+  return keep;
 }
 
 function subscribe(f) {

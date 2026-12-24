@@ -251,5 +251,11 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
   differ between 0 s and 4 s with motion on, identical with reduced motion, paused in a hidden tab, transform and opacity only, no loop
   on a pressed element); G the Motion line in Settings; S 18 screens; `tests/live/react/banner3.mjs`. Mutants: the fields' animation
   removed fails V1, the second hand removed fails C2. See [design.md](design.md), the check-in banner v3.
+- **tabs2 (Round C, the open-page tabs):** O the Tab options chevron only while the tabs overflow (3 tabs at 1440: none and its width
+  not reserved; 8 at 900: the chevron, the Open tabs list with the page shown marked, Close all, the active tab in view, the fade at
+  the clipped edge, no layout shift; a resize measures again; back to 3: gone); M the tab's own menu (right-click, Shift+F10, the
+  context-menu key, a long press; arrows, Esc back to the tab; Close tab, Close other tabs, Close all tabs; the Dashboard's Close tab
+  disabled; the unsaved-changes guard; nothing new stored); S 6 screens; `tests/live/react/tabs2.mjs`. Mutant: the chevron always
+  drawn fails O1, O4 and O5. See [design.md](design.md), the open-page tabs.
 - **status:** RT2's one status (M each module's stored values as Pending / Approved / Denied / Withdrawn / Expired; U each module's page draws the shared pill; T the filter chips, sorting by status, the three looks; O other places: dashboards, the bell, the request-state shots).
 - **node_modules:** `tools/modules_guard.py` (see [../CLAUDE.md](../CLAUDE.md)); `tests/live/modguard.mjs`.

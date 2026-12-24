@@ -314,8 +314,9 @@ if (ONLY.includes("T")) {
   await a.t.keyboard.press("Home");
   const home = await a.t.evaluate(() => document.activeElement?.closest(".otab")?.dataset.tab);
   check("T11", "arrows, Home and End move between the tabs", end === tabs.at(-1).page && wrap === "dashboard/admin.html" && home === "dashboard/admin.html", j({ end, wrap, home }));
-  // Tab options
+  // Tab options (ROUNDC: the chevron shows only while the tabs overflow the row: at 900 px the six tabs do; tabs2.mjs reads the rule)
   const n = tabs.length;
+  await a.t.setViewportSize({ width: 900, height: 900 }); await sleep(a.t, 400);
   await a.t.focus("#tab-options"); await a.t.keyboard.press("Enter"); await sleep(a.t, 300);
   const pop = await a.t.evaluate(() => { const p = document.querySelector("#tab-options-pop"), b = document.querySelector("#tab-options");
     return p ? { title: p.querySelector("h2")?.textContent, rows: p.querySelectorAll(".otabs-pop__row").length, firstX: Boolean(p.querySelector(".otabs-pop__row .otabs-pop__x")) && Boolean(p.querySelector(".otabs-pop__row:first-child .otabs-pop__x")),
@@ -643,7 +644,8 @@ if (ONLY.includes("S")) {
     await go(a, "dashboard/admin.html", 900); await SHOT(a.t, `S-dashboard-${sfx}`); shots.push(`dashboard-${sfx}`);
     await go(a, "users/directory.html", 900); await SHOT(a.t, `S-directory-${sfx}`); shots.push(`directory-${sfx}`);
     try { await bar(a.t); await a.t.click("[data-probe-bar] .tx-btn--columns"); await sleep(a.t, 300); await SHOT(a.t, `S-columns-${sfx}`); shots.push(`columns-${sfx}`); await a.t.keyboard.press("Escape"); } catch {}
-    if (width === 1280) { try { await a.t.click("#tab-options"); await sleep(a.t, 300); await SHOT(a.t, `S-tab-options-${sfx}`); shots.push(`tab-options-${sfx}`); await a.t.keyboard.press("Escape"); } catch {} }
+    // ROUNDC: two tabs fit the row, so no Tab options chevron: the tab's own menu (right-click) instead
+    if (width === 1280) { try { await a.t.click("#open-tabs .otab.is-active .otab__link", { button: "right", timeout: 5000 }); await sleep(a.t, 300); await SHOT(a.t, `S-tab-menu-${sfx}`); shots.push(`tab-menu-${sfx}`); await a.t.keyboard.press("Escape"); } catch {} }
     await go(a, "system/audit-log.html", 900); await SHOT(a.t, `S-audit-log-${sfx}`); shots.push(`audit-log-${sfx}`);
     await a.ctx.close();
     const e = await make("emp", { width, theme });
