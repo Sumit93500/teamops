@@ -3121,6 +3121,94 @@ react-rest.Sr.rebuilt,react-rest,"admin on system/reports.html: where the old si
 react-rest.Sb.rebuilt,react-rest,"admin on system/backup.html: where the old site opens it, the app says ""This section is being rebuilt."" (F2)",x5 (5 roles)
 react-rest.Ss.f2,react-rest,"Settings: no sample sections, no links to Backup or the Audit log (F2)",x1
 react-rest.P.settings,react-rest,admin on system/settings.html at 412: the same cards,x1
+react-roundb.H1,react-roundb,"the sidebar's head: the OfficeOS mark and name, a link to the Dashboard",x1
+react-roundb.H2,react-roundb,"the role as a small chip (""Admin""), the collapse button kept",x1
+react-roundb.H3,react-roundb,"no company name, headcount line or old profile/sign-out rows in the sidebar",x1
+react-roundb.H4,react-roundb,the mark goes to the Dashboard,x1
+react-roundb.H5,react-roundb,the company is still named outside the sidebar (the top bar's About link),x1
+react-roundb.H6,react-roundb,"the collapsed rail shows the mark only (no name, no role chip)",x1
+react-roundb.U1,react-roundb,"ONE user card: the face with the initials on a colour, the name, the email",x1
+react-roundb.U2,react-roundb,the email is cut short with an ellipsis and whole on hover (title),x1
+react-roundb.U3,react-roundb,"one sign-out control in the sidebar: the icon button ""Sign out""",x1
+react-roundb.U4,react-roundb,a tap on the email shows it whole,x1
+react-roundb.U5,react-roundb,Sign out signs out and shows the sign-in page,x1
+react-roundb.U6,react-roundb,"the rail: the face only; pressing it opens the same menu (My account, Sign out); Esc closes it and returns focus",x1
+react-roundb.U7,react-roundb,the card is in the phone drawer too (412),x1
+react-roundb.T1,react-roundb,"the tab row: a nav landmark ""Open pages"" between the top bar and the page",x1
+react-roundb.T2,react-roundb,"sign-in lands on the Dashboard, tab one: pinned, shown, a link (aria-current), not draggable",x1
+react-roundb.T3,react-roundb,the Dashboard tab has no close button,x1
+react-roundb.T4,react-roundb,"every page opened gets a tab, in order; the shown one is active (and the only aria-current)",x1
+react-roundb.T5,react-roundb,"the active tab shows its close (""Close <title>""), the others only on hover/focus; the title cut with an ellipsis; the area's colour",x1
+react-roundb.T6,react-roundb,the sidebar's highlight and the active tab are in step,x1
+react-roundb.T6b,react-roundb,the tab row stays under the top bar while the page scrolls (reachable without scrolling back),x1
+react-roundb.T7,react-roundb,"opening a page that has a tab switches to it: its address with the query, and its scroll; no second tab",x1
+react-roundb.T8,react-roundb,at most 8 tabs: the 9th closes the least recently used tab that isn't pinned (the Dashboard stays),x1
+react-roundb.T9,react-roundb,closing the shown tab shows its left neighbour,x1
+react-roundb.T10,react-roundb,a middle click closes a tab (and never the Dashboard),x1
+react-roundb.T11,react-roundb,"arrows, Home and End move between the tabs",x1
+react-roundb.T12,react-roundb,"Tab options (""Tab options"" tooltip): ""Open tabs (N)"" with N the tabs, the shown one marked, a close per row but the Dashboard's, Close all tabs; keyboard opens it",x1
+react-roundb.T13,react-roundb,in Tab options the arrows move; Esc closes it and returns focus to the button,x1
+react-roundb.T14,react-roundb,a row in Tab options switches to its page,x1
+react-roundb.T15,react-roundb,tabs are per person (officeos:tabs:<employeeId>): HR starts with their own Dashboard; the Admin's come back after sign-in,x1
+react-roundb.T16,react-roundb,Close all tabs leaves the Dashboard,x1
+react-roundb.T17,react-roundb,a page with unsaved changes asks through the shell's guard (Leave without saving? / Stay keeps the page),x1
+react-roundb.T18,react-roundb,a page the person may not open never gets a tab; a stored one no longer openable is dropped quietly,x1
+react-roundb.T19,react-roundb,no tab row at 412; the row at 900,x1
+react-roundb.C1,react-roundb,"the Columns button shows the shown count (""Columns N"" = the visible headings with words)",x1
+react-roundb.C2,react-roundb,unticking a column hides it (the count follows) and remembers it under officeos:cols:<employeeId>:<table>,x1
+react-roundb.C3,react-roundb,"at least one column stays (its box can't be unticked, and says so)",x1
+react-roundb.C4,react-roundb,Reset shows every column again,x1
+react-roundb.C5,react-roundb,the choice is remembered after a reload,x1
+react-roundb.C6,react-roundb,"the export follows the shown columns (Directory's own CSV, behind the menu): the hidden one left out, every shown one in, in order (Work phone, a file-only column, stays)",x1
+react-roundb.C7,react-roundb,"status chips with counts above My leave's table: one press filters to it, another clears",x1
+react-roundb.C8,react-roundb,each chip carries its StatusPill colour (a dot in the status's tone),x1
+react-roundb.O1,react-roundb,"users/directory.html: ONE Export (the table's menu); its CSV (#dir-export) is the module's own file, with an audit row",x1
+react-roundb.O2,react-roundb,"system/audit-log.html: ONE Export (the table's menu); its CSV (#al-export) is the module's own file, with an audit row",x1
+react-roundb.M1,react-roundb,"My attendance, My leave and the place requests: the shared Table with Filters, Columns and Export",x1
+react-roundb.M2,react-roundb,"My attendance keeps its daily log (a row per day, its buttons, the pager)",x1
+react-roundb.M3,react-roundb,"on a phone (412) the three tables are cards, with no sideways scroll",x1
+react-roundb.V-mgr-412,react-roundb,"mgr at 412: Nova's button rests on no Approve or Reject at any scroll, and on nothing pressable at the end of Approvals (or at the top)",x1
+react-roundb.V-hr-412,react-roundb,"hr at 412: Nova's button rests on no Approve or Reject at any scroll, and on nothing pressable at the end of Approvals (or at the top)",x1
+react-roundb.V-mgr-360,react-roundb,"mgr at 360: Nova's button rests on no Approve or Reject at any scroll, and on nothing pressable at the end of Approvals (or at the top)",x1
+react-roundb.V-hr-360,react-roundb,"hr at 360: Nova's button rests on no Approve or Reject at any scroll, and on nothing pressable at the end of Approvals (or at the top)",x1
+react-roundb.B0,react-roundb,the fixture's data layer took every setting,x1
+react-roundb.B1,react-roundb,"29 February: on 28 February in a year that isn't a leap year, on 29 February in one",x1
+react-roundb.B2,react-roundb,"joined this year: no work anniversary; joined 3 years ago today: ""3 years at work""",x1
+react-roundb.B3,react-roundb,"the company switch off: nothing anywhere (the card's data, the person's own day, the wall)",x1
+react-roundb.B4,react-roundb,"a hidden person shows nowhere; a wedding date not shared, or shared without a date, shows nowhere",x1
+react-roundb.B5,react-roundb,"a person with no celebration fields stored has none (no date, not shared, not hidden)",x1
+react-roundb.B6,react-roundb,"celebrationsFor: today (Arjun's birthday, Kabir's work anniversary) and the next 7 days (Sneha's wedding anniversary on the 26th, Vikram's birthday on the 27th); the viewer left out",x1
+react-roundb.B7,react-roundb,the words never carry a year or an age,x1
+react-roundb.B8,react-roundb,"wish rules: never to oneself; one per sender, person, occasion and day (a repeat changes nothing and says so)",x1
+react-roundb.B9,react-roundb,"wish rules: only on the day, a note of 200 at most, a quick wish or a note, only to someone shown (not inactive, hidden or not shared)",x1
+react-roundb.B10,react-roundb,only the sender edits or deletes a wish,x1
+react-roundb.B11,react-roundb,"the wall: only the person wished sees it, newest first, from the day to 3 days after",x1
+react-roundb.B12,react-roundb,"the audit row wish-sent names the wish, never the note's words",x1
+react-roundb.B13,react-roundb,"ONE Celebrations card on every role's dashboard (Admin, HR, Finance, manager, employee)",x1
+react-roundb.B14,react-roundb,"today's tiles (""Birthday today"", ""3 years at work"") then Coming up (""Wedding anniversary"" Sat, 26 Dec; ""Birthday"" Sun, 27 Dec)",x1
+react-roundb.B15,react-roundb,no year or age anywhere in the card or the banner,x1
+react-roundb.B16,react-roundb,"the hidden, the not-shared and the joined-this-year people show on no dashboard",x1
+react-roundb.B17,react-roundb,with nothing to show the card is not drawn at all (5 of 5 dashboards; the seed has nothing in the next 7 days: 0),x1
+react-roundb.B18,react-roundb,"with the HR switch off: no card, banner or wish anywhere (5 of 5 dashboards)",x1
+react-roundb.B19,react-roundb,"Send wishes (44 px) opens the sheet: 6 to 8 quick wishes with emoji, an optional note with its counter; Send waits for one",x1
+react-roundb.B20,react-roundb,"sent: the tile says Wished with Edit and Delete; the wish is stored { toId, fromId, occasion, day, text, quick, at }",x1
+react-roundb.B21,react-roundb,"the audit row wish-sent is written, without the note",x1
+react-roundb.B22,react-roundb,Edit opens the sender's own wish,x1
+react-roundb.B23,react-roundb,Delete (asked first) removes the sender's own wish; the tile offers Send wishes again,x1
+react-roundb.B24,react-roundb,"Arjun's day: ""Happy Birthday, Arjun!"" and ""Wishes for you"" (2, newest first: Priya, then Sneha), the note as plain text",x1
+react-roundb.B25,react-roundb,the wishes come through the bell too,x1
+react-roundb.B26,react-roundb,"never who did not wish (no ""not wished"", no list of the others)",x1
+react-roundb.B27,react-roundb,the banner is dismissed for the day (the wall stays),x1
+react-roundb.B28-27,react-roundb,the wall stays on 2026-12-27,x1
+react-roundb.B28-28,react-roundb,the wall is gone on 2026-12-28,x1
+react-roundb.B29,react-roundb,"the first open of the day: one burst of 40-60 shapes (~2.2 s), no pointer events, paused while the tab is hidden; officeos:celebrated:<id> = today",x1
+react-roundb.B30,react-roundb,never replayed the same day,x1
+react-roundb.B31,react-roundb,"under reduced motion: no confetti, a still sparkle instead",x1
+react-roundb.B32,react-roundb,"My Profile: the wedding anniversary (optional), share it (off by default), hide my celebrations; saved for the person",x1
+react-roundb.B33,react-roundb,"the HR employee form has the same fields, labelled personal and optional",x1
+react-roundb.B34,react-roundb,on a phone (412) the wish sheet is a bottom sheet across the screen,x1
+react-roundb.S1,react-roundb,the changed screens: 52 of 52 taken,x1
+react-roundb.E1,react-roundb,no page or console error,x1
 react-rs1.M1,react-rs1,the daily log keeps its nine columns (Overtime where it was),x1
 react-rs1.M2,react-rs1,"a night is ONE row on the date it started: ""8 Dec (night)""; the rows with a check-in are the four nights, each once (none for a next morning)",x1
 react-rs1.M3,react-rs1,"8 Dec's Overtime cell: 45m at ×2 (India, a working day), 30m approved (HR approved SH1's 30 min), Regular 9h",x1
@@ -3170,13 +3258,13 @@ react-rt2.C15,react-rt2,the head script paints a stored colour before the app lo
 react-rt2.C16,react-rt2,the Appearance page has the same chooser,x1
 react-rt2.C17,react-rt2,the chooser lives only in the dropdown and on Appearance (none on a dashboard),x1
 react-rt2.C18,react-rt2,"on a phone it is a bottom sheet (full width, at the bottom)",x1
-react-rt2.S1-admin,react-rt2,"admin: 264 px, at most 11 groups (RT3: the module groups; was 7 areas), 4 pinned by default, the company name whole",x1
-react-rt2.S2-admin,react-rt2,"admin: brand, person, Find a page, Pinned, then the groups, top to bottom",x1
+react-rt2.S1-admin,react-rt2,"admin: 264 px, at most 11 groups (RT3: the module groups; was 7 areas), 4 pinned by default, the product name whole (ROUNDB: OfficeOS)",x1
+react-rt2.S2-admin,react-rt2,"admin: brand, Find a page, Pinned, the groups, then the person's card, top to bottom",x1
 react-rt2.S3-admin,react-rt2,"admin: one group open, the current page's",x1
 react-rt2.S4-admin,react-rt2,admin: each group's count pill is its number of pages,x1
 react-rt2.S10-admin,react-rt2,admin: nothing is drawn over Find a page,x1
-react-rt2.S1-hr,react-rt2,"hr: 264 px, at most 11 groups (RT3: the module groups; was 7 areas), 4 pinned by default, the company name whole",x1
-react-rt2.S2-hr,react-rt2,"hr: brand, person, Find a page, Pinned, then the groups, top to bottom",x1
+react-rt2.S1-hr,react-rt2,"hr: 264 px, at most 11 groups (RT3: the module groups; was 7 areas), 4 pinned by default, the product name whole (ROUNDB: OfficeOS)",x1
+react-rt2.S2-hr,react-rt2,"hr: brand, Find a page, Pinned, the groups, then the person's card, top to bottom",x1
 react-rt2.S3-hr,react-rt2,"hr: one group open, the current page's",x1
 react-rt2.S4-hr,react-rt2,hr: each group's count pill is its number of pages,x1
 react-rt2.S5,react-rt2,opening a group closes the other (an accordion); a folded group's links are out of the Tab order (inert),x1
@@ -3185,18 +3273,18 @@ react-rt2.S7,react-rt2,its star again unpins it,x1
 react-rt2.S8,react-rt2,/ goes to Find a page,x1
 react-rt2.S9,react-rt2,"collapsed it is a 76 px rail, pinned first",x1
 react-rt2.S10-hr,react-rt2,hr: nothing is drawn over Find a page,x1
-react-rt2.S1-fin,react-rt2,"fin: 264 px, at most 11 groups (RT3: the module groups; was 7 areas), 4 pinned by default, the company name whole",x1
-react-rt2.S2-fin,react-rt2,"fin: brand, person, Find a page, Pinned, then the groups, top to bottom",x1
+react-rt2.S1-fin,react-rt2,"fin: 264 px, at most 11 groups (RT3: the module groups; was 7 areas), 4 pinned by default, the product name whole (ROUNDB: OfficeOS)",x1
+react-rt2.S2-fin,react-rt2,"fin: brand, Find a page, Pinned, the groups, then the person's card, top to bottom",x1
 react-rt2.S3-fin,react-rt2,"fin: one group open, the current page's",x1
 react-rt2.S4-fin,react-rt2,fin: each group's count pill is its number of pages,x1
 react-rt2.S10-fin,react-rt2,fin: nothing is drawn over Find a page,x1
-react-rt2.S1-mgr,react-rt2,"mgr: 264 px, at most 11 groups (RT3: the module groups; was 7 areas), 4 pinned by default, the company name whole",x1
-react-rt2.S2-mgr,react-rt2,"mgr: brand, person, Find a page, Pinned, then the groups, top to bottom",x1
+react-rt2.S1-mgr,react-rt2,"mgr: 264 px, at most 11 groups (RT3: the module groups; was 7 areas), 4 pinned by default, the product name whole (ROUNDB: OfficeOS)",x1
+react-rt2.S2-mgr,react-rt2,"mgr: brand, Find a page, Pinned, the groups, then the person's card, top to bottom",x1
 react-rt2.S3-mgr,react-rt2,"mgr: one group open, the current page's",x1
 react-rt2.S4-mgr,react-rt2,mgr: each group's count pill is its number of pages,x1
 react-rt2.S10-mgr,react-rt2,mgr: nothing is drawn over Find a page,x1
-react-rt2.S1-emp,react-rt2,"emp: 264 px, at most 11 groups (RT3: the module groups; was 7 areas), 4 pinned by default, the company name whole",x1
-react-rt2.S2-emp,react-rt2,"emp: brand, person, Find a page, Pinned, then the groups, top to bottom",x1
+react-rt2.S1-emp,react-rt2,"emp: 264 px, at most 11 groups (RT3: the module groups; was 7 areas), 4 pinned by default, the product name whole (ROUNDB: OfficeOS)",x1
+react-rt2.S2-emp,react-rt2,"emp: brand, Find a page, Pinned, the groups, then the person's card, top to bottom",x1
 react-rt2.S3-emp,react-rt2,"emp: one group open, the current page's",x1
 react-rt2.S4-emp,react-rt2,emp: each group's count pill is its number of pages,x1
 react-rt2.S10-emp,react-rt2,emp: nothing is drawn over Find a page,x1
@@ -3301,16 +3389,16 @@ react-rt4a.N4.360,react-rt4a,360: no sideways scroll,x1
 react-rt4a.N1.320,react-rt4a,"320: Nova floats at the bottom right (56 px, inside the screen, out of the top bar), over a band under the content (88 px); at the end nothing to press is under it",x1
 react-rt4a.N4.320,react-rt4a,320: no sideways scroll,x1
 react-rt4a.N5,react-rt4a,"1280: as before, a 72 px orb at the bottom right and the 72 px band",x1
-react-rt4a.N6,react-rt4a,"the button is NovaMark, idle: still (RT4b: the Pulse bars, five bars, no loop; was the breathing halo)",x1
+react-rt4a.N6,react-rt4a,"the button is NovaMark, idle: the halo breathes; no bars, no dots, the N shown (ROUNDB: the orb again, not RT4b's Pulse bars)",x1
 react-rt4a.N7,react-rt4a,the panel's header shows NovaMark too,x1
-react-rt4a.N8,react-rt4a,"thinking: a ripple runs through the bars, left to right, while the answer comes (RT4b; was three dots in place of the N)",x1
+react-rt4a.N8,react-rt4a,thinking: three moving dots in place of the N while the answer comes (ROUNDB: back from RT4b's ripple through the bars),x1
 react-rt4a.N9,react-rt4a,unread: the reply that came while the panel was closed puts a small badge on the button; opening the panel clears it,x1
-react-rt4a.N10,react-rt4a,the favicon is NovaMark (RT4b: the accent circle and the five bars; was the orb and the N) in the accent colour,x1
-react-rt4a.N11,react-rt4a,listening: the bars move out of step while the microphone is on (RT4b; was the ring of twelve bars),x1
-react-rt4a.N12,react-rt4a,prefers-reduced-motion: the bars stand still (RT4b; was: the halo does not breathe),x1
+react-rt4a.N10,react-rt4a,the favicon is NovaMark (the orb and the N; ROUNDB: back from RT4b's five bars) in the accent colour,x1
+react-rt4a.N11,react-rt4a,listening: the ring of twelve bars moves in turn while the microphone is on (ROUNDB: back from RT4b's bars out of step),x1
+react-rt4a.N12,react-rt4a,prefers-reduced-motion: the halo does not breathe (ROUNDB: the orb again),x1
 react-rt4a.N13,react-rt4a,sign-in: NovaMark with one line about Nova,x1
 react-rt4a.N14,react-rt4a,About: the Assistant row shows NovaMark and Nova,x1
-react-rt4a.N15,react-rt4a,"the bars on the circle (RT4b; was the N on the orb) are 4.5:1 or more for every accent (default, #FFE066, black, blue), light and dark",x1
+react-rt4a.N15,react-rt4a,"the N on the orb (ROUNDB: back from RT4b's bars on the circle) is 4.5:1 or more for every accent (default, #FFE066, black, blue), light and dark",x1
 react-rt4a.N16,react-rt4a,"not blue by default: at the default accent the orb is the accent (deep teal), not a blue hue",x1
 react-rt4a.V1,react-rt4a,"no speech-to-text in this browser (Firefox): said in the panel at once, not only hidden",x1
 react-rt4a.V2,react-rt4a,"voice, blocked: a clear message under the box",x1
@@ -3340,8 +3428,8 @@ react-rt4a.S-1280-dark,react-rt4a,1280 dark: no sideways page scroll on the 13 c
 react-rt4a.S-412-light,react-rt4a,412 light: no sideways page scroll on the 13 changed screens,x1
 react-rt4a.S-412-dark,react-rt4a,412 dark: no sideways page scroll on the 13 changed screens,x1
 react-rt4a.E1,react-rt4a,no page error and no console error in the whole run,x1
-react-rt4b.T1,react-rt4b,"the source: every shared Table's exempt reason is words (3 exempt of 99), and every hand-drawn table states both reasons (28)",x1
-react-rt4b.T2,react-rt4b,"the sweep: every shared table drawn has Filters and Export (or its reason, or the page's own permission keeps Export away), every hand-drawn one its two reasons (49 + 22)",x1
+react-rt4b.T1,react-rt4b,"the source: every shared Table's exempt reason is words (3 exempt of 102), and every hand-drawn table states both reasons (25)",x1
+react-rt4b.T2,react-rt4b,"the sweep: every shared table drawn has Filters and Export (or its reason, or the page's own permission keeps Export away), every hand-drawn one its two reasons (51 + 20)",x1
 react-rt4b.X1,react-rt4b,"Excel: a real .xlsx (opens as a zip with a sheet), named after the table and today",x1
 react-rt4b.X2,react-rt4b,"Excel: money cells are numbers (no ₹ text) in the Indian money format; dates are dates (serial days, dd mmm yyyy)",x1
 react-rt4b.X3,react-rt4b,"Excel: the header row is frozen, bold (its own style), widths set, and it is the columns shown (no Actions)",x1
@@ -3375,24 +3463,26 @@ react-rt4b.N2,react-rt4b,while a text field has focus the button steps aside; on
 react-rt4b.N3,react-rt4b,a field inside Nova itself doesn't hide it,x1
 react-rt4b.N4,react-rt4b,"under reduced motion: it still steps aside, with no fade (no transition)",x1
 react-rt4b.N5,react-rt4b,at 1280 the button stays (the tuck is a phone's),x1
-react-rt4b.N6,react-rt4b,"Pulse bars: an accent circle (112 viewBox) with five white rounded bars 32/56/76/56/32 tall, 8 wide, 6 apart, centred; idle is still",x1
-react-rt4b.N7,react-rt4b,listening: the bars move out of step (each its own pace); thinking: one ripple left to right (each bar a little later),x1
-react-rt4b.N8,react-rt4b,the panel's header and the favicon are the Pulse bars too (five bars on the accent circle),x1
-react-rt4b.N9,react-rt4b,under reduced motion the bars stand still in every state,x1
+react-rt4b.N6,react-rt4b,"NovaMark (ROUNDB: the orb again): the accent orb (48 viewBox, r 18) with the flowing N; idle: the halo breathes, no bars, no dots",x1
+react-rt4b.N7,react-rt4b,listening: the ring of twelve bars moving in turn (each a little later); thinking: three dots in place of the N (ROUNDB: back from RT4b's bars),x1
+react-rt4b.N8,react-rt4b,the panel's header and the favicon are the orb and the N too (ROUNDB: no bars),x1
+react-rt4b.N9,react-rt4b,"under reduced motion the mark stands still in every state (ROUNDB: the halo, the bars and the dots)",x1
 react-rt4b.D1,react-rt4b,"the plan: with every tile's page offered above, Do next has no tile left (the employee's 8 tiles; 6 on their own dashboard)",x1
 react-rt4b.D2,react-rt4b,the rule that draws it: the Do next card only when a tile is left (DashFrame.jsx),x1
 react-rt4b.D3,react-rt4b,every dashboard: the Do next card is there only with tiles in it (never an empty card),x1
-react-rt4b.B1,react-rt4b,"not checked in (10:00, past the 9:30 start): the day arc and the marker drawn, in the warning amber; the old mesh gone; the dots quiet",x1
-react-rt4b.B2,react-rt4b,"the marker sits at the office time between the shift's start and end (30 of 540 minutes), placed by transform",x1
-react-rt4b.B3,react-rt4b,"checking in: one calm green ripple from the status dot (once, 600 ms), then it rests; the arc back to white, the dots' wave starts",x1
-react-rt4b.B4,react-rt4b,"the roster dots: a soft wave of light every 6 s, strip after strip (opacity only)",x1
-react-rt4b.B5,react-rt4b,a hidden tab rests the wave (paused),x1
-react-rt4b.B6,react-rt4b,"checked out (5:00 PM): calm, muted and still (no loop in the banner; the marker where the day stands)",x1
-react-rt4b.B7,react-rt4b,"the marker moves once a minute, by transform only (one minute = 96/540 % of the banner's width)",x1
-react-rt4b.B8,react-rt4b,"under reduced motion nothing moves: no wave, no ripple, no glide; the arc, the marker and the state still drawn",x1
-react-rt4b.B9,react-rt4b,"no new height: the drawing takes no room in any state (the hero is as tall without it), and before a check-in the hero is within its pins (190 px at 1280, 360 at 412), light and dark",x1
-react-rt4b.B10,react-rt4b,"the greeting keeps 4.5:1 on the banner in each state, light and dark",x1
-react-rt4b.B11,react-rt4b,the banner's and the mark's motion is transform and opacity only,x1
+react-rt4b.B1,react-rt4b,"ROUNDB: the aurora behind the greeting: four parts of the day of three soft fields each, the scrim, the 10:00 set (morning) shown; the fields flow in 18, 22 and 26 s loops; RT4b's arc, marker and dots gone",x1
+react-rt4b.B3,react-rt4b,ROUNDB: not checked in: the hours ring and its label in the warning amber at 0 (no value drawn yet),x1
+react-rt4b.B4,react-rt4b,"ROUNDB: not checked in: the Check in button breathes (its face scales, 2.4 s loop) with a soft glow (opacity); the button's own box stays still",x1
+react-rt4b.B5,react-rt4b,"ROUNDB: the check-in moment plays once (about 900 ms): a glint round the ring, a tick drawn, one ripple from the button; then it rests (no moment, no breathe, the ring white)",x1
+react-rt4b.B6,react-rt4b,ROUNDB: a hidden tab rests the aurora (paused),x1
+react-rt4b.B2,react-rt4b,"ROUNDB: the hours ring draws in once over 900 ms (rt2-draw) at 180 of 540 minutes, and its number counts up once to 3:00",x1
+react-rt4b.B7,react-rt4b,"ROUNDB: the aurora's colours follow the office time (morning warm, daytime the accent's tints, evening amber dusk, night indigo-teal), each its own; read again once a minute (10:59",x1
+react-rt4b.B8,react-rt4b,"ROUNDB: checked out (5:00 PM): the ring rests muted at the day's total, no breathe; the aurora slows to a drift (72, 88, 104 s)",x1
+react-rt4b.B9,react-rt4b,ROUNDB: while checked in the ring and its number move once a minute,x1
+react-rt4b.B10,react-rt4b,"ROUNDB: under reduced motion (and the Reduce motion choice) nothing in the banner moves: no aurora, no breathe, no draw-in, no moment, no count-up; the final state drawn",x1
+react-rt4b.B11,react-rt4b,"ROUNDB: no new height: the aurora and the ring take no room in any state, and before a check-in the hero is within its pins (190 px at 1280, 360 at 412; once checked in the panel's session rows add their own height, as before), light and dark; the 48 banner screens made",x1
+react-rt4b.B12,react-rt4b,"ROUNDB: the greeting keeps 4.5:1 on the banner in every part of the day and every state, light and dark, at 1280 and 412 (the brightest pixel under the words, the loops at four points)",x1
+react-rt4b.B13,react-rt4b,"ROUNDB: the banner's motion is transform and opacity only (its keyframes), plus rt2-draw for the ring and the tick; transitions of opacity; RT4b's b4- and nb- keyframes gone",x1
 react-rt4b.S1,react-rt4b,"no sideways page scroll on the 14 changed screens at 1280 and 412, light and dark",x1
 react-rt4b.E1,react-rt4b,no page error and no console error in the whole run,x1
 react-sd1.N1,react-sd1,"Aarav Mehta: the groups they may open, in order; empty ones not drawn",x5 (5 roles)
@@ -3499,9 +3589,9 @@ react-sd2.K4,react-sd2,"after it ends nothing in-between is left: no counting la
 react-sd2.M1,react-sd2,"data-motion=""off"" (the harnesses'): not one animation runs, Nova open too",x1
 react-sd2.M2,react-sd2,prefers-reduced-motion: not one animation runs,x1
 react-sd2.M3,react-sd2,"the account menu's Reduce motion: on, kept for the person, and after a reload nothing runs",x1
-react-sd2.M4,react-sd2,"motion on: the page animates as it enters, and 900 ms later only ambient loops still run, if any (RT4b: none before a check-in)",x1
+react-sd2.M4,react-sd2,"motion on: the page animates as it enters, and 900 ms later only ambient loops still run (ROUNDB: the banner's aurora, the Check in button's breathe, NovaMark's halo)",x1
 react-sd2.M5,react-sd2,no layout shift on the dashboard while it animates in (CLS under 0.01),x1
-react-sd2.M6,react-sd2,a hidden tab rests the ambient loops (paused),x1
+react-sd2.M6,react-sd2,"a hidden tab rests the ambient loops (paused; ROUNDB: the aurora, the Check in button's breathe and NovaMark's halo among them)",x1
 react-sd2.M7,react-sd2,motion.css + rt2.css: every @keyframes moves only transform and opacity (35 read),x1
 react-sd2.M8,react-sd2,"motion.css + rt2.css: every transition is of transform or opacity, or one of RT2's colour / fold exceptions (20 read)",x1
 react-sd2.M9,react-sd2,"motion.css: the durations are 120 / 220 / 420 ms, and every animation lasts 600 ms or less, none loops (the two ambient ones aside)",x1
@@ -3642,7 +3732,7 @@ react-side.T6.1024.none,react-side,"before any app js runs (1024, no choice): <h
 react-side.T6.1024.expanded,react-side,"before any app js runs (1024, expanded): <html> is already expanded (no flash)",x1
 react-side.T7,react-side,"no choice: the width follows the window (1100 collapsed, 1300 expanded), nothing stored",x1
 react-side.T8,react-side,"once expanded by the person, it stays expanded at 1100",x1
-react-side.A1,react-side,collapsed: every rail button and link has a name (the brand: the company's name),x1
+react-side.A1,react-side,"collapsed: every rail button and link has a name (the brand: OfficeOS, to the Dashboard)",x1
 react-side.A2,react-side,"collapsed: the label shows as a chip on hover (""Attendance""), on keyboard focus (the first item), and on the toggle",x1
 react-side.A3,react-side,"collapsed: the active item is marked (aria-current, its own background)",x1
 react-side.A4,react-side,collapsed: no group headings; the brand is its mark only; the count is a small number on the icon; the person's avatar stays in the header,x1
