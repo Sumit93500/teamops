@@ -155,7 +155,10 @@ const walk = (dir, rel = "") => fs.readdirSync(`${dir}/${rel}`, { withFileTypes:
 const code = (p) => fs.readFileSync(`${root("js")}/${p}`, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
 // NOVA: data/nova.js reads the words "remind me to" in what a person types, to offer them a to-do after Confirm; it sends no reminder
 // and escalates nothing, so the phrase is taken out of that file before the search (any other "remind" in it still counts)
-const novaPhrase = (p, t) => (p === "data/nova.js" ? t.replace(/remind me to/gi, "") : t);
+// ROUNDC (NV2's slip, found by the gate after the push): NV2 split Nova's actions across data/nova-actions.js (reads the phrase), data/nova-hindi.js
+// (turns "yaad dila do" into it) and data/help-guides.js (tells a person they can type it); the same phrase is taken out of those three
+const NOVA_PHRASE_FILES = ["data/nova.js", "data/nova-actions.js", "data/nova-hindi.js", "data/help-guides.js"];
+const novaPhrase = (p, t) => (NOVA_PHRASE_FILES.includes(p) ? t.replace(/remind me to/gi, "") : t);
 const hits = walk(root("js")).filter((p) => /remind|escalat/i.test(novaPhrase(p, code(p))));
 // MG1 (behaviour; was no file at all): MG1 escalates a request that waits too long (data/approvers.js and the stores that record the
 // decision); nothing reminds. The old site's sample card is out of date since (parked).
