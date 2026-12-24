@@ -90,7 +90,7 @@ const read = (t) => t.evaluate(() => {
     chartLabel: chart?.getAttribute("aria-label") ?? null,
     bars: chart ? [...chart.querySelectorAll(".chart__bar")].map((b) => [b.title, b.className.replace("chart__bar", "").trim().replace("chart__bar--", ""), b.style.getPropertyValue("--h")]) : null,
     labels: chart ? [...chart.querySelectorAll(".chart__label")].map(tx) : null,
-    metas: [...m.querySelectorAll(".card__meta")].filter((e) => !e.closest("#admin-it-card")).map(tx), /* IT2: the Admin dashboard's IT card is the app's */ notes: [...m.querySelectorAll(".card__body > p.text-xs")].map(tx),
+    metas: [...m.querySelectorAll(".card__meta")].filter((e) => !e.closest("#admin-it-card, #leave-heat-card")).map(tx), /* IT2: the Admin dashboard's IT card is the app's; ROUNDC: so is CH2's leave heat grid */ notes: [...m.querySelectorAll(".card__body > p.text-xs")].map(tx),
     // D2b: the headcount card is the design system's BarChart on the new side; both sides are read as "<department> <count>"
     // pairs (old: the bar rows; new: the chart's data table), so the text compares exactly and the drawing doesn't
     cards: [...m.querySelectorAll(".list, .activity, #headcount-bars, #fin-dept-bars, #balance-card")].map((c) => [c.id || c.className, c.id !== "headcount-bars" && c.id !== "fin-dept-bars" ? tx(c)
@@ -288,8 +288,8 @@ if (ONLY.includes("Y")) {
     const z = await open(N, who, page, { prep });
     const after = await read(z.t);
     const rowsText = await z.t.evaluate((s) => document.querySelector(s)?.innerText.replace(/\s+/g, " ").trim().slice(0, 80), sel);
-    const ok = before.noData.length === 0 && j(after.noData) === j(Array(count).fill("No data in this range.")) && !z.errs.length;
-    check(n, `${who} on ${page}: "No data in this range." in the chart's place`, ok, j({ before: before.noData, after: after.noData, rows: rowsText, errs: z.errs }));
+    const ok = before.noData.length === 0 && after.noData.length === count && after.noData.every((x) => /^No data for this period\b/.test(x)) && !z.errs.length;   // ROUNDC: CH2's words and the next step
+    check(n, `${who} on ${page}: "No data for this period" in the chart's place`, ok, j({ before: before.noData, after: after.noData, rows: rowsText, errs: z.errs }));
     await z.t.screenshot({ path: path.join(SHOTS, `empty-${page.split("/")[1].replace(".html", "")}-${who}-1280-new.png`), fullPage: true });
     await live.ctx.close(); await z.ctx.close();
   }

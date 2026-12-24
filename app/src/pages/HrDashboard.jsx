@@ -31,6 +31,9 @@ import Nodes from "../ui/Nodes.jsx";
 import { StatStrip, StatCard } from "../components/Basics.jsx";
 import { VisitsToday, VisitsNoCheckIn } from "../ui/visits.jsx";   // CV1, CV1c
 import { BarChart, monthSpan } from "../components/charts/Charts.jsx";
+import { HeatGrid } from "../components/charts/HeatGrid.jsx";
+import { leaveHeat } from "../ui/heatData.js";
+import { ChartCard } from "../components/charts/ChartCard.jsx";
 import { useDecision, DecisionButtons, LEAVE_FLOW, CORRECTION_FLOW } from "../components/Decision.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { countText } from "../data/counts.js";   // F2: one counter wording
@@ -160,16 +163,10 @@ export default function HrDashboard() {
         <RemindersCard />{/* CH1: HR's reminder rules, worked out today */}
 
         <div className="grid grid-main-aside">
-          <section className="card">
-            <div className="card__header">
-              <h3 className="card__title">Leave requests, last 6 months</h3>
-              <span className="card__meta" id="leave-range">{chartSpan}</span>
-            </div>
-            <div className="card__body">
-              <BarChart id="leave-chart" chart={d.chart} label={`Leave requests sent per month, ${chartSpan}`} labelHeader="Month" latest />
-              <p className="text-xs text-muted mt-2" id="leave-note">Each request counts in the month it was sent, whatever its status. This month is still filling in.</p>
-            </div>
-          </section>
+          <ChartCard title="Leave requests, last 6 months" metaId="leave-range" subtitle={chartSpan} chart={d.chart} labelHeader="Month" exportName="leave-requests-per-month"
+            foot={<p className="text-xs text-muted mt-2" id="leave-note">Each request counts in the month it was sent, whatever its status. This month is still filling in.</p>}>
+            <BarChart id="leave-chart" chart={d.chart} label={`Leave requests sent per month, ${chartSpan}`} labelHeader="Month" latest emptyNext="Leave requests appear here as people send them." />
+          </ChartCard>
           <section className="card">
             <div className="card__header">
               <h3 className="card__title">Pending approvals</h3>
@@ -250,6 +247,10 @@ export default function HrDashboard() {
             </div>
           </section>
         )}
+        {/* CH2: approved leave across the company, month by day (counts only) */}
+        <ChartCard id="leave-heat-card" title="Who is on leave, day by day" subtitle="Approved leave, the last 6 months" period="6 months">
+          <HeatGrid id="leave-heat" label="People on approved leave each day, the last 6 months" months={leaveHeat(today)} unitWords="people on leave" />
+        </ChartCard>
         <section className="card">
           <div className="table__toolbar">
             <h3 className="card__title">Leave requests</h3>

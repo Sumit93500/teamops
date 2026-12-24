@@ -3,9 +3,56 @@
 .ds-chart__plot { position: relative; min-width: 0; border-radius: var(--ds-radius-md); }
 .ds-chart__plot[tabindex]:focus-visible { outline: 2px solid var(--ds-focus-color); outline-offset: 4px; }
 .ds-chart__plot svg { overflow: visible; }
-.ds-chart__plot .recharts-surface:focus, .ds-chart__plot .recharts-wrapper:focus { outline: none; }
 .ds-chart__defs { position: absolute; width: 0; height: 0; overflow: hidden; }
-.ds-chart__loading { display: grid; place-items: center; min-height: 160px; color: var(--ds-text-2); font-size: var(--ds-text-sm); }
+.ds-chart__loading { display: grid; align-items: end; min-height: 160px; padding: var(--ds-space-4); color: var(--ds-text-2); font-size: var(--ds-text-sm); }
+.ds-chart__skel { display: flex; align-items: flex-end; gap: 12px; height: 120px; }
+.ds-chart__skel i { flex: 1; border-radius: 4px 4px 0 0; background: var(--ds-surface-2); }
+.ds-chart__skel i:nth-child(1) { height: 45%; } .ds-chart__skel i:nth-child(2) { height: 70%; } .ds-chart__skel i:nth-child(3) { height: 55%; }
+.ds-chart__skel i:nth-child(4) { height: 85%; } .ds-chart__skel i:nth-child(5) { height: 62%; }
+
+/* CH2: the hand-built plots (plots.jsx). Recessive grid and axes, text in text tokens, marks in the series tokens. */
+.ds-plot { position: relative; width: 100%; min-width: 0; }
+.ds-plot__svg { display: block; overflow: visible; touch-action: pan-y; }
+.ds-plot__gridline { stroke: var(--ds-chart-grid); stroke-width: 1; shape-rendering: crispEdges; }
+.ds-plot__axis { stroke: var(--ds-border-strong); stroke-width: 1; shape-rendering: crispEdges; }
+.ds-plot__zero { stroke: var(--ds-text-2); stroke-width: 1; shape-rendering: crispEdges; }
+.ds-plot__tick { fill: var(--ds-text-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ds-plot__direct { fill: var(--ds-text); font-size: 12px; font-weight: var(--ds-weight-medium); font-variant-numeric: tabular-nums; }
+.ds-plot__line { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ds-plot__dot { stroke: var(--ds-surface-1); stroke-width: 2; }
+.ds-plot__ring { fill: var(--ds-surface-1); stroke-width: 2.25; }
+.ds-plot__guide { stroke: var(--ds-text-2); stroke-width: 1; stroke-dasharray: 3 3; }
+.ds-plot__hit { fill: transparent; cursor: pointer; }
+.ds-plot__col { transition: opacity var(--ds-fast) var(--ds-ease); }
+.ds-plot__col.is-dim { opacity: 0.45; }
+.ds-plot__slice { stroke: var(--ds-surface-1); stroke-width: 1.5; cursor: pointer; transition: opacity var(--ds-fast) var(--ds-ease); }
+.ds-plot__slice.is-active { stroke: var(--ds-text); stroke-width: 2; }
+.ds-plot__reveal { fill: none; stroke-width: 10; stroke-dasharray: 24; stroke-linecap: round; }
+.ds-plot__reveal--ring { stroke-linecap: butt; }
+/* the tooltip: the card's surface, text tokens, a key beside each series */
+.ds-plot__tip { position: absolute; z-index: 3; display: grid; gap: 3px; min-width: 120px; max-width: 220px; padding: 8px 10px; transform: translate(-50%, -100%);
+  border: 1px solid var(--ds-border); border-radius: var(--ds-radius-sm); background: var(--ds-surface-1); color: var(--ds-text); box-shadow: var(--ds-shadow-float);
+  font-size: var(--ds-text-xs); line-height: 1.35; pointer-events: none; }
+.ds-plot__tip--below { transform: translate(-50%, 18px); }
+.ds-plot__tip-title { font-weight: var(--ds-weight-semibold); }
+.ds-plot__tip-row { display: flex; align-items: center; gap: 6px; }
+.ds-plot__tip-key { width: 10px; height: 4px; border-radius: 2px; flex: none; }
+.ds-plot__tip-name { color: var(--ds-text-2); }
+.ds-plot__tip-value { margin-left: auto; font-weight: var(--ds-weight-medium); font-variant-numeric: tabular-nums; }
+/* draw-in, once (the frame's first view): columns grow from the baseline, lines and the ring draw, labels fade in. Transform, opacity
+   and rt2-draw only; paused while the tab is hidden; motion.css stops it all under reduced motion. */
+.ds-plot.is-drawing .ds-plot__col { transform-box: view-box; animation: m-grow-y 560ms var(--ease-out) both; }
+.ds-plot--horizontal.is-drawing .ds-plot__col { animation-name: m-grow-x; }
+.ds-plot.is-drawing .ds-plot__reveal { animation: rt2-draw 640ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.ds-plot.is-drawing .ds-plot__area, .ds-plot.is-drawing .ds-plot__direct, .ds-plot.is-drawing .ds-plot__label { animation: m-fade 420ms var(--ease-out) 220ms both; }
+:root[data-tab-hidden] .ds-plot.is-drawing * { animation-play-state: paused; }
+
+/* CH2: the chart card (ChartCard.jsx): titles left, the period chip and Export right; one column on a phone */
+.ds-chart-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--ds-space-3); flex-wrap: wrap; }
+.ds-chart-card__titles { display: grid; gap: 2px; min-width: 0; }
+.ds-chart-card__tools { display: flex; align-items: center; gap: var(--ds-space-2); flex-wrap: wrap; }
+.ds-chart-card__period { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: var(--ds-radius-pill); background: var(--ds-primary-soft);
+  color: var(--ds-primary-ink, var(--ds-primary)); font-size: var(--ds-text-xs); font-weight: var(--ds-weight-medium); white-space: nowrap; }
 
 .ds-chart__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-3); flex-wrap: wrap; }
 .ds-chart__readout { margin: 0; min-height: 1.5em; font-size: var(--ds-text-sm); color: var(--ds-text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; flex: 1 1 200px; }
@@ -32,9 +79,13 @@
 .ds-chart__table td { text-align: right; }
 .ds-chart__table tbody th { font-weight: var(--ds-weight); }
 
-.ds-chart__empty { display: flex; align-items: center; justify-content: center; gap: var(--ds-space-2); min-height: 140px; padding: var(--ds-space-4);
-  border: 1px dashed var(--ds-border-strong); border-radius: var(--ds-radius-md); color: var(--ds-text-2); font-size: var(--ds-text-sm); text-align: center; }
+.ds-chart__empty { display: flex; align-items: center; justify-content: center; gap: var(--ds-space-3); min-height: 140px; padding: var(--ds-space-4);
+  border: 1px dashed var(--ds-border-strong); border-radius: var(--ds-radius-md); color: var(--ds-text-2); font-size: var(--ds-text-sm); text-align: left; }
+.ds-chart__empty-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--ds-primary-soft); color: var(--ds-primary); }
 .ds-chart__empty .icon { width: 18px; height: 18px; }
+.ds-chart__empty-words { display: grid; gap: 2px; }
+.ds-chart__empty-words strong { color: var(--ds-text); font-weight: var(--ds-weight-semibold); }
+.ds-chart__next { color: var(--ds-text-2); }
 
 /* the donut's total, in the ring's middle */
 .ds-chart__donut { position: relative; }

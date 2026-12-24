@@ -26,7 +26,8 @@ import DashFrame from "../ui/DashFrame.jsx";   // SD1: the shared dashboard
 import Nodes from "../ui/Nodes.jsx";
 import { StatStrip, StatCard } from "../components/Basics.jsx";
 import { VisitsToday } from "../ui/visits.jsx";   // CV1
-import { BarChart, monthSpan } from "../components/charts/Charts.jsx";
+import { BarChart, monthSpan, labelText } from "../components/charts/Charts.jsx";
+import { ChartCard } from "../components/charts/ChartCard.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { pageUrl } from "../routes.js";
@@ -121,6 +122,16 @@ export default function FinanceDashboard() {
 
   const costSpan = d.monthly ? monthSpan(d.monthly.labels[0], d.monthly.labels.at(-1)) : "";
   const depts = d.depts ? { ...d.depts, labels: d.depts.labels.map((name) => name || "No department") } : null;
+  // CH2: the payroll tile's trend (gross pay per month, as the chart) and its change on the month before
+  const costs = d.monthly ? d.monthly.series[0].values.map((v) => (v == null ? null : Number(v))) : [];
+  const costDelta = (() => {
+    const i = costs.map((v, k) => (v ? k : -1)).filter((k) => k >= 0);
+    if (i.length < 2) return null;
+    const [a, b] = [costs[i.at(-2)], costs[i.at(-1)]];
+    const p = Math.round(((b - a) / a) * 1000) / 10;
+    const was = labelText(d.monthly.labels[i.at(-2)]).slice(0, 3);
+    return { direction: p > 0 ? "up" : p < 0 ? "down" : "flat", good: p <= 0, text: p ? `${Math.abs(p).toFixed(1)}% on ${was}` : `Same as ${was}` };
+  })();
 
   useEffect(() => { initExports(document.getElementById("main")); }, []);
   useEffect(() => {
@@ -140,7 +151,8 @@ export default function FinanceDashboard() {
         numbers={
           <StatStrip label="Key numbers">
             <StatCard id="payroll" dom="money" permission="payroll:view" hidden={!canPay} icon={ICONS.payroll} tone={1} label={d.run ? `Payroll, ${short(d.run)}` : "Payroll"}
-              value={d.run ? rupees(d.totals.gross) : "—"} note={d.run ? `Gross for ${people(d.run.rows.length)}, draft` : ""} />
+              value={d.run ? rupees(d.totals.gross) : "—"} note={d.run ? `Gross for ${people(d.run.rows.length)}, draft` : ""}
+              trend={costs.some((v) => v) ? costs.map((v) => v ?? 0) : null} trendLabel={`Gross pay per month, ${costSpan}`} delta={costDelta} />
             <StatCard id="reimbursements" dom="money" permission="expenses:view" hidden={!canExp} icon={ICONS.reimbursements} tone={2} label="Reimbursements due"
               value={d.approved ? rupees(d.approved.amount) : "—"} note={d.approved ? (d.approved.count ? `${plural(d.approved.count, "claim", "claims")} waiting to be paid` : "Nothing waiting to be paid") : ""}
               noteTone={d.approved?.count ? "up" : ""} />
@@ -154,16 +166,11 @@ export default function FinanceDashboard() {
         <RemindersCard />
 
         <div className="grid grid-main-aside">
-          <section className="card" id="fin-monthly" data-permission="payroll:view" hidden={!canPay || undefined}>
-            <div className="card__header">
-              <h3 className="card__title">Monthly payroll cost</h3>
-              <span className="card__meta" id="fin-monthly-meta">{d.monthly ? `Gross pay, ${costSpan}` : "Gross pay"}</span>
-            </div>
-            <div className="card__body">
-              {d.monthly && <BarChart id="fin-monthly-chart" chart={d.monthly} label={`Payroll cost per month, ${costSpan}`} labelHeader="Month" latest />}
-              <p className="text-xs text-muted mt-2" id="fin-monthly-note">Months with an approved run use its saved figures; the others are worked out from attendance and leave, as drafts.</p>
-            </div>
-          </section>
+          <ChartCard id="fin-monthly" permission="payroll:view" hidden={!canPay} title="Monthly payroll cost" metaId="fin-monthly-meta" subtitle={d.monthly ? `Gross pay, ${costSpan}` : "Gross pay"}
+            chart={d.monthly} labelHeader="Month" exportName="monthly-payroll-cost"
+            foot={<p className="text-xs text-muted mt-2" id="fin-monthly-note">Months with an approved run use its saved figures; the others are worked out from attendance and leave, as drafts.</p>}>
+            {d.monthly && <BarChart id="fin-monthly-chart" chart={d.monthly} label={`Payroll cost per month, ${costSpan}`} labelHeader="Month" latest emptyNext="Figures appear once salaries are set and a month has attendance." />}
+          </ChartCard>
           <section className="card" id="fin-approvals">
             <div className="card__header">
               <h3 className="card__title">Pending expense approvals</h3>
@@ -174,13 +181,10 @@ export default function FinanceDashboard() {
         </div>
 
         <div className="grid grid-2">
-          <section className="card" data-permission="payroll:view" hidden={!canPay || undefined}>
-            <div className="card__header">
-              <h3 className="card__title">Payroll cost by department</h3>
-              <span className="card__meta" id="fin-dept-meta">{d.depts ? `Gross pay, ${shortWithYear(d.depts.period)}` : "Gross pay"}</span>
-            </div>
-            <div className="card__body">{depts && <BarChart id="fin-dept-bars" chart={depts} horizontal label={`Payroll cost by department, ${shortWithYear(d.depts.period)}`} labelHeader="Department" />}</div>
-          </section>
+          <ChartCard permission="payroll:view" hidden={!canPay} title="Payroll cost by department" metaId="fin-dept-meta" subtitle={d.depts ? `Gross pay, ${shortWithYear(d.depts.period)}` : "Gross pay"}
+            chart={depts} labelHeader="Department" exportName="payroll-cost-by-department">
+            {depts && <BarChart id="fin-dept-bars" chart={depts} horizontal label={`Payroll cost by department, ${shortWithYear(d.depts.period)}`} labelHeader="Department" emptyNext="Figures appear once this month's payroll has gross pay." />}
+          </ChartCard>
           <section className="card" data-permission="expenses:view" hidden={!canExp || undefined}>
             <div className="card__header">
               <h3 className="card__title">Recent expense activity</h3>

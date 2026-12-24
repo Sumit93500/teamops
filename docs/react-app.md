@@ -75,7 +75,7 @@ app/src/ui/               Frame, Toast, phone.jsx (phone cards), ApprovalCard (b
   per-section checks, a leave guard, the profile's Edit links into a section. The same fields, rules and permissions; the
   fields a complete form still needs are listed in the workspace's notes/react-parking-lot.md (E1).
 - **AS2 (2026-11-22):** the five inventory pages (Inventory with one asset's page, Asset assignment, Stock movements, Vendors, My assets), "Request an asset" and "Request return" through the IT desk, and the old inventory imported into the new register and ledger; see [assets.md](assets.md). Nothing is left to port.
-- **Bundle:** what loads first is one 1,090 kB file (L1; 1,013 kB at D2b); the charts' drawing (Recharts, 418 kB) and the map (179 kB) load on first use. Route-level code splitting is planned for round 27.
+- **Bundle:** what loads first is one 1,090 kB file (L1; 1,013 kB at D2b); the charts' drawing (hand-built SVG since CH2, 14 kB; Recharts' chunk was 418 kB) and the map (179 kB) load on first use. Route-level code splitting is planned for round 27.
 
 ## Checks
 
@@ -234,5 +234,13 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
   edit and delete, the banner, the wall and the bell, 3 days, the confetti once a day and never under reduced motion, the audit row
   without the note, the profile and form fields, the phone sheet; S 52 changed screens at 1280 / 900 / 412, light and dark; E errors);
   `tests/live/react/roundb.mjs`. See [design.md](design.md), Round B, and [calendar-directory-reports.md](calendar-directory-reports.md#celebrations-ce1).
+- **ch2 (Round C, CH2: one chart layer):** A an asset's book value drawn as a line; L hand-built SVG, no Recharts, grid, baseline, rounded
+  data ends, a pattern per series, 3:1 marks and 4.5:1 labels for three accents light and dark; F compact Indian money axis (₹2.5 L), full
+  grouping in words and tables, one-decimal percent, short dates; T tooltips on hover, focus, arrows and tap, each a row of the chart's
+  table, never a row a date range hides; D draw-in once per chart per session when in view, transform / rt2-draw only, paused when the tab
+  is hidden, none under reduced motion, no layout jump; E the loading skeleton and "No data for this period" with the next step; C the
+  chart card (title, subtitle, period chip, Export of the chart's own figures, one audit row); K the KPI tiles' sparkline and delta chip;
+  H the heat grids (My attendance's own days, HR's people on leave per day: the store's counts, no names; keyboard; 412); P phone; S 24
+  screens; `tests/live/react/ch2.mjs`. Mutants: a raw money axis fails F1, a tooltip fed every row fails T5. See [charts.md](charts.md#ch2-round-c-2026-12-24-one-chart-layer).
 - **status:** RT2's one status (M each module's stored values as Pending / Approved / Denied / Withdrawn / Expired; U each module's page draws the shared pill; T the filter chips, sorting by status, the three looks; O other places: dashboards, the bell, the request-state shots).
 - **node_modules:** `tools/modules_guard.py` (see [../CLAUDE.md](../CLAUDE.md)); `tests/live/modguard.mjs`.

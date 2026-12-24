@@ -1,0 +1,57 @@
+/* CH2 (Round C): the KPI tiles' trend (a delta chip and a sparkline) and the heat grid (month by day). Tokens only: the accent
+   (--ds-chart-1, from accent.js derive()), the chart theme's fixed hues and the text inks. Text never wears a series colour.
+   Motion: the sparkline draws once (rt2-draw); paused while the tab is hidden; nothing moves under reduced motion (motion.css). */
+
+/* ---------- the KPI tile's trend ---------- */
+.stat__trend { display: flex; align-items: center; gap: var(--ds-space-2); margin-top: 6px; flex-wrap: wrap; }
+.stat__chip { display: inline-flex; align-items: center; gap: 4px; min-height: 22px; padding: 0 8px; border-radius: var(--ds-radius-pill);
+  font-size: var(--ds-text-xs); font-weight: var(--ds-weight-medium); line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums;
+  background: var(--ds-surface-2); color: var(--ds-text-2); }
+.stat__chip--good { background: var(--ds-success-soft); color: var(--ds-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-success) 35%, transparent); }
+.stat__chip--bad { background: var(--ds-danger-soft); color: var(--ds-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-danger) 35%, transparent); }
+.stat__spark { width: 72px; height: 26px; flex: none; overflow: visible; }
+.stat__spark-area { fill: color-mix(in srgb, var(--ds-chart-1) 14%, transparent); stroke: none; }
+.stat__spark-line { fill: none; stroke: var(--ds-chart-1); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24;
+  animation: rt2-draw 640ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms both; }
+.stat__spark-dot { fill: var(--ds-chart-1); stroke: var(--ds-surface-1); stroke-width: 1.5; }
+:root[data-tab-hidden] .stat .stat__spark-line { animation-play-state: paused; }
+
+/* ---------- the heat grid ---------- */
+.ds-heat { display: grid; gap: var(--ds-space-3); min-width: 0; }
+.ds-heat__grid { display: grid; gap: 3px; min-width: 0; border-radius: var(--ds-radius-sm); }
+.ds-heat__grid:focus-visible { outline: 2px solid var(--ds-focus-color); outline-offset: 4px; }
+.ds-heat__row { display: grid; grid-template-columns: 3.2em repeat(31, minmax(0, 1fr)); gap: 3px; align-items: center; }
+.ds-heat__month { font-size: max(11px, var(--ds-text-xs)); color: var(--ds-text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ds-heat__day { font-size: 11px; color: var(--ds-text-3, var(--ds-text-2)); text-align: center; font-variant-numeric: tabular-nums; overflow: visible; white-space: nowrap; }
+.ds-heat__cell { position: relative; display: block; aspect-ratio: 1; min-width: 0; border-radius: 3px; background: var(--ds-surface-2); cursor: pointer;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-text) 6%, transparent); }
+.ds-heat__cell.is-active { outline: 2px solid var(--ds-text); outline-offset: 1px; z-index: 1; }
+/* kinds: a colour and a mark each */
+.ds-heat__cell[data-kind="present"] { background: var(--ds-chart-1); }
+.ds-heat__cell[data-kind="late"] { background: radial-gradient(circle, var(--ds-chart-1) 0 28%, transparent 31%), color-mix(in srgb, var(--ds-chart-1) 38%, var(--ds-surface-1)); }
+.ds-heat__cell[data-kind="half"] { background: linear-gradient(to top, var(--ds-chart-1) 0 50%, color-mix(in srgb, var(--ds-chart-1) 22%, var(--ds-surface-1)) 50%); }
+.ds-heat__cell[data-kind="leave"] { background: repeating-linear-gradient(135deg, var(--ds-chart-2) 0 2px, color-mix(in srgb, var(--ds-chart-2) 45%, var(--ds-surface-1)) 2px 4px); }
+.ds-heat__cell[data-kind="absent"] { background: linear-gradient(45deg, transparent 42%, var(--ds-surface-1) 42% 58%, transparent 58%), var(--ds-danger); }
+.ds-heat__cell[data-kind="off"] { background: var(--ds-surface-3); box-shadow: none; }
+.ds-heat__cell[data-kind="none"] { background: transparent; box-shadow: inset 0 0 0 1px var(--ds-border); }
+/* scale: five steps of the accent */
+.ds-heat__cell[data-level="0"] { background: var(--ds-surface-2); }
+.ds-heat__cell[data-level="1"] { background: var(--ds-seq-2); }
+.ds-heat__cell[data-level="2"] { background: var(--ds-seq-3); }
+.ds-heat__cell[data-level="3"] { background: var(--ds-seq-4); }
+.ds-heat__cell[data-level="4"] { background: var(--ds-seq-5); }
+.ds-heat__cell--key { width: 14px; height: 14px; aspect-ratio: auto; cursor: default; flex: none; }
+.ds-heat__tip { position: absolute; bottom: calc(100% + 8px); left: 50%; z-index: 3; transform: translateX(-50%); padding: 6px 10px; border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-sm); background: var(--ds-surface-1); color: var(--ds-text); box-shadow: var(--ds-shadow-float); font-size: var(--ds-text-xs);
+  font-weight: var(--ds-weight-medium); white-space: nowrap; pointer-events: none; }
+.ds-heat__row:first-of-type + .ds-heat__row .ds-heat__tip { bottom: auto; top: calc(100% + 8px); }
+.ds-heat__read { margin: 0; min-height: 1.5em; font-size: var(--ds-text-sm); color: var(--ds-text); font-variant-numeric: tabular-nums; }
+.ds-heat__legend { display: flex; flex-wrap: wrap; gap: var(--ds-space-2) var(--ds-space-4); margin: 0; padding: 0; list-style: none; font-size: var(--ds-text-sm); color: var(--ds-text-2); }
+.ds-heat__legend li { display: inline-flex; align-items: center; gap: var(--ds-space-2); }
+.ds-heat__none { margin: 0; color: var(--ds-text-2); font-size: var(--ds-text-sm); }
+@media (max-width: 640px) {
+  .ds-heat__row { grid-template-columns: 2.6em repeat(31, minmax(0, 1fr)); gap: 2px; }
+  .ds-heat__grid { gap: 2px; }
+  .ds-heat__day { font-size: 11px; }
+}
+@media print { .ds-heat__tip, .ds-plot__tip { display: none; } }

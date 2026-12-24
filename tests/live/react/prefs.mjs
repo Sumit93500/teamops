@@ -160,7 +160,7 @@ if (ONLY.includes("D")) {
   check("D1", "compact: shorter rows, less cell padding, smaller buttons; the text size unchanged", compact.row < base.row && compact.cellPad < base.cellPad && compact.btn < base.btn && compact.text === base.text, j([base, compact]));
   check("D2", "text size: small < default < large for the table text and the heading", small.text < base.text && base.text < large.text && small.h1 < base.h1 && base.h1 < large.h1, j([small, base, large]));
   const n = await open("admin", "dashboard/admin.html", { store: { "officeos:prefs:EMP-1001": { text: "large" } } });
-  const tick = await n.t.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".recharts-wrapper svg text")).fontSize));
+  const tick = await n.t.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".ds-plot__svg text")   /* ROUNDC: CH2 */).fontSize));
   await n.ctx.close();
   check("D3", "the charts' text follows the text size (large: 13 px axis labels, 12 by default)", tick === 13, tick);
 }

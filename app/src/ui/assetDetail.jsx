@@ -54,7 +54,7 @@ function Depreciation({ asset, dep, today }) {
         </div>
         <Kv id="dep-kv" rows={[["Purchase price", inr(asset.purchasePrice)], ["Salvage value", inr(asset.salvageValue)], [dep.fullyDepreciated ? "Fully depreciated since" : "Fully depreciated on", dep.fullyDepreciatedOn ? dayText(dep.fullyDepreciatedOn) : "Not within 100 years"],
           ...(asset.saleValue != null || asset.bookValueAtDisposal != null ? [["Book value at disposal", inr(asset.bookValueAtDisposal)], ["Sale value", inr(asset.saleValue)], [asset.gainOrLoss >= 0 ? "Gain on disposal" : "Loss on disposal", inr(Math.abs(asset.gainOrLoss ?? 0))]] : [])]} />
-        <div id="dep-chart"><AreaChart chart={bookChart(dep)} id="book-value-chart" label={`Book value of ${asset.tag} over time`} height={240} labelHeader="Month" /></div>
+        <div id="dep-chart"><AreaChart chart={bookChart(dep)} id="book-value-chart" label={`Book value of ${asset.tag} over time`} height={240} labelHeader="Month" line /></div>
         <Table bare pager={false} columns={columns} rows={years} rowKey={(y) => y.year} tableId="dep-schedule" empty="No schedule." rowProps={(y) => (y.from <= today && today <= y.to ? { "aria-current": "date", className: "as-row-now" } : {})} />
         <p className="ds-hint">Day by day from the purchase date (the purchase day counts); each year's charge is spread over that year's own days. The figures are rounded once to the paisa and add up exactly.</p>
       </div>

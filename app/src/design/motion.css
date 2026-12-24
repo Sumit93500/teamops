@@ -80,10 +80,9 @@
 .nav__indicator.is-on { opacity: 1; }
 
 /* ---------- charts draw in once: bars grow, lines sweep from the left, rings turn into place ---------- */
-.chart__bar, .ds-chart--bar .recharts-bar-rectangle { transform-origin: bottom; transform-box: fill-box; animation: m-grow-y var(--dur-slow) var(--ease-out) both; }
+.chart__bar { transform-origin: bottom; transform-box: fill-box; animation: m-grow-y var(--dur-slow) var(--ease-out) both; }
 .bar-row__fill, .dh-bar__fill { transform-origin: left; transform-box: fill-box; animation: m-grow-x var(--dur-slow) var(--ease-out) both; }
-.ds-chart--area .recharts-area, .ds-kpi__trend path { transform-origin: left; transform-box: fill-box; animation: m-grow-x var(--dur-slow) var(--ease-out) both; }
-.ds-chart__donut .recharts-pie-sector { transform-origin: center; transform-box: view-box; animation: m-ring-in var(--dur-slow) var(--ease-out) both; }
+.ds-kpi__trend path { transform-origin: left; transform-box: fill-box; animation: m-grow-x var(--dur-slow) var(--ease-out) both; }
 .dh-ring__arc { transform-origin: center; transform-box: fill-box; animation: m-ring-in var(--dur-slow) var(--ease-out) both; }
 
 /* ---------- loading: a shimmer that stops by itself (five passes) ---------- */

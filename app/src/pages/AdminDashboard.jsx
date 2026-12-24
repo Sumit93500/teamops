@@ -42,6 +42,7 @@ import { VisitsToday, VisitsNoCheckIn } from "../ui/visits.jsx";   // CV1, CV1c
 import { ticketLabel } from "../../../assets/js/data/helpdesk.js";   // FT1
 import { ColumnChart } from "../components/Charts.jsx";
 import { BarChart } from "../components/charts/Charts.jsx";
+import { ChartCard } from "../components/charts/ChartCard.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { countText } from "../data/counts.js";   // F2: one counter wording
 import { pageUrl } from "../routes.js";
@@ -203,6 +204,12 @@ export default function AdminDashboard() {
   const rateLabel = rates.length
     ? `Attendance rate, ${formatRange(from, to)}: between ${Math.min(...rates)} and ${Math.max(...rates)} percent on working days`
     : `Attendance rate, ${formatRange(from, to)}: no finished working days`;
+  // CH2: the tile's change, the last finished working day against the one before, in percentage points
+  const rateDelta = (r) => {
+    if (r.length < 2) return null;
+    const diff = Math.round((r.at(-1) - r.at(-2)) * 10) / 10;
+    return { direction: diff > 0 ? "up" : diff < 0 ? "down" : "flat", text: diff ? `${Math.abs(diff).toFixed(1)} pts on the day before` : "Same as the day before" };
+  };
   const inactive = d.users - d.active;
   const todaySummary = d.range[d.range.length - 1];
   const stockNote = d.alerts && (d.alerts.length
@@ -224,7 +231,8 @@ export default function AdminDashboard() {
             <StatStrip label="Key numbers">
               <StatCard id="total" dom="neutral" icon={ICONS.total} tone={1} label="Total employees" value={String(d.active)}
                 note={inactive ? `Not counting ${plural(inactive, "inactive employee", "inactive employees")}` : "No inactive employees"} />
-              <StatCard id="present" dom="attendance" ring={todaySummary.expected ? todaySummary.present / todaySummary.expected : undefined} icon={ICONS.present} tone={2} label="Present today" value={String(todaySummary.present)} note={presentNote(todaySummary, d.all.map((r) => r.day))} />
+              <StatCard id="present" dom="attendance" ring={todaySummary.expected ? todaySummary.present / todaySummary.expected : undefined} icon={ICONS.present} tone={2} label="Present today" value={String(todaySummary.present)} note={presentNote(todaySummary, d.all.map((r) => r.day))}
+                trend={rates} trendLabel={rateLabel} delta={rateDelta(rates)} />
               <StatCard id="payroll" dom="money" permission="payroll:view" hidden={!canPayroll} icon={ICONS.payroll} tone={3}
                 label={d.run ? `Payroll, ${monthName(d.run.month).slice(0, 3)}` : "Payroll"} value={d.run ? rupees(d.run.gross) : "—"}
                 note={d.run ? `Gross for ${plural(d.run.rows, "employee", "employees")}, draft` : ""} />
@@ -260,14 +268,10 @@ export default function AdminDashboard() {
 
           <ItReviewCard />
           <div className="grid grid-2">
-            <section className="card">
-              <div className="card__header">
-                <h3 className="card__title">Headcount by department</h3>
-                <span className="card__meta" id="headcount-meta">{`${d.heads.total} total`}</span>
-              </div>
-              {/* D2b's proof chart: the same headcountChart() numbers, drawn by the design system's BarChart */}
-              <div className="card__body"><BarChart id="headcount-bars" chart={d.heads} horizontal labelHeader="Department" /></div>
-            </section>
+            {/* D2b's proof chart: the same headcountChart() numbers, drawn by the design system's BarChart (CH2: in the shared ChartCard) */}
+            <ChartCard title="Headcount by department" metaId="headcount-meta" subtitle={`${d.heads.total} total`} chart={d.heads} labelHeader="Department" exportName="headcount-by-department">
+              <BarChart id="headcount-bars" chart={d.heads} horizontal labelHeader="Department" emptyNext="Add people to departments to see them here." />
+            </ChartCard>
             <section className="card">
               <div className="card__header">
                 <h3 className="card__title">Recent activity</h3>

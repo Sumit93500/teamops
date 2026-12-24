@@ -40,7 +40,7 @@ html[data-text="large"] {
   --text-xs: 13px;  --text-sm: 15px;  --text-base: 16px;  --text-md: 18px;  --text-lg: 22px;  --text-xl: 27px;  --text-2xl: 34px;
   --ds-text-xs: 13px;  --ds-text-sm: 15px;  --ds-text-base: 16px;  --ds-text-md: 18px;  --ds-text-lg: 20px;  --ds-text-xl: 25px;  --ds-text-2xl: 32px;  --ds-text-3xl: 38px;
 }
-html[data-text] .recharts-wrapper svg text { font-size: var(--ds-text-xs) !important; }
+html[data-text] .ds-plot svg text { font-size: var(--ds-text-xs) !important; }
 html[data-text] .badge--count, html[data-text] .nav__count { font-size: calc(var(--text-xs) - 1px); }
 
 /* ---------- Reduce motion, always ---------- */

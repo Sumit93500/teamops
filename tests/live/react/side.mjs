@@ -232,7 +232,7 @@ if (ONLY.includes("L")) {
     check(`L1.${w}.${side}`, `${w}, ${side}: no sideways scroll on ${PAGES.length} wide pages`, bad.length === 0, j(bad));
   }
   const n = await open("admin", PAGE, { width: 1280 });
-  const measure = () => n.t.evaluate(() => { const svg = document.querySelector("main .recharts-surface"), card = svg?.closest(".ds-card, .card, section");
+  const measure = () => n.t.evaluate(() => { const svg = document.querySelector("main .ds-plot__svg")   /* ROUNDC: CH2 */, card = svg?.closest(".ds-card, .card, section");
     const tb = [...document.querySelectorAll("main table:not(.ds-chart__table)")].filter((x) => x.getBoundingClientRect().width > 0).at(-1), tw = tb.parentElement;
     return { chart: Math.round(svg.getBoundingClientRect().width), card: Math.round(card.getBoundingClientRect().width), table: Math.round(tb.getBoundingClientRect().width), wrap: Math.round(tw.getBoundingClientRect().width), main: Math.round(document.getElementById("main").getBoundingClientRect().width) }; });
   const a = await measure();

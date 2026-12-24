@@ -3,7 +3,7 @@
 // dashboard's headcount card (the proof chart: the store's own numbers).
 //   L  every chart and the map load (lazy chunks), at 1280 and 412, light and dark: each has an accessible name, a readout, a
 //      data table with one row per point; the gallery has no horizontal scroll; the shots for the contact sheet
-//   C1 empty: "No data in this range." and no plot          C2 one point: one bar, the readout names it
+//   C1 empty: "No data for this period" (ROUNDC) and no plot         C2 one point: one bar, the readout names it
 //   C3 many points: 365 rows; Last 7 days -> 7; Clear All -> 365 again and disabled
 //   C4 long labels: the axis cuts them with "…", the table and readout keep the whole name, nothing wider than its card
 //   C5 negative values: a zero line, a negative tick, "-3" in the table
@@ -55,7 +55,7 @@ async function open(url, width = 1280, theme = "light") {
   t.on("pageerror", (e) => allErrs.push(`${url} ${width} ${theme}: ${e.message}`));
   t.on("console", (m) => { if (m.type() === "error") allErrs.push(`${url} ${width} ${theme}: console ${m.text()}`); });
   await t.goto(N + url); await t.waitForLoadState("load"); await t.evaluate(() => document.fonts.ready);
-  await t.waitForFunction(() => document.querySelectorAll(".recharts-surface").length >= 9 || document.querySelector("#headcount-bars .recharts-surface"), null, { timeout: 15000 }).catch(() => {});
+  await t.waitForFunction(() => document.querySelectorAll(".ds-plot__svg").length >= 9 || document.querySelector("#headcount-bars .ds-plot__svg"), null, { timeout: 15000 }).catch(() => {});
   await t.waitForFunction(() => !document.querySelector(".ds-chart__loading"), null, { timeout: 15000 }).catch(() => {});
   await t.waitForTimeout(300);
   return { ctx, t };
@@ -70,7 +70,7 @@ for (const width of [1280, 412]) for (const theme of ["light", "dark"]) {
     const f = document.getElementById(id);
     if (!f) return [id, "missing"];
     const plot = f.querySelector(".ds-chart__plot");
-    return [id, Boolean(f.querySelector(".recharts-surface, .ds-map__svg")), plot?.getAttribute("aria-label")?.length > 10, (f.querySelector(".ds-chart__readout")?.textContent ?? "").length > 3,
+    return [id, Boolean(f.querySelector(".ds-plot__svg, .ds-map__svg")), plot?.getAttribute("aria-label")?.length > 10, (f.querySelector(".ds-chart__readout")?.textContent ?? "").length > 3,
       f.querySelectorAll(".ds-chart__table tbody tr").length, f.getBoundingClientRect().right <= f.closest(".ds-card").getBoundingClientRect().right + 1];
   }), CHARTS);
   const scroll = await t.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
@@ -88,13 +88,13 @@ for (const width of [1280, 412]) for (const theme of ["light", "dark"]) {
   if (width === 412 && theme === "light") {
     // T: taps
     const before = await readout(t, "g-grouped-chart");
-    const bars = await t.$$("#g-grouped-chart .recharts-bar-rectangle");
+    const bars = await t.$$("#g-grouped-chart .ds-plot__hit")   /* ROUNDC: CH2 draws its own columns; each point has a hit area over its column */;
     await bars[2]?.scrollIntoViewIfNeeded(); await bars[2]?.tap(); await t.waitForTimeout(200);
     const after = await readout(t, "g-grouped-chart");
     check("T.bar", "412: a tapped bar is read out", before.startsWith("Highest: 26 Sep") && after === "24 Sep: Planned 166 check-ins, Actual 103 check-ins", j([before, after]));
-    const slice = await t.$$("#g-donut-chart .recharts-pie-sector");
+    const slice = await t.$$("#g-donut-chart .ds-plot__slice");
     await slice[1]?.scrollIntoViewIfNeeded(); await slice[1]?.tap(); await t.waitForTimeout(200);
-    check("T.donut", "412: a tapped donut part is read out", (await readout(t, "g-donut-chart")) === "Sick: 26 days (21%)", await readout(t, "g-donut-chart"));
+    check("T.donut", "412: a tapped donut part is read out", (await readout(t, "g-donut-chart")) === "Sick: 26 days (21.0%)"   /* ROUNDC: percent to one decimal */, await readout(t, "g-donut-chart"));
     const ka = await t.$('#g-map-chart path[data-state="Karnataka"]');
     await ka.scrollIntoViewIfNeeded(); await ka.tap(); await t.waitForTimeout(200);
     const tip = await t.evaluate(() => document.querySelector("#g-map-chart .ds-map__tip")?.textContent);
@@ -106,9 +106,9 @@ for (const width of [1280, 412]) for (const theme of ["light", "dark"]) {
 // cases, keyboard, map, table: 1280 light
 {
   const { ctx, t } = await open("/gallery");
-  const e = await t.evaluate(() => { const f = document.getElementById("g-empty-chart"); return [f.querySelector(".ds-chart__empty")?.innerText.trim(), Boolean(f.querySelector(".ds-chart__plot, svg.recharts-surface")), f.querySelectorAll("table").length]; });
-  check("C1", "empty: \"No data in this range.\", no plot, no table", e[0] === "No data in this range." && !e[1] && e[2] === 0, j(e));
-  const one = await t.evaluate(() => document.querySelectorAll("#g-one-chart .recharts-bar-rectangle").length);
+  const e = await t.evaluate(() => { const f = document.getElementById("g-empty-chart"); return [f.querySelector(".ds-chart__empty")?.innerText.trim(), Boolean(f.querySelector(".ds-chart__plot, svg.ds-plot__svg")), f.querySelectorAll("table").length]; });
+  check("C1", "empty: \"No data for this period\" and the next step, no plot, no table", /^No data for this period\n.+/.test(e[0] ?? "") && !e[1] && e[2] === 0, j(e));   // ROUNDC: CH2's words
+  const one = await t.evaluate(() => document.querySelectorAll("#g-one-chart .ds-plot__bar").length);
   check("C2", "one point: one bar, read out", one === 1 && (await readout(t, "g-one-chart")) === "Highest: Engineering: 4 employees" && j(await rows(t, "g-one-chart")) === j([["Engineering", "4"]]), j([one, await readout(t, "g-one-chart")]));
   // C3: the date range on 365 points
   const sel = "#g-many-chart select";
@@ -125,13 +125,13 @@ for (const width of [1280, 412]) for (const theme of ["light", "dark"]) {
   // C4: long labels
   const lg = await t.evaluate(() => ["g-long-chart", "g-long-cols-chart"].map((id) => {
     const f = document.getElementById(id);
-    const ticks = [...f.querySelectorAll(".recharts-cartesian-axis-tick-value")].map((x) => x.textContent).filter((x) => /[A-Za-z]/.test(x));
+    const ticks = [...f.querySelectorAll(".ds-plot__tick")].map((x) => x.textContent).filter((x) => /[A-Za-z]/.test(x));
     return [ticks.some((x) => x.includes("…")), [...f.querySelectorAll(".ds-chart__table tbody th")].map((x) => x.textContent)[4], f.getBoundingClientRect().right <= f.closest(".ds-card").getBoundingClientRect().right + 1];
   }));
   check("C4", "long labels: cut with … on the axis, whole in the table, inside the card", lg.every(([cut, whole, fits]) => cut && whole === "Customer Success and Support (India and APAC)" && fits)
     && (await readout(t, "g-long-chart")) === "Highest: Engineering and Platform Reliability: 14 employees", j([lg, await readout(t, "g-long-chart")]));
   // C5: negative values
-  const ng = await t.evaluate(() => { const f = document.getElementById("g-negative-chart"); return [f.querySelectorAll(".recharts-reference-line").length, [...f.querySelectorAll(".recharts-cartesian-axis-tick-value")].map((x) => x.textContent)]; });
+  const ng = await t.evaluate(() => { const f = document.getElementById("g-negative-chart"); return [f.querySelectorAll(".ds-plot__zero").length, [...f.querySelectorAll(".ds-plot__tick")].map((x) => x.textContent)]; });
   const nr = await rows(t, "g-negative-chart");
   check("C5", "negative values: a zero line, a negative tick, -3 in the table", ng[0] >= 1 && ng[1].some((v) => v.startsWith("-")) && nr[0][1] === "-3", j([ng, nr[0]]));
   // K: keyboard on the area chart
@@ -178,7 +178,7 @@ for (const width of [1280, 412]) {
     const users = JSON.parse(localStorage.getItem("officeos:users") ?? "null")?.records ?? [];
     const deps = JSON.parse(localStorage.getItem("officeos:departments") ?? "null")?.records ?? [];
     const want = deps.map((d) => [d.name, String(users.filter((u) => u.department === d.code && u.status !== "inactive").length)]);
-    return { bars: f?.querySelectorAll(".recharts-bar-rectangle").length, rows: [...(f?.querySelectorAll(".ds-chart__table tbody tr") ?? [])].map((r) => [...r.cells].map((c) => c.textContent)), want,
+    return { bars: f?.querySelectorAll(".ds-plot__bar").length, rows: [...(f?.querySelectorAll(".ds-chart__table tbody tr") ?? [])].map((r) => [...r.cells].map((c) => c.textContent)), want,
       readout: f?.querySelector(".ds-chart__readout")?.textContent, meta: document.getElementById("headcount-meta")?.textContent, scroll: document.documentElement.scrollWidth <= innerWidth };
   });
   const total = p.want.reduce((s, r) => s + Number(r[1]), 0);

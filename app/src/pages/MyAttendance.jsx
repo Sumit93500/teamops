@@ -33,6 +33,9 @@ import Modal from "../components/Modal.jsx";
 import { useConfirm } from "../components/Confirm.jsx";
 import { StatStrip, StatCard } from "../components/Basics.jsx";
 import { NoData, NO_DATA } from "../components/Charts.jsx";
+import { ChartCard } from "../components/charts/ChartCard.jsx";
+import { HeatGrid } from "../components/charts/HeatGrid.jsx";
+import { myAttendanceHeat, ATTENDANCE_KINDS } from "../ui/heatData.js";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { pageUrl } from "../routes.js";
@@ -315,6 +318,10 @@ export default function MyAttendance() {
             <div className="alert alert--warning" id="late-alert" hidden={!alert || undefined}>{alert}</div>
           </aside>
         </div>
+        {/* CH2: six months at a glance, the person's own days */}
+        <ChartCard id="attendance-heat-card" title="Last 6 months" subtitle="Each square is a day; pick one to read it" period="6 months">
+          <HeatGrid id="attendance-heat" label="Your attendance, month by day, the last 6 months" months={myAttendanceHeat(userId, today)} kinds={ATTENDANCE_KINDS} />
+        </ChartCard>
         <section className="card" id="daily-log">
           <div className="card__header">
             <h3 className="card__title">Daily log</h3>

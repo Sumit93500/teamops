@@ -31,7 +31,36 @@ function Ring({ value, icon }) {
     </div>
   );
 }
-export function StatCard({ icon, tone = 1, label, value, note, noteTone = "", id, permission, hidden, dom, ring }) {
+// CH2: a KPI tile's trend, a sparkline of the recent values (the latest marked), named in words for screen readers
+export function Spark({ values, label }) {
+  const v = (values ?? []).filter((x) => Number.isFinite(x));
+  if (v.length < 2) return null;
+  const W = 72, H = 26, lo = Math.min(...v), hi = Math.max(...v);
+  const pts = v.map((x, i) => [2 + (i * (W - 6)) / (v.length - 1), H - 4 - (hi === lo ? (H - 8) / 2 : ((x - lo) / (hi - lo)) * (H - 8))]);
+  const d = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
+  const [ex, ey] = pts.at(-1);
+  return (
+    <svg className="stat__spark" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+      <path className="stat__spark-area" d={`${d}L${ex.toFixed(1)},${H}L${pts[0][0].toFixed(1)},${H}Z`} />
+      <path className="stat__spark-line" d={d} pathLength="24" />
+      <circle className="stat__spark-dot" cx={ex.toFixed(1)} cy={ey.toFixed(1)} r="2.75" />
+    </svg>
+  );
+}
+// CH2: the change against the period before, as a chip: { direction: up | down | flat, text, good } (good: whether this direction is good news)
+const CHIP_ARROW = { up: "↑", down: "↓", flat: "→" };
+export function DeltaChip({ delta }) {
+  if (!delta) return null;
+  const good = delta.good ?? delta.direction === "up";
+  const tone = delta.direction === "flat" ? "flat" : good ? "good" : "bad";
+  return (
+    <span className={`stat__chip stat__chip--${tone}`} data-delta={delta.direction}>
+      <span aria-hidden="true">{CHIP_ARROW[delta.direction]}</span>
+      <span className="visually-hidden">{delta.direction === "up" ? "Up" : delta.direction === "down" ? "Down" : "No change"}: </span>{delta.text}
+    </span>
+  );
+}
+export function StatCard({ icon, tone = 1, label, value, note, noteTone = "", id, permission, hidden, dom, ring, trend, trendLabel, delta }) {
   const counted = typeof value === "string" || typeof value === "number" ? <CountUp value={value} /> : value;
   return (
     <div className="stat" data-stat={id} data-permission={permission} hidden={hidden || undefined} data-dom={dom}>
@@ -40,6 +69,7 @@ export function StatCard({ icon, tone = 1, label, value, note, noteTone = "", id
         <span className="stat__label">{label}</span>
         <strong className="stat__value">{counted}</strong>
         {note != null && <span className={`stat__delta${noteTone ? ` stat__delta--${noteTone}` : ""}`}>{note}</span>}
+        {(delta || trend) && <span className="stat__trend"><DeltaChip delta={delta} /><Spark values={trend} label={trendLabel ?? "Trend"} /></span>}
       </div>
     </div>
   );

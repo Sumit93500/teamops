@@ -239,7 +239,7 @@ if (ONLY.includes("B")) {
 
 // ---------- H ----------
 const tableOf = (t, id) => t.evaluate((id) => [...document.querySelectorAll(`#${id} .ds-chart__table tbody tr`)].map((r) => [...r.children].map((c) => c.textContent.trim())), id);
-const barsOf = (t, id) => t.evaluate((id) => [...document.querySelectorAll(`#${id} .recharts-bar-rectangle path, #${id} .recharts-rectangle`)].filter((p) => p.getBoundingClientRect().height > 0.5 && p.getBoundingClientRect().width > 0.5).length, id);
+const barsOf = (t, id) => t.evaluate((id) => [...document.querySelectorAll(`#${id} .ds-plot__bar`)]   /* ROUNDC: CH2 */.filter((p) => p.getBoundingClientRect().height > 0.5 && p.getBoundingClientRect().width > 0.5).length, id);
 const emptyOf = (t, id) => t.evaluate((id) => !!document.querySelector(`#${id}.ds-chart--empty, #${id} .ds-chart__empty`), id);
 if (ONLY.includes("H")) {
   console.log("\n--- H. HR and Finance graphs ---");
@@ -257,7 +257,7 @@ if (ONLY.includes("H")) {
   {
     // a range that truly has nothing: June 2028, no request sent in Jan-Jun 2028
     const n = await open("hr", "dashboard/hr.html", { now: "2028-06-15T10:00:00+05:30" });
-    check("H3", "HR in June 2028 (no request in the 6 months): \"No data in this range.\"", (await emptyOf(n.t, "leave-chart")) && (await n.t.textContent("#leave-chart")).includes("No data in this range."));
+    check("H3", "HR in June 2028 (no request in the 6 months): \"No data for this period\"", (await emptyOf(n.t, "leave-chart")) && (await n.t.textContent("#leave-chart")).includes("No data for this period"));   // ROUNDC: CH2's words
     await n.ctx.close();
   }
   for (const reload of [false, true]) {
