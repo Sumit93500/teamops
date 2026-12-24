@@ -251,7 +251,15 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
   out, nothing on a day off, under the greeting on a phone, one sentence for screen readers, the check-in moment); M motion (the pixels
   differ between 0 s and 4 s with motion on, identical with reduced motion, paused in a hidden tab, transform and opacity only, no loop
   on a pressed element); G the Motion line in Settings; S 18 screens; `tests/live/react/banner3.mjs`. Mutants: the fields' animation
-  removed fails V1; the segment ignoring the check-in time and the NOW dot at the wrong place fail B (block 1). See [design.md](design.md), the check-in banner v3.
+  removed fails V1; the segment ignoring the check-in time and the NOW dot at the wrong place fail B (block 1).
+- **festivals (Round C, block 2, the festival themes):** T the table (every row's dates or a fixed date, the brief's 2026 and 2027 dates,
+  Good Friday from Easter, spread only on moon-sighted days, a look, a priority and a palette on each); W when, in node (the lead-up and
+  the day, Diwali and Holi from the table, Eid's spread, a year with no date, two at once, the switches, the company's own holidays); B on
+  the page (the greeting, the chip, the festival set and the decoration on 21 to 26 Dec 2026 and in 2027; every role on Christmas Day;
+  check-in unchanged; the day's greeting whole at 1280, 1440 and 412); R the switch off, one festival off, the Motion setting still wins;
+  C contrast on 13 palettes, light and dark; M motion; G the Settings card (an Admin's; the stored shape, the audit rows; HR has none);
+  S 20 screens; E no errors; `tests/live/react/festivals.mjs`. Mutants: the theme 4 days early fails T and W; the wrong year fails T and
+  W; the switch ignored fails W and R; the company's holidays ignored fails W and B. See [festivals.md](festivals.md). See [design.md](design.md), the check-in banner v3.
 - **tabs2 (Round C, the open-page tabs):** O the Tab options chevron only while the tabs overflow (3 tabs at 1440: none and its width
   not reserved; 8 at 900: the chevron, the Open tabs list with the page shown marked, Close all, the active tab in view, the fade at
   the clipped edge, no layout shift; a resize measures again; back to 3: gone); M the tab's own menu (right-click, Shift+F10, the

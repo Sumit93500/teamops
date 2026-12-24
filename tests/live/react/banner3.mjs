@@ -89,6 +89,7 @@ async function make(who, { width = 1280, theme = "light", clock = `${VIEW}T10:00
     localStorage.setItem("banner3:seeded", "1");
     localStorage.setItem("officeos:prefs", JSON.stringify({ theme: th }));
     localStorage.setItem("officeos:sidebar", JSON.stringify("expanded"));
+    localStorage.setItem("officeos:festival-themes", JSON.stringify({ version: 1, all: false, off: [] }));   // ROUNDC (block 2): the real clock meets Christmas (22 to 25 Dec); this harness reads the part of the day's aurora (festivals.mjs the themes)
   }, [theme, store]);
   const t = await ctx.newPage();
   t.on("pageerror", (e) => errs.push(`${who}: ${e.message}`));

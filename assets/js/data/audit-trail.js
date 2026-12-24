@@ -51,6 +51,7 @@ export const AUDIT_KINDS = [
   "letter-template-set", "letter-issued", "letter-voided", "reminder-rules-changed",
   "nova-voice-changed",   // FX1: data/nova-settings.js (the Admin's switch for Nova's voice; nothing else about voice is audited)
   "nova-action",   // NV2: data/nova-actions.js, after the person confirmed an action Nova offered (detail: the action's name only)
+  "festival-themes-changed",   // Round C, block 2: data/festivals.js (the Admin's festival theme switches; detail: the festival's name and on or off)
   "region-settings-changed",   // RS1: data/region-settings.js (an office's region, a pack's numbers, the longest session)
   "calendar-setting-changed",   // CD1: data/calendar.js (the company switch for birthdays and anniversaries)
   // OX1: data/checklists.js, onboarding.js, exits.js, company-documents.js, my-documents.js, announcements.js (ids, titles of tasks, dates; never
@@ -173,6 +174,7 @@ export const AUDIT_LABEL = {
   "attendance-source-removed": "Attendance source removed", "attendance-source-imported": "Attendance imported from a source",
   "nova-voice-changed": "Nova voice switch changed",   // FX1
   "nova-action": "Action confirmed in Nova",   // NV2
+  "festival-themes-changed": "Festival themes changed",   // Round C, block 2
   "region-settings-changed": "Region and overtime rules changed",   // RS1
   "calendar-setting-changed": "Calendar setting changed",   // CD1
   "job-change-recorded": "Job change recorded", "job-change-applied": "Job change applied", "job-change-cancelled": "Job change cancelled",   // CH1

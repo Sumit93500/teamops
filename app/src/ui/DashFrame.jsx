@@ -33,7 +33,7 @@ import { ShiftLine } from "./shifts.jsx";
 import { initialsFrom } from "../shell/media.js";
 import { dashCounts, dashPlan, TEAM_ATTENDANCE, TONE_DOM } from "./dashConfig.js";
 import CheckInPanel from "./CheckInPanel.jsx";   // CI1
-import { bannerState, periodOf, useMinute, useCheckInMoment, HeroAurora, WorkedTime, ShiftBar } from "./heroBanner.jsx";   // Round B: the check-in banner v2 (Round C: v3)
+import { bannerState, periodOf, useMinute, useCheckInMoment, HeroAurora, WorkedTime, ShiftBar, useFestival, festivalStyle } from "./heroBanner.jsx";   // Round B: the check-in banner v2 (Round C: v3)
 import { RecognitionCard } from "./feedback.jsx";   // PM1
 import { PollCard } from "./polls.jsx";   // EN1
 import { dashboardPoll } from "../../../assets/js/data/polls.js";
@@ -90,19 +90,22 @@ function Hero({ actions, today, words, showPanel, day }) {
   const state = bannerState(day);   // RT4b
   const minute = useMinute();   // Round B: the office minute, once a minute (the aurora's period, the worked time while checked in, the shift bar)
   const moment = useCheckInMoment(state);
+  const fest = useFestival(minute);   // Round C, block 2: a festival's lead-up or day (data/festivals.js); null on any other day
   const worked = Boolean(words) && (state === "due" || Boolean(day?.checkIn));   // a working day: not on a day off or leave
   return (
-    <section className="dh-hero" id="dash-hello" aria-labelledby="dash-greeting" data-banner={state} data-period={periodOf(minute)} data-moment={moment.on ? "" : undefined}>
-      <HeroAurora period={periodOf(minute)} state={state} />{/* Round B: the aurora, in place of RT4b's day arc and roster dots */}
+    <section className="dh-hero" id="dash-hello" aria-labelledby="dash-greeting" data-banner={state} data-period={periodOf(minute)} data-moment={moment.on ? "" : undefined}
+      data-festival={fest?.id} data-festival-kind={fest?.kind} data-festival-phase={fest?.phase} style={festivalStyle(fest)}>
+      <HeroAurora period={periodOf(minute)} state={state} festival={fest} />{/* Round B: the aurora, in place of RT4b's day arc and roster dots */}
       <div className="dh-hero__main">
         <div className={`dh-hero__head${worked ? " has-time" : ""}`}>
-          <h1 id="dash-greeting">{greetingFor(minutes)}, {firstName(user?.name)}</h1><span className="dh-wave" aria-hidden="true">👋</span>
+          <h1 id="dash-greeting">{fest?.greeting ?? greetingFor(minutes)}, {firstName(user?.name)}</h1><span className="dh-wave" aria-hidden="true">👋</span>
           {worked && <WorkedTime day={day} state={state} minute={minute} />}{/* Round C: in place of the hours ring */}
         </div>
         <div className="dh-hero__meta">   {/* TE1 (CI3): the role, the date and the chips on one line */}
         <p className="dh-hero__role" id="dash-role">{role?.label ?? ""}{user?.designation && user.designation !== role?.label ? `, ${user.designation}` : ""}</p>
         <ul className="dh-chips" aria-label="Today">
           <li><span className="dom-chip dh-chip" data-dom="neutral" id="dash-date">{weekdayName(today)}, {formatDay(today, true)}</span></li>
+          {fest && <li><span className="dom-chip dh-chip hb-chip-fest" data-dom="neutral" id="dash-festival" data-phase={fest.phase}><span className="hb-fest-chip__mark" aria-hidden="true" />{fest.chip}</span></li>}{/* Round C, block 2 */}
           {words && (
             <li><span className="dom-chip dh-chip" data-dom={TODAY_DOM[words.tone]} id="dash-today" role="status">
               <span className="dh-chip__dot" aria-hidden="true" />{words.text}{words.tick && <span className="dh-chip__tick" aria-hidden="true"> ✓</span>}

@@ -24,6 +24,9 @@ import { useEffect, useRef, useState } from "react";
 import { officeNow } from "../../../assets/js/data/shift-engine.js";
 import { motionOn } from "./motion.js";
 import { shiftBarGeometry } from "./shiftBar.js";
+import { festivalFor } from "../../../assets/js/data/festivals.js";   // Round C, block 2
+import { useData } from "../data/hooks.js";
+import "../design/festivals.css";
 
 const toMin = (hm) => { if (!hm) return null; const [h, m] = String(hm).split(":").map(Number); return Number.isFinite(h) ? h * 60 + (Number.isFinite(m) ? m : 0) : null; };
 // "in" | "due" | "out", from the person's day under its rules (data/shift-days.js)
@@ -85,20 +88,26 @@ export function useCheckInMoment(state) {
 const LIGHTS = [[6, 4, 7.2, -1.1], [14, 6, 8.6, -5.3], [22, 3, 5.4, -2.6], [31, 5, 6.8, -4.9], [39, 7, 8.9, -0.7], [47, 4, 6.1, -3.8],
   [55, 3, 5.2, -1.9], [63, 6, 7.7, -6.4], [71, 5, 6.5, -2.2], [79, 3, 5.8, -4.1], [87, 7, 8.2, -3.3], [94, 4, 6.9, -5.8]];
 const FIELDS = [1, 2, 3];
-export function HeroAurora({ period, state }) {
+export function HeroAurora({ period, state, festival = null }) {
   return (
-    <div className="hb-aurora" data-period={period} data-state={state} aria-hidden="true">
+    <div className="hb-aurora" data-period={period} data-state={state} data-festival={festival?.id} aria-hidden="true">
       {PERIODS.map((p) => (
-        <div key={p} className={`hb-set hb-set--${p}${p === period ? " is-on" : ""}`} data-set={p}>
+        <div key={p} className={`hb-set hb-set--${p}${p === period && !festival ? " is-on" : ""}`} data-set={p}>
           {FIELDS.map((i) => <span key={i} className={`hb-field hb-field--${i}`} />)}
         </div>
       ))}
+      {festival && (   /* Round C, block 2: the festival's colours on the same three fields, in place of the part of the day's */
+        <div className="hb-set hb-set--fest is-on" data-set="festival">
+          {FIELDS.map((i) => <span key={i} className={`hb-field hb-field--${i}`} />)}
+        </div>
+      )}
       <span className="hb-scrim" />
       <span className="hb-lights">
         {LIGHTS.map(([x, s, d, delay], i) => (
           <i key={i} className="hb-light" style={{ left: `${x}%`, width: s, height: s, "--hb-d": `${d}s`, animationDelay: `${delay}s` }} />
         ))}
       </span>
+      {festival && <FestDeco kind={festival.kind} />}
     </div>
   );
 }
@@ -160,4 +169,57 @@ export function ShiftBar({ day, minute }) {
       <span className="hb-shift__label hb-shift__label--end" aria-hidden="true">{g.end}</span>
     </div>
   );
+}
+
+// ---------- the festival themes (Round C, block 2; data/festivals.js chooses, design/festivals.css draws) ----------
+// the festival on the office date (its lead-up or its day), read again each minute and whenever the stored switches change
+export function useFestival(minute) {
+  const date = officeNow().date;
+  return useData(() => festivalFor(date), [date, minute]);
+}
+// the festival's colours, as variables on the banner: the three aurora fields, the accent, and the banner's own colour (none for the
+// company's own holidays: the person's accent stays)
+export function festivalStyle(f) {
+  if (!f) return undefined;
+  const p = f.palette, base = p.banner ?? "var(--primary-base)";
+  return { "--fx-1": p.glow[0], "--fx-2": p.glow[1] ?? "color-mix(in srgb, var(--primary-base) 85%, transparent)", "--fx-3": `color-mix(in srgb, ${base} 55%, ${p.glow[0]})`, "--fx-accent": p.accent, ...(p.banner ? { "--banner": p.banner } : {}) };
+}
+// the decoration layer's pieces: [class, style] (left in percent, sizes in px, loop seconds, negative delays so they move on the first paint)
+const pct = (x) => `${x}%`;
+const SNOW = [[4, 5, 9.6, -1.2, 10, 120], [11, 3, 7.8, -5.1, -8, 150], [18, 6, 11.2, -3.3, 14, 135], [26, 4, 8.4, -7.0, -6, 160], [33, 3, 9.9, -0.6, 9, 128], [41, 5, 10.6, -4.4, -12, 145],
+  [49, 4, 8.1, -2.2, 7, 170], [57, 6, 12.0, -8.3, -9, 125], [64, 3, 7.4, -3.9, 11, 155], [72, 5, 10.2, -6.1, -7, 140], [80, 4, 9.1, -1.8, 8, 165], [88, 6, 11.6, -5.6, -10, 130], [94, 3, 8.8, -2.9, 6, 150], [98, 4, 9.4, -7.6, -5, 138]];
+const BULBS = ["#ff6b6b", "var(--fx-accent)", "#6be0a0", "#7ab8ff"];
+const SPARKS = [[8, 10, 3.4, -0.4], [19, 7, 2.8, -1.9], [29, 12, 3.9, -2.7], [38, 8, 3.1, -0.9], [47, 10, 3.6, -2.2], [56, 7, 2.9, -1.4], [65, 11, 3.8, -3.1], [74, 8, 3.2, -0.7], [83, 10, 3.5, -2.5], [92, 7, 3.0, -1.6]];
+const SPARK_Y = [18, 34, 10, 26, 40, 14, 30, 22, 36, 12];
+const CLOUDS = [[6, 120, "rgb(236 72 153 / 0.85)", 6.2, -1.1], [26, 140, "rgb(245 190 30 / 0.8)", 7.4, -3.6], [48, 130, "rgb(56 132 255 / 0.85)", 6.8, -2.2], [68, 150, "rgb(34 197 94 / 0.8)", 7.9, -5.0], [86, 120, "rgb(236 72 153 / 0.85)", 6.5, -4.1]];
+const KITES = [[14, "rgb(255 196 64)", 9.2, -1.4], [36, "rgb(255 112 67)", 11.0, -4.8], [60, "rgb(250 220 120)", 10.1, -2.9], [82, "rgb(255 140 40)", 12.2, -6.3]];
+const BURSTS = [[22, 46, -0.2], [50, 64, -1.1], [76, 40, -1.9]];
+export function FestDeco({ kind }) {
+  const items = [];
+  const add = (cls, style) => items.push(<i key={items.length} className={cls} style={style} />);
+  if (kind === "snow") {
+    for (const [x, s, d, delay, dx, rest] of SNOW) add("hf-flake", { left: pct(x), width: s, height: s, "--hf-d": `${d}s`, "--hf-x": `${dx}px`, "--hf-rest": `${rest}px`, animationDelay: `${delay}s` });
+    for (let k = 0; k < 12; k++) add("hf-bulb", { left: pct(4 + k * 8.3), "--hf-c": BULBS[k % 4], "--hf-d": `${2 + (k % 3) * 0.5}s`, animationDelay: `${-(k * 0.37).toFixed(2)}s` });
+  } else if (kind === "diya") {
+    for (const x of [12, 30, 48, 66, 84]) { add("hf-bowl", { left: pct(x) }); add("hf-flame", { left: pct(x), "--hf-d": `${1.4 + (x % 3) * 0.3}s`, animationDelay: `${-(x / 50).toFixed(2)}s` }); }
+    SPARKS.forEach(([x, s, d, delay], k) => add("hf-spark", { left: pct(x), bottom: 40 + SPARK_Y[k], "--hf-s": `${s}px`, "--hf-d": `${d + 1.2}s`, animationDelay: `${delay}s` }));
+  } else if (kind === "powder") {
+    for (const [x, s, c, d, delay] of CLOUDS) add("hf-cloud", { left: `calc(${pct(x)} - ${s / 2}px)`, width: s, height: s, "--hf-c": c, "--hf-d": `${d}s`, animationDelay: `${delay}s` });
+  } else if (kind === "crescent") {
+    add("hf-moon", { left: pct(44) });
+    SPARKS.forEach(([x, s, d, delay], k) => add("hf-spark", { left: pct(x), bottom: 10 + SPARK_Y[k] * 1.4, "--hf-s": `${Math.max(6, s - 2)}px`, "--hf-c": "var(--fx-accent)", "--hf-d": `${d}s`, animationDelay: `${delay}s` }));
+  } else if (kind === "bands") {
+    for (const k of [1, 2, 3]) add(`hf-band hf-band--${k}`, { "--hf-d": `${7 + k}s`, animationDelay: `${-k * 1.3}s` });
+  } else if (kind === "fireworks") {
+    for (const [x, y, delay] of BURSTS) for (let r = 0; r < 10; r++) add("hf-ray", { left: pct(x), bottom: y, "--hf-a": `${r * 36}deg`, "--hf-d": "2.8s", animationDelay: `${delay}s` });
+  } else if (kind === "kites") {
+    for (const [x, c, d, delay] of KITES) add("hf-kite", { left: pct(x), "--hf-c": c, "--hf-d": `${d}s`, animationDelay: `${delay}s` });
+  } else if (kind === "dandiya") {
+    add("hf-ring", { left: pct(38), "--hf-d": "10s" }); add("hf-ring hf-ring--2", { left: pct(58), "--hf-d": "12s" });
+    SPARKS.slice(0, 6).forEach(([x, s, d, delay], k) => add("hf-spark", { left: pct(x), bottom: 54 + SPARK_Y[k], "--hf-s": `${s}px`, "--hf-d": `${d + 1}s`, animationDelay: `${delay}s` }));
+  } else if (kind === "sparkle") {
+    SPARKS.forEach(([x, s, d, delay], k) => add("hf-spark", { left: pct(x), bottom: 8 + SPARK_Y[k] * 1.5, "--hf-s": `${s}px`, "--hf-d": `${d + 1.4}s`, animationDelay: `${delay}s` }));
+  }
+  if (!items.length) return null;   // calm: the colours only
+  return <span className={`hb-deco hb-deco--${kind}`} data-kind={kind} aria-hidden="true">{items}</span>;
 }

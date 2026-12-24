@@ -1,0 +1,91 @@
+/* design/festivals.css (Round C, block 2, 2026-12-24): the check-in banner's festival themes (data/festivals.js chooses; ui/heroBanner.jsx
+   draws). While a festival is on (its lead-up of 3 days and its day), the aurora's three fields take the festival's colours in place of the
+   part of the day's (the same loops), and at most one decoration layer of simple abstract shapes is added: snow (Christmas: slowly falling
+   flakes and a string of twinkling lights), diya (Diwali: small flickering flames on their bowls, slow sparkles), powder (Holi: colour clouds
+   that puff), crescent (Eid: a crescent and twinkling stars), bands (Republic and Independence Day: saffron, white and green bands in a slow
+   wave), fireworks (New Year: gold bursts), kites (Makar Sankranti, Pongal, Baisakhi: drifting kites), dandiya (Navratri, Durga Puja:
+   rotating rings of dots), sparkle (every other festival and the company's own holidays: slow sparkles), calm (a solemn day: colours only).
+   The decorations live in the banner's lower part (a mask fades them out before the greeting's row), behind every word.
+   Transform and opacity only; paused while the tab is hidden (each rule as specific as the rule that starts it); nothing moves under reduced
+   motion or the Motion setting (the still frame is drawn); none in print. */
+.hb-set--fest .hb-field--1 { background: radial-gradient(closest-side, var(--fx-1), color-mix(in srgb, var(--fx-1) 40%, transparent) 55%, transparent); }
+.hb-set--fest .hb-field--2 { background: radial-gradient(closest-side, var(--fx-2), color-mix(in srgb, var(--fx-2) 40%, transparent) 55%, transparent); }
+.hb-set--fest .hb-field--3 { background: radial-gradient(closest-side, var(--fx-3), transparent); }
+.dh-hero[data-festival] .hb-chip-fest { font-weight: 650; }
+/* the day's greeting ("Merry Christmas, Arjun") is longer than the part of the day's: a step smaller beside the time, so the name shows */
+@media (min-width: 600px) { .dh-hero[data-festival][data-festival-phase="day"] h1 { font-size: clamp(20px, 1.9vw, 26px); } }
+/* the shift bar's labels on a deeper backing while a festival is on: a decoration passing behind them keeps them at 4.5:1 */
+.dh-hero[data-festival] .hb-shift__label { background: rgb(10 13 31 / 0.62); }
+.hb-fest-chip__mark { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--fx-accent, var(--hb-warn)); box-shadow: 0 0 0 1px rgb(10 13 31 / 0.35); vertical-align: 0; }
+
+.hb-deco { position: absolute; inset: 0; pointer-events: none; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 26%, transparent 52%); mask-image: linear-gradient(to top, #000 0%, #000 26%, transparent 52%); }
+.hb-deco > i { position: absolute; display: block; will-change: transform, opacity; }
+
+/* snow: flakes fall from above the band and fade; the lights along the bottom twinkle */
+.hb-deco--snow .hf-flake { top: -12px; border-radius: 50%; background: radial-gradient(closest-side, var(--hb-ink), color-mix(in srgb, var(--hb-ink) 50%, transparent) 65%, transparent); opacity: 0;
+  animation: hf-fall var(--hf-d, 9s) linear infinite; }
+.hb-deco--snow .hf-bulb { bottom: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--hf-c, var(--fx-accent)); box-shadow: 0 0 6px 2px color-mix(in srgb, var(--hf-c, var(--fx-accent)) 55%, transparent);
+  animation: hf-twinkle var(--hf-d, 2.4s) ease-in-out infinite; }
+/* diya: a bowl, a flickering flame above it; sparkles */
+.hb-deco--diya .hf-bowl { bottom: 8px; width: 22px; height: 9px; border-radius: 0 0 12px 12px; background: color-mix(in srgb, var(--fx-accent) 70%, #5a2a00); }
+.hb-deco--diya .hf-flame { bottom: 16px; width: 7px; height: 13px; margin-left: 7.5px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; transform-origin: 50% 100%;
+  background: radial-gradient(closest-side, #fff3c4, var(--fx-accent) 60%, color-mix(in srgb, var(--fx-accent) 30%, transparent));
+  box-shadow: 0 0 10px 4px color-mix(in srgb, var(--fx-accent) 45%, transparent); animation: hf-flicker var(--hf-d, 1.6s) ease-in-out infinite; }
+/* powder: colour clouds puffing */
+.hb-deco--powder .hf-cloud { bottom: -30px; border-radius: 50%; background: radial-gradient(closest-side, var(--hf-c), color-mix(in srgb, var(--hf-c) 45%, transparent) 55%, transparent); opacity: 0.75;
+  animation: hf-puff var(--hf-d, 6s) ease-in-out infinite; }
+/* crescent: a moon low in the sky and stars */
+.hb-deco--crescent .hf-moon { bottom: 14px; width: 34px; height: 34px; border-radius: 50%; box-shadow: inset -9px 4px 0 0 var(--fx-accent); transform: rotate(-20deg); opacity: 0.95; }
+/* bands: saffron, white and green in a slow wave */
+.hb-deco--bands .hf-band { left: -10%; width: 120%; height: 10px; border-radius: 10px; transform-origin: 50% 50%; opacity: 0.7; animation: hf-wave var(--hf-d, 7s) ease-in-out infinite; }
+.hb-deco--bands .hf-band--1 { bottom: 34px; background: linear-gradient(90deg, transparent, rgb(255 153 51 / 0.95) 20%, rgb(255 153 51 / 0.95) 80%, transparent); }
+.hb-deco--bands .hf-band--2 { bottom: 20px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--hb-ink) 92%, transparent) 20%, color-mix(in srgb, var(--hb-ink) 92%, transparent) 80%, transparent); }
+.hb-deco--bands .hf-band--3 { bottom: 6px; background: linear-gradient(90deg, transparent, rgb(19 136 8 / 0.95) 20%, rgb(19 136 8 / 0.95) 80%, transparent); }
+/* fireworks: rays from a point, out and fading */
+.hb-deco--fireworks .hf-ray { width: 4px; height: 4px; border-radius: 50%; background: var(--fx-accent); box-shadow: 0 0 6px 1px color-mix(in srgb, var(--fx-accent) 60%, transparent); opacity: 0;
+  transform: rotate(var(--hf-a)) translateY(0); animation: hf-burst var(--hf-d, 2.8s) ease-out infinite; }
+/* kites: diamonds drifting */
+.hb-deco--kites .hf-kite { bottom: 18px; width: 18px; height: 18px; border-radius: 2px; background: linear-gradient(135deg, var(--hf-c) 50%, color-mix(in srgb, var(--hf-c) 70%, #000) 50%);
+  transform: rotate(45deg); animation: hf-drift var(--hf-d, 9s) ease-in-out infinite; }
+/* dandiya: two rings of dots turning */
+.hb-deco--dandiya .hf-ring { bottom: 6px; width: 46px; height: 46px; border-radius: 50%; animation: hf-spin var(--hf-d, 10s) linear infinite; }
+.hb-deco--dandiya .hf-ring::before, .hb-deco--dandiya .hf-ring::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background:
+  radial-gradient(circle at 50% 4px, var(--fx-accent) 3px, transparent 3.5px), radial-gradient(circle at 50% calc(100% - 4px), var(--fx-accent) 3px, transparent 3.5px),
+  radial-gradient(circle at 4px 50%, var(--fx-accent) 3px, transparent 3.5px), radial-gradient(circle at calc(100% - 4px) 50%, var(--fx-accent) 3px, transparent 3.5px); }
+.hb-deco--dandiya .hf-ring::after { transform: rotate(45deg); opacity: 0.7; }
+.hb-deco--dandiya .hf-ring--2 { animation-direction: reverse; }
+/* sparkle (and stars): four-point glints twinkling */
+.hb-deco .hf-spark { width: var(--hf-s, 10px); height: var(--hf-s, 10px); background: var(--hf-c, var(--fx-accent)); opacity: 0;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); animation: hf-twinkle var(--hf-d, 3.2s) ease-in-out infinite; }
+
+@keyframes hf-fall { 0% { transform: translate3d(0, 0, 0); opacity: 0; } 12% { opacity: 0.85; } 85% { opacity: 0.7; } 100% { transform: translate3d(var(--hf-x, 12px), 190px, 0); opacity: 0; } }
+@keyframes hf-twinkle { 0%, 100% { transform: scale(0.6); opacity: 0.25; } 50% { transform: scale(1); opacity: 0.95; } }
+@keyframes hf-flicker { 0%, 100% { transform: scale(1, 1); opacity: 0.95; } 30% { transform: scale(0.92, 1.12); opacity: 0.8; } 60% { transform: scale(1.06, 0.9); opacity: 1; } }
+@keyframes hf-puff { 0%, 100% { transform: scale(0.85); opacity: 0.55; } 50% { transform: scale(1.12); opacity: 0.85; } }
+@keyframes hf-wave { 0%, 100% { transform: translate3d(-3%, 0, 0) scaleY(1); } 50% { transform: translate3d(3%, -3px, 0) scaleY(1.25); } }
+@keyframes hf-burst { 0% { transform: rotate(var(--hf-a)) translateY(0); opacity: 0; } 10% { opacity: 1; } 70% { opacity: 0.8; } 100% { transform: rotate(var(--hf-a)) translateY(-38px); opacity: 0; } }
+@keyframes hf-drift { 0%, 100% { transform: translate3d(0, 0, 0) rotate(45deg); } 50% { transform: translate3d(26px, -14px, 0) rotate(52deg); } }
+@keyframes hf-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+/* a hidden tab rests every loop: each rule as specific as the rule that starts it */
+:root[data-tab-hidden] .hb-deco > i, :root[data-tab-hidden] .hb-deco--snow .hf-flake, :root[data-tab-hidden] .hb-deco--snow .hf-bulb, :root[data-tab-hidden] .hb-deco--diya .hf-flame,
+:root[data-tab-hidden] .hb-deco--powder .hf-cloud, :root[data-tab-hidden] .hb-deco--bands .hf-band, :root[data-tab-hidden] .hb-deco--fireworks .hf-ray,
+:root[data-tab-hidden] .hb-deco--kites .hf-kite, :root[data-tab-hidden] .hb-deco--dandiya .hf-ring, :root[data-tab-hidden] .hb-deco--dandiya .hf-ring--2, :root[data-tab-hidden] .hb-deco .hf-spark { animation-play-state: paused; }
+/* reduced motion, or the Motion setting: the still frame (the flakes and sparkles shown where they rest, nothing moving) */
+@media (prefers-reduced-motion: reduce) {
+  .hb-deco > i { animation: none !important; }
+  .hb-deco--snow .hf-flake, .hb-deco .hf-spark, .hb-deco--fireworks .hf-ray { opacity: 0.6; }
+  .hb-deco--snow .hf-flake { transform: translate3d(0, var(--hf-rest, 140px), 0); }
+  .hb-deco--fireworks .hf-ray { transform: rotate(var(--hf-a)) translateY(-24px); }
+}
+html[data-motion="reduce"] .hb-deco > i, html[data-motion="off"] .hb-deco > i { animation: none !important; }
+html[data-motion="reduce"] :is(.hb-deco--snow .hf-flake, .hb-deco .hf-spark, .hb-deco--fireworks .hf-ray), html[data-motion="off"] :is(.hb-deco--snow .hf-flake, .hb-deco .hf-spark, .hb-deco--fireworks .hf-ray) { opacity: 0.6; }
+html[data-motion="reduce"] .hb-deco--snow .hf-flake, html[data-motion="off"] .hb-deco--snow .hf-flake { transform: translate3d(0, var(--hf-rest, 140px), 0); }
+html[data-motion="reduce"] .hb-deco--fireworks .hf-ray, html[data-motion="off"] .hb-deco--fireworks .hf-ray { transform: rotate(var(--hf-a)) translateY(-24px); }
+@media print { .hb-deco { display: none; } }
+
+/* Settings > Festival themes: the list of festivals, a switch each with its next date under it */
+.fest-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 20px; }
+.fest-list__row { display: grid; gap: 2px; padding: 8px 0; border-top: 1px solid var(--ds-border); }
+.fest-list__next { font-size: var(--ds-text-sm); color: var(--ds-text-2); padding-left: 2px; }

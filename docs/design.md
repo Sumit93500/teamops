@@ -366,6 +366,26 @@ a hidden tab) on the first dashboard open of a day with a celebration; a still s
   (pressed state shown by fill, `aria-pressed`), each guide a disclosure with its numbered steps, its page links, and "Did this help?"
   (Yes thanks you; "No, ask HR" opens My requests' Helpdesk with a ticket filled in, nothing sent until the person sends it).
 
+## Festival themes (Round C, block 2, 2026-12-24)
+
+`app/src/design/festivals.css`; the table, the rules, the dates and their sources are in [festivals.md](festivals.md).
+
+- **When:** from three days before a festival to the end of its day, on every role's dashboard banner. The lead-up keeps the normal
+  greeting and adds a chip ("Diwali in 3 days", "Christmas tomorrow"); on the day the greeting is the festival's ("Merry Christmas, Priya")
+  and so is the chip. A solemn day (Good Friday, Muharram) keeps the normal greeting, a calm look and the chip "Good Friday today".
+- **The look:** the aurora's three fields take the festival's colours (the same loops, recoloured), plus at most one decoration layer of
+  simple abstract shapes in the banner's lower part, behind every word: snow and a string of lights (Christmas), diyas (Diwali), colour
+  clouds (Holi), a crescent and stars (the Eids), saffron, white and green bands (Republic and Independence Day), gold bursts (New Year),
+  kites (Makar Sankranti, Pongal, Baisakhi), rings of dots (Navratri, Durga Puja), sparkles (the others and the company's own holidays).
+- **Words:** the day's greeting is a step smaller beside the time at laptop widths (`clamp(20px, 1.9vw, 26px)`), so the name shows; the
+  shift bar's labels sit on a deeper backing (0.62) while a festival is on. The greeting, the worked time and the labels keep 4.5:1 on
+  every palette, light and dark.
+- **Motion:** transform and opacity only; every loop rests while the tab is hidden; nothing moves under reduced motion or the Motion
+  choice (a still frame is drawn); none in print. The loops (`hf-fall`, `hf-twinkle`, `hf-flicker`, `hf-puff`, `hf-wave`, `hf-burst`,
+  `hf-drift`, `hf-spin`) are on the ambient list.
+- **Settings > Festival themes** (`settings:edit`): one switch for all, then a switch and the next date per festival and one for the
+  company's own holidays; stored as `officeos:festival-themes` (`{ version: 1, all, off: [ids] }`, missing = all on), audited.
+
 ## Checks
 
 | check | file | what it covers |

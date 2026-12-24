@@ -16,7 +16,8 @@ import { pageUrl } from "../routes.js";
 import { COMPANY } from "../data/company.js";   // D2a: the company's details live in one module, read by the shell and About too
 import CompanyProfile from "./CompanyProfile.jsx";
 import { CompanyDetails, FormatSettings, SecuritySettings, DataKept, AboutApp } from "./SettingsSections.jsx";   // AD2: the old site's sections, restored
-import NovaSettings from "./NovaSettings.jsx";   // FX1: the Admin's switch for Nova's voice
+import NovaSettings from "./NovaSettings.jsx";
+import FestivalSettings from "./FestivalSettings.jsx";   // Round C, block 2: the festival themes of the dashboard banner   // FX1: the Admin's switch for Nova's voice
 import PayrollSettings from "./PayrollSettings.jsx";   // P4a: when the new statutory rules start, PF on full wages   // L1: the company profile (name, overview, mission), saved
 
 const PAGE = "system/settings.html";
@@ -53,6 +54,8 @@ export default function Settings() {
           {" "}
           <a className={`settings__link${section === "nova-settings" ? " is-active" : ""}`} href="#nova-settings" onClick={go}>Nova</a>
           {" "}
+          <a className={`settings__link${section === "festival-settings" ? " is-active" : ""}`} href="#festival-settings" onClick={go}>Festivals</a>
+          {" "}
           <a className={`settings__link${section === "appearance" ? " is-active" : ""}`} href="#appearance" onClick={go}>Appearance</a>
           {" "}
           <a className={`settings__link${section === "data-kept" ? " is-active" : ""}`} href="#data-kept" onClick={go}>Data kept</a>
@@ -66,6 +69,7 @@ export default function Settings() {
           <SecuritySettings />
           <PayrollSettings />
           <NovaSettings />
+          <FestivalSettings />
           <section className="card" id="appearance">
             <div className="card__header"><h3 className="card__title">Appearance</h3></div>
             <div className="card__body">
