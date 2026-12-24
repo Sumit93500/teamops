@@ -316,6 +316,15 @@ stays), Close all tabs; arrows, Home, End; Esc or Tab puts the focus back on the
 resize closes it. The same store and shape (`closeOtherTabs` in `shell/openTabs.js`), the same guard; nothing new stored.
 `tests/live/react/tabs2.mjs` reads it.
 
+**Stacking order** (Round C fix; `design/roundb.css`, from the tokens in `assets/css/base/tokens.css`: `--z-sticky` 10, `--z-dropdown`
+100, `--z-modal` 200, `--z-toast` 300). Bottom to top: page content and sticky table heads (1 to 3); the open-page tab row
+(`--z-tabrow`, one under `--z-sticky`); the top bar (`--z-sticky`) with its popups inside it (Appearance, the account menu and the
+search list at `--z-dropdown`); the rail (`--z-sticky` + 1: its flyouts rise over the top bar); the bell panel (`--z-dropdown`, on the
+page's body); Nova's launcher and panel (60, 61; 70 on a phone), the Filters sheet (62, 63), the wish sheet (64), the tab menus (66),
+the pickers (80 to 90), the confetti (90). Before the fix the tab row and the top bar were both `--z-sticky`; the tab row, later in the
+page, painted over the top of every top-bar popup (Sumit's screenshot at 1618 px). Every top-bar popup is also capped at the window
+less the top bar and 16 px, with its own scroll, so a 1366 x 650 laptop never cuts one. `tests/live/react/zorder.mjs` reads it.
+
 **Table tools** (`components/Table.jsx`, `components/TableTools.jsx`): the toolbar order is [Filters] [Columns] [Export], then the page's
 one primary action at the right. **Columns** shows the count shown ("Columns 8"): a checkbox per column, Reset, at least one stays,
 remembered per person (`officeos:cols:<employeeId>:<table>`); every export (and a module's own CSV) follows the shown columns. **Status

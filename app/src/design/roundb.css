@@ -370,3 +370,13 @@ html[data-motion="reduce"] .hb-set, html[data-motion="off"] .hb-set { transition
 @media print { .hb-aurora, .hb-clock { display: none; } }
 /* Round C: Settings > Appearance, under the Motion choice: what is in effect ("Animations: On", "Off by your device", "Off by this setting") */
 .ap-motion-state { margin: 8px 0 0; font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-text-2); }
+/* Round C (z-order): the stacking scale, from the tokens (base/tokens.css --z-sticky 10, --z-dropdown 100, --z-modal 200, --z-toast 300).
+   page content and sticky table heads (1-3)  <  the tab row (--z-tabrow: one under --z-sticky)  <  the top bar (--z-sticky) and its popups
+   (--z-dropdown, inside the top bar)  <  the rail (--z-sticky + 1, its flyouts rise over the top bar). The bell panel (--z-dropdown) and
+   the search palette's list are above the tab row too; Nova (60-61, 70 on a phone), the Filters sheet (62-63), the wish sheet (64) and the
+   pickers (80-90) keep their order. Before: the tab row and the top bar were both --z-sticky, and the tab row, later in the page, painted
+   over the top of every top-bar popup. */
+:root { --z-tabrow: calc(var(--z-sticky, 10) - 1); }
+.otabs { z-index: var(--z-tabrow); }
+/* every top-bar popup fits the window, with its own scroll (a short laptop screen never cuts it) */
+.topbar .dropdown__menu { max-height: calc(100vh - var(--topbar-height, 56px) - 16px); overflow-y: auto; overscroll-behavior: contain; }

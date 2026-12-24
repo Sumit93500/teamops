@@ -257,5 +257,11 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
   context-menu key, a long press; arrows, Esc back to the tab; Close tab, Close other tabs, Close all tabs; the Dashboard's Close tab
   disabled; the unsaved-changes guard; nothing new stored); S 6 screens; `tests/live/react/tabs2.mjs`. Mutant: the chevron always
   drawn fails O1, O4 and O5. See [design.md](design.md), the open-page tabs.
+- **zorder (Round C fix, the stacking order):** P Appearance, the bell, the account menu and the search list at 900, 1280 and 1618 px with
+  2 and 8 tabs: the popup's top inside corners and its band over the tab row hit the popup (never `.otabs`), it is wholly inside the
+  window, the tab row beside it still hits the tab row, and the order is the token scale's (P0); H 1366 x 650: each popup ends at least
+  16 px above the window's bottom, with its own scroll; S 16 screens (each popup with 8 tabs, 1618 x 900 and 1366 x 650, light and
+  dark); E no error; `tests/live/react/zorder.mjs`. Mutant: the old order (the tab row back at `--z-sticky`) fails P. See
+  [design.md](design.md), the stacking order.
 - **status:** RT2's one status (M each module's stored values as Pending / Approved / Denied / Withdrawn / Expired; U each module's page draws the shared pill; T the filter chips, sorting by status, the three looks; O other places: dashboards, the bell, the request-state shots).
 - **node_modules:** `tools/modules_guard.py` (see [../CLAUDE.md](../CLAUDE.md)); `tests/live/modguard.mjs`.
