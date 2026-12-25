@@ -394,6 +394,15 @@ a hidden tab) on the first dashboard open of a day with a celebration; a still s
 - **The dark tooltip** (#171a2f, ink #f4f5fb) is the one bubble for both; text stays in the text inks, a key carries the series colour.
 - Motion: transform and opacity (and `rt2-draw`), once; the halo pauses with the tab and is off under reduced motion. See [charts.md](charts.md#block-3-round-c-2026-12-24-flowarea-donutlist-modernbars).
 
+## No text clipped inside a word (Round C fixes, 2026-12-25)
+
+**The rule:** at any laptop width (900 to 1920) no text is cut inside a word, by an overflow, a clip, `overflow-wrap: anywhere` or `word-break`. A line may end in an ellipsis only where the whole text is one tap or one hover away (the list is `INTENT` in `tests/live/react/clip2.mjs`).
+
+- **The sidebar's head** (`design/roundb.css`, last block): the mark, then "OfficeOS" on ONE line (`nowrap`, `min-width: max-content` on the link). The role chip sits beside the name when it fits and wraps under it when it does not (Finance Manager, HR Manager, a longer label), whole in both places; the toggle stays beside the name. The rail shows the mark only.
+- **The banner's greeting** (`.dh-hero h1`): wraps to a second line instead of an ellipsis. With the sidebar open the banner is 936 px wide at 1280 and 680 at 1024, and the check-in card (440 px) left the greeting 58 px: from 1259 px down (1059 px with the rail) the card goes under the greeting, as it does at 900. The greeting is 28 px at 1280 (it was 30.7; a phone keeps its own size), so "Good afternoon, Aarav" and the wave fit the 320 px left of the worked time on one line. At 1280 and 412 the banner's height is as before (ci3's pins).
+- **Accent swatches** (Settings > Appearance): as many columns as keep each name whole (`repeat(auto-fill, minmax(128px, 1fr))`); Terracotta, Deep Forest and Violet broke inside the word in a narrow card.
+- **Meant to be cut with an ellipsis:** the sidebar's email (a click shows it whole), the top bar's company name at 900 and 1024, an announcement's title in the dashboard's list, a donut's slice name (the tooltip has it whole).
+
 ## Checks
 
 | check | file | what it covers |
@@ -416,4 +425,5 @@ a hidden tab) on the first dashboard open of a day with a celebration; a still s
 | roundb | `tests/live/react/roundb.mjs` | Round B: the sidebar's head and user card, the open-page tabs (pinned Dashboard, reopen, 8 at most, close, Tab options, per person, the guard, none on a phone), Columns and status chips, one Export on Directory and Audit log, three pages on the shared Table, Nova clear of Approve at 412 / 360, celebrations (data rules, card on every dashboard, wishes, banner, wall, confetti once), 52 screens |
 | pl1 | `tests/live/react/pl1.mjs` | PL1: the Policy Library's list, acknowledging per version, the lifecycle (draft, publish, a new version keeps the old one, retire), who manages (page and store), the policy link on seven pages and none without a published policy, copyright and About, the two reports and the audit, print, 1280 and 412 light and dark |
 | status | `tests/live/react/status.mjs` | RT2's one status: each module's stored values, modules checked N of M on their pages, chips and counts, Pending sorts first, decision lines, request details in three states |
+| clip2 | `tests/live/react/clip2.mjs` | Round C fixes: the sidebar's head per role and width, the greeting at 1024 with the longest festival greeting, and the sweep (every dashboard and the main pages as the five roles at 900, 1024, 1100, 1280, 1618: no clipped text, broken word, wide element or sideways scroll) |
 | pixel baseline | `Target/tools/react/xbase.mjs` (outside the repo) | each round compares the app's own look with D2a's recording |

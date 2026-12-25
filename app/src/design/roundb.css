@@ -388,3 +388,29 @@ html[data-motion="reduce"] .hb-set, html[data-motion="off"] .hb-set { transition
 .otabs { z-index: var(--z-tabrow); }
 /* every top-bar popup fits the window, with its own scroll (a short laptop screen never cuts it) */
 .topbar .dropdown__menu { max-height: calc(100vh - var(--topbar-height, 56px) - 16px); overflow-y: auto; overscroll-behavior: contain; }
+
+/* ROUNDC fixes (2026-12-25): no text is cut inside a word at a laptop width (docs/design.md). The sidebar's head keeps the product's name whole on
+   ONE line (its mark, then OfficeOS); the role chip sits beside it when it fits and wraps under it when it does not, and is never cut when the
+   sidebar can show it. The banner's greeting wraps to a second line instead of an ellipsis, and between a phone and a wide laptop the check-in
+   card goes under the greeting (as at 900 px) before the greeting is squeezed: the open sidebar leaves the banner 936 px at 1280 and less below. */
+@media screen and (min-width: 821px) {
+  html[data-nav-wide] .sidebar__head { flex-wrap: wrap; row-gap: 6px; }
+  html[data-nav-wide] .sidebar__head .sidebar__brand { flex: 1 1 auto; min-width: max-content; }
+  html[data-nav-wide] .sidebar__head .sidebar__brand-name { white-space: nowrap; overflow-wrap: normal; word-break: keep-all; overflow: visible; text-overflow: clip; }
+  html[data-nav-wide] .sidebar__head .sidebar__toggle { order: 2; }
+  html[data-nav-wide] .sidebar__head .sidebar__role { order: 3; flex: 0 1 auto; max-width: 100%; }
+}
+.dh-hero .dh-hero__head h1 { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: normal; }
+/* 28 px at 1280 (30.7 before): "Good afternoon, Aarav" and the wave fit the 320 px left of the worked time on one line; a phone keeps its own size */
+@media screen and (min-width: 561px) { .dh-hero .dh-hero__head h1 { font-size: clamp(24px, 2.2vw, 32px); } }
+@media screen and (max-width: 1259px) {
+  html[data-nav-wide] .dh-hero { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  html[data-nav-wide] .dh-hero__actions { justify-content: flex-start; }
+}
+@media screen and (max-width: 1059px) {
+  html:not([data-nav-wide]) .dh-hero { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  html:not([data-nav-wide]) .dh-hero__actions { justify-content: flex-start; }
+}
+/* ROUNDC fixes: the accent swatches (Settings > Appearance) as many columns as keep each name whole: Terracotta, Deep Forest and Violet broke inside the word in a narrow card */
+.acc__swatches { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
+.acc__name { overflow-wrap: normal; }

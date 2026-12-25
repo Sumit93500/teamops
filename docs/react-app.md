@@ -264,6 +264,13 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
   C contrast on 13 palettes, light and dark; M motion; G the Settings card (an Admin's; the stored shape, the audit rows; HR has none);
   S 20 screens; E no errors; `tests/live/react/festivals.mjs`. Mutants: the theme 4 days early fails T and W; the wrong year fails T and
   W; the switch ignored fails W and R; the company's holidays ignored fails W and B. See [festivals.md](festivals.md). See [design.md](design.md), the check-in banner v3.
+- **clip2 (Round C fixes, no text clipped inside a word):** S the sidebar's head for Admin, HR, Finance, Manager, Employee and a made-up longest role label at 900 to 1920,
+  light and dark, open and the rail ("OfficeOS" on one line and whole, the role chip whole beside or under it, never over the toggle); G the greeting at 900, 1024,
+  1100, 1280 and 412 on a plain day, Christmas and Janmashtami ("Happy Janmashtami, Priya"): whole, the worked time never over it, the banner no taller at 1280 and 412,
+  one column at 1024; W the sweep (the 4 dashboards, Approvals, Directory, Audit log, Reports, Settings, Help, My attendance, My leave, Payslips as the five roles at
+  900, 1024, 1100, 1280, 1618: no clipped text, broken word, element wider than its card or sideways scroll; the ellipses that are meant are listed as INTENT); X 16 screens;
+  E no errors; `tests/live/react/clip2.mjs`. Mutants: the sidebar's head fix removed fails S; the greeting's one-column rule removed fails G; (and the swatch fix removed fails W).
+  The rule is in [design.md](design.md#no-text-clipped-inside-a-word-round-c-fixes-2026-12-25).
 - **tabs2 (Round C, the open-page tabs):** O the Tab options chevron only while the tabs overflow (3 tabs at 1440: none and its width
   not reserved; 8 at 900: the chevron, the Open tabs list with the page shown marked, Close all, the active tab in view, the fade at
   the clipped edge, no layout shift; a resize measures again; back to 3: gone); M the tab's own menu (right-click, Shift+F10, the
