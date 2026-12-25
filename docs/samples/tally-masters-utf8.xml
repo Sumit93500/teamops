@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ENVELOPE>
+ <HEADER>
+  <TALLYREQUEST>Import Data</TALLYREQUEST>
+ </HEADER>
+ <BODY>
+  <IMPORTDATA>
+   <REQUESTDESC>
+    <REPORTNAME>All Masters</REPORTNAME>
+    <STATICVARIABLES>
+     <SVCURRENTCOMPANY>Northwind Technologies Pvt. Ltd.</SVCURRENTCOMPANY>
+    </STATICVARIABLES>
+   </REQUESTDESC>
+   <REQUESTDATA>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Salary and Wages" RESERVEDNAME="">
+      <NAME>Salary and Wages</NAME>
+      <PARENT>Indirect Expenses</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Salary Allowances" RESERVEDNAME="">
+      <NAME>Salary Allowances</NAME>
+      <PARENT>Indirect Expenses</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Bonus and Incentives" RESERVEDNAME="">
+      <NAME>Bonus and Incentives</NAME>
+      <PARENT>Indirect Expenses</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Other Employee Pay" RESERVEDNAME="">
+      <NAME>Other Employee Pay</NAME>
+      <PARENT>Indirect Expenses</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Staff Reimbursements" RESERVEDNAME="">
+      <NAME>Staff Reimbursements</NAME>
+      <PARENT>Indirect Expenses</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Employer PF Contribution" RESERVEDNAME="">
+      <NAME>Employer PF Contribution</NAME>
+      <PARENT>Indirect Expenses</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Employer ESI Contribution" RESERVEDNAME="">
+      <NAME>Employer ESI Contribution</NAME>
+      <PARENT>Indirect Expenses</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Employer LWF Contribution" RESERVEDNAME="">
+      <NAME>Employer LWF Contribution</NAME>
+      <PARENT>Indirect Expenses</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Leave Encashment" RESERVEDNAME="">
+      <NAME>Leave Encashment</NAME>
+      <PARENT>Indirect Expenses</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Gratuity" RESERVEDNAME="">
+      <NAME>Gratuity</NAME>
+      <PARENT>Indirect Expenses</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Travel Expenses" RESERVEDNAME="">
+      <NAME>Travel Expenses</NAME>
+      <PARENT>Indirect Expenses</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Meals and Refreshments" RESERVEDNAME="">
+      <NAME>Meals and Refreshments</NAME>
+      <PARENT>Indirect Expenses</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Fuel Expenses" RESERVEDNAME="">
+      <NAME>Fuel Expenses</NAME>
+      <PARENT>Indirect Expenses</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Software Subscriptions" RESERVEDNAME="">
+      <NAME>Software Subscriptions</NAME>
+      <PARENT>Indirect Expenses</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Other Staff Expenses" RESERVEDNAME="">
+      <NAME>Other Staff Expenses</NAME>
+      <PARENT>Indirect Expenses</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Salary Payable" RESERVEDNAME="">
+      <NAME>Salary Payable</NAME>
+      <PARENT>Current Liabilities</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="PF Payable" RESERVEDNAME="">
+      <NAME>PF Payable</NAME>
+      <PARENT>Duties &amp; Taxes</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="ESI Payable" RESERVEDNAME="">
+      <NAME>ESI Payable</NAME>
+      <PARENT>Duties &amp; Taxes</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="TDS on Salary Payable" RESERVEDNAME="">
+      <NAME>TDS on Salary Payable</NAME>
+      <PARENT>Duties &amp; Taxes</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Professional Tax Payable" RESERVEDNAME="">
+      <NAME>Professional Tax Payable</NAME>
+      <PARENT>Duties &amp; Taxes</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="LWF Payable" RESERVEDNAME="">
+      <NAME>LWF Payable</NAME>
+      <PARENT>Duties &amp; Taxes</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Other Deductions Payable" RESERVEDNAME="">
+      <NAME>Other Deductions Payable</NAME>
+      <PARENT>Current Liabilities</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Employee Advances" RESERVEDNAME="">
+      <NAME>Employee Advances</NAME>
+      <PARENT>Loans &amp; Advances (Asset)</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Full and Final Payable" RESERVEDNAME="">
+      <NAME>Full and Final Payable</NAME>
+      <PARENT>Current Liabilities</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Notice Pay Recovery" RESERVEDNAME="">
+      <NAME>Notice Pay Recovery</NAME>
+      <PARENT>Indirect Incomes</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Employee Reimbursements Payable" RESERVEDNAME="">
+      <NAME>Employee Reimbursements Payable</NAME>
+      <PARENT>Current Liabilities</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Gratuity Provision" RESERVEDNAME="">
+      <NAME>Gratuity Provision</NAME>
+      <PARENT>Provisions</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Bank Account" RESERVEDNAME="">
+      <NAME>Bank Account</NAME>
+      <PARENT>Bank Accounts</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Cash" RESERVEDNAME="">
+      <NAME>Cash</NAME>
+      <PARENT>Cash-in-Hand</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Round Off" RESERVEDNAME="">
+      <NAME>Round Off</NAME>
+      <PARENT>Indirect Expenses</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Sales Accounts" RESERVEDNAME="">
+      <NAME>Sales Accounts</NAME>
+      <PARENT>Sales Accounts</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Electricity Expenses" RESERVEDNAME="">
+      <NAME>Electricity Expenses</NAME>
+      <PARENT>Indirect Expenses</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Office Rent" RESERVEDNAME="">
+      <NAME>Office Rent</NAME>
+      <PARENT>Indirect Expenses</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Output CGST" RESERVEDNAME="">
+      <NAME>Output CGST</NAME>
+      <PARENT>Duties &amp; Taxes</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Output SGST" RESERVEDNAME="">
+      <NAME>Output SGST</NAME>
+      <PARENT>Duties &amp; Taxes</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+    <TALLYMESSAGE xmlns:UDF="TallyUDF">
+     <LEDGER NAME="Mehta &amp; Sons &lt;Printers&gt;" RESERVEDNAME="">
+      <NAME>Mehta &amp; Sons &lt;Printers&gt;</NAME>
+      <PARENT>Sundry Creditors</PARENT>
+     </LEDGER>
+    </TALLYMESSAGE>
+   </REQUESTDATA>
+  </IMPORTDATA>
+ </BODY>
+</ENVELOPE>

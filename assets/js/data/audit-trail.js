@@ -123,6 +123,8 @@ export const AUDIT_KINDS = [
   "wish-sent",
   // TL1: data/tally-store.js (the kind of export and the counts; never a person or an amount)
   "tally-export-created",
+  // TL2: data/tally-store.js (counts only: never a ledger, a voucher or an amount)
+  "tally-masters-imported", "tally-reconciled",
 ];
 export const AUDIT_LABEL = {
   "report-disabled": "Report turned off", "report-enabled": "Report turned on", "report-recommended": "Report marked recommended",   // AD1
@@ -257,6 +259,7 @@ export const AUDIT_LABEL = {
   "export-created": "Table exported",   // RT4b
   "wish-sent": "Wishes sent",   // CE1 (Round B)
   "tally-export-created": "Tally file made",   // TL1
+  "tally-masters-imported": "Tally ledger list read", "tally-reconciled": "Compared with Tally",   // TL2
 };
 
 const empty = () => ({ version: 1, nextNum: 1, events: [] });

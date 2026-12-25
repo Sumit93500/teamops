@@ -13,6 +13,7 @@ import { useData, useSession } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { useToast } from "./Toast.jsx";
 import { downloadFile } from "./impex.jsx";
+import { ReconcileSheet } from "./tally-import.jsx";   // TL2
 import { EmptyState, Reason } from "../components/Basics.jsx";
 import { Segmented } from "../components/Controls.jsx";
 import { Field, Select } from "../components/Form.jsx";
@@ -57,7 +58,7 @@ function Voucher({ v }) {
   );
 }
 
-function Period({ kind, value, onChange, span }) {
+export function Period({ kind, value, onChange, span }) {
   const today = todayLocal(), choices = useMemo(() => periodChoices(value.kind, span?.first ?? today, span && span.last > today ? span.last : today), [value.kind, span?.first, span?.last, today]);
   return (
     <div className="tl-period">
@@ -67,7 +68,7 @@ function Period({ kind, value, onChange, span }) {
   );
 }
 
-function Sheet({ kind, reference, onClose }) {
+function Sheet({ kind, reference, onClose, onCompare }) {
   const { userId } = useSession(), toast = useToast(), ranged = !reference;
   const span = useData(() => (ranged ? tallySpan(userId, kind) : null), [userId, kind]);
   const [period, setPeriod] = useState(() => ({ kind: "year", key: periodOf("year", todayLocal()) }));
@@ -125,7 +126,7 @@ function Sheet({ kind, reference, onClose }) {
             </div>
           ) : (
             <div className="tl-recon" id="tally-recon">
-              <div className="tl-recon__top"><p>What these vouchers add to each ledger. Compare it with the trial balance in Tally after the import.</p><button type="button" className="ds-btn ds-btn--sm" id="tally-csv" onClick={csv}>Download CSV</button></div>
+              <div className="tl-recon__top"><p>What these vouchers add to each ledger. Compare it with the trial balance in Tally after the import.</p>{kind === "range" && <button type="button" className="ds-btn ds-btn--sm" id="tally-compare-from" onClick={() => onCompare(period)}>Compare with the Day Book</button>}<button type="button" className="ds-btn ds-btn--sm" id="tally-csv" onClick={csv}>Download CSV</button></div>
               <Table bare pager={false} columnsExempt exportExempt="Download CSV above writes this table with the parent groups and exact paise" filterExempt="one row a ledger, read as a whole" tableId="tally-recon-table" tableClass="table tl-lines" columns={RECON_COLUMNS} rows={p.ledgers}
                 rowKey={(r) => r.name} rowProps={(r) => ({ "data-ledger": r.name })} extraRows={<Totals id="tally-recon-total" debit={debit} credit={credit} />} />
             </div>
@@ -138,14 +139,15 @@ function Sheet({ kind, reference, onClose }) {
 
 // kind: "payroll" (reference: the month) | "settlement" (reference: FS-n) | "advances" | "claims" | "range". blocked: why it can't be used now, in words
 export function TallyButton({ kind, reference = null, label = "Export to Tally", id = "tally-export", className = "btn", blocked = "" }) {
-  const { userId } = useSession(), [open, setOpen] = useState(false);
+  const { userId } = useSession(), [open, setOpen] = useState(false), [compare, setCompare] = useState(null);   // compare (TL2): the period to hold against Tally's Day Book
   const may = useData(() => mayTally(userId, kind), [userId, kind]);
   if (!may) return null;
   return (
     <>
       <button type="button" className={className} id={id} disabled={Boolean(blocked)} title={blocked || undefined} aria-describedby={blocked ? `${id}-why` : undefined} onClick={() => setOpen(true)}>{label}</button>
       {blocked && <Reason id={`${id}-why`} text={blocked} />}
-      {open && <Sheet kind={kind} reference={reference} onClose={() => setOpen(false)} />}
+      {open && <Sheet kind={kind} reference={reference} onClose={() => setOpen(false)} onCompare={(period) => { setOpen(false); setCompare(period); }} />}
+      {compare && <ReconcileSheet start={compare} onClose={() => setCompare(null)} />}
     </>
   );
 }

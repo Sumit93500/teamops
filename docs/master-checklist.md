@@ -212,6 +212,7 @@ Detail: [recruitment.md](recruitment.md).
 - [ ] Each bank's own file layout
 - [ ] Reports: payment status, bank files, settlements and arrears done (PY2)
 - [x] Tally-compatible export by file: vouchers for runs, payments, advances, settlements and claims, ledger masters, alter and cancel, a reconciliation per ledger (TL1)
+- [x] Import from Tally by file: ledger names for the mapping, cost centres (CSV) against departments, the Day Book compared with our vouchers (TL2)
 - [ ] Live sync with Tally (the connector, in the backend phase)
 
 Detail: [payroll-inputs.md](payroll-inputs.md), [payroll-payment-settlement.md](payroll-payment-settlement.md), [tally.md](tally.md).

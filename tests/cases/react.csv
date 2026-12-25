@@ -912,6 +912,20 @@ react-ci3.R6,react-ci3,the request page asks for location changes only,x1
 react-ci3.R7,react-ci3,the inbox's chips: All and Delegated to you; Escalated (0) isn't shown,x1
 react-ci3.X1,react-ci3,"the review set: 36 screens at 1280 and 412, light and dark, none scrolls sideways",x1
 react-ci3.Z1,react-ci3,no page errors and no console errors,x1
+react-clip2.S1,react-clip2,"the sidebar's head, open, for Admin, HR, Finance, Manager, Employee and a made-up longest role label at 900, 1024, 1100, 1280, 1618 and 1920 (light and dark): 72 reads, the product's name on ONE line and whole (""OfficeOS"": no word broken, no ellipsis, nothing cut)",x1
+react-clip2.S2,react-clip2,"the role chip: whole (not cut) beside the name or under it, never over the toggle, never outside the sidebar, the sidebar never scrolls sideways",x1
+react-clip2.S3,react-clip2,"the rail (collapsed): the mark only, no name, no chip, at every width",x1
+react-clip2.S4,react-clip2,"the chip goes under the name only when it does not fit beside it (36 reads beside, 36 under) and is never narrower than its words (Finance Manager and the longest label whole)",x1
+react-clip2.G1,react-clip2,"the greeting whole (nothing cut off by its box, the banner or an ellipsis) on a plain day, Janmashtami (the longest, ""Happy Janmashtami, Priya"") and Christmas at 900, 1024, 1100, 1280 and 412: 15 banners",x1
+react-clip2.G2,react-clip2,"the worked time never sits over the greeting (beside it past its last letter, or under it)",x1
+react-clip2.G3,react-clip2,"the banner is no taller than before at 1280 and 412 (ci3's pins: 208 px plain and 230 px on a festival day at 1280; 407 at 412), and nothing scrolls sideways at any width",x1
+react-clip2.G4,react-clip2,"at 1024 the check-in card goes under the greeting (one column) and the greeting has the banner's whole width, light and dark",x1
+react-clip2.X1,react-clip2,"screens: the sidebar's head per role (Admin, HR, Finance, Manager, Employee, the longest label) light and dark, and the banner at 1024 and 900 on Janmashtami light and dark: 16 of 16",x1
+react-clip2.E1,react-clip2,no page or console error,x1
+react-clip2.W1,react-clip2,"the sweep read 325 pages: 5 roles x 5 widths (900, 1024, 1100, 1280, 1618) x 13 pages (every dashboard, Approvals, Directory, Audit log, Reports, Settings, Help, My attendance, My leave, Payslips; 14 different pages after the redirects)",x1
+react-clip2.W2,react-clip2,"no text is clipped by a box that hides its overflow (apart from an ellipsis), no word is broken across two lines, no element is wider than its card, none sits past the window's edge",x1
+react-clip2.W3,react-clip2,"no page scrolls sideways at any of the widths, for any of the roles",x1
+react-clip2.W4,react-clip2,an ellipsis is only where it is meant (4 kinds read; INTENT lists them with the reason): 0 not listed,x1
 react-cv1.A1,react-cv1,"an empty list says so, with a Request a visit button",x1
 react-cv1.A2,react-cv1,sending it empty names the first missing field under it (the place),x1
 react-cv1.A3,react-cv1,a purpose that is too short is refused under its field,x1
@@ -3602,17 +3616,33 @@ react-rt4a.S-1280-dark,react-rt4a,1280 dark: no sideways page scroll on the 13 c
 react-rt4a.S-412-light,react-rt4a,412 light: no sideways page scroll on the 13 changed screens,x1
 react-rt4a.S-412-dark,react-rt4a,412 dark: no sideways page scroll on the 13 changed screens,x1
 react-rt4a.E1,react-rt4a,no page error and no console error in the whole run,x1
-react-rt4b.T1,react-rt4b,"the source: every shared Table's exempt reason is words (6 exempt of 106), and every hand-drawn table states both reasons (25)",x1
-react-rt4b.T2,react-rt4b,"the sweep: every shared table drawn has Filters and Export (or its reason, or the page's own permission keeps Export away), every hand-drawn one its two reasons (53 + 25)",x1
-react-rt4b.X1,react-rt4b,"Excel: a real .xlsx (opens as a zip with a sheet), named after the table and today",x1
-react-rt4b.X2,react-rt4b,"Excel: money cells are numbers (no ₹ text) in the Indian money format; dates are dates (serial days, dd mmm yyyy)",x1
-react-rt4b.X3,react-rt4b,"Excel: the header row is frozen, bold (its own style), widths set, and it is the columns shown (no Actions)",x1
-react-rt4b.X4,react-rt4b,"CSV: starts with a BOM, lines end CRLF, one line per row shown, every column shown in it",x1
-react-rt4b.X5,react-rt4b,"PDF: the title, ""Filters: none"", ""Exported on … by Aarav Mehta · N rows"", the rupee sign in the figures",x1
-react-rt4b.X6,react-rt4b,"PDF: every page has ""Page x of y"" and the © footer; the header row on each page",x1
-react-rt4b.X7,react-rt4b,"each export leaves ONE audit row export-created: the table, the format, the count; no data from the rows",x1
-react-rt4b.X8,react-rt4b,"the PDF libraries load only when a PDF is asked for (jsPDF, autotable and the font's data are not in the entry chunk)",x1
-react-rt4b.X9,react-rt4b,a column a viewer can't see is never exported: HR's file has Employment type and Status (as drawn for HR); Finance and an employee see neither and get no Export,x1
+react-rt4b.B1,react-rt4b,"ROUNDB: the aurora behind the greeting: four parts of the day of three soft fields each, the scrim, the 10:00 set (morning) shown; the fields flow in 10, 13 and 16 s loops (ROUNDC); RT4b's arc, marker and dots gone",x1
+react-rt4b.B3,react-rt4b,"ROUNDC: not checked in: ""Not checked in yet"" in the warning amber where the hours ring was (the ring gone; no 0h 00m)",x1
+react-rt4b.B4,react-rt4b,"ROUNDB: not checked in: the Check in button breathes (its face scales, 2.4 s loop) with a soft glow (opacity); the button's own box stays still",x1
+react-rt4b.B5,react-rt4b,"ROUNDC: the check-in moment plays once (about 900 ms): one ripple from the button and the worked time's numbers flash (the ring's glint and tick gone); then it rests (no moment, no breathe, 0h 00m)",x1
+react-rt4b.B6,react-rt4b,ROUNDB: a hidden tab rests the aurora (paused),x1
+react-rt4b.B2,react-rt4b,ROUNDC: the worked time counts up once to 3h 00m (180 minutes),x1
+react-rt4b.B7,react-rt4b,"ROUNDB: the aurora's colours follow the office time (morning warm, daytime the accent's tints, evening amber dusk, night indigo-teal), each its own; read again once a minute (10:59",x1
+react-rt4b.B8,react-rt4b,"ROUNDC: checked out (5:00 PM): the worked time rests muted at the day's total, no breathe; the aurora slows to a drift (40, 50, 60 s)",x1
+react-rt4b.B9,react-rt4b,ROUNDC: while checked in the worked time moves once a minute,x1
+react-rt4b.B10,react-rt4b,"ROUNDC: under reduced motion (and the Reduce motion choice) nothing in the banner moves: no aurora, no breathe, no moment, no count-up; the final state drawn (3h 00m at once)",x1
+react-rt4b.B11,react-rt4b,"ROUNDC: no new height: the aurora and the worked time take no room in any state (on a phone the worked time is under the greeting, by design); the shift bar (block 1) 20 px at most; before a check-in the hero without the bar is within its pins (190 px at 1280, 360 at 412; once checked in the panel's session rows add their own height, as before), light and dark; the 48 banner screens made",x1
+react-rt4b.B12,react-rt4b,"ROUNDB: the greeting keeps 4.5:1 on the banner in every part of the day and every state, light and dark, at 1280 and 412 (the brightest pixel under the words, the loops at four points)",x1
+react-rt4b.B13,react-rt4b,"ROUNDC: the banner's motion is transform and opacity only (its ten keyframes: the clock's hb-sec went, the shift bar's hb-seg and hb-now came; the ring's rt2-draw gone with it); transitions of opacity; RT4b's b4- and nb- keyframes gone",x1
+react-rt4b.S1,react-rt4b,"no sideways page scroll on the 14 changed screens at 1280 and 412, light and dark",x1
+react-rt4b.E1,react-rt4b,no page error and no console error in the whole run,x1
+react-rt4b.N1,react-rt4b,"on a phone the button steps aside while the page scrolls down (fades out, can't be pressed) and comes back on scroll up",x1
+react-rt4b.N2,react-rt4b,while a text field has focus the button steps aside; on blur it comes back,x1
+react-rt4b.N3,react-rt4b,a field inside Nova itself doesn't hide it,x1
+react-rt4b.N4,react-rt4b,"under reduced motion: it still steps aside, with no fade (no transition)",x1
+react-rt4b.N5,react-rt4b,at 1280 the button stays (the tuck is a phone's),x1
+react-rt4b.N6,react-rt4b,"NovaMark (ROUNDB: the orb again): the accent orb (48 viewBox, r 18) with the flowing N; idle: the halo breathes, no bars, no dots",x1
+react-rt4b.N7,react-rt4b,listening: the ring of twelve bars moving in turn (each a little later); thinking: three dots in place of the N (ROUNDB: back from RT4b's bars),x1
+react-rt4b.N8,react-rt4b,the panel's header and the favicon are the orb and the N too (ROUNDB: no bars),x1
+react-rt4b.N9,react-rt4b,"under reduced motion the mark stands still in every state (ROUNDB: the halo, the bars and the dots)",x1
+react-rt4b.D1,react-rt4b,"the plan: with every tile's page offered above, Do next has no tile left (the employee's 8 tiles; 6 on their own dashboard)",x1
+react-rt4b.D2,react-rt4b,the rule that draws it: the Do next card only when a tile is left (DashFrame.jsx),x1
+react-rt4b.D3,react-rt4b,every dashboard: the Do next card is there only with tiles in it (never an empty card),x1
 react-rt4b.R1,react-rt4b,"every permission module has a report (67 modules, 74 reports); no exception left; every id is a real report",x1
 react-rt4b.R2,react-rt4b,"the Reports page: grouped module by module, each group in its module's colour, every card names its module",x1
 react-rt4b.R3,react-rt4b,"search narrows the list (""N of M reports""); Save keeps it for the person, Clear saved forgets it",x1
@@ -3632,33 +3662,17 @@ react-rt4b.F8,react-rt4b,remembered per person (officeos:filters:<employeeId>:in
 react-rt4b.F9,react-rt4b,"role safety: the manager's Requested by lists only their team (2 names, all in their 2 reports) and only names in their own rows; their types only the ones they see",x1
 react-rt4b.F10,react-rt4b,role safety: an employee's list holds only their own name (or nothing),x1
 react-rt4b.F11,react-rt4b,"on a phone (412) the panel is a bottom sheet across the screen, over a scrim; nothing (Nova's button) covers Clear or Done",x1
-react-rt4b.N1,react-rt4b,"on a phone the button steps aside while the page scrolls down (fades out, can't be pressed) and comes back on scroll up",x1
-react-rt4b.N2,react-rt4b,while a text field has focus the button steps aside; on blur it comes back,x1
-react-rt4b.N3,react-rt4b,a field inside Nova itself doesn't hide it,x1
-react-rt4b.N4,react-rt4b,"under reduced motion: it still steps aside, with no fade (no transition)",x1
-react-rt4b.N5,react-rt4b,at 1280 the button stays (the tuck is a phone's),x1
-react-rt4b.N6,react-rt4b,"NovaMark (ROUNDB: the orb again): the accent orb (48 viewBox, r 18) with the flowing N; idle: the halo breathes, no bars, no dots",x1
-react-rt4b.N7,react-rt4b,listening: the ring of twelve bars moving in turn (each a little later); thinking: three dots in place of the N (ROUNDB: back from RT4b's bars),x1
-react-rt4b.N8,react-rt4b,the panel's header and the favicon are the orb and the N too (ROUNDB: no bars),x1
-react-rt4b.N9,react-rt4b,"under reduced motion the mark stands still in every state (ROUNDB: the halo, the bars and the dots)",x1
-react-rt4b.D1,react-rt4b,"the plan: with every tile's page offered above, Do next has no tile left (the employee's 8 tiles; 6 on their own dashboard)",x1
-react-rt4b.D2,react-rt4b,the rule that draws it: the Do next card only when a tile is left (DashFrame.jsx),x1
-react-rt4b.D3,react-rt4b,every dashboard: the Do next card is there only with tiles in it (never an empty card),x1
-react-rt4b.B1,react-rt4b,"ROUNDB: the aurora behind the greeting: four parts of the day of three soft fields each, the scrim, the 10:00 set (morning) shown; the fields flow in 10, 13 and 16 s loops (ROUNDC); RT4b's arc, marker and dots gone",x1
-react-rt4b.B3,react-rt4b,"ROUNDC: not checked in: ""Not checked in yet"" in the warning amber where the hours ring was (the ring gone; no 0h 00m)",x1
-react-rt4b.B4,react-rt4b,"ROUNDB: not checked in: the Check in button breathes (its face scales, 2.4 s loop) with a soft glow (opacity); the button's own box stays still",x1
-react-rt4b.B5,react-rt4b,"ROUNDC: the check-in moment plays once (about 900 ms): one ripple from the button and the worked time's numbers flash (the ring's glint and tick gone); then it rests (no moment, no breathe, 0h 00m)",x1
-react-rt4b.B6,react-rt4b,ROUNDB: a hidden tab rests the aurora (paused),x1
-react-rt4b.B2,react-rt4b,ROUNDC: the worked time counts up once to 3h 00m (180 minutes),x1
-react-rt4b.B7,react-rt4b,"ROUNDB: the aurora's colours follow the office time (morning warm, daytime the accent's tints, evening amber dusk, night indigo-teal), each its own; read again once a minute (10:59",x1
-react-rt4b.B8,react-rt4b,"ROUNDC: checked out (5:00 PM): the worked time rests muted at the day's total, no breathe; the aurora slows to a drift (40, 50, 60 s)",x1
-react-rt4b.B9,react-rt4b,ROUNDC: while checked in the worked time moves once a minute,x1
-react-rt4b.B10,react-rt4b,"ROUNDC: under reduced motion (and the Reduce motion choice) nothing in the banner moves: no aurora, no breathe, no moment, no count-up; the final state drawn (3h 00m at once)",x1
-react-rt4b.B11,react-rt4b,"ROUNDC: no new height: the aurora and the worked time take no room in any state (on a phone the worked time is under the greeting, by design); the shift bar (block 1) 20 px at most; before a check-in the hero without the bar is within its pins (190 px at 1280, 360 at 412; once checked in the panel's session rows add their own height, as before), light and dark; the 48 banner screens made",x1
-react-rt4b.B12,react-rt4b,"ROUNDB: the greeting keeps 4.5:1 on the banner in every part of the day and every state, light and dark, at 1280 and 412 (the brightest pixel under the words, the loops at four points)",x1
-react-rt4b.B13,react-rt4b,"ROUNDC: the banner's motion is transform and opacity only (its ten keyframes: the clock's hb-sec went, the shift bar's hb-seg and hb-now came; the ring's rt2-draw gone with it); transitions of opacity; RT4b's b4- and nb- keyframes gone",x1
-react-rt4b.S1,react-rt4b,"no sideways page scroll on the 14 changed screens at 1280 and 412, light and dark",x1
-react-rt4b.E1,react-rt4b,no page error and no console error in the whole run,x1
+react-rt4b.T1,react-rt4b,"the source: every shared Table's exempt reason is words (8 exempt of 108), and every hand-drawn table states both reasons (25)",x1
+react-rt4b.T2,react-rt4b,"the sweep: every shared table drawn has Filters and Export (or its reason, or the page's own permission keeps Export away), every hand-drawn one its two reasons (53 + 25)",x1
+react-rt4b.X1,react-rt4b,"Excel: a real .xlsx (opens as a zip with a sheet), named after the table and today",x1
+react-rt4b.X2,react-rt4b,"Excel: money cells are numbers (no ₹ text) in the Indian money format; dates are dates (serial days, dd mmm yyyy)",x1
+react-rt4b.X3,react-rt4b,"Excel: the header row is frozen, bold (its own style), widths set, and it is the columns shown (no Actions)",x1
+react-rt4b.X4,react-rt4b,"CSV: starts with a BOM, lines end CRLF, one line per row shown, every column shown in it",x1
+react-rt4b.X5,react-rt4b,"PDF: the title, ""Filters: none"", ""Exported on … by Aarav Mehta · N rows"", the rupee sign in the figures",x1
+react-rt4b.X6,react-rt4b,"PDF: every page has ""Page x of y"" and the © footer; the header row on each page",x1
+react-rt4b.X7,react-rt4b,"each export leaves ONE audit row export-created: the table, the format, the count; no data from the rows",x1
+react-rt4b.X8,react-rt4b,"the PDF libraries load only when a PDF is asked for (jsPDF, autotable and the font's data are not in the entry chunk)",x1
+react-rt4b.X9,react-rt4b,a column a viewer can't see is never exported: HR's file has Employment type and Status (as drawn for HR); Finance and an employee see neither and get no Export,x1
 react-sd1.N1,react-sd1,"Aarav Mehta: the groups they may open, in order; empty ones not drawn",x5 (5 roles)
 react-sd1.N1.it,react-sd1,"Isha Kulkarni: the groups they may open, in order; empty ones not drawn",x1
 react-sd1.N2,react-sd1,"Home: Dashboard and My to-do (no Approvals for someone with none); fixed open, with no fold button",x1
@@ -4121,6 +4135,8 @@ react-tl1.D18,react-tl1,"saved as { version, company, style, costCentres, provis
 react-tl1.D19,react-tl1,"a name with &, <, > and quotes is escaped in both files",x1
 react-tl1.D20,react-tl1,"the settings refuse the wrong things, in words, and store nothing then",x1
 react-tl1.D20b,react-tl1,a broken stored field reads as its default,x1
+react-tl1.W1,react-tl1,"no export permission (an employee, HR): no preview, no span, no file, no history, nothing stored",x1
+react-tl1.W2,react-tl1,the Admin exports payroll but not claims (export:expenses is Finance's); Finance both,x1
 react-tl1.D21,react-tl1,"no bank number, PAN, phone or email of anyone in any file (34 looked for), no bank reference, no reason typed on a claim",x1
 react-tl1.D21b,react-tl1,a run's one voucher names nobody,x1
 react-tl1.D22,react-tl1,"the history keeps the last 200, each { id, at, by, kind, ref, vouchers, total }, and no XML",x1
@@ -4175,9 +4191,6 @@ react-tl1.U12#3,react-tl1,advances on Claim expense: Export to Tally opens its o
 react-tl1.U12#4,react-tl1,claims: Export to Tally opens its own Preview,x1
 react-tl1.U13,react-tl1,"an item with no ledger: named in a message, both downloads off; Finance is told who can add it",x1
 react-tl1.U14,react-tl1,the Admin gets a link that lands on the Tally settings card,x1
-react-tl1.Z1,react-tl1,no page errors,x1
-react-tl1.W1,react-tl1,"no export permission (an employee, HR): no preview, no span, no file, no history, nothing stored",x1
-react-tl1.W2,react-tl1,the Admin exports payroll but not claims (export:expenses is Finance's); Finance both,x1
 react-tl1.C1,react-tl1,"Settings, Integrations: the card, its link in the section list, the honest note, the import steps",x1
 react-tl1.C2,react-tl1,Check on the defaults: every item has its own ledger,x1
 react-tl1.C3,react-tl1,"Check lists the empty one and the shared one, before saving",x1
@@ -4202,6 +4215,104 @@ react-tl1.S2,react-tl1,"412-light: the Preview is a bottom sheet, full width",x1
 react-tl1.S2#2,react-tl1,"412-dark: the Preview is a bottom sheet, full width",x1
 react-tl1.S3,react-tl1,every screen drawn: 24 of 24,x1
 react-tl1.S4,react-tl1,reduced motion: nothing in the sheet moves,x1
+react-tl1.Z1,react-tl1,no page errors,x1
+react-tl2.D1,react-tl2,reading a file stores nothing; before Apply there is no list,x1
+react-tl2.D2,react-tl2,"a person without the settings permission can't apply, and sees no list: Finance, HR, an employee",x1
+react-tl2.D3,react-tl2,"Apply stores { version, at, by, company, ledgers: [{ name, parent }], costCentres } and nothing more: no file, no voucher, no balance, no bank or tax number",x1
+react-tl2.D4,react-tl2,no other stored record moved: only tally-masters and the audit log,x1
+react-tl2.D5,react-tl2,ledgers and cost centres may come in two files: the second leaves the first's list; a newer list replaces the old one whole,x1
+react-tl2.D6,react-tl2,"5,000 ledgers are kept; 5,001 are refused in words",x1
+react-tl2.D7,react-tl2,"Apply refuses a file with only vouchers, or one that couldn't be read",x1
+react-tl2.D8,react-tl2,"a broken stored list reads as what is sound in it, or none",x1
+react-tl2.D9,react-tl2,"departments matched with cost centres in any case, the rest listed",x1
+react-tl2.D10,react-tl2,"the sample Day Book: one amount differs, one is missing, two are only in Tally, the rest match",x1
+react-tl2.D11,react-tl2,the renumbered one is found by its GUID,x1
+react-tl2.D12,react-tl2,"one line in the history: { id, at, by, kind reconcile, ref, vouchers, total, counts }, no voucher, no file, nothing else stored",x1
+react-tl2.D13,react-tl2,"the Admin, who can't export claims, doesn't see Tally's claim vouchers: left out and counted, never 'only in Tally'",x1
+react-tl2.D13b,react-tl2,a claim Tally renumbered is known by its GUID and left out too,x1
+react-tl2.D14,react-tl2,"without an export permission: no comparison, nothing stored (HR, an employee, nobody)",x1
+react-tl2.D15,react-tl2,a missing voucher says whether it was ever exported from here,x1
+react-tl2.D16,react-tl2,exports and comparisons share one history of 200 lines,x1
+react-tl2.D17,react-tl2,"audit rows: the two kinds, counts only, area Money",x1
+react-tl2.D18,react-tl2,no new permission: 173,x1
+react-tl2.D19,react-tl2,docs/samples/tally-masters-utf8.xml is made from the demo records,x2 (values)
+react-tl2.D19#2,react-tl2,docs/samples/tally-daybook-utf8.xml is made from the demo records,x2 (values)
+react-tl2.D19#3,react-tl2,docs/samples/tally-cost-centres.csv is made from the demo records,x1
+react-tl2.P1,react-tl2,"the masters samples: UTF-8 and UTF-16 read the same ledgers, parents and company",x1
+react-tl2.P2,react-tl2,"the Day Book samples: UTF-8 and UTF-16 read the same vouchers: date, number, type, GUID, total in paise, narration",x1
+react-tl2.P3,react-tl2,"UTF-16 of either byte order, with or without its mark; UTF-8 with a mark",x1
+react-tl2.P4,react-tl2,"a wrong file is refused in a sentence: a web page, text, JSON, another CSV, other XML, Excel, a PDF, a picture, binary",x1
+react-tl2.P5,react-tl2,"an empty file, or only spaces",x1
+react-tl2.P6,react-tl2,"a file cut short anywhere (168 cuts) says so, never half a list",x1
+react-tl2.P7,react-tl2,5 MB is read; a byte more is refused,x1
+react-tl2.P8,react-tl2,"20,000 vouchers are read; 20,001 are refused, in XML and in CSV",x1
+react-tl2.P9,react-tl2,"a DOCTYPE, an entity of the file's own or an outside reference: the whole file is refused, in words",x1
+react-tl2.P10,react-tl2,Windows-1252 bytes aren't guessed at: refused as neither UTF-8 nor UTF-16,x1
+react-tl2.P11,react-tl2,"amounts to the paisa, or nothing: no guess, no rounding",x1
+react-tl2.P12,react-tl2,"a voucher's total is its own ledger entries, not the amounts inside them; an unreadable date or amount is empty and warned about",x1
+react-tl2.P13,react-tl2,"a ledger's name from its attribute or its NAME.LIST, once in any case; other masters are counted, not read",x1
+react-tl2.P14,react-tl2,"cost centres in XML aren't documented by Tally, so they aren't read, and the warning says so; a CSV with our headings is",x1
+react-tl2.P15,react-tl2,"400 damaged files: an answer each time, never a crash",x1
+react-tl2.P16,react-tl2,"the reader is pure: no page, no storage, no network, no clock, no other parser",x1
+react-tl2.R1,react-tl2,"matched, amount differs, missing in Tally, only in Tally",x1
+react-tl2.R2,react-tl2,"one paisa apart is a difference, either way",x1
+react-tl2.R3,react-tl2,"by number first, then by GUID: a number wins over another voucher's GUID",x1
+react-tl2.R4,react-tl2,"by the REMOTEID too, in any case, and the new number is told",x1
+react-tl2.R5,react-tl2,"the same number twice in Tally: one matches, the other is shown as a possible second import",x1
+react-tl2.R6,react-tl2,the same number under two types: ours takes its own type,x1
+react-tl2.R7,react-tl2,Tally's vouchers outside the dates are left out and counted; ours found under another date says the date,x1
+react-tl2.R8,react-tl2,an amount that couldn't be read is never a match,x1
+react-tl2.R9,react-tl2,"the totals: ours, Tally's copies of them, and the rest of Tally apart; the CSV has a row each and the total",x1
+react-tl2.R10,react-tl2,what needs a look comes first,x1
+react-tl2.R11,react-tl2,"5,000 of ours beside 20,000 of Tally's: right, and within 3 seconds",x1
+react-tl2.U1,react-tl2,"the Import block on the Tally card, with the honest sentence; no list, so no warning, no department line",x1
+react-tl2.U2,react-tl2,the sheet: Apply is off until a file is read; how to export it from Tally,x1
+react-tl2.U3,react-tl2,"a bad file says what is wrong and Apply stays off: DOCTYPE, empty, cut short, a web page, too big, 20,001 vouchers, a Day Book",x1
+react-tl2.U4,react-tl2,"nothing the file names was fetched, and nothing left this page",x1
+react-tl2.U5,react-tl2,"the Preview: how many, the company, UTF-16, the first ten rows, 'Not stored yet'",x1
+react-tl2.U6,react-tl2,nothing is stored before Apply,x1
+react-tl2.U7,react-tl2,closing without Apply stores nothing,x1
+react-tl2.U8,react-tl2,"Apply keeps names and parents only: no file, no voucher",x1
+react-tl2.U9,react-tl2,"the mapping offers Tally's ledgers; the one default that isn't among them is warned about, and only that one",x1
+react-tl2.U10,react-tl2,"a typed name not in the list: 'Not found in your Tally list', tied to its field; a name in the list in any case isn't warned about",x1
+react-tl2.U10b,react-tl2,one line above the paged table names every ledger that isn't in the list,x1
+react-tl2.U11,react-tl2,"it is a warning, not a block: the settings are saved",x1
+react-tl2.U12,react-tl2,"cost centres from a CSV: the ledgers stay, and the switch says how many departments matched and which didn't",x1
+react-tl2.U13,react-tl2,a newer file says what it replaces before Apply,x1
+react-tl2.Z1,react-tl2,no page errors,x1
+react-tl2.C1,react-tl2,"Finance opens it from the Export range's Reconciliation, on the same dates",x1
+react-tl2.C2,react-tl2,a masters file is refused in words,x1
+react-tl2.C3,react-tl2,the file is read and counted; nothing is stored until Compare,x1
+react-tl2.C4,react-tl2,"the four counts, and a row a voucher with both amounts, what needs a look first",x1
+react-tl2.C5,react-tl2,a count filters the table; what is only in Tally is greyed,x1
+react-tl2.C6,react-tl2,"the summary: both totals, the difference, and what is only in Tally apart",x1
+react-tl2.C7,react-tl2,"Download CSV: a row a voucher and the total, exact paise",x1
+react-tl2.C8,react-tl2,"stored: one line of counts, and no voucher of Tally's",x1
+react-tl2.C9,react-tl2,other dates clear the result until Compare is pressed again; the rest of the Day Book is left out,x1
+react-tl2.C10,react-tl2,Esc closes it,x1
+react-tl2.C11,react-tl2,"the Admin compares from the Settings card; claims, which they can't export, are left out and counted",x1
+react-tl2.C12,react-tl2,"the history shows it: Compared with Tally, the dates, the counts",x1
+react-tl2.W1,react-tl2,an employee: no Import block and none of its data on Settings or the payroll run,x1
+react-tl2.W2,react-tl2,an employee has no way into the comparison,x1
+react-tl2.W1#2,react-tl2,HR: no Import block and none of its data on Settings or the payroll run,x1
+react-tl2.W2#2,react-tl2,HR has no way into the comparison,x1
+react-tl2.W1#3,react-tl2,Finance: no Import block and none of its data on Settings or the payroll run,x1
+react-tl2.S1,react-tl2,1280-light Import block: nothing runs off the side,x2 (values)
+react-tl2.S1#2,react-tl2,1280-light masters sheet: nothing runs off the side,x2 (values)
+react-tl2.S1#3,react-tl2,1280-light mapping with a list: nothing runs off the side,x2 (values)
+react-tl2.S1#4,react-tl2,1280-light comparison sheet: nothing runs off the side,x2 (values)
+react-tl2.S1#5,react-tl2,1280-dark Import block: nothing runs off the side,x2 (values)
+react-tl2.S1#6,react-tl2,1280-dark masters sheet: nothing runs off the side,x2 (values)
+react-tl2.S1#7,react-tl2,1280-dark mapping with a list: nothing runs off the side,x2 (values)
+react-tl2.S1#8,react-tl2,1280-dark comparison sheet: nothing runs off the side,x2 (values)
+react-tl2.S2,react-tl2,"412-light masters sheet: a bottom sheet, full width",x1
+react-tl2.S2#2,react-tl2,"412-light comparison sheet: a bottom sheet, full width",x1
+react-tl2.S5,react-tl2,"412-light: a card shows both amounts, with nothing hidden under Details",x1
+react-tl2.S2#3,react-tl2,"412-dark masters sheet: a bottom sheet, full width",x1
+react-tl2.S2#4,react-tl2,"412-dark comparison sheet: a bottom sheet, full width",x1
+react-tl2.S5#2,react-tl2,"412-dark: a card shows both amounts, with nothing hidden under Details",x1
+react-tl2.S3,react-tl2,every screen drawn: 24 of 24,x1
+react-tl2.S4,react-tl2,reduced motion: nothing in the sheet moves,x1
 react-users.R.users-list,react-users,admin opens users/users-list.html: the same outcome,x5 (5 roles)
 react-users.R.user-form,react-users,admin opens users/user-form.html: the same outcome,x5 (5 roles)
 react-users.R.user-profile,react-users,admin opens users/user-profile.html?id=EMP-1042: the same outcome,x5 (5 roles)

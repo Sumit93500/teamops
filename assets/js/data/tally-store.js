@@ -3,12 +3,15 @@
 //   "officeos:tally-config"   { version: 1, company, style "consolidated" | "employee", costCentres, provisions, ledgers: { <item>: { name, group } } }   missing = the defaults
 //   "officeos:tally-exports"  { version: 1, next, list: [{ id "TX-n", at, by, kind, ref, vouchers, total }] }       the last 200, newest last; never the file
 //   "officeos:tally-marks"    { version: 1, vouchers: { "<guid>": { n number, t type, d day, h fingerprint, k kind, r ref, s "exported" | "cancelled", at } } }
-//        how "Changed since export" is known for every voucher ever exported (the history keeps 200 lines); no amount, no name, no file
+//   "officeos:tally-masters"  { version: 1, at, by, company, ledgers: [{ name, parent }], costCentres: [name] }   TL2: Tally's own names, as a person applied them
+//        (up to 5,000 ledgers); never the file, a balance or a voucher. A comparison with the Day Book is a "reconcile" line of tally-exports: counts only.
+//        tally-marks: how "Changed since export" is known for every voucher ever exported (the history keeps 200 lines); no amount, no name, no file
 // WHO: payroll:export (payroll, salary and statutory payments, provisions, settlements, advances) and export:expenses (expense claims); no new permission.
 // The settings are the Settings page's own (settings:edit). Only approved or paid records are ever read. Nothing is sent anywhere: a file is
 // downloaded and imported in Tally by hand. One audit row an export: the kind and the counts, never a person's amount.
 //   reads   tallyConfig  tallyRows  tallyCheck  tallyHistory  mayTally  mayExportTally  tallyPreview  tallySpan
-//   writes  saveTallyConfig  makeTallyFile
+//           tallyMasters
+//   writes  saveTallyConfig  makeTallyFile  applyTallyMasters  compareWithTally
 import { load, save, remove } from "../core/storage.js";
 import { hasPermission } from "../config/roles.js";
 import { getUser, getAllUsers, getDepartment } from "./store.js";
@@ -27,10 +30,11 @@ import { allExpenses } from "./expenses-store.js";
 import { CATEGORIES } from "./expenses.js";
 import { tallyItems, readConfig, ledgerRows, checkLedgers, cleanName, TALLY_GROUPS, TALLY_STYLES, NAME_MAX, payLines, payrollVouchers, salaryPaymentVouchers, statutoryVouchers, advanceVoucher, settlementVouchers,
   claimVouchers, provisionVoucher, vouchersXml, changesXml, ledgersXml, stateOf, cancelsOf, fingerprint, reconcile, isBalanced, monthName } from "./tally-export.js";
+import { compareVouchers, LEDGER_MAX } from "./tally-import.js";   // TL2
 
-const CONFIG = "tally-config", EXPORTS = "tally-exports", MARKS = "tally-marks";
+const CONFIG = "tally-config", EXPORTS = "tally-exports", MARKS = "tally-marks", MASTERS = "tally-masters";
 export const HISTORY_MAX = 200;
-export const TALLY_KIND = { payroll: "Payroll run", settlement: "Settlement", advances: "Advances", claims: "Expense claims", range: "Date range" };
+export const TALLY_KIND = { payroll: "Payroll run", settlement: "Settlement", advances: "Advances", claims: "Expense claims", range: "Date range", reconcile: "Compared with Tally" };
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
 const isObj = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
@@ -184,6 +188,43 @@ export function makeTallyFile(actorId, scope, what, now = Date.now()) {
   if (!save(EXPORTS, history)) { if (before) save(MARKS, before); else remove(MARKS); return fail(SAVE_FAILED); }
   logEvent({ actorId, kind: "tally-export-created", detail: `${scope.kind}: ${count} ${count === 1 ? "voucher" : "vouchers"}${what === "changes" ? ` (${changes.length} changed, ${cancels.length} cancelled)` : ""}` }, now);
   return { ok: true, name: `tally-${scope.kind}-${fileRef(scope)}${what === "changes" ? "-changes" : ""}.xml`, text, count };
+}
+// ---------- TL2: from Tally, by file (data/tally-import.js reads it) ----------
+const text = (v) => (typeof v === "string" ? v : "");
+// what was applied last, or null: nothing yet, or someone who may not set Tally up
+export function tallyMasters(viewerId) {
+  const b = maySetTally(viewerId) ? load(MASTERS) : null;
+  if (!isObj(b) || b.version !== 1) return null;
+  return { at: b.at, by: b.by, byName: nameOf(b.by), company: text(b.company), ledgers: (Array.isArray(b.ledgers) ? b.ledgers : []).filter((l) => isObj(l) && text(l.name)).map((l) => ({ name: l.name, parent: text(l.parent) })), costCentres: (Array.isArray(b.costCentres) ? b.costCentres : []).filter((c) => text(c)) };
+}
+const plural = (n, one) => `${n} ${n === 1 ? one : `${one}s`}`;
+// read: parseTally()'s answer. Names only are kept; a list the file doesn't hold stays as it was, so ledgers and cost centres can come in two files.
+export function applyTallyMasters(actorId, read, now = Date.now()) {
+  if (!maySetTally(actorId)) return fail("Only an Admin can change these settings.");
+  const ledgers = read?.ok ? read.ledgers : [], costCentres = read?.ok ? read.costCentres : [];
+  if (!ledgers.length && !costCentres.length) return fail("There are no ledgers and no cost centres in this file.");
+  if (ledgers.length > LEDGER_MAX || costCentres.length > LEDGER_MAX) return fail("This list is too long to keep.");
+  const before = tallyMasters(actorId);
+  const next = { version: 1, at: new Date(now).toISOString(), by: actorId, company: read.company || before?.company || "", ledgers: ledgers.length ? ledgers.map((l) => ({ name: l.name, parent: l.parent })) : before?.ledgers ?? [], costCentres: costCentres.length ? [...costCentres] : before?.costCentres ?? [] };
+  if (!save(MASTERS, next)) return fail(SAVE_FAILED);
+  logEvent({ actorId, kind: "tally-masters-imported", detail: [ledgers.length && plural(ledgers.length, "ledger"), costCentres.length && plural(costCentres.length, "cost centre")].filter(Boolean).join(", ") }, now);
+  return { ok: true, ledgers: ledgers.length, costCentres: costCentres.length };
+}
+// one of our own claims, or of our other vouchers, by its number or (renumbered in Tally) its GUID
+const CLAIM = /^(CLM(PAY)?\/|officeos-clm)/i, PAY = /^((PAY|SALPAY|STAT|ADV|FNF|FNFPAY|PROV)\/|officeos-(pay|salpay|stat|adv|fnf|fnfpay|prov)-)/i;
+const isOne = (v, kind) => [v.number, v.guid, v.remoteId].some((x) => kind.test(x ?? ""));
+// Our vouchers of the range beside Tally's. The result goes back to the page and isn't stored: the history gets one line with the counts.
+// Someone who may not export one kind doesn't see it here either: Tally's copies of those are left out and counted (hidden), never called "only in Tally".
+export function compareWithTally(actorId, read, { from, to }, now = Date.now()) {
+  if (!mayExportTally(actorId)) return fail("You can't compare with Tally.");
+  if (!read?.ok || !read.vouchers.length) return fail("There are no vouchers in this file.");
+  const claims = mayTally(actorId, "claims"), money = mayTally(actorId, "payroll"), theirs = read.vouchers.filter((v) => (claims || !isOne(v, CLAIM)) && (money || !isOne(v, PAY)));
+  const r = compareVouchers(tallyPreview(actorId, { kind: "range", from, to }).vouchers, theirs, { from, to }), history = historyNow(), ours = r.rows.length - r.counts.only;
+  history.list = [...history.list, { id: `TX-${history.next}`, at: new Date(now).toISOString(), by: actorId, kind: "reconcile", ref: `${from} to ${to}`, vouchers: ours, total: r.ours / 100, counts: r.counts }].slice(-HISTORY_MAX);
+  history.next += 1;
+  if (!save(EXPORTS, history)) return fail(SAVE_FAILED);
+  logEvent({ actorId, kind: "tally-reconciled", detail: `${r.counts.matched} matched, ${r.counts.differs} with another amount, ${r.counts.missing} missing in Tally, ${r.counts.only} only in Tally` }, now);
+  return { ok: true, ...r, hidden: read.vouchers.length - theirs.length };
 }
 // the departments a cost centre is needed for
 export const tallyDepartments = () => [...new Set(getAllUsers().map((u) => deptOf(u.department)).filter(Boolean))].sort();

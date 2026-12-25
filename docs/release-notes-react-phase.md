@@ -21,7 +21,7 @@ entirely in the browser: the backend is the next stage ([cutover-checklist.md](c
 | Dashboards | One per role: greeting banner, check-in, Needs you, Do next, the team's day, charts with tables (SD2, CD1, CH1, CH2) |
 | Attendance | Check in and out from an office, home or a client visit with location rules per office (Review or Block), corrections, shifts, regional calendars, bulk tools for HR (L0-L5, AT1, CI1-CI3, RS1) |
 | Leave | Apply, cancel, balances, approvals by the right manager with delegation, team calendars, leave policy settings (P1-P5, QF1) |
-| Pay | Salary structures, pay rules, payroll runs, payslips, tax declarations, arrears, final settlement, payment files, reconciliation (PY1, PY2, PM1, PM2, RC1); a Tally-compatible export of payroll, payments, advances, settlements and claims, by file ([tally.md](tally.md), TL1) |
+| Pay | Salary structures, pay rules, payroll runs, payslips, tax declarations, arrears, final settlement, payment files, reconciliation (PY1, PY2, PM1, PM2, RC1); a Tally-compatible export of payroll, payments, advances, settlements and claims, by file, and an import by file that reads Tally's ledgers and compares its Day Book ([tally.md](tally.md), TL1, TL2) |
 | Money | Expense claims, travel, mileage, petty cash, advances, budgets (F1, F2, FS1) |
 | People | Employee records with masked sensitive fields and change requests, onboarding and exit, documents, recruitment, performance, engagement, learning (CV1, OX1, EN1, TE1, MG1) |
 | Assets and IT | Asset register, requests, stock, licences, the IT desk with its own role and review trail (AS1, AS2, IT1, IT2, I1, I2) |
@@ -42,7 +42,7 @@ entirely in the browser: the backend is the next stage ([cutover-checklist.md](c
 
 - All data lives in this browser's storage; demo mode signs in the sample people with a shared password.
 - Email, messaging, bank files and connected apps record the intent only; nothing is sent. The Tally export makes files the accountant
-  imports; live sync arrives with the Tally connector in the backend phase.
+  imports, and import from Tally is by file; live sync arrives with the Tally connector in the backend phase.
 - Bank, PAN and other sensitive fields are masked on screen but not encrypted at rest.
 - Policy templates and payroll rates need legal and tax review before real use.
 

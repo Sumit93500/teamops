@@ -299,4 +299,10 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
   browser's own XML parser; U the buttons, the Preview, the reconciliation, the downloads; C the Settings card; W who may; S 24
   screens and reduced motion; Z no page error; `tests/live/react/tl1.mjs` (SAMPLES=1 writes [samples](samples)). Six mutants, all
   caught. See [tally.md](tally.md).
+- **tl2 (TL2, import from Tally by file):** P the reader (`assets/js/data/tally-import.js`: UTF-8 and UTF-16, wrong, empty, cut short and
+  oversize files, 20,001 vouchers, a DOCTYPE or an entity refused, 400 damaged files); R the comparison (number first, then GUID, a paisa
+  apart, imported twice); D the store (Apply keeps names only, one history of 200, the audit rows, 173 permissions); U the masters sheet, the
+  mapping's list and warning, the departments; C the comparison sheet and its CSV; W who may; S 24 screens and reduced motion; Z no page error;
+  `tests/live/react/tl2.mjs` (SAMPLES=1 writes [samples](samples); the data is tl1's fixture). Three mutants, all caught. See
+  [tally.md](tally.md).
 - **node_modules:** `tools/modules_guard.py` (see [../CLAUDE.md](../CLAUDE.md)); `tests/live/modguard.mjs`.

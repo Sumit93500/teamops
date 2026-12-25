@@ -1,6 +1,6 @@
-# Tally-compatible export
+# Tally: export and import by file
 
-Added by TL1 (2026-12-25). A company that keeps its books in TallyPrime can take payroll, salary payments, statutory payments, advances,
+The export was added by TL1 (2026-12-25), the import by TL2 (2026-12-25; [below](#import-from-tally)). A company that keeps its books in TallyPrime can take payroll, salary payments, statutory payments, advances,
 final settlements and approved expense claims out of the app as vouchers, in files its accountant imports. **Nothing is sent to Tally.**
 Live sync arrives with the Tally connector in the backend phase.
 
@@ -80,6 +80,68 @@ Not confirmed by those pages, so try one voucher first:
 6. Import the vouchers file (Gateway of Tally, Import Data, Vouchers; in TallyPrime Alt+O, Transactions) and compare the trial balance with the
    Reconciliation tab. Tally's HTTP server isn't needed.
 
+## Import from Tally
+
+Added by TL2. **Import is by file. Live sync arrives with the Tally connector in the backend phase.** A file exported from Tally is read in the
+browser, shown, and never kept.
+
+Code: `assets/js/data/tally-import.js` (pure: the reader, the comparison), `assets/js/data/tally-store.js` (what is kept, who may),
+`app/src/ui/tally-import.jsx` (both sheets). Test: `tests/live/react/tl2.mjs`.
+
+- **Ledgers and cost centres** (Settings, Integrations; `settings:edit`): the sheet shows the counts, the first ten ledgers and what couldn't be
+  read. *Apply* keeps the names and their parents only. The mapping then offers Tally's own names while typing, and says *Not found in your Tally
+  list* for one that isn't there (a warning, never a block). A list the file doesn't hold stays as it was, so the two can come in two files.
+- **Departments**: with cost centres read, the cost centre switch says how many departments have one of the same name, in any case, and names the rest.
+- **Compare with the Day Book** (the same card, and *Export range*, Reconciliation; whoever may export): Matched, Amount differs, Missing in Tally,
+  Only in Tally. A voucher is found by its number first, then by its GUID or `REMOTEID`; amounts are compared to the paisa. The result can be
+  downloaded as a CSV and isn't stored: the history gets one line with the counts. Someone who can't export claims (the Admin) doesn't see
+  Tally's claim vouchers either: they are left out and counted.
+
+### What is read, and where Tally shows it
+
+| What | Where |
+|---|---|
+| `ENVELOPE` at the top; records under `TALLYMESSAGE` | <https://help.tallysolutions.com/sample-xml/>, <https://help.tallysolutions.com/article/DeveloperReference/integration-capabilities/case_study_1.htm> |
+| `LEDGER` with its `NAME` attribute, `NAME`, or `NAME.LIST` > `NAME` (also inside `LANGUAGENAME.LIST`) | the ERP 9 export response in case_study_1 |
+| `PARENT` in a `LEDGER` | <https://help.tallysolutions.com/sample-xml/>, <https://help.tallysolutions.com/understanding-tally-xml-tags/> (both show it in an import) |
+| `VOUCHER` with `REMOTEID` and `VCHTYPE` | a line of an exported Day Book in <https://help.tallysolutions.com/import-data-faq/> |
+| `DATE` (YYYYMMDD), `VOUCHERTYPENAME`, `VOUCHERNUMBER`, `NARRATION`; `LEDGERENTRIES.LIST` or `ALLLEDGERENTRIES.LIST` with `AMOUNT` (a debit has a minus) | <https://help.tallysolutions.com/sample-xml/> |
+| `GUID` in a voucher | our own export writes it; Tally's pages speak of a voucher's GUID (<https://help.tallysolutions.com/export-data-faq/>) without showing it in a file |
+| `SVCURRENTCOMPANY` | Tally's request samples only; with none in the file, the sheet says the company isn't named |
+
+UTF-8 and UTF-16 are both read, either byte order, with or without the mark: Tally's pages don't say which one a file has.
+
+### Not supported, because Tally's pages don't show it
+
+- **Cost centres in XML.** No page shows how a cost centre is written in a file. They are counted and named in a warning, not guessed at. Bring
+  them as a CSV with the heading `Cost centre`.
+- **Tally's own Excel, text or PDF files.** TallyPrime's export formats have no CSV, and no page gives the column headings of its Excel or text
+  files. A CSV is read only with these headings, typed or renamed by hand: `Ledger name, Parent group`; `Cost centre`; or `Date, Voucher number,
+  Voucher type, Amount` (and `GUID`, `Narration`), dates as 2026-11-30, 20261130 or 30-11-2026.
+- No page shows a whole file exported by TallyPrime, and none was at hand here. **Try one real export of each kind before relying on it.**
+
+### Limits and safety
+
+5 MB, 20,000 vouchers, 5,000 ledgers and 5,000 cost centres; more is refused whole, in words. So is an empty file, one cut short, another kind of
+file, or another encoding. A `DOCTYPE` or an entity of the file's own is refused before anything is read, so a file can't open another file or an
+address. An amount or a date that can't be read is left empty and warned about, never guessed.
+
+### Exporting the two files from Tally
+
+From <https://help.tallysolutions.com/import-data-faq/>:
+
+- **Ledgers:** Alt+G (Go To), List of Accounts, Ledgers, Enter. Alt+E (Export), Current, C (Configure): File Format *XML (Data Interchange)*. Esc, E
+  (Send). The file is `Master.xml` in the TallyPrime folder.
+- **Day Book:** Alt+G (Go To), Day Book; Alt+F2 for the same dates as the comparison. Alt+E (Export), Current, C (Configure): Type of Vouchers *All
+  Vouchers*, File Format *XML (Data Interchange)*. Esc, E (Send). The file is `DayBook.xml` in the TallyPrime folder.
+
+### Samples
+
+Made from the demo records by `tl2.mjs` (in the shape above, not exported by a real Tally): `docs/samples/` holds `tally-masters-utf8.xml` and
+`tally-masters-utf16.xml` (every default ledger but Overtime, and six of the company's own), `tally-cost-centres.csv` (every department but one), and
+`tally-daybook-utf8.xml` and `tally-daybook-utf16.xml` (November's PF paid ₹150 higher, advance AD-1 missing, AD-2 renumbered by Tally, and two
+vouchers of the company's own).
+
 ## Not covered
 
 - An advance given back in cash or to the bank (it needs a Receipt voucher), petty cash, assets and vendors.
@@ -93,10 +155,13 @@ In this browser's storage (listed with every key in [data-shapes.md](data-shapes
 nothing stored before is rewritten:
 
 - `officeos:tally-config` { version: 1, company, style: "consolidated" or "employee", costCentres, provisions, ledgers: { item: { name, group } } }
-- `officeos:tally-exports` { version: 1, next, list: [{ id: "TX-1", at, by, kind, ref, vouchers, total }] }: the last 200, never a file
+- `officeos:tally-exports` { version: 1, next, list: [{ id: "TX-1", at, by, kind, ref, vouchers, total }] }: the last 200, never a file. A comparison
+  (TL2) is a line of kind `reconcile` with `counts` { differs, missing, matched, only }
+- `officeos:tally-masters` { version: 1, at, by, company, ledgers: [{ name, parent }], costCentres: [name] } (TL2): Tally's names as last applied;
+  no file, balance or voucher
 - `officeos:tally-marks` { version: 1, vouchers: { guid: { n: number, t: type, d: day, h: fingerprint, k: kind, r: record, s: "exported" or
   "cancelled", at } } }: no amount, no name
-- Audit kind `tally-export-created` (area Money): the kind of export and the counts. A change of the settings is `company-settings-changed`.
+- Audit kinds (area Money, counts only): `tally-export-created`, and from TL2 `tally-masters-imported` and `tally-reconciled`. A change of the settings is `company-settings-changed`.
 
 ## What live sync will need
 
