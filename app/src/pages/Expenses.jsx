@@ -4,6 +4,7 @@
 // and Admin stages for whoever holds the stage; otherwise who it waits for, who paid it or why it was rejected. "Pay approved
 // claims" marks paid every approved claim the signed-in person may pay (asked in the in-app dialog; a disabled button says
 // why under it). Export: every filtered row with the old exporter. Receipts are names only.
+import { TallyButton } from "../ui/tally.jsx";   // TL1
 import { useEffect, useId, useState } from "react";
 import { getCurrentUserId } from "../../../assets/js/core/auth.js";
 import { csvColumns, initExports } from "../../../assets/js/ui/csv-export.js";
@@ -153,6 +154,7 @@ export default function Expenses() {
           <p className="page-header__subtitle">Expense claims at every stage, from sending to payment</p>
         </div>
         <div className="page-header__actions">
+          <TallyButton kind="claims" />
           <button className="btn btn--primary" type="button" data-permission="expenses:pay" id="pay-approved" hidden={!canPay || undefined} disabled={!mine.length || undefined} title={payTitle}
             aria-describedby={!mine.length ? reasonId : undefined} onClick={payApproved}>Pay approved claims</button>
           <Reason id={reasonId} text={!mine.length ? `${payTitle}.` : ""} permission="expenses:pay" hidden={!canPay} />

@@ -68,7 +68,7 @@ const read = async (t) => { await stripP4a(t); return read0(t); };
 const read0 = (t) => t.evaluate(() => {
   // RT4b: the table tools (Filters, Export, the chips) are new on every table and not on the old pages; read past them, and past the
   // old page's own Export button (it moved into each table's Export menu on these pages)
-  if (!document.getElementById("rt4b-past")) document.head.append(Object.assign(document.createElement("style"), { id: "rt4b-past", textContent: ".tx-bar,.tx-filters,.tx-menu,.tx-chips-row,main button[data-export]{display:none!important}" }));
+  if (!document.getElementById("rt4b-past")) document.head.append(Object.assign(document.createElement("style"), { id: "rt4b-past", textContent: ".tx-bar,.tx-filters,.tx-menu,.tx-chips-row,main #tally-export,main #tally-range,main button[data-export]{display:none!important}" }));   // TL1: and Export to Tally, new on the money pages
   const m = document.querySelector("main#main");
   if (!m) return null;
   const vis = (e) => e.getClientRects().length > 0;

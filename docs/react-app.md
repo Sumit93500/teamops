@@ -292,4 +292,11 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
   soft chips, the phone's bottom sheet; S screens; E no error; `tests/live/react/nv2.mjs`. Mutants: an action run without Confirm fails
   A; Nova answering another person's net pay fails D. See [nova.md](nova.md).
 - **status:** RT2's one status (M each module's stored values as Pending / Approved / Denied / Withdrawn / Expired; U each module's page draws the shared pill; T the filter chips, sorting by status, the three looks; O other places: dashboards, the bell, the request-state shots).
+- **tl1 (TL1, the Tally-compatible export):** P the pure module (`assets/js/data/tally-export.js`: paise, Round Off, the financial
+  year, escaping, numbers and GUIDs from the record alone); D the store over real records (every kind of voucher balanced in four
+  styles, the same bytes twice, Alter and Cancel under the same GUIDs, a range equal to the sum of its parts, an unmapped ledger stops
+  the file, no bank number, PAN, phone or email in a file, the history without XML, 173 permissions); X the files read by the
+  browser's own XML parser; U the buttons, the Preview, the reconciliation, the downloads; C the Settings card; W who may; S 24
+  screens and reduced motion; Z no page error; `tests/live/react/tl1.mjs` (SAMPLES=1 writes [samples](samples)). Six mutants, all
+  caught. See [tally.md](tally.md).
 - **node_modules:** `tools/modules_guard.py` (see [../CLAUDE.md](../CLAUDE.md)); `tests/live/modguard.mjs`.

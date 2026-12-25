@@ -121,6 +121,8 @@ export const AUDIT_KINDS = [
   "export-created",
   // CE1 (Round B): data/celebrations.js (the sender, the person wished and the occasion; never the note's words)
   "wish-sent",
+  // TL1: data/tally-store.js (the kind of export and the counts; never a person or an amount)
+  "tally-export-created",
 ];
 export const AUDIT_LABEL = {
   "report-disabled": "Report turned off", "report-enabled": "Report turned on", "report-recommended": "Report marked recommended",   // AD1
@@ -254,6 +256,7 @@ export const AUDIT_LABEL = {
   "policy-drafted": "Policy drafted", "policy-published": "Policy published", "policy-retired": "Policy retired", "policy-acknowledged": "Policy acknowledged",   // PL1
   "export-created": "Table exported",   // RT4b
   "wish-sent": "Wishes sent",   // CE1 (Round B)
+  "tally-export-created": "Tally file made",   // TL1
 };
 
 const empty = () => ({ version: 1, nextNum: 1, events: [] });

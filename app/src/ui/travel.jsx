@@ -7,6 +7,7 @@
 //   ClaimExtras                the claim form's kind (an expense, mileage or fuel), its trip and advance, the estimate against the claimed
 //   SettingsCard               the travel and expense settings (Finance, Admin): editable defaults, not legal figures
 // Flags never stop anything: "Above policy", "Over estimate" and "Over budget" are shown with their figures.
+import { TallyButton } from "./tally.jsx";   // TL1
 import { useState } from "react";
 import { getUser } from "../../../assets/js/data/store.js";
 import { requestTrip, decideTrip, cancelTrip, closeTrip, mayCloseTrip, tripsFor, getTrip, tripStatus, policyFlags, claimedAgainst, estimateOf, tripDays, needsFinance,
@@ -253,7 +254,7 @@ export function AdvancesTab() {
       {d.finance && (
         <>
           <Card id="advances-to-pay" title="To pay out" meta={`${d.toPay.length} waiting`}><Table bare columns={finCols(true)} rows={d.toPay} rowKey={(a) => a.id} empty="Nothing to pay out." tableId="advances-pay-table" /></Card>
-          <Card id="advances-out" title="Money still out" meta={`${d.out.length} ${d.out.length === 1 ? "advance" : "advances"}`}>
+          <Card id="advances-out" title="Money still out" meta={`${d.out.length} ${d.out.length === 1 ? "advance" : "advances"}`} actions={<TallyButton kind="advances" className="ds-btn ds-btn--sm" />}>
             <p className="te-lead">An advance paid out more than {expenseSettings().advanceOldDays} days ago with money still out is flagged. To take one back from pay, set a plan under <Link to={`${pageUrl(PAYROLL_INPUTS)}?tab=advances`}>Payroll inputs</Link>.</p>
             <Table bare columns={finCols(false)} rows={d.out} rowKey={(a) => a.id} empty="No money is out." tableId="advances-out-table" />
           </Card>

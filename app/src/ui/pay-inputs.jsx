@@ -1,6 +1,7 @@
 // PY1: the tabs of the Payroll inputs page (pages/PayrollInputs.jsx, docs/payroll-inputs.md): PF and ESI per person, overtime in pay, paying advances back,
 // one-time items, referral bonuses that are due, and salary proposals from approved recommendations. The data modules (data/pf-applicability.js, pay-overtime.js,
 // advance-recovery.js, pay-items.js, pay-increments.js) decide what may be read and done; nothing here filters by permission or works out pay.
+import { TallyButton } from "./tally.jsx";   // TL1
 import { useState } from "react";
 import { PF_MODES, PF_REASONS, PF_ADVICE, pfSettingsList, setPfMode } from "../../../assets/js/data/pf-applicability.js";
 import { CAP_MAX, overtimeSettings, eligibilityList, setOvertimeSwitch, setOvertimeCap, setOvertimeEligible } from "../../../assets/js/data/pay-overtime.js";
@@ -221,7 +222,7 @@ export function AdvancesPayTab() {
           <button type="submit" className="ds-btn" id="limit-save">Save limit</button>
         </form>
       </Card>
-      <Card id="recovery-card" title="Advances" meta={plural(d.list.length, "advance")} footer={<span className="ds-card__meta">An instalment counts as paid back when that month&apos;s run is approved, not before.</span>}>
+      <Card id="recovery-card" title="Advances" meta={plural(d.list.length, "advance")} actions={<TallyButton kind="advances" className="ds-btn ds-btn--sm" />} footer={<span className="ds-card__meta">An instalment counts as paid back when that month&apos;s run is approved, not before.</span>}>
         <Table bare tableId="recovery-table" columns={columns} rows={d.list} rowKey={(a) => a.advanceId} rowProps={(a) => ({ "data-advance": a.advanceId })} empty="No money is out." />
       </Card>
       {open?.what === "plan" && <PlanDialog a={open.a} onClose={() => setOpen(null)} />}

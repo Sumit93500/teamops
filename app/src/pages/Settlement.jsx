@@ -1,5 +1,6 @@
 // PY2: one final settlement, the app's own page at /pages/payroll/settlement.html?id=FS-n. HR and Finance see it with its steps, its notes and what they may do; the person sees their own once it
 // is approved, without the notes (data/settlements.js settlementFor). Print or save as PDF prints the statement alone. docs/payroll-payment-settlement.md
+import { TallyButton } from "../ui/tally.jsx";   // TL1
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { settlementFor, sendSettlement, decideSettlement, waiveNotice, confirmNotice } from "../../../assets/js/data/settlements.js";
@@ -63,7 +64,7 @@ function Content() {
   return (
     <div className="fs-page">
       <PageHeader title={s.own ? "Your final settlement" : `Final settlement: ${s.name}`} subtitle={s.status === "draft" ? "A draft: worked out from today's records" : undefined}
-        actions={<>{s.own && <SettlementTag status={s.status} />}<button type="button" className="ds-btn" id="settlement-pdf" onClick={async (e) => { const b = e.currentTarget; b.disabled = true; try { const { sheetPdf } = await import("../ui/sheetPdf.js"); await sheetPdf(document.getElementById("settlement"), { name: `settlement-${s.id}`, title: `Final settlement ${s.id}`, actorId: userId }); } finally { b.disabled = false; } }}>Download PDF</button>{/* RT4b: one A4 page (ui/sheetPdf.js) */}<button type="button" className="ds-btn" id="settlement-print" onClick={() => window.print()}>Print or save as PDF</button></>} />
+        actions={<>{s.own && <SettlementTag status={s.status} />}{!s.own && <TallyButton kind="settlement" reference={s.id} className="ds-btn" blocked={["approved", "paid"].includes(s.status) ? "" : "Only an approved settlement can be exported to Tally."} />}<button type="button" className="ds-btn" id="settlement-pdf" onClick={async (e) => { const b = e.currentTarget; b.disabled = true; try { const { sheetPdf } = await import("../ui/sheetPdf.js"); await sheetPdf(document.getElementById("settlement"), { name: `settlement-${s.id}`, title: `Final settlement ${s.id}`, actorId: userId }); } finally { b.disabled = false; } }}>Download PDF</button>{/* RT4b: one A4 page (ui/sheetPdf.js) */}<button type="button" className="ds-btn" id="settlement-print" onClick={() => window.print()}>Print or save as PDF</button></>} />
       <div className="ds-stack">
         {!s.own && <Manage s={s} />}
         <Statement s={s} />

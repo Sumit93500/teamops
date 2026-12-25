@@ -1,0 +1,88 @@
+/* TL1: the Tally-compatible export: the Preview sheet (ui/tally.jsx) and the Settings card (pages/TallySettings.jsx).
+   Colours are tokens only; what moves is transform and opacity, and nothing with reduced motion. */
+
+/* ---------- the sheet ---------- */
+#tally-sheet .modal__dialog { max-width: 860px; }
+#tally-sheet .modal__body { display: grid; gap: var(--ds-space-4); align-content: start; }
+#tally-sheet .modal__body > * { margin: 0; min-width: 0; }
+.tl-period { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 260px); gap: var(--ds-space-3); }
+.tl-sum { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-3) var(--ds-space-6); padding: var(--ds-space-4); border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); background: var(--ds-surface-2); }
+.tl-sum small { display: block; color: var(--ds-text-2); font-size: var(--ds-text-xs); }
+.tl-sum strong { font-size: var(--ds-text-lg); font-variant-numeric: tabular-nums; color: var(--ds-text); }
+.tl-chips { display: inline-flex; flex-wrap: wrap; gap: var(--ds-space-2); align-items: center; }
+.tl-sum .tl-chips { margin-left: auto; }
+.tl-company { color: var(--ds-text-2); font-size: var(--ds-text-sm); }
+.tl-company strong { color: var(--ds-text); }
+#tally-sheet .ds-note ul, #tally-settings .ds-note ul { margin: var(--ds-space-1) 0; padding-left: var(--ds-space-5); list-style: disc; }
+#tally-sheet .ds-note a { color: inherit; font-weight: 600; text-decoration: underline; }
+.tl-note { background: var(--ds-surface-2); color: var(--ds-text-2); }
+
+.tl-list { display: grid; gap: var(--ds-space-3); }
+.tl-voucher { border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); background: var(--ds-surface-1); overflow: hidden; animation: tl-in 180ms var(--ease-out) both; }
+.tl-voucher[data-state="changed"] { border-color: color-mix(in srgb, var(--ds-warning) 45%, var(--ds-border)); }
+.tl-voucher__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--ds-space-2) var(--ds-space-3); padding: var(--ds-space-3) var(--ds-space-4) 0; }
+.tl-voucher__no { display: block; overflow-wrap: anywhere; color: var(--ds-text); font-size: var(--ds-text-base); }
+.tl-voucher__meta { color: var(--ds-text-2); font-size: var(--ds-text-xs); }
+.tl-voucher__words { margin: var(--ds-space-1) 0 0; padding: 0 var(--ds-space-4) var(--ds-space-2); color: var(--ds-text-2); font-size: var(--ds-text-sm); overflow-wrap: anywhere; }
+.tl-voucher > .ds-note { margin: 0 var(--ds-space-4) var(--ds-space-2); }
+.tl-lines th:nth-child(n+2) { text-align: right; }
+.tl-lines .table__num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tl-total td { font-weight: 700; color: var(--ds-text); border-top: 2px solid var(--ds-border-control); }
+.tl-ledger { display: block; min-width: 0; overflow-wrap: break-word; }   /* a column is never narrower than its longest word */
+.tl-ledger small { display: block; color: var(--ds-text-2); font-size: var(--ds-text-xs); font-weight: 400; }
+.tl-ledger--credit { padding-left: var(--ds-space-5); }
+.tl-none { color: var(--ds-danger); font-style: normal; font-weight: 600; }
+.tl-more { justify-self: center; }
+.tl-recon { display: grid; gap: var(--ds-space-3); }
+.tl-recon__top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--ds-space-3); }
+.tl-recon__top p { margin: 0; flex: 1 1 260px; color: var(--ds-text-2); font-size: var(--ds-text-sm); }
+@keyframes tl-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---------- the Settings card ---------- */
+.tl-anchor { min-width: 0; scroll-margin-top: 116px; }
+#tally-settings .ds-card__body { display: grid; gap: var(--ds-space-4); }
+#tally-settings .ds-card__body > * { min-width: 0; margin: 0; }
+#tally-form { display: grid; gap: var(--ds-space-4); }
+#tally-form > * { min-width: 0; margin: 0; }
+.tl-lead { color: var(--ds-text-2); font-size: var(--ds-text-sm); }
+#tally-live-note { color: var(--ds-text); font-weight: 600; }
+.tl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: var(--ds-space-4); align-items: start; }
+.tl-grid :is(.ds-field, .ds-control, select), .tl-period :is(.ds-field, .ds-control, select) { min-width: 0; }
+.tl-switches { display: grid; gap: var(--ds-space-2); }
+.tl-switches .ds-field__helper { margin: 0 0 var(--ds-space-2); }
+.tl-h { margin: 0; color: var(--ds-text); font-size: var(--ds-text-base); font-weight: 700; }
+.tl-map { width: 100%; min-width: 0; table-layout: fixed; }
+.tl-map td { vertical-align: middle; }
+.tl-map .ds-control { min-width: 0; }
+#tally-settings .ds-control :is(input, select), .tl-period .ds-control select { background: transparent; }   /* the box behind draws the corners */
+.tl-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ds-space-2); }
+.tl-steps { padding: var(--ds-space-3) var(--ds-space-4); border: 1px solid var(--ds-border); border-radius: var(--ds-radius-md); background: var(--ds-surface-2); color: var(--ds-text); font-size: var(--ds-text-sm); }
+.tl-steps summary { min-height: 28px; cursor: pointer; font-weight: 600; }
+.tl-steps ol { display: grid; gap: var(--ds-space-2); margin: var(--ds-space-2) 0; padding-left: var(--ds-space-5); list-style: decimal; }
+.tl-steps p { margin: 0; color: var(--ds-text-2); }
+
+/* the mapping in a narrow card (a phone, or a small laptop with the sidebar open): one block a row */
+#tally-settings .ds-card__body { container-type: inline-size; }
+@container (max-width: 600px) {
+  .tl-map thead { display: none; }
+  .table.tl-map { display: block; }
+  .tl-map tbody { display: block; }
+  .tl-map tr { display: grid; gap: var(--ds-space-2); padding: var(--ds-space-3) 0; border-bottom: 1px solid var(--ds-border); }
+  .table-wrap > .table.tl-map:not([data-cards]) tr > td { display: block; position: static; padding: 0; border: 0; box-shadow: none; background: transparent; }
+}
+
+/* ---------- a phone: the sheet comes up from the bottom ---------- */
+@media screen and (max-width: 560px) {
+  #tally-sheet { align-items: flex-end; padding: 0; }
+  #tally-sheet .modal__dialog { width: 100%; max-width: none; margin: 0; border-radius: 20px 20px 0 0; max-height: 92vh; padding-bottom: env(safe-area-inset-bottom); }
+  #tally-sheet.is-open .modal__dialog { animation: tx-up 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  #tally-sheet .modal__footer { flex-direction: column-reverse; }
+  #tally-sheet .modal__footer .ds-btn { width: 100%; min-height: 44px; }
+  .tl-period, .tl-grid { grid-template-columns: minmax(0, 1fr); }
+  .tl-sum .tl-chips { margin-left: 0; }
+  .tl-lines td, .tl-lines th { padding-left: 10px; padding-right: 10px; }
+  .tl-ledger--credit { padding-left: var(--ds-space-3); }
+  .table-wrap > .table.tl-lines:not([data-cards]) tr > :first-child { position: static; box-shadow: none; background: transparent; }
+  .table-wrap > .table.tl-lines:not([data-cards]) thead tr > :first-child { background: var(--ds-surface-2); }
+}
+@media (prefers-reduced-motion: reduce) { .tl-voucher, #tally-sheet.is-open .modal__dialog { animation: none; } }

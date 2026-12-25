@@ -9,6 +9,7 @@
 // an Unverified banner; earlier months are as they were. Components: StatCard, Stepper, Table, Badge,
 // PersonCell, EmptyState, NotBuilt, Reason. PY1: the Variance card (Finance only) and the lines the payroll inputs made, each only when there are any.
 // PY2: the Payment tab (?tab=payment) of an approved month, for Finance (ui/pay-payment.jsx): bank files, who is paid, what came back; the loss-of-pay check reads the engine's days.
+import { TallyButton } from "../ui/tally.jsx";   // TL1
 import { useEffect, useId, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { payrollRun, storedRun, approversFor, canApprove, runProblems, prepareProblem, approveProblem, prepareRun, approveRun, runTotals, runMonth, waitingSalaryChanges, runMonthState } from "../../../assets/js/data/payroll-store.js";
@@ -269,6 +270,8 @@ function Run({ asked }) {
           <button className="btn btn--primary" type="button" id="approve-run" data-permission="payroll:approve" hidden={!canApproveIt || undefined} disabled={Boolean(approveBlock)}
             title={approveBlock || `Approve the ${monthName(viewed.month)} run`} aria-describedby={approveBlock ? ids.approve : undefined}
             onClick={decide(approveRunWithSnapshot, (l) => `${l}'s run is approved.`)}>Approve run</button>
+          <TallyButton kind="payroll" reference={run.month} blocked={run.status === "approved" ? "" : "Only an approved run can be exported to Tally."} />
+          <TallyButton kind="range" id="tally-range" label="Export range" />
           <Reason id={ids.prepare} text={prepareBlock} permission="payroll:create" hidden={!canPrepare} />
           <Reason id={ids.approve} text={approveBlock} permission="payroll:approve" hidden={!canApproveIt} />
         </div>

@@ -60,7 +60,7 @@ async function open(base, who, page, { width = 1280, theme = "light" } = {}) {
 }
 const read = (t) => t.evaluate(() => {
   // RT4b: the table tools (Filters, Export, the chips) are new on every table and not on the old pages; read past them
-  if (!document.getElementById("rt4b-past")) document.head.append(Object.assign(document.createElement("style"), { id: "rt4b-past", textContent: ".tx-bar,.tx-filters,.tx-menu,.tx-chips-row{display:none!important}" }));
+  if (!document.getElementById("rt4b-past")) document.head.append(Object.assign(document.createElement("style"), { id: "rt4b-past", textContent: ".tx-bar,.tx-filters,.tx-menu,.tx-chips-row,main #tally-export,main #tally-range{display:none!important}" }));   // TL1: and Export to Tally, new on the money pages
   const m = document.querySelector("main#main");
   if (!m) return null;
   const vis = (e) => e.getClientRects().length > 0;

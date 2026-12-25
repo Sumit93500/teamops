@@ -3602,8 +3602,8 @@ react-rt4a.S-1280-dark,react-rt4a,1280 dark: no sideways page scroll on the 13 c
 react-rt4a.S-412-light,react-rt4a,412 light: no sideways page scroll on the 13 changed screens,x1
 react-rt4a.S-412-dark,react-rt4a,412 dark: no sideways page scroll on the 13 changed screens,x1
 react-rt4a.E1,react-rt4a,no page error and no console error in the whole run,x1
-react-rt4b.T1,react-rt4b,"the source: every shared Table's exempt reason is words (3 exempt of 102), and every hand-drawn table states both reasons (25)",x1
-react-rt4b.T2,react-rt4b,"the sweep: every shared table drawn has Filters and Export (or its reason, or the page's own permission keeps Export away), every hand-drawn one its two reasons (51 + 25)",x1
+react-rt4b.T1,react-rt4b,"the source: every shared Table's exempt reason is words (6 exempt of 106), and every hand-drawn table states both reasons (25)",x1
+react-rt4b.T2,react-rt4b,"the sweep: every shared table drawn has Filters and Export (or its reason, or the page's own permission keeps Export away), every hand-drawn one its two reasons (53 + 25)",x1
 react-rt4b.X1,react-rt4b,"Excel: a real .xlsx (opens as a zip with a sheet), named after the table and today",x1
 react-rt4b.X2,react-rt4b,"Excel: money cells are numbers (no ₹ text) in the Indian money format; dates are dates (serial days, dd mmm yyyy)",x1
 react-rt4b.X3,react-rt4b,"Excel: the header row is frozen, bold (its own style), widths set, and it is the columns shown (no Actions)",x1
@@ -4089,6 +4089,119 @@ react-te1.S4,react-te1,"finance/budgets.html: a sidebar page, no back link or br
 react-te1.S5,react-te1,"173 permissions in 67 modules (Admin 168, HR 102, Finance 76, Employee 43, IT 58)",x1
 react-te1.X1,react-te1,"the review set: 28 screens at 1280 and 412, light and dark, none scrolls sideways",x1
 react-te1.Z1,react-te1,no page errors and no console errors,x1
+react-tl1.D1,react-tl1,"consolidated: 14 vouchers from the demo records, each balanced to the paisa in the preview and in the file",x1
+react-tl1.D2,react-tl1,"consolidated: the reconciliation per ledger is the sum of the file's entries, debit = credit = the total",x1
+react-tl1.D1#2,react-tl1,"employee: 28 vouchers from the demo records, each balanced to the paisa in the preview and in the file",x1
+react-tl1.D2#2,react-tl1,"employee: the reconciliation per ledger is the sum of the file's entries, debit = credit = the total",x1
+react-tl1.D1#3,react-tl1,"everything: 29 vouchers from the demo records, each balanced to the paisa in the preview and in the file",x1
+react-tl1.D2#3,react-tl1,"everything: the reconciliation per ledger is the sum of the file's entries, debit = credit = the total",x1
+react-tl1.D1#4,react-tl1,"centres: 15 vouchers from the demo records, each balanced to the paisa in the preview and in the file",x1
+react-tl1.D2#4,react-tl1,"centres: the reconciliation per ledger is the sum of the file's entries, debit = credit = the total",x1
+react-tl1.D3,react-tl1,"every kind of voucher was there: payroll, salary payment, statutory, advance, settlement, claim and (switched on) provision",x1
+react-tl1.D4,react-tl1,"the payroll journal holds the frozen run: net to Salary Payable, TDS, PF of both sides, employer PF; the bonus on its own ledger, the fine with other deductions",x1
+react-tl1.D5,react-tl1,"salary payments: one voucher a bank file and day, together what was paid",x1
+react-tl1.D6,react-tl1,"statutory payments are built from the journal's payable totals, on the due dates, balanced, and the Preview says so",x1
+react-tl1.D7,react-tl1,"the settlement: its journal takes the statement line by line (gratuity, notice, the advance) and the payment clears it",x1
+react-tl1.D8,react-tl1,"advances: by bank or in cash; a claim with odd paise is part against its advance and part payable, then paid",x1
+react-tl1.D9,react-tl1,a range's count and total are the sum of the singles,x1
+react-tl1.D9b,react-tl1,"the 12 months, and the 4 quarters, add up to the financial year",x1
+react-tl1.D10,react-tl1,"the same records make the same bytes twice, numbers and GUIDs included; the second time they are 'exported before' and no changes file is offered",x1
+react-tl1.D10b,react-tl1,"every GUID and number is one voucher's, REMOTEID is the GUID, and both come from the record's id",x1
+react-tl1.D11,react-tl1,"one paisa more on a claim: its two vouchers say 'Changed since export', the other 12 don't, and the vouchers file leaves them out",x1
+react-tl1.D12,react-tl1,"the changes file is ACTION Alter with the same GUIDs and numbers, found by the day it was exported with; then nothing is left to change",x1
+react-tl1.D13,react-tl1,"one voucher a person instead: the run's earlier vouchers are offered as ACTION Cancel under their own numbers and GUIDs, and the new ones are New",x1
+react-tl1.D13b,react-tl1,a person who may not export claims is never offered one to cancel,x1
+react-tl1.D14,react-tl1,"an approved run nobody is paid from yet: the journal and the statutory payments, no salary payment",x1
+react-tl1.D14b,react-tl1,"a month whose run isn't approved exports nothing, in words",x1
+react-tl1.D15,react-tl1,an item with no ledger blocks the vouchers and the ledgers file and is named; an export that doesn't need it goes on,x1
+react-tl1.D16,react-tl1,"Check: a claim category added since the save is listed as new and unmapped, and stops an export that needs it",x1
+react-tl1.D16b,react-tl1,"Check: two items on one ledger are listed (any case), and it stops nothing",x1
+react-tl1.D17,react-tl1,"nothing stored: the defaults (the app's company, one voucher a run, both switches off, a ledger for every item), and reading stores nothing",x1
+react-tl1.D18,react-tl1,"saved as { version, company, style, costCentres, provisions, ledgers: { item: { name, group } } } and nothing more",x1
+react-tl1.D19,react-tl1,"a name with &, <, > and quotes is escaped in both files",x1
+react-tl1.D20,react-tl1,"the settings refuse the wrong things, in words, and store nothing then",x1
+react-tl1.D20b,react-tl1,a broken stored field reads as its default,x1
+react-tl1.D21,react-tl1,"no bank number, PAN, phone or email of anyone in any file (34 looked for), no bank reference, no reason typed on a claim",x1
+react-tl1.D21b,react-tl1,a run's one voucher names nobody,x1
+react-tl1.D22,react-tl1,"the history keeps the last 200, each { id, at, by, kind, ref, vouchers, total }, and no XML",x1
+react-tl1.D23,react-tl1,"an audit row for each export: the kind and the count, no amount, no person; its area is Money",x1
+react-tl1.D24,react-tl1,"no new permission: 173, and the two used are the ones there were",x1
+react-tl1.D25,react-tl1,docs/samples/tally-vouchers.xml is what the app makes from the demo records,x1
+react-tl1.D25#2,react-tl1,docs/samples/tally-ledgers.xml is what the app makes from the demo records,x1
+react-tl1.P1,react-tl1,"odd paise: 30,000.33 and its kin balance to the paisa with no round off",x1
+react-tl1.P2,react-tl1,a leftover paisa goes to the Round Off ledger; the voucher still balances,x1
+react-tl1.P3,react-tl1,a gap too big for rounding isn't hidden: the voucher says so and isn't balanced,x1
+react-tl1.P3b,react-tl1,"a figure that isn't a number is a problem, never a 0",x1
+react-tl1.P4,react-tl1,"no deductions: two entries, no empty line",x1
+react-tl1.P5,react-tl1,"a negative adjustment, even past the pay: the sides turn, the voucher balances",x1
+react-tl1.P6,react-tl1,"one voucher a person: each on its own number, each balanced",x1
+react-tl1.P7,react-tl1,"cost centres: only expenses are split, by department, each split adding up to its entry",x1
+react-tl1.P8,react-tl1,a month under the older rules (its own row shape) posts the same way,x1
+react-tl1.P9,react-tl1,"statutory payments: what the journals owe, balanced, only once the due date has come, none for a zero",x1
+react-tl1.P10,react-tl1,"31 Mar 2027 is in 2026-27, 1 Apr 2027 in 2027-28; a year is 1 April to 31 March; quarters start in April",x1
+react-tl1.P11,react-tl1,a day is YYYYMMDD in the file; the Alter tag's is 31-Mar-2027,x1
+react-tl1.P12,react-tl1,"amounts: two decimals always, no grouping, a minus on debits only",x1
+react-tl1.P13,react-tl1,"A & B <Ltd>: escaped; characters XML forbids are gone, a line break is a space",x1
+react-tl1.P14,react-tl1,"a GUID and a number come from the record alone: no clock, no chance",x1
+react-tl1.P15,react-tl1,ledger masters: each name once with its parent; the defaults cover every group asked for,x1
+react-tl1.P16,react-tl1,"the module is pure: no import, no page, no storage, no network, no clock, no random",x1
+react-tl1.X1,react-tl1,"consolidated: well-formed, ENVELOPE > HEADER (Import Data) + BODY > IMPORTDATA > REQUESTDESC + REQUESTDATA > TALLYMESSAGE > VOUCHER",x1
+react-tl1.X2,react-tl1,"a voucher: the attributes, then DATE, GUID, NARRATION, VOUCHERTYPENAME, VOUCHERNUMBER and its ledger entries (LEDGERNAME, ISDEEMEDPOSITIVE, AMOUNT)",x1
+react-tl1.X1#2,react-tl1,"plainLedgers: well-formed, ENVELOPE > HEADER (Import Data) + BODY > IMPORTDATA > REQUESTDESC + REQUESTDATA > TALLYMESSAGE > LEDGER",x1
+react-tl1.X1#3,react-tl1,"employee: well-formed, ENVELOPE > HEADER (Import Data) + BODY > IMPORTDATA > REQUESTDESC + REQUESTDATA > TALLYMESSAGE > VOUCHER",x1
+react-tl1.X1#4,react-tl1,"everything: well-formed, ENVELOPE > HEADER (Import Data) + BODY > IMPORTDATA > REQUESTDESC + REQUESTDATA > TALLYMESSAGE > VOUCHER",x1
+react-tl1.X1#5,react-tl1,"centres: well-formed, ENVELOPE > HEADER (Import Data) + BODY > IMPORTDATA > REQUESTDESC + REQUESTDATA > TALLYMESSAGE > VOUCHER",x1
+react-tl1.X1#6,react-tl1,"changes: well-formed, ENVELOPE > HEADER (Import Data) + BODY > IMPORTDATA > REQUESTDESC + REQUESTDATA > TALLYMESSAGE > VOUCHER",x1
+react-tl1.X1#7,react-tl1,"cancel: well-formed, ENVELOPE > HEADER (Import Data) + BODY > IMPORTDATA > REQUESTDESC + REQUESTDATA > TALLYMESSAGE > VOUCHER",x1
+react-tl1.X1#8,react-tl1,"escaped: well-formed, ENVELOPE > HEADER (Import Data) + BODY > IMPORTDATA > REQUESTDESC + REQUESTDATA > TALLYMESSAGE > VOUCHER",x1
+react-tl1.X3,react-tl1,the browser's parser reads the company name back as A & B <Ltd>,x1
+react-tl1.X1#9,react-tl1,"ledgers: well-formed, ENVELOPE > HEADER (Import Data) + BODY > IMPORTDATA > REQUESTDESC + REQUESTDATA > TALLYMESSAGE > LEDGER",x1
+react-tl1.U1,react-tl1,"an open run: Export to Tally is there but off, with the reason; Export range works",x1
+react-tl1.U2,react-tl1,"an approved run's Preview: 5 vouchers, the total in Indian grouping, a green Balanced chip, the company",x1
+react-tl1.U3,react-tl1,"a voucher: number, date, narration, a debit and credit table, Dr = Cr in its total row",x1
+react-tl1.U3b,react-tl1,the Preview says the statutory payments are built from totals,x1
+react-tl1.U4,react-tl1,"Reconciliation: a row a ledger, debit = credit, the same total; the CSV holds the same",x1
+react-tl1.U5,react-tl1,"the two downloads: ledgers and vouchers, balanced, for this run",x1
+react-tl1.U6,react-tl1,"after it: 'exported before', how to import it again without doubling, no changes file",x1
+react-tl1.U7,react-tl1,"downloaded again: byte for byte the same; two lines in the history, no XML stored",x1
+react-tl1.U8,react-tl1,Esc closes the sheet without a question; focus is back on the button,x1
+react-tl1.U9,react-tl1,Export range opens on the financial year with everything in it,x1
+react-tl1.U10,react-tl1,October 2026: the one advance,x1
+react-tl1.U10b,react-tl1,September's file is the claims dated in it,x1
+react-tl1.U11,react-tl1,"a record that changed: 'Changed since export', and a changes file with the same number and GUID",x1
+react-tl1.U12,react-tl1,settlement: Export to Tally opens its own Preview,x1
+react-tl1.U12#2,react-tl1,advances: Export to Tally opens its own Preview,x1
+react-tl1.U12#3,react-tl1,advances on Claim expense: Export to Tally opens its own Preview,x1
+react-tl1.U12#4,react-tl1,claims: Export to Tally opens its own Preview,x1
+react-tl1.U13,react-tl1,"an item with no ledger: named in a message, both downloads off; Finance is told who can add it",x1
+react-tl1.U14,react-tl1,the Admin gets a link that lands on the Tally settings card,x1
+react-tl1.Z1,react-tl1,no page errors,x1
+react-tl1.W1,react-tl1,"no export permission (an employee, HR): no preview, no span, no file, no history, nothing stored",x1
+react-tl1.W2,react-tl1,the Admin exports payroll but not claims (export:expenses is Finance's); Finance both,x1
+react-tl1.C1,react-tl1,"Settings, Integrations: the card, its link in the section list, the honest note, the import steps",x1
+react-tl1.C2,react-tl1,Check on the defaults: every item has its own ledger,x1
+react-tl1.C3,react-tl1,"Check lists the empty one and the shared one, before saving",x1
+react-tl1.C4,react-tl1,"saved: the name, the style, the switch and the ledgers",x1
+react-tl1.C5,react-tl1,"the next export follows them: one voucher a person, the new names, cost centres",x1
+react-tl1.C6,react-tl1,"the history on the card: when, what, who, how many, the total",x1
+react-tl1.C7,react-tl1,an item added since the save is in the Check list as new,x1
+react-tl1.W3,react-tl1,"an employee sees no Tally button, card or word on any of the six pages",x1
+react-tl1.W3#2,react-tl1,"HR sees no Tally button, card or word on any of the six pages",x1
+react-tl1.W4,react-tl1,"the Admin, without export:expenses, has no Tally button on Expenses",x1
+react-tl1.S1,react-tl1,1280-light payroll run: nothing runs off the side,x2 (values)
+react-tl1.S1#2,react-tl1,1280-light Preview: nothing runs off the side,x2 (values)
+react-tl1.S1#3,react-tl1,1280-light Reconciliation: nothing runs off the side,x2 (values)
+react-tl1.S1#4,react-tl1,1280-light range: nothing runs off the side,x2 (values)
+react-tl1.S1#5,react-tl1,1280-light Settings card: nothing runs off the side,x2 (values)
+react-tl1.S1#6,react-tl1,1280-dark payroll run: nothing runs off the side,x2 (values)
+react-tl1.S1#7,react-tl1,1280-dark Preview: nothing runs off the side,x2 (values)
+react-tl1.S1#8,react-tl1,1280-dark Reconciliation: nothing runs off the side,x2 (values)
+react-tl1.S1#9,react-tl1,1280-dark range: nothing runs off the side,x2 (values)
+react-tl1.S1#10,react-tl1,1280-dark Settings card: nothing runs off the side,x2 (values)
+react-tl1.S2,react-tl1,"412-light: the Preview is a bottom sheet, full width",x1
+react-tl1.S2#2,react-tl1,"412-dark: the Preview is a bottom sheet, full width",x1
+react-tl1.S3,react-tl1,every screen drawn: 24 of 24,x1
+react-tl1.S4,react-tl1,reduced motion: nothing in the sheet moves,x1
 react-users.R.users-list,react-users,admin opens users/users-list.html: the same outcome,x5 (5 roles)
 react-users.R.user-form,react-users,admin opens users/user-form.html: the same outcome,x5 (5 roles)
 react-users.R.user-profile,react-users,admin opens users/user-profile.html?id=EMP-1042: the same outcome,x5 (5 roles)
