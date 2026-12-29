@@ -65,7 +65,7 @@ const j = JSON.stringify;
 // crash below would otherwise be all that shows.
 const LS_IMPORTS = [...fs.readFileSync(`${HERE}js/data/leave-store.js`, "utf8").matchAll(/^import .* from "([^"]+)";/gm)].map((m) => m[1]).filter((f) => f !== "./employment-period.js" && f !== "./approvers.js" /* MG1 (layout; data/approvers.js reads leave-store only inside functions) */ && f !== "./workflow-settings.js" /* AD2 (layout; it imports no attendance-store and is used only inside functions) */);   // F2b: joinedOn (imports store, users, created-on, audit-trail: no attendance-store)
 check("X0", "no import of attendance-store.js (it imports leave-store.js): the imports are collection, core/storage, store, holidays, approval-chain",
-  j(LS_IMPORTS.filter((m) => m !== "./audit-trail.js" /* FIN (C15): the cancellation of an approved request; it imports only core/storage */)) === j(["./collection.js", "../core/storage.js", "./store.js", "./holidays.js", "./approval-chain.js"]), j(LS_IMPORTS));
+  j(LS_IMPORTS.filter((m) => m !== "./request-audit.js" && m !== "./day-text.js" /* QA-FIX 41, 37 (layout): request-audit imports audit-trail only, day-text nothing */ && m !== "./audit-trail.js" /* FIN (C15): the cancellation of an approved request; it imports only core/storage */)) === j(["./collection.js", "../core/storage.js", "./store.js", "./holidays.js", "./approval-chain.js"]), j(LS_IMPORTS));
 
 const L = await import("./js/data/leave-store.js");
 const A = await import("./js/data/attendance-store.js");
@@ -93,8 +93,9 @@ const step = (id, decision = "approve", note = "", M = L) => { const who = decid
 const approveAll = (id, M = L) => { let r; for (let i = 0; i < 3 && M.getRequest(id).status === "pending"; i++) { r = step(id, "approve", "", M); if (!r.ok) return r; } return { ok: true, record: M.getRequest(id) }; };
 const st = (id) => { const r = L.getRequest(id); return r ? `${r.status}/${r.stage}` : "none"; };
 const net = (who, y = 2026, m = 11) => P.payrollRunFor(who, y, m).net;
-const MSG1 = (dates, many = false) => `You checked in on ${dates}, so leave can't cover ${many ? "those days" : "that day"}. If the check-in times are wrong, ask for a correction instead.`;
-const MSGD = (name, dates, many = false) => `This request no longer matches the attendance record: ${name} checked in on ${dates}, so leave can't cover ${many ? "those days" : "that day"}.`;
+const QDAY = (s) => String(s).replace(/(\d{4})-(\d{2})-(\d{2})/g, (_, y, m, d) => `${Number(d)} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(m) - 1]} ${y}`);   // QA-FIX 37 (behaviour; messages name days as the pages do, data/day-text.js)
+const MSG1 = (dates, many = false) => `You checked in on ${QDAY(dates)}, so leave can't cover ${many ? "those days" : "that day"}. If the check-in times are wrong, ask for a correction instead.`;
+const MSGD = (name, dates, many = false) => `This request no longer matches the attendance record: ${name} checked in on ${QDAY(dates)}, so leave can't cover ${many ? "those days" : "that day"}.`;
 
 // =================================================================
 section("A. At apply: 10U's cases (Arjun works Tue 3 Nov 09:20-18:30, then sends leave dated 3 Nov on 4 Nov)");

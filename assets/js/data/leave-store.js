@@ -14,6 +14,8 @@ import { joinedOn } from "./employment-period.js";   // F2b
 import { approverFor, noteEscalatedDecision } from "./approvers.js";   // MG1: used only inside functions (it reads this file back)
 import { workflowStamp, needsRejectNote } from "./workflow-settings.js";   // AD2: the rules in force when a request is sent (inside functions too)
 import { logEvent } from "./audit-trail.js";   // FIN: the cancellation of an approved request
+import { auditRequest, stepWords, stageWord } from "./request-audit.js";   // QA-FIX 41: each step on the audit trail
+import { dayText, rangeText, monthText, daysText as dayList } from "./day-text.js";   // QA-FIX 37: dates in messages as the pages write them
 
 // allowance: days per period; null = no limit.
 export const LEAVE_POLICY = {
@@ -143,7 +145,7 @@ function notTheirDays(user, from, to) {
   }
   return dates;
 }
-const daysText = (dates) => (dates.length > 1 ? `${dates.slice(0, -1).join(", ")} and ${dates.at(-1)}` : dates[0]);
+const daysText = (dates) => dayList(dates);   // QA-FIX 37: "1 Dec 2026 and 2 Dec 2026", not ISO
 const thoseDays = (dates) => (dates.length > 1 ? "those days" : "that day");
 
 // Two requests clash if their dates overlap. The one exception: a first-half
@@ -287,7 +289,7 @@ export function applyLeave(userId, fields = {}, opts = {}) {
   const request = { from, to, duration };
   const mine = leave.getAll().filter((r) => r.userId === userId && COUNTED.includes(r.status));
   const overlap = mine.find((r) => clash(r, request));
-  if (overlap) return fail(`These dates overlap your ${overlap.status} request ${overlap.id} (${overlap.from} to ${overlap.to}).`, "from");
+  if (overlap) return fail(`These dates overlap your ${overlap.status} request ${overlap.id} (${rangeText(overlap.from, overlap.to)}).`, "from");
 
   // Each period the request touches is checked against its own balance.
   const periods = periodsOf(request, type).map((p) => ({
@@ -335,6 +337,7 @@ export function applyLeave(userId, fields = {}, opts = {}) {
     userId, type, from, to, duration, days, reason, contactPhone,
     status, stage: finalStage, managerId, appliedOn: today, history, ...underPolicy, ...workflowStamp("leave"),
   });
+  auditRequest(result, { kind: "leave-sent", actorId: userId, step: `${type}, ${rangeText(from, to)}${status === "approved" ? "; approved automatically (Admin)" : ""}` });
   return result.ok ? { ...result, advisories } : result;
 }
 
@@ -377,7 +380,11 @@ export function decideLeave(requestId, deciderUserId, deciderRole, decision, not
   if (decision === "reject" && !text && needsRejectNote(request)) return fail("Add a note saying why the request is rejected.", "note");
   // MG1: an escalated item decided by the new approver is recorded (approval-escalated)
   const route = request.stage === "manager" ? chain.routeOf(request) : null;
-  const logged = (res) => { if (res.ok) noteEscalatedDecision(route, deciderUserId, request.userId, `Leave request ${request.id}`); return res; };
+  const logged = (res) => {
+    if (res.ok) noteEscalatedDecision(route, deciderUserId, request.userId, `Leave request ${request.id}`);
+    const no = res.record?.status === "rejected";
+    return auditRequest(res, { kind: no ? "leave-rejected" : "leave-approved", actorId: deciderUserId, step: no ? `${stageWord(request.stage)} step rejected` : stepWords(request.stage, res.record ?? {}) });
+  };
 
   const now = new Date().toISOString();
   const entry = { stage: request.stage, byUserId: deciderUserId, decision: decision === "approve" ? "approved" : "rejected", at: now, note: text };
@@ -426,7 +433,7 @@ export function approveRecordedLeave(actorUserId, requestId, note = "Recorded by
   if (!chain.holds(r, "hr", actor)) return fail("Only HR or an Admin can record leave for someone.");   // leave:approve, active, not theirs (no new import)
   if (r.status !== "pending") return fail(`This request is already ${r.status}.`);
   const entry = { stage: r.stage, byUserId: actorUserId, decision: "approved", at: new Date().toISOString(), note: String(note ?? "") };
-  return leave.update(requestId, { status: "approved", stage: "done", recordedBy: actorUserId, history: [...r.history, entry] });
+  return auditRequest(leave.update(requestId, { status: "approved", stage: "done", recordedBy: actorUserId, history: [...r.history, entry] }), { kind: "leave-approved", actorId: actorUserId, step: "recorded by HR; final" });
 }
 
 export function cancelLeave(requestId, userId) {
@@ -435,7 +442,7 @@ export function cancelLeave(requestId, userId) {
   if (request.userId !== userId) return fail("Only the person who asked for this leave can cancel it.");
   if (request.status !== "pending") return fail(`This request is already ${request.status}, so it can't be cancelled.`);
   const entry = { stage: request.stage, byUserId: userId, decision: "cancelled", at: new Date().toISOString(), note: "" };
-  return leave.update(requestId, { status: "cancelled", stage: "done", history: [...request.history, entry] });
+  return auditRequest(leave.update(requestId, { status: "cancelled", stage: "done", history: [...request.history, entry] }), { kind: "leave-withdrawn", actorId: userId, step: `withdrawn at the ${stageWord(request.stage)} step` });
 }
 
 // ---------- reads (always deep copies) ----------

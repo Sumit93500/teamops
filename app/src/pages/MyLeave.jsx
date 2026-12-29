@@ -20,7 +20,8 @@ import { leaveRules, shortLeavesFor, shortLeaveLeft, cancelShortLeave, SHORT_PAR
 import { CancelAskDialog, CancelWaitNote } from "../ui/cancelRequest.jsx";   // FIN (C15)
 import { dayNumber, isoFromDayNumber } from "../../../assets/js/data/holidays.js";
 import { getAllHolidays } from "../../../assets/js/data/holidays.js";
-import { leaveBalanceChart, valuesOf } from "../../../assets/js/data/chart-data.js";
+import { valuesOf } from "../../../assets/js/data/chart-data.js";
+import { leaveBalanceChartFor } from "../../../assets/js/data/leave-balance.js";   // QA-FIX 35
 import {
   todayIso, formatDay, requestDates, requestTitle, typeLabel, monthName, monthShort, dayOfMonth, weekdayName,
   rejectionNote, newestPending, byNewest,
@@ -56,7 +57,7 @@ function BalanceCard({ type, b, month }) {
 function Balances({ userId }) {
   const cards = useData(() => {
     const [y, m] = todayIso().split("-").map(Number);
-    const data = leaveBalanceChart(userId, y, m);   // the numbers (data/chart-data.js)
+    const data = leaveBalanceChartFor(userId, todayIso());   // QA-FIX 35: the one balance (data/leave-balance.js)
     const [allowance, approved, pending, left] = ["Allowance", "Approved", "Pending", "Left"].map((name) => valuesOf(data, name));
     return data.labels.map((type, i) => ({ type, month: m, b: { allowance: allowance[i], approved: approved[i], pending: pending[i], left: left[i], per: data.marks[i].per } }));
   }, [userId]);

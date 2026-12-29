@@ -124,7 +124,7 @@ check("C2", "Priya decides the manager stage instead; it moves to HR (the stage 
 // its final approval is refused now (workedday.mjs C2b); HR still finishes it, by rejecting
 const c3 = L.decideLeave("LV-2201", AARAV, "admin", "approve");
 check("C3", "...so it isn't stuck: HR then finishes it (Aarav): approving is refused (Arjun checked in on 5 Oct: round 10V), rejecting ends it",
-  c3.error === "This request no longer matches the attendance record: Arjun Kapoor checked in on 2026-10-05, so leave can't cover that day."
+  c3.error === "This request no longer matches the attendance record: Arjun Kapoor checked in on 5 Oct 2026, so leave can't cover that day." /* QA-FIX 37 (behaviour): messages name days as the pages do */
   && res(L.decideLeave("LV-2201", AARAV, "admin", "reject", "He was in that day")) === "rejected/done", j(c3));
 S.reactivateUser(USER_ACTOR("admin", SNEHA), SNEHA);
 check("C4", "reactivated, Sneha holds her stage again and HR can't jump it (LV-2189)", L.currentApproverName(L.getRequest("LV-2189")) === "Sneha Rao" && !L.decideLeave("LV-2189", PRIYA, "hr", "approve").ok);

@@ -31,6 +31,8 @@ import { pureBox } from "./places.js";
 import { managerOf } from "./reporting.js";
 import { getShift, shiftReader, GENERAL_ID } from "./shifts-store.js";
 import { officeNow, dayNo, addDays, shiftShape, DAY } from "./shift-engine.js";
+import { dayText, rangeText, monthText, daysText as dayList } from "./day-text.js";   // QA-FIX 37: dates in messages as the pages write them
+import { auditRequest } from "./request-audit.js";   // QA-FIX 41
 
 const KEY = "shift-assignments";
 const store = pureBox(KEY, 1, () => ({ people: [], departments: [], swaps: [], seq: 1, audit: [] }),
@@ -138,7 +140,7 @@ export function assignShift(actorUserId, userId, shiftId, from, to = null, note 
   const box = store.read();
   const res = assignRow(box, actor, userId, shiftId, from, to, note, today);
   if (!res.ok) return res;
-  return store.write(box) ? res : fail(SAVE_FAILED);
+  return store.write(box) ? auditRequest(res, { kind: "shift-assigned", actorId: actor.id, step: `${shiftId} from ${dayText(from)}${to ? ` to ${dayText(to)}` : ""}` }) : fail(SAVE_FAILED);
 }
 // Bulk: several people at once, all or nothing (the first problem names the person).
 export function assignMany(actorUserId, userIds, shiftId, from, to = null, note = "", today = today0()) {
@@ -154,7 +156,9 @@ export function assignMany(actorUserId, userIds, shiftId, from, to = null, note 
     if (!res.ok) return { ...res, error: `${getUser(id)?.name ?? id}: ${res.error}`, field: "userIds" };
     records.push(res.record);
   }
-  return store.write(box) ? { ok: true, records } : fail(SAVE_FAILED);
+  if (!store.write(box)) return fail(SAVE_FAILED);
+  for (const record of records) auditRequest({ ok: true, record }, { kind: "shift-assigned", actorId: actor.id, step: `${shiftId} from ${dayText(from)}${to ? ` to ${dayText(to)}` : ""}` });
+  return { ok: true, records };
 }
 // End an assignment on a date (today or later, not before its start): from the next day the person is back on the
 // shift underneath it. An assignment that hasn't started yet is cancelled instead.
@@ -168,10 +172,10 @@ export function endAssignment(actorUserId, assignmentId, to, today = today0()) {
   if (!isDay(to)) return fail("Choose the last day.", "to");
   if (to < today) return fail("An assignment can't end on a day that has already passed.", "to");
   if (to < r.from) return fail("The last day can't be before the assignment starts.", "to");
-  if (r.to !== null && to >= r.to) return fail(`It already ends on ${r.to}.`, "to");
+  if (r.to !== null && to >= r.to) return fail(`It already ends on ${dayText(r.to)}.`, "to");
   r.to = to;
   box.audit.push(entry(actor, "ended", { assignmentId, userId: r.userId, to }, today));
-  return store.write(box) ? { ok: true, record: copy(r) } : fail(SAVE_FAILED);
+  return store.write(box) ? auditRequest({ ok: true, record: copy(r) }, { kind: "shift-assignment-ended", actorId: actor.id, step: `last day ${dayText(to)}` }) : fail(SAVE_FAILED);
 }
 export function cancelAssignment(actorUserId, assignmentId, today = today0()) {
   const actor = activeUser(actorUserId);
@@ -182,7 +186,7 @@ export function cancelAssignment(actorUserId, assignmentId, today = today0()) {
   if (r.from <= today) return fail("It has already started: end it instead.");
   r.cancelled = true;
   box.audit.push(entry(actor, "cancelled", { assignmentId, userId: r.userId }, today));
-  return store.write(box) ? { ok: true, record: copy(r) } : fail(SAVE_FAILED);
+  return store.write(box) ? auditRequest({ ok: true, record: copy(r) }, { kind: "shift-assignment-cancelled", actorId: actor.id, step: "cancelled before it started" }) : fail(SAVE_FAILED);
 }
 export function setDepartmentShift(actorUserId, departmentId, shiftId, from, today = today0()) {
   const actor = activeUser(actorUserId);

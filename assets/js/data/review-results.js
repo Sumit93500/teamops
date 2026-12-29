@@ -9,6 +9,7 @@
 //   reads  myResult(userId, cycleId, today)  readResult(viewerId, userId, cycleId, today)  pastReviews(viewerId, userId, today)  reviewsGiven(viewerId, today)  resultsNews(userId, today)
 //          getAppeal(viewerId, id, today)  appealsWaitingFor(viewerId, today)  appealsIn(viewerId, cycleId, today)  appealRoute(a, today)  appealCounts(viewerId)
 //   writes acknowledgeResult  disagree  decideAppeal  seeAnswer
+import { localDayOf } from "./day-text.js";   // QA-FIX 45: the local day, not the UTC one
 import { getUser } from "./store.js";
 import { hrRoute, todayLocal } from "./approvers.js";
 import { getCycle, cyclesOf, mayManagePerformance, SAVE_FAILED } from "./perf-cycles.js";
@@ -26,7 +27,7 @@ const isOut = (cycleId, today) => stageOf(getCycle(cycleId), today).released;
 
 // ---------- reads ----------
 // an appeal without who decided it being HR's business only: the person and the manager read the outcome and the reason
-const appealView = (a) => (a ? { id: a.id, on: a.on, note: a.note, status: a.status, reason: a.reason, decidedOn: a.decidedAt ? String(a.decidedAt).slice(0, 10) : null, seen: Boolean(a.seenAt) } : null);
+const appealView = (a) => (a ? { id: a.id, on: a.on, note: a.note, status: a.status, reason: a.reason, decidedOn: a.decidedAt ? localDayOf(a.decidedAt) : null, seen: Boolean(a.seenAt) } : null);
 function resultOf(userId, cycleId, today) {
   const cycle = getCycle(cycleId), row = submittedReview(cycleId, userId);
   if (!cycle || !row || !isOut(cycleId, today)) return null;

@@ -21,7 +21,7 @@ import { officeNow } from "../../../assets/js/data/shift-engine.js";   // QF1
 import { formatDay } from "../../../assets/js/ui/leave-view.js";
 import { itSummary, itNoticesFor, exitsWithoutOffboarding } from "../../../assets/js/data/it-desk.js";
 import { expiringRenewals } from "../../../assets/js/data/licences.js";
-import { openRequests } from "../../../assets/js/data/own-requests.js";
+import { openMyRequests } from "../data/myRequests.js";   // QA-FIX 36
 import { pendingFor as leavePending } from "../../../assets/js/data/leave-store.js";
 import { payableFor } from "../../../assets/js/data/expenses-store.js";
 import { announcementNoticesFor } from "../../../assets/js/data/announcements.js";
@@ -99,7 +99,7 @@ export function dashCounts(userId, roleKey, now = Date.now()) {
     itUpdates: itNoticesFor(userId, { unreadOnly: true }).length,
     expiring: expiringRenewals(userId, 30, now).length,
     exits: it ? exitsWithoutOffboarding(userId).length : 0,
-    myPending: openRequests(userId).length,
+    myPending: openMyRequests(userId).length,   // QA-FIX 36: the Pending tab of My requests, as the Open requests card counts
     leaveToDecide: can("leave:approve") ? leavePending(userId, roleKey).length : 0,
     toPay: can("expenses:pay") ? payableFor(userId).length : 0,
     newPosts: announcementNoticesFor(userId, { unreadOnly: true }, now).length,

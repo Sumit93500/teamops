@@ -215,10 +215,12 @@ async function decideWith(flow, getRequest) {
   d.querySelector(".modal.is-open form").dispatchEvent(new w.Event("submit", { cancelable: true }));
   return { confirms: j(confirms), toasts: j(toasts()), storage: storage() };
 }
+// QA-FIX 41 (behaviour): each decision writes an audit row timed by the real clock, so the two runs' rows differ in their time only
+const noAudit = (s) => j(JSON.parse(s).filter(([k]) => k !== "officeos:audit-trail"));
 const newFD = await decideWith(D.correctionFlow, pendingFix);
 const oldFD = await decideWith(oldFix, pendingFix);
 check("B7", "correction approve: confirm text and toasts == old (approved, approve failed, reject failed), same store writes",
-  newFD.confirms === oldFD.confirms && newFD.toasts === oldFD.toasts && newFD.storage === oldFD.storage, newFD.toasts);
+  newFD.confirms === oldFD.confirms && newFD.toasts === oldFD.toasts && noAudit(newFD.storage) === noAudit(oldFD.storage), newFD.toasts);
 check("B8", "correction toasts are the fixed strings",
   newFD.toasts === j(["Correction approved. The attendance record is updated.", "Couldn't approve the request. It may already have been decided, or the attendance record has changed.", "Couldn't reject the request. It may already have been decided."]));
 const newLD = await decideWith({ approve: D.approveLeave, openReject: D.openRejectModal }, pendingLeave);
@@ -226,7 +228,7 @@ const oldLD = await decideWith({ approve: OD.approveLeave, openReject: OD.openRe
 // Round 11X (behaviour; was storage == old): leave's final approval checks the balance (round-11n-notes.md N11),
 // counting the request's days against the holiday calendar, and reading it seeds officeos:holidays when nothing has
 // yet. This fixture never read it before, so that key is new; every other key is written exactly as before.
-const noHolidays = (s) => j(JSON.parse(s).filter(([k]) => k !== "officeos:holidays"));
+const noHolidays = (s) => j(JSON.parse(s).filter(([k]) => k !== "officeos:holidays" && k !== "officeos:audit-trail" /* QA-FIX 41 */));
 check("B9", "leave approve/reject: confirm text, toasts and store writes == old (round 11X: and the holiday calendar, seeded when the balance check first reads it)",
   newLD.confirms === oldLD.confirms && newLD.toasts === oldLD.toasts && noHolidays(newLD.storage) === noHolidays(oldLD.storage)
   && JSON.parse(newLD.storage).some(([k]) => k === "officeos:holidays") && !JSON.parse(oldLD.storage).some(([k]) => k === "officeos:holidays"), newLD.confirms);

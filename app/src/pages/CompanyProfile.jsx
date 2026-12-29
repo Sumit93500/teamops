@@ -2,6 +2,7 @@
 // data/company-store.js. An Admin (company:edit) saves them (the store's checks and words: the name 2-100 characters on one
 // line, the overview up to 1,000, the mission up to 300); everyone else reads them. The shell, the tab title, About and
 // the payslip follow the saved name at once.
+import { localDayOf } from "../../../assets/js/data/day-text.js";   // QA-FIX 45: the local day, not the UTC one
 import { useState } from "react";
 import { getCompanyProfile, updateCompanyProfile, COMPANY_LIMITS } from "../../../assets/js/data/company-store.js";
 import { useData, useAction, useSession, useCan } from "../data/hooks.js";
@@ -36,7 +37,7 @@ export default function CompanyProfile() {
 
   return (
     <Card id="company-profile" title="Company profile" meta={canEdit ? "Saved for everyone" : "Only an Admin can change it"}
-      footer={saved.updatedAt ? `Last changed ${formatDay(saved.updatedAt.slice(0, 10), true)}${by ? ` by ${by}` : ""}.` : "Not changed yet: the sample company's name."}>
+      footer={saved.updatedAt ? `Last changed ${formatDay(localDayOf(saved.updatedAt), true)}${by ? ` by ${by}` : ""}.` : "Not changed yet: the sample company's name."}>
       <form className="ds-stack" onSubmit={submit} noValidate id="company-profile-form">
         <Field id="cp-name" label="Company name" required error={err("name")} hint="Shown at the top of every page, on the tab and on payslips.">
           <Input id="cp-name" type="text" value={f.name} disabled={!canEdit} maxLength={COMPANY_LIMITS.name[1] + 20} error={err("name")} hint="Shown at the top of every page, on the tab and on payslips." onChange={set("name")} />

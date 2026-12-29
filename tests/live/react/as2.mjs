@@ -472,7 +472,8 @@ if (ONLY.includes("F")) {
   await t.locator('[data-action="edit"]').click(); await sleep(t, 300);
   await fill(t, { "#af-date": "2025-03-10" });
   await t.click('button[type="submit"][form="asset-form"]'); await sleep(t, 300);
-  check("F20", "completing an imported asset: a purchase date after it was first issued (3 Mar 2025) is refused in the register's words", /can't be after 2025-03-03/.test(await text(t, "#af-date-error") ?? ""));
+  check("F20", "completing an imported asset: a purchase date after it was first issued (3 Mar 2025) is refused in the register's words", /can't be after 3 Mar 2025/.test(   /* QA-FIX 37: days as the pages write them */
+    await text(t, "#af-date-error") ?? ""));
   await fill(t, { "#af-date": "2025-02-20", "#af-price": "189900" });
   await t.click('button[type="submit"][form="asset-form"]'); await sleep(t, 500);
   check("F21", "with the date and price saved, the 'details missing' note goes and the depreciation panel appears with real figures", await t.locator("#details-missing-note").count() === 0 && await t.locator('[data-kpi="dep-book"]').count() === 1 && /₹/.test(await kpi(t, "dep-book")));

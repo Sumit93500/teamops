@@ -190,7 +190,7 @@ const lvLive = L.applyLeave("EMP-1042", { type: "sick", from: "2026-09-30", to: 
 const lv = L10V0.applyLeave("EMP-1042", { type: "sick", from: "2026-09-30", to: "2026-09-30", duration: "full", reason: "Fever" });
 L10V0.decideLeave(lv.record?.id, "EMP-1003", "hr", "approve");
 await open("aarav");
-check("O6", "a check-in on a day of approved leave (made before 10V; refused now) still counts as present (Rohan), matching team-attendance", lvLive.error === "You checked in on 2026-09-30, so leave can't cover that day. If the check-in times are wrong, ask for a correction instead." && rowOf("Rohan Gupta")[3] === "Present" && stat("present") === "4 (50% of 8 expected)", `${rowOf("Rohan Gupta")[3]} ${stat("present")}`);
+check("O6", "a check-in on a day of approved leave (made before 10V; refused now) still counts as present (Rohan), matching team-attendance", lvLive.error === "You checked in on 30 Sep 2026, so leave can't cover that day. If the check-in times are wrong, ask for a correction instead." && rowOf("Rohan Gupta")[3] === "Present" && stat("present") === "4 (50% of 8 expected)", `${rowOf("Rohan Gupta")[3]} ${stat("present")}`);
 
 section("Access");
 check("G1", "admin.html needs attendance:view-all, the same as team-attendance.html", ROUTES["dashboard/admin.html"] === "attendance:view-all" && ROUTES["attendance/team-attendance.html"] === "attendance:view-all");

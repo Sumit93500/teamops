@@ -16,6 +16,7 @@
 //   pettycash   pettycash:view (Finance; Admin)  TE1: every petty cash voucher dated in the range, of every fund (data/petty-cash.js):
 //                                               the fund, the date, category, amount, note, whether a receipt is noted, the status and who
 // Dates in a file are YYYY-MM-DD and money is whole rupees, as the column names say.
+import { localDayOf } from "./day-text.js";   // QA-FIX 45: the local day, not the UTC one
 import { getAllUsers, getAllDepartments } from "./store.js";
 import { hasPermission } from "../config/roles.js";
 import { exportReader } from "./employee-record.js";
@@ -39,7 +40,7 @@ const DAY_STATUS = { present: "Present", late: "Late", "half-day": "Half day", a
   "weekly-off": "Weekly off", "short-leave": "Short leave", "not-yet": "Not yet", "no-data": "No data", "on-site": "On site", "visit-planned": "Visit planned" };
 const yesNo = (b) => (b ? "Yes" : "No");
 const pad = (n) => String(n).padStart(2, "0");
-const iso = (at) => (at ? String(at).slice(0, 10) : "");
+const iso = (at) => (at ? localDayOf(at) : "");
 const PERSON = [{ key: "personId", header: "Employee ID" }, { key: "person", header: "Employee" }, { key: "department", header: "Department" }];
 
 // The person cells, as the exporter sees them on a profile (null: not someone they may see).

@@ -26,6 +26,14 @@ A request is a full day, or the first or second half of one. Balances are always
 
 ## Dates
 
+QA-FIX (2026-12-29): every leave balance on screen (My leave, the employee dashboard's card and chart, Apply leave, Nova) comes from one
+reader, `data/leave-balance.js` `leaveBalances(userId, day)` → `{ policy, day, types: { <type>: { left, pending, approved, allowance,
+per } } }`: the policy's account (`leaveAccount`) for anyone under the leave policy, else the flat balance. Messages name days as the pages
+do ("20 Jan 2027", `data/day-text.js` `dayText` / `rangeText`), never `2027-01-20`. Apply leave checks its own required fields
+(From, To, Reason; Date, When, Reason for a short leave) and names each missing one under it. Leave sent, each approval step, a rejection
+and a withdrawal are in the audit log (`leave-sent`, `leave-approved`, `leave-rejected`, `leave-withdrawn`).
+
+
 Dates are ISO strings, and the date maths is done in UTC on whole days, so a browser's time zone can't shift a day.
 
 A past day can be explained by a leave request for 7 days (`PAST_DAY_WINDOW`). After that, payroll treats an unexplained absence as final.

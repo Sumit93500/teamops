@@ -22,6 +22,7 @@
 //   chips        by the page the person is on (ctx.page, the app's path) and then by role
 //   Hindi        data/nova-hindi.js: a Hindi or Hinglish question is read in English and answered in the asker's language (reply.lang)
 // ctx (NV2): + page (the path the person is on, for the chips), reading (a location read on the Confirm press, for a punch only)
+import { localDayOf } from "./day-text.js";   // QA-FIX 45: the local day, not the UTC one
 import { getUser, getAllUsers } from "./store.js";
 import { hasPermission } from "../config/roles.js";
 import { managerOf, isManager } from "./reporting.js";
@@ -29,6 +30,7 @@ import { balanceFor, LEAVE_POLICY } from "./leave-store.js";
 import { leaveAccount, POLICY_TYPES } from "./leave-policy.js";
 import { leavePolicyActive } from "./pay-settings.js";
 import { isAppCreated } from "./employment-period.js";
+import { leaveBalances } from "./leave-balance.js";   // QA-FIX 35: one balance for every screen
 import { shiftDayFor } from "./shift-days.js";
 import { officeNow } from "./shift-engine.js";
 import { personalTasks, workTasksFor, taskSummary } from "./tasks-store.js";
@@ -144,12 +146,12 @@ function leaveBalance(ctx) {
   const u = active(ctx.userId);
   const today = day(ctx.now);
   const lines = [], bars = [];
-  if (leavePolicyActive(today) || isAppCreated(u.id)) {
-    const acc = leaveAccount(u.id, today);
-    if (acc) for (const t of POLICY_TYPES) { const a = acc.types[t]; if (a && t !== "unpaid") { lines.push(`${LEAVE_POLICY[t].label}: ${a.left} ${a.left === 1 ? "day" : "days"} left`); bars.push({ label: LEAVE_POLICY[t].label, value: a.left, max: Math.max(a.left, a.available ?? a.left) }); } }
+  const all = leaveBalances(u.id, today);   // QA-FIX 35: the same numbers as My leave, the dashboard and Apply for leave
+  if (all.policy) {
+    for (const t of POLICY_TYPES) { const a = all.types[t]; if (a && t !== "unpaid") { lines.push(`${LEAVE_POLICY[t].label}: ${a.left} ${a.left === 1 ? "day" : "days"} left`); bars.push({ label: LEAVE_POLICY[t].label, value: a.left, max: Math.max(a.left, a.allowance ?? a.left) }); } }
   }
   if (!lines.length) {
-    const b = balanceFor(u.id, Number(today.slice(0, 4)), Number(today.slice(5, 7)));
+    const b = all.types;
     for (const [t, v] of Object.entries(b)) if (v.left !== null) bars.push({ label: LEAVE_POLICY[t].label, value: v.left, max: Math.max(v.left, v.allowance ?? v.left) });
     for (const [t, v] of Object.entries(b)) if (v.left !== null) lines.push(`${LEAVE_POLICY[t].label}: ${v.left} ${v.left === 1 ? "day" : "days"} left${t === "wfh" ? " this month" : ""}${v.pending ? ` (${v.pending} waiting for a decision)` : ""}`);
   }
@@ -223,13 +225,13 @@ function itRequests(ctx) {
   const mine = itRequestsFor(ctx.userId, { mine: true });
   const open = mine.filter((r) => !["done", "cancelled", "rejected"].includes(r.status));
   return reply("it-requests", mine.length ? `You have ${plural(open.length, "open IT request")}${mine.length > open.length ? ` and ${mine.length - open.length} finished` : ""}.` : "You haven't raised an IT request.",
-    { items: open.slice(0, 4).map((r) => `${r.title} (${IT_TYPES[r.type]?.label ?? "Request"}): ${IT_STATUSES[r.status]?.label ?? r.status}, raised ${formatDay(r.createdAt.slice(0, 10), true)}`),
+    { items: open.slice(0, 4).map((r) => `${r.title} (${IT_TYPES[r.type]?.label ?? "Request"}): ${IT_STATUSES[r.status]?.label ?? r.status}, raised ${formatDay(localDayOf(r.createdAt), true)}`),
       links: [...link(ctx, P.itMine, "Open My IT requests"), ...link(ctx, P.itNew, "Raise a request")], chips: ["My tasks"] });
 }
 function posts(ctx) {
   const list = announcementsFor(ctx.userId, ctx.now ?? Date.now()).slice(0, 3);
   return reply("announcements", list.length ? "The latest announcements:" : "There are no announcements right now.",
-    { items: list.map((p) => `${p.pinned ? "Pinned: " : ""}${p.title} (${formatDay(p.postedAt.slice(0, 10), true)})`), links: link(ctx, P.posts, "Open Announcements"), chips: ["Upcoming holidays"] });
+    { items: list.map((p) => `${p.pinned ? "Pinned: " : ""}${p.title} (${formatDay(localDayOf(p.postedAt), true)})`), links: link(ctx, P.posts, "Open Announcements"), chips: ["Upcoming holidays"] });
 }
 const STOP = new Set(["take", "me", "to", "the", "open", "go", "show", "page", "please", "a", "an", "my", "where", "is", "find", "navigate"]);
 function pagesFor(q, ctx, limit = 4) {

@@ -275,7 +275,7 @@ const conflictDay = A.dayFor(NINA5, "2026-10-05");
 A.decideRegularization(rgLate.id, SNEHA, "emp", "approve");
 const finLate = A.decideRegularization(rgLate.id, PRIYA, "hr", "approve");
 check("C7", "a late-arrival correction on a day with a real check-in that later got approved leave (conflict) is still approved: the day check only blocks days with no check-in",
-  c7live.error === "You checked in on 2026-10-05, so leave can't cover that day. If the check-in times are wrong, ask for a correction instead." && conflictDay.conflict === true && finLate.ok && finLate.record.status === "approved" && A.dayFor(NINA5, "2026-10-05").checkIn === "09:30", res(finLate));
+  c7live.error === "You checked in on 5 Oct 2026, so leave can't cover that day. If the check-in times are wrong, ask for a correction instead." && conflictDay.conflict === true && finLate.ok && finLate.record.status === "approved" && A.dayFor(NINA5, "2026-10-05").checkIn === "09:30", res(finLate));
 
 // =====================================================================
 section("D. Bug b: before the joining date");

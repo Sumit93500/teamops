@@ -56,6 +56,11 @@ plan. Nothing here creates a login or touches pay: the backend creates accounts 
 
 ## Exit
 
+QA-FIX (2026-12-29): a resignation always goes manager, then HR. An approval at the manager stage, by the manager, an Admin, or HR when
+nobody is on the route, moves it to `waiting-hr` ("Waiting for HR", in HR's inbox); only HR's approval makes it `approved`. The requester's
+bell says the first approval "goes on to the next approver".
+
+
 **Resignation:** `waiting-manager -> waiting-hr -> approved -> completed`, or `rejected`, or `withdrawn`. The person gives a reason from the
 list and proposes the last working day; the default is today plus the notice period for their employment type (30 days each until HR changes
 it). The first approver is the resolver's (`approverFor(person, "exit")`, SLA 2 working days, with escalation and delegation as for every

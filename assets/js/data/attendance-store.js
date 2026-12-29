@@ -33,6 +33,8 @@ import { oldDayWithVisit } from "./visit-days.js";   // CV1b
 import { sessionsOf, openSessionOf, gapMinutes, daySummary, newSession, closeSession } from "./day-sessions.js";   // CI2
 import { maxSessions } from "./place-settings.js";   // CI2
 import { visitOnDate } from "./visits-store.js";   // CI2
+import { auditRequest, stepWords, stageWord } from "./request-audit.js";
+import { dayText } from "./day-text.js";   // QA-FIX 41   // QA-FIX 41: each step on the audit trail
 
 // The General shift, the only one for now.
 export const ATTENDANCE_RULES = {
@@ -904,9 +906,9 @@ export function requestRegularization(userId, fields = {}) {
     status: autoApprove ? "approved" : "pending", stage: autoApprove ? "done" : stage, managerId,
     appliedOn: ctx.today, history, ...workflowStamp("attendance"),
   });
-  if (!added.ok || !autoApprove) return added;
+  if (!added.ok || !autoApprove) return auditRequest(added, { kind: "correction-requested", actorId: user.id, step: `${issue}, ${dayText(date)}` });
   const applied = applyCorrection(added.record, user.id);
-  if (applied.ok) return added;
+  if (applied.ok) return auditRequest(added, { kind: "correction-requested", actorId: user.id, step: `${issue}, ${dayText(date)}; approved automatically (Admin)` });
   regularizations.remove(added.record.id);
   return applied;
 }
@@ -933,7 +935,11 @@ export function decideRegularization(requestId, deciderUserId, deciderRole, deci
   if (decision === "reject" && !text && needsRejectNote(request)) return fail("Add a note saying why the request is rejected.", "note");
   // MG1: an escalated item decided by the new approver is recorded (approval-escalated)
   const route = request.stage === "manager" ? chain.routeOf(request) : null;
-  const logged = (res) => { if (res.ok) noteEscalatedDecision(route, deciderUserId, request.userId, `Attendance correction ${request.id}`); return res; };
+  const logged = (res) => {
+    if (res.ok) noteEscalatedDecision(route, deciderUserId, request.userId, `Attendance correction ${request.id}`);
+    const no = res.record?.status === "rejected";
+    return auditRequest(res, { kind: no ? "correction-rejected" : "correction-approved", actorId: deciderUserId, step: no ? `${stageWord(request.stage)} step rejected` : stepWords(request.stage, res.record ?? {}) });
+  };
 
   const now = new Date().toISOString();
   const entry = { stage: request.stage, byUserId: deciderUserId, decision: decision === "approve" ? "approved" : "rejected", at: now, note: text };
@@ -952,7 +958,7 @@ export function cancelRegularization(requestId, userId) {
   if (request.userId !== userId) return fail("Only the person who asked for this correction can cancel it.");
   if (request.status !== "pending") return fail(`This request is already ${request.status}, so it can't be cancelled.`);
   const entry = { stage: request.stage, byUserId: userId, decision: "cancelled", at: new Date().toISOString(), note: "" };
-  return regularizations.update(requestId, { status: "cancelled", stage: "done", history: [...request.history, entry] });
+  return auditRequest(regularizations.update(requestId, { status: "cancelled", stage: "done", history: [...request.history, entry] }), { kind: "correction-cancelled", actorId: userId, step: `cancelled at the ${stageWord(request.stage)} step` });
 }
 
 // ---------- safety net ----------

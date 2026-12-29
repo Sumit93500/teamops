@@ -128,6 +128,11 @@ export const AUDIT_KINDS = [
   // FIN: data/leave-rules.js (which rules changed; a short leave's id, day and part), the cancellation of an approved leave or claim
   // (leave-store.js, expenses-store.js: the id and the decision, never the reason's words), a task deleted by the person who gave it (todo)
   "leave-rules-changed", "short-leave-taken", "short-leave-cancelled", "cancel-requested", "cancel-approved", "cancel-rejected", "task-deleted",
+  // QA-FIX 41: data/request-audit.js, from the request stores' own handlers (the request id and the step; never a reason or an amount)
+  "leave-sent", "leave-approved", "leave-rejected", "leave-withdrawn",
+  "claim-sent", "claim-approved", "claim-rejected", "claim-paid", "claim-cancelled",
+  "correction-requested", "correction-approved", "correction-rejected", "correction-cancelled",
+  "shift-assigned", "shift-assignment-ended", "shift-assignment-cancelled",
 ];
 export const AUDIT_LABEL = {
   "report-disabled": "Report turned off", "report-enabled": "Report turned on", "report-recommended": "Report marked recommended",   // AD1
@@ -265,6 +270,10 @@ export const AUDIT_LABEL = {
   "tally-masters-imported": "Tally ledger list read", "tally-reconciled": "Compared with Tally",   // TL2
   "leave-rules-changed": "Leave rules changed", "short-leave-taken": "Short leave taken", "short-leave-cancelled": "Short leave cancelled",   // FIN
   "cancel-requested": "Cancellation asked", "cancel-approved": "Cancellation approved", "cancel-rejected": "Cancellation refused", "task-deleted": "Task deleted",
+  "leave-sent": "Leave sent", "leave-approved": "Leave approved", "leave-rejected": "Leave rejected", "leave-withdrawn": "Leave withdrawn",   // QA-FIX 41
+  "claim-sent": "Claim sent", "claim-approved": "Claim approved", "claim-rejected": "Claim rejected", "claim-paid": "Claim paid", "claim-cancelled": "Claim cancelled",
+  "correction-requested": "Correction asked", "correction-approved": "Correction approved", "correction-rejected": "Correction rejected", "correction-cancelled": "Correction cancelled",
+  "shift-assigned": "Shift assigned", "shift-assignment-ended": "Shift assignment ended", "shift-assignment-cancelled": "Shift assignment cancelled",
 };
 
 const empty = () => ({ version: 1, nextNum: 1, events: [] });

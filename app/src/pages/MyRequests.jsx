@@ -4,6 +4,7 @@
 // newest pending request's progress. Components: Table, Tabs, Badge, Stepper; the progress steps' words come from the old
 // helpers (leave-view.js pendingSteps, expense-view.js expenseSteps, asset-request-view.js assetRequestSteps), read off the
 // steps they build and drawn by Stepper.
+import { localDayOf } from "../../../assets/js/data/day-text.js";   // QA-FIX 45: the local day, not the UTC one
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { CategoryTabs, categoryOf } from "../ui/requestCats.jsx";   // FIN (B6)
@@ -14,7 +15,7 @@ import { requestsFor, cancelLeave, currentApproverName } from "../../../assets/j
 import { regularizationsFor, cancelRegularization } from "../../../assets/js/data/attendance-store.js";
 import { expensesFor, cancelExpense, waitingOn } from "../../../assets/js/data/expenses-store.js";
 import { assetRequestsFor, cancelAssetRequest, waitingOn as assetWaitingOn } from "../../../assets/js/data/asset-requests-store.js";
-import { ownRequests } from "../../../assets/js/data/own-requests.js";
+import { myRequestRows } from "../data/myRequests.js";   // QA-FIX 36
 import { requestsFor as itRequestsFor, cancelRequest as cancelItRequest } from "../../../assets/js/data/it-desk.js";   // AS2: IT requests (asset requests and returns)
 import { TYPES as IT_TYPES } from "../../../assets/js/data/it-rules.js";
 import { RequestAssetDialog, IT_STATUS } from "../ui/assetRequests.jsx";
@@ -43,7 +44,6 @@ const HELPDESK_TAB = TABS.length;   // HD1: the fifth tab, the person's helpdesk
 const TYPES = [["", "All types"], ["leave", "Leave"], ["asset", "Asset"], ["it", "IT"], ["attendance", "Attendance"], ["expense", "Expense"]];
 const BADGE_TEXT = { leave: "Leave", attendance: "Attendance", expense: "Expense", asset: "Asset", it: "IT" };
 // AS2: an IT request's tab: open, in progress, awaiting approval and approved are pending; done is approved (carried out)
-const IT_TAB = { done: "approved", rejected: "rejected", cancelled: "cancelled" };
 const names = (ids) => ids.map(nameOf).join(", ");
 const correctionTitle = (r) => `Regularization, ${formatDay(r.date)}`;
 const expenseTitle = (c) => `${categoryLabel(c.category)}, ${rupees(c.amount)}`;
@@ -122,9 +122,7 @@ export default function MyRequests() {
   const [asking, setAsking] = useState(false);
   const d = useData(() => {
     if (!getUser(userId)) return null;
-    const it = itRequestsFor(userId, { mine: true }).map((request) => ({ kind: "it", r: request, status: IT_TAB[request.status] ?? "pending", id: request.id, sent: request.createdAt.slice(0, 10) }));
-    const rows = [...ownRequests(userId).map(({ kind, request, status }) => ({ kind, r: request, status, id: request.id, sent: request.appliedOn })), ...it]
-      .sort((a, b) => b.sent.localeCompare(a.sent) || b.id.localeCompare(a.id));
+    const rows = myRequestRows(userId);   // QA-FIX 36: the same list the dashboard counts (data/myRequests.js)
     const pending = newestPending([...requestsFor(userId), ...regularizationsFor(userId), ...expensesFor(userId)]);   // IT2: no old asset-request progress
     return { rows, pending };
   }, [userId]);
@@ -239,7 +237,7 @@ export default function MyRequests() {
           </dl>
           {Array.isArray(detail.r.history) && detail.r.history.length > 0 && (
             <ol className="fin-history" aria-label="What happened">
-              {detail.r.history.map((h, i) => <li key={i}><strong>{VERB[h.decision] ?? h.decision}</strong>{` by ${names([h.byUserId])}, ${formatDay(String(h.at).slice(0, 10))}`}{h.note ? `: ${h.note}` : ""}</li>)}
+              {detail.r.history.map((h, i) => <li key={i}><strong>{VERB[h.decision] ?? h.decision}</strong>{` by ${names([h.byUserId])}, ${formatDay(localDayOf(h.at))}`}{h.note ? `: ${h.note}` : ""}</li>)}
             </ol>
           )}
         </>}

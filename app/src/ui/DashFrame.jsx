@@ -18,6 +18,7 @@
 // ONE ACTION, ONE PLACE: dashConfig.js dashPlan() hands out each destination once (hero, then Needs you, then the cards' links, then
 // the tiles). The grid: one alignment, rows of equal height; 768 stacks in a fixed order, 412 in priority order (hero, Needs you,
 // Do next, numbers, announcements, the rest).
+import { localDayOf } from "../../../assets/js/data/day-text.js";   // QA-FIX 45: the local day, not the UTC one
 import { Link, useLocation } from "react-router-dom";
 import { shiftDayFor } from "../../../assets/js/data/shift-days.js";
 import { officeNow } from "../../../assets/js/data/shift-engine.js";
@@ -202,7 +203,7 @@ export function AnnouncementsCard({ limit = POSTS_MAX }) {
               {p.importance && p.importance !== "normal" && <span className="dh-imp">{p.importance === "urgent" ? "Urgent" : "Important"}</span>}{/* OX1 */}
               {p.pinned && <span className="dh-pin">Pinned</span>}
               <span className="dh-post__title" title={p.title}>{p.title}</span>
-              <span className="dom-chip dh-post__date" data-dom="neutral">{formatDay(p.postedAt.slice(0, 10))}</span>
+              <span className="dom-chip dh-post__date" data-dom="neutral">{formatDay(localDayOf(p.postedAt))}</span>
             </li>
           ))}
         </ul>

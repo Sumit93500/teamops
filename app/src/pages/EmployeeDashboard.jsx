@@ -14,14 +14,16 @@ import { ShiftLine, statusNodes } from "../ui/shifts.jsx";
 import DashFrame from "../ui/DashFrame.jsx";   // SD1: the shared dashboard (TD1's My tasks card is now its tiles and attention list)
 import { payslipsFor } from "../../../assets/js/data/payroll-store.js";
 import { assetRequestsFor, waitingOn as assetWaitingOn } from "../../../assets/js/data/asset-requests-store.js";
-import { openRequests } from "../../../assets/js/data/own-requests.js";
+import { openMyRequests } from "../data/myRequests.js";   // QA-FIX 36
+import { decisionNotices } from "../data/decisionNotices.js";   // QA-FIX 39: Updates shows what the bell shows
 import { assetTypeLabel } from "../../../assets/js/ui/inventory-view.js";
 import {
   el, todayIso, formatDay, formatRange, monthName, typeLabel, requestDates, statusBadge, newestPending, decisionOf, localDateOf,
   shortDate, whenText, plural, monthShort, nameOf, showReason,
 } from "../../../assets/js/ui/leave-view.js";
 import { hoursText, dayBadge } from "../../../assets/js/ui/attendance-view.js";
-import { hoursChart, leaveBalanceChart, valuesOf } from "../../../assets/js/data/chart-data.js";
+import { hoursChart, valuesOf } from "../../../assets/js/data/chart-data.js";
+import { leaveBalances, leaveBalanceChartFor } from "../../../assets/js/data/leave-balance.js";   // QA-FIX 35
 import Frame from "../ui/Frame.jsx";
 import Nodes from "../ui/Nodes.jsx";
 import { StatStrip, StatCard } from "../components/Basics.jsx";
@@ -121,27 +123,16 @@ function balanceOf(data) {
   return { chart, words: lines.join(" ") };
 }
 
-function assetOutcome(request) {
-  if (request.status === "pending" || request.status === "cancelled") return null;
-  return [...request.history].reverse().find((h) => ["approved", "auto-approved", "rejected", "fulfilled", "closed"].includes(h.decision)) ?? null;
-}
-const ASSET_VERB = { approved: "approved", "auto-approved": "approved automatically", rejected: "rejected", fulfilled: "fulfilled", closed: "closed without an asset" };
-function updateNodes(leave, corrections, assets, today) {
-  const decided = [...leave, ...corrections, ...assets]
-    .map((request) => ({ request, decision: isAsset(request) ? assetOutcome(request) : decisionOf(request) }))
-    .filter((x) => x.decision)
-    .sort((a, b) => b.decision.at.localeCompare(a.decision.at))
+// QA-FIX 39: the decisions are the bell's own notices (data/decisionNotices.js), every one since the start: the same source and sentence,
+// so a cancellation the bell shows is here too
+function updateNodes(notices, today) {
+  const decided = notices
     .slice(0, SHOWN_DECISIONS)
-    .map(({ request, decision }) => {
-      const approved = decision.decision !== "rejected" && decision.decision !== "closed";
-      const what = isAsset(request) ? `${assetTypeLabel(request.assetType).toLowerCase()} request`
-        : request.issue ? `regularization for ${formatDay(request.date)}` : `${typeLabel(request.type).toLowerCase()} for ${requestDates(request)}`;
-      const verb = isAsset(request)
-        ? `${ASSET_VERB[decision.decision]}${decision.decision === "fulfilled" ? `: ${request.assetTag}` : ""}`
-        : { approved: "approved", rejected: "rejected", "auto-approved": "approved automatically" }[decision.decision];
-      const date = localDateOf(decision.at);
+    .map((n) => {
+      const approved = n.good;
+      const date = localDateOf(n.at);
       const item = el("div", "activity__item");
-      const text = el("div", "activity__text", `Your ${what} was ${verb}`);
+      const text = el("div", "activity__text", n.text.replace(/\.$/, ""));
       text.append(el("span", "activity__time", whenText(date, today)));
       item.append(el("span", `activity__dot activity__dot--${approved ? "success" : "danger"}`), text);
       return { item, date };
@@ -168,12 +159,12 @@ export default function EmployeeDashboard() {
 
   const d = useData(() => {
     const user = getUser(userId);
-    const balance = balanceFor(userId, year, month);
+    const balance = leaveBalances(userId, today).types;   // QA-FIX 35: the same numbers as My leave, Apply for leave and Nova
     const limited = LEAVE_TYPES.filter((type) => balance[type].allowance !== null).map((type) => ({ type, ...balance[type] }));
     const days = shiftRangeFor(userId, addDays(today, -(LOOK_BACK - 1)), today) ?? [];
-    return { user, limited, days, summary: shiftMonthFor(userId, year, month), open: openRequests(userId).filter((r) => r.kind !== "asset"), slip: payslipsFor(userId, today).find((s) => s.month === today.slice(0, 7)),
-      leave: requestsFor(userId), corrections: regularizationsFor(userId), assets: assetRequestsFor(userId).filter((r) => !["pending", "approved"].includes(r.status)),
-      hours: days.length ? hoursChart(days.slice(-CHART_DAYS).map(asOld), today) : null, balanceChart: leaveBalanceChart(userId, year, month) };
+    return { user, limited, days, summary: shiftMonthFor(userId, year, month), open: openMyRequests(userId),   /* QA-FIX 36: the same list and meaning as Needs you and My requests */ slip: payslipsFor(userId, today).find((s) => s.month === today.slice(0, 7)),
+      notices: decisionNotices(userId, { since: "" }), leave: requestsFor(userId), corrections: regularizationsFor(userId), assets: assetRequestsFor(userId).filter((r) => !["pending", "approved"].includes(r.status)),
+      hours: days.length ? hoursChart(days.slice(-CHART_DAYS).map(asOld), today) : null, balanceChart: leaveBalanceChartFor(userId, today) };
   }, [userId, today]);
   if (!d.user) return <Frame page={PAGE}><div /></Frame>;
 
@@ -194,6 +185,7 @@ export default function EmployeeDashboard() {
   if (count("attendance")) parts.push(plural(count("attendance"), "correction", "corrections"));
   if (count("expense")) parts.push(plural(count("expense"), "claim", "claims"));
   if (count("asset")) parts.push(plural(count("asset"), "asset", "assets"));
+  if (count("it")) parts.push(plural(count("it"), "IT request", "IT requests"));   // QA-FIX 36
   const slip = d.slip
     ? { value: `${monthShort(d.slip.period.from)} ${d.slip.month.slice(0, 4)}`, note: `${d.slip.status === "on-hold" ? `On hold: ${d.slip.holdReason}` : "Draft, not paid yet"}; no pay date set` }
     : { value: "—", note: "No payslip yet" };
@@ -262,7 +254,7 @@ export default function EmployeeDashboard() {
             <div className="card__header">
               <h3 className="card__title">Updates</h3>
             </div>
-            <Nodes className="activity" id="updates" build={() => updateNodes(d.leave, d.corrections, d.assets, today)} deps={[d, today]} />
+            <Nodes className="activity" id="updates" build={() => updateNodes(d.notices, today)} deps={[d, today]} />
           </section>
         </div>
 

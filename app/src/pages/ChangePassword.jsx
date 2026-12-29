@@ -41,7 +41,9 @@ export default function ChangePassword() {
     const form = e.currentTarget;
     const f = form.elements;
     const fail = (field, text) => { setError({ field, text }); f[field].focus(); };
-    if (!f.current.value) return fail("current", "Enter your current password.");
+    // QA-FIX 38: every empty field named at once, under it (noValidate: not the browser's tooltip)
+    const empty = [["current", "Current password"], ["new", "New password"], ["confirm", "Confirm new password"]].filter(([k]) => !f[k].value);
+    if (empty.length) { setError({ fields: Object.fromEntries(empty.map(([k, label]) => [k, `${label} is required.`])) }); f[empty[0][0]].focus(); return; }
     const problems = passwordProblems(f.new.value, user);
     if (problems.length) return fail("new", problems[0]);
     if (f.new.value !== f.confirm.value) return fail("confirm", "Passwords don't match.");
@@ -52,7 +54,7 @@ export default function ChangePassword() {
     form.reset();
     showToast("Password changed. Use the new one next time you sign in.", "success");
   };
-  const err = (field) => (error?.field === field ? error.text : null);
+  const err = (field) => (error?.fields?.[field] ?? (error?.field === field ? error.text : null));
   return (
     <Frame page={PAGE}>
       <div className="page-header">
@@ -64,7 +66,7 @@ export default function ChangePassword() {
       </div>
       <AccountTabs current="account/change-password.html" />
       <div className="grid grid-main-aside">
-        <form className="card" method="post" onSubmit={submit} onInput={(e) => { if (e.target.name === "confirm") setError(null); }}>
+        <form className="card" method="post" noValidate onSubmit={submit} onInput={(e) => { if (e.target.name === "confirm") setError(null); }}>
           <section className="form-section">
             <div className="form-section__head">
               <h3 className="form-section__title">Change password</h3>

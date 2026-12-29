@@ -1,6 +1,7 @@
 // SH1 (2026-11-15): the shift pieces the attendance pages, dashboards and profiles share. DOM helpers for the ported
 // pages' Nodes tables (shiftBadge, shiftCell, otCell) and React parts: the "Your shift" line, the date swap, HR's
 // "Complete day", the assign dialog and a profile's shift card with its history. Tokens only (design system classes).
+import { localDayOf } from "../../../assets/js/data/day-text.js";   // QA-FIX 45: the local day, not the UTC one
 import { useMemo, useState } from "react";
 import { getUser, getAllUsers, getAllDepartments } from "../../../assets/js/data/store.js";
 import { el, formatDay } from "../../../assets/js/ui/leave-view.js";
@@ -278,7 +279,7 @@ export function ShiftCard({ userId: personId, id = "profile-shift" }) {
     { key: "what", label: "Change", render: (h) => (h.kind === "swap" ? <><Pill tone="info">Swap</Pill> {getShift(h.shiftId)?.name}</> : getShift(h.shiftId)?.name), sort: (h) => h.kind },
     { key: "when", label: "Dates", render: (h) => (h.kind === "swap" ? formatDay(h.date, true) : `${formatDay(h.from, true)} to ${h.to ? formatDay(h.to, true) : "no end"}`), sort: (h) => (h.kind === "swap" ? h.date : h.from) },
     { key: "why", label: "Reason", render: (h) => (h.kind === "swap" ? h.reason : h.note || "—") },
-    { key: "by", label: "By", render: (h) => `${h.byName}, ${formatDay(h.at.slice(0, 10), true)}` },
+    { key: "by", label: "By", render: (h) => `${h.byName}, ${formatDay(localDayOf(h.at), true)}` },
     { key: "state", label: "Status", render: (h) => (h.cancelled ? <Pill>Cancelled</Pill> : h.kind === "assignment" && h.to && h.to < today ? <Pill>Ended</Pill> : <Pill tone="success">In force</Pill>) },
     ...(d.canAssign ? [{ key: "act", label: "Actions", actions: true, render: (h) => (h.kind === "assignment" && !h.cancelled && h.from <= today && (!h.to || h.to > today) ? <button className="ds-btn ds-btn--sm" type="button" onClick={() => end(h)}>End today</button> : null) }] : []),
   ];
@@ -303,7 +304,7 @@ export function ShiftCard({ userId: personId, id = "profile-shift" }) {
                 <div className="shift-history__main">
                   <span className="shift-history__title">{h.kind === "swap" ? <Pill tone="info">Swap</Pill> : null}{getShift(h.shiftId)?.name}</span>
                   <span className="shift-history__dates">{h.kind === "swap" ? formatDay(h.date, true) : `${formatDay(h.from, true)} to ${h.to ? formatDay(h.to, true) : "no end"}`}</span>
-                  <span className="shift-history__sub">{`${(h.kind === "swap" ? h.reason : h.note) || "No reason given"} · ${h.byName}, ${formatDay(h.at.slice(0, 10), true)}`}</span>
+                  <span className="shift-history__sub">{`${(h.kind === "swap" ? h.reason : h.note) || "No reason given"} · ${h.byName}, ${formatDay(localDayOf(h.at), true)}`}</span>
                 </div>
                 <div className="shift-history__side">
                   {columns.find((c) => c.key === "state").render(h)}

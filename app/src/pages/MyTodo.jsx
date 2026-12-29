@@ -6,6 +6,7 @@
 // it is for; only who gave it edits, reassigns or reopens it; nobody gets a new work task due in the past. For tasks:own (everyone).
 // QF1: ?task=<id> (a dashboard's Needs you row) opens that task as a click on its title would (work: its details; personal: Edit), then
 // the address loses the ?task, so going back or reloading doesn't open it again.
+import { localDayOf } from "../../../assets/js/data/day-text.js";   // QA-FIX 45: the local day, not the UTC one
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { personalTasks, createPersonalTask, updatePersonalTask, deletePersonalTask, createWorkTask, workTasksFor, setWorkStatus, taskNoticesFor, markTaskNoticeRead, completionOf } from "../../../assets/js/data/tasks-store.js";
@@ -98,7 +99,7 @@ function Row({ t, tab, today, onOpen, onEdit, onRemove, onTick, leaving }) {
           <span className={`tr__tag tr__tag--${personal ? "personal" : "work"}`}>{personal ? "Personal" : "Work"}</span>
           {t.overdue && <Pill tone="danger" data-overdue="">Overdue</Pill>}
           {due && <span className={`tr__due${t.overdue ? " is-late" : ""}`}>{due}</span>}
-          {finished && <span className="tr__who" data-completed="">{`Completed by ${finished.by === userId ? "you" : nameOf(finished.by)}${finished.at ? `, ${formatDay(finished.at.slice(0, 10), true)}` : ""}`}</span>}
+          {finished && <span className="tr__who" data-completed="">{`Completed by ${finished.by === userId ? "you" : nameOf(finished.by)}${finished.at ? `, ${formatDay(localDayOf(finished.at), true)}` : ""}`}</span>}
           {!personal && <span className="tr__status">{STATUS_WORD[t.status] ?? t.status}</span>}
           {who && <span className="tr__who">{who}</span>}
         </span>

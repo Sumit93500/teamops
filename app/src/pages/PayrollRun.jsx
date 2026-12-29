@@ -9,6 +9,7 @@
 // an Unverified banner; earlier months are as they were. Components: StatCard, Stepper, Table, Badge,
 // PersonCell, EmptyState, NotBuilt, Reason. PY1: the Variance card (Finance only) and the lines the payroll inputs made, each only when there are any.
 // PY2: the Payment tab (?tab=payment) of an approved month, for Finance (ui/pay-payment.jsx): bank files, who is paid, what came back; the loss-of-pay check reads the engine's days.
+import { localDayOf } from "../../../assets/js/data/day-text.js";   // QA-FIX 45: the local day, not the UTC one
 import { TallyButton } from "../ui/tally.jsx";   // TL1
 import { useEffect, useId, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
@@ -56,7 +57,7 @@ const STATS = [
 const people = (n) => plural(n, "employee", "employees");
 const workingDays = (n) => plural(n, "working day", "working days");
 const monthLabel = (month) => `${monthName(Number(month.slice(5, 7)))} ${month.slice(0, 4)}`;
-const dayOf = (stamp) => formatDay(stamp.slice(0, 10), true);
+const dayOf = (stamp) => formatDay(localDayOf(stamp), true);
 const rowName = (row) => row.name ?? getUser(row.userId)?.name ?? row.userId;
 const rowDepartment = (row) => ("department" in row ? row.department : getUser(row.userId)?.department);
 const approverNames = (run) => approversFor(run).map((u) => `${u.name}, ${ROLES[u.role]?.label ?? u.role}`);

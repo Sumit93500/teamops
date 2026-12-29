@@ -314,4 +314,17 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
   C and D; F every sheet at 1280, 1024 and 412 in a 700 px window, light and dark; N every decision reaches its requester (the declined
   withdrawal's notice, row and pill); W the banner follows a chosen accent with the festival's decorations moving, contrast for every swatch;
   S 48 screens; E no page error; `tests/live/react/finr.mjs`. Eleven mutants, all caught (notes/fin-wip/scripts/mutants.py).
+- **qafix (QA-FIX, the 29 Dec UAT findings #35-#49):** D the data (one leave balance read everywhere; open requests = My requests'
+  Pending tab; messages with "20 Jan 2027", never an ISO day; the expense policy's numbers from the rules' settings; the audit trail of
+  every leave, claim, correction and shift step through one helper; the resignation's two stages, also with nobody on the route; the local
+  day of a moment; escalation names the original approver during a delegation; an issue from the register closes the open asset request;
+  "who has left" only when true); B the pages (the earned balance alike on the dashboard, My leave and Apply leave; Open requests = Needs
+  you; Apply leave's own field errors; the Updates panel's cancellation; the policy card; 375 px pages of every role and the Settings page
+  at 320 to 390 px; HR's inbox and "Waiting for HR"; the praise's local day on the Recognition wall; the audit log's new entries; the
+  take-back dialog's words); B0 no page error; `tests/live/react/qafix.mjs`.
+- **QA-FIX decisions.** "Open" on the employee dashboard means exactly My requests' Pending tab (leave, corrections, claims, asset and IT
+  requests still waiting for a decision), read from one list (`app/src/data/myRequests.js`) by the Open requests card, Needs you and the
+  sidebar count. A date shown from a stored moment is its local calendar day (`data/day-text.js` `localDayOf`); a stored YYYY-MM-DD day
+  is shown as it is. Only Apply leave and Change password relied on the browser's own required-field tooltip; both now name each missing
+  field under it.
 - **node_modules:** `tools/modules_guard.py` (see [../CLAUDE.md](../CLAUDE.md)); `tests/live/modguard.mjs`.

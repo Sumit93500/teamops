@@ -27,6 +27,7 @@ import { openPlaceChangeRequest, closePlaceChangeRequest } from "./it-desk.js";
 import { logEvent } from "./audit-trail.js";
 import { officeNow, addDays, dayNo } from "./shift-engine.js";
 import { remove } from "../core/storage.js";
+import { dayText, rangeText, monthText, daysText as dayList } from "./day-text.js";   // QA-FIX 37: dates in messages as the pages write them
 
 export const CAPTURE_ACCURACY_M = 50;    // the first capture needs a reading this good or better
 export const ARM_DAYS = 7;
@@ -138,7 +139,7 @@ export function judgePunch(userId, ref, reading, side = "checkIn", date = office
     if (type === "temporary") {
       if (!place || !["approved", "saved", "voided"].includes(place.state)) return fail("That place isn't one you may check in from. Choose one of your places.", null, "not-allowed");
       if (place.origin === "self" && !isHomeEligible(userId)) return fail("Working from home isn't allowed for you any more: ask HR.", null, "not-allowed");   // TE1 (CI3)
-      if (side === "checkIn" && !inDate(place, date)) return fail(`${place.name} is approved from ${place.from} to ${place.to} only.`, null, "expired");
+      if (side === "checkIn" && !inDate(place, date)) return fail(`${place.name} is approved from ${dayText(place.from)} to ${dayText(place.to)} only.`, null, "expired");
     }
     name = type === "home" ? "Home" : place.name;
     radius = settings.radius[type];
@@ -367,7 +368,7 @@ export function setTemporaryHome(userId, fields = {}, today = officeNow().date) 
   if (dayNo(to) - dayNo(from) > most) return fail(`The end date can be at most ${most} days after the start date.`, "to");
   if (reason.length < 3 || reason.length > 200) return fail("Give a short reason of 3 to 200 characters.", "reason");
   const now = currentTemporaryHome(userId, today);
-  if (now) return fail(now.state === "pending" ? `Your request for ${now.name} is still waiting. Cancel it first, or wait for the answer.` : `You already have a temporary home, ${now.name}, until ${now.to}. End it before setting another.`, "name", "one-at-a-time");
+  if (now) return fail(now.state === "pending" ? `Your request for ${now.name} is still waiting. Cancel it first, or wait for the answer.` : `You already have a temporary home, ${now.name}, until ${dayText(now.to)}. End it before setting another.`, "name", "one-at-a-time");
   const box = store.read();
   const row = { id: `PL-${box.nextPlace}`, userId, type: "temporary", name, lat: null, lng: null, accuracyM: null, state: "approved", from, to, reason, managerId: null, stage: null, capturedAt: null, review: null, requestedAt: iso(), origin: "self", history: [] };
   note(row, userId, "set", reason);

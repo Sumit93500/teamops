@@ -328,7 +328,8 @@ export function routeFor(request, day = todayLocal()) {
   const to = w?.escalateTo ?? "manager", admin = to === "admin" ? adminFor(request.userId, from, base.approverId) : null;   // AD2
   if (admin) chain.push({ id: admin.id, step: "approver" });
   const up = to === "manager" ? walk(getUser(from)?.reportingManagerId ?? null, request.userId, request.kind, day, chain, seen, "skip-level", awayCheck(day), mayHandOn) : admin ? { approverId: admin.id, via: "admin" } : null;
-  return { ...(up ?? { approverId: null, via: "hr" }), chain, escalated: { fromId: base.approverId, days: sla, waited }, previousId: base.approverId };
+  // QA-FIX 46: it moved up from the original approver (the delegator), not the cover; coverId names the cover, who may still decide (previousId)
+  return { ...(up ?? { approverId: null, via: "hr" }), chain, escalated: { fromId: from, days: sla, waited, ...(base.delegatorId ? { coverId: base.approverId } : {}) }, previousId: base.approverId };
 }
 // PM2: the route of an HR kind: HR from the first day, and late once more than its SLA of working days has passed since it was sent
 export function hrRoute(request, day = todayLocal()) {

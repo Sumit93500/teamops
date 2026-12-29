@@ -24,6 +24,7 @@ import { workflowStamp, needsRejectNote } from "./workflow-settings.js";   // AD
 import { getCycle, cycleFor, isIncluded, goalSettingOpen, goalSettingClosed, periodFor, mayManagePerformance, SAVE_FAILED } from "./perf-cycles.js";
 import { toStored, fileMeta, FULL } from "./stored-file.js";
 import { logEvent } from "./audit-trail.js";
+import { dayText, rangeText, monthText, daysText as dayList } from "./day-text.js";   // QA-FIX 37: dates in messages as the pages write them
 
 const KEY = "perf-goals", KIND = "goal";
 export const GOAL_TYPES = { company: "Company", team: "Team", individual: "Individual" };
@@ -170,8 +171,8 @@ function cleanGoal(type, ownerId, cycle, f) {
   const m = cleanMeasure(f.measure);
   if (m.error) return m;
   const startOn = String(f.startOn ?? ""), dueOn = String(f.dueOn ?? "");
-  if (!isValidDate(startOn) || startOn < period.from || startOn > period.to) return fail(`Start it inside the cycle (${period.from} to ${period.to}).`, "startOn");
-  if (!isValidDate(dueOn) || dueOn <= startOn || dueOn > cycle.end) return fail(`It is due after it starts, by ${cycle.end}.`, "dueOn");
+  if (!isValidDate(startOn) || startOn < period.from || startOn > period.to) return fail(`Start it inside the cycle (${rangeText(period.from, period.to)}).`, "startOn");
+  if (!isValidDate(dueOn) || dueOn <= startOn || dueOn > cycle.end) return fail(`It is due after it starts, by ${dayText(cycle.end)}.`, "dueOn");
   const alignedTo = type === "company" ? null : f.alignedTo || null;
   if (alignedTo && !alignChoices(type, ownerId, cycle.id).some(([id]) => id === alignedTo)) return fail("Choose a company goal or your team's goal.", "alignedTo");
   return { values: { title, description, weight, measure: m.measure, startOn, dueOn, alignedTo } };

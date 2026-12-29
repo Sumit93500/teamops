@@ -239,7 +239,7 @@ const otherWorked = leave(NINA, { type: "casual", from: "2026-10-29", to: "2026-
 const other = leave(NINA, { type: "casual", from: "2026-11-03", to: "2026-11-03" }).record;
 setNow("2026-11-09", 10, 0); r = row(NINA);
 check("C13", "a pending half-day leave for the day pauses the whole day; a pending leave for another date doesn't count",
-  r.lop.absenceDays === 0 && j(open8(r)) === j([{ date: "2026-10-30", days: 1, until: "2026-11-06", waiting: true }]) && other.status === "pending" && otherWorked.error === "You checked in on 2026-10-29, so leave can't cover that day. If the check-in times are wrong, ask for a correction instead.");
+  r.lop.absenceDays === 0 && j(open8(r)) === j([{ date: "2026-10-30", days: 1, until: "2026-11-06", waiting: true }]) && other.status === "pending" && otherWorked.error === "You checked in on 29 Oct 2026, so leave can't cover that day. If the check-in times are wrong, ask for a correction instead.");
 approveLeave(half.id); r = row(NINA);
 check("C14", "...the half-day leave approved (window closed, nothing else pending): the other half settles, 0.5 day",
   r.lop.absenceDays === 0.5 && open8(r).length === 0, j(r.lop));

@@ -2,7 +2,9 @@
 // there is one. Built the same way as MG1's movedUpNotices (data/approvalRoutes.js): worked out from the records (nothing is stored per
 // notice), read once (the key goes to data/approvers.js markNoticeRead's box, the same as MG1's). A record saved before has nothing new to
 // store: a notice is a decision already in its history.
-//   decisionNotices(userId, { unreadOnly })  -> [{ key, cat, kind, id, text, at, page, byId, reason }], newest first
+//   decisionNotices(userId, { unreadOnly, since })  -> [{ key, cat, kind, id, text, at, page, byId, reason, good }], newest first
+//     since: the earliest decision (default NOTICES_FROM, the bell); "" for every decision (QA-FIX 39: the employee dashboard's Updates
+//     reads this same list, so it shows what the bell shows, cancellations included). good: false for a refusal (the dot's colour)
 //   DECISION_CATS                             the bell's chips: [[key, label]]
 // Kinds: leave, attendance corrections, expense claims, advances, trips, shift changes and swaps, temporary places, resignations (and
 // HR's answer to a withdrawal), the cancellation of an approved leave or claim (FIN C15). IT requests, helpdesk tickets and settlements keep
@@ -36,30 +38,31 @@ const rupees = (n) => `₹${Number(n ?? 0).toLocaleString("en-IN")}`;
 const norm = (h) => ({ by: h.byUserId ?? h.by ?? h.actorId ?? null, verb: String(h.decision ?? h.what ?? h.action ?? ""), at: h.at ?? null, note: String(h.note ?? "") });
 
 // the decisions in one record's history made by someone other than the person
-function fromHistory(userId, list, { kind, cat, page, what }) {
+function fromHistory(userId, list, { kind, cat, page, what }, since = NOTICES_FROM) {
   const out = [];
   for (const r of list) {
     const hist = (r.history ?? []).map(norm);
     hist.forEach((h, i) => {
-      if (!h.by || h.by === userId || !h.at || h.at < NOTICES_FROM) return;
+      if (!h.by || h.by === userId || !h.at || h.at < since) return;
       // HR agreeing to a withdrawal writes "withdrawn" by HR (data/exits.js decideWithdrawal)
-      const verb = kind === "exit" && h.verb === "withdrawn" ? "agreed to the withdrawal of" : VERB[h.verb];
+      const verb = kind === "exit" && h.verb === "withdrawn" ? "agreed to the withdrawal of" : kind === "exit" && h.verb === "approved-manager" ? "approved" : VERB[h.verb];   // QA-FIX 44: the manager stage of a resignation
       if (!verb) return;
       if (h.verb === "approved" && /^Approved with trip/.test(h.note)) return;   // an advance approved with its trip: the trip's own notice says it
       // an approval with a step after it (a later decision, or the request still waiting) says it goes on
-      const first = h.verb === "approved" && (hist.slice(i + 1).some((x) => x.by !== userId && VERB[x.verb]) || /^(pending|waiting-)/.test(String(r.status ?? "")));
-      out.push(make(kind, cat, r.id, h.at, h.by, `${nameOf(h.by)} ${verb} your ${what(r)}${first ? " at the first step; it goes on to the next approver" : ""}`, h.note, page));
+      const first = (kind === "exit" && h.verb === "approved-manager") || h.verb === "approved" && (hist.slice(i + 1).some((x) => x.by !== userId && VERB[x.verb]) || /^(pending|waiting-)/.test(String(r.status ?? "")));
+      out.push(make(kind, cat, r.id, h.at, h.by, `${nameOf(h.by)} ${verb} your ${what(r)}${first ? " at the first step; it goes on to the next approver" : ""}`, h.note, page, !REFUSED.has(h.verb)));
     });
     const c = r.cancelRequest;   // FIN C15
-    if (c && c.decidedBy && c.decidedAt && c.decidedAt >= NOTICES_FROM && c.status !== "pending") {
-      out.push(make(`${kind}-cancel`, cat, r.id, c.decidedAt, c.decidedBy, `${nameOf(c.decidedBy)} ${c.status === "approved" ? "approved" : "refused"} the cancellation of your ${what(r)}`, c.note, page));
+    if (c && c.decidedBy && c.decidedAt && c.decidedAt >= since && c.status !== "pending") {
+      out.push(make(`${kind}-cancel`, cat, r.id, c.decidedAt, c.decidedBy, `${nameOf(c.decidedBy)} ${c.status === "approved" ? "approved" : "refused"} the cancellation of your ${what(r)}`, c.note, page, c.status === "approved"));
     }
   }
   return out;
 }
-function make(kind, cat, id, at, byId, sentence, reason, page) {
+const REFUSED = new Set(["rejected", "denied", "declined", "withdrawal-declined", "closed"]);   // QA-FIX 39: the red dot
+function make(kind, cat, id, at, byId, sentence, reason, page, good = true) {
   const why = String(reason ?? "").trim();
-  return { key: `decision:${kind}:${id}:${at}`, cat, kind, id, at, byId, reason: why, text: why ? `${sentence}: ${why}` : `${sentence}.`, page };
+  return { key: `decision:${kind}:${id}:${at}`, cat, kind, id, at, byId, reason: why, text: why ? `${sentence}: ${why}` : `${sentence}.`, page, good };
 }
 
 // helpdesk tickets and settlements keep their own stored notices; these word them with the name of who decided (and the resolution)
@@ -82,19 +85,19 @@ export function itNoticeSentence(userId, n) {
   return `${who} ${verb} your IT request ${n.requestId}${title}${why ? `: ${why}` : "."}`;
 }
 
-export function decisionNotices(userId, { unreadOnly = false } = {}) {
+export function decisionNotices(userId, { unreadOnly = false, since = NOTICES_FROM } = {}) {
   if (!getUser(userId)) return [];
   const mine = "requests/my-requests.html";
   const all = [
-    ...fromHistory(userId, leaveOf(userId), { kind: "leave", cat: "leave", page: pageUrl("leave/my-leave.html"), what: (r) => `${typeLabel(r.type).toLowerCase()} request, ${requestDates(r)}` }),
-    ...fromHistory(userId, regularizationsFor(userId), { kind: "correction", cat: "attendance", page: pageUrl(mine), what: (r) => `correction for ${formatDay(r.date)}` }),
-    ...fromHistory(userId, expensesFor(userId), { kind: "expense", cat: "claims", page: pageUrl(mine), what: (c) => `expense claim of ${rupees(c.amount)}` }),
-    ...fromHistory(userId, advancesFor(userId), { kind: "advance", cat: "claims", page: pageUrl(mine), what: (a) => `advance of ${rupees(a.amount)}` }),
-    ...fromHistory(userId, tripsFor(userId), { kind: "trip", cat: "claims", page: pageUrl(mine), what: (t) => `trip ${t.id}${t.destination ? ` to ${t.destination}` : ""}` }),
-    ...fromHistory(userId, shiftRequestsVisibleTo(userId).filter((r) => r.userId === userId), { kind: "shift", cat: "attendance", page: pageUrl(ATT_REQUESTS), what: (r) => `${r.type === "swap" ? "shift swap" : "shift change"} for ${formatDay(r.date)}` }),
-    ...fromHistory(userId, allSavedPlaces().filter((p) => p.userId === userId && p.type === "temporary"), { kind: "place", cat: "attendance", page: pageUrl(MY_LOCATIONS), what: (p) => `temporary place ${p.name}` }),
-    ...fromHistory(userId, exitRequestsOf(userId), { kind: "exit", cat: "other", page: pageUrl(mine), what: () => "resignation" }),
-    ...fromHistory(userId, assetRequestsFor(userId), { kind: "asset", cat: "assets", page: pageUrl(mine), what: (r) => `asset request ${r.id}` }),
+    ...fromHistory(userId, leaveOf(userId), { kind: "leave", cat: "leave", page: pageUrl("leave/my-leave.html"), what: (r) => `${typeLabel(r.type).toLowerCase()} request, ${requestDates(r)}` }, since),
+    ...fromHistory(userId, regularizationsFor(userId), { kind: "correction", cat: "attendance", page: pageUrl(mine), what: (r) => `correction for ${formatDay(r.date)}` }, since),
+    ...fromHistory(userId, expensesFor(userId), { kind: "expense", cat: "claims", page: pageUrl(mine), what: (c) => `expense claim of ${rupees(c.amount)}` }, since),
+    ...fromHistory(userId, advancesFor(userId), { kind: "advance", cat: "claims", page: pageUrl(mine), what: (a) => `advance of ${rupees(a.amount)}` }, since),
+    ...fromHistory(userId, tripsFor(userId), { kind: "trip", cat: "claims", page: pageUrl(mine), what: (t) => `trip ${t.id}${t.destination ? ` to ${t.destination}` : ""}` }, since),
+    ...fromHistory(userId, shiftRequestsVisibleTo(userId).filter((r) => r.userId === userId), { kind: "shift", cat: "attendance", page: pageUrl(ATT_REQUESTS), what: (r) => `${r.type === "swap" ? "shift swap" : "shift change"} for ${formatDay(r.date)}` }, since),
+    ...fromHistory(userId, allSavedPlaces().filter((p) => p.userId === userId && p.type === "temporary"), { kind: "place", cat: "attendance", page: pageUrl(MY_LOCATIONS), what: (p) => `temporary place ${p.name}` }, since),
+    ...fromHistory(userId, exitRequestsOf(userId), { kind: "exit", cat: "other", page: pageUrl(mine), what: () => "resignation" }, since),
+    ...fromHistory(userId, assetRequestsFor(userId), { kind: "asset", cat: "assets", page: pageUrl(mine), what: (r) => `asset request ${r.id}` }, since),
   ];
   const read = unreadOnly ? noticesRead(userId) : null;
   return all.filter((n) => !read || !read.has(n.key)).sort((a, b) => String(b.at).localeCompare(String(a.at)));

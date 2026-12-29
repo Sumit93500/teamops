@@ -101,6 +101,9 @@ const f2Old = (v) => (typeof v === "string" ? v
   .replace("Only the new regime has tax rules in this demo, and choosing a regime isn't built yet.", "Under the old rules only the new regime has tax rates; from the statutory rules month each person chooses theirs.")
   .replace(/Tax declarations Not built yet/g, "Tax declarations Before the statutory rules")
   .replace(/Showing (\d+) of \1 (employees|people|requests)/g, "$1 $2")
+  // QA-FIX 40/49 (behaviour): the policy card reads the rules' own settings (claims up to 60 days back, late after 30; a missing receipt
+  // above ₹500 is warned, never refused); qafix.mjs B40 checks the words
+  .replace("Receipt needed above ₹500 Claim within 30 days of spending", "Receipt Warned above ₹500 without a receipt Claim within 60 days of spending (marked late after 30)")
   : Array.isArray(v) ? v.map(f2Old) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, f2Old(x)])) : v);
 function compare(n, label, a0, b) {
   const a = f2Old(a0);

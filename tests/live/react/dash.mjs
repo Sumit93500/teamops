@@ -211,7 +211,10 @@ if (ONLY.includes("E")) {
   console.log("\n--- E. Employee dashboard ---");
   for (const who of ["emp", "mgr", "hr", "fin", "admin"]) {
     const x = await both(who, "dashboard/employee.html", `E.${who}`); if (!x) continue;
-    compare(`E1.${who}`, `${who}: the page as it opens`, await read(x.o.t), await read(x.n.t));
+    // QA-FIX 35, 39 (behaviour): the leave balance is the one the policy gives (data/leave-balance.js, as My leave) and Updates are the
+    // bell's notices; both read past here on both sides, checked in qafix.mjs B35 and B39
+    const qaCut = (r) => r && { ...r, cards: r.cards.filter(([id]) => id !== "balance-card" && id !== "updates") };
+    compare(`E1.${who}`, `${who}: the page as it opens`, qaCut(await read(x.o.t)), qaCut(await read(x.n.t)));
     if (x.o.errs.length || x.n.errs.length) check(`E9.${who}`, "no page errors", false, j([x.o.errs, x.n.errs]));
     await x.o.ctx.close(); await x.n.ctx.close();
   }

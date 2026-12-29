@@ -27,6 +27,7 @@ import { officeNow, hhmm } from "./shift-engine.js";   // F2: "Try again after H
 import { hasPermission } from "../config/roles.js";
 import { logEvent } from "./audit-trail.js";
 import { queueMail } from "./mail-outbox.js";
+import { dayText, rangeText, monthText, daysText as dayList } from "./day-text.js";   // QA-FIX 37: dates in messages as the pages write them
 
 const KEY = "credentials";
 export const PBKDF2_ITERATIONS = 210000;
@@ -472,7 +473,7 @@ export function disableForRequest(actorId, requestId, now = Date.now(), { overri
   const user = grant.subject;
   if (!user || user.id === actorId) return fail("You can't disable your own sign-in.", "not-allowed");
   const lastDay = leavingDate(user);
-  if (user.status !== "inactive" || (lastDay && officeNow(now).date < lastDay)) return fail(`${user.name}'s sign-in is disabled on their last working day${lastDay ? `, ${lastDay}` : ""}, not before.`, "too-early");
+  if (user.status !== "inactive" || (lastDay && officeNow(now).date < lastDay)) return fail(`${user.name}'s sign-in is disabled on their last working day${lastDay ? `, ${dayText(lastDay)}` : ""}, not before.`, "too-early");
   return enableCore(actorId, user, false, now);
 }
 

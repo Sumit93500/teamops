@@ -192,7 +192,8 @@ const due = EX.applyDueExits("2026-12-15");
 check("X32", "on the day it closes by itself, once", due.closed === 1 && S.getUser(OM).status === "inactive" && EX.applyDueExits("2026-12-15").closed === 0 && EX.getExitPlan(PRIYA, p3.id).status === "complete", j(due));
 NOW = RealDate.UTC(2026, 11, 11, 18, 0);
 const top = must(EX.requestExit(AARAV, { reason: "Retirement", lastDay: "2027-02-01" }, TODAY), "admin");
-check("X33", "nobody on the route: HR decides once, never their own", EX.exitsWaitingFor(PRIYA).find((x) => x.id === top.id)?.stage === "hr" && no(EX.decideExit(top.id, AARAV, "approve")) && must(EX.decideExit(top.id, PRIYA, "approve"), "t").status === "approved");
+// QA-FIX 44: manager, then HR, always: with nobody on the route HR decides the manager stage, then the HR stage
+check("X33", "nobody on the route: HR decides both stages, never their own", EX.exitsWaitingFor(PRIYA).find((x) => x.id === top.id)?.stage === "manager" && no(EX.decideExit(top.id, AARAV, "approve")) && must(EX.decideExit(top.id, PRIYA, "approve"), "t").status === "waiting-hr" && EX.exitsWaitingFor(PRIYA).find((x) => x.id === top.id)?.stage === "hr" && must(EX.decideExit(top.id, PRIYA, "approve"), "t2").status === "approved");
 check("X34", "an agreed withdrawal ends it", (EX.withdrawExit(top.id, AARAV, "", TODAY), must(EX.decideWithdrawal(top.id, PRIYA, "agree"), "agree").status === "withdrawn"));
 
 section("D  company documents");

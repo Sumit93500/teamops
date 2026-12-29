@@ -405,6 +405,11 @@ a hidden tab) on the first dashboard open of a day with a celebration; a still s
 
 ## Checks
 
+QA-FIX (2026-12-29), phones: at 375 px no page scrolls sideways. `.ds-stack` keeps one shrinkable column, a card's children and filter
+bar fields may shrink (`min-width: 0`), so a row of tabs scrolls inside its own strip with RT3's edge fade, and a Settings row
+(`.ap-row`) stacks its label over its control under 560 px. Checked on every role's main pages (`tests/live/react/qafix.mjs` B42, B43).
+
+
 | check | file | what it covers |
 |---|---|---|
 | design | `tests/live/react/design.mjs` | branding, About, the public pages, reduced motion |

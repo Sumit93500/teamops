@@ -13,6 +13,7 @@ import { compOffRule } from "../../../assets/js/data/shift-settings.js";   // SH
 import { compOffFor } from "../../../assets/js/data/comp-off.js";
 import { employmentOf } from "../../../assets/js/data/employment.js";
 import { isAppCreated } from "../../../assets/js/data/employment-period.js";   // F2
+import { underLeavePolicy } from "../../../assets/js/data/leave-balance.js";   // QA-FIX 35
 import { formatDay, formatDays, todayIso, monthName } from "../../../assets/js/ui/leave-view.js";
 import { useData } from "../data/hooks.js";
 import { Card, Pill } from "../components/Layout.jsx";
@@ -23,7 +24,7 @@ const NAME = { casual: "Casual leave", sick: "Sick leave", earned: "Earned leave
 const days = (n) => formatDays(n);
 
 // F2: a person created in the app is under the policy from their first day (userId); the seeded people from its start date, as before
-export const leavePolicyOn = (day = todayIso(), userId = null) => leavePolicyActive(day) || isAppCreated(userId);
+export const leavePolicyOn = (day = todayIso(), userId = null) => underLeavePolicy(userId, day);   // QA-FIX 35: the one rule (data/leave-balance.js)
 
 export function bandChange(userId, day = todayIso()) {
   const e = employmentOf(userId);

@@ -57,7 +57,7 @@ check("V8", "a visit can't start in the past", req(ARJUN, { fromDate: "2026-12-1
 { const e = fresh("2026-11-20", "10:00"); const r = req(ARJUN, { fromDate: "2026-11-25", toDate: "2026-11-25" }, e); check("V9", "before the shift rules start (1 Dec 2026) a visit is allowed (CV1b: it counts under today's rules too)", r.ok && r.record.dates[0] === "2026-11-25", r.ok ? "" : r.error); n0 = fresh(); }
 { const id = (S.addUser(ADMIN, { name: "New Joiner", email: "nj.v@northwind.com", department: "ENG", designation: "Software Engineer", role: "emp", dateOfJoining: "5 Jan 2027", employmentType: "Full-time" }), S.getAllUsers().find((u) => u.email === "nj.v@northwind.com").id);
   const r = V.assignVisit(PRIYA, [id], { ...FIELDS, fromDate: "2026-12-22", toDate: "2026-12-22" }, n0);
-  check("V10", "before the person's joining date is refused (the employment period)", !r.ok && /joins on 2027-01-05/.test(r.error), r.error);
+  check("V10", "before the person's joining date is refused (the employment period)", !r.ok && /joins on 5 Jan 2027/.test(r.error) /* QA-FIX 37 (behaviour): messages name days as the pages do */, r.error);
   check("V11", "from the joining date it is allowed", V.assignVisit(PRIYA, [id], { ...FIELDS, fromDate: "2027-01-05", toDate: "2027-01-06" }, n0).ok); }
 { const lv = L.applyLeave(ADMIN, { type: "casual", from: "2026-12-23", to: "2026-12-24", duration: "full", reason: "Family function" });
   const r = req(ADMIN, { fromDate: "2026-12-24", toDate: "2026-12-24" }, n0);

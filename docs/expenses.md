@@ -14,6 +14,12 @@
 
 ## A claim
 
+QA-FIX (2026-12-29), decided by the usual practice: the rules stay as they are (a claim up to `leaveRules().claimBackDays` days back, 60 by
+default, marked late after `EXPENSE_POLICY.claimWithinDays`; a missing receipt above `EXPENSE_POLICY.receiptAbove` is a warning, never a
+refusal), and the policy card and the claim form read those same settings: "Warned above ₹500 without a receipt". No copy of a number in
+the page. A claim's sending, each approval step, a rejection, the payment and a cancellation are in the audit log (`claim-*`).
+
+
 - **Fields:** `{ id, userId, category, amount, date, reason, receipt, status, stage, managerId, appliedOn, history }`.
   - `receipt` is the receipt's name. Since FS1 the file itself is kept through `data/files.js` (kind `expense-payslip`, linked to the claim; see [files.md](files.md)); claims from before keep only their text, shown as "Entered as text".
 - **Status:** pending → approved → paid; or rejected, or cancelled.

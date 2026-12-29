@@ -47,6 +47,8 @@ import { permissionsOf } from "../config/roles.js";
 import { routeFor, decidesRoute, noteEscalatedDecision } from "./approvers.js";   // MG1
 import { workflowStamp, needsRejectNote } from "./workflow-settings.js";   // AD2: the rules in force when a request is sent
 import { logEvent } from "./audit-trail.js";   // FIN: the cancellation of an approved claim
+import { auditRequest, stepWords, stageWord } from "./request-audit.js";   // QA-FIX 41: each step on the audit trail
+import { dayText, rangeText, monthText, daysText as dayList } from "./day-text.js";   // QA-FIX 37: dates in messages as the pages write them
 
 // ---------- seed ----------
 
@@ -197,7 +199,7 @@ export function submitExpense(userId, fields = {}, opts = {}) {
   const age = dayNumber(today) - dayNumber(date);
   if (age < 0) return fail("The date can't be in the future.", "date");
   const backDays = Number.isInteger(opts.claimBackDays) && opts.claimBackDays > 0 ? opts.claimBackDays : null;
-  if (backDays !== null && age > backDays) return fail(`This spending is ${age} days old. Claims can go back at most ${backDays} days, so the earliest date today is ${isoBack(today, backDays)}.`, "date");
+  if (backDays !== null && age > backDays) return fail(`This spending is ${age} days old. Claims can go back at most ${backDays} days, so the earliest date today is ${dayText(isoBack(today, backDays))}.`, "date");
   if (backDays === null && age > EXPENSE_POLICY.claimWithinDays) return fail(`Claims must be sent within ${EXPENSE_POLICY.claimWithinDays} days of the spending.`, "date");
   const late = backDays !== null && age > EXPENSE_POLICY.claimWithinDays;
   if (!reason) return fail("Reason is required.", "reason");
@@ -227,6 +229,7 @@ export function submitExpense(userId, fields = {}, opts = {}) {
   }
 
   const result = expenses.add({ ...draft, status, stage, history });
+  auditRequest(result, { kind: "claim-sent", actorId: user.id, step: `${draft.category}, ${dayText(draft.date)}${status === "approved" ? "; approved automatically" : ""}` });
   return result.ok ? { ...result, advisories } : result;
 }
 
@@ -251,7 +254,11 @@ export function decideExpense(claimId, deciderUserId, deciderRole, decision, not
   if (decision === "reject" && !text && needsRejectNote(claim)) return fail("Add a note saying why the claim is rejected.", "note");
   // MG1: an escalated item decided by the new approver is recorded (approval-escalated)
   const route = claim.stage === "manager" ? routeOf(claim) : null;
-  const logged = (res) => { if (res.ok) noteEscalatedDecision(route, deciderUserId, claim.userId, `Expense claim ${claim.id}`); return res; };
+  const logged = (res) => {
+    if (res.ok) noteEscalatedDecision(route, deciderUserId, claim.userId, `Expense claim ${claim.id}`);
+    const no = res.record?.status === "rejected";
+    return auditRequest(res, { kind: no ? "claim-rejected" : "claim-approved", actorId: deciderUserId, step: no ? `${stageWord(claim.stage)} step rejected` : stepWords(claim.stage, res.record ?? {}) });
+  };
 
   const now = new Date().toISOString();
   const entry = { stage: claim.stage, byUserId: deciderUserId, decision: decision === "approve" ? "approved" : "rejected", at: now, note: text };
@@ -282,7 +289,7 @@ export function payExpense(claimId, payerUserId) {
   if (byApprover && !approverMustPay(claim)) return fail("Whoever gave the final approval can't also pay the claim while someone else can.");
 
   const entry = { stage: "payment", byUserId: payerUserId, decision: "paid", at: new Date().toISOString(), note: byApprover ? APPROVER_PAID : "" };
-  return expenses.update(claimId, { status: "paid", stage: "done", history: [...claim.history, entry] });
+  return auditRequest(expenses.update(claimId, { status: "paid", stage: "done", history: [...claim.history, entry] }), { kind: "claim-paid", actorId: payerUserId, step: "paid" });
 }
 
 // Only the person who sent it, only while it's waiting for approval.
@@ -292,7 +299,7 @@ export function cancelExpense(claimId, userId) {
   if (claim.userId !== userId) return fail("Only the person who sent this claim can cancel it.");
   if (claim.status !== "pending") return fail(`This claim is already ${claim.status}, so it can't be cancelled.`);
   const entry = { stage: claim.stage, byUserId: userId, decision: "cancelled", at: new Date().toISOString(), note: "" };
-  return expenses.update(claimId, { status: "cancelled", stage: "done", history: [...claim.history, entry] });
+  return auditRequest(expenses.update(claimId, { status: "cancelled", stage: "done", history: [...claim.history, entry] }), { kind: "claim-cancelled", actorId: userId, step: `cancelled at the ${stageWord(claim.stage)} step` });
 }
 
 // ---------- reads (always deep copies) ----------

@@ -3,6 +3,7 @@
 // (leave-policy:edit) edits a band's numbers through the module's own checks, sets the day the policy starts (data/pay-settings.js:
 // never in the past; leave already taken is never rewritten) and closes a leave year (once, after it has ended; the page
 // shows what will be carried forward and paid out before asking). The history lists every change. Nothing is worked out here.
+import { localDayOf } from "../../../assets/js/data/day-text.js";   // QA-FIX 45: the local day, not the UTC one
 import { useLayoutEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { leavePolicy, updateLeavePolicy, closeLeaveYear, yearClose, leavePolicyAudit, leaveAccount, tenureBand, bandPolicy, LEAVE_BANDS, BAND_LABEL } from "../../../assets/js/data/leave-policy.js";
@@ -163,7 +164,7 @@ function Content() {
         {closed.length > 0 && <ul id="lp-closed">{closed.map(([y, c]) => <li key={y}>{`${y}: closed by ${c.closedByName} on ${formatDay(c.closedOn, true)}`}</li>)}</ul>}
       </Card>
       <Card id="leave-history" title="History of changes">
-        {history.length ? <ul id="lp-history">{history.map((h) => <li key={`${h.at}${h.what}`}>{`${formatDay(h.at.slice(0, 10), true)}: ${h.who}. ${h.what}`}</li>)}</ul> : <p className="text-muted" id="lp-history-none">No changes yet: these are the sample numbers.</p>}
+        {history.length ? <ul id="lp-history">{history.map((h) => <li key={`${h.at}${h.what}`}>{`${formatDay(localDayOf(h.at), true)}: ${h.who}. ${h.what}`}</li>)}</ul> : <p className="text-muted" id="lp-history-none">No changes yet: these are the sample numbers.</p>}
       </Card>
       <EditRule key={edit ? `${edit.band}${edit.type}` : "none"} edit={edit} onClose={() => setEdit(null)} />
     </>

@@ -215,7 +215,7 @@ const liveRefusal = approvedLeave("EMP-1008", { type: "casual", from: "2026-10-2
 const lateLeave = approvedLeave("EMP-1008", { type: "casual", from: "2026-10-21", to: "2026-10-21" }, L10V0);
 LATER();
 const clash = day("EMP-1008", "2026-10-21");
-check("D16", "leave over an existing check-in is refused now (round 10V); made before 10V, the check-in wins (present), conflict:true, leave shown", liveRefusal.error === "You checked in on 2026-10-21, so leave can't cover that day. If the check-in times are wrong, ask for a correction instead." && lateLeave.ok && clash.status === "present" && clash.conflict && clash.leave.type === "casual",
+check("D16", "leave over an existing check-in is refused now (round 10V); made before 10V, the check-in wins (present), conflict:true, leave shown", liveRefusal.error === "You checked in on 21 Oct 2026, so leave can't cover that day. If the check-in times are wrong, ask for a correction instead." && lateLeave.ok && clash.status === "present" && clash.conflict && clash.leave.type === "casual",
   `${brief(clash)} conflict=${clash.conflict}`);
 check("D17", "summaryFor that day counts Kabir as present, not on leave, and 1 conflict", A.summaryFor("2026-10-21").conflicts === 1 && A.teamFor("2026-10-21").find((d) => d.userId === "EMP-1008").status === "present");
 

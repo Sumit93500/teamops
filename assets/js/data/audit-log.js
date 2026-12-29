@@ -31,7 +31,9 @@ const RULES = [
   ["Assets and IT", /^(stock-|asset-|vendor-|it-|licence-|seat-)/],
   ["Tasks and news", /^(task-|announcement-|nova-action$)/],   // NV2: an action confirmed in Nova
   ["Admin", /^leave-rules-changed$/],   // FIN: the leave rules are a setting
-  ["Leave", /^(short-leave-|cancel-)/],   // FIN: short leave; cancel-* is an approved leave or claim being cancelled (the row says which)
+  ["Leave", /^(short-leave-|cancel-|leave-)/],   // QA-FIX 41: leave-sent ... (leave-rules-changed is matched above, as Admin)
+  ["Money", /^claim-/],   // QA-FIX 41
+  ["Attendance", /^correction-/],   // QA-FIX 41 (shift-assigned ... are Attendance by the rule above)   // FIN: short leave; cancel-* is an approved leave or claim being cancelled (the row says which)
 ];
 export const areaOf = (kind) => (AUDIT_KINDS.includes(kind) ? RULES.find(([, re]) => re.test(kind))?.[0] ?? "Other" : "Other");
 export const labelOf = (kind) => AUDIT_LABEL[kind] ?? kind;

@@ -173,7 +173,7 @@ const before = count();
 const cases = [
   ["weekend only", { type: "casual", from: "2026-10-03", to: "2026-10-04" }, "to-date", "Those dates are all weekends or holidays, so there's nothing to take."],
   ["reversed dates", { type: "casual", from: "2026-11-06", to: "2026-11-02" }, "to-date", "The end date can't be before the start date."],
-  ["overlap with own pending LV-2201", { type: "casual", from: "2026-10-05", to: "2026-10-06" }, "from-date", "These dates overlap your pending request LV-2201 (2026-10-05 to 2026-10-05)."],
+  ["overlap with own pending LV-2201", { type: "casual", from: "2026-10-05", to: "2026-10-06" }, "from-date", "These dates overlap your pending request LV-2201 (5 Oct 2026)." /* QA-FIX 37 (behaviour): messages name days as the pages do */],
   ["half day over two dates", { type: "casual", from: "2026-11-03", to: "2026-11-04", duration: "first-half" }, "duration", "A half day must start and end on the same date."],
   ["whitespace reason", { type: "casual", from: "2026-11-02", to: "2026-11-02", reason: "   " }, "leave-reason", "Reason is required."],
 ];

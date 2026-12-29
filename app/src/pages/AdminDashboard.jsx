@@ -4,6 +4,7 @@
 // person (the approval card's Review), headcount by department, recent activity (by permission, as before), and today's
 // attendance (search, department, 10 a page, Export). Rows and list items come from the old builders (ui/Nodes.jsx), so
 // their markup, words and the CSV export are the old page's own.
+import { localDayOf } from "../../../assets/js/data/day-text.js";   // QA-FIX 45: the local day, not the UTC one
 import { useEffect, useState } from "react";
 import { bump } from "../data/bus.js";
 import { Link } from "react-router-dom";
@@ -63,7 +64,7 @@ const ICONS = {
 };
 
 // ---------- pending approvals (admin-dashboard.js renderApprovals) ----------
-const sentOn = (request) => request.appliedOn ?? (request.requestedAt ? localDateOf(request.requestedAt) : request.enteredAt.slice(0, 10));
+const sentOn = (request) => request.appliedOn ?? (request.requestedAt ? localDateOf(request.requestedAt) : localDayOf(request.enteredAt));
 const APPROVAL_TEXT = {
   itApprovals: (r) => [`IT request: ${r.title}`, `${IT_TYPES[r.type]?.label ?? r.type}, raised by ${nameOf(r.requesterId)}`],   // IT2
   leave: (r) => [`${nameOf(r.userId)}, ${typeLabel(r.type).toLowerCase()}`, `${requestDates(r)}, ${formatDays(r.days)}`],

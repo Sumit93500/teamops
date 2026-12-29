@@ -18,6 +18,7 @@
 //   REPORT_GROUPS  reportsFor(viewerId) -> [{ id, title, group, about, columns, filters, scope: "everyone" | "your team" }]
 //   runReport(viewerId, id, filters) -> { ok, id, title, columns, rows, scope, filters } | { ok: false, error }
 //   reportCsv(viewerId, id, filters, columns?) -> { ok, name, count, text } and an audit row "report-exported" (AD1)   savedFilters(userId, id)   saveFilters(userId, id, filters)   clearSavedFilters(userId, id)
+import { localDayOf } from "./day-text.js";   // QA-FIX 45: the local day, not the UTC one
 import { load, save } from "../core/storage.js";
 import { getAllUsers, getUser, getAllDepartments, joiningDate, leavingDate } from "./store.js";
 import { hasPermission } from "../config/roles.js";
@@ -149,7 +150,7 @@ const DEFS = [
     run: () => allFunds().filter((x) => x.active).map((x) => ({ fund: x.name, scope: fundScopeWords(x), float: x.float, balance: balanceOf(x.id), low: balanceOf(x.id) <= lowMarkOf(x) ? "Low" : "" })).sort((a, b) => a.fund.localeCompare(b.fund)) },
   { id: "letters-issued", title: "Letters issued", group: "Documents", permission: "letters:issue", about: "Letters issued in a period.",
     columns: [col("number", "Number"), col("person", "Person"), col("template", "Letter"), col("issuedBy", "Issued by"), col("date", "Issued on", "date"), col("status", "Status")], filters: dateFilters,
-    run: (f, v) => (issuedLetters(v.id) ?? []).map((l) => ({ number: l.number, person: l.candidateId ? `Candidate ${l.candidateId}` : letterPerson(l), template: l.templateName, issuedBy: getUser(l.issuedBy)?.name ?? l.issuedBy, date: String(l.issuedAt).slice(0, 10), status: l.voidedAt ? "Voided" : "Issued" }))
+    run: (f, v) => (issuedLetters(v.id) ?? []).map((l) => ({ number: l.number, person: l.candidateId ? `Candidate ${l.candidateId}` : letterPerson(l), template: l.templateName, issuedBy: getUser(l.issuedBy)?.name ?? l.issuedBy, date: localDayOf(l.issuedAt), status: l.voidedAt ? "Voided" : "Issued" }))
       .filter((r) => r.date >= f.from && r.date <= f.to).sort((a, b) => a.date.localeCompare(b.date) || a.number.localeCompare(b.number)) },
   { id: "policy-acknowledgements", title: "Company document acknowledgements", group: "Documents", permission: "documents:manage", about: "Who has and who has not acknowledged the current version of each company document (Documents page) that asks for it. The Policy Library's own is Policy Library acknowledgement status.",   // OX1; RT4a: the title (the id is kept)
     columns: [col("document", "Document"), col("version", "Version", "number"), col("person", "Person"), col("department", "Department"), col("status", "Status"), col("date", "Acknowledged on", "date")],

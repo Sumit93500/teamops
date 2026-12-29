@@ -3,6 +3,7 @@
 // comes back into focus (data/bus.js), so nothing needs a reload. The numbers: open requests, awaiting an Admin's approval, the person's
 // own queue, licences renewing in 30 days, offboarding due (open offboarding requests, and anyone who left with none). Then open requests by type and by status, the latest changes, what is overdue, the queue,
 // and the latest changes. For IT (it:requests-handle) and the Admin (it:approve).
+import { localDayOf } from "../../../assets/js/data/day-text.js";   // QA-FIX 45: the local day, not the UTC one
 import { Link } from "react-router-dom";
 import { itSummary, overdueRequests, requestsFor, exitsWithoutOffboarding, slaHours } from "../../../assets/js/data/it-desk.js";
 import { expiringRenewals } from "../../../assets/js/data/licences.js";
@@ -83,7 +84,7 @@ function Content() {
         {d.recent.length === 0 ? <p className="text-muted text-sm">Nothing has happened yet.</p> : (
           <ul className="dh-list" id="it-recent">
             {d.recent.map((r) => (
-              <li key={r.id} className="dh-list__item"><Link to={`${pageUrl(IT_REQUEST)}?id=${encodeURIComponent(r.id)}`}>{r.title}: {STATUSES[r.status]?.label ?? r.status}, {formatDay(latest(r).slice(0, 10), true)}</Link></li>
+              <li key={r.id} className="dh-list__item"><Link to={`${pageUrl(IT_REQUEST)}?id=${encodeURIComponent(r.id)}`}>{r.title}: {STATUSES[r.status]?.label ?? r.status}, {formatDay(localDayOf(latest(r)), true)}</Link></li>
             ))}
           </ul>
         )}

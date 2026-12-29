@@ -88,7 +88,8 @@ const mgr = (mod, id) => { const r = mod.getRequest(id), m = S.getUser(r.manager
 const hr = (mod, id, decision = "approve", note = "") => safe(() => mod.decideLeave(id, PRIYA, "hr", decision, note));
 const req = (id) => L.getRequest(id);
 const casual = (id) => L.balanceFor(id, 2026, 11).casual;
-const NOTE = (name, days, many = false) => `This request no longer matches the attendance record: ${name} wasn't working here on ${days}, so leave can't cover ${many ? "those days" : "that day"}.`;
+const QDAY = (s) => String(s).replace(/(\d{4})-(\d{2})-(\d{2})/g, (_, y, m, d) => `${Number(d)} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(m) - 1]} ${y}`);   // QA-FIX 37 (behaviour; messages name days as the pages do, data/day-text.js)
+const NOTE = (name, days, many = false) => `This request no longer matches the attendance record: ${name} wasn't working here on ${QDAY(days)}, so leave can't cover ${many ? "those days" : "that day"}.`;
 // Rohan's request for 11-12 Nov, sent Mon 2 Nov (his days then), past the manager stage.
 function rohanSent() { seeded(); setNow(2026, 11, 2); const id = send(ROHAN, "2026-11-11", "2026-11-12"); setup(mgr(L, id), "manager"); return id; }
 
@@ -159,7 +160,7 @@ const snapK = new Map(mem);
 const k1 = errOf(hr(L, id));
 mem.clear(); for (const [k, v] of snapK) mem.set(k, v);
 const k1old = errOf(hr(OLDL, id));
-check("K1", "a check-in recorded since (10V): the same refusal as before", k1 === k1old && /^This request no longer matches the attendance record: Arjun Kapoor checked in on 2026-11-18/.test(k1), j([k1, k1old]));
+check("K1", "a check-in recorded since (10V): the same refusal as before", k1 === QDAY(k1old) /* QA-FIX 37 */ && /^This request no longer matches the attendance record: Arjun Kapoor checked in on 18 Nov 2026/.test(k1) /* QA-FIX 37 */, j([k1, k1old]));
 // Both at once: Arjun sends 2 Nov on 30 Oct, checks in 2 Nov, then his joining date moves to 3 Nov: the day reads
 // "not-joined", so that's the answer, not the check-in.
 seeded(); setNow(2026, 10, 30, 19);
@@ -229,7 +230,7 @@ const pagesNow = walk("./html-pre14A").filter((f) => f.endsWith(".html"));   // 
 check("X2", "no page and no css changed", j(pagesNow) === j(walk("./html-pre12J").filter((p) => p.endsWith(".html"))) && pagesNow.every((p) => srcAt("./html-pre12W", p) === srcAt("./html-pre12J", p))
   && walk("./css-pre12J").every((p) => srcAt("./css-pre13U", p) /* Round 13U (layout; was the live css): read from the frozen css-pre13U (office-os cad5061); the live css: cssguard.mjs C1-C3 */ === srcAt("./css-pre12J", p)));
 const now = srcAt("./js", "data/leave-store.js"), pre = srcAt("./js-pre12J", "data/leave-store.js");
-check("X3", "CRLF with no final newline; no import changed", !now.endsWith("\n") && !/(^|[^\r])\n/.test(now) && j(now.match(/^import .*$/gm).filter((l) => !/"\.\/(approvers|workflow-settings|audit-trail)\.js"/.test(l)) /* FIN (C15; data/audit-trail.js imports only core/storage, no cycle); MG1 (layout; MG1 imports data/approvers.js); AD2 (layout; data/workflow-settings.js) */) === j(pre.match(/^import .*$/gm)));
+check("X3", "CRLF with no final newline; no import changed", !now.endsWith("\n") && !/(^|[^\r])\n/.test(now) && j(now.match(/^import .*$/gm).filter((l) => !/"\.\/(approvers|workflow-settings|audit-trail|request-audit|day-text)\.js"/.test(l) /* QA-FIX 37, 41 (layout) */) /* FIN (C15; data/audit-trail.js imports only core/storage, no cycle); MG1 (layout; MG1 imports data/approvers.js); AD2 (layout; data/workflow-settings.js) */) === j(pre.match(/^import .*$/gm)));
 const fnText = (s, name) => { const i = s.search(new RegExp(`(export )?function ${name}\\b`)); return i < 0 ? null : s.slice(i, s.indexOf("\r\n}\r\n", i)); };
 // P5 (2026-11-14) gave applyLeave an opts.policy on purpose (data/leave-policy.js's binding policy); X4 takes exactly those four
 // edits out (and requires all four) before comparing, so any other change to applyLeave still fails here.
@@ -237,9 +238,13 @@ const p5Edits = [", fields = {}, opts = {}) {", " && over.length && !opts.policy
 const un5 = now.replace(p5Edits[0], ", fields = {}) {").replace(p5Edits[1], " && over.length) {").replace(/\r\n  const underPolicy = opts\.policy \? [^\r]*/, "").replace(p5Edits[3], ", history,")
   .replace('const stage = managerId || approverFor(user.id, "leave").approverId ? "manager" : "hr";   // MG1: or a manager further up', 'const stage = managerId ? "manager" : "hr";');   // MG1 (layout; applyLeave's stage at sending also asks data/approvers.js: mg1.mjs)
 const un6 = un5.replace(', ...workflowStamp("leave"),', ",");   // AD2 (behaviour; a request keeps the rules it was sent under once an Admin changed them: ad2.mjs W)
+// QA-FIX 41 (behaviour; each step on the audit trail through data/request-audit.js) and 37 (behaviour; the overlap message's days): taken out
+// exactly, so any other change to applyLeave or cancelLeave still fails here
+const un7 = un6.replace(/\r\n  auditRequest\(result, \{ kind: "leave-sent"[^\r]*/, "").replace(/return auditRequest\((leave\.update\(requestId, \{ status: "cancelled"[^\r]*?\] \}\)), \{ kind: "leave-withdrawn"[^\r]*?\}\);/, "return $1;")
+  .replace("(${rangeText(overlap.from, overlap.to)})", "(${overlap.from} to ${overlap.to})");
 const kept = ["applyLeave", "notTheirDays", "checkedInDays", "overAllowance", "balanceFor", "cancelLeave", "workingDays"];
 check("X4", "only decideLeave changes (12I's notTheirDays reused as it is); applyLeave, the check-in and balance re-checks' helpers as they were",
-  kept.every((f) => fnText(un6, f) !== null && fnText(un6, f) === fnText(pre, f)) && p5Edits.every((e) => now.includes(e)) && fnText(now, "decideLeave") !== fnText(pre, "decideLeave"), kept.filter((f) => fnText(un6, f) !== fnText(pre, f)).join(","));
+  kept.every((f) => fnText(un7, f) !== null && fnText(un7, f) === fnText(pre, f)) && p5Edits.every((e) => now.includes(e)) && fnText(now, "decideLeave") !== fnText(pre, "decideLeave"), kept.filter((f) => fnText(un7, f) !== fnText(pre, f)).join(","));
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exitCode = failed ? 1 : 0;

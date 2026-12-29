@@ -50,6 +50,26 @@ The last React round fixed what a full hand test found, across every role:
 - **Forms.** Every pop-up keeps its title and buttons on screen with only the middle scrolling, the page behind stays still, and every field
   has one border, focus ring, error and disabled look. A Help icon sits in the top bar.
 
+## QA-FIX: the 29 Dec UAT pass (December 2026)
+
+Fifteen findings (#35 to #49) fixed at their cause:
+
+- **One number, one place.** Every leave balance comes from `data/leave-balance.js` (My leave, the employee dashboard, Apply leave and
+  Nova). "Open requests" and "N of your requests wait" read one list, My requests' Pending tab (`app/src/data/myRequests.js`). The
+  dashboard's Updates panel reads the bell's own notices, cancellations included.
+- **Dates.** Messages write days as the pages do ("29 Dec 2026", `data/day-text.js`), and a stored moment is shown on its local calendar
+  day, never its UTC one (`localDayOf`).
+- **Forms.** Apply leave and Change password name each missing field under it, like every other form, instead of the browser's tooltip.
+- **Expense policy card.** It reads the claim window and the receipt threshold from the settings the rules use: "Warned above ₹500 without
+  a receipt", claims up to 60 days back (marked late after 30).
+- **Audit log.** Leave, claims, attendance corrections and shift assignments write who, what and when at every step, through one helper
+  (`data/request-audit.js`), next to the asset, delegation and resignation entries that were already there.
+- **Approvals.** A resignation always goes manager, then HR: "Waiting for HR" after the first approval, Approved only after HR's. An
+  escalated request keeps naming the original approver while a delegation is active.
+- **Assets.** Issuing an asset from Inventory or Asset assignment closes the person's open asset request for that kind of asset (done,
+  with the tag). The take-back dialog says "who has left" only when it is true.
+- **Phones.** At 375 px no page scrolls sideways: tab strips scroll inside themselves, filter bars and Settings rows fit their card.
+
 ## Quality
 
 - Every React page has a harness that drives it in a real browser as every role that sees it, reading meaning (words, attributes,

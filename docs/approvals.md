@@ -74,6 +74,10 @@ Stored in `officeos:delegations` as `{ version: 1, next, list: [{ id "DG-n", fro
 
 ## Escalation
 
+QA-FIX (2026-12-29): while a delegation is active, an escalated request still names the original approver: `route.escalated.fromId` is
+the delegator, and `coverId` the cover (who may still decide, as `previousId`). "Escalated from Sneha Rao after 2 working days".
+
+
 `routeFor({ userId, kind, sentOn }, day)` is the resolver's answer plus `escalated { fromId, days, waited } | null` and `previousId`.
 
 - Working days are counted after the later of the day the request reached the manager stage and `ESCALATION_FROM` (2026-12-08, the day MG1

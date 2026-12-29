@@ -22,6 +22,7 @@ import { logEvent } from "./audit-trail.js";
 import { dayNumber, dayOffChecker } from "./holidays.js";
 import { requestsFor, PAST_DAY_WINDOW } from "./leave-store.js";
 import { todayLocal } from "./approvers.js";
+import { dayText, rangeText, monthText, daysText as dayList } from "./day-text.js";   // QA-FIX 37: dates in messages as the pages write them
 
 const KEY = "leave-rules";
 const SL_KEY = "short-leave";
@@ -114,7 +115,7 @@ export function takeShortLeave(userId, fields = {}, today = todayLocal()) {
   if (onLeave) return fail(`You have asked for leave on that day (${onLeave.id}).`, "date");
   const used = shortLeavesInMonth(user.id, date.slice(0, 7));
   if (used.length >= rules.shortLeave.perMonth) {
-    return fail(`You have used your ${rules.shortLeave.perMonth === 1 ? "short leave" : `${rules.shortLeave.perMonth} short leaves`} for ${monthName(date)} (on ${used.map((r) => r.date).join(", ")}).`, "date");
+    return fail(`You have used your ${rules.shortLeave.perMonth === 1 ? "short leave" : `${rules.shortLeave.perMonth} short leaves`} for ${monthName(date)} (on ${dayList(used.map((r) => r.date))}).`, "date");
   }
   const box = readSl();
   const record = { id: `SL-${box.next}`, userId: user.id, date, part, hours: rules.shortLeave.hours, reason, status: "taken", at: new Date().toISOString() };

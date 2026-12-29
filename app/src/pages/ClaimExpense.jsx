@@ -158,7 +158,7 @@ export default function ClaimExpense() {
                   onChange={(v) => { setReceipt(v); if (error?.field === "receipt") setError(null); }} error={error?.field === "receipt" ? error.message : undefined}
                   hint={missing
                     ? `Claims above ${rupees(EXPENSE_POLICY.receiptAbove)} need a receipt. You can still send it, but it may be rejected without one. ${pickerHint("expense-payslip")}`
-                    : `Needed above ${rupees(EXPENSE_POLICY.receiptAbove)}. ${pickerHint("expense-payslip")} Seen by you, your manager, HR and Finance; it can't be changed once the claim is sent.`} />
+                    : `Warned above ${rupees(EXPENSE_POLICY.receiptAbove)} without a receipt. ${pickerHint("expense-payslip")} Seen by you, your manager, HR and Finance; it can't be changed once the claim is sent.`} />
                 <span className="visually-hidden" id="expense-receipt-hint" data-missing={String(missing)}>{missing ? "A receipt is expected for this amount." : ""}</span>
               </div>
               <div className="form-field form-field--full">

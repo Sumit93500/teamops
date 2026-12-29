@@ -10,6 +10,7 @@ import { getCurrentUserId } from "../../../assets/js/core/auth.js";
 import { csvColumns, initExports } from "../../../assets/js/ui/csv-export.js";
 import { getUser } from "../../../assets/js/data/store.js";
 import { EXPENSE_POLICY, CATEGORY_KEYS, needsReceipt } from "../../../assets/js/data/expenses.js";
+import { leaveRules } from "../../../assets/js/data/leave-rules.js";   // QA-FIX 40: claimBackDays, the age a claim is refused at
 import { allExpenses, payExpense, pendingFor, payableFor, waitingOn, expenseTotals, averageProcessingDays } from "../../../assets/js/data/expenses-store.js";
 import { STAGE_NAME, categoryLabel, chainText } from "../../../assets/js/ui/expense-view.js";
 import { formatDay, localDateOf, plural, nameOf, departmentName } from "../../../assets/js/ui/leave-view.js";
@@ -112,8 +113,12 @@ export default function Expenses() {
   const spend = expenseSpendChart(d.claims);
   // the policy card
   const chain = chainText();
-  const policy = [["Every claim", chain.always], [`Above ${rupees(EXPENSE_POLICY.adminAbove)}`, `Then ${chain.extra} too`], ["Receipt needed above", rupees(EXPENSE_POLICY.receiptAbove)],
-    ["Claim within", `${EXPENSE_POLICY.claimWithinDays} days of spending`], ["Paid", `Within ${EXPENSE_POLICY.payWithinWorkingDays} working days (target)`]];
+  // QA-FIX 40/49: the numbers the rules use, read from their one setting each: the leave rules' claimBackDays (older is refused,
+  // expenses-store.js), EXPENSE_POLICY.claimWithinDays (older is sent marked "Late claim") and receiptAbove (above it, a claim without a
+  // receipt is sent with a warning, never refused)
+  const backDays = leaveRules().claimBackDays;
+  const policy = [["Every claim", chain.always], [`Above ${rupees(EXPENSE_POLICY.adminAbove)}`, `Then ${chain.extra} too`], ["Receipt", `Warned above ${rupees(EXPENSE_POLICY.receiptAbove)} without a receipt`],
+    ["Claim within", `${backDays} days of spending (marked late after ${EXPENSE_POLICY.claimWithinDays})`], ["Paid", `Within ${EXPENSE_POLICY.payWithinWorkingDays} working days (target)`]];
   // the alert: the oldest pending claim above the Admin limit
   const big = tabClaims(d.claims, "pending").find((c) => c.amount > EXPENSE_POLICY.adminAbove);
   const lead = big && `${nameOf(big.userId)}'s ${rupees(big.amount)} claim is above ${rupees(EXPENSE_POLICY.adminAbove)}.`;

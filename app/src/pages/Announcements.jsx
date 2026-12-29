@@ -3,6 +3,7 @@
 // announcement notices read. Data: data/announcements.js (the store decides who sees what; this only draws it).
 // OX1: an office audience, importance (a colour and a word), a start date, drafts, "needs a read confirmation", the words before an edit, a search,
 // what is new to you, and "42 of 60 read" for whoever posted it. Drafts, scheduled and ended posts are the poster's own.
+import { localDayOf } from "../../../assets/js/data/day-text.js";   // QA-FIX 45: the local day, not the UTC one
 import { useEffect, useRef, useState } from "react";
 import { announcementsFor, allAnnouncements, postAnnouncement, editAnnouncement, setAnnouncementPinned, endAnnouncement, markAnnouncementRead, mayPost, audienceCount, saveAnnouncementDraft, publishAnnouncement, readStateOf, confirmAnnouncement, readCountOf, IMPORTANCE, ANNOUNCEMENT_LIMITS } from "../../../assets/js/data/announcements.js";
 import { getUser } from "../../../assets/js/data/store.js";
@@ -20,7 +21,7 @@ import { AskDialog } from "../ui/it.jsx";
 import "../design/posts.css";
 
 const PAGE = "announcements/announcements.html";
-const dateOf = (iso) => formatDay(String(iso).slice(0, 10), true);
+const dateOf = (iso) => formatDay(localDayOf(iso), true);
 const nameOf = (id) => getUser(id)?.name ?? "Someone";
 
 const audienceText = (a) => (a === "everyone" ? "To everyone" : `To ${audienceWords(a)}`);

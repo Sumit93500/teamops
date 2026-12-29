@@ -12,6 +12,7 @@
 // accounts:unlock; the account's events for an Admin). The old Reset password toast is gone (the Account card does it).
 // Managers open their direct reports' profiles (team fields, leave) and Finance opens anyone's (team and pay fields): the
 // app's own rule (RequireRoute), so the old site's guard is unchanged.
+import { localDayOf } from "../../../assets/js/data/day-text.js";   // QA-FIX 45: the local day, not the UTC one
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { getUser, getAllDepartments, deactivateUser, reactivateUser, deleteUser, deleteProblem, leavingDate, leavingPeriods } from "../../../assets/js/data/store.js";
@@ -156,7 +157,7 @@ function Devices({ user }) {
       footer={DEVICE_NOTE}>
       {!list.ok ? <p className="ds-hint">{list.error}</p>
         : list.records.length === 0 ? <p className="ds-hint">No devices registered yet.</p>
-          : <Kv rows={list.records.map((d) => [d.label, `Registered ${formatDay(d.registeredAt.slice(0, 10), true)}, last used ${formatDay(d.lastUsedAt.slice(0, 10), true)}`])} />}
+          : <Kv rows={list.records.map((d) => [d.label, `Registered ${formatDay(localDayOf(d.registeredAt), true)}, last used ${formatDay(localDayOf(d.lastUsedAt), true)}`])} />}
     </Card>
   );
 }

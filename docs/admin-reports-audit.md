@@ -69,6 +69,15 @@ Neither is written until someone uses it. No existing record is rewritten.
 
 ## New audit kinds
 
+QA-FIX (2026-12-29): requests log every step through one helper, `data/request-audit.js` `auditRequest(res, { kind, actorId, step })`,
+called from the stores' own action handlers once the change is saved (it never fails the action): `leave-sent`, `leave-approved` (the
+step: "Manager step approved; now with HR", or "; final"), `leave-rejected`, `leave-withdrawn`; `claim-sent`, `claim-approved`,
+`claim-rejected`, `claim-paid`, `claim-cancelled`; `correction-requested`, `correction-approved`, `correction-rejected`,
+`correction-cancelled`; `shift-assigned`, `shift-assignment-ended`, `shift-assignment-cancelled`. The log's areas: `leave-` under Leave,
+`claim-` under Money, `correction-` under Attendance. Asset issue and take-back, delegation set and ended, and the resignation's steps
+were logged already.
+
+
 | kind | detail |
 |---|---|
 | `report-disabled`, `report-enabled`, `report-recommended`, `report-unrecommended` | `report <id>` |

@@ -469,6 +469,28 @@ export function fulfilAssetRequest(actorId, requestId, assetTag, { condition = "
   return { ok: true, assetTag: res.record.tag };
 }
 
+// QA-FIX 47: IT (or an Admin) issues an asset straight from Inventory or Asset assignment. Handing it over fulfils the person's oldest
+// open asset request for that kind of asset (open, in progress or approved; not one waiting for or refused at an approval): it closes as
+// done with the tag, as fulfilAssetRequest closes it, and the requester is told. None: the asset is still issued and nothing else changes.
+// The issue itself is the authorised act (assets:issue), so no IT assignment or override is needed. -> issueAsset's answer, plus
+// linkedRequestId when a request closed.
+export function issueAssetLinked(actorId, assetTag, fields = {}, now = Date.now()) {
+  const res = issueAsset(actorId, assetTag, fields, now);
+  if (!res.ok) return res;
+  const personId = String(fields.personId ?? "");
+  const open = readItBox().requests
+    .filter((x) => x.type === "asset-request" && (x.subjectPersonId ?? x.requesterId) === personId && ["open", "in-progress", "approved"].includes(x.status) && x.payload?.category === res.record.category)
+    .sort((x, y) => String(x.createdAt).localeCompare(String(y.createdAt)))[0];
+  if (!open) return res;
+  const b = readItBox(), r = findReq(b, open.id), actor = getUser(actorId), summary = `Issued ${res.record.tag} to ${personId} from the asset register`;
+  if (r.status === "open") move(b, r, "in-progress", actor.id, "", now);
+  finish(b, r, actor, summary, null, now);
+  r.closedNote = res.record.tag;
+  if (!save(b)) return res;
+  logEvent(audit(actor.id, "it-request-executed", r, summary), now);
+  return { ...res, linkedRequestId: r.id };
+}
+
 // An asset return: the asset named on the request, back from the person it is about.
 export function fulfilAssetReturn(actorId, requestId, { condition = "good", notes = "" } = {}, now = Date.now(), { override = null } = {}) {
   const g = gate(requestId, actorId, ["asset-return"], overrideText(override));

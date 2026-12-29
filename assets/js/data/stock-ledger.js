@@ -32,6 +32,7 @@ import { remove } from "../core/storage.js";
 import { buildImport, oldSource } from "./inventory-import.js";
 import { employmentState } from "./employment-period.js";
 import { STOCK_CATEGORIES, STOCK_KINDS, REVERSE_KIND, REASON_MIN, REASON_MAX, MAX_QTY, qtyHundredths, text, date as dateCheck } from "./asset-rules.js";
+import { dayText, rangeText, monthText, daysText as dayList } from "./day-text.js";   // QA-FIX 37: dates in messages as the pages write them
 
 const KEY = "stock-ledger";
 const AARAV = "EMP-1001";
@@ -219,7 +220,7 @@ export function reverseStockMovement(actorId, movementId, fields = {}, now = Dat
   if (original.reverses) return fail(`${movementId} is itself a correction: record a new movement instead.`);
   if (box.movements.some((m) => m.reverses === movementId)) return fail(`${movementId} has already been reversed.`);
   const d = fields.date ?? officeDay(now);
-  if (String(d) < original.date) return fail(`The correction can't be dated before ${original.date}.`, "date");
+  if (String(d) < original.date) return fail(`The correction can't be dated before ${dayText(original.date)}.`, "date");
   // An issue that named nobody (a pantry refill) comes back as stock in: there is no one to hand it back.
   const kind = original.kind === "out" && !original.toPersonId ? "in" : REVERSE_KIND[original.kind];
   return addMovement(actor, { itemId: original.itemId, kind, qty: original.qty, date: d, toPersonId: original.toPersonId,

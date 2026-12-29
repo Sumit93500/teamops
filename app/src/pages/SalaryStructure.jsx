@@ -8,6 +8,7 @@
 // rule through the module's checks, with a preview), and the person on the example card gets their template, cost to company
 // and tax regime cards (ui/paycards.jsx; Finance and the Admin record the regime and the old-regime declaration). Nothing here
 // works out pay; computePay() and the pay engine do.
+import { localDayOf } from "../../../assets/js/data/day-text.js";   // QA-FIX 45: the local day, not the UTC one
 import { useEffect, useId, useState } from "react";
 import { SALARY_COMPONENTS, computePay } from "../../../assets/js/data/payroll.js";
 import { csvColumns, initExports } from "../../../assets/js/ui/csv-export.js";
@@ -80,7 +81,7 @@ function StatusCell({ row }) {
   const [a, b] = [useId(), useId()];
   const s = statusOf(row);
   const p = row.pending;
-  const proposed = p && `Proposed by ${nameOf(p.enteredBy)} on ${formatDay(p.enteredAt.slice(0, 10), true)} (${p.id})`;
+  const proposed = p && `Proposed by ${nameOf(p.enteredBy)} on ${formatDay(localDayOf(p.enteredAt), true)} (${p.id})`;
   return (
     <>
       <B cls={s.badge} title={s.title || undefined} aria-describedby={s.title ? a : undefined}>{s.label}</B>

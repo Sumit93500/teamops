@@ -12,6 +12,7 @@ import { getExpense } from "./expenses-store.js";
 import { logEvent } from "./audit-trail.js";
 import { expenseSettings } from "./expense-settings.js";
 import { submitLinkedClaim } from "./travel.js";
+import { dayText, rangeText, monthText, daysText as dayList } from "./day-text.js";   // QA-FIX 37: dates in messages as the pages write them
 
 const KEY = "mileage";
 export const VEHICLES = { car: "Car", bike: "Bike" };
@@ -59,7 +60,7 @@ export function mileageProblem(userId, fields = {}, settings = expenseSettings()
   if (!Number.isSafeInteger(amount) || amount <= 0) return fail("Enter the amount in whole rupees.", "amount");
   if (!receipt) return fail("A fuel claim needs its receipt.", "receipt");
   const used = fuelInMonth(userId, date);
-  if (used + amount > settings.fuelCap) return fail(`Fuel is capped at ${money(settings.fuelCap)} a month: ${money(Math.max(0, settings.fuelCap - used))} is left for ${date.slice(0, 7)}.`, "amount", "fuel-cap");
+  if (used + amount > settings.fuelCap) return fail(`Fuel is capped at ${money(settings.fuelCap)} a month: ${money(Math.max(0, settings.fuelCap - used))} is left for ${monthText(date)}.`, "amount", "fuel-cap");
   return { ok: true, detail: { kind, date, tripId, vehicle: null, km: null, rate: null, from: null, to: null, odometerStart: null, odometerEnd: null, litres, amount },
     claim: { category: "fuel", amount, date, reason: `Fuel: ${litres} litres${clean(fields.reason) ? `. ${clean(fields.reason)}` : ""}`, receipt } };
 }

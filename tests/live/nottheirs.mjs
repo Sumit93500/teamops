@@ -99,7 +99,8 @@ const gapped = () => { seeded(); leaves(2026, 11, 9, "2026-11-06"); back(2026, 1
 const leave = (mod, id, type, from, to = from, duration = "full") => safe(() => mod.applyLeave(id, { type, from, to, duration, reason: "probe" }));
 const fix = (mod, id, date, issue, time = "09:10") => safe(() => mod.requestRegularization(id, { date, issue, time, reason: "probe" }));
 const stored = () => [mem.get("officeos:leave-requests"), mem.get("officeos:regularizations")];
-const LEAVE = (days, many = false) => `You weren't working here on ${days}, so leave can't cover ${many ? "those days" : "that day"}.`;
+const QDAY = (s) => String(s).replace(/(\d{4})-(\d{2})-(\d{2})/g, (_, y, m, d) => `${Number(d)} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(m) - 1]} ${y}`);   // QA-FIX 37 (behaviour; messages name days as the pages do, data/day-text.js)
+const LEAVE = (days, many = false) => `You weren't working here on ${QDAY(days)}, so leave can't cover ${many ? "those days" : "that day"}.`;
 const AWAY = "You weren't working here that day.";
 
 // =================================================================
@@ -256,7 +257,7 @@ const lNow = srcAt("./js", "data/leave-store.js"), aNow = srcAt("./js-pre12J", "
 check("X3", "CRLF with no final newline; the only import change is joiningDate and awayOn from store.js in leave-store (never attendance-store: a load-time cycle, round 10V)",
   TWO.every((p) => { const s = srcAt("./js", p); return !s.endsWith("\n") && !/(^|[^\r])\n/.test(s); })
   && j(imports(aNow)) === j(imports(srcAt("./js-pre12I", "data/attendance-store.js")))
-  && j(imports(lNow).filter((l) => !imports(srcAt("./js-pre12I", "data/leave-store.js")).includes(l) && !/"\.\/(approvers|workflow-settings|audit-trail)\.js"/.test(l) /* FIN (C15; data/audit-trail.js imports only core/storage, no cycle); MG1 (layout; MG1 imports data/approvers.js); AD2 (layout; data/workflow-settings.js, the rules a request is sent under) */)) === j(['import { getUser, getAllUsers, joiningDate, awayOn } from "./store.js";'])
+  && j(imports(lNow).filter((l) => !imports(srcAt("./js-pre12I", "data/leave-store.js")).includes(l) && !/"\.\/(approvers|workflow-settings|audit-trail|request-audit|day-text)\.js"/.test(l) /* QA-FIX 37, 41 (layout; day-text.js and request-audit.js import nothing that reaches attendance-store); FIN (C15; data/audit-trail.js imports only core/storage, no cycle); MG1 (layout; MG1 imports data/approvers.js); AD2 (layout; data/workflow-settings.js, the rules a request is sent under) */)) === j(['import { getUser, getAllUsers, joiningDate, awayOn } from "./store.js";'])
   && !/attendance-store/.test(imports(lNow).join("\n")));
 const fn = (s, name) => s.slice(s.indexOf(`function ${name}(`), s.indexOf("\n}", s.indexOf(`function ${name}(`)));
 const aPre = srcAt("./js-pre12I", "data/attendance-store.js");

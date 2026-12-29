@@ -169,3 +169,14 @@
   .ds-segmented { display: flex; width: 100%; justify-self: stretch; }
   .ds-segmented__option { flex: 1 1 auto; min-height: 40px; }
 }
+
+/* QA-FIX 42: nothing in a card makes the page scroll sideways on a phone. A grid or flex child keeps its default min-width (the widest
+   thing inside it), so a row of tabs, a long select option or a filter field pushed its card, and the page, past the window (Users list
+   416 px, Inventory items 664 px, Stock movements 465 px at 375). The children may shrink, so a row of tabs scrolls inside its own strip
+   with RT3's edge fade (rt3.css section 4) and the page itself never scrolls sideways. */
+.ds-stack { grid-template-columns: minmax(0, 1fr); }   /* one column that never grows past its card (a max-content child, the pill tabs, set it) */
+.ds-stack > *, .ap-panel > * { min-width: 0; }
+.ds-filterbar > *, .ds-filterbar .ds-field, .ds-field .ds-control { min-width: 0; max-width: 100%; }
+@media (max-width: 560px) {
+  .ap-row { grid-template-columns: minmax(0, 1fr); }
+}

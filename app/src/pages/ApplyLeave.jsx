@@ -2,7 +2,7 @@
 // live balances, the dates (from up to PAST_DAY_WINDOW days back) and duration with the working days counted as they change,
 // "Balance after this request" (per period across a New Year or a month end), the approval chain and who it goes to, and
 // Send request through applyLeave(): its errors under their fields, the advisories and the old toasts, then My leave.
-// The browser's own required-field check still runs first (no noValidate, as before). The chain is the round 4 Stepper.
+// QA-FIX 38: the form checks its own required fields (noValidate): every missing one is named under it at once, as on the other forms. The chain is the round 4 Stepper.
 import PolicyLink from "../ui/PolicyLink.jsx";   // PL1: the policy link
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -19,6 +19,7 @@ import { useData, useSession } from "../data/hooks.js";
 import { useConfirm } from "../components/Confirm.jsx";
 import { requestOutcome, applyLeaveUnderPolicy, LOSS_OF_PAY } from "../../../assets/js/data/leave-policy.js";
 import { leavePolicyOn } from "../ui/leaveband.jsx";
+import { leaveBalances } from "../../../assets/js/data/leave-balance.js";   // QA-FIX 35: the one balance (My leave, the dashboard, Nova)
 import { bump } from "../data/bus.js";
 import { pageUrl } from "../routes.js";
 import { returnTo } from "../shell/backNav.js";   // RT2: after a save, back to where the person came from (replacing the form)
@@ -29,10 +30,16 @@ const FOCUS = { type: () => document.querySelector('.choice-grid input:checked')
   duration: () => document.getElementById("duration"), reason: () => document.getElementById("leave-reason"), date: () => document.getElementById("from-date"), part: () => document.getElementById("short-part") };
 const SHORT = "short";   // FIN (C12): the short leave choice (data/leave-rules.js; not a leave type: no balance, no pay deducted)
 
+// QA-FIX 35: a month's balance from the one source: today's for the current month (as My leave shows it), else the month's first day
+function balanceOn(userId, y, m) {
+  const t = todayIso();
+  const same = Number(t.slice(0, 4)) === y && Number(t.slice(5, 7)) === m;
+  return leaveBalances(userId, same ? t : `${y}-${String(m).padStart(2, "0")}-01`).types;
+}
 function typeMeta(type, balance) {
   if (balance.allowance === null) return "Salary is deducted for these days";
   const pending = balance.pending ? `, ${balance.pending} pending` : "";
-  if (LEAVE_POLICY[type].per === "month") return `${formatDays(balance.left)} left this month${pending}`;
+  if (balance.per === "month") return `${formatDays(balance.left)} left this month${pending}`;
   return `${balance.left} of ${balance.allowance} days left${pending}`;
 }
 const Kv = ({ term, children }) => <div className="kv__row"><dt>{term}</dt><dd>{children}</dd></div>;
@@ -42,14 +49,14 @@ function balanceRows(userId, type, from, to, duration, days) {
   const policy = LEAVE_POLICY[type];
   const period = dayNumber(from) !== null ? from : todayIso();
   const [y, m] = period.split("-").map(Number);
-  const b = balanceFor(userId, y, m)[type];
+  const b = balanceOn(userId, y, m)[type];
   const request = days === null ? "—" : formatDays(days);
   if (policy.allowance === null) return [[typeLabel(type), "No limit"], ["This request", request], ["Salary deducted for", days === null ? "—" : formatDays(days)]];
   const toneOf = (after) => (after >= 0 ? "badge--success" : policy.per === "month" ? "badge--warning" : "badge--danger");
   const periods = days === null ? [] : periodsOf({ from, to, duration }, type);
   if (periods.length > 1) {
     return periods.flatMap((p) => {
-      const pb = balanceFor(userId, p.year, p.month ?? 1)[type];
+      const pb = balanceOn(userId, p.year, p.month ?? 1)[type];
       const name = p.month ? `${monthName(p.month)} ${p.year}` : String(p.year);
       const after = pb.left - pb.pending - p.days;
       return [[`${typeLabel(type)} left in ${name}`, formatDays(pb.left)], ...(pb.pending ? [[`Already pending in ${name}`, formatDays(pb.pending)]] : []),
@@ -71,8 +78,9 @@ export default function ApplyLeave() {
   const navigate = useNavigate();
   const [form, setForm] = useState(() => ({ type: new URLSearchParams(window.location.search).get("type") === SHORT ? SHORT : "casual", from: "", to: "", duration: "full", reason: "", phone: "" }));
   const [error, setError] = useState(null);   // { field, message }
+  const [missing, setMissing] = useState({});   // QA-FIX 38: { field: "<Label> is required." } for every required field left empty
   const [sent, setSent] = useState(false);
-  const d = useData(() => ({ user: getUser(userId), balances: balanceFor(userId), rules: leaveRules() }), [userId]);
+  const d = useData(() => ({ user: getUser(userId), balances: leaveBalances(userId, todayIso()).types, rules: leaveRules() }), [userId]);
   const user = d.user;
   if (!user) return <Frame page={PAGE}><div /></Frame>;
 
@@ -89,6 +97,7 @@ export default function ApplyLeave() {
   const set = (name, clears = true) => (e) => {
     setForm({ ...form, [name]: e.target.value });
     if (clears && (error?.field === name || (error?.field === "duration" && name !== "reason"))) setError(null);
+    if (missing[name]) { const { [name]: _gone, ...rest } = missing; setMissing(rest); }
   };
   // the approval chain
   const manager = managerFor(user.id) ? getUser(managerFor(user.id)) : null;
@@ -107,6 +116,11 @@ export default function ApplyLeave() {
   const submit = async (e) => {
     e.preventDefault();
     setError(null);
+    // QA-FIX 38: the required fields first, all of them named (the labels marked *)
+    const need = short ? [["from", "Date"], ["part", "When"], ["reason", "Reason"]] : [["from", "From"], ["to", "To"], ["reason", "Reason"]];
+    const miss = Object.fromEntries(need.filter(([f]) => !String(form[f] ?? "").trim()).map(([f, label]) => [f, `${label} is required.`]));
+    setMissing(miss);
+    if (Object.keys(miss).length) { setTimeout(() => FOCUS[Object.keys(miss)[0]]()?.focus()); return; }
     if (short) {   // FIN (C12): a short leave is recorded at once
       const res = takeShortLeave(user.id, { date: form.from, part: form.part ?? "", reason: form.reason });
       if (!res.ok) {
@@ -139,8 +153,8 @@ export default function ApplyLeave() {
     bump();
     setTimeout(() => returnTo(navigate, pageUrl("leave/my-leave.html")), 1200);
   };
-  const err = (field) => (shownError?.field === field ? <span className="form-error" id={ERROR_ID[field]}>{shownError.message}</span> : null);
-  const described = (field) => (shownError?.field === field ? ERROR_ID[field] : undefined);
+  const err = (field) => (missing[field] ? <span className="form-error" id={ERROR_ID[field]}>{missing[field]}</span> : shownError?.field === field ? <span className="form-error" id={ERROR_ID[field]}>{shownError.message}</span> : null);
+  const described = (field) => (missing[field] || shownError?.field === field ? ERROR_ID[field] : undefined);
 
   return (
     <Frame page={PAGE}>
@@ -157,7 +171,7 @@ export default function ApplyLeave() {
         </div>
       </div>
       <div className="grid grid-main-aside">
-        <form className="card" id="leave-form" onSubmit={submit}>
+        <form className="card" id="leave-form" noValidate onSubmit={submit}>
           <section className="form-section">
             <div className="form-section__head">
               <h3 className="form-section__title">Leave type</h3>

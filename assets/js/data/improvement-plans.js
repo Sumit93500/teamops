@@ -17,6 +17,7 @@ import { hrRoute, todayLocal } from "./approvers.js";
 import { mayManagePerformance, SAVE_FAILED } from "./perf-cycles.js";
 import { managesFor } from "./perf-stages.js";
 import { logEvent } from "./audit-trail.js";
+import { dayText, rangeText, monthText, daysText as dayList } from "./day-text.js";   // QA-FIX 37: dates in messages as the pages write them
 
 const KEY = "perf-plans";
 export const PLAN_STATUS = { proposed: "Waiting for HR", active: "In progress", closed: "Closed", declined: "Not started", withdrawn: "Withdrawn" };
@@ -78,12 +79,12 @@ function cleanPlan(f, today) {
     const title = line(g.title), measure = line(g.measure), due = String(g.due ?? "");
     if (title.length < 3 || title.length > PLAN_LINE_MAX || /[<>]/.test(title)) return fail(`Goal ${i + 1}: say what has to be reached (3 to ${PLAN_LINE_MAX} characters, no < or >).`, `goal-${i}-title`);
     if (measure.length < 3 || measure.length > PLAN_LINE_MAX || /[<>]/.test(measure)) return fail(`Goal ${i + 1}: say how it is measured.`, `goal-${i}-measure`);
-    if (!isValidDate(due) || due < startOn || due > endOn) return fail(`Goal ${i + 1}: due between ${startOn} and ${endOn}.`, `goal-${i}-due`);
+    if (!isValidDate(due) || due < startOn || due > endOn) return fail(`Goal ${i + 1}: due between ${dayText(startOn)} and ${dayText(endOn)}.`, `goal-${i}-due`);
     goals.push({ id: `G${i + 1}`, title, measure, due });
   }
   const dates = [...new Set((f.checkpoints ?? []).map((d) => String(d ?? "")).filter(Boolean))].sort();
   if (!dates.length || dates.length > PLAN_CHECKS_MAX) return fail(`Plan 1 to ${PLAN_CHECKS_MAX} checkpoints.`, "checkpoints");
-  if (dates.some((d) => !isValidDate(d) || d < startOn || d > endOn)) return fail(`Checkpoints fall between ${startOn} and ${endOn}.`, "checkpoints");
+  if (dates.some((d) => !isValidDate(d) || d < startOn || d > endOn)) return fail(`Checkpoints fall between ${dayText(startOn)} and ${dayText(endOn)}.`, "checkpoints");
   dates.forEach((on, i) => checkpoints.push({ id: `C${i + 1}`, on, note: "", result: null, by: null, at: null }));
   if (support.length < 3 || support.length > PLAN_TEXT_MAX || /[<>]/.test(support)) return fail("Say what support they get.", "support");
   return { values: { reason, support, days, startOn, endOn, goals, checkpoints } };
@@ -149,7 +150,7 @@ export function notePlan(userId, id, text) {
 export function recordCheckpoint(actorId, id, checkId, f = {}, today = todayLocal()) {
   const b = box(), p = b.list.find((x) => x.id === id), c = p?.checkpoints.find((x) => x.id === checkId), t = String(f.note ?? "").trim();
   if (!c || p.status !== "active" || !runsChecks(actorId, p)) return fail("You can't record this checkpoint.");
-  if (c.on > today) return fail(`That checkpoint is on ${c.on}.`, "note");
+  if (c.on > today) return fail(`That checkpoint is on ${dayText(c.on)}.`, "note");
   if (!Object.hasOwn(CHECK_RESULT, f.result ?? "")) return fail("Choose how it is going.", "result");
   if (t.length < 3 || t.length > PLAN_TEXT_MAX || /[<>]/.test(t)) return fail("Write what you talked about (3 characters or more, no < or >). The person reads it.", "note");
   Object.assign(c, { note: t, result: f.result, by: actorId, at: iso() });

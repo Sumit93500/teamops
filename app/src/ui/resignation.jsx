@@ -1,4 +1,5 @@
 // OX1: the Resignation card on My requests: send one, see where it stands, withdraw it, and open your exit tasks. Data: data/exits.js.
+import { localDayOf } from "../../../assets/js/data/day-text.js";   // QA-FIX 45: the local day, not the UTC one
 import PolicyLink from "./PolicyLink.jsx";   // PL1: the policy link
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -39,8 +40,8 @@ export function ResignationCard() {
       <div className="ds-stack">
         <PolicyLink policyKey="offboarding" />
         {r ? <Kv rows={[["Last working day", formatDay(r.lastDay, true)], r.lastDay !== r.askedLastDay && ["You asked for", formatDay(r.askedLastDay, true)], ["Reason", r.reason], why && ["Note", why], r.withdrawal && ["Withdrawal", "Waiting for HR"],
-          declined && [`Withdrawal declined by ${nameOf(declined.by)}`, `${declined.note}${declined.at ? ` (${formatDay(String(declined.at).slice(0, 10), true)})` : ""}`],
-          out && !out.declined && r.status === "withdrawn" && [`Withdrawal agreed by ${nameOf(out.by)}`, `${out.note || "Your resignation is withdrawn."}${out.at ? ` (${formatDay(String(out.at).slice(0, 10), true)})` : ""}`]]} />
+          declined && [`Withdrawal declined by ${nameOf(declined.by)}`, `${declined.note}${declined.at ? ` (${formatDay(localDayOf(declined.at), true)})` : ""}`],
+          out && !out.declined && r.status === "withdrawn" && [`Withdrawal agreed by ${nameOf(out.by)}`, `${out.note || "Your resignation is withdrawn."}${out.at ? ` (${formatDay(localDayOf(out.at), true)})` : ""}`]]} />
           : <p className="ds-hint">Your manager approves it first, then HR.</p>}
         {live && <NoticeLine r={r} />}
         <div className="ox-row__actions">

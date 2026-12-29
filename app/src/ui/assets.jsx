@@ -6,7 +6,9 @@ import { useMemo, useState } from "react";
 import { getAllUsers } from "../../../assets/js/data/store.js";
 import { getOffices } from "../../../assets/js/data/offices-store.js";
 import { ASSET_CATEGORIES, CONDITIONS, METHODS, canMove } from "../../../assets/js/data/asset-rules.js";
-import { issueAsset, returnAsset, addAsset, editAsset, retireAsset, disposeAsset, openMaintenance, closeMaintenance, maintenanceOf, vendorsFor } from "../../../assets/js/data/asset-register.js";
+import { holderHasLeft } from "../../../assets/js/data/asset-register.js";   // QA-FIX 48
+import { issueAssetLinked } from "../../../assets/js/data/it-desk.js";   // QA-FIX 47
+import { returnAsset, addAsset, editAsset, retireAsset, disposeAsset, openMaintenance, closeMaintenance, maintenanceOf, vendorsFor } from "../../../assets/js/data/asset-register.js";
 import { formatDay, nameOf, todayIso } from "../../../assets/js/ui/leave-view.js";
 import { useSession, useCan } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
@@ -153,7 +155,7 @@ function IssueDialog({ asset, onClose }) {
   const people = useMemo(peopleOptions, []);
   const [f, setF] = useState({ personId: "", date: todayIso(), condition: asset.condition ?? "good", notes: "" });
   const set = (k) => (e) => { setF((s) => ({ ...s, [k]: e.target.value })); d.setError(null); };
-  const submit = (e) => { e.preventDefault(); const r = issueAsset(d.userId, asset.tag, f); if (!r.ok) { d.fail(r); return; } d.done(`${asset.tag} issued to ${nameOf(f.personId)}.`); };
+  const submit = (e) => { e.preventDefault(); const r = issueAssetLinked(d.userId, asset.tag, f); if (!r.ok) { d.fail(r); return; } d.done(`${asset.tag} issued to ${nameOf(f.personId)}.${r.linkedRequestId ? ` Their asset request ${r.linkedRequestId} is done.` : ""}`); };   // QA-FIX 47
   return (
     <Shell open onClose={onClose} id="issue-form" title={`Issue ${asset.tag}`} desc={`${asset.name} goes from the store to a person. Only an asset in the store can be issued.`} submitLabel="Issue" general={d.general}>
       <form id="issue-form" className="ds-stack" onSubmit={submit} noValidate>
@@ -174,7 +176,7 @@ function ReturnDialog({ asset, onClose }) {
   const set = (k) => (e) => { setF((s) => ({ ...s, [k]: e.target.value })); d.setError(null); };
   const submit = (e) => { e.preventDefault(); const r = returnAsset(d.userId, asset.tag, f); if (!r.ok) { d.fail(r); return; } d.done(`${asset.tag} is back in the store.`); };
   return (
-    <Shell open onClose={onClose} id="return-form" title={`Take back ${asset.tag}`} desc={`${asset.name} comes back from ${asset.holderId ? nameOf(asset.holderId) : "its holder"} (also from someone who has left).`} submitLabel="Take back" general={d.general}>
+    <Shell open onClose={onClose} id="return-form" title={`Take back ${asset.tag}`} desc={`${asset.name} comes back from ${asset.holderId ? nameOf(asset.holderId) : "its holder"}${holderHasLeft(asset.holderId) ? ", who has left" : ""}.`} submitLabel="Take back" general={d.general}>
       <form id="return-form" className="ds-stack" onSubmit={submit} noValidate>
         <div className="ds-form-grid">
           <Field id="return-date" label="Date" required error={d.fieldError("date")}><Input id="return-date" type="date" max={todayIso()} value={f.date} error={d.fieldError("date")} onChange={set("date")} /></Field>

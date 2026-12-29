@@ -213,6 +213,12 @@ The old store's 7 tagged assets, 12 items, their 15 movements and 5 vendors are 
 
 ## Complete details and access cards (IT2)
 
+QA-FIX (2026-12-29), decided by the usual service-desk practice: handing an asset over fulfils the request for it. Issuing from Inventory
+or Asset assignment (`data/it-desk.js` `issueAssetLinked`) closes the person's oldest open asset request for that kind of asset (open, in
+progress or approved; not one waiting for or refused at an approval) as done with the tag, and tells them. The take-back dialog says
+"who has left" only when the holder has (`holderHasLeft`).
+
+
 The imported assets have no purchase date, price, vendor or serial number. `detailsToComplete` (for `assets:manage`: IT and the Admin) lists them with the fields each still lacks and `completeDetails` fills them with Edit's validation: the price only with `assets:view-values`, a field already filled is refused, nothing outside the four. The page is Complete details (linked from Inventory's note); each field is its own flag and the "Details missing" label goes once the date and price are in.
 
 **Access cards are stock items, not fixed assets** (`asset-rules.js STOCK_ONLY_CATEGORIES`): the register refuses the category ("Access cards are stock items, not fixed assets: record them in Stock movements.") and so does an asset request. Existing records, the old register's access cards included, are unchanged.

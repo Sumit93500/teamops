@@ -240,7 +240,7 @@ check("D15", "someone else (Kabir) can't", r.ok === false && /Aarav Mehta or Sne
 fresh("2026-12-09");
 reportsTo(SNEHA, AARAV);
 DG({});
-check("D16", "a delegated item escalates from the delegator: Kabir covering, then Aarav (Sneha's manager)", (() => { const y = R("2026-12-10", "2026-12-15"); return y.approverId === AARAV && y.escalated.fromId === KABIR && y.previousId === KABIR; })(), j(R("2026-12-10", "2026-12-15")));
+check("D16", "a delegated item escalates from the delegator: Kabir covering, then Aarav (Sneha's manager)", (() => { const y = R("2026-12-10", "2026-12-15"); return y.approverId === AARAV && y.escalated.fromId === SNEHA && y.escalated.coverId === KABIR && y.previousId === KABIR; })()   /* QA-FIX 46: it names the original approver */, j(R("2026-12-10", "2026-12-15")));
 fresh();
 check("D17", "Rohan can't change the rules", AP.setApprovalRules(ROHAN, { sla: { leave: 5 } }).ok === false && !AP.mayChangeRules(ROHAN));
 r = AP.setApprovalRules(PRIYA, { sla: { leave: 0 } });

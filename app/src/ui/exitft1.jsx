@@ -3,6 +3,7 @@
 // each is returned or waived), its Notice card (the countdown, the shortfall, HR's waiver or buyout), the line on the person's own Resignation
 // card, the countdown in the Exit list and the notice days by grade. data/exit-recovery.js and data/exit-notice.js decide who may see and do
 // what; nothing here filters.
+import { localDayOf } from "../../../assets/js/data/day-text.js";   // QA-FIX 45: the local day, not the UTC one
 import { useState } from "react";
 import { recoveryFor, markAsset, waiveAsset, RECOVERY_STATE } from "../../../assets/js/data/exit-recovery.js";
 import { mayDeduct, deductRecovery } from "../../../assets/js/data/exit-recovery-pay.js";
@@ -93,7 +94,7 @@ const NoticeKv = ({ n, grade }) => (
 const Countdown = ({ n, id = "notice-countdown" }) => (n.daysLeft === null ? null : (
   <p className="ft1-count" id={id} data-days-left={n.daysLeft}>{n.daysLeft > 0 ? <><b>{n.daysLeft}</b><span>{n.daysLeft === 1 ? "day to the last working day" : "days to the last working day"}</span></> : <span>{n.words}</span>}</p>
 ));
-const actionWords = (a) => `${a.label}: ${plural(a.days, "day")}, by ${a.byName} on ${formatDay(a.at.slice(0, 10), true)}`;
+const actionWords = (a) => `${a.label}: ${plural(a.days, "day")}, by ${a.byName} on ${formatDay(localDayOf(a.at), true)}`;
 
 // the exit plan (HR running it, and the leaver); HR records a waiver or buyout of the shortfall
 export function NoticeCard({ plan }) {

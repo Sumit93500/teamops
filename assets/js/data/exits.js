@@ -85,7 +85,7 @@ export function mayDecideExit(deciderId, r) {
 // what waits for this person: resignations to decide, and (HR) withdrawals to agree to. Each request plus stage "manager" | "hr" | "withdrawal"
 export function exitsWaitingFor(viewerId) {
   return rBox().list.flatMap((r) => {
-    if (mayDecideExit(viewerId, r)) return [{ ...copy(r), stage: r.status === "waiting-hr" || !exitRoute(r).approverId ? "hr" : "manager" }];
+    if (mayDecideExit(viewerId, r)) return [{ ...copy(r), stage: r.status === "waiting-hr" ? "hr" : "manager" }];   // QA-FIX 44: manager, then HR, always
     return r.status === "approved" && r.withdrawal && mayManageExits(viewerId) && viewerId !== r.userId ? [{ ...copy(r), stage: "withdrawal" }] : [];
   });
 }
@@ -131,7 +131,8 @@ export function decideExit(id, deciderId, decision, noteText = "", { lastDay } =
   if (decision !== "approve" && decision !== "reject") return fail("Approve or reject it.");
   const text = clean(noteText);
   if (decision === "reject" && text.length < 3 && (text || needsRejectNote(row))) return fail("Say why it is rejected (3 characters or more).", "note");
-  const route = row.status === "waiting-manager" ? exitRoute(row) : null, managerStage = Boolean(route?.approverId);
+  // QA-FIX 44: "manager, then HR": an approval at the manager stage moves it to HR, whoever decides it (an Admin, or HR when nobody is on the route)
+  const managerStage = row.status === "waiting-manager", route = managerStage ? exitRoute(row) : null;
   if (decision === "approve" && !managerStage && lastDay) { const p = lastDayProblem(row, lastDay); if (p) return p; row.lastDay = lastDay; }
   row.status = decision === "reject" ? "rejected" : managerStage ? "waiting-hr" : "approved";
   note(row, deciderId, decision === "reject" ? "rejected" : managerStage ? "approved-manager" : "approved", text);

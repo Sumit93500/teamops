@@ -139,7 +139,7 @@ const n3 = decideAll(L.getRequest, L.decideLeave, n3l.record?.id);
 const n3pending = L.getRequest(n3l.record?.id)?.status, n3row = rowOf(2026, 11, ROHAN);
 const n3r = safe(() => L.decideLeave(n3l.record?.id, PRIYA, "hr", "reject", "Left on 6 Nov."));
 check("N3", "the leave stays decidable: its final approval is refused (round 12J: days after the last working day), it stays pending, and rejecting it works; Rohan's November row never changes",
-  n3.error === "This request no longer matches the attendance record: Rohan Gupta wasn't working here on 2026-11-16 and 2026-11-17, so leave can't cover those days."
+  n3.error === "This request no longer matches the attendance record: Rohan Gupta wasn't working here on 16 Nov 2026 and 17 Nov 2026, so leave can't cover those days." /* QA-FIX 37 (behaviour): messages name days as the pages do */
   && n3pending === "pending" && n3r.ok && L.getRequest(n3l.record.id).status === "rejected" && n3row === nBefore && rowOf(2026, 11, ROHAN) === nBefore, j([n3, n3pending, n3r.ok]));
 seed(); const n4l = rohanLeave("2026-11-06", "2026-11-06"); leave(ROHAN, "2026-11-06"); setNow(2026, 12, 9);
 check("N4", "leave starting on the last working day (6 Nov) still holds it up, as before", n4l.ok && j(both(2026, 11)) === j([[ROHAN_LV], [ROHAN_LV]]), j([n4l.ok, both(2026, 11)]));

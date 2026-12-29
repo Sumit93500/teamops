@@ -36,6 +36,7 @@ import { logEvent } from "./audit-trail.js";
 import { approverFor, routeFor, decidesRoute, noteEscalatedDecision, localDay } from "./approvers.js";   // MG1
 import { workflowStamp, needsRejectNote } from "./workflow-settings.js";   // AD2: the rules in force when a request is sent
 import { readBox, writeBox, allVisits, getVisit, VISIT_KINDS, LIVE, COUNTING } from "./visits-store.js";
+import { dayText, rangeText, monthText, daysText as dayList } from "./day-text.js";   // QA-FIX 37: dates in messages as the pages write them
 
 export const MAX_DAYS = 31;
 export const ACCURACY_REFUSE_M = 200;   // a reading worse than this is refused
@@ -102,9 +103,9 @@ function validate(personId, f, today, assigner) {
   if (dayNo(toDate) - dayNo(fromDate) + 1 > MAX_DAYS) return fail(`A visit can be ${MAX_DAYS} days at most. Split a longer one.`, "toDate");
   if (fromDate < today) return fail("A visit can't start in the past.", "fromDate");
   const period = employmentPeriod(person);
-  if (period.from && fromDate < period.from) return fail(`${person.name} joins on ${period.from}; a visit can't start before that.`, "fromDate");
+  if (period.from && fromDate < period.from) return fail(`${person.name} joins on ${dayText(period.from)}; a visit can't start before that.`, "fromDate");
   const clash = allRequests().find((r) => r.userId === personId && r.status === "approved" && r.type !== "wfh" && r.from <= toDate && r.to >= fromDate);
-  if (clash) return fail(`${person.name} is on approved leave from ${clash.from} to ${clash.to}, which overlaps these days.`, "fromDate", "leave");
+  if (clash) return fail(`${person.name} is on approved leave from ${rangeText(clash.from, clash.to)}, which overlaps these days.`, "fromDate", "leave");
   const allowOff = Boolean(assigner && f.allowOffDay);
   const dates = [];
   for (let d = fromDate; d <= toDate; d = addDays(d, 1)) {
@@ -114,7 +115,7 @@ function validate(personId, f, today, assigner) {
   }
   if (!dates.length) return fail(fromDate === toDate ? "That day is a weekly off or a holiday." : "Every day in that range is a weekly off or a holiday.", "fromDate", "off-day");
   const other = readBox().visits.find((v) => v.personId === personId && LIVE.includes(v.status) && v.dates.some((d) => dates.includes(d)));
-  if (other) return fail(`${person.name} already has a visit (${other.id}, ${other.siteName}) on ${other.dates.find((d) => dates.includes(d))}.`, "fromDate", "overlap");
+  if (other) return fail(`${person.name} already has a visit (${other.id}, ${other.siteName}) on ${dayText(other.dates.find((d) => dates.includes(d)))}.`, "fromDate", "overlap");
   return { ok: true, fields: { kind, siteName, address, purpose, fromDate, toDate }, dates, allowOff };
 }
 

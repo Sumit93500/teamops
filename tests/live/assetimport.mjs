@@ -93,7 +93,7 @@ section("C. Completing the details");
 fresh();
 const IT = makeIt();
 const dateFirst = AR.editAsset(IT, "AST-0119", { purchaseDate: "2025-03-10" }, NOW);
-check("C1", "a purchase date after the asset was first used (issued 3 Mar 2025) is refused", !dateFirst.ok && dateFirst.field === "purchaseDate" && /2025-03-03/.test(dateFirst.error));
+check("C1", "a purchase date after the asset was first used (issued 3 Mar 2025) is refused", !dateFirst.ok && dateFirst.field === "purchaseDate" && /3 Mar 2025/.test(dateFirst.error) /* QA-FIX 37 (behaviour): messages name days as the pages do */);
 check("C2", "IT (assets:manage, no values) can add the purchase date but not the price", AR.editAsset(IT, "AST-0119", { purchaseDate: "2025-02-20" }, NOW).ok && !AR.editAsset(IT, "AST-0119", { purchasePrice: 189900 }, NOW).ok && AR.getAssetFor(IT, "AST-0119").purchaseDate === "2025-02-20" && AR.getAssetFor(IT, "AST-0119").detailsMissing);
 const priced = AR.editAsset(ADMIN, "AST-0119", { purchasePrice: 189900 }, NOW);
 check("C3", "the Admin adds the price: no longer missing; salvage takes the category default (5%: 9,495); depreciation then works", priced.ok && priced.record.salvageValue === 9495 && !priced.record.detailsMissing && AR.depreciationOf(KABIR, "AST-0119", "2026-11-22").ok && AR.depreciationOf(KABIR, "AST-0119", "2026-11-22").bookValue < 189900);

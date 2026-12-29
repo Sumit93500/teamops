@@ -49,6 +49,7 @@ import { getOffice } from "./offices-store.js";
 import { employmentState } from "./employment-period.js";
 import { depreciation, disposalFigures, toPaise, rupees } from "./depreciation.js";
 import { buildImport, oldSource } from "./inventory-import.js";   // AS2: the seed is the old inventory, imported
+import { dayText, rangeText, monthText, daysText as dayList } from "./day-text.js";   // QA-FIX 37: dates in messages as the pages write them
 import {
   ASSET_CATEGORIES, ASSET_STATES, METHODS, CONDITIONS, TAG_PATTERN, tagOf, tagNumber, moveRefusal,
   text, money, percent, lifeYears, date as dateCheck, EMAIL, phoneOk, GSTIN, isStockOnlyCategory, STOCK_ONLY_MESSAGE,
@@ -128,6 +129,8 @@ function findAsset(box, idOrTag) {
 }
 // Has this person left (inactive, or after their last working day or in a past period away, on this date)?
 const hasLeft = (person, on) => !person || person.status === "inactive" || employmentState(person, on) === "after";
+// QA-FIX 48: has this person left (inactive, or past their last working day) on the office day? For the take-back dialog's words.
+export const holderHasLeft = (personId, now = Date.now()) => Boolean(personId) && hasLeft(getUser(personId), officeDay(now));
 
 // ---------- the state, from the events ----------
 const eventsOf = (box, assetId) => box.events.filter((e) => e.assetId === assetId).sort((a, b) => num(a.id) - num(b.id));
@@ -502,7 +505,7 @@ export function editAsset(actorId, assetId, changes = {}, now = Date.now()) {
     if (a.purchaseDate != null && s.events.some((e) => e.kind !== "added")) return fail(`${a.tag}'s purchase date can't change now: it has been issued, maintained or retired since.`, "purchaseDate");
     // AS2: adding a missing purchase date (an imported asset): not after the first day anything was recorded on it
     const firstDated = s.events.filter((e) => e.kind !== "added" && e.date).map((e) => e.date).sort()[0];
-    if (a.purchaseDate == null && firstDated && f.purchaseDate > firstDated) return fail(`The purchase date can't be after ${firstDated}, when ${a.tag} was first used.`, "purchaseDate");
+    if (a.purchaseDate == null && firstDated && f.purchaseDate > firstDated) return fail(`The purchase date can't be after ${dayText(firstDated)}, when ${a.tag} was first used.`, "purchaseDate");
   }
   if ("purchasePrice" in f && a.salvageValue != null && toPaise(a.salvageValue) > toPaise(f.purchasePrice)) return fail("The price can't be below the salvage value: change the salvage value first.", "purchasePrice");
   // AS2: an asset with no salvage value yet (an imported one) takes its category's default percent of the price, as a new asset does
@@ -701,7 +704,7 @@ function maintFields(box, fields, day, current = null) {
   if (!current || "nextServiceDue" in fields) {
     const due = dateCheck(fields.nextServiceDue, "Next service", { required: false });
     if (due.error) return fail(due.error, "nextServiceDue");
-    if (due.value && due.value <= day) return fail(`The next service must be after ${day}.`, "nextServiceDue");
+    if (due.value && due.value <= day) return fail(`The next service must be after ${dayText(day)}.`, "nextServiceDue");
     out.nextServiceDue = due.value;
   }
   if (!current || "notes" in fields) {
