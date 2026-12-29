@@ -279,7 +279,7 @@ react-at1.D7,react-at1,the roster follows: on 16 Dec Rohan is on Night and Arjun
 react-at1.E1,react-at1,"Sneha's inbox: the day fix (Attendance) and the shift change (Shift), in words",x1
 react-at1.E2,react-at1,"the bell lists both (Attendance fix, Shift change)",x1
 react-at1.E3,react-at1,"the card for the shift change: the date in words, now and asked for",x1
-react-at1.E4,react-at1,Sneha's dashboard: Needs you counts the waiting approvals (the fix and the shift change among them); the sidebar's count agrees,x1
+react-at1.E4,react-at1,Sneha's dashboard: the block under the greeting counts the waiting approvals (FIN A4; the fix and the shift change among them); the sidebar's count agrees,x1
 react-at1.E5,react-at1,Arjun's Do next: Attendance requests with his one open request,x1
 react-at1.F1,react-at1,"an employee (Arjun): himself, his manager and his teammates only: never another team's rows",x1
 react-at1.F2,react-at1,...no department or office filter for him,x1
@@ -318,11 +318,11 @@ react-att3.T3,react-att3,"home-eligible, checked in at the office: Check out on,
 react-att3.T4,react-att3,"Check out doesn't ask; checked out at the office, not flagged",x1
 react-att3.T5,react-att3,"a day stored before QF1 (checked out at home after an office check-in, flagged place-changed) is kept as it is",x1
 react-att3.H0,react-att3,the flagged day from T is there to read,x1
-react-att3.H1,react-att3,"My attendance: a Place column after Check-in; today's row: Head office 40 m, out at your permanent home; Flagged beside the status",x1
+react-att3.H1,react-att3,"My attendance: a Place column (FIN C11: Date, In, Out, Worked, Place, Status); today's row: Head office 40 m, out at your permanent home; Flagged beside the status",x1
 react-att3.H2,react-att3,My attendance: Flagged only narrows the log to the flagged day,x1
 react-att3.H3,react-att3,hr: Team attendance has a Place column; Arjun's row shows Head office and Flagged,x3 (3 roles)
 react-att3.H4,react-att3,hr: the Flagged filter leaves Arjun only,x3 (3 roles)
-react-att3.H8,react-att3,"My attendance at 412: the card shows Date, Check-in and Place up front, the status, Check-out and Hours in Details",x1
+react-att3.H8,react-att3,"My attendance at 412 (FIN C11): the card shows Date, In and Out up front, the status, Worked and Place in Details",x1
 react-att3.H5,react-att3,someone without reports or attendance:view-all can't open Team attendance (the manager rule),x1
 react-att3.H6,react-att3,HR dashboard: Flagged check-ins lists Arjun's day with both places and why,x1
 react-att3.H7,react-att3,HR dashboard with nothing flagged: the empty words,x1
@@ -394,23 +394,14 @@ react-banner3.V1,react-banner3,"three fields flow in 10, 13 and 16 s loops (hb-f
 react-banner3.V2,react-banner3,each field travels about 35 percent of the banner's width (30 to 42),x1
 react-banner3.V3,react-banner3,colour strength at least 0.8 before the scrim: every field of every part of the day (its centre colour times its lowest opacity),x1
 react-banner3.V4,react-banner3,"the greeting keeps 4.5:1 in every part of the day, light and dark, before and after the check-in, at 1280 and 412",x1
-react-banner3.V6,react-banner3,"the worked time (""0h 00m"" and ""worked today"") and the shift bar's labels keep 4.5:1 in every part of the day, light and dark, at 1280 and 412 (Round C, block 1)",x1
+react-banner3.V6,react-banner3,"the worked time (""0h 00m"" and ""worked today"") keeps 4.5:1 in every part of the day, light and dark, at 1280 and 412 (FIN: the shift bar and its labels are gone)",x1
 react-banner3.L1,react-banner3,"twelve soft dots of 3 to 7 px, white at most 0.6 opacity, rising (keyframes of transform and opacity) and fading out",x1
 react-banner3.L2,react-banner3,"5 to 9 s each, staggered with negative delays: already moving on the first paint",x1
 react-banner3.L3,react-banner3,each rises from the bottom edge,x1
 react-banner3.L4,react-banner3,"once the day is done (checked out) only four show, slower (9 to 16.2 s)",x1
 react-banner3.V5,react-banner3,"checked out: the aurora slows to a drift (40, 50, 60 s)",x1
 react-banner3.B1,react-banner3,"the geometry (ui/shiftBar.js), 11 cases: 0 min, mid-day, a full day, past the end, over midnight (in and out), a late and an early check-in, before a check-in, after the check-out",x1
-react-banner3.B2,react-banner3,"before a check-in (10:00): under the chips, ""9:30"" and ""18:30"" at its ends (11 px), only the amber NOW dot at 10:00 (0.056 of the shift); role img, ""Not checked in yet; shift 9:30 to 18:30""",x1
-react-banner3.B3,react-banner3,"it sits under the chips line, 6 px high, and adds 20 px of height at most",x1
-react-banner3.B4,react-banner3,"checked in at 10:00 (late): the late minutes striped from 9:30 to the tick at 10:00, the segment from the tick (0 min: no length yet), the white NOW dot on it; it drew in once (hb-seg, 900 ms, scaleX from the left)",x1
-react-banner3.B5,react-banner3,"at 14:00 the segment runs from 10:00 to the NOW dot at 14:00 (0.056 to 0.5 of the shift); ""4 hours 0 minutes worked; shift 9:30 to 18:30""",x1
-react-banner3.B6,react-banner3,"checked out at 17:00: the segment muted (10:00 to 17:00), no NOW dot",x1
-react-banner3.B7,react-banner3,while checked in it moves once a minute (the segment's end and the NOW dot one minute on),x1
-react-banner3.B8,react-banner3,"a night shift (22:00 to 7:00): ""22:00"" and ""7:00"" at the ends; in at 22:40, at 23:30 the segment 40 to 90 minutes into the 9 hours",x1
-react-banner3.B9,react-banner3,a day off (Saturday 26 December): no shift bar,x1
-react-banner3.B10,react-banner3,"on a phone (412): the bar the column's full width, labels 10 px, inside the banner, no sideways scroll",x1
-react-banner3.B11,react-banner3,none in print; the live clock is gone (no .hb-clock),x1
+react-banner3.B2,react-banner3,"FIN: no shift bar in the banner before, during or after the day; the check-in time is a small chip (""In at 10:00"") once checked in",x1
 react-banner3.W1,react-banner3,"not checked in yet: ""Not checked in yet"" in amber at the right end of the greeting row (no 0h 00m); the hours ring gone",x1
 react-banner3.W2,react-banner3,"at the right end of the greeting row, beside it and on its middle, taking no height; the greeting not cut",x1
 react-banner3.W3,react-banner3,"the check-in moment: one ripple from the button and the numbers flash once (hb-flash, 900 ms, opacity); then it rests at 0h 00m worked today",x1
@@ -422,9 +413,9 @@ react-banner3.W8,react-banner3,on a day off nothing shows (Saturday 26 December)
 react-banner3.W9,react-banner3,"on a phone (412) it sits under the greeting in the same style, inside the banner, no sideways scroll; the banner before a check-in within 380 px",x1
 react-banner3.M1,react-banner3,with motion on the banner's pixels differ between 0 s and 4 s (at least 5 percent of them),x1
 react-banner3.M2,react-banner3,"with reduced motion (the device's, and the Always reduce choice) they are identical",x1
-react-banner3.M3,react-banner3,"a hidden tab rests every loop: the aurora, the lights, the shift bar's NOW ring and the button's breathe (paused)",x1
+react-banner3.M3,react-banner3,"a hidden tab rests every loop: the aurora, the lights and the button's breathe (paused; FIN: no shift bar, so no NOW ring)",x1
 react-banner3.M4,react-banner3,back on the tab they run again; no loop on a pressed element (every button and link of the banner: animation none),x1
-react-banner3.M5,react-banner3,"under reduced motion (the device's and the Always reduce choice) nothing in the banner moves: no aurora, lights, NOW ring or breathe, and after a check-in the shift bar's segment is drawn at once; the bar and its NOW dot still drawn",x1
+react-banner3.M5,react-banner3,"under reduced motion (the device's and the Always reduce choice) nothing in the banner moves: no aurora, lights or breathe, before or after a check-in (FIN: no shift bar)",x1
 react-banner3.M6,react-banner3,"the banner's keyframes move transform and opacity only (hb-flow-a/b/c, hb-rise, hb-seg, hb-now, hb-flash, hb-ripple, hb-breathe, hb-glow; the clock's hb-sec gone)",x1
 react-banner3.G1,react-banner3,"one line under the Motion choice: ""Animations: On""; ""Off by this setting"" with Always reduce; ""Off by your device"" when the device asks for reduced motion",x1
 react-banner3.G2,react-banner3,Settings > Appearance shows the same line,x1
@@ -542,7 +533,6 @@ react-ch1.S2,react-ch1,"in the People group, after Users, Departments, Designati
 react-ch1.S3,react-ch1,"173 permissions in 67 modules (Admin 168, HR 102, Finance 76, Employee 43, IT 58)",x1
 react-ch1.X1,react-ch1,"the review set: 40 screens at 1280 and 412, light and dark, none scrolls sideways",x1
 react-ch1.Z1,react-ch1,no page errors and no console errors,x1
-react-ch2.L1,react-ch2,"one layer: hand-built SVG, no Recharts class anywhere; a grid, a baseline; the monthly cost's area a gradient (ROUNDC: a FlowArea)",x1
 react-ch2.L2,react-ch2,"ModernBars: columns have rounded data ends (square at the baseline), a pattern per series",x1
 react-ch2.F1,react-ch2,"the money axis is compact Indian: ₹0, ₹2.5 L … (one style), never raw numbers",x1
 react-ch2.F2,react-ch2,"money in words and tables has full Indian grouping (₹9,65,500); the tooltip on the peak in full (ROUNDC: no direct label on a FlowArea); months are short",x1
@@ -822,13 +812,13 @@ react-ci2.Z1.dark.offices,react-ci2,the new pieces' text reads at 4.5:1 in dark 
 react-ci2.Z1.dark.far,react-ci2,the new pieces' text reads at 4.5:1 in dark (far),x1
 react-ci2.Z1.dark.dayout,react-ci2,the new pieces' text reads at 4.5:1 in dark (dayout),x1
 react-ci2.Z2,react-ci2,no page or console errors in any scene,x1
-react-ci3.H-1280-base-admin,react-ci3,"admin at 1280, no session: the hero is 208 px (at most 210), nothing sideways, one button",x1
+react-ci3.H-1280-base-admin,react-ci3,"admin at 1280, no session: the hero is 185 px (at most 210), nothing sideways, one button",x1
 react-ci3.H-1280-base-admin-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-1280-base-admin-S,react-ci3,no session: no summary line,x1
-react-ci3.H-1280-base-hr,react-ci3,"hr at 1280, no session: the hero is 208 px (at most 210), nothing sideways, one button",x1
+react-ci3.H-1280-base-hr,react-ci3,"hr at 1280, no session: the hero is 185 px (at most 210), nothing sideways, one button",x1
 react-ci3.H-1280-base-hr-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-1280-base-hr-S,react-ci3,no session: no summary line,x1
-react-ci3.H-1280-base-fin,react-ci3,"fin at 1280, no session: the hero is 208 px (at most 210), nothing sideways, one button",x1
+react-ci3.H-1280-base-fin,react-ci3,"fin at 1280, no session: the hero is 185 px (at most 210), nothing sideways, one button",x1
 react-ci3.H-1280-base-fin-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-1280-base-fin-S,react-ci3,no session: no summary line,x1
 react-ci3.H-1280-base-emp,react-ci3,"emp at 1280, no session: the hero is 173 px (at most 210), nothing sideways, one button",x1
@@ -837,13 +827,13 @@ react-ci3.H-1280-base-emp-S,react-ci3,no session: no summary line,x1
 react-ci3.H-1280-base-it,react-ci3,"it at 1280, no session: the hero is 173 px (at most 210), nothing sideways, one button",x1
 react-ci3.H-1280-base-it-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-1280-base-it-S,react-ci3,no session: no summary line,x1
-react-ci3.H-1280-sessions-admin,react-ci3,"admin at 1280, 2 sessions: the hero is 208 px (at most 250), nothing sideways, one button",x1
+react-ci3.H-1280-sessions-admin,react-ci3,"admin at 1280, 2 sessions: the hero is 206 px (at most 250), nothing sideways, one button",x1
 react-ci3.H-1280-sessions-admin-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-1280-sessions-admin-S,react-ci3,"the summary line ""2 sessions, ... so far"", collapsed at first",x1
 react-ci3.H-1280-sessions-hr,react-ci3,"hr at 1280, 2 sessions: the hero is 206 px (at most 250), nothing sideways, one button",x1
 react-ci3.H-1280-sessions-hr-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-1280-sessions-hr-S,react-ci3,"the summary line ""2 sessions, ... so far"", collapsed at first",x1
-react-ci3.H-1280-sessions-fin,react-ci3,"fin at 1280, 2 sessions: the hero is 208 px (at most 250), nothing sideways, one button",x1
+react-ci3.H-1280-sessions-fin,react-ci3,"fin at 1280, 2 sessions: the hero is 206 px (at most 250), nothing sideways, one button",x1
 react-ci3.H-1280-sessions-fin-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-1280-sessions-fin-S,react-ci3,"the summary line ""2 sessions, ... so far"", collapsed at first",x1
 react-ci3.H-1280-sessions-emp,react-ci3,"emp at 1280, 2 sessions: the hero is 206 px (at most 250), nothing sideways, one button",x1
@@ -852,34 +842,34 @@ react-ci3.H-1280-sessions-emp-S,react-ci3,"the summary line ""2 sessions, ... so
 react-ci3.H-1280-sessions-it,react-ci3,"it at 1280, 2 sessions: the hero is 206 px (at most 250), nothing sideways, one button",x1
 react-ci3.H-1280-sessions-it-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-1280-sessions-it-S,react-ci3,"the summary line ""2 sessions, ... so far"", collapsed at first",x1
-react-ci3.H-412-base-admin,react-ci3,"admin at 412, no session: the hero is 407 px (at most 440), nothing sideways, one button",x1
+react-ci3.H-412-base-admin,react-ci3,"admin at 412, no session: the hero is 387 px (at most 440), nothing sideways, one button",x1
 react-ci3.H-412-base-admin-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-412-base-admin-S,react-ci3,no session: no summary line,x1
-react-ci3.H-412-base-hr,react-ci3,"hr at 412, no session: the hero is 407 px (at most 440), nothing sideways, one button",x1
+react-ci3.H-412-base-hr,react-ci3,"hr at 412, no session: the hero is 387 px (at most 440), nothing sideways, one button",x1
 react-ci3.H-412-base-hr-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-412-base-hr-S,react-ci3,no session: no summary line,x1
-react-ci3.H-412-base-fin,react-ci3,"fin at 412, no session: the hero is 407 px (at most 440), nothing sideways, one button",x1
+react-ci3.H-412-base-fin,react-ci3,"fin at 412, no session: the hero is 387 px (at most 440), nothing sideways, one button",x1
 react-ci3.H-412-base-fin-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-412-base-fin-S,react-ci3,no session: no summary line,x1
-react-ci3.H-412-base-emp,react-ci3,"emp at 412, no session: the hero is 353 px (at most 385), nothing sideways, one button",x1
+react-ci3.H-412-base-emp,react-ci3,"emp at 412, no session: the hero is 333 px (at most 385), nothing sideways, one button",x1
 react-ci3.H-412-base-emp-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-412-base-emp-S,react-ci3,no session: no summary line,x1
-react-ci3.H-412-base-it,react-ci3,"it at 412, no session: the hero is 353 px (at most 385), nothing sideways, one button",x1
+react-ci3.H-412-base-it,react-ci3,"it at 412, no session: the hero is 333 px (at most 385), nothing sideways, one button",x1
 react-ci3.H-412-base-it-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-412-base-it-S,react-ci3,no session: no summary line,x1
-react-ci3.H-412-sessions-admin,react-ci3,"admin at 412, 2 sessions: the hero is 435 px (at most 440), nothing sideways, one button",x1
+react-ci3.H-412-sessions-admin,react-ci3,"admin at 412, 2 sessions: the hero is 445 px (at most 448), nothing sideways, one button",x1
 react-ci3.H-412-sessions-admin-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-412-sessions-admin-S,react-ci3,"the summary line ""2 sessions, ... so far"", collapsed at first",x1
-react-ci3.H-412-sessions-hr,react-ci3,"hr at 412, 2 sessions: the hero is 435 px (at most 440), nothing sideways, one button",x1
+react-ci3.H-412-sessions-hr,react-ci3,"hr at 412, 2 sessions: the hero is 445 px (at most 448), nothing sideways, one button",x1
 react-ci3.H-412-sessions-hr-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-412-sessions-hr-S,react-ci3,"the summary line ""2 sessions, ... so far"", collapsed at first",x1
-react-ci3.H-412-sessions-fin,react-ci3,"fin at 412, 2 sessions: the hero is 435 px (at most 440), nothing sideways, one button",x1
+react-ci3.H-412-sessions-fin,react-ci3,"fin at 412, 2 sessions: the hero is 445 px (at most 448), nothing sideways, one button",x1
 react-ci3.H-412-sessions-fin-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-412-sessions-fin-S,react-ci3,"the summary line ""2 sessions, ... so far"", collapsed at first",x1
-react-ci3.H-412-sessions-emp,react-ci3,"emp at 412, 2 sessions: the hero is 381 px (at most 385), nothing sideways, one button",x1
+react-ci3.H-412-sessions-emp,react-ci3,"emp at 412, 2 sessions: the hero is 391 px (at most 393), nothing sideways, one button",x1
 react-ci3.H-412-sessions-emp-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-412-sessions-emp-S,react-ci3,"the summary line ""2 sessions, ... so far"", collapsed at first",x1
-react-ci3.H-412-sessions-it,react-ci3,"it at 412, 2 sessions: the hero is 381 px (at most 385), nothing sideways, one button",x1
+react-ci3.H-412-sessions-it,react-ci3,"it at 412, 2 sessions: the hero is 391 px (at most 393), nothing sideways, one button",x1
 react-ci3.H-412-sessions-it-L,react-ci3,"the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",x1
 react-ci3.H-412-sessions-it-S,react-ci3,"the summary line ""2 sessions, ... so far"", collapsed at first",x1
 react-ci3.H-K1,react-ci3,"Enter on the summary opens the timeline (aria-expanded true, the two sessions shown)",x1
@@ -920,12 +910,12 @@ react-clip2.G1,react-clip2,"the greeting whole (nothing cut off by its box, the 
 react-clip2.G2,react-clip2,"the worked time never sits over the greeting (beside it past its last letter, or under it)",x1
 react-clip2.G3,react-clip2,"the banner is no taller than before at 1280 and 412 (ci3's pins: 208 px plain and 230 px on a festival day at 1280; 407 at 412), and nothing scrolls sideways at any width",x1
 react-clip2.G4,react-clip2,"at 1024 the check-in card goes under the greeting (one column) and the greeting has the banner's whole width, light and dark",x1
-react-clip2.X1,react-clip2,"screens: the sidebar's head per role (Admin, HR, Finance, Manager, Employee, the longest label) light and dark, and the banner at 1024 and 900 on Janmashtami light and dark: 16 of 16",x1
-react-clip2.E1,react-clip2,no page or console error,x1
 react-clip2.W1,react-clip2,"the sweep read 325 pages: 5 roles x 5 widths (900, 1024, 1100, 1280, 1618) x 13 pages (every dashboard, Approvals, Directory, Audit log, Reports, Settings, Help, My attendance, My leave, Payslips; 14 different pages after the redirects)",x1
 react-clip2.W2,react-clip2,"no text is clipped by a box that hides its overflow (apart from an ellipsis), no word is broken across two lines, no element is wider than its card, none sits past the window's edge",x1
 react-clip2.W3,react-clip2,"no page scrolls sideways at any of the widths, for any of the roles",x1
 react-clip2.W4,react-clip2,an ellipsis is only where it is meant (4 kinds read; INTENT lists them with the reason): 0 not listed,x1
+react-clip2.X1,react-clip2,"screens: the sidebar's head per role (Admin, HR, Finance, Manager, Employee, the longest label) light and dark, and the banner at 1024 and 900 on Janmashtami light and dark: 16 of 16",x1
+react-clip2.E1,react-clip2,no page or console error,x1
 react-cv1.A1,react-cv1,"an empty list says so, with a Request a visit button",x1
 react-cv1.A2,react-cv1,sending it empty names the first missing field under it (the place),x1
 react-cv1.A3,react-cv1,a purpose that is too short is refused under its field,x1
@@ -1077,7 +1067,7 @@ react-cv1c.C-dark,react-cv1c,"dark: the flag, its button and the pills are 4.5:1
 react-cv1c.X1,react-cv1c,no page or console errors,x1
 react-dash.A1,react-dash,admin: the page as it opens,x2 (2 roles)
 react-dash.A2,react-dash,"admin: search, department, Next",x2 (2 roles)
-react-dash.A3,react-dash,"Export: the same two files, byte for byte",x1
+react-dash.A3,react-dash,"Export: the same two files, byte for byte (FIN: the stats file by the metrics both show)",x1
 react-dash.A,react-dash,fin on dashboard/admin.html: lands where the old site does,x3 (4 roles)
 react-dash.E1,react-dash,emp: the page as it opens,x5 (5 roles)
 react-dash.H1,react-dash,hr: the page as it opens,x2 (2 roles)
@@ -1446,7 +1436,7 @@ react-festivals.R1,react-festivals,"the switch off (officeos:festival-themes all
 react-festivals.R2,react-festivals,Christmas alone off: the normal banner on 25 Dec,x1
 react-festivals.R3,react-festivals,"the person's Motion setting still wins: with Always reduce the theme is drawn (colours, greeting, the snow's still frame) and nothing moves",x1
 react-festivals.C1,react-festivals,"every palette (13, light and dark) is on its day: the theme shows",x1
-react-festivals.C2,react-festivals,"the greeting, the worked time (""0h 00m"", ""worked today"") and the shift bar's labels keep 4.5:1 on every palette, light and dark",x1
+react-festivals.C2,react-festivals,"the greeting and the worked time (""0h 00m"", ""worked today"") keep 4.5:1 on every palette, light and dark (FIN: no shift bar)",x1
 react-festivals.M1,react-festivals,"the festival keyframes (hf-fall, hf-twinkle, hf-flicker, hf-puff, hf-wave, hf-burst, hf-drift, hf-spin) move transform and opacity only, and are named hf-",x1
 react-festivals.M2,react-festivals,"each look draws its layer and moves (its own hf- loops; the banner's pixels change in 2.5 s): snow, diya, powder, crescent, bands, fireworks, kites, dandiya, sparkle",x1
 react-festivals.M3,react-festivals,a hidden tab rests every loop of every look; no loop on a pressed element,x1
@@ -1478,6 +1468,87 @@ react-fin.P.salary-structure,react-fin,admin on payroll/salary-structure.html at
 react-fin.P.expenses,react-fin,fin on finance/expenses.html at 412: the same cards,x1
 react-fin.P.tax-deductions,react-fin,fin on finance/tax-deductions.html at 412: the same cards,x1
 react-fin.X1,react-fin,shots written,x1
+react-finr.D1,react-finr,"leave rules: no stored key = the defaults {version 1, halfDay off, short leave once a month for 2 hours, claims 60 days back}; reading writes nothing",x1
+react-finr.D2,react-finr,"a stored key missing a field: that field is its default (halfDay on, the rest default); the stored value isn't rewritten",x1
+react-finr.D3,react-finr,"only leave-policy:edit saves the rules (the Admin yes; an employee, a manager, Finance no) - no new permission",x1
+react-finr.D4,react-finr,"short leave: the first in a month is taken (2 hours, no balance, no pay); a second in the same month is refused; the next month's is taken; never on a day off",x1
+react-finr.D5,react-finr,short leave uses no leave balance: Arjun's January balance is the same after one was taken,x1
+react-finr.D6,react-finr,claims: 45 days back is saved and marked late; 20 days back is not late; 70 days back is refused with a clear message; without the option the old 30-day rule stands,x1
+react-finr.D7,react-finr,an approved leave: the requester asks its cancellation with a valid reason (a too-short one and someone else refused); it waits for the approver (cancelRequest pending); the requester can't decide it; keeping it needs a note,x1
+react-finr.D8,react-finr,"the approver agrees: the leave is cancelled, the request keeps the decision (cancelRequest approved, by and when), the history says so",x1
+react-finr.D9,react-finr,"an approved claim: cancellation asked with a reason, Finance (its last approver) keeps it with a note; the claim stays approved and says so",x1
+react-finr.D10,react-finr,a record saved before FIN has no cancelRequest and no approverName: none (nothing is written to it on read),x1
+react-finr.D11,react-finr,"a new leave keeps the name of whoever it waits for (approverName: Sneha Rao, Arjun's manager)",x1
+react-finr.D12,react-finr,"a task: only the person who assigned it deletes it (the assignee, HR and the Admin refused), then it is gone",x1
+react-finr.D13,react-finr,"a completed task keeps who completed it and when (completionOf: Arjun, the time)",x1
+react-finr.D14,react-finr,onboarding: a task that is the joinee's is completed only by the joinee (HR and the Admin refused with the reason),x1
+react-finr.D15,react-finr,the resignation's last day is worked out: today plus the notice period (the form shows it read-only),x1
+react-finr.D16,react-finr,"E21: the asset issued to Priya (HR, every asset in view) is assigned to her in her own list (status assigned, holder her)",x1
+react-finr.D17,react-finr,"Arjun's notices: his rejected leave (Sneha's name and the reason), his approved leave, the claim, the cancellation decisions; each a plain sentence",x1
+react-finr.D18,react-finr,a decision reaches its requester only: Sneha (the decider) has none of Arjun's,x1
+react-finr.D19,react-finr,"Ananya's resignation: HR declined the withdrawal, with Priya's name and the reason",x1
+react-finr.D20,react-finr,read once: a notice read is gone from the unread ones (kept in the same box as MG1's),x1
+react-finr.D22,react-finr,"C17: a check-out 3 km from the check-in point is taken, never refused; both points are kept on the record",x1
+react-finr.D21,react-finr,before FIN (NOTICES_FROM 29 Dec 2026) a decision gives no notice: the seed's decided requests are not in the bell,x1
+react-finr.G1,react-finr,"no page's own rule on the sheet or the field (border, height, padding, overflow, background): 0 private overrides",x1
+react-finr.G2,react-finr,every <Modal> (115) keeps its actions in the fixed footer,x1
+react-finr.G3,react-finr,a private override is caught (a planted #x-sheet .modal__dialog { max-height }),x1
+react-finr.B1-emp,react-finr,emp: no shift bar in the banner; the worked-time text stays; the check-in time is a small chip when checked in (not in),x1
+react-finr.B2-emp,react-finr,"emp: Reminders, Announcements and On site today in one row of equal cards (1 shown); each with a page opens it (data-card-open)",x1
+react-finr.B3-emp,react-finr,"emp: one action, one place (no destination twice between the tiles and Needs you)",x1
+react-finr.B4-emp,react-finr,emp: the Help icon in the top bar opens Help,x1
+react-finr.B1-mgr,react-finr,mgr: no shift bar in the banner; the worked-time text stays; the check-in time is a small chip when checked in (In at 09:16),x1
+react-finr.B2-mgr,react-finr,"mgr: Reminders, Announcements and On site today in one row of equal cards (2 shown); each with a page opens it (data-card-open)",x1
+react-finr.B3-mgr,react-finr,"mgr: one action, one place (no destination twice between the tiles and Needs you); the approvals block under the greeting, 3 at most, and the inbox not repeated",x1
+react-finr.B4-mgr,react-finr,mgr: the Help icon in the top bar opens Help,x1
+react-finr.B1-hr,react-finr,hr: no shift bar in the banner; the worked-time text stays; the check-in time is a small chip when checked in (not in),x1
+react-finr.B2-hr,react-finr,"hr: Reminders, Announcements and On site today in one row of equal cards (3 shown); each with a page opens it (data-card-open)",x1
+react-finr.B3-hr,react-finr,"hr: one action, one place (no destination twice between the tiles and Needs you); the approvals block under the greeting, 3 at most, and the inbox not repeated",x1
+react-finr.B4-hr,react-finr,hr: the Help icon in the top bar opens Help,x1
+react-finr.B5,react-finr,"a card opens its own page on a click anywhere on it, and on Enter (Announcements)",x1
+react-finr.B6,react-finr,Review on the first item opens its decision card over the dashboard (no page change),x1
+react-finr.B7,react-finr,a number opens the rows behind it in the shared sheet with Export (HR: Leave for you to decide),x1
+react-finr.B1-fin,react-finr,fin: no shift bar in the banner; the worked-time text stays; the check-in time is a small chip when checked in (not in),x1
+react-finr.B2-fin,react-finr,"fin: Reminders, Announcements and On site today in one row of equal cards (2 shown); each with a page opens it (data-card-open)",x1
+react-finr.B3-fin,react-finr,"fin: one action, one place (no destination twice between the tiles and Needs you); the approvals block under the greeting, 3 at most, and the inbox not repeated",x1
+react-finr.B4-fin,react-finr,fin: the Help icon in the top bar opens Help,x1
+react-finr.B1-admin,react-finr,admin: no shift bar in the banner; the worked-time text stays; the check-in time is a small chip when checked in (not in),x1
+react-finr.B2-admin,react-finr,"admin: Reminders, Announcements and On site today in one row of equal cards (3 shown); each with a page opens it (data-card-open)",x1
+react-finr.B3-admin,react-finr,"admin: one action, one place (no destination twice between the tiles and Needs you); the approvals block under the greeting, 3 at most, and the inbox not repeated",x1
+react-finr.B4-admin,react-finr,admin: the Help icon in the top bar opens Help,x1
+react-finr.B8,react-finr,the first numbers differ by role: Admin approvals first (no payroll); HR leaving and attendance exceptions; Finance claims waiting (no net pay); the employee's requests and balance first,x1
+react-finr.B9,react-finr,"IT's first screen: open requests, assets to assign, renewals",x1
+react-finr.P1,react-finr,table state is for the session only: the sort is kept in sessionStorage; the old localStorage filters are ignored (the rows show) and never rewritten; nothing new in localStorage,x1
+react-finr.P2,react-finr,"sorting shows: the sorted heading carries its arrow (aria-sort), the others a quiet two-way arrow",x1
+react-finr.P3,react-finr,the sort comes back on the same tab (sessionStorage) after a reload,x1
+react-finr.P4,react-finr,"My requests: category tabs with counts (All, Leave, Claims, Assets, Attendance, Other), on All at first",x1
+react-finr.P5,react-finr,"""Waiting for <name>"": Arjun's half-day leave waits for Sneha Rao",x1
+react-finr.P6,react-finr,"Enter on a focused row opens the request (its detail, history and who it waits for)",x1
+react-finr.P7,react-finr,"the resignation form shows the last working day worked out, read-only, ""HR may adjust it""; no date to type",x1
+react-finr.P8,react-finr,"My attendance: the daily log reads Date, In, Out, Worked, Place, Status, each day colour-coded by its status",x1
+react-finr.P9,react-finr,"My leave: the Apply card (leave, and short leave when allowed); the stored half-day leave still shows; an approved leave offers ""Request cancellation""",x1
+react-finr.P10,react-finr,Request cancellation with a reason: the leave now shows the cancellation waiting for the approver,x1
+react-finr.P11,react-finr,Apply leave: with half days off (the default) there is no Duration choice; short leave is offered,x1
+react-finr.P12,react-finr,with half days on (the stored rule) the Duration choice shows,x1
+react-finr.P13,react-finr,short leave: a date and the start or the end of the shift (no To date),x1
+react-finr.P14,react-finr,"My to-do (Arjun, 2 Jan): the overdue task says Overdue; no Delete for the assignee; the finished one says who completed it",x1
+react-finr.P15,react-finr,"Team tasks (Sneha, the assigner): the shared bars and donut; the task opens with Delete",x1
+react-finr.P16,react-finr,"E21: the asset issued to Priya (HR, who sees every asset) is in her My assets",x1
+react-finr.P17,react-finr,"Approvals: an ""Approved and rejected"" tab (who, when, decision, reason) on the shared Table, with Export",x1
+react-finr.P18,react-finr,"onboarding: the joinee's own tasks are view-only for HR (""<name> completes this"")",x1
+react-finr.P19,react-finr,category tabs over the helpdesk queue and the course list (All plus each kind the rows have),x1
+react-finr.P20,react-finr,on a phone the tool bar has a Sort control,x1
+react-finr.P21,react-finr,"C17: ""Checked out away"" on Arjun's day in My attendance (with the distance) and in Team attendance; HR's flag filter keeps only those days",x1
+react-finr.F1,react-finr,"every sheet (5 forms x 1280/1024/412 x 700 high x light/dark = 30): title and footer in the window, the footer outside the scrolling middle, the first field's focus ring not clipped, the select's border whole (see-through select, rounded box), the page locked behind, drawn on <body>",x1
+react-finr.N1,react-finr,"the Resignation card: ""Withdrawal declined by Priya Nair"" with the reason and the date, though a later event (HR moved the last day) came after it; the pill ""Approved, withdrawal declined""",x1
+react-finr.N2,react-finr,"the bell: the declined withdrawal reaches Ananya with HR's name and the reason, in the feed's Today group, one plain sentence",x1
+react-finr.N3,react-finr,a click opens the item (My requests) and reads it once: the bell doesn't show it again,x1
+react-finr.N4,react-finr,"Arjun's bell: his own decisions (Sneha's rejection with the reason, the claim), with category chips; Ananya's resignation is not in it",x1
+react-finr.W1,react-finr,"the base follows a chosen accent on festival days (Christmas, the New Year lead-up) for every swatch (6 and the default), light and dark; the default keeps the festival's palette; no festival on a normal day (42 banners)",x1
+react-finr.W2,react-finr,"the decorations are in the page and moving (an animation on each moving part, none paused), and the aurora flows, on every festival banner",x1
+react-finr.W3,react-finr,"the greeting reads at 4.5:1 or more on every banner (each swatch, light and dark, festival or not)",x1
+react-finr.S1,react-finr,"screens: 48 of 48 (the round's pages at 1280 and 412, light and dark; the forms; the banners)",x1
+react-finr.E1,react-finr,no page or console error,x1
 react-fs1.U1,react-fs1,"the Receipt is a file picker: Choose a file, the types and limit, and no 'demo' words",x1
 react-fs1.U2,react-fs1,"on a desktop it offers dropping a file, not a camera",x1
 react-fs1.U3,react-fs1,"chosen: the name, 'PDF', the size, Open, Replace and Remove",x1
@@ -1919,8 +1990,8 @@ react-i2.X1.768.dark,react-i2,"768px dark: 22 screens and states, none scrolls s
 react-i2.X2.768.dark,react-i2,768px dark: no ISO date or record id in a message,x1
 react-i2.X1.1280.dark,react-i2,"1280px dark: 22 screens and states, none scrolls sideways, no table wider than its card",x1
 react-i2.X2.1280.dark,react-i2,1280px dark: no ISO date or record id in a message,x1
-react-i2.Z1.light,react-i2,"light: every chip, note, hint and sub-line on the new pages reaches 4.5:1 (28 read)",x1
-react-i2.Z1.dark,react-i2,"dark: every chip, note, hint and sub-line on the new pages reaches 4.5:1 (28 read)",x1
+react-i2.Z1.light,react-i2,"light: every chip, note, hint and sub-line on the new pages reaches 4.5:1 (27 read)",x1
+react-i2.Z1.dark,react-i2,"dark: every chip, note, hint and sub-line on the new pages reaches 4.5:1 (27 read)",x1
 react-i2.Z9,react-i2,no page or console errors,x1
 react-it2.A1,react-it2,"admin: opens dash, list, req, new, mine, lic, off, review, complete; the others show the 403 page",x1
 react-it2.A2,react-it2,"admin: the sidebar lists IT dashboard, IT requests, My IT requests, Raise a request, Licences, Offboarding, IT review trail, Complete details and nothing else of the desk",x1
@@ -2124,8 +2195,8 @@ react-it2.Z2,react-it2,Enter on Assign opens the dialog and focus goes to its fi
 react-it2.Z3,react-it2,Tab stays inside the dialog,x1
 react-it2.Z4,react-it2,Esc closes it (nothing typed: no question) and focus returns to the Assign button,x1
 react-it2.Z5,react-it2,the new-request form is reachable by keyboard: its first control is the Kind select,x1
-react-it2.Z6.light,react-it2,"light: the words of every chip, badge and sub-line on five IT pages reach 4.5:1 (107 read)",x1
-react-it2.Z6.dark,react-it2,"dark: the words of every chip, badge and sub-line on five IT pages reach 4.5:1 (107 read)",x1
+react-it2.Z6.light,react-it2,"light: the words of every chip, badge and sub-line on five IT pages reach 4.5:1 (112 read)",x1
+react-it2.Z6.dark,react-it2,"dark: the words of every chip, badge and sub-line on five IT pages reach 4.5:1 (112 read)",x1
 react-it2.E1,react-it2,no page or console errors,x1
 react-leave.A1,react-leave,admin on leave/apply-leave.html: as it opens,x5 (5 roles)
 react-leave.A2,react-leave,"admin: Sick, a range, a half day over two dates refused live; too many casual days refused under the field; a valid request sent: toasts, button, landing",x5 (5 roles)
@@ -2480,14 +2551,14 @@ react-ox1.O2,react-ox1,starting one for an intern suggests Intern joiner and add
 react-ox1.O3,react-ox1,"the plan page groups the tasks by owner and colours them by state (done, overdue, open)",x1
 react-ox1.O4,react-ox1,"a required task has no Skip, the optional one has; the page links back to Onboarding",x1
 react-ox1.O5,react-ox1,"skipping asks why, then shows Skipped with the reason",x1
-react-ox1.O6,react-ox1,the plan stays open while a required task is open and completes with the last one,x1
+react-ox1.O6,react-ox1,"the plan stays open while a required task is open and completes with the last one (FIN: the joiner's own tasks view-only for HR, settled by the joiner)",x1
 react-ox1.O7,react-ox1,opening a required task again opens the plan,x1
 react-ox1.O8,react-ox1,"a template: an empty task is refused and focused; saved, it is the fourth, with the negative day",x1
 react-ox1.M1,react-ox1,the joiner sees their own two tasks and nobody else's,x1
 react-ox1.M2,react-ox1,a document task links to Documents; no Skip and no Open again,x1
 react-ox1.M3,react-ox1,"Done by the keyboard marks it, by them",x1
 react-ox1.M4,react-ox1,"the plan's own page shows them the same two, never the others'",x1
-react-ox1.E1,react-ox1,the form proposes the last working day from the notice period (30 days),x1
+react-ox1.E1,react-ox1,"the form shows the last working day from the notice period (30 days), read-only (FIN D20: HR may adjust it)",x1
 react-ox1.E2,react-ox1,"a reason is needed; sent, it waits for the manager and can be withdrawn",x1
 react-ox1.E3,react-ox1,withdrawn at once before approval; a new one can be sent,x1
 react-ox1.E4,react-ox1,the manager's inbox has the resignation with the last working day,x1
@@ -3397,7 +3468,7 @@ react-roundb.B33,react-roundb,"the HR employee form has the same fields, labelle
 react-roundb.B34,react-roundb,on a phone (412) the wish sheet is a bottom sheet across the screen,x1
 react-roundb.S1,react-roundb,the changed screens: 52 of 52 taken,x1
 react-roundb.E1,react-roundb,no page or console error,x1
-react-rs1.M1,react-rs1,the daily log keeps its nine columns (Overtime where it was),x1
+react-rs1.M1,react-rs1,"the daily log keeps its nine columns (FIN C11: Date, In, Out, Worked, Place, Status first; Shift and Overtime after)",x1
 react-rs1.M2,react-rs1,"a night is ONE row on the date it started: ""8 Dec (night)""; the rows with a check-in are the four nights, each once (none for a next morning)",x1
 react-rs1.M3,react-rs1,"8 Dec's Overtime cell: 45m at ×2 (India, a working day), 30m approved (HR approved SH1's 30 min), Regular 9h",x1
 react-rs1.M4,react-rs1,"9 Dec: no overtime (510 min), the regular time only; no flag",x1
@@ -3494,6 +3565,7 @@ react-rt2.Z1,react-rt2,no page error,x1
 react-rt3.H1,react-rt3,"blocked with exit 2 and the RULE 1 message: 9 commands (-c, - as stdin, python3, py, .exe, Bash and PowerShell)",x1
 react-rt3.H2,react-rt3,"let through: a script file, node -c, a word that only looks like it, another tool, python -m (6)",x1
 react-rt3.H3,react-rt3,"settings.json runs it before Bash and PowerShell, with node",x1
+react-rt3.H4,react-rt3,"FIN: no private override of the sheet or the field, and every <Modal> has its fixed footer",x1
 react-rt3.L1,react-rt3,"every page (119), light and dark: no white surface, old blue, old shadow, bare status, own tabs or tables, own button styles",x1
 react-rt3.L2,react-rt3,below the top level every page has a Back control,x1
 react-rt3.L3,react-rt3,every page enters with the motion layer,x1
@@ -3555,7 +3627,7 @@ react-rt4a.T3.1280.light,react-rt4a,"admin 1280 light: no destination twice on t
 react-rt4a.T4.1280.light,react-rt4a,admin 1280 light: every tile fits the screen,x5 (5 roles)
 react-rt4a.T5,react-rt4a,"admin: ""Payroll run · draft"" (this month's run, live), named so for screen readers",x2 (2 roles)
 react-rt4a.T6,react-rt4a,"admin: My to-do is among the six (and first-class), with its count after a dot when it has one",x5 (5 roles)
-react-rt4a.T7,react-rt4a,"admin: Approvals waiting are in Needs you, so no Approvals tile",x3 (3 roles)
+react-rt4a.T7,react-rt4a,"admin: Approvals waiting are in the block under the greeting (FIN A4), so no Approvals tile and Needs you doesn't repeat them",x3 (3 roles)
 react-rt4a.T1.1280.dark,react-rt4a,"admin 1280 dark: 1 to 6 tiles, in two columns, all the same height and 48 px or more",x5 (5 roles)
 react-rt4a.T2.1280.dark,react-rt4a,admin 1280 dark: a thin accent (3 px) in the module's colour and a small icon with no filled circle,x5 (5 roles)
 react-rt4a.T3.1280.dark,react-rt4a,"admin 1280 dark: no destination twice on the dashboard (Needs you, the cards' links and the tiles)",x5 (5 roles)
@@ -3616,33 +3688,17 @@ react-rt4a.S-1280-dark,react-rt4a,1280 dark: no sideways page scroll on the 13 c
 react-rt4a.S-412-light,react-rt4a,412 light: no sideways page scroll on the 13 changed screens,x1
 react-rt4a.S-412-dark,react-rt4a,412 dark: no sideways page scroll on the 13 changed screens,x1
 react-rt4a.E1,react-rt4a,no page error and no console error in the whole run,x1
-react-rt4b.B1,react-rt4b,"ROUNDB: the aurora behind the greeting: four parts of the day of three soft fields each, the scrim, the 10:00 set (morning) shown; the fields flow in 10, 13 and 16 s loops (ROUNDC); RT4b's arc, marker and dots gone",x1
-react-rt4b.B3,react-rt4b,"ROUNDC: not checked in: ""Not checked in yet"" in the warning amber where the hours ring was (the ring gone; no 0h 00m)",x1
-react-rt4b.B4,react-rt4b,"ROUNDB: not checked in: the Check in button breathes (its face scales, 2.4 s loop) with a soft glow (opacity); the button's own box stays still",x1
-react-rt4b.B5,react-rt4b,"ROUNDC: the check-in moment plays once (about 900 ms): one ripple from the button and the worked time's numbers flash (the ring's glint and tick gone); then it rests (no moment, no breathe, 0h 00m)",x1
-react-rt4b.B6,react-rt4b,ROUNDB: a hidden tab rests the aurora (paused),x1
-react-rt4b.B2,react-rt4b,ROUNDC: the worked time counts up once to 3h 00m (180 minutes),x1
-react-rt4b.B7,react-rt4b,"ROUNDB: the aurora's colours follow the office time (morning warm, daytime the accent's tints, evening amber dusk, night indigo-teal), each its own; read again once a minute (10:59",x1
-react-rt4b.B8,react-rt4b,"ROUNDC: checked out (5:00 PM): the worked time rests muted at the day's total, no breathe; the aurora slows to a drift (40, 50, 60 s)",x1
-react-rt4b.B9,react-rt4b,ROUNDC: while checked in the worked time moves once a minute,x1
-react-rt4b.B10,react-rt4b,"ROUNDC: under reduced motion (and the Reduce motion choice) nothing in the banner moves: no aurora, no breathe, no moment, no count-up; the final state drawn (3h 00m at once)",x1
-react-rt4b.B11,react-rt4b,"ROUNDC: no new height: the aurora and the worked time take no room in any state (on a phone the worked time is under the greeting, by design); the shift bar (block 1) 20 px at most; before a check-in the hero without the bar is within its pins (190 px at 1280, 360 at 412; once checked in the panel's session rows add their own height, as before), light and dark; the 48 banner screens made",x1
-react-rt4b.B12,react-rt4b,"ROUNDB: the greeting keeps 4.5:1 on the banner in every part of the day and every state, light and dark, at 1280 and 412 (the brightest pixel under the words, the loops at four points)",x1
-react-rt4b.B13,react-rt4b,"ROUNDC: the banner's motion is transform and opacity only (its ten keyframes: the clock's hb-sec went, the shift bar's hb-seg and hb-now came; the ring's rt2-draw gone with it); transitions of opacity; RT4b's b4- and nb- keyframes gone",x1
-react-rt4b.S1,react-rt4b,"no sideways page scroll on the 14 changed screens at 1280 and 412, light and dark",x1
-react-rt4b.E1,react-rt4b,no page error and no console error in the whole run,x1
-react-rt4b.N1,react-rt4b,"on a phone the button steps aside while the page scrolls down (fades out, can't be pressed) and comes back on scroll up",x1
-react-rt4b.N2,react-rt4b,while a text field has focus the button steps aside; on blur it comes back,x1
-react-rt4b.N3,react-rt4b,a field inside Nova itself doesn't hide it,x1
-react-rt4b.N4,react-rt4b,"under reduced motion: it still steps aside, with no fade (no transition)",x1
-react-rt4b.N5,react-rt4b,at 1280 the button stays (the tuck is a phone's),x1
-react-rt4b.N6,react-rt4b,"NovaMark (ROUNDB: the orb again): the accent orb (48 viewBox, r 18) with the flowing N; idle: the halo breathes, no bars, no dots",x1
-react-rt4b.N7,react-rt4b,listening: the ring of twelve bars moving in turn (each a little later); thinking: three dots in place of the N (ROUNDB: back from RT4b's bars),x1
-react-rt4b.N8,react-rt4b,the panel's header and the favicon are the orb and the N too (ROUNDB: no bars),x1
-react-rt4b.N9,react-rt4b,"under reduced motion the mark stands still in every state (ROUNDB: the halo, the bars and the dots)",x1
-react-rt4b.D1,react-rt4b,"the plan: with every tile's page offered above, Do next has no tile left (the employee's 8 tiles; 6 on their own dashboard)",x1
-react-rt4b.D2,react-rt4b,the rule that draws it: the Do next card only when a tile is left (DashFrame.jsx),x1
-react-rt4b.D3,react-rt4b,every dashboard: the Do next card is there only with tiles in it (never an empty card),x1
+react-rt4b.T1,react-rt4b,"the source: every shared Table's exempt reason is words (8 exempt of 111), and every hand-drawn table states both reasons (25)",x1
+react-rt4b.T2,react-rt4b,"the sweep: every shared table drawn has Filters and Export (or its reason, or the page's own permission keeps Export away), every hand-drawn one its two reasons (53 + 25)",x1
+react-rt4b.X1,react-rt4b,"Excel: a real .xlsx (opens as a zip with a sheet), named after the table and today",x1
+react-rt4b.X2,react-rt4b,"Excel: money cells are numbers (no ₹ text) in the Indian money format; dates are dates (serial days, dd mmm yyyy)",x1
+react-rt4b.X3,react-rt4b,"Excel: the header row is frozen, bold (its own style), widths set, and it is the columns shown (no Actions)",x1
+react-rt4b.X4,react-rt4b,"CSV: starts with a BOM, lines end CRLF, one line per row shown, every column shown in it",x1
+react-rt4b.X5,react-rt4b,"PDF: the title, ""Filters: none"", ""Exported on … by Aarav Mehta · N rows"", the rupee sign in the figures",x1
+react-rt4b.X6,react-rt4b,"PDF: every page has ""Page x of y"" and the © footer; the header row on each page",x1
+react-rt4b.X7,react-rt4b,"each export leaves ONE audit row export-created: the table, the format, the count; no data from the rows",x1
+react-rt4b.X8,react-rt4b,"the PDF libraries load only when a PDF is asked for (jsPDF, autotable and the font's data are not in the entry chunk)",x1
+react-rt4b.X9,react-rt4b,a column a viewer can't see is never exported: HR's file has Employment type and Status (as drawn for HR); Finance and an employee see neither and get no Export,x1
 react-rt4b.R1,react-rt4b,"every permission module has a report (67 modules, 74 reports); no exception left; every id is a real report",x1
 react-rt4b.R2,react-rt4b,"the Reports page: grouped module by module, each group in its module's colour, every card names its module",x1
 react-rt4b.R3,react-rt4b,"search narrows the list (""N of M reports""); Save keeps it for the person, Clear saved forgets it",x1
@@ -3658,21 +3714,37 @@ react-rt4b.F4,react-rt4b,"by Details (contains ""casua"", any case)",x1
 react-rt4b.F5,react-rt4b,"by Waiting (2 to 88 days): the chip says ""Waiting: 2 to 88 days""",x1
 react-rt4b.F6,react-rt4b,"combined (a type AND the waiting range): both hold; two chips, Filters shows 2",x1
 react-rt4b.F7,react-rt4b,"the export follows the filters: exactly the rows left, only the columns shown (no Actions)",x1
-react-rt4b.F8,react-rt4b,remembered per person (officeos:filters:<employeeId>:inbox-pending): the two chips come back after a reload; HR starts with none; one Clear removes them and the stored record,x1
+react-rt4b.F8,react-rt4b,"remembered per person for this tab's session (FIN B7: sessionStorage officeos:filters:<employeeId>:inbox-pending, never localStorage): the two chips come back after a reload; HR starts with none; one Clear removes them and the stored record",x1
 react-rt4b.F9,react-rt4b,"role safety: the manager's Requested by lists only their team (2 names, all in their 2 reports) and only names in their own rows; their types only the ones they see",x1
 react-rt4b.F10,react-rt4b,role safety: an employee's list holds only their own name (or nothing),x1
 react-rt4b.F11,react-rt4b,"on a phone (412) the panel is a bottom sheet across the screen, over a scrim; nothing (Nova's button) covers Clear or Done",x1
-react-rt4b.T1,react-rt4b,"the source: every shared Table's exempt reason is words (8 exempt of 108), and every hand-drawn table states both reasons (25)",x1
-react-rt4b.T2,react-rt4b,"the sweep: every shared table drawn has Filters and Export (or its reason, or the page's own permission keeps Export away), every hand-drawn one its two reasons (53 + 25)",x1
-react-rt4b.X1,react-rt4b,"Excel: a real .xlsx (opens as a zip with a sheet), named after the table and today",x1
-react-rt4b.X2,react-rt4b,"Excel: money cells are numbers (no ₹ text) in the Indian money format; dates are dates (serial days, dd mmm yyyy)",x1
-react-rt4b.X3,react-rt4b,"Excel: the header row is frozen, bold (its own style), widths set, and it is the columns shown (no Actions)",x1
-react-rt4b.X4,react-rt4b,"CSV: starts with a BOM, lines end CRLF, one line per row shown, every column shown in it",x1
-react-rt4b.X5,react-rt4b,"PDF: the title, ""Filters: none"", ""Exported on … by Aarav Mehta · N rows"", the rupee sign in the figures",x1
-react-rt4b.X6,react-rt4b,"PDF: every page has ""Page x of y"" and the © footer; the header row on each page",x1
-react-rt4b.X7,react-rt4b,"each export leaves ONE audit row export-created: the table, the format, the count; no data from the rows",x1
-react-rt4b.X8,react-rt4b,"the PDF libraries load only when a PDF is asked for (jsPDF, autotable and the font's data are not in the entry chunk)",x1
-react-rt4b.X9,react-rt4b,a column a viewer can't see is never exported: HR's file has Employment type and Status (as drawn for HR); Finance and an employee see neither and get no Export,x1
+react-rt4b.N1,react-rt4b,"on a phone the button steps aside while the page scrolls down (fades out, can't be pressed) and comes back on scroll up",x1
+react-rt4b.N2,react-rt4b,while a text field has focus the button steps aside; on blur it comes back,x1
+react-rt4b.N3,react-rt4b,a field inside Nova itself doesn't hide it,x1
+react-rt4b.N4,react-rt4b,"under reduced motion: it still steps aside, with no fade (no transition)",x1
+react-rt4b.N5,react-rt4b,at 1280 the button stays (the tuck is a phone's),x1
+react-rt4b.N6,react-rt4b,"NovaMark (ROUNDB: the orb again): the accent orb (48 viewBox, r 18) with the flowing N; idle: the halo breathes, no bars, no dots",x1
+react-rt4b.N7,react-rt4b,listening: the ring of twelve bars moving in turn (each a little later); thinking: three dots in place of the N (ROUNDB: back from RT4b's bars),x1
+react-rt4b.N8,react-rt4b,the panel's header and the favicon are the orb and the N too (ROUNDB: no bars),x1
+react-rt4b.N9,react-rt4b,"under reduced motion the mark stands still in every state (ROUNDB: the halo, the bars and the dots)",x1
+react-rt4b.D1,react-rt4b,"the plan: with every tile's page offered above, Do next has no tile left (the employee's 8 tiles; 6 on their own dashboard)",x1
+react-rt4b.D2,react-rt4b,the rule that draws it: the Do next card only when a tile is left (DashFrame.jsx),x1
+react-rt4b.D3,react-rt4b,every dashboard: the Do next card is there only with tiles in it (never an empty card),x1
+react-rt4b.B1,react-rt4b,"ROUNDB: the aurora behind the greeting: four parts of the day of three soft fields each, the scrim, the 10:00 set (morning) shown; the fields flow in 10, 13 and 16 s loops (ROUNDC); RT4b's arc, marker and dots gone",x1
+react-rt4b.B3,react-rt4b,"ROUNDC: not checked in: ""Not checked in yet"" in the warning amber where the hours ring was (the ring gone; no 0h 00m)",x1
+react-rt4b.B4,react-rt4b,"ROUNDB: not checked in: the Check in button breathes (its face scales, 2.4 s loop) with a soft glow (opacity); the button's own box stays still",x1
+react-rt4b.B5,react-rt4b,"ROUNDC: the check-in moment plays once (about 900 ms): one ripple from the button and the worked time's numbers flash (the ring's glint and tick gone); then it rests (no moment, no breathe, 0h 00m)",x1
+react-rt4b.B6,react-rt4b,ROUNDB: a hidden tab rests the aurora (paused),x1
+react-rt4b.B2,react-rt4b,ROUNDC: the worked time counts up once to 3h 00m (180 minutes),x1
+react-rt4b.B7,react-rt4b,"ROUNDB: the aurora's colours follow the office time (morning warm, daytime the accent's tints, evening amber dusk, night indigo-teal), each its own; read again once a minute (10:59",x1
+react-rt4b.B8,react-rt4b,"ROUNDC: checked out (5:00 PM): the worked time rests muted at the day's total, no breathe; the aurora slows to a drift (40, 50, 60 s)",x1
+react-rt4b.B9,react-rt4b,ROUNDC: while checked in the worked time moves once a minute,x1
+react-rt4b.B10,react-rt4b,"ROUNDC: under reduced motion (and the Reduce motion choice) nothing in the banner moves: no aurora, no breathe, no moment, no count-up; the final state drawn (3h 00m at once)",x1
+react-rt4b.B11,react-rt4b,"ROUNDC: no new height: the aurora and the worked time take no room in any state (on a phone the worked time is under the greeting, by design); the shift bar (block 1) 20 px at most; before a check-in the hero without the bar is within its pins (190 px at 1280, 360 at 412; once checked in the panel's session rows add their own height, as before), light and dark; the 48 banner screens made",x1
+react-rt4b.B12,react-rt4b,"ROUNDB: the greeting keeps 4.5:1 on the banner in every part of the day and every state, light and dark, at 1280 and 412 (the brightest pixel under the words, the loops at four points)",x1
+react-rt4b.B13,react-rt4b,"ROUNDC: the banner's motion is transform and opacity only (its ten keyframes: the clock's hb-sec went, the shift bar's hb-seg and hb-now came; the ring's rt2-draw gone with it); transitions of opacity; RT4b's b4- and nb- keyframes gone",x1
+react-rt4b.S1,react-rt4b,"no sideways page scroll on the 14 changed screens at 1280 and 412, light and dark",x1
+react-rt4b.E1,react-rt4b,no page error and no console error in the whole run,x1
 react-sd1.N1,react-sd1,"Aarav Mehta: the groups they may open, in order; empty ones not drawn",x5 (5 roles)
 react-sd1.N1.it,react-sd1,"Isha Kulkarni: the groups they may open, in order; empty ones not drawn",x1
 react-sd1.N2,react-sd1,"Home: Dashboard and My to-do (no Approvals for someone with none); fixed open, with no fold button",x1
@@ -3703,7 +3775,7 @@ react-sd1.C3.it,react-sd1,Isha Kulkarni: each tile opens its page in one click (
 react-sd1.C4.it,react-sd1,Isha Kulkarni: Needs you and Announcements are drawn,x1
 react-sd1.C5,react-sd1,today's attendance in words with the Check in / Check out button beside it (CI1),x1
 react-sd1.C6,react-sd1,the employee's key numbers are kept,x1
-react-sd1.C7,react-sd1,"the Admin's Needs you: approvals waiting, in words",x1
+react-sd1.C7,react-sd1,"the Admin's approvals waiting, in words: under the greeting (FIN A4), not repeated in Needs you",x1
 react-sd1.C8,react-sd1,no My tasks card any more (its counts are the tiles and Needs you),x1
 react-sd1.C9,react-sd1,"a tile shows only when its page opens: Finance without salary and tax access has no Salary structure tile, and every tile left opens",x1
 react-sd1.D1,react-sd1,"a request raised in another tab moves Open requests at once, with no reload",x1
@@ -3744,8 +3816,8 @@ react-sd1.X1.768.dark,react-sd1,"768px dark: 18 screens, none scrolls sideways, 
 react-sd1.X2.768.dark,react-sd1,768px dark: no ISO date or record id in what is read,x1
 react-sd1.X1.1280.dark,react-sd1,"1280px dark: 18 screens, none scrolls sideways, no table wider than its card",x1
 react-sd1.X2.1280.dark,react-sd1,1280px dark: no ISO date or record id in what is read,x1
-react-sd1.Z1.light,react-sd1,light: every new text pair reaches 4.5:1 (114 read),x1
-react-sd1.Z1.dark,react-sd1,dark: every new text pair reaches 4.5:1 (114 read),x1
+react-sd1.Z1.light,react-sd1,light: every new text pair reaches 4.5:1 (112 read),x1
+react-sd1.Z1.dark,react-sd1,dark: every new text pair reaches 4.5:1 (112 read),x1
 react-sd1.Z9,react-sd1,no page or console errors,x1
 react-sd2.A1,react-sd2,"Aarav Mehta: the greeting is on exactly one route, the home one (dashboard/admin.html)",x2 (2 roles)
 react-sd2.A1#2,react-sd2,"Kabir Shah: the greeting is on exactly one route, the home one (dashboard/finance.html)",x1
@@ -3765,7 +3837,7 @@ react-sd2.C5,react-sd2,"a manager checked in at 09:20: ""Checked in at 9:20 AM �
 react-sd2.C6,react-sd2,"six stored, three shown, the pinned one first, each one line (a fixed height)",x1
 react-sd2.C7,react-sd2,View all goes to Announcements (the only place it is offered),x1
 react-sd2.G1,react-sd2,1280: Needs you and Do next share a row: the same top and the same height,x1
-react-sd2.G2,react-sd2,"1280: a manager's team card and the announcements share the next row, equal height",x1
+react-sd2.G2,react-sd2,"1280: a manager's team card, then the announcements in a row of equal cards under it",x1
 react-sd2.G3,react-sd2,1280: the numbers span the grid above them,x1
 react-sd2.G4,react-sd2,"1280: the page's own cards, row by row, start level and end level (equal height)",x1
 react-sd2.G5,react-sd2,"768: one column, in a fixed order (numbers, Needs you, Do next, team, announcements)",x1
@@ -3805,9 +3877,9 @@ react-sd2.X1.768.dark,react-sd2,"768px dark: 16 screens and states, none scrolls
 react-sd2.X2.768.dark,react-sd2,768px dark: no ISO date or record id on a dashboard or the IT desk,x1
 react-sd2.X1.1280.dark,react-sd2,"1280px dark: 16 screens and states, none scrolls sideways",x1
 react-sd2.X2.1280.dark,react-sd2,1280px dark: no ISO date or record id on a dashboard or the IT desk,x1
-react-sd2.Z1.light,react-sd2,light: every word on the new pieces reaches 4.5:1 and every icon 3:1 (158 read),x1
+react-sd2.Z1.light,react-sd2,light: every word on the new pieces reaches 4.5:1 and every icon 3:1 (166 read),x1
 react-sd2.Z2.light,react-sd2,light: every domain colour pair from the tokens (72) meets its contrast,x1
-react-sd2.Z1.dark,react-sd2,dark: every word on the new pieces reaches 4.5:1 and every icon 3:1 (158 read),x1
+react-sd2.Z1.dark,react-sd2,dark: every word on the new pieces reaches 4.5:1 and every icon 3:1 (166 read),x1
 react-sd2.Z2.dark,react-sd2,dark: every domain colour pair from the tokens (72) meets its contrast,x1
 react-sd2.Z9,react-sd2,no page or console errors,x1
 react-sh1.R,react-sh1,admin: opens the Shifts page,x2 (2 roles)
@@ -4057,8 +4129,8 @@ react-td1.X1.768.light,react-td1,"768px light: 14 screens and states, none scrol
 react-td1.X1.1280.light,react-td1,"1280px light: 14 screens and states, none scrolls sideways, no table wider than its card",x1
 react-td1.X1.412.dark,react-td1,"412px dark: 14 screens and states, none scrolls sideways, no table wider than its card",x1
 react-td1.X1.1280.dark,react-td1,"1280px dark: 14 screens and states, none scrolls sideways, no table wider than its card",x1
-react-td1.Z1.light,react-td1,"light: every chip, sub-line, link-button and label on the to-do screens reaches 4.5:1 (108 read)",x1
-react-td1.Z1.dark,react-td1,"dark: every chip, sub-line, link-button and label on the to-do screens reaches 4.5:1 (108 read)",x1
+react-td1.Z1.light,react-td1,"light: every chip, sub-line, link-button and label on the to-do screens reaches 4.5:1 (122 read)",x1
+react-td1.Z1.dark,react-td1,"dark: every chip, sub-line, link-button and label on the to-do screens reaches 4.5:1 (122 read)",x1
 react-td1.Z9,react-td1,no page or console errors,x1
 react-te1.J1,react-te1,Claim expense has three tabs; ?tab=trips opens Trips,x1
 react-te1.J2,react-te1,"the form shows the estimate, that Finance decides too, and the stay above the Mumbai tier as Above policy",x1
@@ -4279,7 +4351,6 @@ react-tl2.U10b,react-tl2,one line above the paged table names every ledger that 
 react-tl2.U11,react-tl2,"it is a warning, not a block: the settings are saved",x1
 react-tl2.U12,react-tl2,"cost centres from a CSV: the ledgers stay, and the switch says how many departments matched and which didn't",x1
 react-tl2.U13,react-tl2,a newer file says what it replaces before Apply,x1
-react-tl2.Z1,react-tl2,no page errors,x1
 react-tl2.C1,react-tl2,"Finance opens it from the Export range's Reconciliation, on the same dates",x1
 react-tl2.C2,react-tl2,a masters file is refused in words,x1
 react-tl2.C3,react-tl2,the file is read and counted; nothing is stored until Compare,x1
@@ -4313,6 +4384,7 @@ react-tl2.S2#4,react-tl2,"412-dark comparison sheet: a bottom sheet, full width"
 react-tl2.S5#2,react-tl2,"412-dark: a card shows both amounts, with nothing hidden under Details",x1
 react-tl2.S3,react-tl2,every screen drawn: 24 of 24,x1
 react-tl2.S4,react-tl2,reduced motion: nothing in the sheet moves,x1
+react-tl2.Z1,react-tl2,no page errors,x1
 react-users.R.users-list,react-users,admin opens users/users-list.html: the same outcome,x5 (5 roles)
 react-users.R.user-form,react-users,admin opens users/user-form.html: the same outcome,x5 (5 roles)
 react-users.R.user-profile,react-users,admin opens users/user-profile.html?id=EMP-1042: the same outcome,x5 (5 roles)

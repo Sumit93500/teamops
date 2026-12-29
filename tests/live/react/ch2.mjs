@@ -61,6 +61,8 @@ async function open(who, url, { width = 1280, theme = "light", motion = false, r
   await ctx.clock.setFixedTime(new Date(date));
   if (route) await route(ctx);
   await ctx.addInitScript(([th, u, ac]) => {
+    // FIN (found in the full run): the script also runs on Chrome's error page after a slow load, where storage throws; that is not the app's error
+    try { sessionStorage.getItem("ch2-set"); } catch { return; }
     if (sessionStorage.getItem("ch2-set")) return;
     sessionStorage.setItem("ch2-set", "1"); localStorage.clear();
     localStorage.setItem("officeos:theme", JSON.stringify(th));
@@ -260,7 +262,7 @@ if (ONLY.includes("E")) {
   await useLocalFonts(ctx);
   await ctx.clock.setFixedTime(new Date("2026-09-28T10:00:00+05:30"));
   await route(ctx);
-  await ctx.addInitScript((u) => { if (sessionStorage.getItem("s")) return; sessionStorage.setItem("s", "1"); localStorage.clear(); localStorage.setItem("officeos:session", JSON.stringify({ userLabel: u[0], employeeId: u[1], signedInAt: 1790000000000 })); }, WHO.admin);
+  await ctx.addInitScript((u) => { try { sessionStorage.getItem("s"); } catch { return; } /* FIN: see make() */ if (sessionStorage.getItem("s")) return; sessionStorage.setItem("s", "1"); localStorage.clear(); localStorage.setItem("officeos:session", JSON.stringify({ userLabel: u[0], employeeId: u[1], signedInAt: 1790000000000 })); }, WHO.admin);
   const t = await ctx.newPage();
   await t.goto(N + PAGES.gallery); await t.waitForSelector(".ds-chart__loading", { timeout: 8000 }).catch(() => {});
   const sk = await t.evaluate(() => { const l = document.querySelector(".ds-chart__loading"); return l ? [l.querySelectorAll(".ds-chart__skel i").length, l.getAttribute("role"), l.textContent] : null; });
