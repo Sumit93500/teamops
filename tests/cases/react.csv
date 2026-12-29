@@ -3217,6 +3217,44 @@ react-py2.X0-dark,react-py2,"on a phone the bank files scroll inside their own b
 react-py2.X1,react-py2,"the review set: 84 screens at 1280 and 412, light and dark, none scrolls sideways",x1
 react-py2.X2,react-py2,"every text on them reaches its contrast (4.5, large text 3)",x1
 react-py2.Z1,react-py2,no page errors and no console errors,x1
+react-qafix.D35a,react-qafix,"one leave balance: leaveBalances gives every type a left, pending, approved and allowance",x1
+react-qafix.D35b,react-qafix,"the chart (My leave, the dashboard card) reads the same numbers",x1
+react-qafix.D35c,react-qafix,"every place reads it: Nova, My leave, the dashboard and Apply leave import data/leave-balance.js",x1
+react-qafix.D36a,react-qafix,"open requests = the Pending tab: every row in status pending, the waiting leave among them",x1
+react-qafix.D36b,react-qafix,"the card and Needs you read the one list (dashConfig myPending, the dashboard's open)",x1
+react-qafix.D37a,react-qafix,"the overlap message names the days as the app writes them (20 Jan 2027), no ISO date",x1
+react-qafix.D37b,react-qafix,dayText / rangeText / monthText,x1
+react-qafix.D37c,react-qafix,no refusal message prints a bare day variable (they go through dayText),x1
+react-qafix.D40a,react-qafix,"the policy card reads its numbers from the settings the rules use (claim window, receipt threshold), no copy",x1
+react-qafix.D40b,react-qafix,"the rule matches the words: a claim 45 days back is accepted, 62 days back refused (claimBackDays 60)",x1
+react-qafix.D40c,react-qafix,"₹600 without a receipt was sent (warned, not refused)",x1
+react-qafix.D41a,react-qafix,"leave: sent, approved at each step (the step named), rejected, withdrawn: who, what, when",x1
+react-qafix.D41b,react-qafix,"claims: sent, approved at each step, paid, cancelled",x1
+react-qafix.D41c,react-qafix,a shift assigned is logged,x1
+react-qafix.D41d,react-qafix,"resignation, asset issue: logged (exit-requested, exit-approved, asset-issued)",x1
+react-qafix.D41e,react-qafix,every new kind is known and labelled,x1
+react-qafix.D41f,react-qafix,"one shared helper (request-audit.js auditRequest) called from the action handlers, corrections included",x1
+react-qafix.D44a,react-qafix,"a manager-stage approval moves the resignation to HR (Waiting for HR), not Approved",x1
+react-qafix.D44b,react-qafix,it waits in HR's inbox at the HR stage; HR's approval gives Approved,x1
+react-qafix.D44c,react-qafix,"nobody on the route (the Admin's own): the manager stage still comes first, then HR",x1
+react-qafix.D45a,react-qafix,"localDayOf: a moment at 00:30 IST on 29 Dec is 29 Dec, not the UTC 28 Dec",x1
+react-qafix.D45b,react-qafix,no stored moment (…At / at / stamp) is cut to its first ten characters in the app or the data layer,x1
+react-qafix.D46,react-qafix,"during a delegation an escalated request names the original approver (Sneha), the cover kept as coverId",x1
+react-qafix.D47,react-qafix,"the Admin issued a monitor from the register: Rohan's open asset request is done, with the tag",x1
+react-qafix.D48,react-qafix,"holderHasLeft: an active person no, an unknown or inactive one yes",x1
+react-qafix.B36,react-qafix,"Open requests = Needs you: the same count, from the same list",x1
+react-qafix.B39,react-qafix,"the Updates panel shows the cancellation decision, as the bell does",x1
+react-qafix.B35,react-qafix,"earned leave left (12) reads the same on the dashboard, My leave and Apply leave (Nova: D35c)",x1
+react-qafix.B38,react-qafix,"Apply leave, sent empty: the app's own error under each required field (From, To, Reason), not the browser's tooltip",x1
+react-qafix.B40,react-qafix,the expense policy card: warned above ₹500 without a receipt; 60 days to claim,x1
+react-qafix.B42,react-qafix,"375 px: Users list, Inventory items, Stock movements and each role's main pages never scroll sideways",x1
+react-qafix.B43,react-qafix,"the Settings page (its Appearance rows) fits at 320, 360, 375 and 390 px",x1
+react-qafix.B44a,react-qafix,the resignation reaches HR's inbox after the manager's approval,x1
+react-qafix.B44b,react-qafix,"Rohan's resignation reads Waiting for HR, never Approved yet",x1
+react-qafix.B45,react-qafix,"Recognition wall: the praise shows 29 Dec 2026 (its local day), not 28 Dec",x1
+react-qafix.B41,react-qafix,"the audit log lists leave, claim and shift entries (not only cancellations)",x1
+react-qafix.B48,react-qafix,"take back from an active person: no ""has left"" words",x1
+react-qafix.B0,react-qafix,no page error,x1
 react-qf1.B1,react-qf1,"Aarav Mehta: My to-do once in Do next, to the list itself",x5 (5 roles)
 react-qf1.B2,react-qf1,Aarav Mehta: its count is the open tasks (2) and the overdue ones in red (1),x5 (5 roles)
 react-qf1.B3,react-qf1,"Aarav Mehta: Needs you has a row per overdue / due-today task (at most 3), each opening THAT task; none goes to the list",x5 (5 roles)
