@@ -328,7 +328,8 @@ if (ONLY.includes("T")) {
         count: a.querySelector(".dh-tile__count")?.textContent ?? null, before: a.querySelector(".dh-tile__count") ? getComputedStyle(a.querySelector(".dh-tile__count"), "::before").content : null, name: a.getAttribute("aria-label") }; });
       const needs = [...document.querySelectorAll("#dash-attention a")].map((a) => a.getAttribute("href"));
       const cards = [...document.querySelectorAll("#dash-announcements-all, #dash-team-all")].map((a) => a.getAttribute("href"));
-      return { card: Boolean(card), tiles, needs, cards, cw: document.documentElement.clientWidth };
+      const waiting = document.querySelector("#dash-waiting-all")?.getAttribute("href") ?? null;   // FIN (A4): the approvals block under the greeting
+      return { card: Boolean(card), tiles, needs, cards, waiting, cw: document.documentElement.clientWidth };
     });
     const hs = r.tiles.map((x) => x.h), lefts = [...new Set(r.tiles.map((x) => x.left))];
     const all = [...r.needs, ...r.cards, ...r.tiles.map((x) => x.href)];
@@ -345,7 +346,7 @@ if (ONLY.includes("T")) {
       }
       const todo = r.tiles.find((x) => x.key === "todo");
       check(`T6.${who}`, `${who}: My to-do is among the six (and first-class), with its count after a dot when it has one`, Boolean(todo) && (todo.count === null || /^\d+$/.test(todo.count)), j(todo));
-      if (who === "admin" || who === "hr" || who === "mgr") check(`T7.${who}`, `${who}: Approvals waiting are in Needs you, so no Approvals tile`, r.needs.some((h) => /approvals-inbox/.test(h)) && !r.tiles.some((x) => x.key === "approvals"), j({ needs: r.needs, tiles: r.tiles.map((x) => x.key) }));
+      if (who === "admin" || who === "hr" || who === "mgr") check(`T7.${who}`, `${who}: Approvals waiting are in the block under the greeting (FIN A4), so no Approvals tile and Needs you doesn't repeat them`, /approvals-inbox/.test(r.waiting ?? "") && !r.needs.some((h) => /approvals-inbox/.test(h)) && !r.tiles.some((x) => x.key === "approvals"), j({ waiting: r.waiting, needs: r.needs, tiles: r.tiles.map((x) => x.key) }));
     }
     await SHOT(n.t, `T-${tag}`, false);
     await n.ctx.close();
@@ -519,7 +520,7 @@ if (ONLY.includes("B")) {
       const r = await n.t.evaluate(() => {
         const bar = document.querySelector(".topbar").getBoundingClientRect();
         const box = (s) => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
-        const back = box(".topbar__back"); const items = { menu: box(".topbar__menu-toggle") ?? back, ...(back ? {} : { mark: box(".topbar__brand") }), title: box(".topbar__left strong"), theme: box(".topbar__actions > :nth-child(1) > button"), search: box(".topbar__search-open"), bell: box(".topbar__actions > :nth-child(3)"), avatar: box(".topbar__actions > :last-child > button") };
+        const back = box(".topbar__back"); const items = { menu: box(".topbar__menu-toggle") ?? back, ...(back ? {} : { mark: box(".topbar__brand") }), title: box(".topbar__left strong"), theme: box(".topbar__actions > :nth-child(1) > button"), search: box(".topbar__search-open"), bell: box(".topbar__actions > :has(.topbar__icon-btn--dot[aria-haspopup]), .topbar__actions > .topbar__icon-btn--dot[aria-haspopup]") /* FIN (F24): the Help link sits before the bell */, avatar: box(".topbar__actions > :last-child > button") };
         const t = document.querySelector(".topbar__left strong");
         return { bar: { l: bar.left, r: bar.right, t: bar.top, b: bar.bottom }, items, titleCut: t.scrollWidth > t.clientWidth + 1, titleEllipsis: getComputedStyle(t).textOverflow, nova: Boolean(document.querySelector(".topbar .nova-launch, .topbar #nova-open")), cw: document.documentElement.clientWidth };
       });

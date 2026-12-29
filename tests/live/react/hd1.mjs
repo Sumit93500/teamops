@@ -152,7 +152,7 @@ if (ONLY.includes("A")) {
 if (ONLY.includes("T")) {
   console.log("\n--- T. A ticket ---");
   let n = await make("emp"); await go(n, REQ, "?tab=helpdesk");
-  check("T1", "?tab=helpdesk opens the Helpdesk tab with their own tickets only", (await n.t.locator('[role="tab"][aria-selected="true"]').innerText()).startsWith("Helpdesk") && j((await attrs(n.t, "#my-tickets [data-ticket]", "data-ticket")).sort()) === j([I.H1, I.H2].sort()));
+  check("T1", "?tab=helpdesk opens the Helpdesk tab with their own tickets only", (await n.t.locator('[role="tab"][aria-selected="true"]').first().innerText()).startsWith("Helpdesk")   /* FIN (B6): the category tabs below are a second tab list */ && j((await attrs(n.t, "#my-tickets [data-ticket]", "data-ticket")).sort()) === j([I.H1, I.H2].sort()));
   await clip(n.t, "#ticket-new");
   await clip(n.t, '#ticket-modal button[type="submit"]');
   const e1 = await n.t.evaluate(() => [document.querySelector("#ticket-modal").innerText, document.activeElement?.id]);
@@ -301,7 +301,7 @@ if (ONLY.includes("L")) {
 if (ONLY.includes("B")) {
   console.log("\n--- B. The bell, the inbox, the card ---");
   let n = await make("hr"); await go(n, "dashboard/hr.html"); await openBell(n.t);
-  const rows = await n.t.locator('#bell-panel [data-card="tickets"]').allInnerTexts(), extra = await n.t.locator(`#bell-helpdesk-updates [data-ticket-notice="${I.H1}"]`).count();
+  const rows = await n.t.locator('#bell-panel [data-card="tickets"]').allInnerTexts(), extra = await n.t.locator(`#bell-feed [data-ticket-notice="${I.H1}"]`).count();
   check("B1", "the assigned ticket is in HR's bell once, not twice", rows.length === 1 && /Payslip shows the wrong amount/.test(rows[0]) && extra === 0, j([rows, extra]));
   await clip(n.t, '#bell-panel [data-card="tickets"]');
   const card = await n.t.locator("#approval-card").innerText();
@@ -311,9 +311,9 @@ if (ONLY.includes("B")) {
   check("B3", "the inbox has it with an Open button and no approve or reject", (await row.count()) === 1 && /Open/.test(await row.innerText()) && !/Approve|Reject/.test(await row.innerText()));
   await n.ctx.close();
   n = await make("rep"); await go(n, "dashboard/employee.html"); await openBell(n.t);
-  const mine = await n.t.locator("#bell-helpdesk-updates li").count();
+  const mine = await n.t.locator("#bell-feed li[data-ticket-notice]").count();
   check("B4", "the requester's bell has one line for the resolved ticket", mine === 1, `${mine}`);
-  await clip(n.t, "#bell-helpdesk-updates a");
+  await clip(n.t, "#bell-feed li[data-ticket-notice] a");
   check("B5", "opening it goes to the ticket and the line is read", where(n.t) === TICKET && (await store(n.t, "helpdesk-tickets")).notices.filter((x) => x.personId === ROHAN && !x.readAt).length === 0);
   await go(n, "dashboard/employee.html");
   check("B6", "search finds their own ticket", /Address proof letter/.test(await search(n.t, "address proof")));

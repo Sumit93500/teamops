@@ -136,8 +136,23 @@ const pastOld = (a) => a && ({ ...a,
 // subtitle are read past; react/sd1.mjs C checks the greeting
 const SD1_PAST = ["h1", "sub"];
 const sd1Cut = (x) => x && Object.fromEntries(Object.entries(x).filter(([k]) => !SD1_PAST.includes(k)));
+// FIN (A5, the brief): each dashboard's first numbers are its role's own now (finr B8 checks them: the Admin's approvals, HR's leavers and
+// attendance exceptions, Finance's claims waiting, the employee's requests first) and a number opens its rows (": see the rows" is the
+// button's hidden words, finr B7). The numbers both sides show still compare, by key; the stats file's lines likewise, by metric.
+const finStat = (s) => [s[0], s[1], s[2], typeof s[3] === "string" ? s[3].replace(/\s*: see the rows$/, "") : s[3], s[4], s[5]];
+const finStats = (a, b) => {
+  if (!a?.stats || !b?.stats) return [a, b];
+  const ka = new Set(a.stats.map((s) => s[0])), kb = new Set(b.stats.map((s) => s[0]));
+  const keep = (x, other) => x.stats.filter((s) => other.has(s[0])).map(finStat).sort((p, q) => String(p[0]).localeCompare(String(q[0])));
+  return [{ ...a, stats: keep(a, kb) }, { ...b, stats: keep(b, ka) }];
+};
+const finStatFiles = (fa, fb) => {
+  const metrics = (fs, name) => new Set(((fs.find((f) => f[0] === name) ?? [])[1] ?? "").split("\n").map((l) => l.split(",")[0]));
+  const cut = (fs, other) => fs.map(([name, text]) => (/-stats-/.test(name) ? [name, text.split("\n").filter((l, i) => i === 0 || !l || metrics(other, name).has(l.split(",")[0])).join("\n")] : [name, text]));
+  return [cut(fa, fb), cut(fb, fa)];
+};
 function compare(n, label, a0, b0, skip = []) {
-  const a = canon(sd1Cut(pastOld(a0))), b = canon(sd1Cut(b0));
+  const [a, b] = finStats(canon(sd1Cut(pastOld(a0))), canon(sd1Cut(b0)));
   const diff = Object.keys(a).filter((k) => !skip.includes(k) && j(a[k]) !== j(b[k]));
   check(n, label, diff.length === 0, diff.length ? diff.map((k) => `${k}: old ${j(a[k])} new ${j(b[k])}`).join(" ; ") : `${a.stats.length} stats, ${a.bars?.length ?? 0} bars, ${a.tables.map((x) => x[1].length).join("+")} rows`);
 }
@@ -184,8 +199,8 @@ if (ONLY.includes("A")) {
         return rows.map((l) => { if (!l) return l; const c = cut(l); c.splice(s, 1); return c.join("").replace(/,$/, ""); }).join("\n");
       };
       const [fa, fb0] = [await files(x.o.t), await files(x.n.t)];
-      const fb = fb0.map(([name, text]) => [name, name.startsWith("admin-dashboard-attendance") ? noShift(text) : text]);
-      check("A3.admin", "Export: the same two files, byte for byte", fa.length === 2 && j(fa) === j(fb), j([fa.map((f) => [f[0], f[1].length]), fb.map((f) => [f[0], f[1].length])]));
+      const [fa1, fb] = finStatFiles(fa, fb0.map(([name, text]) => [name, name.startsWith("admin-dashboard-attendance") ? noShift(text) : text]));   // FIN (A5)
+      check("A3.admin", "Export: the same two files, byte for byte (FIN: the stats file by the metrics both show)", fa1.length === 2 && j(fa1) === j(fb), j([fa1.map((f) => [f[0], f[1].length]), fb.map((f) => [f[0], f[1].length])]));
     }
     if (x.o.errs.length || x.n.errs.length) check(`A9.${who}`, "no page errors", false, j([x.o.errs, x.n.errs]));
     await x.o.ctx.close(); await x.n.ctx.close();
@@ -243,7 +258,8 @@ if (ONLY.includes("H")) {
   for (const x of [o, n]) await ask(x, firstApprove, true);
   const [ta, tb] = [await toasts(o.t), await toasts(n.t)];
   const [pa, pb] = [await read(o.t), await read(n.t)];
-  check("H4", "Approve, then Yes: the same toast and the same page after (stats, list, activity, table)", j(ta) === j(tb) && tb.length === 1 && j(canon(sd1Cut(pastOld(pa)))) === j(canon(sd1Cut(pb))), j([ta, tb]) + (j(canon(sd1Cut(pastOld(pa)))) === j(canon(sd1Cut(pb))) ? "" : ` page differs: ${Object.keys(sd1Cut(pa)).filter((k) => j(canon(pastOld(pa))[k]) !== j(canon(pb)[k])).join(",")}`));
+  const [ha, hb] = finStats(canon(sd1Cut(pastOld(pa))), canon(sd1Cut(pb)));   // FIN (A5)
+  check("H4", "Approve, then Yes: the same toast and the same page after (stats, list, activity, table)", j(ta) === j(tb) && tb.length === 1 && j(ha) === j(hb), j([ta, tb]) + (j(ha) === j(hb) ? "" : ` page differs: ${Object.keys(ha).filter((k) => j(ha[k]) !== j(hb[k])).join(",")}`));
   const rej = async (t) => {
     await t.click("#approvals-list .list__item:first-child .btn:not(.btn--primary)"); await t.waitForTimeout(250);
     const opened = await t.evaluate(() => { const m = [...document.querySelectorAll(".modal.is-open")].at(-1); return m ? [m.querySelector(".modal__title").textContent, m.querySelector(".modal__desc").textContent, document.activeElement.id] : null; });
@@ -280,7 +296,7 @@ if (ONLY.includes("F")) {
         await t.click('main button[data-export]'); await t.waitForTimeout(1500);   // SD1: in the greeting on the app's side
         return got.sort((p, q) => p[0].localeCompare(q[0]));
       };
-      const [fa, fb] = [await files(x.o.t), await files(x.n.t)];
+      const [fa, fb] = finStatFiles(await files(x.o.t), await files(x.n.t));   // FIN (A5): the stats file by the metrics both show
       check(`F3.${who}`, `${who}: Export, the same files byte for byte`, fa.length === 2 && j(fa) === j(fb), j([fa.map((f) => [f[0], f[1].length]), fb.map((f) => [f[0], f[1].length])]));
     }
     if (x.o.errs.length || x.n.errs.length) check(`F9.${who}`, "no page errors", false, j([x.o.errs, x.n.errs]));

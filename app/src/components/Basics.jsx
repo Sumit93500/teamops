@@ -7,6 +7,7 @@
 //   Stepper               .stepper (done, current, not reached)                                  (leave-view step)
 //   NotBuilt              a control with nothing behind it: not drawn (F2)
 //   Tabs                  .tabs (role tablist) > .tabs__tab, and the panel shown                 (ui/tabs.js)
+import { NumberOpen } from "./RowsSheet.jsx";   // FIN F26
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { initials, avatarClass, nameOf } from "../../../assets/js/ui/leave-view.js";
@@ -60,14 +61,15 @@ export function DeltaChip({ delta }) {
     </span>
   );
 }
-export function StatCard({ icon, tone = 1, label, value, note, noteTone = "", id, permission, hidden, dom, ring, trend, trendLabel, delta }) {
+// FIN (F26): rows, the rows behind the number when they are already on the page ({ title, columns, list, exportName }): the number opens them
+export function StatCard({ icon, tone = 1, label, value, note, noteTone = "", id, permission, hidden, dom, ring, trend, trendLabel, delta, rows = null }) {
   const counted = typeof value === "string" || typeof value === "number" ? <CountUp value={value} /> : value;
   return (
     <div className="stat" data-stat={id} data-permission={permission} hidden={hidden || undefined} data-dom={dom}>
       {Number.isFinite(ring) ? <Ring value={ring} icon={icon} /> : icon && <div className={`stat__icon stat__icon--${tone}`}><Icon d={icon} /></div>}
       <div>
         <span className="stat__label">{label}</span>
-        <strong className="stat__value">{counted}</strong>
+        <strong className="stat__value">{rows ? <NumberOpen rows={rows} label={label}>{counted}</NumberOpen> : counted}</strong>
         {note != null && <span className={`stat__delta${noteTone ? ` stat__delta--${noteTone}` : ""}`}>{note}</span>}
         {(delta || trend) && <span className="stat__trend"><DeltaChip delta={delta} /><Spark values={trend} label={trendLabel ?? "Trend"} /></span>}
       </div>

@@ -40,7 +40,8 @@ const ICON = {
 };
 
 // keep: while pending, the module's own words (who it waits for) stay beside the pill
-export function StatusPill({ value, module = "", children, quiet = false, keep = false, id, ...props }) {
+// label (FIN 28): the pill's words when a decision needs more than one ("Approved, withdrawal declined")
+export function StatusPill({ value, module = "", children, quiet = false, keep = false, label, id, ...props }) {
   const exporting = useContext(CsvExport);
   const d = decisionOf(value, module);
   const prev = useRef(d), [pop, setPop] = useState(false);
@@ -55,7 +56,7 @@ export function StatusPill({ value, module = "", children, quiet = false, keep =
   if (!d) return children ?? (value && !quiet ? <span className="status-pill status-pill--other">{String(value)}</span> : null);
   const pill = (
     <span {...props} id={id} className={`status-pill status-pill--${d}${pop ? " is-popping" : ""}`} data-status={d} data-stored={String(value)}>
-      <svg className="status-pill__icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICON[d]} /></svg>{MODULE_LABEL[module]?.[String(value).toLowerCase()] ?? DECISION_LABEL[d]}
+      <svg className="status-pill__icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICON[d]} /></svg>{label ?? MODULE_LABEL[module]?.[String(value).toLowerCase()] ?? DECISION_LABEL[d]}
     </span>
   );
   if (keep && d === "pending" && children) {

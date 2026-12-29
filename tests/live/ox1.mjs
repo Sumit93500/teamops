@@ -125,7 +125,7 @@ check("O9", "a required task can't be skipped; an optional one needs a reason an
 must(ON.setOnboardingTask(NEHA, plan.id, taskOf(plan, "employee"), "done"), "own");
 check("O10", "with a required task open the plan stays open", ON.getOnboarding(PRIYA, plan.id).status === "open");
 let last;
-for (const t of plan.tasks.slice(0, 6)) if (ON.getOnboarding(PRIYA, plan.id).tasks.find((x) => x.id === t.id).state === "open") { check(`O11${t.id}`, "still open before the last required task", ON.getOnboarding(PRIYA, plan.id).status === "open"); last = ON.setOnboardingTask(PRIYA, plan.id, t.id, "done"); }
+for (const t of plan.tasks.slice(0, 6)) if (ON.getOnboarding(PRIYA, plan.id).tasks.find((x) => x.id === t.id).state === "open") { check(`O11${t.id}`, "still open before the last required task", ON.getOnboarding(PRIYA, plan.id).status === "open"); last = ON.setOnboardingTask(t.ownerRole === "employee" ? NEHA : PRIYA, plan.id, t.id, "done"); }   // FIN (D19): the joiner settles their own tasks
 check("O12", "the last required task completes it, once, with an audit row", last.completed && ON.getOnboarding(PRIYA, plan.id).status === "complete" && kinds().filter((k) => k === "onboarding-completed").length === 1);
 check("O13", "opening a required task again opens the plan", (ON.setOnboardingTask(PRIYA, plan.id, "T1", "open"), ON.getOnboarding(PRIYA, plan.id).status === "open" && ON.getOnboarding(PRIYA, plan.id).completedAt === null));
 check("O14", "joining this week: Om (10 Dec), not Neha (next Monday)", j(ON.joiningThisWeek(PRIYA, TODAY).map((u) => u.id)) === j([OM]) && ON.joiningThisWeek(SNEHA, TODAY).length === 0);

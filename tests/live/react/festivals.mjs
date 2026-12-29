@@ -291,14 +291,13 @@ if (ONLY.includes("C")) {
     const g = await contrast(n.t, "#dash-greeting", "#dash-hello h1, #dash-hello .dh-wave");
     const tv = await contrast(n.t, "#dash-hello .hb-time__v", "#dash-hello .hb-time__v, #dash-hello .hb-time__cap");
     const tc = await contrast(n.t, "#dash-hello .hb-time__cap", "#dash-hello .hb-time__v, #dash-hello .hb-time__cap");
-    const ls = await contrast(n.t, "#dash-hello .hb-shift__label--start", "#dash-hello .hb-shift__label--start", "color: transparent");
-    const le = await contrast(n.t, "#dash-hello .hb-shift__label--end", "#dash-hello .hb-shift__label--end", "color: transparent");
-    rows.push([theme, pal, date, h?.festival ?? null, g, tv, tc, ls, le]);
+    // FIN (A1): the shift bar and its labels are gone from the banner (banner3 B2, finr B1)
+    rows.push([theme, pal, date, h?.festival ?? null, g, tv, tc]);
     await n.ctx.close();
   }
   for (const r of rows) console.log(`   ${r[0].padEnd(5)} ${r[1].padEnd(9)} ${r[2]} ${String(r[3]).padEnd(20)} greeting ${r[4]}  time ${r[5]}/${r[6]}  labels ${r[7]}/${r[8]}`);
   check("C1", `every palette (${PALETTES.length}, light and dark) is on its day: the theme shows`, rows.every((r) => r[3] !== null), j(rows.filter((r) => r[3] === null)));
-  check("C2", "the greeting, the worked time (\"0h 00m\", \"worked today\") and the shift bar's labels keep 4.5:1 on every palette, light and dark", rows.every((r) => r.slice(4).every((v) => v !== null && v >= 4.5)), j(rows.filter((r) => r.slice(4).some((v) => v === null || v < 4.5))));
+  check("C2", "the greeting and the worked time (\"0h 00m\", \"worked today\") keep 4.5:1 on every palette, light and dark (FIN: no shift bar)", rows.every((r) => r.slice(4).every((v) => v !== null && v >= 4.5)), j(rows.filter((r) => r.slice(4).some((v) => v === null || v < 4.5))));
 }
 
 if (ONLY.includes("M")) {

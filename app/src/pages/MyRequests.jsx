@@ -5,7 +5,10 @@
 // helpers (leave-view.js pendingSteps, expense-view.js expenseSteps, asset-request-view.js assetRequestSteps), read off the
 // steps they build and drawn by Stepper.
 import { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams, useNavigate } from "react-router-dom";
+import { CategoryTabs, categoryOf } from "../ui/requestCats.jsx";   // FIN (B6)
+import { CancelAskDialog, CancelWaitNote } from "../ui/cancelRequest.jsx";   // FIN (C15)
+import Modal from "../components/Modal.jsx";   // FIN (B10): a request's details
 import { getUser } from "../../../assets/js/data/store.js";
 import { requestsFor, cancelLeave, currentApproverName } from "../../../assets/js/data/leave-store.js";
 import { regularizationsFor, cancelRegularization } from "../../../assets/js/data/attendance-store.js";
@@ -61,7 +64,7 @@ function withText(kind, r) {
     const last = [...r.history].reverse().find((h) => ends.includes(h.decision));
     return last ? names([last.byUserId]) : "—";
   }
-  if (r.status === "pending") return currentApproverName(r);
+  if (r.status === "pending") return currentApproverName(r) || r.approverName || "HR";
   if (r.status === "cancelled") return "—";
   const decision = [...r.history].reverse().find((h) => ["approved", "rejected", "auto-approved"].includes(h.decision));
   if (decision?.decision === "auto-approved") return "Auto-approved";
@@ -90,6 +93,17 @@ function useTabBar(tab) {
   return ref;
 }
 
+// FIN (C14): "Waiting for <name>" while a request waits on someone; else who decided it, as before
+const withWords = (x) => {
+  const w = x.kind === "it" ? (x.r.assignedTo ? names([x.r.assignedTo]) : "IT desk") : withText(x.kind, x.r);
+  const waits = x.kind === "it" ? !["done", "cancelled", "rejected"].includes(x.r.status) : ["pending"].includes(x.r.status) || (x.kind === "expense" && x.r.status === "approved");
+  if (!(waits && w && w !== "—" && w !== "Nobody yet")) return w;
+  return /^Payment: /.test(w) ? `Waiting for payment by ${w.slice(9)}` : `Waiting for ${w.replace(/^Assign: /, "")}`;   // the stage stays in the words
+};
+// FIN (C15): an approved leave or claim may be asked to be cancelled (not once paid, not twice)
+const askable = (x) => (x.kind === "leave" || x.kind === "expense") && x.r.status === "approved" && !x.r.cancelRequest;
+const VERB = { applied: "Sent", approved: "Approved", rejected: "Rejected", cancelled: "Cancelled", paid: "Paid", fulfilled: "Fulfilled", closed: "Closed", "auto-approved": "Approved automatically", skipped: "Skipped" };
+
 export default function MyRequests() {
   const { userId } = useSession();
   const canCancel = useCan("requests:cancel"), canLeave = useCan("leave:create"), canClaim = useCan("expenses:create"), canAsset = useCan("assets:request");
@@ -101,6 +115,10 @@ export default function MyRequests() {
   const tabBar = useTabBar(tab);
   const tickets = useData(() => ticketsFor(userId).length, [userId]);
   const [type, setType] = useState("");
+  const [cat, setCat] = useState("all");   // FIN (B6): never remembered
+  const [ask, setAsk] = useState(null);   // FIN (C15)
+  const [detail, setDetail] = useState(null);   // FIN (B10)
+  const navigate = useNavigate();
   const [asking, setAsking] = useState(false);
   const d = useData(() => {
     if (!getUser(userId)) return null;
@@ -131,7 +149,9 @@ export default function MyRequests() {
   const helpdesk = tab === HELPDESK_TAB, which = helpdesk ? "" : TABS[tab][0];
   const counts = { all: d.rows.length };
   ["pending", "approved", "rejected"].forEach((s) => { counts[s] = d.rows.filter((x) => x.status === s).length; });
-  const shown = d.rows.filter((x) => (which === "all" || x.status === which) && (!type || x.kind === type));
+  const inTab = d.rows.filter((x) => (which === "all" || x.status === which) && (!type || x.kind === type));
+  const catOf = (x) => categoryOf(x.kind, x.r);
+  const shown = inTab.filter((x) => cat === "all" || catOf(x) === cat);
   const title = (x) => (x.kind === "it" ? x.r.title : { leave: requestTitle, attendance: correctionTitle, expense: expenseTitle, asset: assetTitle }[x.kind](x.r));
   const status = (x) => (x.kind === "it" ? <Badge tone={IT_STATUS[x.r.status]?.[1] ?? ""} dot>{IT_STATUS[x.r.status]?.[0] ?? x.r.status}</Badge> : x.kind === "asset" ? <StatusPill value={x.r.status} module="asset"><FromNode node={statusBadgeOf(x.r)} /></StatusPill> : x.kind === "expense" && x.r.status === "paid" ? <FromNode node={stageBadge(x.r)} /> : <StatusBadge status={x.r.status} />);
   const actions = (x) => {
@@ -140,6 +160,8 @@ export default function MyRequests() {
     if (x.kind === "asset" && ["pending", "approved"].includes(r.status)) return <span className="text-sm text-muted" data-closed-chain="">Closed: ask IT instead.</span>;
     const cancellable = x.kind === "it" ? ["open", "in-progress", "awaiting-approval", "approved", "rejected"].includes(r.status) : x.kind === "asset" ? false : r.status === "pending";
     if (cancellable) return <button className="btn btn--sm btn--danger" type="button" data-permission="requests:cancel" hidden={!canCancel || undefined} onClick={() => cancel(x.kind, r)}>Cancel</button>;
+    if (r.cancelRequest) return <CancelWaitNote record={r} />;   // FIN (C15)
+    if (askable(x)) return <button className="btn btn--sm" type="button" data-permission="requests:cancel" data-ask-cancel="" hidden={!canCancel || undefined} onClick={() => setAsk({ kind: x.kind === "expense" ? "claim" : "leave", id: r.id, title: title(x) })}>Request cancellation</button>;
     const note = x.kind === "it" ? (r.status === "done" && r.closedNote ? `Asset ${r.closedNote}` : "") : x.kind === "asset" ? endNote(r) : r.status === "rejected" ? rejectionNote(r) : "";
     return note ? <span className="text-sm text-muted">{note}</span> : null;
   };
@@ -147,7 +169,7 @@ export default function MyRequests() {
     { key: "title", label: "Request", render: (x) => (x.kind === "it" ? <Link className="table__user-name" to={`${pageUrl(IT_REQUEST)}?id=${x.id}`}>{title(x)}</Link> : <span className="table__user-name">{title(x)}</span>) },
     { key: "type", label: "Type", render: (x) => <Badge square>{BADGE_TEXT[x.kind]}</Badge> },
     { key: "sent", label: "Sent", render: (x) => formatDay(x.sent) },
-    { key: "with", label: "With", render: (x) => (x.kind === "it" ? (x.r.assignedTo ? names([x.r.assignedTo]) : "IT desk") : withText(x.kind, x.r)) },
+    { key: "with", label: "With", render: (x) => withWords(x) },
     { key: "status", label: "Status", sort: (x) => statusRank(x.status, x.kind), csv: (x) => x.status, render: status },
     { key: "actions", label: "Actions", actions: true, render: actions },
   ];
@@ -171,7 +193,7 @@ export default function MyRequests() {
           <Link className="btn" to={pageUrl(IT_MINE)} id="my-it-requests">My IT requests</Link>
         </div>
       </div>
-      <div className="grid grid-main-aside">
+      <div className="grid grid-main-aside grid-main-aside--wide">{/* FIN (C15): "Request cancellation" widened the table: the aside goes under it below 1440px, as on the inbox */}
         <section className="card">
           <div className="table__toolbar">
             <div className="rq-tabs" ref={tabBar}>
@@ -181,8 +203,10 @@ export default function MyRequests() {
               {TYPES.map(([v, label]) => <option key={label} value={v}>{label}</option>)}
             </select>
           </div>
+          {!helpdesk && <CategoryTabs rows={inTab} value={cat} onChange={setCat} typeOf={catOf} />}
           {helpdesk ? <div className="card__body"><MyTickets /></div> : <>
           <Table bare pager={false} tableClass="table table--fit" columns={columns} rows={shown} rowKey={(x) => `${x.kind}-${x.id}`}
+            onRowOpen={(x) => (x.kind === "it" ? navigate(`${pageUrl(IT_REQUEST)}?id=${x.id}`) : setDetail(x))} rowLabel={(x) => `Open ${title(x)}`}
             rowProps={(x) => (x.kind === "expense" ? { "data-claim-id": x.id } : x.kind === "asset" || x.kind === "it" ? { "data-request-id": x.id } : {})} empty="No requests match these filters." />
           <div className="card__footer"><span className="card__meta">{countText(shown.length, d.rows.length, "request", { filtered: shown.length !== d.rows.length })}</span></div>
           </>}
@@ -196,10 +220,30 @@ export default function MyRequests() {
             <div className="card__body"><Stepper steps={steps} /></div>
           </section>
           <ResignationCard />
-          <div className="alert alert--info">You can cancel a request while it is still pending. Once it is approved or rejected, it can't be changed.</div>
+          <div className="alert alert--info">You can cancel a request while it is still pending. Once a leave or a claim is approved, ask for its cancellation with a reason: the approver decides.</div>
         </aside>
       </div>
       {asking && <RequestAssetDialog onClose={() => setAsking(false)} />}
+      <CancelAskDialog ask={ask} onClose={() => setAsk(null)} />
+      <Modal open={Boolean(detail)} onClose={() => setDetail(null)} title={detail ? title(detail) : ""} id="request-detail" guard={false}
+        footer={<button type="button" className="btn" onClick={() => setDetail(null)}>Close</button>}>
+        {detail && <>
+          <dl className="kv" id="request-detail-kv">
+            <div className="kv__row"><dt>Type</dt><dd>{BADGE_TEXT[detail.kind]}</dd></div>
+            <div className="kv__row"><dt>Sent</dt><dd>{formatDay(detail.sent)}</dd></div>
+            <div className="kv__row"><dt>Status</dt><dd>{status(detail)}</dd></div>
+            <div className="kv__row"><dt>With</dt><dd data-waiting="">{withWords(detail)}</dd></div>
+            {detail.r.reason && <div className="kv__row"><dt>Reason</dt><dd>{detail.r.reason}</dd></div>}
+            {detail.r.late && <div className="kv__row"><dt>Note</dt><dd><Badge tone="warning">Late claim</Badge></dd></div>}
+            {detail.r.cancelRequest && <div className="kv__row"><dt>Cancellation</dt><dd><CancelWaitNote record={detail.r} /></dd></div>}
+          </dl>
+          {Array.isArray(detail.r.history) && detail.r.history.length > 0 && (
+            <ol className="fin-history" aria-label="What happened">
+              {detail.r.history.map((h, i) => <li key={i}><strong>{VERB[h.decision] ?? h.decision}</strong>{` by ${names([h.byUserId])}, ${formatDay(String(h.at).slice(0, 10))}`}{h.note ? `: ${h.note}` : ""}</li>)}
+            </ol>
+          )}
+        </>}
+      </Modal>
     </Frame>
   );
 }

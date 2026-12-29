@@ -225,7 +225,6 @@ if (ONLY.includes("V")) {
         await showPeriod(h.t, p); await sleep(h.t, 80);
         cs.push([width, theme, state, p, await greetingContrast(h.t)]);
         if (state === "in") tc.push([width, theme, state, p, await greetingContrast(h.t, "#dash-hello .hb-time__v", "#dash-hello .hb-time__v, #dash-hello .hb-time__cap"), await greetingContrast(h.t, "#dash-hello .hb-time__cap", "#dash-hello .hb-time__v, #dash-hello .hb-time__cap")]);
-        for (const end of ["start", "end"]) bc.push([width, theme, state, p, end, await greetingContrast(h.t, `#dash-hello .hb-shift__label--${end}`, "#dash-hello .hb-shift__label", `#dash-hello .hb-shift__label--${end}`, "color: transparent")]);
       }
     }
     await h.ctx.close();
@@ -233,9 +232,9 @@ if (ONLY.includes("V")) {
   console.log("   the greeting's contrast (lowest of the loops at four points):");
   for (const p of PERIODS) console.log(`   ${p.padEnd(8)} ${["light", "dark"].map((th) => `${th}: ${Math.min(...cs.filter((r) => r[3] === p && r[1] === th).map((r) => r[4]))}`).join("   ")}`);
   check("V4", "the greeting keeps 4.5:1 in every part of the day, light and dark, before and after the check-in, at 1280 and 412", cs.length === 32 && cs.every((r) => r[4] >= 4.5), j(cs.filter((r) => r[4] < 4.6)));
-  console.log(`   the worked time's lowest: ${Math.min(...tc.flatMap((r) => [r[4], r[5]]))}; the shift bar's labels' lowest: ${Math.min(...bc.map((r) => r[5]))}`);
-  check("V6", "the worked time (\"0h 00m\" and \"worked today\") and the shift bar's labels keep 4.5:1 in every part of the day, light and dark, at 1280 and 412 (Round C, block 1)",
-    tc.length === 16 && tc.every((r) => r[4] >= 4.5 && r[5] >= 4.5) && bc.length === 64 && bc.every((r) => r[5] >= 4.5), j([...tc.filter((r) => r[4] < 4.6 || r[5] < 4.6), ...bc.filter((r) => r[5] < 4.6)]));
+  console.log(`   the worked time's lowest: ${Math.min(...tc.flatMap((r) => [r[4], r[5]]))}; no shift bar (FIN)`);
+  check("V6", "the worked time (\"0h 00m\" and \"worked today\") keeps 4.5:1 in every part of the day, light and dark, at 1280 and 412 (FIN: the shift bar and its labels are gone)",
+    tc.length === 16 && tc.every((r) => r[4] >= 4.5 && r[5] >= 4.5) && bc.length === 0, j([...tc.filter((r) => r[4] < 4.6 || r[5] < 4.6), ...bc.filter((r) => r[5] < 4.6)]));
 }
 
 // ---------------------------------------------------------------- L. the rising lights ----------------------------------------------------------------
@@ -293,76 +292,14 @@ if (ONLY.includes("B")) {
     if (!ok) bad.push([name, g]);
   }
   check("B1", `the geometry (ui/shiftBar.js), ${cases.length} cases: 0 min, mid-day, a full day, past the end, over midnight (in and out), a late and an early check-in, before a check-in, after the check-out`, bad.length === 0, j(bad));
-  // on the page: before a check-in (10:00): the labels, only the amber NOW dot where the office time is
+  // FIN (A1): the bar is gone from the banner (ui/shiftBar.js stays, its geometry above); the check-in time is a small chip
   const n = await make("emp", { width: 1280 });
   await go(n, LANDING.emp, 900);
-  const due = (await banner(n.t)).bar;
-  check("B2", "before a check-in (10:00): under the chips, \"9:30\" and \"18:30\" at its ends (11 px), only the amber NOW dot at 10:00 (0.056 of the shift); role img, \"Not checked in yet; shift 9:30 to 18:30\"",
-    due && due.shown && due.state === "due" && due.role === "img" && due.label === "Not checked in yet; shift 9:30 to 18:30" && j(due.labels) === j([["9:30", "11px"], ["18:30", "11px"]])
-      && due.seg === null && due.late === null && due.tick === null && near(due.now, 30 / 540, 0.01) && j(parse(due.nowColor)) === j([255, 196, 107]) && j(due.ring) === j(["hb-now", "2s"]), j(due));
-  const under = await n.t.evaluate(() => { const c = document.querySelector("#dash-hello .dh-hero__meta").getBoundingClientRect(), b = document.querySelector("#dash-shiftbar").getBoundingClientRect(); return b.top >= c.bottom - 1; });
-  // the height it adds: the banner with and without it
-  const added = await n.t.evaluate(() => { const h = document.querySelector("#dash-hello"), b = document.querySelector("#dash-shiftbar"), spot = [b.parentNode, b.nextSibling]; const before = h.getBoundingClientRect().height; b.remove(); const after = h.getBoundingClientRect().height; spot[0].insertBefore(b, spot[1]); return Math.round((before - after) * 10) / 10; });
-  check("B3", "it sits under the chips line, 6 px high, and adds 20 px of height at most", under && due.track.h === 6 && added <= 20, j({ under, track: due.track, added }));
-  // checked in at 10:00 (30 minutes late): the segment draws in from the check-in; the late minutes striped; the tick
-  await checkIn(n);
-  const inn = (await banner(n.t)).bar;
-  check("B4", "checked in at 10:00 (late): the late minutes striped from 9:30 to the tick at 10:00, the segment from the tick (0 min: no length yet), the white NOW dot on it; it drew in once (hb-seg, 900 ms, scaleX from the left)",
-    inn && inn.state === "in" && pair(inn.late, [0, 30 / 540]) && /repeating-linear-gradient/.test(inn.lateBg) && near(inn.tick, 30 / 540) && pair(inn.seg, [30 / 540, 30 / 540]) && near(inn.now, 30 / 540, 0.01)
-      && j(inn.segAnim) === j(["hb-seg", 900, 1]) && /^0px /.test(inn.segOrigin) && j(parse(inn.nowColor)) === j([255, 255, 255]) && inn.label === "0 hours 0 minutes worked; shift 9:30 to 18:30", j(inn));
-  // mid-day: the page opens at 14:00
-  await n.ctx.clock.setFixedTime(new Date(`${VIEW}T14:00:00+05:30`));
-  await go(n, LANDING.emp, 1100);
-  const mid = (await banner(n.t)).bar;
-  check("B5", "at 14:00 the segment runs from 10:00 to the NOW dot at 14:00 (0.056 to 0.5 of the shift); \"4 hours 0 minutes worked; shift 9:30 to 18:30\"",
-    mid && pair(mid.seg, [30 / 540, 0.5]) && near(mid.now, 0.5, 0.01) && near(mid.tick, 30 / 540, 0.01) && mid.label === "4 hours 0 minutes worked; shift 9:30 to 18:30", j(mid));
-  await n.t.screenshot({ path: path.join(SHOTS, "B-bar-mid-1280-light.png"), clip: { x: mid.box.x - 20, y: mid.box.y - 60, width: Math.min(1240, mid.box.w + 40), height: 100 } });
-  // checked out: muted, no dot
-  await checkOut(n);
-  const out = (await banner(n.t)).bar;
-  check("B6", "checked out at 17:00: the segment muted (10:00 to 17:00), no NOW dot", out && out.state === "out" && pair(out.seg, [30 / 540, 450 / 540]) && out.now === null && out.segOpacity < 1 && out.label === "7 hours 0 minutes worked; shift 9:30 to 18:30", j(out));
+  const look = () => n.t.evaluate(() => ({ bar: Boolean(document.querySelector("#dash-shiftbar, .hb-shift")), chip: document.querySelector("#dash-in-at")?.textContent ?? null }));
+  const due = await look(); await checkIn(n); const inn = await look(); await checkOut(n); const out = await look();
   await n.ctx.close();
-  // once a minute
-  const mn = await make("emp", { install: true });
-  await go(mn, LANDING.emp, 700); await checkIn(mn);
-  const m0 = (await banner(mn.t)).bar; await mn.t.clock.runFor(61000); await sleep(mn.t, 150); const m1 = (await banner(mn.t)).bar;
-  await mn.ctx.close();
-  check("B7", "while checked in it moves once a minute (the segment's end and the NOW dot one minute on)", m0 && m1 && Number(m1.seg?.[1]) > Number(m0.seg?.[1]) && Number(m1.now) > Number(m0.now) && m1.label === "0 hours 1 minute worked; shift 9:30 to 18:30", j([m0?.seg, m0?.now, m1?.seg, m1?.now, m1?.label]));
-  // a night shift on the page: in at 22:40, the page at 23:30
-  const nt = await make("emp", { clock: `${VIEW}T22:40:00+05:30`, store: FX.night });
-  await go(nt, LANDING.emp, 900);
-  const ndue = (await banner(nt.t)).bar;
-  await checkIn(nt);
-  await nt.ctx.clock.setFixedTime(new Date(`${VIEW}T23:30:00+05:30`));
-  await go(nt, LANDING.emp, 1100);
-  const nin = (await banner(nt.t)).bar;
-  await nt.ctx.close();
-  check("B8", "a night shift (22:00 to 7:00): \"22:00\" and \"7:00\" at the ends; in at 22:40, at 23:30 the segment 40 to 90 minutes into the 9 hours",
-    ndue && j(ndue.labels.map((l) => l[0])) === j(["22:00", "7:00"]) && nin && nin.state === "in" && near(nin.tick, 40 / 540, 0.01) && pair(nin.seg, [40 / 540, 90 / 540]) && near(nin.now, 90 / 540, 0.01), j({ ndue, nin }));
-  // a day off: no bar
-  const off = await make("emp", { clock: "2026-12-26T10:00:00+05:30" });
-  await go(off, LANDING.emp, 700);
-  const sat = await off.t.evaluate(() => [document.querySelector("#dash-today")?.textContent ?? null, Boolean(document.querySelector("#dash-shiftbar"))]);
-  await off.ctx.close();
-  check("B9", "a day off (Saturday 26 December): no shift bar", /Weekly off|Holiday|On leave/.test(sat[0] ?? "") && sat[1] === false, j(sat));
-  // a phone: full width, labels 10 px, no sideways scroll
-  const ph = [];
-  for (const state of ["due", "in"]) {
-    const p = await make("emp", { width: 412 });
-    await go(p, LANDING.emp, 900);
-    if (state === "in") await checkIn(p);
-    const b = (await banner(p.t)).bar;
-    ph.push([state, b?.labels, await p.t.evaluate(() => { const b = document.querySelector("#dash-shiftbar").getBoundingClientRect(), m = document.querySelector("#dash-hello .dh-hero__main").getBoundingClientRect(), H = document.querySelector("#dash-hello").getBoundingClientRect();
-      return { full: Math.abs(b.width - m.width) <= 1, inside: b.left >= H.left && b.right <= H.right, wide: document.scrollingElement.scrollWidth > document.documentElement.clientWidth + 1 }; }), b?.now]);
-    if (state === "in") await p.t.locator("#dash-hello").screenshot({ path: path.join(SHOTS, "B-bar-in-412-light.png") });
-    await p.ctx.close();
-  }
-  check("B10", "on a phone (412): the bar the column's full width, labels 10 px, inside the banner, no sideways scroll", ph.every(([, labels, r, now]) => labels?.every(([, f]) => f === "10px") && r.full && r.inside && !r.wide && now !== null), j(ph));
-  // print: none
-  const pr = await make("emp"); await go(pr, LANDING.emp, 700); await pr.t.emulateMedia({ media: "print" }); await sleep(pr.t, 100);
-  const printed = await pr.t.evaluate(() => getComputedStyle(document.querySelector("#dash-shiftbar")).display);
-  await pr.ctx.close();
-  check("B11", "none in print; the live clock is gone (no .hb-clock)", printed === "none" && !fs.readFileSync(path.join(ROOT, "app", "src", "ui", "heroBanner.jsx"), "utf8").includes("hb-clock"), printed);
+  check("B2", "FIN: no shift bar in the banner before, during or after the day; the check-in time is a small chip (\"In at 10:00\") once checked in",
+    !due.bar && !inn.bar && !out.bar && due.chip === null && inn.chip === "In at 10:00", j({ due, inn, out }));
 }
 
 // ---------------------------------------------------------------- W. the worked time ----------------------------------------------------------------
@@ -453,7 +390,7 @@ if (ONLY.includes("M")) {
   await sleep(n.t, 150);
   const paused = await n.t.evaluate(() => [document.documentElement.hasAttribute("data-tab-hidden"), document.querySelector("#dash-hello").getAnimations({ subtree: true }).filter((a) => a.effect.getTiming().iterations === Infinity).map((a) => [a.animationName, a.playState])]);
   const names = new Set(paused[1].map(([a]) => a));
-  check("M3", "a hidden tab rests every loop: the aurora, the lights, the shift bar's NOW ring and the button's breathe (paused)", paused[0] && ["hb-flow-a", "hb-rise", "hb-now", "hb-breathe"].every((x) => names.has(x)) && paused[1].every(([, s]) => s === "paused"), j(paused));
+  check("M3", "a hidden tab rests every loop: the aurora, the lights and the button's breathe (paused; FIN: no shift bar, so no NOW ring)", paused[0] && ["hb-flow-a", "hb-rise", "hb-breathe"].every((x) => names.has(x)) && paused[1].every(([, s]) => s === "paused"), j(paused));
   await n.t.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => false }); document.dispatchEvent(new Event("visibilitychange")); });
   await sleep(n.t, 150);
   const again = await n.t.evaluate(() => document.querySelector("#dash-hello").getAnimations({ subtree: true }).filter((a) => a.effect.getTiming().iterations === Infinity && a.playState !== "running").length);
@@ -471,8 +408,8 @@ if (ONLY.includes("M")) {
     rows.push([opt.reduced ? "device" : "choice", b.running, b.bar?.shown && b.bar.now !== null, b.lights.every((l) => !l.anim), b.time?.due ?? b.time?.v, c.running.filter((x) => x !== "hb-flash" && x !== "hb-ripple"), c.bar?.segAnim, c.bar?.ring?.[0]]);
     await r.ctx.close();
   }
-  check("M5", "under reduced motion (the device's and the Always reduce choice) nothing in the banner moves: no aurora, lights, NOW ring or breathe, and after a check-in the shift bar's segment is drawn at once; the bar and its NOW dot still drawn",
-    rows.every(([, running, bar, still, , after, seg, ring]) => running.length === 0 && bar === true && still && after.length === 0 && seg === null && ring === "none"), j(rows));
+  check("M5", "under reduced motion (the device's and the Always reduce choice) nothing in the banner moves: no aurora, lights or breathe, before or after a check-in (FIN: no shift bar)",
+    rows.every(([, running, bar, still, , after]) => running.length === 0 && !bar && still && after.length === 0), j(rows));
   // keyframes: transform and opacity only
   const css = fs.readFileSync(path.join(ROOT, "app", "src", "design", "roundb.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   const frames = [...css.matchAll(/@keyframes\s+(hb-[\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*[^{}]*)\}/g)].map(([, name, body]) => [name, [...new Set([...body.matchAll(/([a-z-]+)\s*:/g)].map((x) => x[1]))]]);

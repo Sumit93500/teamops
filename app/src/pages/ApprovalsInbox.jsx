@@ -10,6 +10,8 @@
 // counted as waiting for HR (the stat, the sidebar count and the bell stay as they were).
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { CategoryTabs, categoryOf } from "../ui/requestCats.jsx";   // FIN (B6)
+import { CancellationsCard } from "../ui/cancelRequest.jsx";   // FIN (C15)
 import { can } from "../../../assets/js/core/rbac.js";
 import { getUser } from "../../../assets/js/data/store.js";
 import { allRequests, decidedBy } from "../../../assets/js/data/leave-store.js";
@@ -71,6 +73,17 @@ const PAGE = "requests/approvals-inbox.html";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TABS = [["pending", "Pending"], ["approved", "Approved"], ["rejected", "Denied"]];   // RT2: Denied
 const LOC_TAB = ["locations-view", "Location changes"];   // L4: HR's read-only tab
+const HISTORY_TAB = ["history", "Approved and rejected"];   // FIN (B9): who, when, decision and reason, with Export
+// FIN (B9): who decided a row and why, from its record: the last approve or reject entry in its history (leave, corrections, claims, assets,
+// trips, advances, exits), else the record's decidedBy and note; else the viewer (the inbox lists only what they decided or may see)
+const DECIDED = /^(approved|rejected|denied)$/;
+function decisionEntry(r) {
+  const rec = r.record ?? {};
+  const hist = Array.isArray(rec.history) ? rec.history : Array.isArray(rec.claim?.history) ? rec.claim.history : [];
+  const e = [...hist].reverse().find((h) => DECIDED.test(String(h.decision ?? h.what ?? h.action ?? "")));
+  if (e) return { by: e.byUserId ?? e.byId ?? e.by ?? null, note: e.note ?? e.reason ?? "" };
+  return { by: rec.decidedBy ?? rec.decision?.byUserId ?? null, note: rec.decisionNote ?? rec.note ?? rec.decision?.note ?? "" };
+}
 const TYPES = ["Access", "Purchase", "System", "Leave", "Attendance", "Shift", "Expense", "Asset", "Salary", "Location", "Profile", "Overtime", "Sign-in", "Visit", "IT", "Trip", "Advance", "Exit", "Task", "Helpdesk", "Goal", "Review", "Appeal", "Plan", "Opening", "Offer", "Pay item", "Settlement"];   // AT1: Shift   // E1: Profile, bank and tax changes; SH1: Overtime
 const STATS = [["Waiting for you", 3, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2"], ["Approved this week", 2, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M8 12l3 3 5-6"],
   ["Denied this week", 4, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M9 9l6 6M15 9l-6 6"], ["Average response", 1, "M4 20V10M10 20V4M16 20v-7M22 20H2"]];
@@ -141,7 +154,7 @@ function readInbox(userId, role) {
     let details;
     if (decided) details = `${categoryLabel(c.category)}, you ${decided.decision} it at the ${STAGE_NAME[decided.stage]} stage`;
     else {
-      details = `${categoryLabel(c.category)}, ${STAGE_NAME[c.stage]} stage`;
+      details = `${c.late ? "Late claim. " : ""}${categoryLabel(c.category)}, ${STAGE_NAME[c.stage]} stage`;   // FIN (C16): late, for the approver
       const earlier = c.history.find((h) => h.byUserId === userId && h.decision === "approved" && h.stage !== c.stage);
       if (earlier) details += `. You approved it at the ${STAGE_NAME[earlier.stage]} stage on ${formatDay(localDateOf(earlier.at))}`;
     }
@@ -366,14 +379,19 @@ export default function ApprovalsInbox() {
   const canWorkflows = useCan("workflows:view"), canDecideSamples = useCan("approvals:decide");
   const flows = { leave: useDecision(LEAVE_FLOW), corrections: useDecision(CORRECTION_FLOW), expenses: useDecision(EXPENSE_FLOW), assets: useDecision(ASSET_FLOW), salary: useDecision(SALARY_FLOW), locations: useDecision(LOCATION_FLOW), profile: useDecision(PROFILE_FLOW), overtime: useDecision(OVERTIME_FLOW), unlock: useDecision(UNLOCK_FLOW), visits: useDecision(VISIT_FLOW), visitLocations: useDecision(VISIT_LOCATION_FLOW), itApprovals: useDecision(IT_FLOW), shiftChanges: useDecision(SHIFT_FLOW), swapConsents: useDecision(SWAP_FLOW), places: useDecision(PLACE_FLOW), trips: useDecision(TRIP_FLOW), advances: useDecision(ADVANCE_FLOW), exits: useDecision(EXIT_FLOW), exitWithdrawals: useDecision(WITHDRAWAL_FLOW) };
   const [tab, setTab] = useState(0);
+  const [cat, setCat] = useState("all");   // FIN (B6): the category tab; never remembered
   const [type, setType] = useState("");
   const [flag, setFlag] = useState("");   // MG1: "", "delegated", "escalated"
   const d = useData(() => readInbox(userId, role?.key), [userId, role?.key]);
-  const tabs = d.locView ? [...TABS, LOC_TAB] : TABS;
+  const tabs = d.locView ? [...TABS, HISTORY_TAB, LOC_TAB] : [...TABS, HISTORY_TAB];
   const which = tabs[Math.min(tab, tabs.length - 1)][0];
   const viewing = which === LOC_TAB[0];
-  const all = viewing ? [] : d.lists[which];
-  const shown = all.filter((r) => !type || r.type === type).filter((r) => !flag || which !== "pending" || Boolean(r.flags?.[flag]));
+  const history = which === HISTORY_TAB[0];
+  const histRows = [...d.lists.approved.map((r) => ({ ...r, status: "approved" })), ...d.lists.rejected.map((r) => ({ ...r, status: "rejected" }))]
+    .map((r) => { const e = r.sample ? { by: null, note: "" } : decisionEntry(r); return { ...r, decider: e.by ? nameOf(e.by) : nameOf(userId), reason: e.note || "—" }; });
+  const listOf = (k) => (k === HISTORY_TAB[0] ? histRows : d.lists[k]);
+  const all = viewing ? [] : listOf(which);
+  const shown = all.filter((r) => cat === "all" || categoryOf(r.type, r.record) === cat).filter((r) => !type || r.type === type).filter((r) => !flag || which !== "pending" || Boolean(r.flags?.[flag]));
   const nDelegated = d.lists.pending.filter((r) => r.flags?.delegated).length, nEscalated = d.lists.pending.filter((r) => r.flags?.escalated).length;
   const chain = chainText();
   const sampleButtons = <div className="btn-group">
@@ -419,6 +437,23 @@ export default function ApprovalsInbox() {
     { key: "decision", label: "Decision", sort: (r) => statusRank(r.status), csv: (r) => r.decision, render: (r) => <StatusBadge status={r.status} /> },
     { key: "date", label: "Date", render: (r) => r.dateText ?? formatDay(r.date) },
   ];
+  // FIN (B9): the history tab's columns: who asked, who decided, when, the decision and the reason
+  const historyColumns = [
+    { key: "title", label: "Request", filter: false, sort: (r) => r.title, render: (r) => <span className="table__user-name">{r.title}</span> },
+    { key: "type", label: "Type", filterLabel: "Request type", filter: "choice", render: (r) => <Badge square>{r.badge}</Badge> },
+    { key: "by", label: "Requested by", filter: "people", sort: (r) => r.by, render: (r) => r.by },
+    { key: "decider", label: "Decided by", filter: "people", sort: (r) => r.decider, render: (r) => r.decider },
+    { key: "when", label: "When", filter: "date", sort: (r) => r.when, render: (r) => r.when },
+    { key: "status", label: "Decision", sort: (r) => statusRank(r.status), csv: (r) => r.status, render: (r) => <StatusBadge status={r.status} /> },
+    { key: "reason", label: "Reason", filter: "text", render: (r) => r.reason },
+  ];
+  // FIN (B10): a whole row opens the request: its decision card (pending), or its own page (a row that links to one)
+  const openRow = (r) => {
+    if (r.sample) return;
+    if (r.href) { window.location.assign(r.href); return; }
+    if (r.pending) openApprovalCard(r.kind, r.id, { opener: document.activeElement, more: false, refresh: bump });
+  };
+  const opensRow = (r) => !r.sample && (Boolean(r.href) || Boolean(r.pending));
   const viewColumns = [
     { key: "title", label: "Request", render: (r) => <div className="table__user"><div className={avatarClass(r.userId)}>{initials(nameOf(r.userId))}</div><span className="table__user-name">{locationTitle(r)}</span></div> },
     { key: "by", label: "Requested by", render: (r) => nameOf(r.userId) },
@@ -448,12 +483,13 @@ export default function ApprovalsInbox() {
         <div className="grid grid-main-aside grid-main-aside--wide">
           <section className="card">
             <div className="table__toolbar">
-              <Tabs pill active={tabs.indexOf(tabs.find((t) => t[0] === which))} onChange={setTab} tabs={tabs.map(([k, label]) => ({ label, count: k === LOC_TAB[0] ? null : String(d.lists[k].length) }))} />
+              <Tabs pill active={tabs.indexOf(tabs.find((t) => t[0] === which))} onChange={setTab} tabs={tabs.map(([k, label]) => ({ label, count: k === LOC_TAB[0] ? null : String(listOf(k).length) }))} />
               <select className="select select--sm" aria-label="Filter by type" value={type} onChange={(e) => setType(e.target.value)} hidden={viewing || undefined}>
                 <option value="">All types</option>
                 {TYPES.map((t) => <option key={t} value={t.toLowerCase()}>{t}</option>)}
               </select>
             </div>
+            {!viewing && <CategoryTabs rows={all} value={cat} onChange={setCat} />}
             {which === "pending" && <FlagChips value={flag} onChange={setFlag} delegated={nDelegated} escalated={nEscalated} />}
             {viewing ? <>
               <div className="card__body"><p className="text-muted" id="location-view-note">Read-only: only an Admin approves or rejects home location changes.</p></div>
@@ -461,12 +497,17 @@ export default function ApprovalsInbox() {
                 rowProps={(r) => ({ "data-change-id": r.id, "data-status": r.status })} empty="No home location changes yet." />
               <div className="card__footer"><span className="card__meta">{`${d.locView.length} location ${d.locView.length === 1 ? "change" : "changes"}, read-only`}</span></div>
             </> : <>
-            <Table bare pager={false} tableClass="table table--fit" tableId="inbox-table" filterKey={`inbox-${which}`} exportTitle="Approvals" columns={columns} rows={shown} rowKey={(r) => `${r.kind ?? r.type}-${r.id ?? r.title}`}
-              rowProps={(r) => ({ "data-type": r.type, ...(r.attrs ?? {}) })} empty={which === "pending" && !type ? "Nothing is waiting for you." : "Nothing here for these filters."} />
-            <div className="card__footer"><span className="card__meta">{countText(shown.length, all.length, `${which} request`, { filtered: shown.length !== all.length })}</span></div>
+            {history
+              ? <Table bare pager={false} tableClass="table table--fit" tableId="history-table" filterKey="inbox-history" exportName="approvals-history" exportTitle="Approved and rejected" columns={historyColumns} rows={shown}
+                rowKey={(r) => `${r.kind ?? r.type}-${r.id ?? r.title}-${r.status}`} rowProps={(r) => ({ "data-type": r.type, "data-status": r.status })} empty="Nothing decided yet." />
+              : <Table bare pager={false} tableClass="table table--fit" tableId="inbox-table" filterKey={`inbox-${which}`} exportTitle="Approvals" columns={columns} rows={shown} rowKey={(r) => `${r.kind ?? r.type}-${r.id ?? r.title}`}
+              rowProps={(r) => ({ "data-type": r.type, ...(r.attrs ?? {}) })} empty={which === "pending" && !type && cat === "all" ? "Nothing is waiting for you." : "Nothing here for these filters."}
+              onRowOpen={which === "pending" ? (r) => (opensRow(r) ? openRow(r) : null) : null} rowLabel={(r) => `Open ${r.title}`} />}
+            <div className="card__footer"><span className="card__meta">{countText(shown.length, all.length, `${history ? "decided" : which} request`, { filtered: shown.length !== all.length })}</span></div>
             </>}
           </section>
           <aside className="stack">
+            <CancellationsCard />
             <HandedOnCard items={d.handedOn} />
             <DelegationCard />
             <section className="card">

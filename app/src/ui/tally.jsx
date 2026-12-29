@@ -91,7 +91,7 @@ function Sheet({ kind, reference, onClose, onCompare }) {
   };
   const csv = () => downloadFile({ name: `tally-reconciliation-${(scope.ref ?? `${scope.from}-to-${scope.to}`).toLowerCase()}.csv`, mime: "text/csv;charset=utf-8", text: toCsv(reconcileRows(p.ledgers)) });
   return (
-    <Modal open onClose={onClose} id="tally-sheet" size="lg" guard={false} title={TITLE[kind]} desc="Tally-compatible export: check it here, download the file, and import it in Tally."
+    <Modal open onClose={onClose} id="tally-sheet" phoneSheet size="lg" guard={false} title={TITLE[kind]} desc="Tally-compatible export: check it here, download the file, and import it in Tally."
       footer={<>
         <button type="button" className="ds-btn" id="tally-ledgers" disabled={Boolean(p.why || p.unmapped.length)} onClick={() => get("ledgers")}>Download ledgers (.xml)</button>
         {moved > 0 && <button type="button" className="ds-btn" id="tally-changes" disabled={!p.ready} onClick={() => get("changes")}>Download changes (.xml)</button>}

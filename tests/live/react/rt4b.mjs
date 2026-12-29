@@ -379,7 +379,7 @@ const closeFilters = async (t) => { if (await t.$("[data-probe-bar] .tx-pop--pan
 const fieldOptions = (t, legend) => t.evaluate((l) => { const fs2 = [...document.querySelectorAll("[data-probe-bar] .tx-field")].find((f) => f.querySelector(".tx-field__label")?.textContent.startsWith(l)); return fs2 ? [...fs2.querySelectorAll(".tx-check__text")].map((x) => x.textContent) : null; }, legend);
 const tick = (t, legend, value) => t.evaluate(([l, v]) => { const f = [...document.querySelectorAll("[data-probe-bar] .tx-field")].find((x) => x.querySelector(".tx-field__label")?.textContent.startsWith(l)); const lab = [...f.querySelectorAll(".tx-check")].find((x) => x.querySelector(".tx-check__text").textContent === v); lab.querySelector("input").click(); }, [legend, value]);
 const state = (t) => t.evaluate((k) => ({ rows: document.querySelectorAll(`table[data-tx-table="${k}"] tbody tr`).length, of: document.querySelector(".tx-of")?.textContent ?? null, chips: [...document.querySelectorAll(".tx-chip")].map((c) => c.textContent.replace("×", "").trim()),
-  count: document.querySelector("[data-probe-bar] .tx-count")?.textContent ?? null, stored: localStorage.getItem(`officeos:filters:${JSON.parse(localStorage.getItem("officeos:session")).employeeId}:${k}`) }), KEY);
+  count: document.querySelector("[data-probe-bar] .tx-count")?.textContent ?? null, stored: sessionStorage.getItem(`officeos:filters:${JSON.parse(localStorage.getItem("officeos:session")).employeeId}:${k}`), local: localStorage.getItem(`officeos:filters:${JSON.parse(localStorage.getItem("officeos:session")).employeeId}:${k}`) }), KEY);   // FIN (B7): the session only
 const waitDays = (w) => { const m = /^(\d+) days?$/.exec(String(w ?? "")); return m ? Number(m[1]) : /min|hour|Just now/.test(String(w ?? "")) ? 0 : null; };
 if (ONLY.includes("F")) {
   console.log("\n--- F. Approvals: the first proof of Filters ---");
@@ -430,8 +430,8 @@ if (ONLY.includes("F")) {
   await as(n, "admin"); await go(n, INBOX, 600); await tools(n.t, KEY);
   await n.t.click(".tx-chips-row .tx-clear"); await sleep(n.t, 250);
   const gone = await state(n.t);
-  check("F8", "remembered per person (officeos:filters:<employeeId>:inbox-pending): the two chips come back after a reload; HR starts with none; one Clear removes them and the stored record",
-    back.chips.length === 2 && JSON.parse(back.stored ?? "{}").type?.in?.[0] === typesNow[0] && other.chips.length === 0 && other.stored === null && gone.chips.length === 0 && gone.stored === null && gone.of === null, j({ back, other, gone }));
+  check("F8", "remembered per person for this tab's session (FIN B7: sessionStorage officeos:filters:<employeeId>:inbox-pending, never localStorage): the two chips come back after a reload; HR starts with none; one Clear removes them and the stored record",
+    back.chips.length === 2 && JSON.parse(back.stored ?? "{}").type?.in?.[0] === typesNow[0] && back.local === null && other.chips.length === 0 && other.stored === null && gone.chips.length === 0 && gone.stored === null && gone.of === null, j({ back, other, gone }));
   await n.ctx.close();
   // ROLE SAFETY: choices only from the rows this viewer sees
   const m = await make("mgr"); await go(m, INBOX, 700); await openFilters(m.t);
@@ -467,7 +467,11 @@ if (ONLY.includes("N")) {
   const up = await tuck(n.t);
   check("N1", "on a phone the button steps aside while the page scrolls down (fades out, can't be pressed) and comes back on scroll up", t0 && !t0.tucked && t0.opacity === "1" && down.tucked && down.opacity === "0" && down.vis === "hidden" && down.events === "none" && !up.tucked && up.opacity === "1", j([t0, down, up]));
   await go(n, "leave/apply-leave.html", 700);
-  await n.t.focus("main input:not([type=checkbox]):not([type=radio]), main textarea"); await sleep(n.t, 300);
+  // FIN (C13): the apply page is longer (balances on top) and its first field is below the fold: bring it into view as a tap would, scroll
+  // back up a little (the button returns), then focus it in place
+  await n.t.evaluate(() => document.querySelector("main input:not([type=checkbox]):not([type=radio]), main textarea").scrollIntoView({ block: "center", behavior: "instant" })); await sleep(n.t, 300);
+  await n.t.evaluate(() => window.scrollBy(0, -40)); await sleep(n.t, 400);
+  await n.t.evaluate(() => document.querySelector("main input:not([type=checkbox]):not([type=radio]), main textarea").focus({ preventScroll: true })); await sleep(n.t, 300);
   const focused = await tuck(n.t);
   await n.t.evaluate(() => document.activeElement.blur()); await sleep(n.t, 400);
   const blurred = await tuck(n.t);

@@ -30,6 +30,8 @@ const RULES = [
   ["Helpdesk and learning", /^(helpdesk-|kb-|course-|training-)/],
   ["Assets and IT", /^(stock-|asset-|vendor-|it-|licence-|seat-)/],
   ["Tasks and news", /^(task-|announcement-|nova-action$)/],   // NV2: an action confirmed in Nova
+  ["Admin", /^leave-rules-changed$/],   // FIN: the leave rules are a setting
+  ["Leave", /^(short-leave-|cancel-)/],   // FIN: short leave; cancel-* is an approved leave or claim being cancelled (the row says which)
 ];
 export const areaOf = (kind) => (AUDIT_KINDS.includes(kind) ? RULES.find(([, re]) => re.test(kind))?.[0] ?? "Other" : "Other");
 export const labelOf = (kind) => AUDIT_LABEL[kind] ?? kind;

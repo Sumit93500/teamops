@@ -2,6 +2,7 @@
 // shared date range) and a search; the dashboard's numbers open it on their view (?view=). A row opens the request's own page. The list is
 // data/it-desk.js requestsFor, so who sees what is the desk's rule. Components: Table, FilterBar, DateRange.
 import { useState } from "react";
+import { ListCats, itGroup } from "../ui/requestCats.jsx";   // FIN 6: the category tabs
 import { Link, useSearchParams } from "react-router-dom";
 import { requestsFor, itQueue } from "../../../assets/js/data/it-desk.js";
 import { TYPE_KEYS, STATUSES, PRIORITIES, OPEN_STATUSES } from "../../../assets/js/data/it-rules.js";
@@ -18,7 +19,7 @@ import { pageUrl, IT_REQUESTS, IT_REQUEST, IT_NEW } from "../routes.js";
 import { StatusChip, PriorityChip, DueCell, typeLabel, nameOf, PRIORITY_LABEL, itPeople } from "../ui/it.jsx";
 
 const NONE = { preset: "", from: "", to: "" };
-const VIEWS = { open: "Open requests", overdue: "Overdue requests", mine: "Assigned to you", unassigned: "Unassigned requests", awaiting: "Awaiting approval" };
+const VIEWS = { open: "Open requests", overdue: "Overdue requests", mine: "Assigned to you", unassigned: "Unassigned requests", awaiting: "Awaiting approval", assets: "Assets to assign" };   // FIN A5: assets, open asset requests (the IT dashboard's card)
 
 function Content() {
   const { userId } = useSession();
@@ -31,11 +32,13 @@ function Content() {
   const set = (k) => (v) => setF((s) => ({ ...s, [k]: v }));
   const q = query.trim().toLowerCase();
   const byView = (r) => !view || (view === "open" ? OPEN_STATUSES.includes(r.status) : view === "overdue" ? d.overdue.has(r.id) : view === "mine" ? r.assignedTo === userId && OPEN_STATUSES.includes(r.status)
-    : view === "unassigned" ? !r.assignedTo && r.status === "open" : r.status === "awaiting-approval");
-  const rows = d.all.filter((r) => byView(r) && (!f.type || r.type === f.type) && (!f.status || r.status === f.status) && (!f.priority || r.priority === f.priority)
+    : view === "unassigned" ? !r.assignedTo && r.status === "open" : view === "assets" ? r.type === "asset-request" && OPEN_STATUSES.includes(r.status) : r.status === "awaiting-approval");
+  const [grp, setGrp] = useState("");   // FIN 6
+  const rows0 = d.all.filter((r) => byView(r) && (!f.type || r.type === f.type) && (!f.status || r.status === f.status) && (!f.priority || r.priority === f.priority)
     && (!f.assignee || (f.assignee === "none" ? !r.assignedTo : r.assignedTo === f.assignee)) && (!f.requester || r.requesterId === f.requester)
     && (!range.preset || (localDateOf(r.createdAt) >= range.from && localDateOf(r.createdAt) <= range.to))
     && (!q || [r.id, r.title, r.details, nameOf(r.requesterId), nameOf(r.subjectPersonId)].join(" ").toLowerCase().includes(q)));
+  const rows = grp && rows0.some((r) => itGroup(r) === grp) ? rows0.filter((r) => itGroup(r) === grp) : rows0;   // a kind no row has any more: All
   const active = Boolean(view || Object.values(f).some(Boolean) || range.preset || q);
   const clear = () => { setF({ type: "", status: "", priority: "", assignee: "", requester: "" }); setRange(NONE); setQuery(""); setParams({}); };
   const requesters = [...new Set(d.all.map((r) => r.requesterId))].map((id) => ({ value: id, label: nameOf(id) })).sort((a, b) => a.label.localeCompare(b.label));
@@ -64,7 +67,7 @@ function Content() {
             </FilterBar></div>
             {d.all.length === 0 ? <EmptyState title="No requests yet." text="Requests appear here as people raise them." />
               : rows.length === 0 ? <p className="text-muted" id="requests-table">{range.preset ? NO_DATA : "No requests match these filters."}</p>
-              : <Table bare columns={columns} rows={rows} rowKey={(r) => r.id} empty="" tableId="requests-table" tableClass="table table--tight it-table" />}
+              : <><ListCats id="it-requests" rows={rows0} catOf={itGroup} value={grp} onChange={setGrp} /><Table bare columns={columns} rows={rows} rowKey={(r) => r.id} empty="" tableId="requests-table" tableClass="table table--tight it-table" /></>}
           </div>
         </Card>
       </div>

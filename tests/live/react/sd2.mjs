@@ -89,7 +89,7 @@ async function addIt(n) {
 const places = (t) => t.evaluate(() => {
   const href = (a) => new URL(a.href).pathname + new URL(a.href).search;
   return {
-    hero: [...document.querySelectorAll("#dash-hello a[href]")].map(href),
+    hero: [...document.querySelectorAll("#dash-hello a[href], #dash-waiting-all")].map(href),   // FIN (A4): the approvals block under the greeting links to the inbox
     items: [...document.querySelectorAll("#dash-attention a[href]")].map(href),
     cards: [...document.querySelectorAll("#dash-announcements-all, #dash-team-all")].map(href),
     tiles: [...document.querySelectorAll("#dash-next a[href]")].map(href),
@@ -112,7 +112,7 @@ if (ONLY.includes("A")) {
   await go(n, "dashboard/hr.html", "admin");
   check("A2", "the Admin on the HR dashboard (not their home): the PageHeader \"HR dashboard\", no greeting, no Mark attendance", (await text(n.t, "main .ds-page-header__title")) === "HR dashboard" && (await n.t.locator("#dash-greeting, #dash-mark").count()) === 0, await text(n.t, "main .ds-page-header__title"));
   await go(n, "it/dashboard.html", "admin");
-  check("A3", "the IT desk: its own title and one line, then its numbers strip; no greeting", (await text(n.t, "main h1")) === "IT desk" && (await n.t.locator("main .ds-page-header__subtitle").count()) === 1 && (await n.t.locator("#it-numbers [data-kpi]").count()) === 5 && (await n.t.locator("#dash-hello").count()) === 0);
+  check("A3", "the IT desk: its own title and one line, then its numbers strip; no greeting", (await text(n.t, "main h1")) === "IT desk" && (await n.t.locator("main .ds-page-header__subtitle").count()) === 1 && (await n.t.locator("#it-numbers [data-kpi]").count()) === 6 /* FIN A5: Assets to assign */ && (await n.t.locator("#dash-hello").count()) === 0);
   await go(n, "dashboard/employee.html", "hr");
   check("A4", "HR on the Employee dashboard: \"My dashboard\" as a PageHeader", (await text(n.t, "main .ds-page-header__title")) === "My dashboard" && (await n.t.locator("#dash-greeting").count()) === 0);
   await n.ctx.close();
@@ -165,7 +165,9 @@ if (ONLY.includes("G")) {
   await go(n, LANDING.mgr, "mgr");
   const [needs, next, team, posts] = [await box(n.t, "#dash-attention"), await box(n.t, "#dash-next"), await box(n.t, "#dash-team"), await box(n.t, "#dash-announcements")];
   check("G1", "1280: Needs you and Do next share a row: the same top and the same height", needs && next && Math.abs(needs[1] - next[1]) <= 1 && Math.abs(needs[3] - next[3]) <= 1 && needs[0] < next[0], j([needs, next]));
-  check("G2", "1280: a manager's team card and the announcements share the next row, equal height", team && posts && Math.abs(team[1] - posts[1]) <= 1 && Math.abs(team[3] - posts[3]) <= 1 && team[1] > needs[1], j([team, posts]));
+  // FIN (A3): the team card has its own row; Reminders, Announcements and On site today share the next one, equal height (finr B2)
+  const trio = await n.t.evaluate(() => [...document.querySelectorAll("#dash-trio > .fin-open")].filter((e) => e.children.length).map((e) => [Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().height)]));
+  check("G2", "1280: a manager's team card, then the announcements in a row of equal cards under it", team && posts && trio.length >= 1 && new Set(trio.map((x) => x[0])).size === 1 && new Set(trio.map((x) => x[1])).size === 1 && posts[1] > team[1] && team[1] > needs[1], j([team, posts, trio]));
   const kp = await box(n.t, ".dh-cell--kpis");
   check("G3", "1280: the numbers span the grid above them", kp && kp[1] < needs[1] && Math.abs(kp[0] - needs[0]) <= 1 && Math.abs(kp[0] + kp[2] - (next[0] + next[2])) <= 1, j(kp));
   const rows = await n.t.evaluate(() => [...document.querySelectorAll(".dh-more > .grid")].map((g) => [...g.children].filter((c) => !c.hidden).map((c) => { const r = c.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; })));
@@ -190,7 +192,7 @@ if (ONLY.includes("K")) {
   const n = await make("emp");
   await go(n, LANDING.emp, "emp");
   const k = await n.t.evaluate(() => [...document.querySelectorAll(".dh .stat")].map((s) => [s.dataset.stat, s.dataset.dom, !!s.querySelector(".dh-ring")]));
-  check("K1", "the employee's numbers in their areas' colours: present (attendance, a ring), leave (a ring), payslip (money), requests (approvals)", j(k) === j([["present", "attendance", true], ["balance", "leave", true], ["payslip", "money", false], ["requests", "approvals", false]]), j(k));
+  check("K1", "the employee's numbers in their areas' colours: present (attendance, a ring), leave (a ring), payslip (money), requests (approvals)", j(k) === j([["requests", "approvals", false], ["balance", "leave", true], ["present", "attendance", true], ["payslip", "money", false]]) /* FIN A5: my requests and my balance first */, j(k));
   const finals = await n.t.evaluate(() => [...document.querySelectorAll(".dh .stat__value")].map((v) => v.innerText.trim()));
   await n.ctx.close();
   // with motion on: watch every value from its first appearance
@@ -205,7 +207,7 @@ if (ONLY.includes("K")) {
   await sleep(m.t, 1500);
   const seen = await m.t.evaluate(() => window.__seen);
   const after = await m.t.evaluate(() => ({ runs: document.querySelectorAll(".dh .cu__run").length, counting: document.querySelectorAll(".dh .cu.is-counting").length, values: [...document.querySelectorAll(".dh .stat__value")].map((v) => v.innerText.trim()) }));
-  const byStat = Object.fromEntries(["present", "balance", "payslip", "requests"].map((s, i) => [s, finals[i]]));
+  const byStat = Object.fromEntries(["requests", "balance", "present", "payslip"].map((s, i) => [s, finals[i]]));   // FIN A5: the new order
   const wrong = seen.filter(([s, v]) => v !== byStat[s]);
   check("K2", "the count-up runs (a counting layer while it does)", during > 0, during);
   check("K3", "what is read (the value without its counting layer) is the final value from the very first appearance", seen.length > 0 && wrong.length === 0, j(wrong.slice(0, 4)));

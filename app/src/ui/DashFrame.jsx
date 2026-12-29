@@ -27,13 +27,19 @@ import { getUser } from "../../../assets/js/data/store.js";
 import { ICONS } from "../../../assets/js/ui/icons.js";
 import { formatDay, weekdayName, todayIso } from "../../../assets/js/ui/leave-view.js";
 import { useData, useSession, useCan } from "../data/hooks.js";
+import { usePrefs } from "../data/prefs.js";   // FIN 29
 import { pageUrl, ANNOUNCEMENTS } from "../routes.js";
 import { PageHeader } from "../components/Layout.jsx";
 import { ShiftLine } from "./shifts.jsx";
 import { initialsFrom } from "../shell/media.js";
 import { dashCounts, dashPlan, TEAM_ATTENDANCE, TONE_DOM } from "./dashConfig.js";
 import CheckInPanel from "./CheckInPanel.jsx";   // CI1
-import { bannerState, periodOf, useMinute, useCheckInMoment, HeroAurora, WorkedTime, ShiftBar, useFestival, festivalStyle } from "./heroBanner.jsx";   // Round B: the check-in banner v2 (Round C: v3)
+import { CardOpen } from "./cardOpen.jsx";   // FIN A2
+import { WaitingTop } from "./ApprovalCard.jsx";   // FIN A4
+import { RemindersCard } from "./corehr.jsx";   // FIN A3: in the row of three
+import { VisitsToday } from "./visits.jsx";
+import { RECOGNITION, ENGAGEMENT } from "../routes.js";
+import { bannerState, periodOf, useMinute, useCheckInMoment, HeroAurora, WorkedTime, useFestival, festivalStyle, accentChosen } from "./heroBanner.jsx";   // Round B: the check-in banner v2 (Round C: v3)
 import { RecognitionCard } from "./feedback.jsx";   // PM1
 import { PollCard } from "./polls.jsx";   // EN1
 import { dashboardPoll } from "../../../assets/js/data/polls.js";
@@ -90,11 +96,12 @@ function Hero({ actions, today, words, showPanel, day }) {
   const state = bannerState(day);   // RT4b
   const minute = useMinute();   // Round B: the office minute, once a minute (the aurora's period, the worked time while checked in, the shift bar)
   const moment = useCheckInMoment(state);
+  const prefs = usePrefs();   // FIN 29: a chosen accent keeps the banner on festival days
   const fest = useFestival(minute);   // Round C, block 2: a festival's lead-up or day (data/festivals.js); null on any other day
   const worked = Boolean(words) && (state === "due" || Boolean(day?.checkIn));   // a working day: not on a day off or leave
   return (
     <section className="dh-hero" id="dash-hello" aria-labelledby="dash-greeting" data-banner={state} data-period={periodOf(minute)} data-moment={moment.on ? "" : undefined}
-      data-festival={fest?.id} data-festival-kind={fest?.kind} data-festival-phase={fest?.phase} style={festivalStyle(fest)}>
+      data-festival={fest?.id} data-festival-kind={fest?.kind} data-festival-phase={fest?.phase} data-banner-source={fest ? (accentChosen(prefs) ? "accent" : "festival") : undefined} style={festivalStyle(fest, accentChosen(prefs))}>
       <HeroAurora period={periodOf(minute)} state={state} festival={fest} />{/* Round B: the aurora, in place of RT4b's day arc and roster dots */}
       <div className="dh-hero__main">
         <div className={`dh-hero__head${worked ? " has-time" : ""}`}>
@@ -111,10 +118,10 @@ function Hero({ actions, today, words, showPanel, day }) {
               <span className="dh-chip__dot" aria-hidden="true" />{words.text}{words.tick && <span className="dh-chip__tick" aria-hidden="true"> ✓</span>}
             </span></li>
           )}
+          {worked && day?.checkIn && <li><span className="dom-chip dh-chip" data-dom="neutral" id="dash-in-at" data-in={day.checkIn}>In at {day.checkIn}</span></li>}{/* FIN A1: the shift bar is gone; the check-in time is a chip */}
           {!showPanel && <li className="dh-chips__shift"><ShiftLine userId={userId} id="dash-shift" compact /></li>}   {/* CI2: in the panel while it shows */}
         </ul>
         </div>
-        {worked && <ShiftBar day={day} minute={minute} />}{/* Round C, block 1: under the chips, in place of the live clock */}
         {showPanel && actions ? <div className="dh-hero__actions dh-hello__actions dh-hero__actions--under">{actions}</div> : null}   {/* TE1 (CI3): under the greeting beside the card */}
       </div>
       <div className="dh-hero__actions dh-hello__actions">
@@ -177,6 +184,7 @@ function Tiles({ tiles }) {
 
 // The newest announcements meant for the person: three one-line items at most, pinned first.
 export const POSTS_MAX = 3;
+const INBOX_PAGE = "requests/approvals-inbox.html";   // FIN A4
 export function AnnouncementsCard({ limit = POSTS_MAX }) {
   const { userId } = useSession();
   const d = useData(() => ({ posts: announcementsFor(userId).slice(0, Math.min(limit, POSTS_MAX)), poster: mayPost(userId) }), [userId, limit]);
@@ -252,23 +260,30 @@ export default function DashFrame({ kind, numbers = null, actions = null, title 
   const team = kind === "emp" && c.manager;
   const praise = useData(() => recognition(userId).length > 0, [userId]);
   const poll = useData(() => Boolean(dashboardPoll(userId)), [userId]);   // EN1
-  const plan = dashPlan(kind, c, { hero: [], cards: [ANNOUNCEMENTS, ...(team ? [TEAM_ATTENDANCE] : [])] });
+  const waitTop = home && c.waiting > 0;   // FIN A4: the approvals sit under the greeting; their page is the block's, so no tile or row repeats it
+  const plan = dashPlan(kind, c, { hero: waitTop ? [INBOX_PAGE] : [], cards: [ANNOUNCEMENTS, ...(team ? [TEAM_ATTENDANCE] : [])] });
   const cel = useCelebrationState(today);   // CE1: the card only when it has something; the burst once a day on the home dashboard
   const burst = useCelebrationBurst(home && cel.today, today);
   return (
     <div className={`dh${home ? " dh--home" : ""}`} data-dash={kind} data-home={home ? "" : undefined}>
       {home ? <Hero actions={actions} today={today} words={words} showPanel={showPanel} day={day} />
         : <PageHeader title={title} subtitle={subtitle} actions={actions} />}
+      {waitTop && <WaitingTop inbox={pageUrl(INBOX_PAGE)} />}
       {home && <CelebrationBanner today={today} />}
       {burst === "confetti" && <Confetti mode="confetti" />}
       <div className={`dh-grid m-stagger${team ? " dh-grid--team" : ""}`}>
         {numbers && <div className="dh-cell dh-cell--kpis">{numbers}</div>}
         <div className="dh-cell dh-cell--needs"><Attention items={plan.items} /></div>
         {plan.tiles.length > 0 && <div className="dh-cell dh-cell--next"><Tiles tiles={plan.tiles} /></div>}{/* RT4a: no card when nothing is left */}
-        {team && <div className="dh-cell dh-cell--team"><TeamToday taskOverdue={c.tasks?.team?.overdue ?? 0} /></div>}
-        <div className="dh-cell dh-cell--posts"><AnnouncementsCard /></div>
-        {praise && <div className="dh-cell dh-cell--praise"><RecognitionCard /></div>}
-        {poll && <div className="dh-cell dh-cell--praise"><PollCard /></div>}
+        {team && <div className="dh-cell dh-cell--team"><CardOpen to={pageUrl(TEAM_ATTENDANCE)} label="Team attendance"><TeamToday taskOverdue={c.tasks?.team?.overdue ?? 0} /></CardOpen></div>}
+        {/* FIN A3: Reminders, Announcements and On site today in one row of equal cards, one header style; A2: each opens its page */}
+        <div className="dh-cell dh-cell--posts"><div className="fin-trio" id="dash-trio">
+          <CardOpen label="Reminders"><RemindersCard /></CardOpen>
+          <CardOpen to={pageUrl(ANNOUNCEMENTS)} label="Announcements"><AnnouncementsCard /></CardOpen>
+          <CardOpen label="Visits"><VisitsToday /></CardOpen>
+        </div></div>
+        {praise && <div className="dh-cell dh-cell--praise"><CardOpen to={pageUrl(RECOGNITION)} label="Recognition"><RecognitionCard /></CardOpen></div>}
+        {poll && <div className="dh-cell dh-cell--praise"><CardOpen to={`${pageUrl(ENGAGEMENT)}?tab=polls`} label="Polls"><PollCard /></CardOpen></div>}
         {cel.card && <div className="dh-cell dh-cell--celebrate"><CelebrationsCard today={today} sparkle={burst === "sparkle"} /></div>}
       </div>
       <div className="dh-more m-stagger">{children}</div>

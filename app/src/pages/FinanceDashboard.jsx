@@ -21,11 +21,9 @@ import { el, plural, departmentName, personCell, nameOf, initials, avatarClass, 
 import { payrollByDepartmentChart, payrollByMonthChart } from "../../../assets/js/data/chart-data.js";
 import { rupees } from "../../../assets/js/ui/money.js";
 import Frame from "../ui/Frame.jsx";
-import { RemindersCard } from "../ui/corehr.jsx";   // CH1: a manager's team reminders (drawn only when there are some)
 import DashFrame from "../ui/DashFrame.jsx";   // SD1: the shared dashboard
 import Nodes from "../ui/Nodes.jsx";
 import { StatStrip, StatCard } from "../components/Basics.jsx";
-import { VisitsToday } from "../ui/visits.jsx";   // CV1
 import { FlowArea, DonutList, monthSpan, labelText } from "../components/charts/Charts.jsx";   // Round C, block 3
 import { ChartCard } from "../components/charts/ChartCard.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
@@ -158,12 +156,12 @@ export default function FinanceDashboard() {
               noteTone={d.approved?.count ? "up" : ""} />
             <StatCard id="tds" dom="money" permission="payroll:view" hidden={!canPay} icon={ICONS.tds} tone={3} label="Tax deducted (TDS)" value={d.run ? rupees(d.tds) : "—"}
               note={d.run ? `Sample tax rates; deposit by ${formatDay(filingDates(d.year, d.month).tds)}` : ""} />
-            <StatCard id="net" dom="money" permission="payroll:view" hidden={!canPay} icon={ICONS.net} tone={4} label={d.run ? `Net pay, ${short(d.run)}` : "Net pay"}
-              value={d.run ? rupees(d.totals.net) : "—"} note={d.run ? "Draft, not paid yet" : ""} />
+            <StatCard id="claims-waiting" dom="approvals" permission="expenses:view" hidden={!canExp} icon={ICONS.reimbursements} tone={4} label="Claims waiting for you" value={String(d.claims.length)}   // FIN A5; F26: the number opens its rows
+              rows={{ title: "Claims waiting for you", exportName: "claims-waiting", list: d.claims, columns: [{ key: "who", label: "Person", render: (c) => nameOf(c.userId) },
+                { key: "cat", label: "Category", render: (c) => categoryLabel(c.category) }, { key: "amount", label: "Amount", type: "money", render: (c) => rupees(c.amount) }, { key: "sent", label: "Sent", type: "date", render: (c) => formatDay(c.appliedOn) }] }}
+              note={d.claims.length ? `Oldest sent ${formatDay(d.claims[0].appliedOn)}` : "Nothing waiting"} noteTone={d.claims.length ? "down" : ""} />
           </StatStrip>
         }>
-        <VisitsToday />
-        <RemindersCard />
 
         <div className="grid grid-main-aside">
           <ChartCard id="fin-monthly" permission="payroll:view" hidden={!canPay} title="Monthly payroll cost" metaId="fin-monthly-meta" subtitle={d.monthly ? `Gross pay, ${costSpan}` : "Gross pay"}

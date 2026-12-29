@@ -215,8 +215,8 @@ if (ONLY.includes("C")) {
   check("C5", "today's attendance in words with the Check in / Check out button beside it (CI1)", /^(Not checked in yet|Checked in at \d\d:\d\d|Done for today)/.test(await text(n.t, "#dash-today") ?? "") && (await n.t.locator("#check-in-btn, #check-out-btn").count()) === 1, await text(n.t, "#dash-today"));
   check("C6", "the employee's key numbers are kept", await n.t.evaluate(() => ["present", "balance", "payslip", "requests"].every((k) => document.querySelector(`[data-stat="${k}"]`))));
   await go(n, LANDING.admin, "admin");
-  const att = await n.t.evaluate(() => [...document.querySelectorAll("#dash-attention [data-attention]")].map((li) => [li.dataset.attention, li.textContent]));
-  check("C7", "the Admin's Needs you: approvals waiting, in words", att.some(([k, t]) => k === "approvals" && /approvals? (is|are) waiting for you/.test(t)), j(att));
+  const att = await n.t.evaluate(() => ({ title: document.querySelector("#dash-waiting")?.innerText.split("\n")[0] ?? null, n: document.querySelector("#dash-waiting [data-waiting-item]") ? document.querySelectorAll("#dash-waiting [data-waiting-item]").length : 0, needs: [...document.querySelectorAll("#dash-attention [data-attention]")].map((li) => li.dataset.attention) }));
+  check("C7", "the Admin's approvals waiting, in words: under the greeting (FIN A4), not repeated in Needs you", /Waiting for your decision/.test(att.title ?? "") && att.n >= 1 && !att.needs.includes("approvals"), j(att));
   check("C8", "no My tasks card any more (its counts are the tiles and Needs you)", !(await n.t.evaluate(() => !!document.querySelector("#tasks-card"))));
   // a tile shows only when its page opens for that person: Finance with salary and tax access taken away (overrides on the record)
   await n.t.evaluate(() => { const box = JSON.parse(localStorage.getItem("officeos:users")); const k = box.records.find((x) => x.id === "EMP-1008"); k.denyPermissions = ["salary:view", "tax:view"]; localStorage.setItem("officeos:users", JSON.stringify(box)); });

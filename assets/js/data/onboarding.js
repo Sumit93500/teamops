@@ -81,6 +81,9 @@ const DONE_KIND = { done: "onboarding-task-done", skipped: "onboarding-task-skip
 export function setOnboardingTask(actorId, planId, taskId, what, note = "") {
   const b = box(), plan = b.list.find((p) => p.id === planId);
   if (!plan) return fail("That plan wasn't found.");
+  // FIN (D19): a task that belongs to the joiner (owner "employee") is theirs alone to settle: HR and the Admin see it, view only
+  const own = plan.tasks.find((x) => x.id === taskId);
+  if (own && own.ownerRole === "employee" && actorId !== plan.userId) return fail(`Only ${nameOf(plan.userId)} can complete this task: it is theirs. HR and the Admin see it, view only.`);
   const r = changeTask(actorId, KIND, plan, taskId, what, note);
   if (!r.ok) return r;
   const was = plan.status, complete = requiredOpen(plan).length === 0;

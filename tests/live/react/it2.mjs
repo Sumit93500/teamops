@@ -458,7 +458,7 @@ if (ONLY.includes("M")) {
   const label = await t.locator('[aria-haspopup="dialog"][aria-label^="Waiting for you"]').getAttribute("aria-label");
   check("M6", "the bell counts it apart from what waits for a decision: 'Waiting for you: 0, 1 new update on your IT requests'", label === "Waiting for you: 0, 1 new update on your IT requests", label);
   await t.locator('[aria-haspopup="dialog"][aria-label^="Waiting for you"]').click(); await sleep(t, 300);
-  check("M7", "the bell's list has 'Your IT requests' with the update, a link to the request", (await text(t, "#bell-it-updates")).includes("ITR-7") && (await t.locator("#bell-it-updates a").count()) === 1, await text(t, "#bell-panel"));
+  check("M7", "the bell's list has 'Your IT requests' with the update, a link to the request", (await text(t, "#bell-feed")).includes("ITR-7") && (await t.locator("#bell-feed li[data-notice] a").count()) === 1, await text(t, "#bell-panel"));
   await t.keyboard.press("Escape"); await sleep(t, 200);
   await t.getByRole("button", { name: /Mark the update on Mouse as read/ }).click(); await sleep(t, 300);
   check("M8", "Mark as read clears it here and from the bell", (await t.locator("#notices-card").count()) === 0 && (await t.locator('[aria-label^="Waiting for you"]').first().getAttribute("aria-label")) === "Waiting for you: 0");
@@ -555,13 +555,13 @@ if (ONLY.includes("W")) {
   await t.getByRole("button", { name: "Approve", exact: true }).last().click(); await sleep(t, 600);
   const done = await count("admin");
   check("W7", "approved: every surface drops by one; the approved request is in the Approved tab as 'IT: ...'", done.side === after.side - 1 && done.bell === after.bell - 1 && done.stat === after.stat - 1 && done.rows === 1 && (await itBox(t)).requests.some((r) => r.status === "approved"), j(done));
-  await t.getByRole("tab", { name: /Approved/ }).click(); await sleep(t, 300);
+  await t.getByRole("tab", { name: /^Approved \d/ }) /* FIN (B9): "Approved and rejected" is a tab too */.click(); await sleep(t, 300);
   check("W8", "...and in Recently decided", (await text(t, "#inbox-table")).includes("IT:") && (await text(t, "#decided-table")).includes("IT:"));
   await go(n, "dashboard/admin.html", "hr");
   check("W9", "the requester (HR) is told: the bell says 1 new update on their IT requests", /, 1 new update on your IT requests$/.test(await t.locator('button[aria-label^="Waiting for you"]').getAttribute("aria-label")), await t.locator('button[aria-label^="Waiting for you"]').getAttribute("aria-label"));
   await t.locator('button[aria-label^="Waiting for you"]').click(); await sleep(t, 350);
-  check("W10", "the bell shows 'Your IT requests' with 'Approved by the Admin'; clicking it opens the request and marks it read", (await text(t, "#bell-it-updates")).includes("Approved by the Admin"));
-  await t.locator("#bell-it-updates a").click(); await sleep(t, 500);
+  check("W10", "the bell shows 'Your IT requests' with 'Approved by the Admin'; clicking it opens the request and marks it read", /* FIN (27): one sentence a notice */ /approved your IT request ITR-2/.test(await text(t, "#bell-feed")), (await text(t, "#bell-feed")).slice(0, 600));
+  await t.locator("#bell-feed li[data-notice] a").click(); await sleep(t, 500);
   check("W11", "the request page opens; the bell's count of updates is gone", /request\.html\?id=ITR-/.test(t.url()) && !/new update/.test(await t.locator('button[aria-label^="Waiting for you"]').getAttribute("aria-label")), `${t.url()} | ${await t.locator('button[aria-label^="Waiting for you"]').getAttribute("aria-label")}`);
   await n.ctx.close();
 }
@@ -619,7 +619,7 @@ if (ONLY.includes("H")) {
   await go(n, P.review, "admin");
   check("H8", "the review page shows it with the Admin override chip", (await text(t, "#trail-list")).includes("Admin override") && (await text(t, "#trail-list")).includes("directly"));
   await go(n, P.mine, "hr");
-  check("H9", "HR finds the request in My IT requests, open, with no one assigned", (await text(t, "#mine-card")).includes("Reset password for Rohan Gupta") && (await text(t, "#mine-card")).includes("Not picked up yet"));
+  check("H9", "HR finds the request in My IT requests, open, with no one assigned", (await text(t, "#mine-card")).includes("Reset password for Rohan Gupta") && /* FIN (14): "Waiting for the IT desk (not picked up yet)" */ /not picked up yet/i.test(await text(t, "#mine-card")), (await text(t, "#mine-card")).slice(0, 600));
   await n.ctx.close();
 }
 
@@ -804,7 +804,7 @@ if (ONLY.includes("X")) {
     const bad = [];
     for (const [who, page, q] of XPAGES) {
       await go(n, page, who, q);
-      const r = await n.t.evaluate(() => ({ page: document.documentElement.scrollWidth <= window.innerWidth + 1, wide: [...document.querySelectorAll("main table")].filter((tb) => !tb.closest(".visually-hidden") /* ROUNDC (block 3): a chart's screen-reader table is not laid out for the eye; shown, it scrolls in its own wrap */ && tb.scrollWidth > (tb.closest(".table-wrap, .ds-card__body, .card, main")?.clientWidth ?? 0) + 2).map((tb) => `${tb.id}:${tb.scrollWidth}>${tb.closest(".table-wrap, .ds-card__body, .card, main")?.clientWidth}`) }));
+      const r = await n.t.evaluate(() => ({ page: document.documentElement.scrollWidth <= window.innerWidth + 1, wide: [...document.querySelectorAll("main table")].filter((tb) => !tb.closest(".visually-hidden") /* ROUNDC (block 3): a chart's screen-reader table is not laid out for the eye; shown, it scrolls in its own wrap */ && tb.scrollWidth > (tb.closest(".table-wrap, .ds-card__body, .card, main")?.clientWidth ?? 0) + 2).map((tb) => `${tb.id}${tb.className ? "." + tb.className.replace(/\s+/g, ".") : ""}@${tb.closest(".table-wrap, .ds-card__body, .card, main")?.className.split(" ")[0] ?? ""}/${tb.closest("[id]")?.id ?? ""}[${[...tb.querySelectorAll("thead th")].map((h) => h.textContent.trim().slice(0, 8) + "=" + Math.round(h.getBoundingClientRect().width)).join(",")}]:${tb.scrollWidth}>${tb.closest(".table-wrap, .ds-card__body, .card, main")?.clientWidth}`) }));
       if (!r.page || r.wide.length) bad.push(`${who} ${page}${q} ${j(r)}`);
       await SHOT(n.t, `x-${path.basename(page, ".html")}${q ? "-" + q.slice(4) : ""}-${who}-${w}-${theme}`);
     }

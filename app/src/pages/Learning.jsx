@@ -2,6 +2,7 @@
 // (assigned, in progress, done; the training record), Team (a manager: their direct reports' mandatory training, read only) and Manage
 // (learning:manage: courses, assignments, confirmations, mark done). Data: data/learning.js.
 import { useState } from "react";
+import { ListCats } from "../ui/requestCats.jsx";   // FIN 6: the category tabs
 import { catalogue, myLearning, enrol, saveCourse, assignCourse, cancelAssignment, assignmentsFor, waitingConfirmation, confirmCompletion, markDone, teamTraining, mayManageLearning,
   COURSE_KINDS, COURSE_CATEGORIES, LEARNING_STATE } from "../../../assets/js/data/learning.js";
 import { audienceChoices } from "../../../assets/js/data/audience.js";
@@ -43,6 +44,7 @@ function Catalogue() {
         <FilterSearch label="Search" value={q} onChange={setQ} placeholder="Course title" />
         <FilterSelect label="Category" value={cat} onChange={setCat} options={COURSE_CATEGORIES} allLabel="All categories" />
       </FilterBar>
+      <ListCats id="courses" rows={d.courses.filter((c) => `${c.title} ${c.description}`.toLowerCase().includes(q.trim().toLowerCase()))} catOf={(c) => c.category} value={cat} onChange={setCat} />{/* FIN 6 */}
       {!shown.length ? <p className="ds-hint">No course matches.</p> : (
         <ul className="hd-courses" id="courses">{shown.map((c) => {
           const mine = d.mine.get(c.id);

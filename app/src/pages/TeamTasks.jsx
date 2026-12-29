@@ -7,7 +7,7 @@ import OwnPage from "../ui/OwnPage.jsx";
 import { PageHeader, Card } from "../components/Layout.jsx";
 import { EmptyState, NO_DATA } from "../components/Basics.jsx";
 import { DateRange, FilterBar, FilterSelect } from "../components/Controls.jsx";
-import { ModernBars } from "../components/charts/Charts.jsx";
+import { ModernBars, DonutList } from "../components/charts/Charts.jsx";   // FIN F23: the shared charts only
 import Table from "../components/Table.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { countText } from "../data/counts.js";
@@ -38,13 +38,12 @@ function Content() {
   const total = progress.reduce((s, p) => s + p.total, 0);
   const chart = { title: "Work tasks by person", unit: "tasks", empty: total === 0, labels: progress.map((p) => p.name), keys: progress.map((p) => p.id),
     series: [{ name: "Done", values: progress.map((p) => p.done) }, { name: "In progress", values: progress.map((p) => p.inProgress) }, { name: "Pending", values: progress.map((p) => p.pending) }] };
+  const sum = (k) => progress.reduce((s, p) => s + (p[k] ?? 0), 0);
+  const totals = { title: "The team's work tasks", unit: "tasks", empty: total === 0, labels: ["Done", "In progress", "Pending"], series: [{ name: "Tasks", values: [sum("done"), sum("inProgress"), sum("pending")] }] };   // FIN F23
   const peopleCols = [
     { key: "name", label: "Person", render: (p) => <button type="button" className="td-title-btn" data-person={p.id} onClick={() => { setPerson(person === p.id ? "" : p.id); setPage(1); }} aria-pressed={String(person === p.id)}>{p.name}</button> },
     { key: "total", label: "Tasks", num: true, render: (p) => String(p.total) },
-    { key: "progress", label: "Progress", render: (p) => (
-      <span className="td-bar" role="img" aria-label={`${p.done} done, ${p.inProgress} in progress, ${p.pending} pending`}>
-        {p.total > 0 && <><span className="td-bar__done" style={{ width: `${(p.done / p.total) * 100}%` }} /><span className="td-bar__doing" style={{ width: `${(p.inProgress / p.total) * 100}%` }} /><span className="td-bar__todo" style={{ width: `${(p.pending / p.total) * 100}%` }} /></>}
-      </span>) },
+    { key: "progress", label: "Done", num: true, render: (p) => (p.total ? `${Math.round((p.done / p.total) * 100)}%` : "–") },   // FIN F23: the bars are the shared chart's
     { key: "overdue", label: "Overdue", num: true, render: (p) => String(p.overdue) },
     { key: "soon", label: "Due soon", num: true, render: (p) => String(p.dueSoon) },
   ];
@@ -63,7 +62,10 @@ function Content() {
           {progress.length === 0 ? <EmptyState title="Nobody reports to you." text="Tasks of the people who report to you appear here." />
             : (
               <div className="ds-stack">
-                <ModernBars id="team-bars" chart={chart} horizontal stacked labelHeader="Person" />
+                <div className="fin-team-charts">
+                  <ModernBars id="team-bars" chart={chart} horizontal stacked labelHeader="Person" />
+                  <DonutList id="team-donut" chart={totals} labelHeader="State" caption="tasks" emptyTitle="No work tasks yet" emptyNext="Assign a task to see the team's progress here." />
+                </div>
                 <Table bare tableClass="table table--tight" columns={peopleCols} rows={progress} rowKey={(p) => p.id} tableId="people-table" />
               </div>)}
         </Card>

@@ -212,7 +212,7 @@ if (ONLY.includes("W")) {
   check("W8", "Mark done: Done; no way back for the assignee", (await text(t, "#task-chips")).includes("Done") && (await t.locator('[data-action="start"], [data-action="back"], [data-action="done"]').count()) === 0);
   await go(n, "dashboard/employee.html", "mgr");
   await t.evaluate(() => document.querySelector(".topbar__icon-btn--dot")?.click()); await sleep(t, 300);
-  check("W9", "Sneha's bell has 'Done: Prepare the Q4 deck'", (await text(t, "#bell-task-updates"))?.includes("Done: Prepare the Q4 deck") ?? false);
+  check("W9", "Sneha's bell has 'Done: Prepare the Q4 deck'", (await text(t, "#bell-feed"))?.includes("Done: Prepare the Q4 deck") ?? false);
   await go(n, P.todo, "mgr"); await tab(t, "Assigned by me"); await openTitle(t, "Prepare the Q4 deck");   // SD1: under Done, folded
   check("W10", "the assigner's detail of a finished task: Reopen only", (await t.locator('[data-action="reopen"]').count()) === 1 && (await t.locator('[data-action="edit"]').count()) === 0);
   await t.click('[data-action="reopen"]'); await sleep(t, 300); await t.locator("#reopen-modal button[type=submit]").click(); await sleep(t, 300);
@@ -271,7 +271,7 @@ if (ONLY.includes("B")) {
   const label = await t.evaluate(() => document.querySelector(".topbar__icon-btn--dot")?.getAttribute("aria-label") ?? null);
   check("B1", "a plain employee's bell counts the update: 'Waiting for you: 0, 1 new update on your tasks'", label === "Waiting for you: 0, 1 new update on your tasks", label);
   await t.click(".topbar__icon-btn--dot"); await sleep(t, 350);
-  check("B2", "the panel: 'Your tasks' with 'Due tomorrow: My own due tomorrow' (a personal task, to its owner)", (await text(t, "#bell-task-updates")).includes("Due tomorrow: My own due tomorrow"));
+  check("B2", "the panel: 'Your tasks' with 'Due tomorrow: My own due tomorrow' (a personal task, to its owner)", (await text(t, "#bell-feed")).includes("Due tomorrow: My own due tomorrow"));
   await SHOT(t, "b-bell-arjun-1280-light");
   await t.keyboard.press("Escape"); await sleep(t, 200);
   for (let i = 0; i < 3; i++) { await go(n, "dashboard/employee.html", "arjun"); }

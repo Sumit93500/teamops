@@ -48,7 +48,8 @@ function Content() {
     if (!n) return null;
     const all = requestsFor(userId);
     const open = all.filter((r) => !["done", "cancelled"].includes(r.status));
-    return { ...n, overdue: overdueRequests(userId).slice(0, 5), mine: open.filter((r) => r.assignedTo === userId).slice(0, 5),
+    const toAssign = all.filter((r) => r.type === "asset-request" && !["done", "cancelled"].includes(r.status)).length;   // FIN A5: asset requests not handed over yet
+    return { ...n, toAssign, overdue: overdueRequests(userId).slice(0, 5), mine: open.filter((r) => r.assignedTo === userId).slice(0, 5),
       recent: all.slice().sort((a, b) => latest(b).localeCompare(latest(a))).slice(0, 6), sla: slaHours() };
   }, [userId]);
   if (!d) return <EmptyState title="You can't see the IT desk." text="It is for IT and the Admin." />;
@@ -59,6 +60,7 @@ function Content() {
   const numbers = (
     <div className="ds-grid it-kpis" role="group" aria-label="Key numbers" id="it-numbers">
       <Link className="it-link" to={view("open")}><KpiCard id="kpi-open" label="Open requests" value={String(s.open)} icon={ICON.layers} /></Link>
+      <Link className="it-link" to={view("assets")}><KpiCard id="kpi-assign" label="Assets to assign" value={String(d.toAssign)} icon={ICON.users} /></Link>{/* FIN A5 */}
       <Link className="it-link" to={view("awaiting")}><KpiCard id="kpi-awaiting" label="Awaiting an Admin" value={String(s.awaiting)} icon={ICON.progress} /></Link>
       <Link className="it-link" to={view("mine")}><KpiCard id="kpi-mine" label="My queue" value={String(s.mine)} icon={ICON.users} /></Link>
       <Link className="it-link" to={pageUrl(IT_LICENCES)}><KpiCard id="kpi-expiring" label="Renewals in 30 days" value={String(d.expiring.length)} icon={ICON.calendar} /></Link>

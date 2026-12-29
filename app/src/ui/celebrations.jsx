@@ -49,7 +49,7 @@ function WishSheet({ item, wish, onClose }) {
     onClose();
   };
   return (
-    <Modal open onClose={onClose} id="wish-sheet" title={wish ? `Edit your wishes for ${first(item.name)}` : `Send wishes to ${first(item.name)}`} desc={item.todayLabel}
+    <Modal open onClose={onClose} id="wish-sheet" phoneSheet title={wish ? `Edit your wishes for ${first(item.name)}` : `Send wishes to ${first(item.name)}`} desc={item.todayLabel}
       footer={<><button type="button" className="btn" onClick={onClose}>Cancel</button><button type="button" className="btn btn--primary" id="wish-send" onClick={send} disabled={!pick && !note.trim()}>{wish ? "Save" : "Send"}</button></>}>
       <div className="cb-quick" role="group" aria-label="Quick wishes">
         {quick.map((q) => (

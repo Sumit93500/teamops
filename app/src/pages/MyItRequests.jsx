@@ -10,6 +10,7 @@ import OwnPage from "../ui/OwnPage.jsx";
 import { PageHeader, Card } from "../components/Layout.jsx";
 import { EmptyState } from "../components/Basics.jsx";
 import { Tabs } from "../components/Basics.jsx";
+import { ListCats, itGroup } from "../ui/requestCats.jsx";   // FIN 6: the category tabs
 import { Icon } from "../components/icons.jsx";
 import { useData, useSession } from "../data/hooks.js";
 import { countText } from "../data/counts.js";
@@ -24,6 +25,7 @@ export const NOTICE_TEXT = { assigned: "was assigned to someone in IT", approved
 function Content() {
   const { userId } = useSession();
   const [tab, setTab] = useState(0);
+  const [grp, setGrp] = useState("");   // FIN 6
   const [asking, setAsking] = useState(false);
   const d = useData(() => {
     const mine = requestsFor(userId, { mine: true });
@@ -31,7 +33,8 @@ function Content() {
   }, [userId]);
   const which = TABS[tab][0];
   const counts = { open: d.mine.filter((r) => OPEN_STATUSES.includes(r.status)).length, finished: d.mine.filter((r) => !OPEN_STATUSES.includes(r.status)).length, all: d.mine.length };
-  const shown = d.mine.filter((r) => which === "all" || (which === "open") === OPEN_STATUSES.includes(r.status));
+  const byTab = d.mine.filter((r) => which === "all" || (which === "open") === OPEN_STATUSES.includes(r.status));
+  const shown = grp && byTab.some((r) => itGroup(r) === grp) ? byTab.filter((r) => itGroup(r) === grp) : byTab;
   const readNotice = (id) => { markNoticeRead(userId, id); bump(); };
   return (
     <>
@@ -56,6 +59,7 @@ function Content() {
         <Card id="mine-card" title="Your requests" meta={<span id="mine-count">{countText(shown.length, d.mine.length, "request", { filtered: which !== "all" && d.mine.length > 0 })}</span>}>
           <div className="ds-stack">
             <Tabs pill active={tab} onChange={setTab} tabs={TABS.map(([k, label]) => ({ label, count: String(counts[k]) }))} />
+            <ListCats id="my-it-requests" rows={byTab} catOf={itGroup} value={grp} onChange={setGrp} />
             {d.mine.length === 0 ? <EmptyState title="You haven't raised anything with IT." text="Raise a request when you need an account, a device, software or help." to={pageUrl(IT_NEW)} linkText="Raise a request" />
               : shown.length === 0 ? <p className="text-muted" id="mine-empty">{which === "open" ? "Nothing is open." : "Nothing is finished yet."}</p> : (
                 <ul className="it-feed" id="mine-list">
@@ -64,7 +68,9 @@ function Content() {
                       <div>
                         <Link to={`${pageUrl(IT_REQUEST)}?id=${r.id}`}><strong>{r.title}</strong></Link>
                         <span className="it-sub">{r.id}, {typeLabel(r.type)}, raised {stamp(r.createdAt)}{r.subjectPersonId && r.subjectPersonId !== userId ? `, for ${nameOf(r.subjectPersonId)}` : ""}</span>
-                        <div className="it-feed__chips"><StatusChip status={r.status} /><PriorityChip priority={r.priority} />{r.assignedTo ? <span className="it-sub">With {nameOf(r.assignedTo)}</span> : <span className="it-sub">Not picked up yet</span>}</div>
+                        <div className="it-feed__chips"><StatusChip status={r.status} /><PriorityChip priority={r.priority} />{r.status === "awaiting-approval" ? <span className="it-sub" data-waiting="">Waiting for an Admin</span>
+                          : !OPEN_STATUSES.includes(r.status) ? null
+                          : r.assignedTo ? <span className="it-sub" data-waiting="">Waiting for {nameOf(r.assignedTo)}</span> : <span className="it-sub" data-waiting="">Waiting for the IT desk (not picked up yet)</span>}</div>
                         <details className="it-details"><summary>Timeline ({d.full[r.id].timeline.length})</summary><Timeline entries={d.full[r.id].timeline} /></details>
                       </div>
                       <DueCell r={r} />

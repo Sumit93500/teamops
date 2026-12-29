@@ -8,11 +8,11 @@
 // the address loses the ?task, so going back or reloading doesn't open it again.
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { personalTasks, createPersonalTask, updatePersonalTask, deletePersonalTask, createWorkTask, workTasksFor, setWorkStatus, taskNoticesFor, markTaskNoticeRead } from "../../../assets/js/data/tasks-store.js";
+import { personalTasks, createPersonalTask, updatePersonalTask, deletePersonalTask, createWorkTask, workTasksFor, setWorkStatus, taskNoticesFor, markTaskNoticeRead, completionOf } from "../../../assets/js/data/tasks-store.js";
 import { officeNow } from "../../../assets/js/data/shift-engine.js";
 import { formatDay } from "../../../assets/js/ui/leave-view.js";
 import OwnPage from "../ui/OwnPage.jsx";
-import { PageHeader, Card } from "../components/Layout.jsx";
+import { PageHeader, Card, Pill } from "../components/Layout.jsx";
 import { Tabs, EmptyState } from "../components/Basics.jsx";
 import { useConfirm } from "../components/Confirm.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
@@ -28,9 +28,11 @@ import "../design/todo2.css";
 import "../design/perf2.css";
 import { motionMs } from "../ui/motion.js";   // SD2
 
-export const SECTIONS = [["overdue", "Overdue"], ["today", "Today"], ["upcoming", "Upcoming"], ["nodate", "No date"], ["done", "Done"]];
+// FIN (D18): Done holds only what was completed; a cancelled task is not finished, so it has its own section
+export const SECTIONS = [["overdue", "Overdue"], ["today", "Today"], ["upcoming", "Upcoming"], ["nodate", "No date"], ["done", "Done"], ["cancelled", "Cancelled"]];
 export function sectionOf(t, today) {
-  if (t.status === "done" || t.status === "cancelled") return "done";
+  if (t.status === "done") return "done";
+  if (t.status === "cancelled") return "cancelled";
   if (!t.dueDate) return "nodate";
   if (t.dueDate < today) return "overdue";
   return t.dueDate === today ? "today" : "upcoming";
@@ -78,11 +80,12 @@ function Row({ t, tab, today, onOpen, onEdit, onRemove, onTick, leaving }) {
   const { userId } = useSession();
   const personal = t.id.startsWith("PT-");
   const mineToTick = personal || (t.assigneeId === userId && t.status !== "done" && t.status !== "cancelled");
-  const done = t.status === "done" || t.status === "cancelled";
+  const done = t.status === "done";   // FIN (D18): finished only once completed
+  const finished = personal ? null : completionOf(t);
   const who = personal ? null : tab === "mine" ? (t.assignerId === userId ? "Added by you" : `From ${nameOf(t.assignerId)}`) : `For ${nameOf(t.assigneeId)}`;
   const due = dueWords(t, today);
   return (
-    <li className={`tr${done ? " tr--done" : ""}${t.overdue ? " tr--late" : ""}${leaving === t.id ? " m-leaving" : ""}`} data-task={t.id}>
+    <li className={`tr${done ? " tr--done" : ""}${t.status === "cancelled" ? " tr--cancelled" : ""}${t.overdue ? " tr--late" : ""}${leaving === t.id ? " m-leaving" : ""}`} data-task={t.id}>
       {tab === "mine" ? (
         <button type="button" className="tr__tick" aria-pressed={String(t.status === "done")} disabled={!mineToTick || undefined}
           aria-label={t.status === "done" ? `Mark ${t.title} not done` : `Mark ${t.title} done`} onClick={() => onTick(t)}>
@@ -93,7 +96,9 @@ function Row({ t, tab, today, onOpen, onEdit, onRemove, onTick, leaving }) {
         <button type="button" className="tr__title m-strike" onClick={() => (personal ? onEdit(t) : onOpen(t.id))}>{t.title}</button>
         <span className="tr__meta">
           <span className={`tr__tag tr__tag--${personal ? "personal" : "work"}`}>{personal ? "Personal" : "Work"}</span>
+          {t.overdue && <Pill tone="danger" data-overdue="">Overdue</Pill>}
           {due && <span className={`tr__due${t.overdue ? " is-late" : ""}`}>{due}</span>}
+          {finished && <span className="tr__who" data-completed="">{`Completed by ${finished.by === userId ? "you" : nameOf(finished.by)}${finished.at ? `, ${formatDay(finished.at.slice(0, 10), true)}` : ""}`}</span>}
           {!personal && <span className="tr__status">{STATUS_WORD[t.status] ?? t.status}</span>}
           {who && <span className="tr__who">{who}</span>}
         </span>
@@ -109,9 +114,10 @@ function Sections({ tasks, tab, today, empty, ...handlers }) {
   return (
     <div className="ts" id="todo-sections">
       {groups.map(([key, label, list]) => {
-        const body = <ul className="tl" aria-label={label}>{(key === "done" ? list.slice(0, 20) : list).map((t) => <Row key={t.id} t={t} tab={tab} today={today} {...handlers} />)}</ul>;
-        return key === "done"
-          ? <details key={key} className="ts__group ts__group--done" data-section={key}><summary><span className="ts__label">{label}</span><span className="ts__count">{list.length}</span></summary>{body}</details>
+        const folded = key === "done" || key === "cancelled";   // FIN (D18): cancelled folds away like done
+        const body = <ul className="tl" aria-label={label}>{(folded ? list.slice(0, 20) : list).map((t) => <Row key={t.id} t={t} tab={tab} today={today} {...handlers} />)}</ul>;
+        return folded
+          ? <details key={key} className={`ts__group ts__group--done${key === "cancelled" ? " ts__group--cancelled" : ""}`} data-section={key}><summary><span className="ts__label">{label}</span><span className="ts__count">{list.length}</span></summary>{body}</details>
           : <section key={key} className={`ts__group ts__group--${key}`} data-section={key} aria-label={`${label}, ${list.length}`}><h3 className="ts__head"><span className="ts__label">{label}</span><span className="ts__count">{list.length}</span></h3>{body}</section>;
       })}
     </div>

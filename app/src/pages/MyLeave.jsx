@@ -15,7 +15,10 @@ import { StatusPill } from "../components/StatusPill.jsx";   // RT2
 import { useData, useAction, useSession, useCan } from "../data/hooks.js";
 import { pageUrl } from "../routes.js";
 import { PolicyBalances, BandBadge, leavePolicyOn } from "../ui/leaveband.jsx";
-import { requestsFor, cancelLeave } from "../../../assets/js/data/leave-store.js";
+import { requestsFor, cancelLeave, currentApproverName, PAST_DAY_WINDOW } from "../../../assets/js/data/leave-store.js";
+import { leaveRules, shortLeavesFor, shortLeaveLeft, cancelShortLeave, SHORT_PARTS } from "../../../assets/js/data/leave-rules.js";   // FIN (C12)
+import { CancelAskDialog, CancelWaitNote } from "../ui/cancelRequest.jsx";   // FIN (C15)
+import { dayNumber, isoFromDayNumber } from "../../../assets/js/data/holidays.js";
 import { getAllHolidays } from "../../../assets/js/data/holidays.js";
 import { leaveBalanceChart, valuesOf } from "../../../assets/js/data/chart-data.js";
 import {
@@ -64,15 +67,24 @@ function Balances({ userId }) {
   );
 }
 
+// FIN (C14): who a request waits for, in words: the live name while pending, else the one kept on the request (none on older ones)
+export const waitingWords = (r) => (r.status === "pending" ? `Waiting for ${currentApproverName(r) || r.approverName || "HR"}` : "");
+// FIN (C15): an approved leave may be asked to be cancelled while its first day is no more than PAST_DAY_WINDOW days back
+const mayAskCancel = (r) => r.status === "approved" && r.cancelRequest?.status !== "pending" && r.cancelRequest?.status !== "rejected"
+  && r.from >= isoFromDayNumber(dayNumber(todayIso()) - PAST_DAY_WINDOW);
+
 // Round B: the history on the shared Table (Filters, Columns, Export; cards on a phone), the same columns and cells as the hand-drawn one
-const historyColumns = (canCancel, onCancel) => [
+const historyColumns = (canCancel, onCancel, onAsk) => [
   { key: "type", label: HEADS[0], render: (r) => <span className="table__user-name">{typeLabel(r.type)}</span>, csv: (r) => typeLabel(r.type) },
   { key: "dates", label: HEADS[1], render: (r) => requestDates(r), csv: (r) => requestDates(r), filter: "text" },
   { key: "days", label: HEADS[2], num: true, render: (r) => String(r.days), csv: (r) => String(r.days) },
   { key: "applied", label: HEADS[3], render: (r) => formatDay(r.appliedOn), csv: (r) => formatDay(r.appliedOn) },
   { key: "status", label: HEADS[4], render: (r) => <StatusBadge status={r.status} /> },
+  { key: "waiting", label: "With", filter: "text", render: (r) => waitingWords(r) || "—" },   // FIN (C14)
   { key: "actions", label: HEADS[5], actions: true, render: (r) => {
     const note = r.status === "rejected" ? rejectionNote(r) : "";
+    if (r.cancelRequest) return <CancelWaitNote record={r} />;   // FIN (C15)
+    if (mayAskCancel(r)) return <button className="btn btn--sm" type="button" data-permission="leave:cancel" data-ask-cancel="" hidden={!canCancel} onClick={() => onAsk(r)}>Request cancellation</button>;
     return r.status === "pending"
       ? <button className="btn btn--sm btn--danger" type="button" data-permission="leave:cancel" hidden={!canCancel} onClick={() => onCancel(r)}>Cancel</button>
       : note ? <span className="text-sm text-muted">{note}</span> : null;
@@ -98,6 +110,11 @@ export default function MyLeave() {
   });
 
   const cancel = useAction(cancelLeave);
+  const [ask, setAsk] = useState(null);   // FIN (C15): the approved leave being asked to be cancelled
+  const rules = useData(() => leaveRules());
+  const shorts = useData(() => shortLeavesFor(userId), [userId]);
+  const shortLeft = useData(() => shortLeaveLeft(userId, todayIso().slice(0, 7)), [userId]);
+  const dropShort = useAction(cancelShortLeave);
   // The old page's question, in the in-app dialog (round 4) instead of window.confirm.
   const confirm = useConfirm();
   async function cancelRequest(request) {
@@ -127,8 +144,24 @@ export default function MyLeave() {
       <div className="stack">
         {leavePolicyOn(undefined, userId) ? <PolicyBalances userId={userId} /> : <Balances userId={userId} />}
 
+        {canCreate && (
+          <section className="card fin-apply" id="apply-card">
+            <div className="fin-apply__text">
+              <h3 className="card__title">Apply</h3>
+              <p className="text-sm text-muted">{rules.shortLeave.perMonth > 0
+                ? `Full-day leave from your balances, or a short leave of ${rules.shortLeave.hours} hours at the start or end of your shift (${shortLeft} of ${rules.shortLeave.perMonth} left this month; no balance used, no pay deducted).`
+                : "Full-day leave from your balances."}</p>
+            </div>
+            <div className="btn-group">
+              {rules.shortLeave.perMonth > 0 && <Link className="btn" id="apply-short" to={`${pageUrl("leave/apply-leave.html")}?type=short`}>Short leave</Link>}
+              <Link className="btn btn--primary" id="apply-leave-cta" to={pageUrl("leave/apply-leave.html")}>Apply for leave</Link>
+            </div>
+          </section>
+        )}
+
         <div className="grid grid-main-aside">
-          <Table title="Leave history" filterKey="my-leave-history" exportName="my-leave" columns={historyColumns(canCancel, cancelRequest)} rows={rows} pageSize={PAGE_SIZE}
+          <div className="stack">
+          <Table title="Leave history" filterKey="my-leave-history" exportName="my-leave" columns={historyColumns(canCancel, cancelRequest, (r) => setAsk({ kind: "leave", id: r.id, title: requestTitle(r) }))} rows={rows} pageSize={PAGE_SIZE}
             page={currentPage} onPageChange={setCurrentPage} empty={`No leave requests in ${year}.`}
             tools={(
               <select className="select select--sm" aria-label="Filter by year" value={String(year)}
@@ -136,6 +169,18 @@ export default function MyLeave() {
                 {years.map((y) => <option key={y} value={String(y)}>{String(y)}</option>)}
               </select>
             )} />
+          {shorts.length > 0 && (
+            <Table title="Short leave" filterKey="my-short-leave" exportName="my-short-leave" tableId="short-leave-table" rows={shorts} rowKey={(r) => r.id} empty="No short leave yet."
+              rowProps={(r) => ({ "data-short-id": r.id })} columns={[
+                { key: "date", label: "Date", sort: (r) => r.date, render: (r) => formatDay(r.date) },
+                { key: "part", label: "When", render: (r) => `${SHORT_PARTS[r.part] ?? r.part}, ${r.hours} hours` },
+                { key: "reason", label: "Reason", filter: "text", render: (r) => r.reason },
+                { key: "status", label: "Status", render: (r) => <StatusBadge status={r.status === "taken" ? "approved" : "cancelled"} /> },
+                { key: "actions", label: "Actions", actions: true, render: (r) => (r.status === "taken" && r.date > todayIso()
+                  ? <button type="button" className="btn btn--sm btn--danger" onClick={() => { const res = dropShort(r.id, userId); showToast(res.ok ? "Short leave cancelled." : res.error, res.ok ? "success" : "danger"); }}>Cancel</button> : null) },
+              ]} />
+          )}
+          </div>
 
           <aside className="stack">
             <section className="card" id="pending-request" hidden={!pending}>
@@ -169,6 +214,7 @@ export default function MyLeave() {
           </aside>
         </div>
       </div>
+      <CancelAskDialog ask={ask} onClose={() => setAsk(null)} />
     </Frame>
   );
 }

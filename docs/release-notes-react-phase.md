@@ -29,6 +29,27 @@ entirely in the browser: the backend is the next stage ([cutover-checklist.md](c
 | Admin | Users and roles, permissions per person, master data, connected apps (demo), audit and reports, data quality, a seed pack (AD1, AD2, MD1, FT1) |
 | Nova | Answers about your own leave, attendance, tasks, pay, tickets and policies; charts by asking; Hindi and Hinglish; voice where the browser supports it; and, since Round C, actions (check in, apply for leave, raise a ticket, approve a request and more), each only after Confirm and each on the audit trail ([nova.md](nova.md)) |
 
+## FIN: what the hand test changed (December 2026)
+
+The last React round fixed what a full hand test found, across every role:
+
+- **Dashboards.** Each role's first screen shows its own work: the Admin approvals and headcount, HR joiners and leavers, leave and
+  attendance exceptions, Finance claims waiting and payments, IT open requests and assets to assign, an employee their requests and leave
+  balance. Approvers see what waits for them under the greeting. Every card opens its page, and a number opens the rows behind it with
+  Export. The banner's shift bar is gone (the check-in time is a chip), and a festival banner keeps the person's own accent if they chose one.
+- **Lists.** Category tabs over mixed lists, filters and sort kept for the browser session only, a visible sort arrow (and a Sort control on
+  a phone), rows that open on a click or Enter, and an Approved and rejected history on Approvals with Export. On a screen under 1440 px
+  My requests shows its progress card under the list, as Approvals does.
+- **Leave, attendance and requests.** Leave rules in Settings (half days off unless switched on, one 2-hour short leave a month, claims up to
+  60 days back marked "Late claim"), a cleaner leave page, "Waiting for <name>" on every request, Request cancellation after an approval
+  (leave and claims), a flag on a check-out far from the check-in point that never blocks it, and the daily log as a table.
+- **Every decision reaches the requester** in the bell, with the approver's name and the reason; a declined resignation withdrawal stays on
+  the Resignation card.
+- **Tasks and people.** Only whoever assigned a task deletes it, a done task keeps who finished it, Overdue shows to both; a joinee's own
+  onboarding tasks are theirs to complete; the resignation form works out the last working day.
+- **Forms.** Every pop-up keeps its title and buttons on screen with only the middle scrolling, the page behind stays still, and every field
+  has one border, focus ring, error and disabled look. A Help icon sits in the top bar.
+
 ## Quality
 
 - Every React page has a harness that drives it in a real browser as every role that sees it, reading meaning (words, attributes,

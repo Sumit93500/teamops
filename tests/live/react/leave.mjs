@@ -50,6 +50,8 @@ async function open(base, who, page, { width = 1280, theme = "light" } = {}) {
     sessionStorage.setItem("a-set", "1"); localStorage.clear();
     localStorage.setItem("officeos:theme", JSON.stringify(th));
     localStorage.setItem("officeos:session", JSON.stringify({ userLabel: w[0], employeeId: w[1], signedInAt: 1790000000000 }));
+    // FIN (C12): the old site's leave rules (half days, no short leave), so the two Apply forms compare; finr P11-P13 check the new defaults
+    localStorage.setItem("officeos:leave-rules", JSON.stringify({ version: 1, halfDay: true, shortLeave: { perMonth: 0, hours: 2 }, claimBackDays: 60 }));
   }, [WHO[who], theme]);
   const t = await ctx.newPage();
   const errs = []; t.on("pageerror", (e) => errs.push(e.message)); t.on("console", (m) => { if (m.type() === "error") errs.push("console: " + m.text()); });

@@ -41,6 +41,9 @@ export function Progress({ plan, id }) {
 // act(task, what, note) -> the data layer's result; extra(task): what a task of a special kind offers instead of Done (the interview, the settlement)
 export function TaskGroups({ plan, kind, act, extra = null, readOnly = false }) {
   const toast = useToast();
+  const { userId } = useSession();
+  // FIN (D19): on an onboarding plan, the joiner's own tasks are theirs to complete; anyone else sees them view only
+  const joinerOnly = (t) => kind === "onboarding" && t.ownerRole === "employee" && userId !== plan.userId;
   const [skip, setSkip] = useState(null);
   const today = todayLocal();
   const run = (t, what, note = "") => {
@@ -71,9 +74,11 @@ export function TaskGroups({ plan, kind, act, extra = null, readOnly = false }) 
                   </div>
                   <span className="ox-task__actions">
                     {t.state === "open" && link && openable(link[0]) && <Link className="ds-btn ds-btn--ghost ds-btn--sm" to={pageUrl(link[0])}>{link[1]}</Link>}
+                    {joinerOnly(t) ? (t.state === "open" && <span className="ox-task__viewonly" data-view-only={t.id}>{`${nameOf(plan.userId)} completes this`}</span>) : <>
                     {other ?? (!readOnly && t.state === "open" && <button type="button" className="ds-btn ds-btn--sm" data-done={t.id} aria-label={`Done: ${t.title}`} onClick={() => run(t, "done")}>Done</button>)}
                     {!readOnly && plan.runs && t.state === "open" && !t.required && <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" data-skip={t.id} aria-label={`Skip: ${t.title}`} onClick={() => setSkip(t)}>Skip</button>}
                     {!readOnly && plan.runs && t.state !== "open" && <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" data-reopen={t.id} aria-label={`Open again: ${t.title}`} onClick={() => run(t, "open")}>Open again</button>}
+                    </>}
                   </span>
                 </li>
               );

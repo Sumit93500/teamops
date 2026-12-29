@@ -182,7 +182,7 @@ if (ONLY.includes("A")) {
   n = await make("emp", { scene: "dayout", clock: at(18) });
   await go(n, "attendance/my-attendance.html");
   const row = await n.t.evaluate(() => { const tr = [...document.querySelectorAll("table tbody tr")].find((x) => /10 Dec/.test(x.cells[0]?.textContent ?? "")); if (!tr) return null; const d = tr.querySelector("details.att-sessions"); return { cells: [...tr.cells].map((c) => c.innerText.replace(/\s+/g, " ").trim()), sum: d?.querySelector("summary")?.textContent.trim(), items: d ? [...d.querySelectorAll("li")].map((li) => li.textContent.replace(/\s+/g, " ").trim()) : null }; });
-  check("A11", "My attendance: first in 09:20, last out 17:00, the total 6h 10m and '3 sessions' that opens the list", row && row.cells[1].startsWith("09:20") && row.cells[3] === "17:00" && row.cells[4].startsWith("6h 10m") && row.sum === "3 sessions" && row.items.length === 3 && row.items[1].includes("Northwind Traders"), j(row));
+  check("A11", "My attendance: first in 09:20, last out 17:00, the total 6h 10m and '3 sessions' that opens the list", row && row.cells[1].startsWith("09:20") && row.cells[2] === "17:00" && row.cells[3].startsWith("6h 10m") /* FIN C11: In, Out, Worked */ && row.sum === "3 sessions" && row.items.length === 3 && row.items[1].includes("Northwind Traders"), j(row));
   await n.t.click("details.att-sessions summary"); await sleep(n.t, 200);
   check("A12", "the sessions list opens by the keyboard-reachable summary (a details element)", await n.t.evaluate(() => document.querySelector("details.att-sessions")?.open === true));
   await SHOT(n.t, "a-my-attendance-1280-light");

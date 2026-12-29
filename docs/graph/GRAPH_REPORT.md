@@ -1,11 +1,11 @@
-# Graph Report - officeos  (2026-12-25)
+# Graph Report - officeos  (2026-12-29)
 
 ## Corpus Check
 - cluster-only mode — file stats not available
 
 ## Summary
-- 9133 nodes · 46362 edges · 176 communities (173 shown, 3 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 681 edges (avg confidence: 0.85)
+- 9236 nodes · 46884 edges · 178 communities (175 shown, 3 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 692 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
@@ -184,753 +184,763 @@
 - Community 172
 - Community 173
 - Community 174
+- Community 175
+- Community 176
 
 ## God Nodes (most connected - your core abstractions)
-1. `useSession()` - 613 edges
-2. `getUser()` - 592 edges
-3. `useData()` - 478 edges
-4. `logEvent()` - 386 edges
-5. `formatDay()` - 381 edges
-6. `useToast()` - 354 edges
-7. `bump()` - 341 edges
-8. `Card()` - 321 edges
-9. `pageUrl()` - 291 edges
-10. `save()` - 278 edges
+1. `useSession()` - 619 edges
+2. `getUser()` - 603 edges
+3. `useData()` - 483 edges
+4. `logEvent()` - 397 edges
+5. `formatDay()` - 386 edges
+6. `useToast()` - 359 edges
+7. `bump()` - 347 edges
+8. `Card()` - 323 edges
+9. `pageUrl()` - 294 edges
+10. `save()` - 281 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `renderTable()` --indirect_call--> `page()`  [INFERRED]
-  assets/js/pages/admin-dashboard.js → app/src/pages/ImportPages.jsx
-- `CompanyProfile()` --indirect_call--> `updateCompanyProfile()`  [INFERRED]
-  app/src/pages/CompanyProfile.jsx → assets/js/data/company-store.js
-- `DeptForm()` --indirect_call--> `addDepartment()`  [INFERRED]
-  app/src/pages/Departments.jsx → assets/js/data/store.js
-- `DeptForm()` --indirect_call--> `updateDepartment()`  [INFERRED]
-  app/src/pages/Departments.jsx → assets/js/data/store.js
-- `shiftName()` --calls--> `getShift()`  [EXTRACTED]
-  app/src/ui/ApprovalCard.jsx → assets/js/data/shifts-store.js
+- `submit()` --indirect_call--> `note()`  [INFERRED]
+  app/src/components/Decision.jsx → assets/js/data/visits.js
+- `visitDates()` --calls--> `formatDay()`  [EXTRACTED]
+  app/src/components/Decision.jsx → assets/js/ui/leave-view.js
+- `assetApprovers()` --indirect_call--> `nameOf()`  [INFERRED]
+  app/src/pages/EmployeeDashboard.jsx → assets/js/ui/leave-view.js
+- `names()` --indirect_call--> `nameOf()`  [INFERRED]
+  app/src/pages/Expenses.jsx → assets/js/ui/leave-view.js
+- `names()` --indirect_call--> `nameOf()`  [INFERRED]
+  app/src/pages/MyRequests.jsx → assets/js/ui/leave-view.js
 
 ## Import Cycles
 - 2-file cycle: `app/src/ui/tally-import.jsx -> app/src/ui/tally.jsx -> app/src/ui/tally-import.jsx`
 - 2-file cycle: `app/src/components/Confirm.jsx -> app/src/components/Modal.jsx -> app/src/components/Confirm.jsx`
 - 2-file cycle: `assets/js/data/approvers.js -> assets/js/data/leave-store.js -> assets/js/data/approvers.js`
 - 2-file cycle: `assets/js/data/holidays.js -> assets/js/data/store.js -> assets/js/data/holidays.js`
-- 3-file cycle: `assets/js/data/approval-chain.js -> assets/js/data/approvers.js -> assets/js/data/leave-store.js -> assets/js/data/approval-chain.js`
 - 3-file cycle: `assets/js/data/approvers.js -> assets/js/data/leave-store.js -> assets/js/data/workflow-settings.js -> assets/js/data/approvers.js`
+- 3-file cycle: `assets/js/data/approval-chain.js -> assets/js/data/approvers.js -> assets/js/data/leave-store.js -> assets/js/data/approval-chain.js`
 - 4-file cycle: `app/src/nova/Nova.jsx -> app/src/pages/Help.jsx -> app/src/ui/OwnPage.jsx -> app/src/shell/Shell.jsx -> app/src/nova/Nova.jsx`
 
-## Communities (176 total, 3 thin omitted)
+## Communities (178 total, 3 thin omitted)
 
 ### Community 0 - "Community 0"
-Cohesion: 0.03
-Nodes (226): EmptyState(), NO_DATA, Stepper(), Tabs(), DateRange(), DownloadMenu(), FilterBar(), FilterSearch() (+218 more)
+Cohesion: 0.02
+Nodes (250): assetWhat(), applyPermissions(), CHAIN, closeAssetRequest(), decideAssetRequest(), fulfilAssetRequest(), holdersOf(), holdsStage() (+242 more)
 
 ### Community 1 - "Community 1"
-Cohesion: 0.05
-Nodes (187): described(), Field(), Input(), Select(), Switch(), TextArea(), Modal(), bump() (+179 more)
+Cohesion: 0.02
+Nodes (229): DeltaChip(), PersonCell(), Spark(), StatCard(), StatStrip(), ChartCard(), ASSET_FLOW, CORRECTION_FLOW (+221 more)
 
 ### Community 2 - "Community 2"
-Cohesion: 0.03
-Nodes (179): Badge(), badgeOf(), CHIP_ARROW, DeltaChip(), Icon(), NotBuilt(), PersonCell(), Reason() (+171 more)
+Cohesion: 0.02
+Nodes (189): badgeOf(), showEmployerBox(), PAGE, AttendanceRequests(), ABOUT, ExportData(), MAX, AskNova() (+181 more)
 
 ### Community 3 - "Community 3"
-Cohesion: 0.03
-Nodes (174): assetWhat(), movementEvent(), allAssetRequests(), CHAIN, closeAssetRequest(), decideAssetRequest(), fulfilAssetRequest(), getAssetRequest() (+166 more)
+Cohesion: 0.04
+Nodes (191): Badge(), EmptyState(), Icon(), NO_DATA, Ring(), Stepper(), DateRange(), DownloadMenu() (+183 more)
 
 ### Community 4 - "Community 4"
 Cohesion: 0.03
-Nodes (172): ApplyLeave(), balanceRows(), ERROR_ID, FOCUS, Kv(), typeMeta(), fixableIssue(), Calendar() (+164 more)
+Nodes (175): HeatGrid(), levelOf(), NO_DATA, TableDetached, AWAY_DEFAULT_M, AWAY_LABEL, awayOf(), awayRadiusM() (+167 more)
 
 ### Community 5 - "Community 5"
-Cohesion: 0.03
-Nodes (153): ChartCard(), monthSpan(), CORRECTION_FLOW, statusPillEl(), approvalItems(), leaveWhat(), requestName(), activityItems() (+145 more)
+Cohesion: 0.05
+Nodes (169): AnswerDialog(), Content(), FLOW, RecruitmentOffer(), steps(), WORDS, RECRUITMENT, PAGES (+161 more)
 
 ### Community 6 - "Community 6"
 Cohesion: 0.03
-Nodes (151): asOld(), ASSET_VERB, assetApprovers(), assetName(), assetOutcome(), balanceOf(), EmployeeDashboard(), emptyNote() (+143 more)
+Nodes (158): monthSpan(), activityItems(), claimText(), EVENT, FinanceDashboard(), ICONS, people(), ROW_STATUS (+150 more)
 
 ### Community 7 - "Community 7"
-Cohesion: 0.06
-Nodes (136): Person(), Card(), Pill(), useData(), Content(), Mine(), Team(), blankCycle() (+128 more)
+Cohesion: 0.04
+Nodes (156): leaveWhat(), asOld(), ASSET_VERB, assetApprovers(), assetName(), assetOutcome(), balanceOf(), EmployeeDashboard() (+148 more)
 
 ### Community 8 - "Community 8"
-Cohesion: 0.04
-Nodes (122): COMPANY, companyInitial(), PRODUCT, tabTitle(), signInAs(), signOutNow(), NotPorted(), About() (+114 more)
+Cohesion: 0.05
+Nodes (138): useConfirm(), Switch(), Card(), DecisionLine(), StatusPill(), bump(), useData(), useSession() (+130 more)
 
 ### Community 9 - "Community 9"
 Cohesion: 0.04
-Nodes (126): NO_DATA, FLAG_EXPORT, FLAG_LABEL, flaggedCell(), metres(), PLACE_ICON, PLACE_LABEL, placeLabel() (+118 more)
+Nodes (113): CHIP_ARROW, Reason(), Tabs(), ConfirmContext, ConfirmDialog(), ConfirmProvider(), Person(), PersonSub() (+105 more)
 
 ### Community 10 - "Community 10"
-Cohesion: 0.04
-Nodes (109): StatStrip(), VISIT_FLOW, VISIT_LOCATION_FLOW, PersonSub(), getVersion(), listeners, subscribe(), useVersion() (+101 more)
+Cohesion: 0.05
+Nodes (141): ICON, ITEM_DOM, months(), OvertimeTab(), PF_DOM, PROPOSAL, advanceSource(), change() (+133 more)
 
 ### Community 11 - "Community 11"
 Cohesion: 0.04
-Nodes (119): claimText(), summaryOfDays(), attendanceRateChart(), dayKind(), departmentPresenceChart(), emptyAs(), expenseSpendChart(), headcountChart() (+111 more)
+Nodes (121): EXPENSE_FLOW, Actions(), BADGE, claimsText(), EMPTY, entryOf(), Expenses(), ICONS (+113 more)
 
 ### Community 12 - "Community 12"
 Cohesion: 0.04
-Nodes (112): BalanceCard(), people(), monthYear(), allRegularizations(), runMonth(), runTotals(), salaryProposals(), renderPayroll() (+104 more)
+Nodes (93): NotBuilt(), NotPorted(), ChangePassword(), Password(), Designations, ROLE_ORDER, profile(), CheckInPlaces() (+85 more)
 
 ### Community 13 - "Community 13"
-Cohesion: 0.07
-Nodes (109): Content(), ICON, PayrollInputs(), TABS, advancePast(), AdvancesPayTab(), BonusesTab(), EligibleDialog() (+101 more)
+Cohesion: 0.03
+Nodes (108): signedIn(), signedIn(), signedIn(), signedIn(), getCurrentUserId(), LEAVE_POLICY, clearError(), form (+100 more)
 
 ### Community 14 - "Community 14"
-Cohesion: 0.04
-Nodes (100): ASSET_STATUS_KEYS, ASSET_STATUSES, ASSET_TYPE_KEYS, CATEGORIES, CATEGORY_KEYS, CONDITION_KEYS, CONDITIONS, LOCATION_KEYS (+92 more)
+Cohesion: 0.06
+Nodes (98): paymentUrl(), payNews(), settlementUrl(), Content(), ICON, PayrollInputs(), TABS, Candidates() (+90 more)
 
 ### Community 15 - "Community 15"
-Cohesion: 0.04
-Nodes (90): ATTENDANCE_SOURCES, ENGAGEMENT, EXPORT_PAY, IMPORT_ASSETS, IMPORT_ATTENDANCE, IMPORT_LEAVE, IMPORT_LICENCES, IMPORT_STOCK (+82 more)
+Cohesion: 0.05
+Nodes (93): Kv(), PRODUCT, tabTitle(), signOutNow(), useAction(), clearNovaChat(), About(), AboutThisApp() (+85 more)
 
 ### Community 16 - "Community 16"
-Cohesion: 0.05
-Nodes (98): recordsStart(), correctionContext(), NIGHT_WINDOW_DEFAULT, NIGHT_WINDOW_MAX, nightCheckOutJudge(), nightFixHours(), nightFixWindow(), setNightFixHours() (+90 more)
+Cohesion: 0.06
+Nodes (99): asFields(), asForm(), BLANK, Content(), DepartmentDefaults(), MON_FIRST, NightFixWindow(), NUM (+91 more)
 
 ### Community 17 - "Community 17"
-Cohesion: 0.06
-Nodes (95): ADDABLE, Content(), day(), EntryDialog(), GROUPS, ImportDialog(), linkOf(), ListPanel() (+87 more)
+Cohesion: 0.05
+Nodes (101): Controls(), Hit(), results(), SEARCH_ICON, SearchBox(), approvalResults(), candidateResults(), employeeResults() (+93 more)
 
 ### Community 18 - "Community 18"
 Cohesion: 0.06
-Nodes (95): datesOf(), extraOfficesStart(), LIVE, MyPlacesCard(), personName(), PLACE_FLOW, placeDetails(), placeRows() (+87 more)
+Nodes (99): datesOf(), extraOfficesStart(), LIVE, localDay(), MyPlacesCard(), personName(), PLACE_FLOW, placeDetails() (+91 more)
 
 ### Community 19 - "Community 19"
-Cohesion: 0.07
-Nodes (88): skippedEntry(), anotherSessionProblem(), applyCorrection(), applyDayFix(), asOpened(), attendance, byName(), chain (+80 more)
+Cohesion: 0.04
+Nodes (97): ApplyLeave(), balanceRows(), ERROR_ID, FOCUS, Kv(), typeMeta(), skippedEntry(), resetHolidays() (+89 more)
 
 ### Community 20 - "Community 20"
-Cohesion: 0.06
-Nodes (87): chainEvents(), assetTitle(), assetRequestDecisionsBy(), expenseDecisionsBy(), chainEvents(), allCorrections, allLeave, asDecidedBy() (+79 more)
+Cohesion: 0.05
+Nodes (95): assetRequestDecisionsBy(), STAGE_NAME, expenseDecisionsBy(), managesAnyone(), salaryProposals(), allCorrections, allLeave, asDecidedBy() (+87 more)
 
 ### Community 21 - "Community 21"
-Cohesion: 0.06
-Nodes (70): ok, NAV, OTHER_PAGES, ALSO_FOR_MANAGERS, ROUTES, getCurrentRole(), getCurrentUser(), getCurrentUserLabel() (+62 more)
+Cohesion: 0.10
+Nodes (96): itDeskNumbers(), itPeople(), BUTTON_LABEL, CONDITION_OPTIONS, DONE_TEXT, full(), MODE_OPTIONS, optionsOf() (+88 more)
 
 ### Community 22 - "Community 22"
-Cohesion: 0.07
-Nodes (77): monthLabel(), now(), pct(), SalaryPlan(), slabRows(), slabText(), TaxExplain(), EMPLOYMENT_SAMPLE (+69 more)
+Cohesion: 0.06
+Nodes (93): openAdvancesOf(), noticeActions(), isMonth(), iso(), itemsWaitingOf(), markPayNoticeRead(), BOXES, coveredBy() (+85 more)
 
 ### Community 23 - "Community 23"
-Cohesion: 0.10
-Nodes (73): byDue(), Content(), dueWords(), QuickAdd(), Row(), sectionOf(), SECTIONS, Sections() (+65 more)
+Cohesion: 0.08
+Nodes (90): MyGoals(), bytesOf(), EMPTY, FORM, fromGoal(), GoalDialog(), GoalForm(), GoalRow() (+82 more)
 
 ### Community 24 - "Community 24"
-Cohesion: 0.06
-Nodes (72): addMessage(), chatFor(), emit(), listeners, set(), setOpen(), state, updateMessage() (+64 more)
+Cohesion: 0.07
+Nodes (87): anotherSessionProblem(), applyCorrection(), applyDayFix(), asOpened(), attendance, byName(), chain, checkAgainstRecord() (+79 more)
 
 ### Community 25 - "Community 25"
 Cohesion: 0.07
-Nodes (78): actorWith(), addDepartment(), addItDepartment(), addUser(), adminOnly(), approvedMonthCovering(), approvedMonths(), approvedRunMonths() (+70 more)
+Nodes (84): NovaMark(), AuthLayout(), BrandPanel(), DEMO_PICKS, demoPeople(), ForgotPassword(), landingOf(), LinkPage() (+76 more)
 
 ### Community 26 - "Community 26"
-Cohesion: 0.07
-Nodes (42): git(), audit_kinds(), check(), files(), probe(), read(), scan(), helper_keys() (+34 more)
+Cohesion: 0.08
+Nodes (83): Steps(), APPEAL_TONE, AppealDialog(), AppealState(), Compare(), DisagreeDialog(), MyResults(), PastReviews() (+75 more)
 
 ### Community 27 - "Community 27"
-Cohesion: 0.07
-Nodes (71): kindHint(), checkInRefusal(), checkOutRefusal(), MODES, storedRecord(), choiceRefusal(), isHomeRef(), lastPunchMs() (+63 more)
+Cohesion: 0.05
+Nodes (80): defaultMonth(), DOW, EMPTY, FIELD_ID, Holidays(), holidaysOf(), Icon(), overWarning() (+72 more)
 
 ### Community 28 - "Community 28"
-Cohesion: 0.07
-Nodes (68): departmentName(), initialsFrom(), orDash(), profileOf(), typed(), viewOf(), FIELD, FIELDS (+60 more)
+Cohesion: 0.09
+Nodes (81): described(), Field(), Input(), Select(), TextArea(), CloseIcon(), Modal(), useScrollLock() (+73 more)
 
 ### Community 29 - "Community 29"
-Cohesion: 0.10
-Nodes (74): active(), addAsset(), addDaysIso(), addVendor(), ASSET_FIELDS, assetEvents(), assetFields(), assetsHeldBy() (+66 more)
+Cohesion: 0.05
+Nodes (78): DECISION_CATS, decisionNotices(), fromHistory(), helpdeskNoticeSentence(), itNoticeSentence(), make(), nameOf(), norm() (+70 more)
 
 ### Community 30 - "Community 30"
 Cohesion: 0.07
-Nodes (68): AreaPlot, BarPlot, CHART_EMPTY, chartTable(), DonutList(), DonutListPlot, fillLegend(), FlowArea() (+60 more)
+Nodes (82): ALSO_FOR_MANAGERS, ROUTES, load(), store(), actorWith(), addDepartment(), addItDepartment(), addUser() (+74 more)
 
 ### Community 31 - "Community 31"
 Cohesion: 0.06
-Nodes (62): DECISION_LABEL, ColumnsButton(), ExportMenu(), Field(), FiltersButton(), FORMATS, Icon(), usePop() (+54 more)
+Nodes (65): ok, NAV, OTHER_PAGES, getCurrentRole(), getCurrentUser(), getCurrentUserLabel(), getSession(), isSignedIn() (+57 more)
 
 ### Community 32 - "Community 32"
-Cohesion: 0.05
-Nodes (66): ASSET_FLOW, EXPENSE_FLOW, IT_FLOW, LEAVE_FLOW, LOCATION_FLOW, OVERRIDE_FLOW, OVERTIME_FLOW, PROFILE_FLOW (+58 more)
+Cohesion: 0.09
+Nodes (78): active(), addAsset(), addDaysIso(), addVendor(), ASSET_FIELDS, assetEvents(), assetFields(), assetsNotReturned() (+70 more)
 
 ### Community 33 - "Community 33"
-Cohesion: 0.10
-Nodes (67): adjustRating(), badReason(), boxed(), calibrated(), calibrationBoard(), calibrationHistory(), distributionOf(), fail() (+59 more)
+Cohesion: 0.06
+Nodes (69): CheckInPanel(), ShiftTop(), Summary(), Timeline(), useMinute(), whereWords(), duration(), FLAG_WORDS (+61 more)
 
 ### Community 34 - "Community 34"
-Cohesion: 0.06
-Nodes (62): recentPages(), OfficeMark(), inRail(), RAIL, useMedia(), cache, listeners, memory (+54 more)
+Cohesion: 0.07
+Nodes (42): git(), audit_kinds(), check(), files(), probe(), read(), scan(), helper_keys() (+34 more)
 
 ### Community 35 - "Community 35"
-Cohesion: 0.08
-Nodes (62): Application(), Candidate(), Content(), DONE, LIVE_OFFER, MyOpenings(), Openings(), BONUS_DOM (+54 more)
+Cohesion: 0.07
+Nodes (72): rupees(), ADV_TONE, advanceItem(), advanceRows(), CLAIM_KINDS, csv(), datesOf(), Flag() (+64 more)
 
 ### Community 36 - "Community 36"
-Cohesion: 0.08
-Nodes (66): sentTo(), byName(), MAX_LEVELS, orgChart(), orgLineOf(), orgPathTo(), managerOf(), activeUser() (+58 more)
+Cohesion: 0.07
+Nodes (69): dayProblem(), recordsStart(), approvedBy(), flag(), FLAG_LABELS, FLAG_TONES, overtimeFor(), overtimeForRange() (+61 more)
 
 ### Community 37 - "Community 37"
-Cohesion: 0.09
-Nodes (67): holidaysIn(), active(), answer(), applyLeave(), approvals(), attendanceMonth(), attendanceToday(), bare() (+59 more)
+Cohesion: 0.06
+Nodes (67): Application(), Candidate(), Content(), DONE, LIVE_OFFER, MyOpenings(), Openings(), BONUS_DOM (+59 more)
 
 ### Community 38 - "Community 38"
 Cohesion: 0.06
-Nodes (60): Kv(), ACTION, askWhom(), ChangeForm(), Content(), day(), HomeCard(), KIND_HINT (+52 more)
+Nodes (65): reportingManagerName(), renderBadMonth(), approved(), asked, field(), linkBack(), listed(), missingMonthText() (+57 more)
 
 ### Community 39 - "Community 39"
 Cohesion: 0.08
-Nodes (62): monthlyRuns(), byName(), salaryRows(), minutesText(), CHANGE_PCT, FLAG_WORDS, newestApproved(), runFlags() (+54 more)
+Nodes (67): parseCsv(), ABOUT, active(), addEntry(), applyImport(), audit(), BAND_MAX, can() (+59 more)
 
 ### Community 40 - "Community 40"
-Cohesion: 0.07
-Nodes (58): applyPermissions(), proposalDecidersFor(), withdrawSalaryProposal(), clearError(), form, showError(), clearError(), form (+50 more)
+Cohesion: 0.06
+Nodes (56): Segmented(), initialsOf(), BulkAttendance(), Content(), IDS, MARK_WORDS, OUTCOME, plural() (+48 more)
 
 ### Community 41 - "Community 41"
-Cohesion: 0.05
-Nodes (57): HeatGrid(), levelOf(), ConfirmContext, ConfirmDialog(), ConfirmProvider(), useConfirm(), CloseIcon(), DISCARD (+49 more)
+Cohesion: 0.09
+Nodes (62): blank(), CountTable(), DOM, Gauge(), measure(), Question(), Result(), scale() (+54 more)
 
 ### Community 42 - "Community 42"
-Cohesion: 0.12
-Nodes (64): goalSettingClosed(), goalSettingOpen(), active(), addGoalComment(), addProgress(), alignChoices(), answerSuggestion(), box() (+56 more)
+Cohesion: 0.06
+Nodes (57): DEFAULT_ACCENT, CardOpen(), pathOf(), Confetti(), AnnouncementsCard(), Attention(), clock12(), DashFrame() (+49 more)
 
 ### Community 43 - "Community 43"
-Cohesion: 0.09
-Nodes (55): addArrears(), arrearsCounts(), arrearsFor(), arrearsMonth(), arrearsOf(), dayWords(), inr(), liveItems() (+47 more)
+Cohesion: 0.07
+Nodes (57): preview(), BAND_NAME, BandBadge(), bandChange(), bandText(), days(), describePolicy(), Explain() (+49 more)
 
 ### Community 44 - "Community 44"
-Cohesion: 0.05
-Nodes (58): activity, ACTIVITY_SOURCES, activityMeta, APPROVAL_TEXT, approvalsCard, assetWhat(), chart, deptSelect (+50 more)
+Cohesion: 0.10
+Nodes (60): People(), Performance(), TeamsBelow(), Adjust(), Appeals(), Board(), Calibration(), Distribution() (+52 more)
 
 ### Community 45 - "Community 45"
-Cohesion: 0.06
-Nodes (57): remove(), resetAssetRegister(), resetAttendanceBulk(), allCompOff(), compOffFor(), compOffShield(), copy(), creditOvertime() (+49 more)
+Cohesion: 0.08
+Nodes (58): save(), toCsv(), openingScope(), active(), CATALOG_KINDS, catalogFor(), catalogGroups(), change() (+50 more)
 
 ### Community 46 - "Community 46"
-Cohesion: 0.11
-Nodes (55): Segmented(), Mine(), monthWords(), Praise(), Recognition(), Wall(), FeedbackSection(), GiveDialog() (+47 more)
+Cohesion: 0.06
+Nodes (54): BUILD, COPYRIGHT, COPYRIGHT_YEAR, LICENCE, OWNER, subscribePrefs(), recentPages(), OfficeMark() (+46 more)
 
 ### Community 47 - "Community 47"
-Cohesion: 0.10
-Nodes (55): ADV_TONE, advanceItem(), advanceRows(), CLAIM_KINDS, ClaimExtras(), datesOf(), Flag(), payBackWords() (+47 more)
+Cohesion: 0.09
+Nodes (56): corrRoute(), expRoute(), handedOnFor(), itemFlags(), leaveRoute(), movedUpNotices(), nameOf(), routeOfItem() (+48 more)
 
 ### Community 48 - "Community 48"
-Cohesion: 0.10
-Nodes (58): b64(), b64url(), blank(), changeOwnPassword(), checkToken(), COMMON_PASSWORDS, countFailure(), createAccount() (+50 more)
+Cohesion: 0.08
+Nodes (56): accentHexOf(), ALLOWED, applyAccentVars(), applyPrefs(), carryOver(), changed(), clean(), darkDevice() (+48 more)
 
 ### Community 49 - "Community 49"
-Cohesion: 0.08
-Nodes (52): figuresOf(), lopOf(), parts(), runRows(), slipsFor(), withNewEngine(), CAP(), DAY_STATUS (+44 more)
+Cohesion: 0.09
+Nodes (53): Content(), ItDashboard(), latest(), RequestTable(), view(), EMPTY, Form(), ItNew() (+45 more)
 
 ### Community 50 - "Community 50"
-Cohesion: 0.08
-Nodes (55): blank(), DelegationRow(), FlagChips(), nameOf(), range(), RouteFlags(), scopeWords(), STATE_WORDS (+47 more)
+Cohesion: 0.10
+Nodes (58): Content(), issuedOn(), IssueForm(), Letters(), TemplateForm(), VoidForm(), issuedOn(), LetterDialog() (+50 more)
 
 ### Community 51 - "Community 51"
-Cohesion: 0.06
-Nodes (53): TEAM_ATTENDANCE, TONE_DOM, Attention(), clock12(), firstName(), greetingFor(), Hero(), Icon() (+45 more)
+Cohesion: 0.09
+Nodes (51): acquireFileUrl(), guardViewer(), live, releaseFileUrl(), revokeAllFileUrls(), useFileUrl(), Avatar(), initialsOf() (+43 more)
 
 ### Community 52 - "Community 52"
 Cohesion: 0.09
-Nodes (56): BANNER, CelebrationBanner(), CelebrationPrefs(), CelebrationsCard(), clock(), Confetti(), Face(), first() (+48 more)
+Nodes (56): blank(), DelegationCard(), DelegationRow(), flagWords(), HandedOnCard(), nameOf(), range(), RouteFlags() (+48 more)
 
 ### Community 53 - "Community 53"
-Cohesion: 0.12
-Nodes (55): RKEY(), ResignationCard(), applyDueExits(), clean(), close(), completeExit(), completeExitProblem(), copy() (+47 more)
+Cohesion: 0.10
+Nodes (55): Icon(), ICONS, JobHistoryCard(), RecordChangeDialog(), RULE_ICON, RULE_TONE, STATE, active() (+47 more)
 
 ### Community 54 - "Community 54"
 Cohesion: 0.07
-Nodes (41): isStockOnlyCategory(), MAX_QTY, anyDate(), ASSET_COLUMNS, assetApplyRow(), assetContext(), byName(), categoryOf() (+33 more)
+Nodes (56): KEY(), remove(), resetAnnouncements(), resetAssetRegister(), resetAttendanceBulk(), resetAuditTrail(), allCompOff(), copy() (+48 more)
 
 ### Community 55 - "Community 55"
-Cohesion: 0.07
-Nodes (46): waitingCount(), contextFor(), AskNova(), Content(), FAQ, guideAnswers(), Guides(), Help() (+38 more)
+Cohesion: 0.11
+Nodes (52): DOM, goalRow(), MyPlans(), PersonPlans(), PlanBody(), PlanDialog(), PlanForm(), PlanRows() (+44 more)
 
 ### Community 56 - "Community 56"
-Cohesion: 0.07
-Nodes (45): APP_ALSO, routeAccess(), ALL_PAGES, LEAVE_POLICY_PAGE, MAIL_OUTBOX, PUBLIC_PAGES, RATES_RULES, ASSET_NAV_PERMISSION (+37 more)
+Cohesion: 0.11
+Nodes (55): holidaysIn(), active(), answer(), applyLeave(), approvals(), attendanceMonth(), attendanceToday(), bare() (+47 more)
 
 ### Community 57 - "Community 57"
-Cohesion: 0.12
-Nodes (53): KEY(), hrRoute(), itemsWaitingOf(), markPayNoticeRead(), keepPay(), payBox(), addMonths(), blocked() (+45 more)
+Cohesion: 0.11
+Nodes (52): blankRow(), EditForm(), empty(), Masked(), NUMERIC, PhotoValue(), Rows(), RowsEditor() (+44 more)
 
 ### Community 58 - "Community 58"
-Cohesion: 0.06
-Nodes (44): clearError(), departmentName(), form, role, save(), SAVED, showError(), STATUS (+36 more)
+Cohesion: 0.05
+Nodes (53): movementEvent(), getItem(), stockOf(), activeHeadcount(), activity, ACTIVITY_SOURCES, activityMeta, APPROVAL_TEXT (+45 more)
 
 ### Community 59 - "Community 59"
-Cohesion: 0.11
-Nodes (51): noteFree(), ACCURACY_FLAG_M, ACCURACY_REFUSE_M, active(), ADDRESS_MAX, assignVisit(), build(), cancelVisit() (+43 more)
+Cohesion: 0.14
+Nodes (53): Content(), CountForm(), FundCard(), FundForm(), PettyCash(), STATUS, today(), TOP (+45 more)
 
 ### Community 60 - "Community 60"
-Cohesion: 0.08
-Nodes (46): PAGE, BUDGETS, CANDIDATE, COMPLETE_DETAILS, CONNECTED_APP, CONNECTED_APPS, DOCUMENTS, EXIT_PLAN (+38 more)
+Cohesion: 0.12
+Nodes (50): n(), perfNews(), Mine(), AddDialog(), Admin360(), AnswerDialog(), AS, asWords() (+42 more)
 
 ### Community 61 - "Community 61"
-Cohesion: 0.17
-Nodes (53): active(), addComment(), addRequest(), approveRequest(), assigneeOnly(), assignRequest(), audit(), can() (+45 more)
+Cohesion: 0.10
+Nodes (52): BANNER, CelebrationBanner(), CelebrationsCard(), clock(), Face(), first(), hiddenKey(), OCC_EMOJI (+44 more)
 
 ### Community 62 - "Community 62"
-Cohesion: 0.08
-Nodes (45): celebrationFields(), EXTRA_IDS, Form(), LIST, MONTHS, OVERRIDES_HINT, plural(), problemsOf() (+37 more)
+Cohesion: 0.11
+Nodes (51): AddLine(), CADENCE_OPTIONS, NewAction(), NEXT_DAYS, Notes(), OneOnOnes(), OneOnOneView(), TONE (+43 more)
 
 ### Community 63 - "Community 63"
-Cohesion: 0.09
-Nodes (49): Hit(), results(), SEARCH_ICON, SearchBox(), approvalResults(), candidateResults(), employeeResults(), GROUP_ORDER (+41 more)
+Cohesion: 0.13
+Nodes (51): RKEY(), ResignationCard(), withdrawalOutcome(), applyDueExits(), clean(), close(), completeExit(), completeExitProblem() (+43 more)
 
 ### Community 64 - "Community 64"
-Cohesion: 0.08
-Nodes (44): CheckInPanel(), ShiftTop(), Summary(), Timeline(), useMinute(), whereWords(), duration(), FLAG_WORDS (+36 more)
+Cohesion: 0.12
+Nodes (49): AskDialog(), FeedbackSection(), GiveDialog(), KIND_DOM, Piece(), VIEWS, companyValues(), ABOUT_MAX (+41 more)
 
 ### Community 65 - "Community 65"
-Cohesion: 0.13
-Nodes (48): Announcements(), audienceText(), Content(), dateOf(), nameOf(), OFF, Post(), Words() (+40 more)
+Cohesion: 0.09
+Nodes (49): copy(), deviceLabel(), devicesFor(), deviceToken(), fail(), MAX_DEVICES, mine(), peekDevice() (+41 more)
 
 ### Community 66 - "Community 66"
-Cohesion: 0.09
-Nodes (45): AttendanceSources(), KIND_WORDS, active(), addSource(), applyImport(), box(), changeSource(), clean() (+37 more)
+Cohesion: 0.17
+Nodes (50): WorkDetail(), active(), addWorkComment(), assigneeProblem(), can(), cancelWorkTask(), copy(), createPersonalTask() (+42 more)
 
 ### Community 67 - "Community 67"
-Cohesion: 0.09
-Nodes (47): addRule(), admin(), ALL, allRules(), CONFIDENCE, copy(), entry(), fail() (+39 more)
+Cohesion: 0.10
+Nodes (48): newest(), oldest(), read(), when(), approverWords(), DayFixDialog(), described(), fieldError() (+40 more)
 
 ### Community 68 - "Community 68"
-Cohesion: 0.15
-Nodes (48): Content(), FundCard(), PettyCash(), STATUS, today(), TOP, TOPUP_FLOW, VOUCHER_FLOW (+40 more)
+Cohesion: 0.08
+Nodes (47): ActionsCell(), B(), byName(), changesAtOnce(), editBlocked(), formulaText(), monthlyCost(), people() (+39 more)
 
 ### Community 69 - "Community 69"
-Cohesion: 0.07
-Nodes (43): load(), box(), stored(), createdOnOf(), officeDayOf(), read(), recordCreated(), createdDay() (+35 more)
+Cohesion: 0.08
+Nodes (36): ISSUES, anyDate(), ASSET_COLUMNS, assetApplyRow(), assetContext(), ASSETS_FORM, byName(), categoryOf() (+28 more)
 
 ### Community 70 - "Community 70"
 Cohesion: 0.08
-Nodes (46): depFields(), ASSET_CATEGORY_KEYS, ASSET_STATE_KEYS, ASSET_STATES, DATE_MAX, DATE_MIN, EMAIL, GSTIN (+38 more)
+Nodes (44): sentDay(), localDay(), pad(), active(), actorName(), areaOf(), AREAS, auditCsv() (+36 more)
 
 ### Community 71 - "Community 71"
-Cohesion: 0.10
-Nodes (46): activeUser(), box(), changeTask(), CHECKLIST_KINDS, checklistProblem(), clean(), copy(), DEFAULT_CHECKLISTS (+38 more)
+Cohesion: 0.14
+Nodes (46): Announcements(), audienceText(), Content(), dateOf(), nameOf(), OFF, Post(), Words() (+38 more)
 
 ### Community 72 - "Community 72"
-Cohesion: 0.10
-Nodes (45): ClaimExpense(), EXTRA_ID, FIELD_ID, TAB_KEYS, blankExtras(), noteEscalatedDecision(), CATEGORIES, CATEGORY_KEYS (+37 more)
+Cohesion: 0.11
+Nodes (44): alertText(), approverNames(), B(), checks(), dayOf(), DONE, monthLabel(), Months() (+36 more)
 
 ### Community 73 - "Community 73"
-Cohesion: 0.12
-Nodes (46): CADENCE_OPTIONS, NEXT_DAYS, TONE, save(), active(), addAction(), addAgenda(), AHEAD_MAX (+38 more)
+Cohesion: 0.13
+Nodes (46): blankCycle(), PersonView(), Team(), blank(), TeamFeedback(), AskDialog(), Form(), PersonReview() (+38 more)
 
 ### Community 74 - "Community 74"
-Cohesion: 0.10
-Nodes (43): ACK_STATUS, acknowledgePolicy(), ackRowsFor(), acks, ackState(), active(), allPolicies(), appliesTo() (+35 more)
+Cohesion: 0.11
+Nodes (44): active(), allKeys(), applyChecked(), applyImport(), can(), checkImport(), checkTable(), clean() (+36 more)
 
 ### Community 75 - "Community 75"
-Cohesion: 0.13
-Nodes (46): Manage(), aBox, active(), addMonths(), assignCourse(), assignmentRows(), assignmentsFor(), cancelAssignment() (+38 more)
+Cohesion: 0.10
+Nodes (42): ACK_STATUS, acknowledgePolicy(), ackRowsFor(), acks, ackState(), active(), allPolicies(), appliesTo() (+34 more)
 
 ### Community 76 - "Community 76"
-Cohesion: 0.07
-Nodes (45): closeCards(), BELL_SELECTOR, BellCounts(), bellListeners, BellPanel(), bellWhat(), Card(), CardHost() (+37 more)
+Cohesion: 0.12
+Nodes (41): active(), DeclarationsReview(), MyDeclaration(), now(), STATUS, StatusPill(), active(), admin() (+33 more)
 
 ### Community 77 - "Community 77"
-Cohesion: 0.12
-Nodes (43): DOM, MyReferrals(), Referrals(), addRow(), application(), check(), checkPerson(), duplicatesOf() (+35 more)
+Cohesion: 0.14
+Nodes (44): aBox, active(), addMonths(), assignCourse(), assignmentRows(), assignmentsFor(), cancelAssignment(), catalogue() (+36 more)
 
 ### Community 78 - "Community 78"
-Cohesion: 0.09
-Nodes (41): overridesOf(), permissionsOf(), adminCount(), availableActions(), EXEC_ACTION, IT_WAITING_KIND, MONTHS, needsBreakGlass() (+33 more)
+Cohesion: 0.12
+Nodes (41): asFields(), asForm(), dayList(), hrs(), MON_FIRST, PackForm(), packWords(), RATE_LABEL (+33 more)
 
 ### Community 79 - "Community 79"
-Cohesion: 0.10
-Nodes (37): paymentUrl(), payNews(), settlementUrl(), Content(), Manage(), ORDER, Settlement(), steps() (+29 more)
+Cohesion: 0.09
+Nodes (33): byDue(), Content(), dueWords(), QuickAdd(), Row(), sectionOf(), SECTIONS, Sections() (+25 more)
 
 ### Community 80 - "Community 80"
-Cohesion: 0.12
-Nodes (41): Content(), RecruitmentOpening(), route(), WORDS, ageDom(), OpeningDialog(), start(), getOffice() (+33 more)
+Cohesion: 0.11
+Nodes (36): monthlyRuns(), minutesText(), CHANGE_PCT, FLAG_WORDS, netOf(), newestApproved(), runFlags(), absencesIn() (+28 more)
 
 ### Community 81 - "Community 81"
-Cohesion: 0.13
-Nodes (40): AnswerDialog(), Content(), FLOW, RecruitmentOffer(), steps(), WORDS, DOM, OfferDialog() (+32 more)
+Cohesion: 0.12
+Nodes (37): useMedia(), cache, closeAllTabs(), closeOtherTabs(), closeTab(), emit(), homeTab(), Icon() (+29 more)
 
 ### Community 82 - "Community 82"
-Cohesion: 0.12
-Nodes (42): active(), allJobChanges(), applyDueChanges(), applyToUser(), BACK_DAYS, BACK_DAYS_MAX, box(), byDate() (+34 more)
+Cohesion: 0.17
+Nodes (39): ACCURACY_FLAG_M, ACCURACY_REFUSE_M, active(), ADDRESS_MAX, assignVisit(), build(), cancelVisit(), completeVisitDay() (+31 more)
 
 ### Community 83 - "Community 83"
-Cohesion: 0.13
-Nodes (40): candidatesFor(), moveProblem(), offersOf(), interviewsFor(), mayRecordOutcome(), maySeeInterview(), box(), markRecNoticeRead() (+32 more)
+Cohesion: 0.10
+Nodes (34): addMessage(), chatFor(), emit(), listeners, set(), setOpen(), state, updateMessage() (+26 more)
 
 ### Community 84 - "Community 84"
-Cohesion: 0.07
-Nodes (20): drawNovaFavicon(), faviconSvg(), hex(), resolved(), startNovaFavicon(), BARS, N_PATH, CountUp() (+12 more)
+Cohesion: 0.09
+Nodes (37): cancelRegularization(), calendarCard, cancelRequest(), cellLook(), clearErrors(), field(), FIELDS, fillMonths() (+29 more)
 
 ### Community 85 - "Community 85"
-Cohesion: 0.12
-Nodes (40): newest(), oldest(), read(), when(), FIX_IDS, FIX_TONE, fixView(), lastNote() (+32 more)
+Cohesion: 0.08
+Nodes (32): active(), checkLogo(), copy(), fail(), mayEditSection(), OPTIONS, optionWords(), saveSection() (+24 more)
 
 ### Community 86 - "Community 86"
-Cohesion: 0.13
-Nodes (40): InterviewItem(), OUTCOME_DOM, OutcomeDialog(), REC_DOM, Scale(), Scorecards(), byTime(), calendarInterviews() (+32 more)
+Cohesion: 0.16
+Nodes (35): officeOf(), compareRegimes(), hraExemption(), money(), oldRegimeDeductions(), payMonth(), taxedOf(), taxOn() (+27 more)
 
 ### Community 87 - "Community 87"
-Cohesion: 0.12
-Nodes (40): asFields(), asForm(), dayList(), hrs(), MON_FIRST, packWords(), RATE_LABEL, allPacks() (+32 more)
+Cohesion: 0.14
+Nodes (31): ConnectedApp(), Content(), Settings(), AREAS, ConnectedApps(), Content(), dayOf(), STATE_TONE (+23 more)
 
 ### Community 88 - "Community 88"
-Cohesion: 0.12
-Nodes (40): audiencePeople(), allSurveys(), answeredBy(), answersKey(), answersOf(), answerSurvey(), box, breakdown() (+32 more)
+Cohesion: 0.16
+Nodes (35): AttendanceSources(), Content(), ImportDialog(), KIND_WORDS, plural(), SourceDialog(), active(), addSource() (+27 more)
 
 ### Community 89 - "Community 89"
-Cohesion: 0.11
-Nodes (40): resetCompanyProfile(), resetAllDevices(), ACCURACY_LIMIT_M, active(), answer(), applyChange(), blank(), cancelLocationChange() (+32 more)
+Cohesion: 0.13
+Nodes (35): CountDots(), CYCLE_TONE, Cycles(), SECTIONS, Health(), active(), allCycles(), box() (+27 more)
 
 ### Community 90 - "Community 90"
-Cohesion: 0.09
-Nodes (31): OVERRIDABLE, approvalChainFor(), DESIGNATIONS, MANAGER_OF, PROFILE_DETAILS, USERS, buildRecord(), clearError() (+23 more)
+Cohesion: 0.12
+Nodes (31): Content(), EXIT_TONE, Exits(), ICON, LIVE, planUrl(), Content(), MyOnboarding() (+23 more)
 
 ### Community 91 - "Community 91"
 Cohesion: 0.14
-Nodes (38): audienceProblem(), saveEvent(), box, DEFAULT_VALUES, saveValues(), VALUE_COLORS, VALUES_MAX, VALUES_MIN (+30 more)
+Nodes (32): PollCard(), Polls(), Results(), Vote(), Bars(), box, DEFAULT_VALUES, VALUE_COLORS (+24 more)
 
 ### Community 92 - "Community 92"
-Cohesion: 0.11
-Nodes (37): BulkAttendance(), Content(), IDS, MARK_WORDS, OUTCOME, plural(), RANK, active() (+29 more)
+Cohesion: 0.07
+Nodes (34): pendingRegularizations(), attentionCount, attentionList, attentionNote(), dateInput, deptBars, deptDate, deptSelect (+26 more)
 
 ### Community 93 - "Community 93"
-Cohesion: 0.13
-Nodes (37): active(), allKeys(), applyChecked(), applyImport(), can(), checkImport(), checkTable(), clean() (+29 more)
+Cohesion: 0.07
+Nodes (24): ALL_LOCATION_PERMISSIONS, ALL_PERMISSIONS, LOCATION_PERMISSIONS, PERMISSIONS, ADMIN_HELD_BACK, LOCATION_GRANTS, OVERRIDABLE, overridesOf() (+16 more)
 
 ### Community 94 - "Community 94"
-Cohesion: 0.15
-Nodes (38): acknowledgePlan(), active(), allPlans(), box(), CHECK_RESULT, cleanPlan(), closePlan(), commit() (+30 more)
+Cohesion: 0.10
+Nodes (34): active(), copy(), dateOf(), dBox(), DEFAULT_RULES, dismissedBy(), dismissReminder(), DOC_LABEL (+26 more)
 
 ### Community 95 - "Community 95"
-Cohesion: 0.11
-Nodes (33): BUILD, COPYRIGHT, COPYRIGHT_YEAR, LICENCE, OWNER, AuthLayout(), BrandPanel(), DEMO_PICKS (+25 more)
+Cohesion: 0.09
+Nodes (33): clock, errorLine, grace, inBtn, lateMarks, lateNote, modeInputs, note (+25 more)
 
 ### Community 96 - "Community 96"
-Cohesion: 0.12
-Nodes (35): Content(), issuedOn(), Letters(), ReminderRulesCard(), Icon(), ICONS, issuedOn(), JobHistoryCard() (+27 more)
+Cohesion: 0.20
+Nodes (32): AdvancesTab(), MoneyForm(), recoveryView(), active(), add(), addTripAdvance(), ADVANCE_MAX, advancesFor() (+24 more)
 
 ### Community 97 - "Community 97"
-Cohesion: 0.06
-Nodes (26): ASSETS, ATTENDANCE, ImportAssets, ImportAttendance, ImportLeave, ImportLicences, ImportStock, LEAVE (+18 more)
+Cohesion: 0.12
+Nodes (31): assetsHeldBy(), activeUser(), box(), changeTask(), CHECKLIST_KINDS, checklistProblem(), clean(), copy() (+23 more)
 
 ### Community 98 - "Community 98"
-Cohesion: 0.17
-Nodes (36): AdvancesTab(), MoneyForm(), recoveryView(), active(), add(), addTripAdvance(), ADVANCE_MAX, advancesFor() (+28 more)
-
-### Community 99 - "Community 99"
-Cohesion: 0.11
-Nodes (36): changesXml(), CLAIM_LEDGERS, claimItem(), EARNING, entryXml(), envelope(), fingerprint(), flag() (+28 more)
-
-### Community 100 - "Community 100"
-Cohesion: 0.09
-Nodes (35): BellReminders(), active(), copy(), dateOf(), DAYS_MAX, dBox(), DEFAULT_RULES, dismissedBy() (+27 more)
-
-### Community 101 - "Community 101"
-Cohesion: 0.15
-Nodes (34): actionWords(), Countdown(), NoticeCard(), NoticeKv(), NoticeLine(), NoticeNote(), reasonField, STATE_TONE (+26 more)
-
-### Community 102 - "Community 102"
-Cohesion: 0.10
-Nodes (34): csv(), SettingsCard(), cityList(), cityTier(), copy(), EXPENSE_DEFAULTS, expenseSettings(), fail() (+26 more)
-
-### Community 103 - "Community 103"
-Cohesion: 0.12
-Nodes (31): initialsOf(), addDays(), Calendar(), Chip(), chipText(), DAY_NAMES, DayList(), DayPanel() (+23 more)
-
-### Community 104 - "Community 104"
-Cohesion: 0.11
-Nodes (32): IMPORT_NOTE, LEDGER_COLUMNS, RESULT_COLUMNS, TONE, amountText(), cleanText(), apart(), cell() (+24 more)
-
-### Community 105 - "Community 105"
-Cohesion: 0.15
-Nodes (33): RecoveryCard(), active(), AMOUNT_MAX, box(), checkAmount(), clean(), copy(), deductibleRow() (+25 more)
-
-### Community 106 - "Community 106"
-Cohesion: 0.13
-Nodes (34): PayDialog(), localDay(), isMonth(), peopleOf(), approvedRun(), bankOf(), change(), csvOf() (+26 more)
-
-### Community 107 - "Community 107"
-Cohesion: 0.13
-Nodes (34): companyName(), addLetter(), allLetters(), BODY_MAX, BODY_MIN, clean(), copy(), DEFAULT_TEMPLATES (+26 more)
-
-### Community 108 - "Community 108"
-Cohesion: 0.11
-Nodes (32): ALLOWED, applyAccentVars(), applyPrefs(), carryOver(), changed(), clean(), darkDevice(), DEFAULTS (+24 more)
-
-### Community 109 - "Community 109"
-Cohesion: 0.09
-Nodes (33): ATTENDANCE_RULES, clock, errorLine, grace, inBtn, lateMarks, lateNote, modeInputs (+25 more)
-
-### Community 110 - "Community 110"
-Cohesion: 0.18
-Nodes (32): active(), addToList(), answer360(), ANSWER_COMMENT_MAX, approveList(), asksFor(), box(), cleanPeople() (+24 more)
-
-### Community 111 - "Community 111"
-Cohesion: 0.16
-Nodes (30): corrRoute(), expRoute(), handedOnFor(), itemFlags(), leaveRoute(), movedUpNotices(), nameOf(), routeOfItem() (+22 more)
-
-### Community 112 - "Community 112"
-Cohesion: 0.16
-Nodes (31): itItem(), ox1Waiting(), shiftItem(), waitingFor(), planTaskItem(), exitTasksFor(), active(), answerReopen() (+23 more)
-
-### Community 113 - "Community 113"
 Cohesion: 0.09
 Nodes (32): resetAssetRequestData(), resetAttendanceData(), resetExpenseData(), resetInventoryData(), resetPayrollData(), resetDemoData(), avatarClass(), buildRow() (+24 more)
 
-### Community 114 - "Community 114"
-Cohesion: 0.16
-Nodes (32): qtyHundredths(), stockApplyRow(), stockContext(), active(), addMovement(), addStockItem(), copy(), fail() (+24 more)
-
-### Community 115 - "Community 115"
-Cohesion: 0.15
-Nodes (32): active(), box(), CANNED_MAX, copy(), createTicket(), DONE, DUE_DEFAULTS, DUE_MAX (+24 more)
-
-### Community 116 - "Community 116"
+### Community 99 - "Community 99"
 Cohesion: 0.18
 Nodes (31): checkInChoices(), active(), card(), clip(), dateFrom(), DAYS, done(), firstName() (+23 more)
 
-### Community 117 - "Community 117"
-Cohesion: 0.13
-Nodes (29): n(), perfNews(), perfNewsCount(), reviewsDue(), AMOUNT_MAX, approvedBonuses(), approvedIncrements(), box() (+21 more)
+### Community 100 - "Community 100"
+Cohesion: 0.18
+Nodes (29): active(), AMOUNT_MAX, box(), checkAmount(), clean(), copy(), deductibleRow(), fail() (+21 more)
 
-### Community 118 - "Community 118"
+### Community 101 - "Community 101"
+Cohesion: 0.12
+Nodes (28): addRule(), admin(), ALL, allRules(), CONFIDENCE, copy(), entry(), fail() (+20 more)
+
+### Community 102 - "Community 102"
+Cohesion: 0.12
+Nodes (25): buildRecord(), clearError(), defaultRoleInput, designationSelect, editId, field(), form, managerChoice() (+17 more)
+
+### Community 103 - "Community 103"
+Cohesion: 0.16
+Nodes (29): AreaPlot, BarPlot, CHART_EMPTY, chartTable(), DonutList(), DonutListPlot, fillLegend(), FlowArea() (+21 more)
+
+### Community 104 - "Community 104"
+Cohesion: 0.14
+Nodes (29): ATTENDANCE_RULES, approversFor(), prepareProblem(), alertText(), approverNames(), askedMonth, attendanceCheck(), buildRow() (+21 more)
+
+### Community 105 - "Community 105"
+Cohesion: 0.20
+Nodes (28): checkInRefusal(), checkOutRefusal(), MODES, checkInDirect(), checkOutDirect(), directPlaceFor(), fail(), merge() (+20 more)
+
+### Community 106 - "Community 106"
 Cohesion: 0.17
-Nodes (30): LicenceDialog(), vendorsFor(), active(), addDaysIso(), addLicence(), assignSeat(), can(), copy() (+22 more)
+Nodes (27): decisionOf(), colsKey(), drawnText(), isStatusCol(), slug(), useColumnChoice(), useTableFilters(), activeCount() (+19 more)
 
-### Community 119 - "Community 119"
-Cohesion: 0.22
-Nodes (29): bytesOf(), Content(), Controls(), SalaryLine(), Ticket(), TicketId(), when(), capital() (+21 more)
+### Community 107 - "Community 107"
+Cohesion: 0.15
+Nodes (28): APPROVAL_KINDS, FIXED_KINDS, HR_KINDS, KIND_INFO, SLA_DEFAULTS, active(), copy(), currentRules() (+20 more)
 
-### Community 120 - "Community 120"
+### Community 108 - "Community 108"
+Cohesion: 0.14
+Nodes (28): active(), BULK_LEAVE_TYPES, BULK_MARKS, bulkBatches(), bulkMark(), bulkPeople(), bulkPreview(), clock() (+20 more)
+
+### Community 109 - "Community 109"
 Cohesion: 0.24
 Nodes (28): aBox(), acknowledgeDocument(), acknowledgementsOf(), ackOf(), active(), addDocumentVersion(), allCompanyDocuments(), bare() (+20 more)
 
-### Community 121 - "Community 121"
-Cohesion: 0.13
-Nodes (27): PLAN_STATUS, PAY_STATE, active(), cleanFilters(), clearSavedFilters(), dateFilters, DEFS, deptFilter() (+19 more)
+### Community 110 - "Community 110"
+Cohesion: 0.18
+Nodes (26): motionOff(), niceScale(), colorVar(), dashFor(), MARKS, PatternDefs(), SERIES_COUNT, Swatch() (+18 more)
 
-### Community 122 - "Community 122"
-Cohesion: 0.17
-Nodes (28): advanceVoucher(), checkLedgers(), claimVouchers(), deductionItem(), earningItem(), ledgerRows(), makeVoucher(), monthName() (+20 more)
+### Community 111 - "Community 111"
+Cohesion: 0.16
+Nodes (26): figuresOf(), lopOf(), parts(), runRows(), slipsFor(), slipTotals(), withNewEngine(), amount() (+18 more)
 
-### Community 123 - "Community 123"
-Cohesion: 0.17
-Nodes (25): DOM, Item(), MySuggestions(), openFile(), sentWords(), TONE, nameOf(), randomCode() (+17 more)
-
-### Community 124 - "Community 124"
+### Community 112 - "Community 112"
 Cohesion: 0.09
-Nodes (23): AREAS, allEvents(), AUDIT_KINDS, AUDIT_LABEL, empty(), eventsFor(), read(), resetAuditTrail() (+15 more)
+Nodes (8): initScrollHints(), edges(), revealPicked(), scan(), startTabStrips(), wire(), wired, ToastProvider()
 
-### Community 125 - "Community 125"
+### Community 113 - "Community 113"
+Cohesion: 0.11
+Nodes (26): registerBox, sample(), SAMPLE_AT(), addDays(), at(), buildImport(), CONDITIONS, copy() (+18 more)
+
+### Community 114 - "Community 114"
 Cohesion: 0.14
 Nodes (25): box(), BUDGET_CATEGORIES, BUDGET_KEYS, BUDGET_MAX, budgetAndSpent(), budgetFlagFor(), budgetFor(), budgetsOf() (+17 more)
 
+### Community 115 - "Community 115"
+Cohesion: 0.20
+Nodes (27): active(), addDaysIso(), addLicence(), assignSeat(), can(), copy(), expiringRenewals(), fail() (+19 more)
+
+### Community 116 - "Community 116"
+Cohesion: 0.17
+Nodes (27): cancelsOf(), isBalanced(), reconcile(), stateOf(), compareVouchers(), applyTallyMasters(), compareWithTally(), fail() (+19 more)
+
+### Community 117 - "Community 117"
+Cohesion: 0.13
+Nodes (22): celebrationFields(), EXTRA_IDS, Form(), LIST, MONTHS, OVERRIDES_HINT, plural(), problemsOf() (+14 more)
+
+### Community 118 - "Community 118"
+Cohesion: 0.11
+Nodes (25): Check(), HISTORY_COLUMNS, Known, LIVE_NOTE, Steps(), TallySettings(), DepartmentsMatched(), checkLedgers() (+17 more)
+
+### Community 119 - "Community 119"
+Cohesion: 0.09
+Nodes (22): FIELD, FIELDS, PAN_HOLDER, PROFILE_SECTIONS, RULES, SECTIONS, VD, VP (+14 more)
+
+### Community 120 - "Community 120"
+Cohesion: 0.20
+Nodes (26): qtyHundredths(), active(), addMovement(), addStockItem(), copy(), fail(), getStockItem(), h() (+18 more)
+
+### Community 121 - "Community 121"
+Cohesion: 0.15
+Nodes (26): AMOUNT_MAX, approvedBonuses(), approvedIncrements(), box(), cleanNumbers(), copy(), decideRecommendation(), fail() (+18 more)
+
+### Community 122 - "Community 122"
+Cohesion: 0.16
+Nodes (24): ClaimExpense(), EXTRA_ID, FIELD_ID, TAB_KEYS, blankExtras(), ClaimExtras(), keepClaimApproverName(), allMileage() (+16 more)
+
+### Community 123 - "Community 123"
+Cohesion: 0.09
+Nodes (24): isStockOnlyCategory(), text(), payloadOf(), sensitiveNow(), ALWAYS_SENSITIVE, BREAK_GLASS_MIN, CHECKLIST_KEYS, DETAILS_MAX (+16 more)
+
+### Community 124 - "Community 124"
+Cohesion: 0.14
+Nodes (24): CSV_LIMITS, decodeText(), RFC-4180, protectCell(), quote(), tooMany(), utf8(), attr() (+16 more)
+
+### Community 125 - "Community 125"
+Cohesion: 0.14
+Nodes (25): amountText(), changesXml(), CLAIM_LEDGERS, EARNING, entryXml(), envelope(), fingerprint(), flag() (+17 more)
+
 ### Community 126 - "Community 126"
 Cohesion: 0.16
-Nodes (25): getExpense(), active(), allFileMeta(), audit(), BANK_OR_TAX, canViewFile(), copy(), fail() (+17 more)
+Nodes (24): cleanText(), apart(), cell(), compareRows(), count(), decodeTally(), ENTRIES, fromCsv() (+16 more)
 
 ### Community 127 - "Community 127"
-Cohesion: 0.22
-Nodes (27): active(), assignReviewer(), box(), clean(), completionOf(), copy(), fail(), goalsIn() (+19 more)
+Cohesion: 0.16
+Nodes (22): FileField(), IMPORT_NOTE, ImportBlock(), LEDGER_COLUMNS, many(), MastersSheet(), ReconcileSheet(), RESULT_COLUMNS (+14 more)
 
 ### Community 128 - "Community 128"
 Cohesion: 0.15
-Nodes (27): active(), allCycles(), box(), clash(), clashWords(), cleanCompetencies(), closeCycle(), COMPETENCY_MAX (+19 more)
+Nodes (21): itItem(), ox1Waiting(), shiftItem(), waitingCount(), waitingFor(), taskPage(), EXIT_FLOW, exitItem() (+13 more)
 
 ### Community 129 - "Community 129"
-Cohesion: 0.12
-Nodes (26): headcountByDepartment(), activeInput, addBtn, buildCard(), clearError(), codeInput, descEl, el() (+18 more)
+Cohesion: 0.19
+Nodes (21): DOM, Item(), openFile(), sentWords(), TONE, randomCode(), allSuggestions(), box (+13 more)
 
 ### Community 130 - "Community 130"
-Cohesion: 0.15
-Nodes (24): accentHexOf(), setAccent(), setPref(), usePrefs(), recNews(), wishNews(), hexToHsl(), parseHex() (+16 more)
+Cohesion: 0.09
+Nodes (21): ASSET_CATEGORY_KEYS, ASSET_STATE_KEYS, ASSET_STATES, DATE_MAX, DATE_MIN, EMAIL, GSTIN, MAX_QTY (+13 more)
 
 ### Community 131 - "Community 131"
-Cohesion: 0.11
-Nodes (25): registerBox, sample(), SAMPLE_AT(), addDays(), at(), buildImport(), CONDITIONS, copy() (+17 more)
+Cohesion: 0.21
+Nodes (21): audienceProblem(), audienceWords(), inAudience(), officeId(), allEvents(), answersFor(), box, calendarEvents() (+13 more)
 
 ### Community 132 - "Community 132"
-Cohesion: 0.14
-Nodes (25): active(), cellOf(), DATE_KEYS, dayNumberOf(), EXPORT_LIMIT, EXPORT_MODULES, exportColumns(), exportFile() (+17 more)
-
-### Community 133 - "Community 133"
-Cohesion: 0.16
-Nodes (21): acquireFileUrl(), guardViewer(), live, releaseFileUrl(), revokeAllFileUrls(), useFileUrl(), Avatar(), initialsOf() (+13 more)
-
-### Community 134 - "Community 134"
-Cohesion: 0.12
-Nodes (24): Check(), HISTORY_COLUMNS, Known, LIVE_NOTE, Steps(), TallySettings(), DepartmentsMatched(), cleanName() (+16 more)
-
-### Community 135 - "Community 135"
-Cohesion: 0.16
-Nodes (25): cell(), Content(), d(), preview(), BAND_NAME, BandBadge(), bandChange(), bandText() (+17 more)
-
-### Community 136 - "Community 136"
-Cohesion: 0.17
-Nodes (25): HR_KINDS, KIND_INFO, SLA_DEFAULTS, active(), copy(), currentRules(), defaultRules(), fail() (+17 more)
-
-### Community 137 - "Community 137"
-Cohesion: 0.16
-Nodes (25): approved(), asked, field(), linkBack(), listed(), missingMonthText(), monthLabel(), openAbsence() (+17 more)
-
-### Community 138 - "Community 138"
-Cohesion: 0.18
-Nodes (24): BUTTON_LABEL, CONDITION_OPTIONS, DONE_TEXT, full(), MODE_OPTIONS, optionsOf(), overrideField, PRIMARY (+16 more)
-
-### Community 139 - "Community 139"
-Cohesion: 0.18
-Nodes (21): active(), appCounts(), appOf(), box(), checkSettings(), clean(), connectApp(), connectedApp() (+13 more)
-
-### Community 140 - "Community 140"
-Cohesion: 0.19
-Nodes (22): active(), CATALOG_KINDS, catalogFor(), catalogGroups(), change(), check(), fail(), lastChanged() (+14 more)
-
-### Community 141 - "Community 141"
-Cohesion: 0.09
-Nodes (21): decider(), approve(), submit(), showEmployerBox(), CALENDAR, DIRECTORY, LEARNING, ORG_CHART (+13 more)
-
-### Community 142 - "Community 142"
-Cohesion: 0.21
-Nodes (18): NovaSettings(), Settings(), T1_COLUMNS, T1_ROWS(), AboutApp(), Buttons(), changedWords(), CompanyDetails() (+10 more)
-
-### Community 143 - "Community 143"
-Cohesion: 0.21
-Nodes (22): active(), actorName(), areaOf(), auditCsv(), auditRows(), byName(), CSV_COLS, fail() (+14 more)
-
-### Community 144 - "Community 144"
 Cohesion: 0.19
 Nodes (22): active(), allArticles(), BODY_MAX, box(), byTitle(), copy(), dBox(), deflectionCount() (+14 more)
 
-### Community 145 - "Community 145"
-Cohesion: 0.13
-Nodes (18): ABOUT, POLICIES, RT3_GROUPS, find(), GROUP_DOM, pageLook(), INFO, PL1_NAV (+10 more)
+### Community 133 - "Community 133"
+Cohesion: 0.16
+Nodes (23): advanceVoucher(), claimItem(), claimVouchers(), deductionItem(), earningItem(), guidOf(), item(), makeVoucher() (+15 more)
 
-### Community 146 - "Community 146"
-Cohesion: 0.15
-Nodes (21): readChosen(), ascii(), checkFile(), cleanName(), EXT_TYPE, extensionOf(), fail(), hiddenContent() (+13 more)
+### Community 134 - "Community 134"
+Cohesion: 0.16
+Nodes (21): ERROR_WORDS, LANG_WORD, MIC_BLOCKED, norm(), noVoiceMessage(), offline(), pickVoice(), plain() (+13 more)
 
-### Community 147 - "Community 147"
-Cohesion: 0.13
-Nodes (20): STAGE_NAME, amountInput, categorySelect, chainList, clearError(), currentAmount(), dateInput, FIELD (+12 more)
+### Community 135 - "Community 135"
+Cohesion: 0.16
+Nodes (20): cell(), ReportList(), Reports(), Run(), TONE_DOM, RT3_GROUPS, GROUP_DOM, BY_REPORT_GROUP (+12 more)
 
-### Community 148 - "Community 148"
+### Community 136 - "Community 136"
+Cohesion: 0.26
+Nodes (21): monthLabel(), now(), pct(), SalaryPlan(), slabRows(), slabText(), TaxExplain(), ctcFor() (+13 more)
+
+### Community 137 - "Community 137"
+Cohesion: 0.18
+Nodes (18): csvText(), dateValue(), dayText(), download(), exportTable(), INR(), moneyValue(), MONTHS (+10 more)
+
+### Community 138 - "Community 138"
+Cohesion: 0.23
+Nodes (20): anniversary(), dayNo(), depreciation(), disposalFigures(), engine(), accRaw(), fullOn(), lifeYear() (+12 more)
+
+### Community 139 - "Community 139"
 Cohesion: 0.21
 Nodes (19): active(), addMyDocument(), box(), clean(), DOCS_MAX, EXPIRING_DAYS, expiringDocuments(), fail() (+11 more)
 
-### Community 149 - "Community 149"
+### Community 140 - "Community 140"
 Cohesion: 0.21
-Nodes (19): baseDark(), baseLight(), chartOrder(), contrast(), DARK, DEFAULT_ACCENT, derive(), hslToHex() (+11 more)
+Nodes (19): copy(), createOffice(), deactivateOffice(), EDITABLE, fail(), headOffice(), manager(), OFFICE_RADIUS (+11 more)
+
+### Community 141 - "Community 141"
+Cohesion: 0.18
+Nodes (16): COMPANY, companyInitial(), signInAs(), clearError(), DEMO_USERS, escapeHtml(), MAIN, PublicPage() (+8 more)
+
+### Community 142 - "Community 142"
+Cohesion: 0.18
+Nodes (19): cache, clean(), DEFAULTS, emit(), getRaw(), key(), LANGS, listeners (+11 more)
+
+### Community 143 - "Community 143"
+Cohesion: 0.22
+Nodes (18): Settings(), admin(), compOffRule(), copy(), DEFAULT_COMP_OFF, DEFAULT_LATE_POLICY, DEFAULT_SHIFT_RULES_FROM, entry() (+10 more)
+
+### Community 144 - "Community 144"
+Cohesion: 0.24
+Nodes (18): getChecklist(), requiredOpen(), tasksFrom(), startExitPlan(), box(), copy(), DONE_KIND, fail() (+10 more)
+
+### Community 145 - "Community 145"
+Cohesion: 0.18
+Nodes (16): context(), peopleIndex(), readDays(), applyRow(), COLUMNS, context(), LEAVE_BALANCES_FORM, notes() (+8 more)
+
+### Community 146 - "Community 146"
+Cohesion: 0.14
+Nodes (15): LIST_KEYS, bare(), buildSeedPack(), checkSeedPack(), countsOf(), DROP, FORBIDDEN, SEED_KIND (+7 more)
+
+### Community 147 - "Community 147"
+Cohesion: 0.20
+Nodes (14): INTER_BOLD, INTER_REGULAR, clean(), draw(), pairs(), readSheet(), sheetPdf(), visible() (+6 more)
+
+### Community 148 - "Community 148"
+Cohesion: 0.20
+Nodes (17): active(), cellOf(), DATE_KEYS, dayNumberOf(), EXPORT_LIMIT, EXPORT_MODULES, exportColumns(), exportFile() (+9 more)
+
+### Community 149 - "Community 149"
+Cohesion: 0.16
+Nodes (15): attentionItems(), dashCounts(), dashPlan(), dashTiles(), LISTS, num(), payrollState(), plural() (+7 more)
 
 ### Community 150 - "Community 150"
-Cohesion: 0.19
-Nodes (19): dayWords(), FileField(), ImportBlock(), many(), MastersSheet(), ReconcileSheet(), Warnings(), inrPaise() (+11 more)
+Cohesion: 0.29
+Nodes (16): active(), BELL_MODES, bellMode(), companyOn(), eventOf(), eventsFor(), fail(), mayManageNotifications() (+8 more)
 
 ### Community 151 - "Community 151"
-Cohesion: 0.19
-Nodes (19): active(), calendarItems(), calendarPeople(), calendarScopes(), fail(), isApprover(), isLeap(), LAYER_ORDER (+11 more)
+Cohesion: 0.21
+Nodes (15): admin(), copy(), DEFAULT_LEAVE_FROM, DEFAULT_STATUTORY_FROM, entry(), fail(), isDay(), isMonth() (+7 more)
 
 ### Community 152 - "Community 152"
-Cohesion: 0.24
-Nodes (18): inAudience(), allEvents(), answersFor(), box, calendarEvents(), cancelEvent(), deleteEvent(), EVENT_STATUS (+10 more)
+Cohesion: 0.13
+Nodes (9): raw(), dir, fields(), mem, mods, NOW, out, ROOT (+1 more)
 
 ### Community 153 - "Community 153"
-Cohesion: 0.28
-Nodes (17): active(), BELL_MODES, bellMode(), bellOn(), companyOn(), eventOf(), eventsFor(), fail() (+9 more)
+Cohesion: 0.27
+Nodes (14): accountOf(), fail(), lockedOnly(), mayUnlock(), pendingUnlockRequests(), resolveUnlockRequest(), stillLocked(), unlockRequestItem() (+6 more)
 
 ### Community 154 - "Community 154"
-Cohesion: 0.23
-Nodes (17): attr(), colName(), colOf(), dec(), directory(), ENT, esc(), fail() (+9 more)
+Cohesion: 0.15
+Nodes (9): clearError(), departmentName(), form, role, save(), SAVED, showError(), STATUS (+1 more)
 
 ### Community 155 - "Community 155"
-Cohesion: 0.32
-Nodes (15): Directory(), NONE, PersonCard(), active(), DIRECTORY_COLUMNS, directoryChoices(), directoryColumns(), directoryCsv() (+7 more)
-
-### Community 156 - "Community 156"
-Cohesion: 0.24
-Nodes (15): accountOf(), fail(), lockedOnly(), mayUnlock(), pendingUnlockRequests(), resolveUnlockRequest(), stillLocked(), unlockRequestItem() (+7 more)
-
-### Community 157 - "Community 157"
-Cohesion: 0.18
-Nodes (17): cancelsOf(), isBalanced(), reconcile(), compareVouchers(), compareWithTally(), historyNow(), holds(), inScope() (+9 more)
-
-### Community 158 - "Community 158"
 Cohesion: 0.29
 Nodes (14): showSavedTheme(), themeRadios, announce(), applyAccent(), applyTheme(), deviceScheme(), loadTheme(), onAppearanceChange() (+6 more)
 
+### Community 156 - "Community 156"
+Cohesion: 0.24
+Nodes (14): CAP(), DAY_STATUS, DURATION, hours2(), iso(), monthsIn(), otColumns(), overlaps() (+6 more)
+
+### Community 157 - "Community 157"
+Cohesion: 0.32
+Nodes (12): active(), DIRECTORY_COLUMNS, directoryChoices(), directoryColumns(), directoryCsv(), directoryRows(), HR_COLUMNS, isPeople() (+4 more)
+
+### Community 158 - "Community 158"
+Cohesion: 0.22
+Nodes (12): ASK_VERB, HINGLISH, inLang(), PHRASES, RAISE_VERB, SAY, sentences(), toEnglish() (+4 more)
+
 ### Community 159 - "Community 159"
-Cohesion: 0.16
-Nodes (14): askedTicket(), MyTickets(), PRIORITY_TONE, STATUS_TONE, Suggestions(), Words(), GRIEVANCE, HELPDESK_CATEGORIES (+6 more)
+Cohesion: 0.35
+Nodes (12): SOURCES, applications(), base(), hiringFunnel(), offerAcceptance(), openings(), openPositions(), SENT (+4 more)
 
 ### Community 160 - "Community 160"
-Cohesion: 0.13
-Nodes (7): dateFilters, daysBetween(), deptName(), FT1_DEFS, FT1_GROUPS, LIVE_EXIT, nameOf()
+Cohesion: 0.29
+Nodes (11): ColumnsButton(), ExportMenu(), Field(), FilterChips(), FiltersButton(), FORMATS, Icon(), SortControl() (+3 more)
 
 ### Community 161 - "Community 161"
-Cohesion: 0.23
-Nodes (11): Cell(), Content(), hueOf(), HUES, initials(), KIND_WORD, Roster(), SHORT (+3 more)
-
-### Community 162 - "Community 162"
-Cohesion: 0.26
-Nodes (12): subscribePrefs(), apply(), fadeOnce(), listeners, NAV_KEY, read(), setWide(), storedChoice() (+4 more)
-
-### Community 163 - "Community 163"
-Cohesion: 0.21
-Nodes (10): ALL_LOCATION_PERMISSIONS, ALL_PERMISSIONS, LOCATION_PERMISSIONS, PERMISSIONS, ADMIN_HELD_BACK, LOCATION_GRANTS, ROLE_KEYS, SELF_SERVICE (+2 more)
-
-### Community 164 - "Community 164"
-Cohesion: 0.39
-Nodes (10): copy(), createCollection(), add(), commit(), get(), getAll(), loadBox(), remove() (+2 more)
-
-### Community 165 - "Community 165"
-Cohesion: 0.17
-Nodes (7): active(), copy(), OPTIONS, optionWords(), SECTION_KEYS, SECTIONS, MB
-
-### Community 166 - "Community 166"
 Cohesion: 0.33
 Nodes (11): addBack(), addMore(), cellKinds(), DETAIL_PAGES, headText(), initPhone(), isActions(), labelTable() (+3 more)
 
-### Community 167 - "Community 167"
+### Community 162 - "Community 162"
+Cohesion: 0.18
+Nodes (9): CsvExport, DECIDED, DECISION_LABEL, DECISION_ORDER, DONE_IS_APPROVED, ICON, MAP, MODULE_LABEL (+1 more)
+
+### Community 163 - "Community 163"
+Cohesion: 0.33
+Nodes (10): COMPANY_LIMITS, companyName(), copy(), fail(), fieldProblem(), FIELDS, getCompanyProfile(), loadBox() (+2 more)
+
+### Community 164 - "Community 164"
+Cohesion: 0.27
+Nodes (9): detachedRows(), Row(), tdClass(), text(), cardColumns(), cellKinds(), labelTable(), MoreButton() (+1 more)
+
+### Community 165 - "Community 165"
 Cohesion: 0.33
 Nodes (7): Select(), choose(), hide(), onKeyDown(), show(), typeAhead(), Svg()
 
+### Community 166 - "Community 166"
+Cohesion: 0.36
+Nodes (8): cellXml(), colName(), esc(), excelDay(), STYLE, stylesXml(), writeTableXlsx(), XLSX_FORMATS
+
+### Community 167 - "Community 167"
+Cohesion: 0.31
+Nodes (8): AUDIT_KINDS, empty(), eventsFor(), read(), fail(), mayChangeNovaSettings(), novaVoiceEnabled(), setNovaVoice()
+
 ### Community 168 - "Community 168"
 Cohesion: 0.36
-Nodes (9): COMPANY_LIMITS, copy(), fail(), fieldProblem(), FIELDS, getCompanyProfile(), loadBox(), SEED (+1 more)
+Nodes (8): axisFormat(), group, inr(), inrCompact(), one, sign(), upTo1, upTo2
 
 ### Community 169 - "Community 169"
-Cohesion: 0.31
-Nodes (8): CSV_LIMITS, decodeText(), RFC-4180, protectCell(), quote(), toCsv(), tooMany(), utf8()
+Cohesion: 0.36
+Nodes (7): drawNovaFavicon(), faviconSvg(), hex(), resolved(), startNovaFavicon(), BARS, N_PATH
 
 ### Community 170 - "Community 170"
 Cohesion: 0.36
 Nodes (8): KEPT, KEPT_PREFIXES, keptKey(), keys(), leftBehind(), resetEverything(), clearFileBytes(), resetMailOutbox()
 
 ### Community 171 - "Community 171"
+Cohesion: 0.38
+Nodes (5): clampView(), IndiaPlot(), STATE_NAMES, [, , W, H], ZoomButton()
+
+### Community 172 - "Community 172"
 Cohesion: 0.33
 Nodes (3): LEAVE_BALANCES, LEAVE_REQUESTS, LEAVE_TYPES
 
+### Community 173 - "Community 173"
+Cohesion: 0.70
+Nodes (4): createdOnOf(), officeDayOf(), read(), recordCreated()
+
 ### Community 174 - "Community 174"
-Cohesion: 1.00
-Nodes (3): closeAllDropdowns(), initDropdowns(), triggerOf()
+Cohesion: 0.60
+Nodes (4): allMail(), empty(), links, read()
 
 ## Knowledge Gaps
-- **3 isolated node(s):** `RFC-4180`, `RFC-4180`, `../../../THIRD-PARTY-NOTICES.txt?raw`
-  These have ≤1 connection - possible missing edges. (Counts symbols only; 1546 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **3 isolated node(s):** `RFC-4180`, `../../../THIRD-PARTY-NOTICES.txt?raw`, `RFC-4180`
+  These have ≤1 connection - possible missing edges. (Counts symbols only; 1561 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **3 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `getUser()` connect `Community 112` to `Community 0`, `Community 1`, `Community 2`, `Community 3`, `Community 4`, `Community 5`, `Community 6`, `Community 7`, `Community 8`, `Community 9`, `Community 10`, `Community 11`, `Community 12`, `Community 13`, `Community 16`, `Community 17`, `Community 18`, `Community 19`, `Community 20`, `Community 21`, `Community 22`, `Community 23`, `Community 25`, `Community 27`, `Community 28`, `Community 29`, `Community 32`, `Community 33`, `Community 36`, `Community 37`, `Community 38`, `Community 39`, `Community 40`, `Community 41`, `Community 42`, `Community 43`, `Community 44`, `Community 45`, `Community 46`, `Community 47`, `Community 48`, `Community 49`, `Community 50`, `Community 51`, `Community 52`, `Community 53`, `Community 55`, `Community 57`, `Community 58`, `Community 59`, `Community 61`, `Community 62`, `Community 63`, `Community 64`, `Community 65`, `Community 66`, `Community 67`, `Community 68`, `Community 69`, `Community 71`, `Community 72`, `Community 73`, `Community 74`, `Community 75`, `Community 77`, `Community 78`, `Community 79`, `Community 82`, `Community 83`, `Community 85`, `Community 86`, `Community 87`, `Community 89`, `Community 90`, `Community 91`, `Community 92`, `Community 93`, `Community 94`, `Community 95`, `Community 96`, `Community 98`, `Community 100`, `Community 101`, `Community 102`, `Community 105`, `Community 106`, `Community 107`, `Community 109`, `Community 110`, `Community 111`, `Community 114`, `Community 115`, `Community 116`, `Community 117`, `Community 118`, `Community 120`, `Community 121`, `Community 122`, `Community 123`, `Community 125`, `Community 126`, `Community 127`, `Community 128`, `Community 131`, `Community 132`, `Community 136`, `Community 137`, `Community 138`, `Community 139`, `Community 140`, `Community 142`, `Community 143`, `Community 144`, `Community 147`, `Community 148`, `Community 151`, `Community 153`, `Community 155`, `Community 156`, `Community 157`, `Community 160`, `Community 165`, `Community 168`?**
-  _High betweenness centrality (0.140) - this node is a cross-community bridge._
-- **What connects `RFC-4180`, `RFC-4180`, `../../../THIRD-PARTY-NOTICES.txt?raw` to the rest of the system?**
+- **Why does `getUser()` connect `Community 19` to `Community 0`, `Community 1`, `Community 2`, `Community 3`, `Community 4`, `Community 5`, `Community 6`, `Community 7`, `Community 8`, `Community 10`, `Community 11`, `Community 12`, `Community 13`, `Community 14`, `Community 15`, `Community 16`, `Community 17`, `Community 18`, `Community 20`, `Community 21`, `Community 22`, `Community 23`, `Community 24`, `Community 25`, `Community 26`, `Community 27`, `Community 28`, `Community 29`, `Community 30`, `Community 31`, `Community 32`, `Community 33`, `Community 35`, `Community 36`, `Community 38`, `Community 39`, `Community 42`, `Community 43`, `Community 44`, `Community 45`, `Community 47`, `Community 49`, `Community 50`, `Community 51`, `Community 52`, `Community 53`, `Community 54`, `Community 55`, `Community 56`, `Community 57`, `Community 58`, `Community 59`, `Community 60`, `Community 61`, `Community 62`, `Community 63`, `Community 64`, `Community 65`, `Community 66`, `Community 67`, `Community 68`, `Community 70`, `Community 71`, `Community 72`, `Community 73`, `Community 74`, `Community 75`, `Community 76`, `Community 77`, `Community 78`, `Community 79`, `Community 80`, `Community 82`, `Community 84`, `Community 85`, `Community 87`, `Community 88`, `Community 89`, `Community 90`, `Community 91`, `Community 92`, `Community 93`, `Community 94`, `Community 95`, `Community 96`, `Community 97`, `Community 99`, `Community 100`, `Community 101`, `Community 102`, `Community 104`, `Community 105`, `Community 107`, `Community 108`, `Community 109`, `Community 111`, `Community 113`, `Community 114`, `Community 115`, `Community 116`, `Community 117`, `Community 120`, `Community 121`, `Community 122`, `Community 123`, `Community 128`, `Community 132`, `Community 133`, `Community 139`, `Community 140`, `Community 143`, `Community 144`, `Community 148`, `Community 150`, `Community 151`, `Community 153`, `Community 154`, `Community 157`, `Community 163`, `Community 167`?**
+  _High betweenness centrality (0.114) - this node is a cross-community bridge._
+- **What connects `RFC-4180`, `../../../THIRD-PARTY-NOTICES.txt?raw`, `RFC-4180` to the rest of the system?**
   _3 weakly-connected nodes found - possible missing edges._
 - **Should `Community 0` be split into smaller, more focused modules?**
-  _Cohesion score 0.02954014249105911 - nodes in this community are weakly interconnected._
-- **Why does `logEvent()` connect `Community 13` to `Community 1`, `Community 2`, `Community 17`, `Community 18`, `Community 23`, `Community 28`, `Community 29`, `Community 31`, `Community 33`, `Community 35`, `Community 36`, `Community 42`, `Community 43`, `Community 46`, `Community 47`, `Community 48`, `Community 50`, `Community 52`, `Community 53`, `Community 57`, `Community 59`, `Community 61`, `Community 62`, `Community 65`, `Community 66`, `Community 68`, `Community 69`, `Community 71`, `Community 72`, `Community 73`, `Community 74`, `Community 75`, `Community 77`, `Community 78`, `Community 80`, `Community 81`, `Community 82`, `Community 85`, `Community 86`, `Community 87`, `Community 88`, `Community 89`, `Community 91`, `Community 92`, `Community 93`, `Community 94`, `Community 96`, `Community 98`, `Community 99`, `Community 100`, `Community 101`, `Community 102`, `Community 105`, `Community 106`, `Community 107`, `Community 110`, `Community 112`, `Community 114`, `Community 115`, `Community 116`, `Community 117`, `Community 118`, `Community 119`, `Community 120`, `Community 121`, `Community 122`, `Community 123`, `Community 124`, `Community 125`, `Community 126`, `Community 127`, `Community 128`, `Community 131`, `Community 132`, `Community 134`, `Community 136`, `Community 138`, `Community 139`, `Community 140`, `Community 142`, `Community 143`, `Community 144`, `Community 148`, `Community 151`, `Community 152`, `Community 153`, `Community 155`, `Community 157`, `Community 165`?**
-  _High betweenness centrality (0.042) - this node is a cross-community bridge._
+  _Cohesion score 0.017924528301886792 - nodes in this community are weakly interconnected._
+- **Why does `logEvent()` connect `Community 96` to `Community 3`, `Community 5`, `Community 9`, `Community 10`, `Community 11`, `Community 14`, `Community 17`, `Community 18`, `Community 19`, `Community 21`, `Community 22`, `Community 23`, `Community 25`, `Community 26`, `Community 27`, `Community 32`, `Community 35`, `Community 37`, `Community 39`, `Community 41`, `Community 44`, `Community 45`, `Community 47`, `Community 50`, `Community 51`, `Community 52`, `Community 53`, `Community 54`, `Community 55`, `Community 57`, `Community 59`, `Community 60`, `Community 61`, `Community 62`, `Community 63`, `Community 64`, `Community 65`, `Community 66`, `Community 67`, `Community 70`, `Community 71`, `Community 73`, `Community 74`, `Community 75`, `Community 77`, `Community 78`, `Community 82`, `Community 85`, `Community 87`, `Community 88`, `Community 89`, `Community 91`, `Community 94`, `Community 97`, `Community 99`, `Community 100`, `Community 106`, `Community 107`, `Community 108`, `Community 109`, `Community 113`, `Community 114`, `Community 115`, `Community 116`, `Community 117`, `Community 118`, `Community 120`, `Community 121`, `Community 122`, `Community 125`, `Community 129`, `Community 131`, `Community 132`, `Community 137`, `Community 139`, `Community 144`, `Community 146`, `Community 147`, `Community 148`, `Community 150`, `Community 167`?**
+  _High betweenness centrality (0.045) - this node is a cross-community bridge._
 - **Should `Community 1` be split into smaller, more focused modules?**
-  _Cohesion score 0.04754913568553161 - nodes in this community are weakly interconnected._
-- **Why does `formatDay()` connect `Community 10` to `Community 0`, `Community 1`, `Community 2`, `Community 3`, `Community 4`, `Community 5`, `Community 6`, `Community 7`, `Community 8`, `Community 9`, `Community 135`, `Community 11`, `Community 12`, `Community 13`, `Community 142`, `Community 137`, `Community 14`, `Community 18`, `Community 20`, `Community 22`, `Community 23`, `Community 150`, `Community 30`, `Community 159`, `Community 32`, `Community 161`, `Community 35`, `Community 37`, `Community 38`, `Community 40`, `Community 41`, `Community 44`, `Community 47`, `Community 50`, `Community 51`, `Community 52`, `Community 53`, `Community 55`, `Community 58`, `Community 63`, `Community 64`, `Community 65`, `Community 66`, `Community 68`, `Community 75`, `Community 76`, `Community 79`, `Community 80`, `Community 81`, `Community 85`, `Community 86`, `Community 92`, `Community 95`, `Community 97`, `Community 98`, `Community 101`, `Community 103`, `Community 104`, `Community 105`, `Community 116`, `Community 119`?**
-  _High betweenness centrality (0.035) - this node is a cross-community bridge._
+  _Cohesion score 0.021764477263894286 - nodes in this community are weakly interconnected._
+- **Why does `formatDay()` connect `Community 7` to `Community 128`, `Community 1`, `Community 2`, `Community 3`, `Community 4`, `Community 5`, `Community 6`, `Community 135`, `Community 8`, `Community 9`, `Community 10`, `Community 11`, `Community 12`, `Community 136`, `Community 14`, `Community 15`, `Community 16`, `Community 143`, `Community 17`, `Community 18`, `Community 20`, `Community 149`, `Community 13`, `Community 23`, `Community 25`, `Community 27`, `Community 28`, `Community 29`, `Community 0`, `Community 33`, `Community 35`, `Community 37`, `Community 38`, `Community 40`, `Community 42`, `Community 43`, `Community 44`, `Community 49`, `Community 52`, `Community 56`, `Community 57`, `Community 58`, `Community 59`, `Community 60`, `Community 61`, `Community 63`, `Community 67`, `Community 68`, `Community 71`, `Community 72`, `Community 76`, `Community 79`, `Community 84`, `Community 88`, `Community 90`, `Community 92`, `Community 96`, `Community 99`, `Community 103`, `Community 104`, `Community 111`, `Community 122`, `Community 127`?**
+  _High betweenness centrality (0.042) - this node is a cross-community bridge._
 - **Should `Community 2` be split into smaller, more focused modules?**
-  _Cohesion score 0.027562189054726367 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.024404761904761905 - nodes in this community are weakly interconnected._

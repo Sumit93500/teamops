@@ -283,7 +283,7 @@ if (ONLY.includes("E")) {
   check("E3", "the card for the shift change: the date in words, now and asked for", /15 Dec/.test(card) && /Asked for Early/.test(card) && /Now General/.test(card) && !ISO.test(card), card);
   await go(n, "dashboard/employee.html", "mgr");
   const dash = await n.t.evaluate(() => ({ needs: document.querySelector("#dash-attention")?.innerText ?? "", count: document.querySelector('nav a[href$="approvals-inbox.html"]')?.innerText ?? "" }));
-  check("E4", "Sneha's dashboard: Needs you counts the waiting approvals (the fix and the shift change among them); the sidebar's count agrees", /approvals? (is|are) waiting for you/.test(dash.needs) && (await n.t.evaluate(() => { const m = document.querySelector("#dash-attention")?.innerText.match(/(\d+) approvals? (is|are) waiting/); const s = document.querySelector('nav a[href$="approvals-inbox.html"]')?.innerText.match(/\d+/); return m && s && m[1] === s[0]; })), j(dash));
+  check("E4", "Sneha's dashboard: the block under the greeting counts the waiting approvals (FIN A4; the fix and the shift change among them); the sidebar's count agrees", (await n.t.evaluate(() => { const m = document.querySelector("#dash-waiting-count")?.textContent.match(/\d+/); const s = document.querySelector('nav a[href$="approvals-inbox.html"]')?.innerText.match(/\d+/); return Boolean(m && s && m[0] === s[0]); })), j(dash));
   await go(n, "dashboard/employee.html", "emp");
   check("E5", "Arjun's Do next: Attendance requests with his one open request", (await n.t.evaluate(() => document.querySelector('[data-tile="attRequests"]')?.getAttribute("aria-label"))) === "Attendance requests, 1");
   await n.ctx.close();

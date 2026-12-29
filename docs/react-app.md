@@ -305,4 +305,13 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
   mapping's list and warning, the departments; C the comparison sheet and its CSV; W who may; S 24 screens and reduced motion; Z no page error;
   `tests/live/react/tl2.mjs` (SAMPLES=1 writes [samples](samples); the data is tl1's fixture). Three mutants, all caught. See
   [tally.md](tally.md).
+- **finr (FIN, the hand-test findings; fin.mjs stays the Finance parity harness):** D the data (the leave rules and their defaults, short
+  leave once a month with no balance used, the 60-day claim rule and Late claim, Request cancellation for leave and claims, approverName,
+  task delete rights and who completed a task, joinee-only onboarding tasks, the worked-out last day, the asset in My assets, decision notices
+  read once, a far check-out taken and flagged); G the forms guard (`tests/live/react/forms-guard.mjs`: no private override, every Modal's
+  actions in the fixed footer, also rt3 H4); B the five first screens, cards that open, the approvals block, numbers that open their rows; P
+  the lists (session-only filters, the sort arrow and a phone's Sort, category tabs, rows that open, the history tab) and the pages of items
+  C and D; F every sheet at 1280, 1024 and 412 in a 700 px window, light and dark; N every decision reaches its requester (the declined
+  withdrawal's notice, row and pill); W the banner follows a chosen accent with the festival's decorations moving, contrast for every swatch;
+  S 48 screens; E no page error; `tests/live/react/finr.mjs`. Eleven mutants, all caught (notes/fin-wip/scripts/mutants.py).
 - **node_modules:** `tools/modules_guard.py` (see [../CLAUDE.md](../CLAUDE.md)); `tests/live/modguard.mjs`.

@@ -20,6 +20,8 @@ import { ConditionBadge, WarrantyText, categoryLabel, dayText, PATH } from "../u
 import { RequestAssetDialog, RequestReturnDialog, IT_STATUS } from "../ui/assetRequests.jsx";
 
 const PAGE = "inventory/my-assets.html";
+// FIN (E21): an asset is the viewer's when the own view says so (heldByYou) or the full view names them as its holder
+export const heldByMe = (a, userId) => Boolean(a.heldByYou) || (a.status === "assigned" && a.holderId === userId);
 
 export default function MyAssets() {
   const { userId } = useSession();
@@ -30,7 +32,9 @@ export default function MyAssets() {
     mine: listAssets(userId), history: assignmentsOf(userId, userId),
     asks: requestsFor(userId, { mine: true }).filter((r) => r.type === "asset-request" || r.type === "asset-return"),
   }), [userId]);
-  const now = d.mine.filter((a) => a.heldByYou);
+  // FIN (E21): listAssets gives assets:view-all viewers (HR, Finance, IT, the Admin) the full view, which has status and holderId but no
+  // heldByYou, so an asset issued to them from a request never showed here. Theirs is the one assigned to them.
+  const now = d.mine.filter((a) => heldByMe(a, userId));
   const past = d.history.filter((r) => r.to);
   const open = d.asks.filter((r) => !["done", "cancelled"].includes(r.status));
   const asking = (tag) => d.asks.some((r) => r.type === "asset-return" && r.payload?.assetTag === tag && !["done", "cancelled", "rejected"].includes(r.status));

@@ -1,6 +1,7 @@
 // Helpdesk (HD1): HR's queue at /pages/helpdesk/queue.html (helpdesk:manage; People group). Tickets this person may see (grievances only
 // with helpdesk:grievances), filters, take-it, and the settings: due days by category and canned replies.
 import { useState } from "react";
+import { ListCats } from "../ui/requestCats.jsx";   // FIN 6: the category tabs
 import { Link } from "react-router-dom";
 import { queueTickets, queueSummary, assignTicket, agentsFor, helpdeskSettings, setDueDays, saveCannedReply, removeCannedReply, HELPDESK_CATEGORIES, TICKET_PRIORITIES, TICKET_STATUS, DUE_MAX, TEXT_MAX } from "../../../assets/js/data/helpdesk.js";
 import { ticketLabel, ticketIdFrom, SALARY_REASONS } from "../../../assets/js/data/helpdesk.js";   // FT1
@@ -32,6 +33,7 @@ function Queue() {
   const set = (k) => (v) => setF((s) => ({ ...s, [k]: v }));
   const all = useData(() => queueTickets(userId, { status: f.status, category: f.category, priority: f.priority, assignee: f.assignee, overdue: f.overdue === "yes", salary: f.salary, salaryReason: f.salary ? f.salaryReason : "" }) ?? [], [userId, f]);
   const people = useData(() => agentsFor("Other"), []);
+  const anyCat = useData(() => queueTickets(userId, { status: f.status, category: "", priority: f.priority, assignee: f.assignee, overdue: f.overdue === "yes", salary: f.salary, salaryReason: f.salary ? f.salaryReason : "" }) ?? [], [userId, f.status, f.priority, f.assignee, f.overdue, f.salary, f.salaryReason]);   // FIN 6
   const asId = ticketIdFrom(f.q);   // FT1: HD-0042, HD-42, #42 or 42
   const rows = all.filter((t) => t.id === asId || `${t.id} ${ticketLabel(t.id)} ${t.subject} ${t.requesterName}`.toLowerCase().includes(f.q.trim().toLowerCase()));
   const take = (t) => { const r = assignTicket(userId, t.id, userId); if (!r.ok) { toast(r.error, "danger"); return; } bump(); toast(`${ticketLabel(t.id)} is yours.`, "success"); };
@@ -56,6 +58,7 @@ function Queue() {
         <button type="button" className={`status-chip${f.salary ? " is-on" : ""}`} id="queue-salary" aria-pressed={String(f.salary)} onClick={() => setF((s) => ({ ...s, salary: !s.salary, salaryReason: "" }))}>Salary</button>
         {f.salary && <FilterSelect label="What is wrong" value={f.salaryReason} onChange={set("salaryReason")} options={opts(SALARY_REASONS.map((x) => [x, x]))} allLabel="Any reason" />}
       </FilterBar>
+      <ListCats id="helpdesk-queue" rows={anyCat} catOf={(t) => t.category} value={f.category} onChange={set("category")} />
       <Table bare tableClass="table table--fit" columns={columns} rows={rows} rowKey={(t) => t.id} rowProps={(t) => ({ "data-ticket": t.id })} empty="No tickets match these filters." />
     </Card>
   );

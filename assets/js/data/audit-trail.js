@@ -125,6 +125,9 @@ export const AUDIT_KINDS = [
   "tally-export-created",
   // TL2: data/tally-store.js (counts only: never a ledger, a voucher or an amount)
   "tally-masters-imported", "tally-reconciled",
+  // FIN: data/leave-rules.js (which rules changed; a short leave's id, day and part), the cancellation of an approved leave or claim
+  // (leave-store.js, expenses-store.js: the id and the decision, never the reason's words), a task deleted by the person who gave it (todo)
+  "leave-rules-changed", "short-leave-taken", "short-leave-cancelled", "cancel-requested", "cancel-approved", "cancel-rejected", "task-deleted",
 ];
 export const AUDIT_LABEL = {
   "report-disabled": "Report turned off", "report-enabled": "Report turned on", "report-recommended": "Report marked recommended",   // AD1
@@ -260,6 +263,8 @@ export const AUDIT_LABEL = {
   "wish-sent": "Wishes sent",   // CE1 (Round B)
   "tally-export-created": "Tally file made",   // TL1
   "tally-masters-imported": "Tally ledger list read", "tally-reconciled": "Compared with Tally",   // TL2
+  "leave-rules-changed": "Leave rules changed", "short-leave-taken": "Short leave taken", "short-leave-cancelled": "Short leave cancelled",   // FIN
+  "cancel-requested": "Cancellation asked", "cancel-approved": "Cancellation approved", "cancel-rejected": "Cancellation refused", "task-deleted": "Task deleted",
 };
 
 const empty = () => ({ version: 1, nextNum: 1, events: [] });

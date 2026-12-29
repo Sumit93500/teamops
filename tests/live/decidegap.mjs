@@ -229,7 +229,7 @@ const pagesNow = walk("./html-pre14A").filter((f) => f.endsWith(".html"));   // 
 check("X2", "no page and no css changed", j(pagesNow) === j(walk("./html-pre12J").filter((p) => p.endsWith(".html"))) && pagesNow.every((p) => srcAt("./html-pre12W", p) === srcAt("./html-pre12J", p))
   && walk("./css-pre12J").every((p) => srcAt("./css-pre13U", p) /* Round 13U (layout; was the live css): read from the frozen css-pre13U (office-os cad5061); the live css: cssguard.mjs C1-C3 */ === srcAt("./css-pre12J", p)));
 const now = srcAt("./js", "data/leave-store.js"), pre = srcAt("./js-pre12J", "data/leave-store.js");
-check("X3", "CRLF with no final newline; no import changed", !now.endsWith("\n") && !/(^|[^\r])\n/.test(now) && j(now.match(/^import .*$/gm).filter((l) => !/"\.\/(approvers|workflow-settings)\.js"/.test(l)) /* MG1 (layout; MG1 imports data/approvers.js); AD2 (layout; data/workflow-settings.js) */) === j(pre.match(/^import .*$/gm)));
+check("X3", "CRLF with no final newline; no import changed", !now.endsWith("\n") && !/(^|[^\r])\n/.test(now) && j(now.match(/^import .*$/gm).filter((l) => !/"\.\/(approvers|workflow-settings|audit-trail)\.js"/.test(l)) /* FIN (C15; data/audit-trail.js imports only core/storage, no cycle); MG1 (layout; MG1 imports data/approvers.js); AD2 (layout; data/workflow-settings.js) */) === j(pre.match(/^import .*$/gm)));
 const fnText = (s, name) => { const i = s.search(new RegExp(`(export )?function ${name}\\b`)); return i < 0 ? null : s.slice(i, s.indexOf("\r\n}\r\n", i)); };
 // P5 (2026-11-14) gave applyLeave an opts.policy on purpose (data/leave-policy.js's binding policy); X4 takes exactly those four
 // edits out (and requires all four) before comparing, so any other change to applyLeave still fails here.

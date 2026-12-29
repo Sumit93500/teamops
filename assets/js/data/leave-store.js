@@ -13,6 +13,7 @@ import { createChain, skippedEntry, CHAIN_STAGES } from "./approval-chain.js";
 import { joinedOn } from "./employment-period.js";   // F2b
 import { approverFor, noteEscalatedDecision } from "./approvers.js";   // MG1: used only inside functions (it reads this file back)
 import { workflowStamp, needsRejectNote } from "./workflow-settings.js";   // AD2: the rules in force when a request is sent (inside functions too)
+import { logEvent } from "./audit-trail.js";   // FIN: the cancellation of an approved request
 
 // allowance: days per period; null = no limit.
 export const LEAVE_POLICY = {
@@ -510,6 +511,78 @@ export function approvalChainFor(user) {
 
 // Did this person approve or reject this request at some stage?
 export const decidedBy = (request, userId) => request.history.some((h) => h.byUserId === userId && (h.decision === "approved" || h.decision === "rejected"));
+
+// ---------- FIN: the approver's name on a request, and cancelling an approved one ----------
+// approverName (new field; a request saved before has none, and shows the live name): who the request was waiting for when it was sent or
+// last moved on, as words. cancelRequest (new field; none on older requests): { reason, at, status "pending" | "approved" | "rejected",
+// approverName, decidedBy?, decidedAt?, note? }. After approval the person can't cancel; they ask, with a reason, and the approver decides.
+const CANCEL_MIN = 10;   // a reason of at least this many characters
+const cancelReasonProblem = (reason) => {
+  const t = String(reason ?? "").trim();
+  if (!t) return "Give a reason for the cancellation.";
+  if (t.length < CANCEL_MIN || !/[a-z]{3}/i.test(t) || /^(.)\1+$/.test(t.replace(/\s/g, ""))) return `Give a real reason, at least ${CANCEL_MIN} characters.`;
+  return null;
+};
+
+// Keeps the name of who the request waits for now on the request (after it is sent, and after each step). Nothing when it is unchanged.
+export function keepApproverName(requestId) {
+  const r = leave.get(requestId);
+  if (!r) return fail(`No leave request ${requestId}.`);
+  const name = currentApproverName(r);
+  if (!name || r.approverName === name) return { ok: true, record: r };
+  return leave.update(requestId, { approverName: name });
+}
+// Who gave the final approval (a person, or the Admin's own automatic one), or null.
+export const leaveFinalApproverOf = (r) => [...(r?.history ?? [])].reverse().find((h) => h.decision === "approved" || h.decision === "auto-approved")?.byUserId ?? null;
+// May this person decide the cancellation of this approved request? The one who approved it (while active), or HR or an Admin (leave:approve).
+// Never on their own request.
+export function mayDecideLeaveCancel(r, userId) {
+  const u = getUser(userId);
+  if (!r || !u || u.status === "inactive" || u.id === r.userId) return false;
+  return leaveFinalApproverOf(r) === u.id || chain.holds(r, "hr", u);
+}
+// The name shown as "Waiting for ..." on a cancellation: the approver's, else HR.
+const cancelApproverName = (r) => { const id = leaveFinalApproverOf(r); const u = id && id !== r.userId ? getUser(id) : null; return u && u.status !== "inactive" ? u.name : "HR"; };
+
+// The person asks to cancel their approved leave. Only while its first day is within the days a past day can still be explained
+// (PAST_DAY_WINDOW): after that the day is final for payroll.
+export function requestLeaveCancellation(requestId, userId, reason) {
+  const r = leave.get(requestId);
+  if (!r) return fail(`No leave request ${requestId}.`);
+  if (r.userId !== userId) return fail("Only the person who asked for this leave can ask to cancel it.");
+  if (r.status === "pending") return fail("This request is still pending: cancel it instead.");
+  if (r.status !== "approved") return fail(`This request is ${r.status}, so there is nothing to cancel.`);
+  if (r.cancelRequest?.status === "pending") return fail("You have already asked to cancel this leave.");
+  if (r.from < isoFromDayNumber(dayNumber(todayIso()) - PAST_DAY_WINDOW)) return fail(`This leave started more than ${PAST_DAY_WINDOW} days ago, so it can no longer be cancelled.`);
+  const problem = cancelReasonProblem(reason);
+  if (problem) return fail(problem, "reason");
+  const cancelRequest = { reason: String(reason).trim(), at: new Date().toISOString(), status: "pending", approverName: cancelApproverName(r) };
+  const res = leave.update(requestId, { cancelRequest });
+  if (res.ok) logEvent({ actorId: userId, userId, kind: "cancel-requested", detail: `Leave request ${r.id}` });
+  return res;
+}
+// decision "approve": the leave is cancelled (its days come back to the balance); "reject": it stays approved (a note is required).
+export function decideLeaveCancellation(requestId, deciderUserId, decision, note = "") {
+  const r = leave.get(requestId);
+  if (!r) return fail(`No leave request ${requestId}.`);
+  if (r.cancelRequest?.status !== "pending") return fail("Nobody has asked to cancel this leave.");
+  if (r.status !== "approved") return fail(`This request is already ${r.status}.`);
+  if (deciderUserId === r.userId) return fail("You can't decide the cancellation of your own leave.");
+  if (!mayDecideLeaveCancel(r, deciderUserId)) return fail("Only the person who approved this leave, HR or an Admin can decide its cancellation.");
+  if (decision !== "approve" && decision !== "reject") return fail('Decision must be "approve" or "reject".');
+  const text = String(note ?? "").trim();
+  if (decision === "reject" && !text) return fail("Add a note saying why the leave stays.", "note");
+  const now = new Date().toISOString();
+  const cancelRequest = { ...r.cancelRequest, status: decision === "approve" ? "approved" : "rejected", decidedBy: deciderUserId, decidedAt: now, note: text };
+  const res = decision === "approve"
+    ? leave.update(requestId, { status: "cancelled", stage: "done", cancelRequest,
+      history: [...r.history, { stage: "done", byUserId: deciderUserId, decision: "cancelled", at: now, note: `Cancellation approved: ${r.cancelRequest.reason}` }] })
+    : leave.update(requestId, { cancelRequest });
+  if (res.ok) logEvent({ actorId: deciderUserId, userId: r.userId, kind: decision === "approve" ? "cancel-approved" : "cancel-rejected", detail: `Leave request ${r.id}` });
+  return res;
+}
+// The approved requests with a cancellation waiting for this person.
+export const leaveCancellationsFor = (userId) => leave.getAll().filter((r) => r.status === "approved" && r.cancelRequest?.status === "pending" && mayDecideLeaveCancel(r, userId));
 
 // ---------- safety net ----------
 

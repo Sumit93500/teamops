@@ -6,6 +6,8 @@
 import { load } from "../../../assets/js/core/storage.js";
 import { getOffice } from "../../../assets/js/data/offices-store.js";
 import { allSavedPlaces } from "../../../assets/js/data/saved-places.js";   // CI2
+import { placeSettings } from "../../../assets/js/data/place-settings.js";   // FIN (C17)
+import { distanceM } from "../../../assets/js/data/places.js";
 
 export const PLACE_LABEL = { head: "Head office", branch: "Branch office", homePermanent: "Permanent home", homeTemporary: "Temporary home", home: "Home" };
 // F1: a place in words. An office checked in from by attendance:any-office ("office:<id>") is named by the office itself.
@@ -42,13 +44,37 @@ export function flaggedCell(stamp) {
 }
 const metres = (m) => (m == null ? null : `${Number(m).toLocaleString("en-IN")} m`);
 
+// FIN (C17): a check-out away from where the person checked in: both points recorded and farther apart than the check-in place's radius
+// (Settings > Places: home and temporary places; an office's own radius; 200 m when none is known). A flag only: it never blocks a check-out.
+export const AWAY_DEFAULT_M = 200;
+export function awayRadiusM(place, settings = placeSettings()) {
+  const p = String(place ?? "");
+  if (p === "homePermanent" || p === "homeTemporary" || p === "home") return Number(settings.radius?.home) || AWAY_DEFAULT_M;
+  if (p.startsWith("temp:")) return Number(settings.radius?.temporary) || AWAY_DEFAULT_M;
+  if (settings.radius?.office) return Number(settings.radius.office);
+  const office = p.startsWith("office:") ? getOffice(p.slice(7)) : null;
+  return Number(office?.radiusM) || AWAY_DEFAULT_M;
+}
+export function awayOf(r, settings) {
+  const pts = [r?.checkInLat, r?.checkInLng, r?.checkOutLat, r?.checkOutLng];
+  if (pts.some((v) => typeof v !== "number" || !Number.isFinite(v))) return null;
+  const metresApart = Math.round(distanceM({ lat: r.checkInLat, lng: r.checkInLng }, { lat: r.checkOutLat, lng: r.checkOutLng }));
+  const radius = awayRadiusM(r.checkInPlace, settings);
+  return metresApart > radius ? { metresApart, radius } : null;
+}
+export const AWAY_LABEL = "Checked out away";
+export const awayText = (a) => (a ? `${AWAY_LABEL}: ${a.metresApart.toLocaleString("en-IN")} m from the check-in point (more than ${a.radius} m)` : "");
+
 export function stampsBy() {
   let records = [];
   try { records = load("attendance")?.records ?? []; } catch { records = []; }
   const map = new Map();
+  let settings = null;
+  try { settings = placeSettings(); } catch { settings = { radius: {} }; }
   for (const r of Array.isArray(records) ? records : []) {
-    if (!r || !(r.checkInPlace || r.checkOutPlace || r.flagged)) continue;
-    map.set(`${r.userId}|${r.date}`, {
+    const away = r ? awayOf(r, settings) : null;
+    if (!r || !(r.checkInPlace || r.checkOutPlace || r.flagged || away)) continue;
+    map.set(`${r.userId}|${r.date}`, { away,
       inPlace: r.checkInPlace ?? null, inDistance: metres(r.checkInDistanceM), outPlace: r.checkOutPlace ?? null, outDistance: metres(r.checkOutDistanceM),
       flagged: Boolean(r.flagged), reasons: Array.isArray(r.flagReasons) ? r.flagReasons : [],
     });

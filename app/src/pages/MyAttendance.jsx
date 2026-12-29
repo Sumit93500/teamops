@@ -41,6 +41,7 @@ import { bump } from "../data/bus.js";
 import { pageUrl } from "../routes.js";
 import { stampsBy, stampKey } from "../data/stamps.js";
 import { placeNode, flagNode } from "../ui/attendance.jsx";
+import { AWAY_LABEL, awayText } from "../data/stamps.js";   // FIN (C17)
 import { shiftMonthFor } from "../../../assets/js/data/shift-days.js";
 import { latePolicy } from "../../../assets/js/data/shift-settings.js";
 import { correctionContext } from "../../../assets/js/data/night-fix.js";   // CV1
@@ -105,6 +106,8 @@ function fixableIssue(day, today) {
   if (day.status === "absent" && !day.checkIn) return "missed-check-in";
   return "";
 }
+// FIN (C17): the chip of a check-out away from the check-in point (a flag only; a check-out is never refused)
+const awayChip = (away) => { const s = el("span", "badge badge--warning badge--square fin-away", AWAY_LABEL); s.title = awayText(away); s.dataset.away = String(away.metresApart); return s; };
 // my-attendance.js logRow; its buttons call the page's current handlers (on.current)
 function logRow(day, today, on, canFix, stamp, ot = null) {   // RS1: ot, the day's overtime by region
   const tr = el("tr");
@@ -114,6 +117,7 @@ function logRow(day, today, on, canFix, stamp, ot = null) {   // RS1: ot, the da
   status.append(badge, ...more);
   showReason(badge, badge.title);
   if (stamp?.flagged) status.append(" ", flagNode(stamp.reasons));
+  if (stamp?.away) status.append(" ", awayChip(stamp.away));
   const chips = flagChips(ot?.flags);   // RS1
   if (chips) status.append(" ", chips);
   const actions = el("td", "table__actions");
@@ -135,15 +139,16 @@ function logRow(day, today, on, canFix, stamp, ot = null) {   // RS1: ot, the da
   }
   const place = el("td");
   place.append(placeNode(stamp));
-  tr.append(el("td", "", nightDate(shortDate(day.date), ot)), el("td", "", day.checkIn ? `${day.checkIn}${day.mode === "wfh" ? " (WFH)" : ""}` : "–"), place,
-    el("td", "", day.incomplete ? "Not recorded" : (day.checkOut ?? "–")), withSessions(el("td", "table__num", day.minutesWorked === null ? "–" : hoursText(day.minutesWorked)), day), shiftCell(day), otRegionCell(ot, { regular: true }), status, actions);
+  // FIN (C11): date, in, out, worked, place, status first; then the shift, overtime and actions
+  tr.append(el("td", "", nightDate(shortDate(day.date), ot)), el("td", "", day.checkIn ? `${day.checkIn}${day.mode === "wfh" ? " (WFH)" : ""}` : "–"),
+    el("td", "", day.incomplete ? "Not recorded" : (day.checkOut ?? "–")), withSessions(el("td", "table__num", day.minutesWorked === null ? "–" : hoursText(day.minutesWorked)), day), place, status, shiftCell(day), otRegionCell(ot, { regular: true }), actions);
   return tr;
 }
 
 // Round B: the daily log's columns on the shared Table (the same headings and classes as the hand-drawn table); each cell holds the nodes
 // logRow drew for it (their buttons keep their handlers), in a wrapper that adds no box (design/roundb.css .dom-cell)
-const LOG_HEADS = [["Date", "date", { filter: "text" }], ["Check-in", "checkIn", { filter: "text" }], ["Place", "place"], ["Check-out", "checkOut", { filter: "text" }], ["Hours", "hours", { num: true }],
-  ["Shift", "shift"], ["Overtime", "overtime", { num: true }], ["Status", "status"], ["Actions", "actions", { actions: true }]];
+const LOG_HEADS = [["Date", "date", { filter: "text" }], ["In", "checkIn", { filter: "text" }], ["Out", "checkOut", { filter: "text" }], ["Worked", "hours", { num: true }], ["Place", "place"],
+  ["Status", "status"], ["Shift", "shift"], ["Overtime", "overtime", { num: true }], ["Actions", "actions", { actions: true }]];   // FIN (C11): the clean order
 function DomCell({ td }) {
   const detached = useContext(TableDetached);   // drawn off the page for an export: a copy, so the page's own nodes stay where they are
   if (!td.$nodes) td.$nodes = [...td.childNodes];
@@ -329,7 +334,7 @@ export default function MyAttendance() {
             <label className="ds-check" htmlFor="log-flagged"><input type="checkbox" id="log-flagged" checked={flaggedOnly} onChange={(e) => { setFlaggedOnly(e.target.checked); setPage(1); }} />{`Flagged only (${flaggedCount})`}</label>
           </div>
           <Table bare tableClass="table table--tight" filterKey="my-attendance-log" exportName="my-attendance" exportTitle={`My attendance, ${monthName(month)} ${year}`}
-            columns={logColumns} rows={logDays} rowKey={(x) => x.date} rowProps={(x) => ({ "data-date": x.date })} pageSize={PAGE_SIZE} page={page} onPageChange={setPage}
+            columns={logColumns} rows={logDays} rowKey={(x) => x.date} rowProps={(x) => ({ "data-date": x.date, "data-day-status": x.status ?? "" })} pageSize={PAGE_SIZE} page={page} onPageChange={setPage}
             empty={flaggedOnly && allLogDays.length ? "No flagged days this month." : NO_DATA} />
         </section>
       </div>

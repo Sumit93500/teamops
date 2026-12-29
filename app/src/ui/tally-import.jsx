@@ -66,7 +66,7 @@ function MastersSheet({ onClose }) {
     bump(); toast(`${what} kept from Tally.`, "success"); onClose();
   };
   return (
-    <Modal open onClose={onClose} id="tally-masters-sheet" size="lg" guard={false} title="Read ledgers and cost centres" desc="The file is shown here first. Nothing is stored until you apply it, and the file itself is never kept."
+    <Modal open onClose={onClose} id="tally-masters-sheet" phoneSheet size="lg" guard={false} title="Read ledgers and cost centres" desc="The file is shown here first. Nothing is stored until you apply it, and the file itself is never kept."
       footer={<><button type="button" className="ds-btn" onClick={onClose}>Cancel</button><button type="button" className="ds-btn ds-btn--primary" id="tally-masters-apply" disabled={!some} onClick={apply}>{some ? `Apply ${what}` : "Apply"}</button></>}>
       <FileField id="tally-masters-file" label="Masters file from Tally" hint={`XML from Tally, or a CSV with the headings ${CSV_HEADINGS.ledgers.join(" and ")}, or ${CSV_HEADINGS.costCentres[0]}. Up to 5 MB.`} onRead={(f) => { setFile(f); setError(""); }} />
       {wrong && <p className="ds-note ds-note--danger" role="alert" id="tally-masters-error">{wrong}</p>}
@@ -107,7 +107,7 @@ export function ReconcileSheet({ onClose, start = null }) {
   const csv = () => downloadFile({ name: `tally-compared-${range.from}-to-${range.to}.csv`, mime: "text/csv;charset=utf-8", text: toCsv(compareRows(result)) });
   const rows = result ? (only ? result.rows.filter((r) => r.status === only) : result.rows).map((r, i) => ({ ...r, id: `${r.status}-${r.number}-${i}` })) : [];
   return (
-    <Modal open onClose={onClose} id="tally-compare-sheet" size="lg" guard={false} title="Compare with Tally" desc="Our vouchers beside a Day Book exported from Tally. The result is shown here and isn't stored."
+    <Modal open onClose={onClose} id="tally-compare-sheet" phoneSheet size="lg" guard={false} title="Compare with Tally" desc="Our vouchers beside a Day Book exported from Tally. The result is shown here and isn't stored."
       footer={<>{result && <button type="button" className="ds-btn" id="tally-compare-csv" onClick={csv}>Download CSV</button>}<button type="button" className="ds-btn ds-btn--primary" id="tally-compare" disabled={!some} onClick={compare}>Compare</button></>}>
       <Period kind="range" value={period} span={span} onChange={(v) => { setPeriod(v); fresh(); }} />
       <FileField id="tally-daybook-file" label="Day Book from Tally, for the same dates" hint="XML from Tally, or a CSV with the headings Date, Voucher number, Voucher type and Amount. Up to 5 MB." onRead={(f) => { setFile(f); fresh(); }} />

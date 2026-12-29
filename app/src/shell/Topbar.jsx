@@ -17,8 +17,9 @@ import { syncTaskNotices, taskNoticesFor } from "../../../assets/js/data/tasks-s
 import { syncAnnouncementNotices, announcementNoticesFor } from "../../../assets/js/data/announcements.js";   // SD1
 import { bump } from "../data/bus.js";
 import { movedUpNotices } from "../data/approvalRoutes.js";   // MG1
+import { decisionNotices } from "../data/decisionNotices.js";   // FIN (28): decisions on their own requests
 import { useData, useSession, signOutNow } from "../data/hooks.js";
-import { pageUrl, ABOUT, APPEARANCE } from "../routes.js";
+import { pageUrl, ABOUT, APPEARANCE, HELP } from "../routes.js";
 import { COMPANY } from "../data/company.js";
 import { CompanyMark } from "./Brand.jsx";
 import { useToast } from "../ui/Toast.jsx";
@@ -82,6 +83,7 @@ function Bell() {
   const a = useData(() => (bellOn(userId, "announcements") ? announcementNoticesFor(userId, { unreadOnly: true }).length : 0), [userId]);   // SD1: new announcements
   useEffect(() => { if (userId && syncAnnouncementNotices(userId, Date.now())) bump(); }, [userId]);   // SD1: made lazily, once per person and post
   const e = useData(() => movedUpNotices(userId, { unreadOnly: true }).length, [userId]);   // MG1: their own requests that moved up a step
+  const dc = useData(() => decisionNotices(userId, { unreadOnly: true }).length, [userId]);   // FIN (28): every decision on their own requests, read once
   const rm = useData(() => (bellOn(userId, "reminders") ? reminderCount(userId) : 0), [userId]);   // CH1: reminders not dismissed (HR, the Admin; a manager their team's)
   const dn = useData(() => (bellOn(userId, "documents") ? nudgesFor(userId).length : 0), [userId]);   // OX1: company documents HR asks them to read
   const hd = useData(() => (bellOn(userId, "helpdesk") ? helpdeskNoticesFor(userId).length : 0), [userId]);   // HD1: replies and results on helpdesk tickets
@@ -92,7 +94,7 @@ function Bell() {
   const wn = useData(() => wishNews(userId), [userId]);   // CE1: wishes on their wall
   const open = useBellOpen();
   // SD2: a wiggle, once, when the count of new things goes up (not on the first draw)
-  const total = n + u + t + a + e + rm + dn + hd + pf + sv + rc + pn + wn, seen = useRef(null), [wiggle, setWiggle] = useState(false);
+  const total = n + u + t + a + e + dc + rm + dn + hd + pf + sv + rc + pn + wn, seen = useRef(null), [wiggle, setWiggle] = useState(false);
   useEffect(() => {
     const before = seen.current; seen.current = total;
     if (before === null || total <= before) return undefined;
@@ -114,6 +116,7 @@ function Bell() {
   );
 }
 
+const HELP_ICON = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01";   // FIN F24: the Help page
 const BACK_ICON = <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>;
 
 export default function Topbar({ title, back, drawerOpen, toggleDrawer, toggleRef }) {
@@ -171,6 +174,7 @@ export default function Topbar({ title, back, drawerOpen, toggleDrawer, toggleRe
           <ThemeMenu open={menu === "theme" || closingMenu === "theme"} />
         </div>
         <SearchOpener searching={searching} open={openSearch} openerRef={openerRef} />
+        {canOpenPage(HELP) && <Link className="topbar__icon-btn" to={pageUrl(HELP)} id="topbar-help" aria-label="Help" title="Help"><Icon d={HELP_ICON} /></Link>}{/* FIN F24 */}
         <Bell />
         <div className={menuClass("account")}>
           <button type="button" aria-label="Account menu" aria-expanded={String(menu === "account")} ref={triggers.account} onClick={toggle("account")}>

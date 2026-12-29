@@ -65,7 +65,7 @@ const j = JSON.stringify;
 // crash below would otherwise be all that shows.
 const LS_IMPORTS = [...fs.readFileSync(`${HERE}js/data/leave-store.js`, "utf8").matchAll(/^import .* from "([^"]+)";/gm)].map((m) => m[1]).filter((f) => f !== "./employment-period.js" && f !== "./approvers.js" /* MG1 (layout; data/approvers.js reads leave-store only inside functions) */ && f !== "./workflow-settings.js" /* AD2 (layout; it imports no attendance-store and is used only inside functions) */);   // F2b: joinedOn (imports store, users, created-on, audit-trail: no attendance-store)
 check("X0", "no import of attendance-store.js (it imports leave-store.js): the imports are collection, core/storage, store, holidays, approval-chain",
-  j(LS_IMPORTS) === j(["./collection.js", "../core/storage.js", "./store.js", "./holidays.js", "./approval-chain.js"]), j(LS_IMPORTS));
+  j(LS_IMPORTS.filter((m) => m !== "./audit-trail.js" /* FIN (C15): the cancellation of an approved request; it imports only core/storage */)) === j(["./collection.js", "../core/storage.js", "./store.js", "./holidays.js", "./approval-chain.js"]), j(LS_IMPORTS));
 
 const L = await import("./js/data/leave-store.js");
 const A = await import("./js/data/attendance-store.js");

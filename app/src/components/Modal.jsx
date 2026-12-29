@@ -5,6 +5,7 @@
 // and the backdrop ask "Discard what you've entered?" in an in-app dialog; Cancel keeps it open with what was entered.
 // The page's own Save/Cancel buttons close it directly (onClose), as before.
 import { useEffect, useId, useLayoutEffect, useRef } from "react";
+import { createPortal } from "react-dom";   // FIN 25
 import { useConfirm } from "./Confirm.jsx";
 import { useExit } from "../ui/motion.js";   // SD2
 
@@ -42,21 +43,37 @@ export function useDialogFocus(open, ref, { initial = "field" } = {}) {
   };
 }
 
-export default function Modal({ open, onClose, title, desc, size = "", footer, guard = true, id, children }) {
+// FIN (25): every dialog is drawn on <body> (a portal), so no page animation's transform can take the fixed backdrop's place (a page with a
+// transform made Give feedback's sheet as tall as the page box: its title ran off the top); while one is open the page behind doesn't
+// scroll (html.has-modal, counted, so two open at once both hold it); the sheet itself is fin.css's: dvh height, a fixed title bar and footer,
+// only the middle scrolls, room for the focus ring.
+let openCount = 0;
+function useScrollLock(on) {
+  useEffect(() => {
+    if (!on) return undefined;
+    openCount += 1;
+    document.documentElement.classList.add("has-modal");
+    return () => { openCount = Math.max(0, openCount - 1); if (!openCount) document.documentElement.classList.remove("has-modal"); };
+  }, [on]);
+}
+
+// FIN 25b: phoneSheet, on a phone the sheet comes up from the bottom, full width (fin.css .modal--phone-sheet; the Tally sheets and the wishes)
+export default function Modal({ open, onClose, title, desc, size = "", footer, guard = true, id, phoneSheet = false, children }) {
   const ref = useRef(null), changed = useRef(false);
   const titleId = useId(), descId = useId();
   const confirm = useConfirm();
   const trap = useDialogFocus(open, ref);
   useEffect(() => { if (open) changed.current = false; }, [open]);
   const [shown, closing] = useExit(open);   // SD2: drawn a moment longer while it animates out
+  useScrollLock(Boolean(shown));
 
   const tryClose = async () => {
     if (guard && changed.current && !(await confirm({ message: DISCARD, confirmLabel: "Discard", cancelLabel: "Keep editing", danger: true }))) return;
     onClose();
   };
   if (!shown) return null;
-  return (
-    <div className={`modal is-open${closing ? " is-closing" : ""}`} id={id} ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={desc ? descId : undefined}
+  return createPortal(
+    <div className={`modal is-open${phoneSheet ? " modal--phone-sheet" : ""}${closing ? " is-closing" : ""}`} id={id} ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={desc ? descId : undefined}
       onInputCapture={() => { changed.current = true; }} onChangeCapture={() => { changed.current = true; }}
       onMouseDown={(e) => { ref.current.downOnBackdrop = e.target === ref.current; }}
       onClick={(e) => { if (e.target === ref.current && ref.current.downOnBackdrop) tryClose(); }}
@@ -72,6 +89,7 @@ export default function Modal({ open, onClose, title, desc, size = "", footer, g
         </div>
         {footer && <div className="modal__footer">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

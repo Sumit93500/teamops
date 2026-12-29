@@ -249,13 +249,13 @@ export function GoalDialog({ id, onClose }) {
     btn(g.can.recall, "recall", "Take back", () => done(recallGoal(userId, id), "Back to your drafts.")), btn(g.can.drop, "drop", "Drop", drop, " ds-btn--danger"),
   ].filter(Boolean);
   return (
-    <Modal open onClose={onClose} id="goal-modal" title={g.title} guard={comment.trim() !== ""}>
+    <Modal open onClose={onClose} id="goal-modal" title={g.title} guard={comment.trim() !== ""}
+      footer={actions.length > 0 ? <div className="perf-actions" id="goal-actions">{actions}</div> : null}>{/* FIN 25b: the actions in the fixed footer */}
       <div className="perf-dialog">
         <div className="perf-chips"><Pill>{`${GOAL_TYPES[g.type]} goal`}</Pill><GoalStatus goal={g} /><Health health={g.status === "approved" ? g.health : null} /></div>
         {["approved", "completed"].includes(g.status) && <Meter goal={g} />}
         {g.description && <p className="perf-body">{g.description}</p>}
         {g.proposal && <Proposal goal={g} onAnswer={(yes) => done(answerSuggestion(userId, id, yes), yes ? "Agreed. The goal is approved." : "Declined. Your goal waits as it was.")} />}
-        {actions.length > 0 && <div className="perf-actions" id="goal-actions">{actions}</div>}
         <Kv id="goal-facts" rows={[!g.own && ["Owner", g.ownerName], ["Measured by", measureText(g.measure)], g.weight && ["Weight", `${g.weight} of 100`], ["Starts", day(g.startOn)], ["Due", day(g.dueOn)], g.aligned && ["Aligned to", `${GOAL_TYPES[g.aligned.type]}: ${g.aligned.title}`], g.decidedBy && ["Approved by", nameOf(g.decidedBy)], ["Cycle", g.cycleName]]} />
         {g.updates.length > 0 && <section><h3 className="perf-h3">Progress</h3><ul className="perf-log" id="goal-updates">{g.updates.map((u) => (
           <li key={u.id}><strong>{`${day(u.on)}: ${g.measure.kind === "number" ? `${u.value.toLocaleString("en-IN")} ${g.measure.unit}` : g.measure.kind === "milestone" ? (u.value ? "done" : "not done yet") : `${u.value}%`}`}</strong>

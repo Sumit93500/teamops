@@ -6,6 +6,7 @@
 // RT4a: the company's policies live in the Policy Library (help/policies.html): the Company documents tab opens with ONE line, "Policy
 // acknowledgements", that opens its pending view (or its acknowledged view when nothing waits), instead of keeping a second list here.
 import { useState } from "react";
+import { ListCats } from "../ui/requestCats.jsx";   // FIN 6: the category tabs
 import { Link, useSearchParams } from "react-router-dom";
 import { policiesFor } from "../../../assets/js/data/policies.js";   // RT4a
 import { openable } from "../shell/appNav.js";   // RT4a
@@ -75,6 +76,7 @@ function CompanyTab() {
         <FilterSearch label="Search" value={q} onChange={setQ} placeholder="Document title" />
         <FilterSelect label="Category" value={cat} onChange={setCat} options={DOC_CATEGORIES} allLabel="All categories" />
       </FilterBar>
+      <ListCats id="documents" rows={list.filter((d) => d.title.toLowerCase().includes(q.trim().toLowerCase()))} catOf={(d) => d.category} value={cat} onChange={setCat} />{/* FIN 6: one state with the Category filter */}
       {!shown.length ? <p className="ds-hint">No document matches.</p> : (
         <ul className="ox-docs" id="company-docs">
           {shown.map((d) => {

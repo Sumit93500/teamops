@@ -184,3 +184,21 @@ export function FilterChips({ chips, onRemove, onClear, shownCount, total }) {
     </div>
   );
 }
+// FIN (B8): on a phone the table becomes cards and its headings are gone, so the sort is a control in the filter bar: one choice per sortable
+// column and way ("Date, newest last" / "Date, newest first" read as A to Z and Z to A), "Not sorted" clears it.
+export function SortControl({ list, sort, onSort }) {
+  const id = useId();
+  const value = sort ? `${sort.key}|${sort.dir}` : "";
+  return (
+    <label className="tx-sort" htmlFor={id} data-tx-sort="">
+      <span className="tx-sort__label">Sort</span>
+      <select id={id} className="tx-sort__select" value={value} onChange={(e) => { const [key, dir] = e.target.value.split("|"); onSort(key ? { key, dir } : null); }}>
+        <option value="">Not sorted</option>
+        {list.flatMap((c) => [
+          <option key={`${c.key}-a`} value={`${c.key}|ascending`}>{c.label} ▲</option>,
+          <option key={`${c.key}-d`} value={`${c.key}|descending`}>{c.label} ▼</option>,
+        ])}
+      </select>
+    </label>
+  );
+}

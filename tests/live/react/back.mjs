@@ -97,7 +97,9 @@ if (ONLY.includes("C")) {
     for (let k = 0; k < 6; k++) {
       const b = await backInfo(n.t);
       if (!b) break;
-      await n.t.locator("#main [data-back-link]").first().click(); await sleep(n.t, 350);
+      // found in FIN's loaded run: the next page is read only once the old Back link has gone (else it can read the page being left)
+      const was = await n.t.$("#main [data-back-link]");
+      await was.click(); await n.t.waitForFunction((e) => !e.isConnected, was, { timeout: 4000 }).catch(() => {}); await sleep(n.t, 350);
       const p = (await here(n)).split("?")[0];
       if (seen.has(p)) { loops.push(`${page}: ${[...seen].join(" > ")} > ${p}`); break; }
       seen.add(p);

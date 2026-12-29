@@ -11,7 +11,6 @@ import { LEAVE_TYPES, balanceFor, requestsFor, currentApproverName } from "../..
 import { monthFor, rangeFor, regularizationsFor } from "../../../assets/js/data/attendance-store.js";
 import { shiftRangeFor, shiftMonthFor } from "../../../assets/js/data/shift-days.js";   // SH1: days by the person's shift
 import { ShiftLine, statusNodes } from "../ui/shifts.jsx";
-import { RemindersCard } from "../ui/corehr.jsx";   // CH1: a manager's team reminders (drawn only when there are some)
 import DashFrame from "../ui/DashFrame.jsx";   // SD1: the shared dashboard (TD1's My tasks card is now its tiles and attention list)
 import { payslipsFor } from "../../../assets/js/data/payroll-store.js";
 import { assetRequestsFor, waitingOn as assetWaitingOn } from "../../../assets/js/data/asset-requests-store.js";
@@ -26,7 +25,6 @@ import { hoursChart, leaveBalanceChart, valuesOf } from "../../../assets/js/data
 import Frame from "../ui/Frame.jsx";
 import Nodes from "../ui/Nodes.jsx";
 import { StatStrip, StatCard } from "../components/Basics.jsx";
-import { VisitsToday } from "../ui/visits.jsx";   // CV1
 import { FlowArea, ModernBars } from "../components/charts/Charts.jsx";   // Round C, block 3
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { pageUrl } from "../routes.js";
@@ -221,14 +219,12 @@ export default function EmployeeDashboard() {
       <DashFrame kind="emp" title="My dashboard" subtitle="Your attendance and requests" actions={null}
         numbers={
           <StatStrip label="Key numbers">
-            <StatCard id="present" dom="attendance" ring={present.ring} icon={ICONS.present} tone={1} label="Days present" value={present.value} note={present.note} noteTone={present.tone} />
-            <StatCard id="balance" dom="leave" ring={allowed ? total / allowed : undefined} icon={ICONS.balance} tone={2} label="Leave balance" value={`${total} ${total === 1 ? "day" : "days"}`} note={most.map((r) => `${SHORT[r.type]} ${r.left}`).join(", ")} />
-            <StatCard id="payslip" dom="money" icon={ICONS.payslip} tone={3} label="Next payslip" value={slip.value} note={slip.note} />
             <StatCard id="requests" dom="approvals" icon={ICONS.requests} tone={4} label="Open requests" value={String(d.open.length)} note={parts.join(", ") || "None"} />
+            <StatCard id="balance" dom="leave" ring={allowed ? total / allowed : undefined} icon={ICONS.balance} tone={2} label="Leave balance" value={`${total} ${total === 1 ? "day" : "days"}`} note={most.map((r) => `${SHORT[r.type]} ${r.left}`).join(", ")} />
+            <StatCard id="present" dom="attendance" ring={present.ring} icon={ICONS.present} tone={1} label="Days present" value={present.value} note={present.note} noteTone={present.tone} />
+            <StatCard id="payslip" dom="money" icon={ICONS.payslip} tone={3} label="Next payslip" value={slip.value} note={slip.note} />
           </StatStrip>
         }>
-        <VisitsToday />
-        <RemindersCard />
 
         <div className="grid grid-main-aside">
           <section className="card">

@@ -94,6 +94,28 @@ export function chipsOf(columns, state) {
   });
 }
 export const storageKey = (employeeId, table) => `filters:${employeeId || "signed-out"}:${table}`;
+// FIN (B7): a table's filters, sort and search last for the browser session only (sessionStorage "officeos:<key>"), never across reopening.
+// The localStorage "officeos:filters:*" values RT4b wrote are ignored: never read, never rewritten, never removed.
+const SESSION_PREFIX = "officeos:";
+export function sessionLoad(key) {
+  try { const raw = window.sessionStorage.getItem(SESSION_PREFIX + key); return raw == null ? null : JSON.parse(raw); } catch { return null; }
+}
+export function sessionSave(key, value) {
+  try { window.sessionStorage.setItem(SESSION_PREFIX + key, JSON.stringify(value)); return true; } catch { return false; }
+}
+export function sessionRemove(key) {
+  try { window.sessionStorage.removeItem(SESSION_PREFIX + key); } catch { /* nothing kept */ }
+}
+// FIN (B7): the sort and search of one table for one person, this session ("officeos:tableview:<employeeId>:<table>" { sort, q })
+export const viewKey = (employeeId, table) => `tableview:${employeeId || "signed-out"}:${table}`;
+export function cleanView(saved, sortable) {
+  const out = { sort: null, q: "" };
+  if (!saved || typeof saved !== "object") return out;
+  const s = saved.sort;
+  if (s && sortable.includes(s.key) && (s.dir === "ascending" || s.dir === "descending")) out.sort = { key: s.key, dir: s.dir };
+  if (typeof saved.q === "string") out.q = saved.q.slice(0, 200);
+  return out;
+}
 // a saved state, kept only for the columns this table has and the kinds they still are
 export function cleanState(saved, kinds) {
   if (!saved || typeof saved !== "object") return {};

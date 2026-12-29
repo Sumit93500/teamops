@@ -304,6 +304,26 @@ export function cancelWorkTask(actorId, id, reason = "", now = Date.now()) {
   logEvent({ actorId: a.id, userId: t.assigneeId, kind: "task-cancelled", detail: `${t.id} cancelled.` }, now);
   return { ok: true, task: withFlags(t, now) };
 }
+// FIN (D18): only whoever assigned a work task deletes it (whatever its status); the audit trail keeps that it was deleted (the id, never
+// the words). The assignee, the person it reports to, HR and the Admin can't.
+export function deleteWorkTask(actorId, id, now = Date.now()) {
+  const a = active(actorId);
+  const b = read();
+  const t = a ? find(b, id) : null;
+  if (!t || !mayRead(a, t)) return fail("That task doesn't exist.");
+  if (t.assignerId !== a.id) return fail("Only whoever assigned a task can delete it.");
+  b.work = b.work.filter((x) => x.id !== t.id);
+  if (!write(b)) return fail(SAVE_FAILED);
+  logEvent({ actorId: a.id, userId: t.assigneeId, kind: "task-deleted", detail: `${t.id} deleted.` }, now);
+  return { ok: true, id: t.id };
+}
+// FIN (D18): who completed a work task and when (its last move to done), or null
+export function completionOf(t) {
+  const e = [...(t?.timeline ?? [])].reverse().find((x) => x.kind === "status" && /-> done\b/.test(String(x.note ?? "")));
+  if (t?.status !== "done") return null;
+  return { by: e?.actorId ?? t.assigneeId, at: e?.at ?? t.doneAt ?? null };
+}
+
 export function reopenWorkTask(actorId, id, reason, now = Date.now()) {
   const a = active(actorId);
   const b = read();

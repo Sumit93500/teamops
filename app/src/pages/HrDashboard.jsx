@@ -8,6 +8,7 @@
 // ending today is empty from 10 Oct on): it now shows the requests sent per month for the last 6 months, with the design
 // system's FlowArea (Round C, block 3; the shared chart theme); "No data in this range." only when none was sent in those months. And the
 // header has Mark attendance, as the Employee dashboard has.
+import { mayManageExits, exitRequests } from "../../../assets/js/data/exits.js";   // FIN A5
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import pageHtml from "../../../pages/dashboard/hr.html?raw";
@@ -29,7 +30,7 @@ import { cardOpener } from "../ui/ApprovalCard.jsx";
 import Frame from "../ui/Frame.jsx";
 import Nodes from "../ui/Nodes.jsx";
 import { StatStrip, StatCard } from "../components/Basics.jsx";
-import { VisitsToday, VisitsNoCheckIn } from "../ui/visits.jsx";   // CV1, CV1c
+import { VisitsNoCheckIn } from "../ui/visits.jsx";   // CV1c (FIN A3: VisitsToday is in the dashboard's row of three)
 import { FlowArea, monthSpan } from "../components/charts/Charts.jsx";   // Round C, block 3
 import { HeatGrid } from "../components/charts/HeatGrid.jsx";
 import { leaveHeat } from "../ui/heatData.js";
@@ -41,7 +42,6 @@ import { bump } from "../data/bus.js";
 import { pageUrl } from "../routes.js";
 import { stampsBy, flagText } from "../data/stamps.js";
 import { PlaceCell } from "../ui/attendance.jsx";
-import { RemindersCard } from "../ui/corehr.jsx";   // CH1
 import DashFrame from "../ui/DashFrame.jsx";   // SD1: the shared dashboard (TD1's My tasks card is now its tiles and attention list)
 import { dayNumber, isoFromDayNumber } from "../../../assets/js/data/holidays.js";
 import { statusPillEl } from "../components/StatusPill.jsx";
@@ -129,6 +129,7 @@ export default function HrDashboard() {
 
   // stats (hr-dashboard.js renderStats, renderJoiners)
   const joiners = d.dates.filter((date) => date?.startsWith(d.month));
+  const leavers = useData(() => (mayManageExits(userId) ? exitRequests(userId).filter((r) => r.status === "approved" && String(r.lastDay ?? "").startsWith(d.month)).length : null), [userId, d.month]);   // FIN A5
   const toJoin = joiners.filter((date) => date > today).length;
   const missing = d.dates.filter((date) => !date).length;
   const joinNotes = [!joiners.length ? "No one joins this month" : toJoin ? `${toJoin} still to join` : joiners.length === 1 ? "Already started" : "All already started"];
@@ -154,13 +155,16 @@ export default function HrDashboard() {
             <StatCard id="on-leave" dom="leave" ring={d.summary.total ? d.summary.onLeave / d.summary.total : undefined} icon={ICONS.onLeave} tone={2} label="On leave today" value={String(d.summary.onLeave)}
               note={d.summary.total ? `${percent(d.summary.onLeave, d.summary.total)} of ${d.summary.total} employees, ${d.summary.expected} expected at work` : "No active employees"} />
             <StatCard id="pending" dom="approvals" icon={ICONS.pending} tone={3} label="Leave for you to decide" value={String(d.pendingLeave.length)}
+              rows={{ title: "Leave for you to decide", exportName: "leave-to-decide", list: d.pendingLeave, columns: [{ key: "who", label: "Person", render: (r) => nameOf(r.userId) },
+                { key: "type", label: "Type", render: (r) => typeLabel(r.type) }, { key: "dates", label: "Dates", render: (r) => requestDates(r) }, { key: "sent", label: "Sent", type: "date", render: (r) => formatDay(r.appliedOn) }] }}
               note={oldestPendingNote(d.pendingLeave, today) || "Nothing waiting"} noteTone={d.pendingLeave.length ? "down" : ""} />
             <StatCard id="joiners" dom="neutral" icon={ICONS.joiners} tone={4} label={`New joiners, ${monthShort(`${d.month}-01`)}`} value={String(joiners.length)} note={joinNotes.join("; ")} />
+            {leavers !== null && <StatCard id="leaving" dom="neutral" icon={ICONS.joiners} tone={1} label={`Leaving, ${monthShort(`${d.month}-01`)}`} value={String(leavers)} note={leavers ? "Approved resignations, last day this month" : "No one leaves this month"} />}
+            <StatCard id="exceptions" dom="attendance" icon={ICONS.mark} tone={1} label="Attendance exceptions today" value={String((d.summary.late ?? 0) + (d.summary.absent ?? 0))}
+              note={`${d.summary.late ?? 0} late, ${d.summary.absent ?? 0} absent`} noteTone={(d.summary.late ?? 0) + (d.summary.absent ?? 0) ? "down" : ""} />{/* FIN A5 */}
           </StatStrip>
         }>
-        <VisitsToday />
         <VisitsNoCheckIn />
-        <RemindersCard />{/* CH1: HR's reminder rules, worked out today */}
 
         <div className="grid grid-main-aside">
           <ChartCard title="Leave requests, last 6 months" metaId="leave-range" subtitle={chartSpan} chart={d.chart} labelHeader="Month" exportName="leave-requests-per-month"

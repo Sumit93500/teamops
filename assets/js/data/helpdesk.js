@@ -179,7 +179,7 @@ export function helpdeskNoticesFor(userId) {
   const b = box(), waiting = new Set(ticketsWaitingFor(userId).map((t) => t.id));
   return b.notices.filter((n) => n.personId === userId && !n.readAt && !waiting.has(n.ticketId))
     .map((n) => ({ ...n, ticket: b.list.find((t) => t.id === n.ticketId) })).filter((n) => n.ticket && maySee(userId, n.ticket))
-    .map(({ ticket, ...n }) => ({ ...n, subject: ticket.subject })).reverse();
+    .map(({ ticket, ...n }) => ({ ...n, subject: ticket.subject, byId: n.kind === "resolved" ? ticket.resolvedBy ?? null : null, resolution: n.kind === "resolved" ? ticket.resolution ?? "" : "" })).reverse();   // FIN 28: who resolved it, and how
 }
 export function markTicketRead(userId, ticketId) {
   const b = box();

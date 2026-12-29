@@ -20,6 +20,7 @@ import { allRequests } from "../../../assets/js/data/leave-store.js";
 import { teamWeekFor, summaryFor, pendingRegularizations, recordsStart } from "../../../assets/js/data/attendance-store.js";
 import { stampsBy, stampKey, flaggedCell } from "../data/stamps.js";
 import { placeNode, flagNode } from "../ui/attendance.jsx";
+import { AWAY_LABEL, awayText } from "../data/stamps.js";   // FIN (C17)
 import { teamScope } from "../../../assets/js/data/reporting.js";
 import { profileLinkable } from "../../../assets/js/data/employee-record.js";
 import { getCurrentUserId } from "../../../assets/js/core/auth.js";
@@ -112,6 +113,7 @@ function row(r, on) {
     status.append(" ", fix);
   }
   if (r.stamp?.flagged) { status.append(" ", flagNode(r.stamp.reasons)); csvValue(status, badge.textContent); }
+  if (r.stamp?.away && on) { const s = el("span", "badge badge--warning badge--square fin-away", AWAY_LABEL); s.title = awayText(r.stamp.away); s.dataset.away = String(r.stamp.away.metresApart); status.append(" ", s); }   // FIN (C17)
   // RS1: the flags and the overtime by region on screen; the export's row (on null) keeps its Status words and SH1's Overtime, and gets
   // the region values as new trailing columns (exportFile)
   const chips = on ? flagChips(r.ot?.flags) : null;
@@ -208,7 +210,7 @@ export default function TeamAttendance() {
   const query = search.trim().toLowerCase();
   // a date with no data (round 9b, as rer): people, but nobody's day has a record; it lists nobody and one row says so
   const noData = d.rows.length > 0 && d.rows.every((r) => NO_RECORD.includes(r.day.status));
-  const narrowed = (noData ? [] : d.rows).filter((r) => (!dept || r.user?.department === dept) && (!flag || r.stamp?.flagged) && (!shiftF || r.day.shiftId === shiftF) && (!office || r.office === office) && (!query || (r.user?.name ?? "").toLowerCase().includes(query)));
+  const narrowed = (noData ? [] : d.rows).filter((r) => (!dept || r.user?.department === dept) && (!flag || (flag === "away" ? Boolean(r.stamp?.away) : r.stamp?.flagged)) && (!shiftF || r.day.shiftId === shiftF) && (!office || r.office === office) && (!query || (r.user?.name ?? "").toLowerCase().includes(query)));
   const byName = (a, b) => (a.user?.name ?? "").localeCompare(b.user?.name ?? "") || a.day.userId.localeCompare(b.day.userId);
   const shown = narrowed.filter((r) => TABS[tab](r.day)).sort((a, b) => (ascending ? byName(a, b) : byName(b, a)));
   const totalPages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
@@ -306,6 +308,7 @@ export default function TeamAttendance() {
                 <select className="select select--sm" id="team-flag" aria-label="Filter by flag" value={flag} onChange={(e) => { setFlag(e.target.value); setPage(1); }}>
                   <option value="">All check-ins</option>
                   <option value="flagged">{`Flagged only (${d.rows.filter((r) => r.stamp?.flagged).length})`}</option>
+                  <option value="away">{`Checked out away (${d.rows.filter((r) => r.stamp?.away).length})`}</option>
                 </select>
               </div>
             </div>

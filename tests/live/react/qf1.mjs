@@ -320,7 +320,10 @@ if (ONLY.includes("B")) {
       const spill = await g.t.evaluate(() => { const p = document.querySelector("#dash-next"); if (!p) return -1; const r = p.getBoundingClientRect(); return [...p.querySelectorAll(".dh-tile")].filter((a) => { const b = a.getBoundingClientRect(); return b.right > r.right + 1 || b.left < r.left - 1; }).length; });   // RT4a: tiles
       recorded.grid[`${who}.${width}`] = cells;
       if (RECORD) continue;
-      const base = BASE_GRID[`${who}.${width}`];
+      // FIN (A3): the team card and the posts cell (now the row of Reminders, Announcements and On site today) each take the full width,
+      // as the numbers strip does: in the base they shared a row on a manager's 1280 grid
+      const base0 = BASE_GRID[`${who}.${width}`], full = base0?.find((b) => /dh-cell--kpis$/.test(b[0]));
+      const base = base0 && full ? base0.map((b) => (/dh-cell--(team|posts)$/.test(b[0]) ? [b[0], full[1], full[2]] : b)) : base0;
       const same = base && base.length === cells.length && base.every((b, i) => b[0] === cells[i][0] && Math.abs(b[1] - cells[i][1]) <= 2 && Math.abs(b[2] - cells[i][2]) <= 2);
       check(`B10.${who}.${width}`, `${WHO[who][0]} at ${width}: the grid's cells in the base's columns (within 2 px), no sideways scroll, every pill inside Do next`, same && over <= 0 && spill === 0, j([cells, base, over, spill]));
     }

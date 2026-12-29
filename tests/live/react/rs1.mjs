@@ -150,7 +150,7 @@ if (ONLY.includes("M")) {
   const n = await make("neel");
   await go(n, MY);
   const heads = await n.t.evaluate(() => [...document.querySelectorAll("#daily-log thead th")].map((x) => x.innerText.trim()));
-  check("M1", "the daily log keeps its nine columns (Overtime where it was)", j(heads) === j(["Date", "Check-in", "Place", "Check-out", "Hours", "Shift", "Overtime", "Status", "Actions"]), j(heads));
+  check("M1", "the daily log keeps its nine columns (FIN C11: Date, In, Out, Worked, Place, Status first; Shift and Overtime after)", j(heads) === j(["Date", "In", "Out", "Worked", "Place", "Status", "Shift", "Overtime", "Actions"]), j(heads));
   const r8 = await logRow(n.t, "2026-12-08"), r9 = await logRow(n.t, "2026-12-09"), r10 = await logRow(n.t, "2026-12-10");
   const worked = await n.t.evaluate(() => [...document.querySelectorAll("#daily-log tbody tr[data-date]")].filter((tr) => tr.cells[1].innerText.trim() !== "–").map((tr) => [tr.dataset.date, tr.cells[0].innerText.trim()]));
   check("M2", "a night is ONE row on the date it started: \"8 Dec (night)\"; the rows with a check-in are the four nights, each once (none for a next morning)", /8 Dec \(night\)$/.test(r8?.date) && j(worked.map((w) => w[0])) === j(["2026-12-10", "2026-12-09", "2026-12-08", "2026-12-07"]) && worked.every((w) => /\(night\)$/.test(w[1])), j(worked));

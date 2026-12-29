@@ -173,10 +173,15 @@ if (ONLY.includes("O")) {
   const err = await n.t.evaluate(() => document.querySelector("#task-skip-modal")?.innerText ?? "");
   await n.t.fill("#task-skip-note", "Mentor covers it"); await clip(n.t, "#task-skip-modal button[type=submit]");
   check("O5", "skipping asks why, then shows Skipped with the reason", /Say why/.test(err) && /Skipped[\s\S]*Mentor covers it/.test(await n.t.locator('[data-task="T7"]').innerText()), err);
-  for (const id of ["T2", "T3", "T4", "T5"]) await clip(n.t, `[data-done="${id}"]`);
+  for (const id of ["T2", "T3"]) await clip(n.t, `[data-done="${id}"]`);
+  // FIN (D19): the joiner's own tasks (T4, T5) are view-only for HR; Neha settles them on My onboarding
+  const viewOnly = await n.t.evaluate(() => ["T4", "T5"].every((id) => !document.querySelector(`[data-done="${id}"]`) && Boolean(document.querySelector(`[data-task="${id}"]`))));
+  await as(n, "joiner"); await go(n, MINE);
+  for (const id of ["T4", "T5"]) await clip(n.t, `[data-done="${id}"]`);
+  await as(n, "hr"); await go(n, PLAN, `?id=${I.op}`);
   const mid = (await store(n.t, "onboarding-plans")).list[0].status;
   await clip(n.t, '[data-done="T6"]');
-  check("O6", "the plan stays open while a required task is open and completes with the last one", mid === "open" && (await store(n.t, "onboarding-plans")).list[0].status === "complete" && /Complete/.test(await n.t.locator("#plan-status").innerText()));
+  check("O6", "the plan stays open while a required task is open and completes with the last one (FIN: the joiner's own tasks view-only for HR, settled by the joiner)", viewOnly && mid === "open" && (await store(n.t, "onboarding-plans")).list[0].status === "complete" && /Complete/.test(await n.t.locator("#plan-status").innerText()));
   await clip(n.t, '[data-reopen="T6"]');
   check("O7", "opening a required task again opens the plan", (await store(n.t, "onboarding-plans")).list[0].status === "open" && /In progress/.test(await n.t.locator("#plan-status").innerText()));
   await go(n, ONB); await clip(n.t, "#chk-new");
@@ -205,7 +210,7 @@ if (ONLY.includes("E")) {
   console.log("\n--- E. Exit ---");
   let n = await make("sales"); await go(n, REQ);
   await clip(n.t, "#resignation-new");
-  check("E1", "the form proposes the last working day from the notice period (30 days)", (await n.t.inputValue("#resign-lastDay")) === "2027-01-10");
+  check("E1", "the form shows the last working day from the notice period (30 days), read-only (FIN D20: HR may adjust it)", /10 Jan 2027/.test(await n.t.locator("#resign-last-day").innerText()) && (await n.t.locator("#resign-modal input[type=date]").count()) === 0, await n.t.locator("#resign-modal").innerText());
   await clip(n.t, "#resign-modal button[type=submit]");
   const said = await n.t.evaluate(() => document.querySelector("#resign-modal").innerText);
   await n.t.selectOption("#resign-reason", "Health"); await clip(n.t, "#resign-modal button[type=submit]");

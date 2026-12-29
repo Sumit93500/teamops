@@ -19,7 +19,7 @@ export function payNotices(userId, now = Date.now()) {
   for (const s of payBox("settlements").list) {
     const own = s.userId === userId;
     if (!["approved", "paid"].includes(s.status) || (!own && s.preparedBy !== userId) || s.decidedBy === userId || read.has(s.id) || now - Date.parse(s.decidedAt) > DAYS * 86400000) continue;
-    out.push({ key: s.id, event: "settlement-approved", text: own ? "Your final settlement is approved" : `Settlement approved: ${nameOf(s.userId)}`, about: s.id, target: { type: "settlement", id: s.id } });
+    out.push({ key: s.id, event: "settlement-approved", text: own ? "Your final settlement is approved" : `Settlement approved: ${nameOf(s.userId)}`, about: s.id, target: { type: "settlement", id: s.id }, own, by: s.decidedBy ?? null });   // FIN 28: own, by (the bell names who approved)
   }
   return out;
 }

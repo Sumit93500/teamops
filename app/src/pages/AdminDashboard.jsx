@@ -38,7 +38,7 @@ import { resolvePageLink } from "../../../assets/js/core/paths.js";
 import Frame from "../ui/Frame.jsx";
 import Nodes from "../ui/Nodes.jsx";
 import { StatStrip, StatCard } from "../components/Basics.jsx";
-import { VisitsToday, VisitsNoCheckIn } from "../ui/visits.jsx";   // CV1, CV1c
+import { VisitsNoCheckIn } from "../ui/visits.jsx";   // CV1c (FIN A3: VisitsToday is in the dashboard's row of three)
 import { ticketLabel } from "../../../assets/js/data/helpdesk.js";   // FT1
 import { FlowArea, DonutList } from "../components/charts/Charts.jsx";   // Round C, block 3: the rate flows, headcount is a donut
 import { ChartCard } from "../components/charts/ChartCard.jsx";
@@ -47,7 +47,6 @@ import { countText } from "../data/counts.js";   // F2: one counter wording
 import { pageUrl } from "../routes.js";
 import { withSessions } from "../ui/sessionsList.js";   // CI2: a day's sessions in the Hours cell
 import { tripDetails, advanceDetails } from "../ui/travel.jsx";   // TE1
-import { RemindersCard } from "../ui/corehr.jsx";   // CH1
 import { exitTitle, exitDetails, withdrawalTitle, withdrawalDetails, taskTitle, taskDetails } from "../ui/exitflow.jsx";   // OX1
 import DashFrame from "../ui/DashFrame.jsx";   // SD1: the shared dashboard (TD1's My tasks card is now its tiles and attention list)
 
@@ -227,20 +226,20 @@ export default function AdminDashboard() {
         <DashFrame kind="admin" title="Admin dashboard" subtitle="The company today" actions={<><button className="btn" type="button" data-permission="reports:export" hidden={!canExport || undefined} data-export data-export-stats="admin-dashboard-stats">Export</button><Link className="btn" to={pageUrl("users/user-form.html")} data-permission="users:create" hidden={!canCreate || undefined}><Icon d="M12 5v14M5 12h14" />Add employee</Link></>}
           numbers={
             <StatStrip label="Key numbers">
+              <StatCard id="approvals" dom="approvals" icon={MARK_ICON} tone={3} label="Waiting for approval" value={String(d.waiting.length)}   // FIN A5: approvals, headcount, alerts; F26: the number opens its rows
+                rows={{ title: "Waiting for approval", exportName: "waiting-for-approval", list: d.waiting.map((w) => ({ ...w, id: `${w.kind}-${w.request.id}` })), columns: [{ key: "id", label: "Request", render: (w) => w.request.id },
+                  { key: "who", label: "Person", render: (w) => nameOf(w.request.userId ?? w.request.requesterId) }, { key: "sent", label: "Sent", type: "date", render: (w) => formatDay(sentOn(w.request)) }] }}
+                note={d.waiting.length ? "Top 3 shown above" : "Nothing waiting"} noteTone={d.waiting.length ? "down" : ""} />
               <StatCard id="total" dom="neutral" icon={ICONS.total} tone={1} label="Total employees" value={String(d.active)}
                 note={inactive ? `Not counting ${plural(inactive, "inactive employee", "inactive employees")}` : "No inactive employees"} />
               <StatCard id="present" dom="attendance" ring={todaySummary.expected ? todaySummary.present / todaySummary.expected : undefined} icon={ICONS.present} tone={2} label="Present today" value={String(todaySummary.present)} note={presentNote(todaySummary, d.all.map((r) => r.day))}
                 trend={rates} trendLabel={rateLabel} delta={rateDelta(rates)} />
-              <StatCard id="payroll" dom="money" permission="payroll:view" hidden={!canPayroll} icon={ICONS.payroll} tone={3}
-                label={d.run ? `Payroll, ${monthName(d.run.month).slice(0, 3)}` : "Payroll"} value={d.run ? rupees(d.run.gross) : "—"}
-                note={d.run ? `Gross for ${plural(d.run.rows, "employee", "employees")}, draft` : ""} />
+
               <StatCard id="stock" dom="it" permission="inventory:view" hidden={!canStock} icon={ICONS.stock} tone={4} label="Items to reorder"
                 value={d.alerts ? String(d.alerts.length) : "—"} note={d.alerts ? stockNote : ""} noteTone={d.alerts?.length ? "down" : ""} />
             </StatStrip>
           }>
-          <VisitsToday />
         <VisitsNoCheckIn />
-        <RemindersCard />{/* CH1: HR's reminder rules, worked out today */}
 
           <div className="grid grid-main-aside">
             <section className="card">

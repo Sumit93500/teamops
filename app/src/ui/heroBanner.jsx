@@ -26,6 +26,8 @@ import { motionOn } from "./motion.js";
 import { shiftBarGeometry } from "./shiftBar.js";
 import { festivalFor } from "../../../assets/js/data/festivals.js";   // Round C, block 2
 import { useData } from "../data/hooks.js";
+import { accentHexOf } from "../data/prefs.js";   // FIN 29
+import { DEFAULT_ACCENT } from "../design/accent.js";
 import "../design/festivals.css";
 
 const toMin = (hm) => { if (!hm) return null; const [h, m] = String(hm).split(":").map(Number); return Number.isFinite(h) ? h * 60 + (Number.isFinite(m) ? m : 0) : null; };
@@ -179,9 +181,22 @@ export function useFestival(minute) {
 }
 // the festival's colours, as variables on the banner: the three aurora fields, the accent, and the banner's own colour (none for the
 // company's own holidays: the person's accent stays)
-export function festivalStyle(f) {
+// FIN 29: a person who has chosen an accent (a stored Appearance choice that isn't the default; never chosen = default) keeps it on
+// festival days: the banner's base stays the accent's deep shade (white text reads 4.5:1 on it, accent.js baseLight) and the three
+// aurora fields take the daytime treatment, with about a quarter of the festival's glow mixed in. The festival still brings its
+// decorations and their colour (--fx-accent). Only colour variables change: no keyframes, durations or motion rules.
+export const accentChosen = (prefs) => Boolean(prefs?.accent) && accentHexOf(prefs) !== DEFAULT_ACCENT;
+const TINT = 25;   // percent of the festival glow mixed into each aurora field
+const dayField = (pc, c) => `color-mix(in srgb, var(--primary-base) ${pc}%, ${c})`;
+export function festivalStyle(f, chosen = false) {
   if (!f) return undefined;
   const p = f.palette, base = p.banner ?? "var(--primary-base)";
+  if (chosen) {
+    const g1 = p.glow[0], g2 = p.glow[1] ?? p.glow[0];
+    const tint = (field, g) => `color-mix(in srgb, ${field} ${100 - TINT}%, ${g})`;
+    return { "--fx-1": tint(dayField(45, "rgb(40 160 190 / 0.9)"), g1), "--fx-2": tint(dayField(35, "rgb(100 110 224 / 0.9)"), g2),
+      "--fx-3": tint(dayField(55, "rgb(60 170 130 / 0.9)"), g1), "--fx-accent": p.accent };
+  }
   return { "--fx-1": p.glow[0], "--fx-2": p.glow[1] ?? "color-mix(in srgb, var(--primary-base) 85%, transparent)", "--fx-3": `color-mix(in srgb, ${base} 55%, ${p.glow[0]})`, "--fx-accent": p.accent, ...(p.banner ? { "--banner": p.banner } : {}) };
 }
 // the decoration layer's pieces: [class, style] (left in percent, sizes in px, loop seconds, negative delays so they move on the first paint)

@@ -10,6 +10,7 @@ import { suggestArticles, recordDeflection } from "../../../assets/js/data/knowl
 import { formatDay } from "../../../assets/js/ui/leave-view.js";
 import { Pill } from "../components/Layout.jsx";
 import { EmptyState } from "../components/Basics.jsx";
+import { ListCats } from "./requestCats.jsx";   // FIN 6
 import { Field, Input, Select, TextArea } from "../components/Form.jsx";
 import Modal from "../components/Modal.jsx";
 import { FilePicker } from "./files.jsx";
@@ -104,6 +105,7 @@ export function MyTickets() {
   useEffect(() => { if (params.get("raise")) setParams({ tab: "helpdesk" }, { replace: true }); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const list = useData(() => ticketsFor(userId), [userId]);
   const due = useData(() => helpdeskSettings().dueDays, []);
+  const [cat, setCat] = useState("");   // FIN 6: by category, nothing remembered
   return (
     <div className="ds-stack" id="my-tickets">
       <div className="hd-bar">
@@ -111,12 +113,15 @@ export function MyTickets() {
         <button type="button" className="ds-btn ds-btn--primary ds-btn--sm" id="ticket-new" onClick={() => setAdding(true)}>Raise a ticket</button>
       </div>
       {!list.length ? <EmptyState title="You haven't raised a ticket." text="Ask HR about pay, letters, leave, benefits or anything else." /> : (
+        <>
+        <ListCats id="my-tickets" rows={list} catOf={(t) => t.category} value={cat} onChange={setCat} />
         <ul className="hd-list">
-          {list.map((t) => (
+          {list.filter((t) => !cat || t.category === cat).map((t) => (
             <li className="hd-row" key={t.id} data-ticket={t.id} data-status={t.status}>
               <div className="hd-row__main">
                 <Link className="hd-link" to={ticketUrl(t.id)}>{t.subject}</Link>
                 <span className="hd-row__meta">{`${ticketLabel(t.id)}, ${t.category}, ${formatDay(t.createdOn)}${t.anonymous ? ", anonymous" : ""}`}</span>
+                {["open", "in-progress", "waiting"].includes(t.status) && <span className="hd-row__meta" data-waiting="">{t.status === "waiting" ? "Waiting for you" : `Waiting for ${t.assigneeName || "HR"}`}</span>}
               </div>
               <span className="hd-row__pills">
                 {toRate(t) && <Pill tone="info">Rate it</Pill>}
@@ -126,6 +131,7 @@ export function MyTickets() {
             </li>
           ))}
         </ul>
+        </>
       )}
       {adding && <NewTicketDialog initial={initial} onClose={() => setAdding(false)} />}
     </div>

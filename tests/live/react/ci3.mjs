@@ -177,7 +177,8 @@ if (ONLY.includes("H")) {
       // so 412 is 385 without that row and 440 with it.
       const under = ["admin", "hr", "fin"];
       for (const who of ROLES) {
-        const limit = width === 412 ? (under.includes(who) ? 440 : 385) : scene === "base" ? 210 : 250;
+        // FIN (A1): the shift bar is gone and the check-in time is a chip, which takes a line of its own at 412 once checked in (+8 px)
+        const limit = width === 412 ? (under.includes(who) ? 440 : 385) + (scene === "base" ? 0 : 8) : scene === "base" ? 210 : 250;
         const n = await make(who, { scene, width, clock: at(DAY, scene === "base" ? 10 : 14) });
         await go(n, WHO[who][2]);
         const h = await hero(n.t);

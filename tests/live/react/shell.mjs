@@ -136,7 +136,7 @@ const readShell = (t) => t.evaluate(() => {
   const tx = (e) => (e ? e.textContent.replace(/\s+/g, " ").trim() : null);
   const sb = document.querySelector(".sidebar"), top = document.querySelector(".topbar");
   const path = (a) => new URL(a.href, location.href).pathname + new URL(a.href, location.href).search;
-  const actions = [...top.querySelector(".topbar__actions").children].map((c) => {
+  const actions = [...top.querySelector(".topbar__actions").children].filter((c) => c.id !== "topbar-help").map((c) => {   // FIN (F24): the app's Help icon (finr B checks it)
     const b = c.matches("button") ? c : c.querySelector(":scope > button");
     return { tag: c.className || c.tagName, label: b.getAttribute("aria-label"), title: b.getAttribute("title"), dot: b.hasAttribute("data-waiting"), popup: b.getAttribute("aria-haspopup") };
   });
@@ -303,7 +303,7 @@ if (ONLY.includes("P")) {
     const top = document.querySelector(".topbar"), sb = document.querySelector(".sidebar");
     return { back: vis(top.querySelector(".topbar__back")) ? new URL(top.querySelector(".topbar__back").href).pathname : null, hasBack: document.documentElement.hasAttribute("data-has-back"),
       toggle: [vis(top.querySelector(".topbar__menu-toggle")), top.querySelector(".topbar__menu-toggle").getAttribute("aria-label"), top.querySelector(".topbar__menu-toggle").getAttribute("aria-expanded")],
-      title: top.querySelector(".topbar__left strong").textContent, shown: [...top.querySelectorAll("button, a")].filter(vis).map((b) => b.getAttribute("aria-label") ?? b.textContent.trim()),
+      title: top.querySelector(".topbar__left strong").textContent, shown: [...top.querySelectorAll("button, a")].filter((b) => b.id !== "topbar-help" /* FIN (F24): the Help link, finr B */).filter(vis).map((b) => b.getAttribute("aria-label") ?? b.textContent.trim()),
       drawer: sb.classList.contains("is-open"), open: [...sb.querySelectorAll(".nav__section.is-open .nav__trigger")].map((b) => b.getAttribute("aria-label")),
       profile: vis(sb.querySelector(".nav__profile")) ? sb.querySelector(".nav__profile").textContent.replace(/\s+/g, " ").trim() : null, signout: vis(sb.querySelector(".nav__signout")),
       inSidebar: sb.contains(document.activeElement), focus: document.activeElement === document.body ? "(body)" : document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent.trim().slice(0, 30), ready: document.documentElement.hasAttribute("data-phone-ready"), mainShown: vis(document.querySelector("main")) };

@@ -23,6 +23,7 @@ import { useToast } from "../ui/Toast.jsx";
 import { PageHeader, Card, Pill } from "../components/Layout.jsx";
 import { Field, Input, Select } from "../components/Form.jsx";
 import { BAND_NAME } from "../ui/leaveband.jsx";
+import { LeaveRulesCard } from "../ui/leaveRules.jsx";   // FIN (C12): half days, short leave, how far back claims go
 
 const TYPES = [["casual", "Casual leave"], ["sick", "Sick leave"], ["earned", "Earned leave"], ["wfh", "Work from home"], ["unpaid", "Unpaid leave"]];
 const d = (n) => formatDays(n);
@@ -147,6 +148,7 @@ function Content() {
           {canEdit && <p><button className="ds-btn ds-btn--primary" type="submit" id="lp-start-save" disabled={!dateValue || dateValue === data.from}>Save start date</button></p>}
         </form>
       </Card>
+      <LeaveRulesCard />
       <Card id="leave-bands" title="By band" meta="Sample numbers" footer={<span className="ds-card__meta">A person is an intern if their employment type says so; otherwise Under 1 year until their first work anniversary and Over 1 year from that day. Whether the Occupational Safety, Health and Working Conditions Code's annual leave rule covers this office is not confirmed: it is a note, not enforced. Until the payroll step reads the policy, only leave applied for as Unpaid leave is deducted from pay.</span>}>
         <Table bare pager={false} filterExempt="the policy grid: one row per leave type, each edited in place" columns={columns} rows={TYPES.map(([type, label]) => ({ type, label }))} rowKey={(r) => r.type} />
       </Card>

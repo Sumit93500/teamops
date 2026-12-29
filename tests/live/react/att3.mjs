@@ -260,8 +260,8 @@ if (ONLY.includes("H")) {
   check("H0", "the flagged day from T is there to read", Boolean(keep));
   let n = await open("emp", "attendance/my-attendance.html", { store, at: "18:00" });
   const log = await n.t.evaluate(() => { const tb = document.querySelector("#daily-log table"); return { head: [...tb.querySelectorAll("thead th")].map((h) => h.textContent.trim()), first: [...tb.querySelector("tbody tr").cells].map((c) => c.innerText.replace(/\s+/g, " ").trim()) }; });
-  check("H1", "My attendance: a Place column after Check-in; today's row: Head office 40 m, out at your permanent home; Flagged beside the status",
-    j(log.head.slice(0, 4)) === j(["Date", "Check-in", "Place", "Check-out"]) && log.first[2].startsWith("Head office 40 m Out: Permanent home") && /Flagged/.test(log.first[log.head.indexOf("Status")]), j(log));   // SH1: Shift and Overtime after Hours
+  check("H1", "My attendance: a Place column (FIN C11: Date, In, Out, Worked, Place, Status); today's row: Head office 40 m, out at your permanent home; Flagged beside the status",
+    j(log.head.slice(0, 6)) === j(["Date", "In", "Out", "Worked", "Place", "Status"]) && log.first[4].startsWith("Head office 40 m Out: Permanent home") && /Flagged/.test(log.first[log.head.indexOf("Status")]), j(log));   // SH1: Shift and Overtime after Hours
   const rowsBefore = await n.t.evaluate(() => document.querySelectorAll("#daily-log tbody tr").length);
   await n.t.check("#log-flagged"); await settle(n.t);
   const rowsAfter = await n.t.evaluate(() => [...document.querySelectorAll("#daily-log tbody tr")].map((r) => r.dataset.date));
@@ -279,7 +279,7 @@ if (ONLY.includes("H")) {
   }
   n = await open("emp", "attendance/my-attendance.html", { store, at: "18:00", width: 412 });
   const phoneCard = await n.t.evaluate(() => [...document.querySelector("#daily-log tbody tr").cells].map((c) => `${c.dataset.label}|${c.dataset.cardPart}|${getComputedStyle(c).display}`));
-  check("H8", "My attendance at 412: the card shows Date, Check-in and Place up front, the status, Check-out and Hours in Details", j(phoneCard.slice(0, 3)) === j(["Date|primary|block", "Check-in|key|block", "Place|key|block"]) && phoneCard.some((c) => c.startsWith("Check-out|")), j(phoneCard));
+  check("H8", "My attendance at 412 (FIN C11): the card shows Date, In and Out up front, the status, Worked and Place in Details", j(phoneCard.slice(0, 3)) === j(["Date|primary|block", "In|key|block", "Out|key|block"]) && phoneCard.some((c) => c.startsWith("Place|")) && phoneCard.some((c) => c.startsWith("Status|status|")), j(phoneCard));
   await n.ctx.close();
   n = await open("rohan", "attendance/team-attendance.html", { store, at: "18:00" });
   check("H5", "someone without reports or attendance:view-all can't open Team attendance (the manager rule)", (await n.t.evaluate(() => location.pathname)) === "/pages/errors/403.html");

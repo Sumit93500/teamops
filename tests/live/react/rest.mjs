@@ -261,7 +261,8 @@ async function phoneCards(letter, list) {
   for (const [who, page] of list) {
     const o = await open(O, who, page, { width: 412 }), n = await open(N, who, page, { width: 412 });
     await o.t.waitForTimeout(700);
-    const cards = (t) => t.evaluate(() => [...document.querySelectorAll("main table")].map((tb) => ({ cards: tb.hasAttribute("data-cards"),
+    // TL1 (found in FIN's run): the Tally cards on Settings are the app's own, with their own phone layout (tl1.mjs S): read past
+    const cards = (t) => t.evaluate(() => [...document.querySelectorAll("main table")].filter((tb) => !tb.closest('[id^="tally-"]')).map((tb) => ({ cards: tb.hasAttribute("data-cards"),
       rows: [...tb.querySelectorAll("tbody tr")].map((r) => [...r.cells].map((c) => `${c.dataset.label}|${c.dataset.cardPart}|${c.querySelector(".table__more") ? "more" : ""}|${getComputedStyle(c).display}`)) })));
     if (F2_PLACE.test(page)) { await o.ctx.close(); await n.ctx.close(); continue; }   // F2: a placeholder page (rebuilt; f2.mjs P)
     const [a, b] = [await cards(o.t), await cards(n.t)];

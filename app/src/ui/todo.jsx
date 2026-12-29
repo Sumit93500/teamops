@@ -4,7 +4,7 @@
 // A personal task is only ever drawn for its owner: every read here takes the signed-in person and the store returns nothing for anyone else.
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { PRIORITIES, assignablePeople, getWorkTask, createWorkTask, editWorkTask, reassignWorkTask, cancelWorkTask, reopenWorkTask, setWorkStatus, addWorkComment, taskSummary } from "../../../assets/js/data/tasks-store.js";
+import { PRIORITIES, assignablePeople, getWorkTask, createWorkTask, editWorkTask, reassignWorkTask, cancelWorkTask, reopenWorkTask, setWorkStatus, addWorkComment, taskSummary, deleteWorkTask, completionOf } from "../../../assets/js/data/tasks-store.js";
 import { getAllUsers } from "../../../assets/js/data/store.js";
 import Modal from "../components/Modal.jsx";
 import { Pill, Card } from "../components/Layout.jsx";
@@ -89,6 +89,8 @@ export function WorkDetail({ id, onClose }) {
       { name: "priority", label: "Priority", kind: "select", options: PRIORITY_OPTIONS, value: t.priority, placeholder: null }]} run={(v) => editWorkTask(userId, id, v)} onClose={() => setAsk(null)} />,
     reassign: <AskDialog id="reassign" title="Reassign task" submitLabel="Reassign" fields={[{ name: "assigneeId", label: "Give it to", kind: "select", options: who.filter((p) => p.id !== t.assigneeId).map((p) => [p.id, p.name]), required: true, placeholder: "Choose a person" },
       { name: "note", label: "Note", kind: "textarea", maxLength: 500 }]} run={(v) => reassignWorkTask(userId, id, v.assigneeId, v.note)} onClose={() => setAsk(null)} />,
+    // FIN (D18): only whoever assigned it deletes it
+    delete: <AskDialog id="delete" title="Delete task" desc="The task and its timeline go for good. This can't be undone." danger submitLabel="Delete task" fields={[]} run={() => { const r = deleteWorkTask(userId, id); if (r.ok) setTimeout(onClose); return r; }} onClose={() => setAsk(null)} />,
     cancel: <AskDialog id="cancel" title="Cancel task" danger submitLabel="Cancel task" fields={[{ name: "note", label: "Reason (optional)", kind: "textarea", maxLength: 500 }]} run={(v) => cancelWorkTask(userId, id, v.note)} onClose={() => setAsk(null)} />,
     reopen: <AskDialog id="reopen" title="Reopen task" submitLabel="Reopen" fields={[{ name: "note", label: "Why is it reopened?", kind: "textarea", maxLength: 500, required: true }]} run={(v) => reopenWorkTask(userId, id, v.note)} onClose={() => setAsk(null)} />,
   };
@@ -102,6 +104,7 @@ export function WorkDetail({ id, onClose }) {
             <div className="td-dl__row"><dt>Assigned to</dt><dd>{nameOf(t.assigneeId)}</dd></div>
             <div className="td-dl__row"><dt>Assigned by</dt><dd>{nameOf(t.assignerId)}</dd></div>
             <div className="td-dl__row"><dt>Reports to</dt><dd>{nameOf(t.reportToId)}</dd></div>
+            {completionOf(t) && <div className="td-dl__row" data-completed=""><dt>Completed</dt><dd>{`${nameOf(completionOf(t).by)}, ${completionOf(t).at ? stampYear(completionOf(t).at) : ""}`}</dd></div>}
           </dl>
           <div className="td-actions" id="task-actions">
             {mine && t.status === "pending" && <button type="button" className="ds-btn ds-btn--primary" data-action="start" onClick={() => move("in-progress")}>Start</button>}
@@ -110,6 +113,7 @@ export function WorkDetail({ id, onClose }) {
             {assigner && open && <><button type="button" className="ds-btn" data-action="edit" onClick={() => setAsk("edit")}>Edit</button><button type="button" className="ds-btn" data-action="reassign" onClick={() => setAsk("reassign")}>Reassign</button>
               <button type="button" className="ds-btn ds-btn--danger" data-action="cancel" onClick={() => setAsk("cancel")}>Cancel task</button></>}
             {assigner && !open && <button type="button" className="ds-btn" data-action="reopen" onClick={() => setAsk("reopen")}>Reopen</button>}
+            {assigner && <button type="button" className="ds-btn ds-btn--danger" data-action="delete" onClick={() => setAsk("delete")}>Delete task</button>}
           </div>
           {error && <p className="ds-note ds-note--danger" role="alert" id="task-error">{error}</p>}
           <section aria-labelledby="task-timeline-title">

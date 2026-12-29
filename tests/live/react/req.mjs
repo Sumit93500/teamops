@@ -60,7 +60,7 @@ async function open(base, who, page, { width = 1280, theme = "light" } = {}) {
 }
 const read = (t) => t.evaluate(() => {
   // RT4b: the table tools (Filters, Export, the chips) are new on every table and not on the old pages; read past them
-  if (!document.getElementById("rt4b-past")) document.head.append(Object.assign(document.createElement("style"), { id: "rt4b-past", textContent: ".tx-bar,.tx-filters,.tx-menu,.tx-chips-row,main #tally-export,main #tally-range{display:none!important}" }));   // TL1: and Export to Tally, new on the money pages
+  if (!document.getElementById("rt4b-past")) document.head.append(Object.assign(document.createElement("style"), { id: "rt4b-past", textContent: ".tx-bar,.tx-filters,.tx-menu,.tx-chips-row,main #tally-export,main #tally-range,main .fin-cats{display:none!important}" }));   // TL1: and Export to Tally, new on the money pages; FIN (B6): the category tabs (finr P4)
   const m = document.querySelector("main#main");
   if (!m) return null;
   const vis = (e) => e.getClientRects().length > 0;
@@ -98,13 +98,15 @@ function where(x, y) {
 const SAMPLE_TYPES = /^(Access|Purchase|System)$/;
 const EMPTY_ROW = /^Nothing (is waiting for you|here for these filters)\.$/;
 const emptyRows = (rows) => !rows.length || (rows.length === 1 && rows[0].length === 1 && EMPTY_ROW.test(rows[0][0]));
+// FIN (C14, C15): a With cell "Waiting for <name>" (or "Waiting for payment by <name>") and an Actions cell's Request cancellation, read as the old words
+const finCell = (c) => c.replace(/^Waiting for payment by /, "Payment: ").replace(/^Waiting for /, "").replace(/ ?Request cancellation$/, "");
 const f2Req = (x, old) => {
   if (!x || typeof x !== "object") return x;
   if (Array.isArray(x)) {
     const arr = x.map((v) => f2Req(v, old));
     // a table's rows (arrays of cells): the old samples' rows read past
     if (!(arr.length && arr.every((row) => Array.isArray(row) && row.every((c) => typeof c === "string")))) return arr;
-    const kept = old ? arr.filter((row) => !row.some((c) => SAMPLE_TYPES.test(c))) : arr;
+    const kept = (old ? arr.filter((row) => !row.some((c) => SAMPLE_TYPES.test(c))) : arr).map((row) => row.map(finCell));   // FIN: see finCell
     return emptyRows(kept) ? [["(empty)"]] : kept;   // an empty table, shown empty or with its empty row
   }
   const o = { ...x };
@@ -116,6 +118,15 @@ const f2Req = (x, old) => {
   if (Array.isArray(o.controls)) o.controls = o.controls.map((c) => (c[0] === "BUTTON" && /^(Pending|Approved|Rejected|Denied) \d+$/.test(c[1]) /* RT2: Denied */ ? [c[0], c[1].replace(/\d+$/, "#"), ...c.slice(2)] : c));
   // AS2: "Request an asset" is a link to the old page and a button here (it opens the dialog): the same control, the same words
   if (Array.isArray(o.controls)) o.controls = o.controls.map((c) => (c[1] === "Request an asset" ? ["A", c[1], null, null] : c));
+  // FIN (B9, C16): the inbox's "Approved and rejected" history tab (finr P17) and Claim expense's 60-day hint (finr D6) are the app's own: read past
+  if (!old && Array.isArray(o.controls)) o.controls = o.controls.filter((c) => !(c[0] === "BUTTON" && /^Approved and rejected\b/.test(c[1])));
+  // FIN (C14, C15): "Waiting for <name>" in the With column (finr P5), Request cancellation on an approved leave or claim (finr P9, P10) and its
+  // sentence under the list are the app's own: read as the old words
+  if (typeof o.text === "string") o.text = o.text.replace(/ Waiting for payment by /g, " Payment: ").replace(/ Waiting for /g, " ").replace(/ Request cancellation(?= )/g, "")   // both sides: the progress card said "Waiting for" already
+    .replace("Once a leave or a claim is approved, ask for its cancellation with a reason: the approver decides.", "Once it is approved or rejected, it can't be changed.");
+  if (!old && Array.isArray(o.controls)) o.controls = o.controls.filter((c) => !(c[0] === "BUTTON" && c[1] === "Request cancellation"));
+  if (Array.isArray(o.tables)) o.tables = o.tables.map((rows) => rows.map((row) => row.map(finCell)));
+  if (!old && typeof o.text === "string") o.text = o.text.replace(/Claims can go back up to \d+ days\. One older than 30 days is marked Late claim for the approver\./, "Claims must be sent within 30 days of the spending.");
   // IT2: My requests links to My IT requests (the app's own page): that link is read past on the app side
   if (!old && Array.isArray(o.controls)) o.controls = o.controls.filter((c) => c[1] !== "My IT requests");
   // AS2: the type filter has the IT type (IT requests are listed here); its option is read past on the app side
@@ -295,8 +306,8 @@ if (ONLY.includes("M")) {
     };
     same(`M2.${who}`, `${who}: each tab, each type`, await steps(x.o.t), await steps(x.n.t));
     const cancel = async (t, x2) => {
-      if (!(await t.$('main tbody button:has-text("Cancel"):visible'))) return ["nothing to cancel"];
-      await ask(x2, 'main tbody button:has-text("Cancel") >> nth=0', true); await settle(t, 400);
+      if (!(await t.$('main tbody button:text-is("Cancel"):visible'))) return ["nothing to cancel"];   // FIN: not Request cancellation
+      await ask(x2, 'main tbody button:text-is("Cancel") >> nth=0', true); await settle(t, 400);
       return [x2.msg, await toasts(t), await read(t)];
     };
     same(`M3.${who}`, `${who}: Cancel the first cancellable request: question, toast, page`, await cancel(x.o.t, x.o), await cancel(x.n.t, x.n));
@@ -329,7 +340,7 @@ async function phoneCards(letter, list) {
     const o = await open(O, who, page, { width: 412 }), n = await open(N, who, page, { width: 412 });
     await o.t.waitForTimeout(700);
     const cards = (t) => t.evaluate(() => [...document.querySelectorAll("main table")].map((tb) => ({ cards: tb.hasAttribute("data-cards"),
-      rows: [...tb.querySelectorAll("tbody tr")].map((r) => [...r.cells].map((c) => `${c.dataset.label}|${c.dataset.cardPart}|${c.querySelector(".table__more") ? "more" : ""}|${getComputedStyle(c).display}`)) })));
+      rows: [...tb.querySelectorAll("tbody tr")].map((r) => [...r.cells].map((c) => `${c.dataset.label}|${c.dataset.cardPart}|${c.querySelector(".table__more") ? "more" : ""}|${[...c.querySelectorAll("button, a")].length && [...c.querySelectorAll("button, a")].every((x) => x.matches("[data-ask-cancel]")) ? "none" /* FIN (C15): an actions cell with only Request cancellation, the app's own */ : getComputedStyle(c).display}`)) })));
     // F2: the old inbox's sample requests add rows of the same shape: the inbox's rows are compared by their distinct part patterns
     const f2Rows = (x) => (page.includes("approvals-inbox") ? x.map((tb) => ({ ...tb, rows: [...new Set(tb.rows.map((rw) => j(rw)))].map((s) => JSON.parse(s)) })) : x);
     const [a, b] = [f2Rows(await cards(o.t)), f2Rows(await cards(n.t))];

@@ -188,12 +188,13 @@ export function linkProblem(userId, links = {}) {
 }
 // sends an ordinary expense claim (data/expenses-store.js submitExpense, unchanged) and links it. A link is written once, never edited.
 // Returns submitExpense's answer plus { flags: { overEstimate } }.
-export function submitLinkedClaim(userId, fields = {}, links = {}) {
+// FIN: opts as submitExpense's third argument ({ claimBackDays }: past trip spending up to that many days back, late when over 30)
+export function submitLinkedClaim(userId, fields = {}, links = {}, opts = {}) {
   const l = linkProblem(userId, links);
   if (!l.ok) return l;
   let advanceId = l.advanceId;
   if (!advanceId && l.tripId) { const t = getTrip(l.tripId); const a = t.advanceId ? getAdvance(t.advanceId) : null; if (a && a.status === "paid") advanceId = a.id; }
-  const r = submitExpense(userId, fields);
+  const r = submitExpense(userId, fields, opts);
   if (!r.ok) return r;
   const id = r.record?.id;
   if ((l.tripId || advanceId) && !writeLink(id, l.tripId, advanceId)) return { ...r, linkSaved: false };

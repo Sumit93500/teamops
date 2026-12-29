@@ -238,10 +238,10 @@ if (ONLY.includes("C")) {
   const moved = Number((bell ?? "").match(/(\d+) of your requests moved up/)?.[1] ?? 0);
   check("C6", "Rohan's bell counts his requests that moved up (ours and the seed's September one)", moved === 2, bell);
   await n.t.click(".topbar__icon-btn--dot"); await sleep(n.t, 400);
-  check("C7", "the bell says it: 'Your leave request ... moved up to Aarav Mehta'", new RegExp(`Your leave request ${n.info.leave} moved up to Aarav Mehta`).test(await txt(n.t, "#bell-moved-updates") ?? ""), await txt(n.t, "#bell-moved-updates"));
+  check("C7", "the bell says it: 'Your leave request ... moved up to Aarav Mehta'", new RegExp(`Your leave request ${n.info.leave} moved up to Aarav Mehta`).test(await txt(n.t, "#bell-feed") ?? ""), await txt(n.t, "#bell-feed"));
   const before = await n.t.evaluate(() => localStorage.getItem("officeos:approval-notices"));
-  const key = await n.t.$eval("#bell-moved-updates li", (li) => li.dataset.movedNotice);
-  await n.t.click("#bell-moved-updates a"); await sleep(n.t, 500);
+  const key = await n.t.$eval("#bell-feed li[data-moved-notice]", (li) => li.dataset.movedNotice);
+  await n.t.click("#bell-feed li[data-moved-notice] a"); await sleep(n.t, 500);
   const bell2 = await n.t.evaluate(() => document.querySelector(".topbar__icon-btn--dot")?.getAttribute("aria-label") ?? "");
   check("C8", "opening one marks it read (only then); the bell counts one fewer", before === null && j((await store(n.t, "approval-notices"))?.read?.["EMP-1042"]) === j([key]) && /1 of your requests moved up/.test(bell2), j([key, bell2]));
   await go(n, DASH);
@@ -348,7 +348,7 @@ if (ONLY.includes("Z")) {
   console.log("\n--- Z. Contrast and errors ---");
   const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-  const SEL = ".ap-flag, .ap-chip, .ap-chip__n, #delegation-card strong, #delegation-card small, #delegation-card .ap-hint, #handed-on strong, #handed-on small, #approval-rules label, #approval-rules .ap-hint, .pl-ask__how, #ask-temporary-place, #checkin-ask-place, .bell-panel__flag, #bell-moved-updates .bell-panel__what";
+  const SEL = ".ap-flag, .ap-chip, .ap-chip__n, #delegation-card strong, #delegation-card small, #delegation-card .ap-hint, #handed-on strong, #handed-on small, #approval-rules label, #approval-rules .ap-hint, .pl-ask__how, #ask-temporary-place, #checkin-ask-place, .bell-panel__flag, #bell-feed .bell-panel__what";
   for (const theme of ["light", "dark"]) {
     for (const [scene, who, page, clock, prep] of [["deleg", "kabir", INBOX, at("2026-12-10"), null], ["deleg", "mgr", INBOX, at("2026-12-10"), null], ["esc", "admin", INBOX, at("2026-12-14"), "bell"], ["base", "hr", INBOX, at("2026-12-10"), null], ["places", "emp", "account/my-locations.html", at("2026-12-10"), null], ["places", "emp", DASH, at("2026-12-10"), "open"], ["esc", "rohan", DASH, at("2026-12-14"), "bell"]]) {
       const n = await make(who, { scene, theme, clock });

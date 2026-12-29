@@ -277,7 +277,8 @@ if (ONLY.includes("V")) {
   const DECIDED = [HOME({ "EMP-1105": person(true, PLACE_A) }), CHANGES([CHANGE(),
     CHANGE({ id: "LC-2", kind: "temporary", place: { address: "7 Park Street, Kolkata", lat: 22.55, lng: 88.35 }, status: "rejected", requestedAt: "2026-09-20T04:30:00.000Z", decidedAt: "2026-09-21T06:00:00.000Z", decidedBy: "EMP-1001", note: "Not a work trip" }),
     CHANGE({ id: "LC-3", userId: "EMP-1029", place: { address: "3 Residency Road, Bengaluru", lat: 12.97, lng: 77.6 }, status: "approved", requestedAt: "2026-09-10T04:30:00.000Z", decidedAt: "2026-09-11T06:00:00.000Z", decidedBy: "EMP-1001" })])];
-  const tabs = (t) => t.evaluate(() => [...document.querySelectorAll('.table__toolbar [role="tab"]')].map((b) => b.innerText.replace(/\s+/g, " ").trim()));
+  // FIN (B9): the inbox's "Approved and rejected" history tab (finr P17) is read past here
+  const tabs = (t) => t.evaluate(() => [...document.querySelectorAll('.table__toolbar [role="tab"]')].map((b) => b.innerText.replace(/\s+/g, " ").trim()).filter((x) => !/^Approved and rejected\b/.test(x)));
   const base = await open("hr", "requests/approvals-inbox.html", { store: [HOME({ "EMP-1105": person(true, PLACE_A) })] });
   const before = [await bell(base.t), await navCount(base.t), await text(base.t, ".stat-card")];
   await base.ctx.close();

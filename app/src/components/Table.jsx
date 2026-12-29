@@ -35,10 +35,10 @@ import { useLocation } from "react-router-dom";
 import Pagination from "../ui/Pagination.jsx";
 import { usePhone, cardColumns, MoreButton } from "../ui/phone.jsx";
 import { csvRows, exportTableAsCsv } from "../../../assets/js/ui/csv-export.js";
-import { load, save, remove } from "../../../assets/js/core/storage.js";
+import { load, save, remove } from "../../../assets/js/core/storage.js";   // the Columns choice only; FIN: filters, sort and search are session-only
 import { CsvExport, decisionOf } from "./StatusPill.jsx";   // RT2
-import { ExportMenu, FiltersButton, FilterChips, ColumnsButton, StatusQuick } from "./TableTools.jsx";   // RT4b; Round B: Columns, status chips
-import { kindOf, cellText, optionsFor, applyFilters, chipsOf, activeCount, storageKey, cleanState, labelText, numOf, filterable } from "../ui/tableFilters.js";
+import { ExportMenu, FiltersButton, FilterChips, ColumnsButton, StatusQuick, SortControl } from "./TableTools.jsx";   // FIN: SortControl   // RT4b; Round B: Columns, status chips
+import { kindOf, cellText, optionsFor, applyFilters, chipsOf, activeCount, storageKey, cleanState, labelText, numOf, filterable, sessionLoad, sessionSave, sessionRemove, viewKey, cleanView } from "../ui/tableFilters.js";
 import { exportTable, moneyValue, INR } from "../ui/tableExport.js";
 import { useSession } from "../data/hooks.js";
 import { logEvent } from "../../../assets/js/data/audit-trail.js";
@@ -60,11 +60,18 @@ function drawnText(cell) {
   return parts.join(" ");
 }
 
-function Row({ row, columns, cols, rowProps }) {
+// FIN (B10): a row that opens its request: a click anywhere on it, or Enter while it has the focus, except on a control inside it
+const INSIDE = "button, a, input, select, textarea, label, summary, [role='button'], [role='menuitem'], [contenteditable='true'], .tx-noopen";
+function Row({ row, columns, cols, rowProps, onRowOpen, rowLabel }) {
   const [open, setOpen] = useState(false);
   const extra = rowProps ? rowProps(row) : {};
+  const opens = onRowOpen ? {
+    tabIndex: 0, "data-row-open": "", title: rowLabel ? rowLabel(row) : "Open",
+    onClick: (e) => { if (!e.target.closest(INSIDE) && !window.getSelection?.()?.toString()) onRowOpen(row); },
+    onKeyDown: (e) => { if (e.key === "Enter" && e.target === e.currentTarget) { e.preventDefault(); onRowOpen(row); } },
+  } : {};
   return (
-    <tr {...cols.row()} {...extra} className={[extra.className, open && cols.moreAt >= 0 && "is-open"].filter(Boolean).join(" ") || undefined}>
+    <tr {...cols.row()} {...extra} {...opens} className={[extra.className, open && cols.moreAt >= 0 && "is-open", onRowOpen && "tx-row--open"].filter(Boolean).join(" ") || undefined}>
       {columns.map((c, i) => (
         <td key={c.key} className={tdClass(c)} hidden={c.hidden || undefined} {...cols.cell(i)} {...(c.cellProps ? c.cellProps(row) : {})}>
           {c.render ? c.render(row) : text(row[c.key])}
@@ -90,13 +97,14 @@ function detachedRows(list, columns, rowKey, rowProps, forOld = true) {
   return out;
 }
 
-// RT4b: the remembered filters of one table for one person
+// RT4b: the remembered filters of one table for one person. FIN (B7): for this browser session only (sessionStorage); the old
+// localStorage values are never read or written.
 function useTableFilters(key, userId, kinds, enabled) {
   const sk = storageKey(userId, key);
-  const [state, setState] = useState(() => (enabled ? cleanState(load(sk), kinds) : {}));
+  const [state, setState] = useState(() => (enabled ? cleanState(sessionLoad(sk), kinds) : {}));
   const loaded = useRef(sk);
-  useEffect(() => { if (loaded.current !== sk) { loaded.current = sk; setState(enabled ? cleanState(load(sk), kinds) : {}); } }, [sk]);   // another person, another table
-  const write = (next) => { setState(next); if (!enabled) return; if (activeCount(next)) save(sk, next); else remove(sk); };
+  useEffect(() => { if (loaded.current !== sk) { loaded.current = sk; setState(enabled ? cleanState(sessionLoad(sk), kinds) : {}); } }, [sk]);   // another person, another table
+  const write = (next) => { setState(next); if (!enabled) return; if (activeCount(next)) sessionSave(sk, next); else sessionRemove(sk); };
   return [state, write];
 }
 
@@ -116,9 +124,10 @@ const isStatusCol = (c) => !c.actions && c.statusChips !== false && (c.key === "
 
 export default function Table({ title, columns, rows, rowKey = (r) => r.id, filter, exportName, pageSize = 10, empty = "Nothing to show.", tools, initialSort = null,
   bare = false, page: pageProp, onPageChange, rowProps, oldExport = false, pager = true, extraRows = null, tbodyId, tableClass = "table", tableId,
-  exportExempt, filterExempt, exportWhen = true, filterKey, exportTitle, totals = null, loading = false, csvExport = null, columnsExempt = false }) {
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState(initialSort);   // { key, dir: "ascending" | "descending" }
+  exportExempt, filterExempt, exportWhen = true, filterKey, exportTitle, totals = null, loading = false, csvExport = null, columnsExempt = false,
+  onRowOpen = null, rowLabel = null }) {
+  const [query, setQueryRaw] = useState("");
+  const [sort, setSortRaw] = useState(initialSort);   // { key, dir: "ascending" | "descending" }
   const [ownPage, setOwnPage] = useState(1);
   const page = pageProp ?? ownPage, setPage = onPageChange ?? setOwnPage;
   const phone = usePhone();
@@ -135,6 +144,19 @@ export default function Table({ title, columns, rows, rowKey = (r) => r.id, filt
   const kinds = useMemo(() => Object.fromEntries(columns.map((c) => [c.key, kindOf(c, texts[c.key])]).filter(([, k]) => k)), [columns, texts]);
   const key = filterKey ?? tableId ?? exportName ?? (typeof title === "string" && slug(title) ? slug(title) : `${slug(pathname)}-${slug(columns.map(labelText).join(" ")).slice(0, 60)}`);
   const canFilter = !filterExempt && Object.keys(kinds).length > 0;
+  // FIN (B7): the sort and the search, kept for this session per person per table (none kept for a table nobody may filter or search)
+  const sortable = columns.filter((c) => c.sort).map((c) => c.key);
+  const vk = viewKey(userId, key);
+  const keepView = canFilter || Boolean(filter) || sortable.length > 0;
+  const viewRef = useRef(null);
+  if (viewRef.current !== vk) {
+    viewRef.current = vk;
+    const v = keepView ? cleanView(sessionLoad(vk), sortable) : { sort: null, q: "" };
+    if (v.sort || v.q) { if (v.sort && v.sort !== sort) setSortRaw(v.sort); if (filter && v.q !== query) setQueryRaw(v.q); }
+  }
+  const keep = (next) => { if (!keepView) return; if (next.sort || next.q) sessionSave(vk, next); else sessionRemove(vk); };
+  const setSort = (f) => setSortRaw((s) => { const n = typeof f === "function" ? f(s) : f; keep({ sort: n, q: filter ? query : "" }); return n; });
+  const setQuery = (q) => { setQueryRaw(q); keep({ sort, q }); };
   const [fstate, setFstate] = useTableFilters(key, userId, kinds, canFilter);
   const active = canFilter ? activeCount(fstate) : 0;
   const cols = cardColumns(columns.map((c) => c.label), phone);
@@ -223,9 +245,10 @@ export default function Table({ title, columns, rows, rowKey = (r) => r.id, filt
   const pickStatus = (v) => (picked === v ? dropOne(statusCol.key) : setOne(statusCol.key, { kind: "choice", in: [v] }));
   const colList = canChoose ? columns.filter((c) => choosable.includes(c.key)).map((c) => ({ key: c.key, label: labelText(c), on: !offCols.includes(c.key) })) : [];
   const toggleCol = (k) => setOffCols(offCols.includes(k) ? offCols.filter((x) => x !== k) : [...offCols, k]);
-  const toolButtons = (canFilter || canExport || canChoose) && (
+  const toolButtons = (canFilter || canExport || canChoose || (phone && sortable.length > 0)) && (
     <>
       {canFilter && <FiltersButton fields={fields} state={fstate} setOne={setOne} clear={clearAll} active={active} total={rows.length} shownCount={shown.length} />}
+      {phone && sortable.length > 0 && <SortControl list={columns.filter((c) => c.sort && !offCols.includes(c.key)).map((c) => ({ key: c.key, label: labelText(c) }))} sort={sort} onSort={(s) => { setSort(s); setPage(1); }} />}
       {canChoose && <ColumnsButton list={colList} onToggle={toggleCol} onReset={() => setOffCols([])} changed={offCols.length > 0} />}
       {canExport && <ExportMenu onExport={doExport} count={shown.length} disabled={loading} csvId={csvExport?.id} />}
     </>
@@ -262,7 +285,7 @@ export default function Table({ title, columns, rows, rowKey = (r) => r.id, filt
             {loading
               ? [0, 1, 2].map((i) => <tr key={`sk${i}`} className="tx-skeleton" aria-hidden="true">{colsShown.map((c) => <td key={c.key} hidden={c.hidden || undefined}><span className="tx-skel" /></td>)}</tr>)
               : visible.length
-                ? visible.map((r) => <Row key={rowKey(r)} row={r} columns={colsShown} cols={cols} rowProps={rowProps} />)
+                ? visible.map((r) => <Row key={rowKey(r)} row={r} columns={colsShown} cols={cols} rowProps={rowProps} onRowOpen={onRowOpen} rowLabel={rowLabel} />)
                 : empty === null && !query && !active ? null : <tr className="tx-empty-row"><td className="text-muted" colSpan={columns.length}>{emptyText}{active > 0 && !shown.length && rows.length > 0 && <> <button type="button" className="tx-clear tx-clear--inline" onClick={clearAll}>Clear filters</button></>}</td></tr>}
             {extraRows}
           </tbody>

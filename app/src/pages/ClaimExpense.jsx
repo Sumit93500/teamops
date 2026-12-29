@@ -10,7 +10,8 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { getUser } from "../../../assets/js/data/store.js";
 import { EXPENSE_POLICY, CATEGORY_KEYS, needsReceipt } from "../../../assets/js/data/expenses.js";
-import { submitExpense, previewRoute, cancelExpense } from "../../../assets/js/data/expenses-store.js";
+import { submitExpense, previewRoute, cancelExpense, keepClaimApproverName } from "../../../assets/js/data/expenses-store.js";
+import { leaveRules } from "../../../assets/js/data/leave-rules.js";   // FIN (C16): how far back a claim may go
 import { putFile } from "../../../assets/js/data/files.js";   // FS1
 import { FilePicker, pickerHint } from "../ui/files.jsx";
 import { STAGE_NAME, categoryLabel } from "../../../assets/js/ui/expense-view.js";
@@ -75,6 +76,7 @@ export default function ClaimExpense() {
       : "Nobody can approve a claim from you at the moment. Ask an Admin.";
   }
   const set = (name) => (e) => { setForm({ ...form, [name]: e.target.value }); if (error?.field === name) setError(null); };
+  const backDays = leaveRules().claimBackDays;   // FIN (C16)
   const submit = async (e) => {
     e.preventDefault();
     if (sending) return;
@@ -82,13 +84,14 @@ export default function ClaimExpense() {
     const fields = { category: form.category, amount: form.amount, date: form.date, reason: form.reason, receipt: receipt?.name ?? "" };
     const links = { tripId: extras.tripId, advanceId: extras.advanceId };
     const result = mileage || fuel ? submitMileage(user.id, { ...fields, ...extras, ...links })   // TE1
-      : links.tripId || links.advanceId ? submitLinkedClaim(user.id, fields, links) : submitExpense(user.id, fields);
+      : links.tripId || links.advanceId ? submitLinkedClaim(user.id, fields, links, { claimBackDays: backDays }) : submitExpense(user.id, fields, { claimBackDays: backDays });
     if (!result.ok) {
       if (FIELD_ID[result.field] && !(mileage && result.field === "amount")) { setError({ field: result.field, message: result.error }); setTimeout(() => document.getElementById(FIELD_ID[result.field])?.focus()); }
       else if (EXTRA_ID[result.field]) { setError({ field: result.field, message: result.error }); setTimeout(() => document.getElementById(EXTRA_ID[result.field])?.focus()); }
       else showToast(result.error, "danger");
       return;
     }
+    try { keepClaimApproverName(result.record.id); } catch { /* the claim is sent; the name shows live */ }   // FIN (C14)
     if (receipt) {   // FS1: the file goes with the claim it belongs to; if it can't be kept, the claim is taken back
       setSending(true);
       const put = await putFile(user.id, { type: "expense", id: result.record.id }, receipt, { kind: "expense-payslip" });
@@ -147,7 +150,7 @@ export default function ClaimExpense() {
               <div className="form-field">
                 <label className="form-label form-label--required" htmlFor="expense-date">Date of spending</label>
                 <input className="input" id="expense-date" name="date" type="date" value={form.date} onChange={set("date")} aria-describedby={described("date")} />
-                <span className="form-hint">Claims must be sent within 30 days of the spending.</span>
+                <span className="form-hint" id="claim-back-hint">{`Claims can go back up to ${backDays} days. One older than 30 days is marked Late claim for the approver.`}</span>
                 {err("date")}
               </div>
               <div className="form-field form-field--full">

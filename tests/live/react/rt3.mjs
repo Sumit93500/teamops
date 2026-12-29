@@ -73,6 +73,15 @@ if (ONLY.includes("H")) {
   }
 }
 
+// FIN (25): the forms guard by class: no page's own rule on the sheet or the field (border, height, padding, overflow, background), every
+// <Modal> with its actions in the fixed footer (forms-guard.mjs, also finr.mjs F25)
+if (ONLY.includes("H")) {
+  const G = await import(new URL("file:///" + path.join(HERE, "forms-guard.mjs").replace(/\\/g, "/")).href);
+  const src = path.join(ROOT, "app", "src");
+  const ov = G.privateOverrides(src), nf = G.modalsWithoutFooter(src);
+  check("H4", "FIN: no private override of the sheet or the field, and every <Modal> has its fixed footer", ov.length === 0 && nf.length === 0, j({ ov, nf }));
+}
+
 const needsBrowser = /[LPOFAGVE]/.test(ONLY);
 if (!needsBrowser) { console.log(`\npassed ${passed}, failed ${failed}`); process.exit(failed ? 1 : 0); }
 const srv = spawn("python", [path.join(HERE, "spa-serve.py"), PORT, DIST], { stdio: "ignore" });
@@ -154,7 +163,7 @@ const scan = (light) => {
   }
   for (const e of document.querySelectorAll("#main [role=tablist]")) if (vis(e) && !e.classList.contains("tabs")) f.T.push(where(e));
   for (const e of document.querySelectorAll("#main table")) if (vis(e) && !e.classList.contains("table")) f.X.push(where(e));
-  const SHARED = /(^|\s)(ds-btn|btn|tabs__tab|icon-btn|ds-icon-btn|m-press)(\s|$|--)/;
+  const SHARED = /(^|\s)(ds-btn|btn|tabs__tab|icon-btn|ds-icon-btn|m-press|stat__open|bell-feed__chip)(\s|$|--)/;   // FIN: the number that opens its rows, the bell's chips
   for (const e of document.querySelectorAll("#main button, #main a[role=button]")) {
     if (!vis(e) || SHARED.test(e.className)) continue;
     const s = getComputedStyle(e), bg = rgba(s.backgroundColor);

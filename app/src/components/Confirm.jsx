@@ -4,6 +4,7 @@
 // focus starts on Cancel (the safe answer, as a browser's confirm puts it on OK only for a plain question) and returns to
 // what asked. One question at a time; a second one waits for the first.
 import { createContext, useCallback, useContext, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useDialogFocus } from "./Modal.jsx";
 
 const ConfirmContext = createContext(async () => false);
@@ -39,7 +40,8 @@ export function ConfirmProvider({ children }) {
   return (
     <ConfirmContext.Provider value={confirm}>
       {children}
-      {current && <ConfirmDialog key={queue.length} ask={current} answer={answer} />}
+      {/* FIN 25: on <body>, as the Modal is: drawn when asked, so after (above) a sheet that is open */}
+      {current && createPortal(<ConfirmDialog key={queue.length} ask={current} answer={answer} />, document.body)}
     </ConfirmContext.Provider>
   );
 }

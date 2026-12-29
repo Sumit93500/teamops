@@ -46,6 +46,7 @@ import { EXPENSE_POLICY, CATEGORIES, CATEGORY_KEYS, chainFor, nextStage, firstSt
 import { permissionsOf } from "../config/roles.js";
 import { routeFor, decidesRoute, noteEscalatedDecision } from "./approvers.js";   // MG1
 import { workflowStamp, needsRejectNote } from "./workflow-settings.js";   // AD2: the rules in force when a request is sent
+import { logEvent } from "./audit-trail.js";   // FIN: the cancellation of an approved claim
 
 // ---------- seed ----------
 
@@ -176,7 +177,9 @@ const skipEntries = (stages, now) => stages.map((stage) => ({
 
 // fields: { category, amount, date, reason, receipt }. Anything else is ignored.
 // Success: { ok: true, record, advisories: [{ code, message }] }, as applyLeave.
-export function submitExpense(userId, fields = {}) {
+// FIN: opts { claimBackDays } (the React claim page passes data/leave-rules.js's): spending up to that many days back may be claimed; a
+// claim older than EXPENSE_POLICY.claimWithinDays is saved with late: true, for the approver. Without opts, the rule is as before.
+export function submitExpense(userId, fields = {}, opts = {}) {
   const user = getUser(userId);
   if (!user) return fail(`No employee with id ${userId}.`);
   if (user.status === "inactive") return fail(`${user.name} is inactive and can't send expense claims.`);
@@ -193,7 +196,10 @@ export function submitExpense(userId, fields = {}) {
   const today = todayIso();
   const age = dayNumber(today) - dayNumber(date);
   if (age < 0) return fail("The date can't be in the future.", "date");
-  if (age > EXPENSE_POLICY.claimWithinDays) return fail(`Claims must be sent within ${EXPENSE_POLICY.claimWithinDays} days of the spending.`, "date");
+  const backDays = Number.isInteger(opts.claimBackDays) && opts.claimBackDays > 0 ? opts.claimBackDays : null;
+  if (backDays !== null && age > backDays) return fail(`This spending is ${age} days old. Claims can go back at most ${backDays} days, so the earliest date today is ${isoBack(today, backDays)}.`, "date");
+  if (backDays === null && age > EXPENSE_POLICY.claimWithinDays) return fail(`Claims must be sent within ${EXPENSE_POLICY.claimWithinDays} days of the spending.`, "date");
+  const late = backDays !== null && age > EXPENSE_POLICY.claimWithinDays;
   if (!reason) return fail("Reason is required.", "reason");
 
   const advisories = [];
@@ -204,7 +210,7 @@ export function submitExpense(userId, fields = {}) {
   const managerId = managerFor(user.id);
   const chain = chainFor(amount);
   const now = new Date().toISOString();
-  const draft = { userId: user.id, category, amount, date, reason, receipt, managerId, appliedOn: today, ...workflowStamp("expenses") };
+  const draft = { userId: user.id, category, amount, date, reason, receipt, managerId, appliedOn: today, ...workflowStamp("expenses"), ...(late ? { late: true } : {}) };
   const history = [{ stage: chain[0], byUserId: user.id, decision: "applied", at: now, note: "" }];
 
   let status = "pending";
@@ -425,6 +431,70 @@ export function averageProcessingDays(claims) {
 // ---------- reset ----------
 
 // Throws away every change to expense claims in this browser.
+// ---------- FIN: the approver's name on a request, and cancelling an approved one ----------
+// approverName (new field; a request saved before has none, and shows the live name): who the request was waiting for when it was sent or
+// last moved on, as words. cancelRequest (new field; none on older requests): { reason, at, status "pending" | "approved" | "rejected",
+// approverName, decidedBy?, decidedAt?, note? }. After approval the person can't cancel; they ask, with a reason, and the approver decides.
+const CANCEL_MIN = 10;   // a reason of at least this many characters
+const cancelReasonProblem = (reason) => {
+  const t = String(reason ?? "").trim();
+  if (!t) return "Give a reason for the cancellation.";
+  if (t.length < CANCEL_MIN || !/[a-z]{3}/i.test(t) || /^(.)\1+$/.test(t.replace(/\s/g, ""))) return `Give a real reason, at least ${CANCEL_MIN} characters.`;
+  return null;
+};
+const isoBack = (iso, n) => { const d = new Date(`${iso}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
+// Keeps the names of who the claim waits for now on the claim (after it is sent, and after each step). Nothing when unchanged.
+export function keepClaimApproverName(claimId) {
+  const c = expenses.get(claimId);
+  if (!c) return fail(`No expense claim ${claimId}.`);
+  const name = waitingOn(c).map((id) => getUser(id)?.name).filter(Boolean).join(", ");
+  if (!name || c.approverName === name) return { ok: true, record: c };
+  return expenses.update(claimId, { approverName: name });
+}
+export const claimFinalApproverOf = (c) => finalApproverOf(c);
+// The one who approved it (while active), or Finance (the Finance stage's holders). Never on their own claim.
+export function mayDecideClaimCancel(c, userId) {
+  const u = getUser(userId);
+  if (!c || !isActive(u) || u.id === c.userId) return false;
+  return finalApproverOf(c) === u.id || holdsStage(c, "finance", u);
+}
+// The person asks to cancel their approved claim, before it is paid.
+export function requestClaimCancellation(claimId, userId, reason) {
+  const c = expenses.get(claimId);
+  if (!c) return fail(`No expense claim ${claimId}.`);
+  if (c.userId !== userId) return fail("Only the person who sent this claim can ask to cancel it.");
+  if (c.status === "pending") return fail("This claim is still pending: cancel it instead.");
+  if (c.status !== "approved") return fail(`This claim is ${c.status}, so it can't be cancelled.`);
+  if (c.cancelRequest?.status === "pending") return fail("You have already asked to cancel this claim.");
+  const problem = cancelReasonProblem(reason);
+  if (problem) return fail(problem, "reason");
+  const id = finalApproverOf(c), u = id && id !== c.userId ? getUser(id) : null;
+  const cancelRequest = { reason: String(reason).trim(), at: new Date().toISOString(), status: "pending", approverName: isActive(u) ? u.name : "Finance" };
+  const res = expenses.update(claimId, { cancelRequest });
+  if (res.ok) logEvent({ actorId: userId, userId, kind: "cancel-requested", detail: `Expense claim ${c.id}` });
+  return res;
+}
+export function decideClaimCancellation(claimId, deciderUserId, decision, note = "") {
+  const c = expenses.get(claimId);
+  if (!c) return fail(`No expense claim ${claimId}.`);
+  if (c.cancelRequest?.status !== "pending") return fail("Nobody has asked to cancel this claim.");
+  if (c.status !== "approved") return fail(`This claim is already ${c.status}.`);
+  if (deciderUserId === c.userId) return fail("You can't decide the cancellation of your own claim.");
+  if (!mayDecideClaimCancel(c, deciderUserId)) return fail("Only the person who approved this claim or Finance can decide its cancellation.");
+  if (decision !== "approve" && decision !== "reject") return fail('Decision must be "approve" or "reject".');
+  const text = String(note ?? "").trim();
+  if (decision === "reject" && !text) return fail("Add a note saying why the claim stays.", "note");
+  const now = new Date().toISOString();
+  const cancelRequest = { ...c.cancelRequest, status: decision === "approve" ? "approved" : "rejected", decidedBy: deciderUserId, decidedAt: now, note: text };
+  const res = decision === "approve"
+    ? expenses.update(claimId, { status: "cancelled", stage: "done", cancelRequest,
+      history: [...c.history, { stage: "done", byUserId: deciderUserId, decision: "cancelled", at: now, note: `Cancellation approved: ${c.cancelRequest.reason}` }] })
+    : expenses.update(claimId, { cancelRequest });
+  if (res.ok) logEvent({ actorId: deciderUserId, userId: c.userId, kind: decision === "approve" ? "cancel-approved" : "cancel-rejected", detail: `Expense claim ${c.id}` });
+  return res;
+}
+export const claimCancellationsFor = (userId) => expenses.getAll().filter((c) => c.status === "approved" && c.cancelRequest?.status === "pending" && mayDecideClaimCancel(c, userId));
+
 export function resetExpenseData() {
   expenses.reset();
 }

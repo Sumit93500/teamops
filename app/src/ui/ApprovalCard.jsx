@@ -14,7 +14,7 @@
 // list closes on Esc anywhere, a press outside, a new width and a page change, and focus goes back to the bell.
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { useLocation } from "react-router-dom";
+import { useLocation, Link } from "react-router-dom";
 import { getCurrentUserId, getCurrentRole } from "../../../assets/js/core/auth.js";
 import { can } from "../../../assets/js/core/rbac.js";
 import { reminderCount } from "./corehr.jsx";
@@ -82,7 +82,9 @@ import { PAYROLL_INPUTS } from "../routes.js";
 import { placeItem } from "../../../assets/js/data/saved-places.js";
 import { bump } from "../data/bus.js";
 import { itemFlags, movedUpNotices } from "../data/approvalRoutes.js";   // MG1
-import { markNoticeRead as markMovedRead } from "../../../assets/js/data/approvers.js";
+import { markNoticeRead as markMovedRead, todayLocal } from "../../../assets/js/data/approvers.js";
+import { decisionNotices, itNoticeSentence, helpdeskNoticeSentence, settlementNoticeSentence } from "../data/decisionNotices.js";   // FIN (28)
+import { UpdatesFeed } from "./bellFeed.jsx";   // FIN (F27)
 import { pageUrl, IT_REQUEST, MY_TODO, ANNOUNCEMENTS, DOCUMENTS } from "../routes.js";
 
 const INBOX = pageUrl("requests/approvals-inbox.html");
@@ -352,6 +354,16 @@ function BellPanel({ onClose }) {
   const updates = pick(updatesAll), taskUpdates = pick(taskUpdatesAll), posts = pick(postsAll), nudges = pick(nudgesAll), help = pick(helpAll), perf = pick(perfAll), rec = pick(recAll), pay = pick(payAll), surveys = counts ? 0 : surveysAll;
   const inbox = useData(() => canOpenPage("requests/approvals-inbox.html"), []);
   const moved = useData(() => movedUpNotices(getCurrentUserId(), { unreadOnly: true }), []);   // MG1: their own requests that moved up a step
+  // FIN (F27, 28): the decisions on their own requests (read once, data/decisionNotices.js), what moved up, IT, tasks and helpdesk, as one feed
+  const decided = useData(() => decisionNotices(getCurrentUserId(), { unreadOnly: true }), []);
+  const me = getCurrentUserId();
+  const feedItems = [
+    ...decided.map((n) => ({ key: n.key, cat: n.cat, text: n.text, at: n.at, href: n.page, attrs: { "data-decision-notice": n.key }, onRead: () => { markMovedRead(me, n.key); bump(); } })),
+    ...moved.map((n) => ({ key: n.key, cat: "other", text: `${n.text}.`, at: null, href: n.page, attrs: { "data-moved-notice": n.key }, onRead: () => { markMovedRead(me, n.key); bump(); } })),
+    ...updates.map((n) => ({ key: `it-${n.id}`, cat: "assets", text: itNoticeSentence(me, n), at: n.at, href: `${pageUrl(IT_REQUEST)}?id=${n.requestId}`, attrs: { "data-notice": n.id }, onRead: () => { markNoticeRead(me, n.id); bump(); } })),
+    ...taskUpdates.map((n) => ({ key: `task-${n.id}`, cat: "tasks", text: `${n.personal ? "Personal task" : "Work task"}: ${n.text}`, at: n.at, href: pageUrl(MY_TODO), attrs: { "data-task-notice": n.id }, onRead: () => { markTaskNoticeRead(me, n.id); bump(); } })),
+    ...help.map((n) => ({ key: `hd-${n.id}`, cat: "helpdesk", text: helpdeskNoticeSentence(n, ticketLabel(n.ticketId)) ?? `${ticketLabel(n.ticketId)}, ${n.subject}: ${(NOTICE[n.kind] ?? n.kind).toLowerCase()}.`, at: n.at, href: ticketUrl(n.ticketId), attrs: { "data-ticket-notice": n.ticketId }, onRead: () => { markTicketRead(me, n.ticketId); bump(); } })),
+  ].sort((a, b) => String(b.at ?? "9").localeCompare(String(a.at ?? "9")));
   useEffect(() => { if (syncAnnouncementNotices(getCurrentUserId(), Date.now())) bump(); }, []);   // SD1: made lazily, once per person and post
   const [pos] = useState(() => {
     const box = currentBell()?.getBoundingClientRect();
@@ -378,34 +390,7 @@ function BellPanel({ onClose }) {
             ))}
           </ul>
         ) : <p className="bell-panel__empty">Nothing is waiting for you.</p>}
-        {updates.length > 0 && (
-          <>
-            <div className="bell-panel__header"><h3 className="bell-panel__title" id="bell-it-title">Your IT requests</h3></div>
-            <ul className="bell-panel__list" id="bell-it-updates" aria-labelledby="bell-it-title">
-              {updates.slice(0, BELL_SHOWN).map((n) => (
-                <li key={n.id} data-notice={n.id}>
-                  <a className="bell-panel__item" href={`${pageUrl(IT_REQUEST)}?id=${n.requestId}`} onClick={() => { markNoticeRead(getCurrentUserId(), n.id); bump(); }}>
-                    <span className="bell-panel__text"><span className="bell-panel__name">{n.requestId}</span><span className="bell-panel__what">{IT_NOTICE[n.kind] ?? n.kind}</span></span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        {taskUpdates.length > 0 && (
-          <>
-            <div className="bell-panel__header"><h3 className="bell-panel__title" id="bell-task-title">Your tasks</h3></div>
-            <ul className="bell-panel__list" id="bell-task-updates" aria-labelledby="bell-task-title">
-              {taskUpdates.slice(0, BELL_SHOWN).map((n) => (
-                <li key={n.id} data-task-notice={n.id}>
-                  <a className="bell-panel__item" href={pageUrl(MY_TODO)} onClick={() => { markTaskNoticeRead(getCurrentUserId(), n.id); bump(); }}>
-                    <span className="bell-panel__text"><span className="bell-panel__name">{n.personal ? "Personal task" : "Work task"}</span><span className="bell-panel__what">{n.text}</span></span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
+        {!counts && <UpdatesFeed today={todayLocal()} items={feedItems} />}{/* FIN (F27, 28): one feed of updates on their own things */}
         {posts.length > 0 && (
           <>
             <div className="bell-panel__header"><h3 className="bell-panel__title" id="bell-post-title">Announcements</h3></div>
@@ -416,20 +401,6 @@ function BellPanel({ onClose }) {
                   <span className="bell-panel__text"><span className="bell-panel__name">{`${posts.length} new ${posts.length === 1 ? "announcement" : "announcements"}`}</span><span className="bell-panel__what">Open Announcements to read</span></span>
                 </a>
               </li>
-            </ul>
-          </>
-        )}
-        {help.length > 0 && (
-          <>
-            <div className="bell-panel__header"><h3 className="bell-panel__title" id="bell-helpdesk-title">Helpdesk</h3></div>
-            <ul className="bell-panel__list" id="bell-helpdesk-updates" aria-labelledby="bell-helpdesk-title">
-              {help.slice(0, BELL_SHOWN).map((n) => (
-                <li key={n.id} data-ticket-notice={n.ticketId}>
-                  <a className="bell-panel__item" href={ticketUrl(n.ticketId)} onClick={() => { markTicketRead(getCurrentUserId(), n.ticketId); bump(); }}>
-                    <span className="bell-panel__text"><span className="bell-panel__name">{`${ticketLabel(n.ticketId)}, ${n.subject}`}</span><span className="bell-panel__what">{NOTICE[n.kind] ?? n.kind}</span></span>
-                  </a>
-                </li>
-              ))}
             </ul>
           </>
         )}
@@ -481,7 +452,7 @@ function BellPanel({ onClose }) {
               {pay.slice(0, BELL_SHOWN).map((n) => (
                 <li key={n.key} data-pay-notice={n.key}>
                   <a className="bell-panel__item" href={n.to} onClick={() => { if (markPayNoticeRead(getCurrentUserId(), n.key)) bump(); }}>
-                    <span className="bell-panel__text"><span className="bell-panel__name">{n.text}</span><span className="bell-panel__what">{n.about}</span></span>
+                    <span className="bell-panel__text"><span className="bell-panel__name">{settlementNoticeSentence(n)}</span><span className="bell-panel__what">{n.about}</span></span>
                   </a>
                 </li>
               ))}
@@ -500,20 +471,6 @@ function BellPanel({ onClose }) {
             </ul>
           </>
         )}
-        {moved.length > 0 && (
-          <>
-            <div className="bell-panel__header"><h3 className="bell-panel__title" id="bell-moved-title">Your requests</h3></div>
-            <ul className="bell-panel__list" id="bell-moved-updates" aria-labelledby="bell-moved-title">
-              {moved.slice(0, BELL_SHOWN).map((n) => (
-                <li key={n.key} data-moved-notice={n.key}>
-                  <a className="bell-panel__item" href={n.page} onClick={() => { markMovedRead(getCurrentUserId(), n.key); bump(); }}>
-                    <span className="bell-panel__text"><span className="bell-panel__name">Moved up</span><span className="bell-panel__what">{n.text}</span></span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
         {counts && <BellCounts counts={[["it", updatesAll.length, pageUrl(IT_MINE)], ["task", taskUpdatesAll.length, pageUrl(MY_TODO)], ["post", postsAll.length, pageUrl(ANNOUNCEMENTS)], ["help", helpAll.length, pageUrl(HELP)],
           ["survey", surveysAll, `${pageUrl(ENGAGEMENT)}?tab=surveys`], ["perf", perfAll.length, pageUrl(PERFORMANCE)], ["doc", nudgesAll.length, pageUrl(DOCUMENTS)], ["rec", recAll.length, recAll[0]?.to ?? pageUrl(MY_INTERVIEWS)], ["pay", payAll.length, payAll[0]?.to ?? pageUrl("payroll/payslips.html")], ["reminder", reminders, pageUrl(getCurrentRole()?.landing ?? "account/my-profile.html")], ["wish", wishesAll, pageUrl(getCurrentRole()?.landing ?? "dashboard/employee.html")]]} />}
         {!counts && reminders > 0 && <BellReminders userId={getCurrentUserId()} shown={BELL_SHOWN} />}{/* CH1: HR's (and a manager's team) reminders */}
@@ -524,6 +481,33 @@ function BellPanel({ onClose }) {
 }
 
 // Mounted once by the shell: holds the open card and the bell's list, and draws them on <body>.
+// FIN (A4): the approvals waiting for the person, right under the dashboard's greeting: the first `shown` (3), each decided in place (the
+// decision card opens over the dashboard, as from the bell), and a link to all of them. Drawn only when something waits.
+export function WaitingTop({ shown = 3, inbox }) {
+  const d = useData(waitingList, []);
+  if (!d || !d.length) return null;
+  return (
+    <section className="dh-panel fin-waiting" id="dash-waiting" aria-labelledby="dash-waiting-title">
+      <header className="dh-panel__head">
+        <h2 className="dh-h2" id="dash-waiting-title">Waiting for your decision</h2>
+        <span className="dom-chip dh-chip" data-dom="approvals" id="dash-waiting-count">{d.length}</span>
+        <Link className="dh-panel__link" to={inbox} id="dash-waiting-all">{d.length > shown ? `All ${d.length} approvals` : "Approvals"}</Link>
+      </header>
+      <ul className="fin-waiting__list">
+        {d.slice(0, shown).map(({ kind, r }) => (
+          <li key={`${kind}-${r.id}`} className="fin-waiting__item" data-waiting-item={kind}>
+            <span className={`${avatarClass(r.userId)} avatar--sm`} aria-hidden="true">{initials(whoOf(kind, r) ?? "")}</span>
+            <span className="fin-waiting__text"><span className="fin-waiting__name">{whoOf(kind, r)}</span><span className="fin-waiting__what">{bellWhat(kind, r)}</span></span>
+            <span className="fin-waiting__when">{waitingSince(SINCE[kind](r))}</span>
+            <button className="ds-btn ds-btn--sm ds-btn--primary" type="button" aria-haspopup="dialog" data-card={kind} data-decide-inline=""
+              onClick={(e) => openApprovalCard(kind, r.id, { opener: e.currentTarget, refresh: bump })}>Review<span className="visually-hidden">: {whoOf(kind, r)}</span></button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function CardHost() {
   const [card, setCard] = useState(null);   // { kind, id, item, why, more }
   const open = useBellOpen();

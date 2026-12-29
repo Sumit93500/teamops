@@ -4,7 +4,7 @@
 
 /* The in-app confirm: the question in the title's size, its further lines under it. */
 .confirm-dialog .confirm-dialog__question { margin: 0 0 var(--space-2); white-space: pre-line; }
-.confirm-dialog .modal__body { padding-top: var(--space-6, 24px); }
+/* FIN 25b: the confirm dialog keeps the shared sheet's padding */
 .confirm-dialog .modal__desc { margin: 0; }
 
 /* The gallery's own layout (not a product page). */
