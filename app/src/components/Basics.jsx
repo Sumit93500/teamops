@@ -13,6 +13,7 @@ import { Link } from "react-router-dom";
 import { initials, avatarClass, nameOf } from "../../../assets/js/ui/leave-view.js";
 import { useToast } from "../ui/Toast.jsx";
 import { CountUp } from "../ui/motion.js";   // SD2
+import { TileLink, tileTarget } from "./TileLink.jsx";   // QA-FIX2
 
 const Icon = ({ d }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
@@ -62,10 +63,13 @@ export function DeltaChip({ delta }) {
   );
 }
 // FIN (F26): rows, the rows behind the number when they are already on the page ({ title, columns, list, exportName }): the number opens them
-export function StatCard({ icon, tone = 1, label, value, note, noteTone = "", id, permission, hidden, dom, ring, trend, trendLabel, delta, rows = null }) {
+// QA-FIX2: to, the page that lists them (TileLink.jsx): the whole tile opens it when this person may open that page
+export function StatCard({ icon, tone = 1, label, value, note, noteTone = "", id, permission, hidden, dom, ring, trend, trendLabel, delta, rows = null, to }) {
   const counted = typeof value === "string" || typeof value === "number" ? <CountUp value={value} /> : value;
+  const href = hidden ? null : tileTarget(to);
   return (
-    <div className="stat" data-stat={id} data-permission={permission} hidden={hidden || undefined} data-dom={dom}>
+    <div className={href ? "stat is-link" : "stat"} data-stat={id} data-permission={permission} hidden={hidden || undefined} data-dom={dom}>
+      {href && <TileLink to={href} label={label} />}
       {Number.isFinite(ring) ? <Ring value={ring} icon={icon} /> : icon && <div className={`stat__icon stat__icon--${tone}`}><Icon d={icon} /></div>}
       <div>
         <span className="stat__label">{label}</span>

@@ -58,7 +58,7 @@ line each. New polls and "approved" or "rejected" decisions raise no bell item i
 |---|---|---|
 | Company details | short name, address, employee ID prefix, logo (JPG or PNG, 1 MB, `checkFile`) | the sidebar, the sign-in and public pages, About, payslips |
 | Working week, dates and money | week start, financial year start, date and number format, currency, time zone | About shows the last two and the financial year; the rest is kept for the server |
-| Sign-in and passwords | shortest password, password age, idle time, lock after, two-step | nothing yet: settings only until real sign-in |
+| Sign-in and passwords | shortest password, password age, idle time, lock after, two-step | the idle time signs people out (QA-FIX2 #58, below); the rest are settings only until real sign-in |
 | Data kept, About this app | read only | |
 
 The company name, overview and mission stay in Company profile; regions, holidays and shifts stay under Shifts; pay rules, Nova and Appearance keep
@@ -93,7 +93,9 @@ notification-settings      { events: { [eventId]: { bell, locked } }, channels: 
 notification-prefs:<user>  { muted: [eventId], bellMode: "list" | "count" }
 company-settings           { values: { shortName, address, idPrefix, logo: { name, mime, data } | null }, setBy, setAt }
 format-settings            { values: { weekStart, dateFormat, numberFormat, currency, timeZone, fyStart }, setBy, setAt }
-security-settings          { values: { minPassword, passwordDays, idleMinutes, lockAfter, twoFactor }, setBy, setAt }
+security-settings          { values: { minPassword, passwordDays, idleMinutes, lockAfter, twoFactor }, setBy, setAt }   (idleMinutes 15 when not saved)
+last-activity              the time of the last activity in any tab (ms), core/idle.js (QA-FIX2 #58)
+idle-notice                the minutes of an idle sign-out, read once by the sign-in page
 attendance-sources         { next, list: [{ id: "AS-n", name, kind, officeId | null, mapping: { by: "employee-id" | "code", note },
                                       enabled, keyHash | null, lastSyncAt: null, lastError: "", createdAt, createdBy, removedAt | null,
                                       imports: [{ at, by, days, people }] }] }
@@ -108,3 +110,20 @@ values), `attendance-source-added`, `attendance-source-changed`, `attendance-sou
 ## Checks
 
 `tests/live/ad2.mjs` (data rules, three time zones) and `tests/live/react/ad2.mjs` (screens, keyboard, 412 px, light and dark).
+
+## Idle sign-out (QA-FIX2 #58, 2026-12-30)
+
+What was wrong: "Sign out when idle for" was saved and never read (company-settings.js kept the whole section "settings only"); nothing watched
+activity or signed anyone out. Now:
+
+- `assets/js/core/idle.js` holds the rules: the limit from Settings (5 to 120 minutes; 15 when not set), the last activity in `officeos:last-activity`
+  (and in memory) so every tab shares one idle clock, the state (`ok`, `warn` in the last 60 s, `out`), the sign-out and the one-time notice.
+- Activity is a mouse move (to a new place), key press, click, scroll or touch. The idle time is checked every second and on focus, on the tab
+  becoming visible, on load, on a route change, on each data change and on another tab's activity, because browsers slow background tabs' timers.
+- 60 s before the limit a dialog says "You will be signed out in 60 s because of no activity" and counts down, with "Stay signed in"; any activity
+  closes it. A page with unsaved form changes is named in it.
+- At the limit the session is cleared (React: `signOutNow`, which also drops recent pages, file links and the Nova chat), the page is replaced
+  by the sign-in page (nothing typed is kept; unload prompts are skipped) and it says once "You were signed out after N minutes without activity."
+- Where: `app/src/shell/IdleGuard.jsx` (mounted by the shell on every signed-in page, every role), `assets/js/ui/idle-watch.js` (the old
+  pages, started by app.js; not under jsdom), the notice on both sign-in pages. The data bus ignores the activity key.
+- Checks: `tests/live/react/qafix2.mjs` block I, on Playwright's fake clock.

@@ -151,7 +151,8 @@ pill("All").click(); type("hyperlink");
 exportBtn.click();
 const injRow = new TextDecoder("utf-8", { ignoreBOM: true }).decode(new Uint8Array(await lastBlob.arrayBuffer())).split("\r\n")[1];
 check("C", "CSV: formula-like value shown as text, commas/quotes escaped",
-  injRow === `EMP-1106,"'=HYPERLINK(""x"")",f@example.com,"Clerk, ""Senior""",Operations,Employee,Active`, injRow);
+  // QA-FIX2 (behaviour; was "'=HYPERLINK(""x"")"): a risky cell is a text formula ="…", no apostrophe (#51)
+  injRow === `EMP-1106,"=""=HYPERLINK(""""x"""")""",f@example.com,"Clerk, ""Senior""",Operations,Employee,Active`, injRow);
 store.resetDemoData();
 
 console.log(`\n${passed} passed, ${failed} failed`);

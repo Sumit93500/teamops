@@ -10,6 +10,7 @@
 //          toAcknowledge(userId, today)  acknowledgementsOf(viewerId, id, today)  nudgesFor(userId, today)
 //   writes saveCompanyDocument(actorId, fields, file)  addDocumentVersion(actorId, id, fields, file)  setDocumentArchived(actorId, id, on)
 //          acknowledgeDocument(userId, id, n, today)  nudgeReaders(actorId, id, today)  markNudgeRead(userId, id)
+import { dayText } from "./day-text.js";   // QA-FIX2 (#50): dates in messages and the audit trail as the pages write them (23 Dec 2026)
 import { load, save } from "../core/storage.js";
 import { getUser } from "./store.js";
 import { hasPermission } from "../config/roles.js";
@@ -104,7 +105,7 @@ export function addDocumentVersion(actorId, id, f = {}, file = null) {
   const n = d.versions.at(-1).n + 1;
   d.versions.push({ n, effective: f.effective, note: clean(f.note), file: s.file, addedBy: actorId, addedAt: iso() });
   if (!save(KEY, b)) return fail(FULL, "file");
-  logEvent({ actorId, userId: null, kind: "company-document-version", detail: `${d.id}: version ${n} from ${f.effective}` });
+  logEvent({ actorId, userId: null, kind: "company-document-version", detail: `${d.id}: version ${n} from ${dayText(f.effective)}` });
   return { ok: true, record: { ...bare(d), versions: d.versions.map(versionMeta) } };
 }
 export function setDocumentArchived(actorId, id, on) {

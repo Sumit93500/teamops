@@ -69,7 +69,8 @@ export async function readUpload({ bytes, name }) {
   return r.ok ? { ok: true, kind: "csv", records: r.records, formulas: [] } : fail(r.error, r.code ?? "bad-csv");
 }
 
-const clean = (v) => String(v ?? "").replace(/^'(?=[=+\-@\t\r])/, "").trim();
+// QA-FIX2 (#51): our exports write a risky or long value as ="..." (older ones as '=...): both come back as the value itself
+const clean = (v) => String(v ?? "").replace(/^="((?:[^"]|"")*)"$/, (m, s) => s.replace(/""/g, "\"")).replace(/^'(?=[=+\-@\t\r])/, "").trim();
 const norm = (h) => clean(h).toLowerCase().replace(/\s+/g, " ").replace(/\s*\*$/, "");
 const colLetter = (i) => { let s = ""; for (let x = i + 1; x > 0; x = Math.floor((x - 1) / 26)) s = String.fromCharCode(65 + ((x - 1) % 26)) + s; return s; };
 // the template's own rows: the example (first cell EXAMPLE) and notes (a first cell starting #) are never data

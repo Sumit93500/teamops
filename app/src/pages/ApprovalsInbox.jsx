@@ -68,6 +68,7 @@ import { useData, useSession, useCan } from "../data/hooks.js";
 import { countText } from "../data/counts.js";   // F2: one counter wording
 import { bump } from "../data/bus.js";
 import { pageUrl } from "../routes.js";
+import { useUrlFollow } from "../components/TileLink.jsx";   // QA-FIX2: ?tab= and ?type= (a dashboard tile's view)
 
 const PAGE = "requests/approvals-inbox.html";
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -382,6 +383,9 @@ export default function ApprovalsInbox() {
   const [cat, setCat] = useState("all");   // FIN (B6): the category tab; never remembered
   const [type, setType] = useState("");
   const [flag, setFlag] = useState("");   // MG1: "", "delegated", "escalated"
+  // QA-FIX2: a tile opens one tab (pending, approved, rejected, history), optionally one type (?type=leave): the other filters start clear
+  useUrlFollow("tab", (v, p) => { const i = [...TABS, HISTORY_TAB].findIndex(([k]) => k === v); if (i < 0) return; setTab(i); setCat("all"); setFlag("");
+    const t = (p.get("type") ?? "").toLowerCase(); setType(TYPES.some((x) => x.toLowerCase() === t) ? t : ""); });
   const d = useData(() => readInbox(userId, role?.key), [userId, role?.key]);
   const tabs = d.locView ? [...TABS, HISTORY_TAB, LOC_TAB] : [...TABS, HISTORY_TAB];
   const which = tabs[Math.min(tab, tabs.length - 1)][0];
@@ -478,7 +482,7 @@ export default function ApprovalsInbox() {
       </div>
       <div className="stack">
         <StatStrip label="Key numbers">
-          {STATS.map(([label, tone, icon], i) => <StatCard key={label} icon={icon} tone={tone} label={label} value={d.stats[i]} />)}
+          {STATS.map(([label, tone, icon], i) => <StatCard key={label} icon={icon} tone={tone} label={label} value={d.stats[i]} to={i === 0 ? `${pageUrl("requests/approvals-inbox.html")}?tab=pending` : undefined} />)}{/* QA-FIX2: Waiting for you opens the Pending tab, filters cleared */}
         </StatStrip>
         <div className="grid grid-main-aside grid-main-aside--wide">
           <section className="card">

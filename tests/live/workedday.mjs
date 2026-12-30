@@ -256,7 +256,7 @@ const CASES = [
   [ARJUN, "casual", "2026-10-20", "2026-10-20", "full"], [ANANYA, "casual", "2026-10-01", "2026-10-01", "full"], [PRIYA, "unpaid", "2026-11-07", "2026-11-08", "full"],
 ];
 const runCase = (M, [who, type, from, to, dur]) => { fresh("2026-11-03", "08:00"); const r = leaveOf(who, type, from, to, dur, M); const dec = r.ok && r.record.status === "pending" ? approveAll(r.record.id, M) : null; return j([r, dec, M.balanceFor(who, 2026, 11)]); };
-const c1 = CASES.map((c) => [c.slice(0, 3).join(" "), runCase(L, c) === runCase(L0, c)]);
+const c1 = CASES.map((c) => [c.slice(0, 3).join(" "), runCase(L, c) === runCase(L0, c).replace(/earliest start date today is (\d{4}-\d{2}-\d{2})/, (_, d) => `earliest start date today is ${QDAY(d)}`)]);   // QA-FIX2 (behaviour, #50: the earliest start date as the pages write it)
 check("C1", "9 requests (each type, half days, an Admin's, a weekend, a holiday, before the window, work from home on a sample day): applyLeave, the whole approval and the balance equal the pre-10V store's",
   c1.every(([, same]) => same), j(c1.filter(([, s]) => !s)));
 // The seeded pending requests, decided all the way through, with the sample data made on two different days. Their dates

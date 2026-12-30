@@ -18,6 +18,7 @@
 // from csvStat(); the file name's date is the office date (India time).
 
 import { officeDate } from "./inventory-view.js";
+import { protectCell } from "../data/csv.js";
 
 // Parts of a cell that aren't data: initials avatars, icons, a reason line under
 // a badge or note (class reason, round 14E: the words of its title, which the
@@ -26,12 +27,13 @@ const SKIP = ".avatar, .reason, svg, [hidden], [aria-hidden='true']";
 
 // Quotes a value for CSV (RFC 4180: a value with a quote, comma or line break is
 // quoted, its quotes doubled). A value starting with = + - @, a tab or a carriage
-// return is prefixed with ' so a spreadsheet shows it as text instead of running it
-// as a formula (OWASP's CSV injection advice), except a plain number
+// return is written as the text formula ="..." so a spreadsheet shows it as it is,
+// with no apostrophe, instead of running it (OWASP's CSV injection advice; QA-FIX2
+// #51; data/csv.js protectCell), except a plain number
 // (-?digits[.digits]) in a numeric column, which stays a number: a stock-out's -6.
 export function csvCell(value, numeric = false) {
   let text = String(value ?? "");
-  if (/^[=+\-@\t\r]/.test(text) && !(numeric && /^-?\d+(\.\d+)?$/.test(text))) text = "'" + text;
+  if (!(numeric && /^-?\d+(\.\d+)?$/.test(text))) text = protectCell(text);
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 

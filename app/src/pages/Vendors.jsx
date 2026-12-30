@@ -10,6 +10,7 @@ import Frame from "../ui/Frame.jsx";
 import Table from "../components/Table.jsx";
 import Modal from "../components/Modal.jsx";
 import { PageHeader, KpiCard, Pill } from "../components/Layout.jsx";
+import { useUrlFollow } from "../components/TileLink.jsx";   // QA-FIX2: ?state=active, the Active tile's view
 import { FilterBar, FilterSelect, FilterSearch } from "../components/Controls.jsx";
 import { Field, Input, TextArea } from "../components/Form.jsx";
 import { EmptyState } from "../components/Basics.jsx";
@@ -69,6 +70,7 @@ export default function Vendors() {
   const [dialog, setDialog] = useState(null);
   const [state, setState] = useState("");
   const [query, setQuery] = useState("");
+  useUrlFollow("state", (v) => { if (v === "active") { setState(v); setQuery(""); } });
   const d = useData(() => { const list = vendorsFor(userId); return { list, uses: Object.fromEntries(list.map((v) => [v.id, vendorUses(userId, v.id)])) }; }, [userId]);
   const q = query.trim().toLowerCase();
   const rows = d.list.filter((v) => (!state || stateOf(v) === state) && (!q || [v.name, v.contactPerson, v.supplies, v.email, v.phone].join(" ").toLowerCase().includes(q)));
@@ -111,7 +113,7 @@ export default function Vendors() {
       <div className="ds-stack">
         <div className="ds-grid as-kpis" role="group" aria-label="Key numbers">
           <KpiCard id="kpi-vendors" label="Vendors" value={String(d.list.length)} icon={ICON.building} />
-          <KpiCard id="kpi-active" label="Active" value={String(d.list.filter((v) => v.active).length)} icon={ICON.users} />
+          <KpiCard id="kpi-active" label="Active" value={String(d.list.filter((v) => v.active).length)} icon={ICON.users} to="/pages/inventory/vendors.html?state=active" />
           <KpiCard id="kpi-hold" label="On hold or inactive" value={String(d.list.filter((v) => !v.active).length)} icon={ICON.clock} />
         </div>
         <p className="ds-note" id="vendor-rule">A vendor named on an asset or a maintenance record can't be deleted: deactivate it instead. It stays on its old records but can't be chosen for new ones.</p>

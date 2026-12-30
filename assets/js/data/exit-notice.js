@@ -16,6 +16,7 @@ import { dayNumber } from "./holidays.js";
 import { todayLocal } from "./approvers.js";
 import { mayManage } from "./checklists.js";
 import { logEvent } from "./audit-trail.js";
+import { seedGrades, seedDesignationGrades, seedNoticeByGrade } from "./grade-seed.js";
 
 const GKEY = "notice-by-grade", AKEY = "exit-notice-actions";
 export const NOTICE_GRADE_MAX = 180, REASON_MIN = 5, REASON_MAX = 300;
@@ -26,9 +27,9 @@ const copy = (v) => JSON.parse(JSON.stringify(v));
 const clean = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
 const iso = () => new Date().toISOString();
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
-const gBox = () => { const b = load(GKEY); return b && b.version === 1 && b.map && typeof b.map === "object" && Array.isArray(b.history) ? b : { version: 1, map: {}, history: [] }; };
+const gBox = () => { const b = load(GKEY); return b && b.version === 1 && b.map && typeof b.map === "object" && Array.isArray(b.history) ? b : seedNoticeByGrade(); };
 const aBox = () => { const b = load(AKEY); return b && b.version === 1 && Array.isArray(b.list) && Number.isInteger(b.next) ? b : { version: 1, next: 1, list: [] }; };
-const grades = () => (load("md-grades")?.list ?? []);
+const grades = () => (load("md-grades") ?? seedGrades()).list ?? [];
 const requestOf = (id) => (load("exit-requests")?.list ?? []).find((r) => r.id === id) ?? null;
 export const mayManageNotice = (id) => mayManage(id, "exit");
 
@@ -36,7 +37,7 @@ export const mayManageNotice = (id) => mayManage(id, "exit");
 // { gradeId, gradeLabel, days } for this person's grade when HR set days for it; else null (the employment type decides)
 export function gradeNoticeFor(userId) {
   const u = getUser(userId);
-  const gradeId = u ? load("md-designation-grades")?.map?.[u.designation] ?? null : null;
+  const gradeId = u ? (load("md-designation-grades") ?? seedDesignationGrades()).map?.[u.designation] ?? null : null;
   if (!gradeId) return null;
   const days = gBox().map[gradeId];
   if (!Number.isInteger(days)) return null;

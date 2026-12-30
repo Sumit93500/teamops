@@ -223,14 +223,16 @@ if (ONLY.includes("E")) {
   check("E4", "logged with the dates in words", h.module === "leave" && h.filters === "1 Jan 2026 to 27 Nov 2026" && h.from === "2026-01-01", j(h));
   await go(n, P.exp, "hr");
   await n.t.click("#export-open-payroll"); await sleep(n.t, 300);
-  check("E5", "payroll for HR (who may Show the numbers): the full-numbers choice", await n.t.evaluate(() => Boolean(document.querySelector("#export-full"))));
+  // QA-FIX2 (#52, behaviour): the choice is "Hide sensitive details", on; HR may turn it off (was #export-full)
+  check("E5", "payroll for HR (who may Show the numbers): the full-numbers choice", await n.t.evaluate(() => { const b = document.querySelector("#export-hide"); return Boolean(b && b.checked && !b.disabled); }));
   await n.t.fill("#export-from", "2026-10-01"); await n.t.fill("#export-to", "2026-10-31"); await sleep(n.t, 100);
   const pf = await grab(n.t, () => n.t.click("#export-go"));
   const acct = (await stored(n.t, "officeos:users")).records.find((u) => u.id === "EMP-1001")?.bankAccount ?? "";
   check("E6", "payroll file: masked unless asked", pf.name === "payroll-2026-10-01-to-2026-10-31.csv" && acct.length > 4 && !csvText(pf.buf).includes(acct), pf.name);
   await go(n, P.exp, "fin");
   await n.t.click("#export-open-payroll"); await sleep(n.t, 300);
-  check("E7", "Finance (no pii:view) gets no full-numbers choice", !(await n.t.evaluate(() => Boolean(document.querySelector("#export-full")))));
+  // QA-FIX2 (#52, behaviour): Finance's "Hide sensitive details" is locked on (was: no box)
+  check("E7", "Finance (no pii:view) gets no full-numbers choice", await n.t.evaluate(() => { const b = document.querySelector("#export-hide"); return Boolean(b && b.checked && b.disabled); }));
   await n.t.keyboard.press("Escape"); await sleep(n.t, 200);
   await n.t.click("#export-open-expenses"); await sleep(n.t, 300);
   await n.t.fill("#export-from", "2025-12-01"); await sleep(n.t, 100);

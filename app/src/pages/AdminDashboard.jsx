@@ -17,7 +17,9 @@ import { statusNodes, shiftCell } from "../ui/shifts.jsx";
 import { allRequests } from "../../../assets/js/data/leave-store.js";
 import { allExpenses } from "../../../assets/js/data/expenses-store.js";
 import { allAssetRequests } from "../../../assets/js/data/asset-requests-store.js";
-import { reorderAlerts, allMovements, getItem } from "../../../assets/js/data/inventory-store.js";
+import { allMovements, getItem } from "../../../assets/js/data/inventory-store.js";
+import { lowStock } from "../../../assets/js/data/stock-ledger.js";   // QA-FIX2: Items to reorder counts what Stock movements lists (its Items, ?stock=low)
+import { tileTarget } from "../components/TileLink.jsx";   // QA-FIX2
 import {
   el, todayIso, formatRange, monthName, departmentName, personCell, plural, nameOf, typeLabel, requestDates, formatDays, formatDay,
   initials, avatarClass, localDateOf, showReason,
@@ -45,7 +47,7 @@ import { FlowArea, DonutList } from "../components/charts/Charts.jsx";   // Roun
 import { ChartCard } from "../components/charts/ChartCard.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { countText } from "../data/counts.js";   // F2: one counter wording
-import { pageUrl } from "../routes.js";
+import { pageUrl, DIRECTORY } from "../routes.js";
 import { withSessions } from "../ui/sessionsList.js";   // CI2: a day's sessions in the Hours cell
 import { tripDetails, advanceDetails } from "../ui/travel.jsx";   // TE1
 import { exitTitle, exitDetails, withdrawalTitle, withdrawalDetails, taskTitle, taskDetails } from "../ui/exitflow.jsx";   // OX1
@@ -159,6 +161,8 @@ function emptyRow(text) {
 }
 
 const Icon = ({ d }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
+// QA-FIX2 (C): the Waiting for approval tile's line counts what is shown above: all of them up to three, else the top three
+export const waitingNote = (n) => (!n ? "Nothing waiting" : n <= 3 ? `All ${n} shown above` : "Top 3 shown above");
 
 export default function AdminDashboard() {
   const { userId, role } = useSession();
@@ -177,7 +181,7 @@ export default function AdminDashboard() {
       .flatMap(([kind, list]) => list.map((request) => ({ kind, request })))
       .sort((a, b) => sentOn(b.request).localeCompare(sentOn(a.request)) || b.request.id.localeCompare(a.request.id, "en", { numeric: true }));
     const run = canPayroll ? (() => { const { year, month } = runMonth(today); const r = payrollRun(year, month); return { month, gross: runTotals(r).gross, rows: r.rows.length }; })() : null;
-    return { all, range, waiting, run, alerts: canStock ? reorderAlerts() : null, users: getAllUsers().length, active: activeHeadcount(),
+    return { all, range, waiting, run, alerts: canStock ? lowStock(userId).map((i) => ({ ...i, status: i.onHand <= 0 ? "out" : "low" })) : null, users: getAllUsers().length, active: activeHeadcount(),
       rate: attendanceRateChart(range, today), heads: headcountChart(), sources: ACTIVITY_SOURCES.filter((s) => can(s.permission)), departments: getAllDepartments() };
   }, [userId, role?.key, today, canPayroll, canStock]);
 
@@ -227,16 +231,16 @@ export default function AdminDashboard() {
         <DashFrame kind="admin" title="Admin dashboard" subtitle="The company today" actions={<><button className="btn" type="button" data-permission="reports:export" hidden={!canExport || undefined} data-export data-export-stats="admin-dashboard-stats">Export</button><Link className="btn" to={pageUrl("users/user-form.html")} data-permission="users:create" hidden={!canCreate || undefined}><Icon d="M12 5v14M5 12h14" />Add employee</Link></>}
           numbers={
             <StatStrip label="Key numbers">
-              <StatCard id="approvals" dom="approvals" icon={MARK_ICON} tone={3} label="Waiting for approval" value={String(d.waiting.length)}   // FIN A5: approvals, headcount, alerts; F26: the number opens its rows
+              <StatCard id="approvals" dom="approvals" icon={MARK_ICON} tone={3} label="Waiting for approval" value={String(d.waiting.length)} to={`${pageUrl("requests/approvals-inbox.html")}?tab=pending`}   // FIN A5: approvals, headcount, alerts; F26: the number opens its rows; QA-FIX2: the tile opens Approvals
                 rows={{ title: "Waiting for approval", exportName: "waiting-for-approval", list: d.waiting.map((w) => ({ ...w, id: `${w.kind}-${w.request.id}` })), columns: [{ key: "id", label: "Request", render: (w) => w.request.id },
                   { key: "who", label: "Person", render: (w) => nameOf(w.request.userId ?? w.request.requesterId) }, { key: "sent", label: "Sent", type: "date", render: (w) => formatDay(sentOn(w.request)) }] }}
-                note={d.waiting.length ? "Top 3 shown above" : "Nothing waiting"} noteTone={d.waiting.length ? "down" : ""} />
-              <StatCard id="total" dom="neutral" icon={ICONS.total} tone={1} label="Total employees" value={String(d.active)}
+                note={waitingNote(d.waiting.length)} noteTone={d.waiting.length ? "down" : ""} />
+              <StatCard id="total" dom="neutral" icon={ICONS.total} tone={1} label="Total employees" value={String(d.active)} to={tileTarget(`${pageUrl("users/users-list.html")}?status=current`) ?? pageUrl(DIRECTORY)}
                 note={inactive ? `Not counting ${plural(inactive, "inactive employee", "inactive employees")}` : "No inactive employees"} />
-              <StatCard id="present" dom="attendance" ring={todaySummary.expected ? todaySummary.present / todaySummary.expected : undefined} icon={ICONS.present} tone={2} label="Present today" value={String(todaySummary.present)} note={presentNote(todaySummary, d.all.map((r) => r.day))}
+              <StatCard id="present" dom="attendance" ring={todaySummary.expected ? todaySummary.present / todaySummary.expected : undefined} icon={ICONS.present} tone={2} label="Present today" value={String(todaySummary.present)} to={`${pageUrl("attendance/team-attendance.html")}?tab=present`} note={presentNote(todaySummary, d.all.map((r) => r.day))}
                 trend={rates} trendLabel={rateLabel} delta={rateDelta(rates)} />
 
-              <StatCard id="stock" dom="it" permission="inventory:view" hidden={!canStock} icon={ICONS.stock} tone={4} label="Items to reorder"
+              <StatCard id="stock" dom="it" permission="inventory:view" hidden={!canStock} icon={ICONS.stock} tone={4} label="Items to reorder" to={`${pageUrl("inventory/stock-movements.html")}?stock=low`}
                 value={d.alerts ? String(d.alerts.length) : "—"} note={d.alerts ? stockNote : ""} noteTone={d.alerts?.length ? "down" : ""} />
             </StatStrip>
           }>

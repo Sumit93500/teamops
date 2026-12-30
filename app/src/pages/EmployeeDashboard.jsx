@@ -211,10 +211,10 @@ export default function EmployeeDashboard() {
       <DashFrame kind="emp" title="My dashboard" subtitle="Your attendance and requests" actions={null}
         numbers={
           <StatStrip label="Key numbers">
-            <StatCard id="requests" dom="approvals" icon={ICONS.requests} tone={4} label="Open requests" value={String(d.open.length)} note={parts.join(", ") || "None"} />
-            <StatCard id="balance" dom="leave" ring={allowed ? total / allowed : undefined} icon={ICONS.balance} tone={2} label="Leave balance" value={`${total} ${total === 1 ? "day" : "days"}`} note={most.map((r) => `${SHORT[r.type]} ${r.left}`).join(", ")} />
-            <StatCard id="present" dom="attendance" ring={present.ring} icon={ICONS.present} tone={1} label="Days present" value={present.value} note={present.note} noteTone={present.tone} />
-            <StatCard id="payslip" dom="money" icon={ICONS.payslip} tone={3} label="Next payslip" value={slip.value} note={slip.note} />
+            <StatCard id="requests" dom="approvals" icon={ICONS.requests} tone={4} label="Open requests" value={String(d.open.length)} to={`${pageUrl("requests/my-requests.html")}?tab=pending`} note={parts.join(", ") || "None"} />
+            <StatCard id="balance" dom="leave" ring={allowed ? total / allowed : undefined} icon={ICONS.balance} tone={2} label="Leave balance" to={pageUrl("leave/my-leave.html")} value={`${total} ${total === 1 ? "day" : "days"}`} note={most.map((r) => `${SHORT[r.type]} ${r.left}`).join(", ")} />
+            <StatCard id="present" dom="attendance" ring={present.ring} icon={ICONS.present} tone={1} label="Days present" to={pageUrl("attendance/my-attendance.html")} value={present.value} note={present.note} noteTone={present.tone} />
+            <StatCard id="payslip" dom="money" icon={ICONS.payslip} tone={3} label="Next payslip" to={pageUrl("payroll/payslips.html")} value={slip.value} note={slip.note} />
           </StatStrip>
         }>
 

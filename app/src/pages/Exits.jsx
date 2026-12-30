@@ -18,6 +18,8 @@ import { useToast } from "../ui/Toast.jsx";
 import { AskDialog } from "../ui/it.jsx";
 import { Progress, TemplatesCard } from "../ui/checklists.jsx";
 import { EXITS, EXIT_PLAN, pageUrl } from "../routes.js";
+import { useUrlFollow } from "../components/TileLink.jsx";   // QA-FIX2: ?view= (waiting, leaving, late) and ?month= (a last day in that month), a tile's view
+import { monthText } from "../../../assets/js/data/day-text.js";
 import { StatusPill } from "../components/StatusPill.jsx";
 import { NoticeCell, GradeNoticeCard } from "../ui/exitft1.jsx";   // FT1
 
@@ -61,6 +63,8 @@ function Content() {
   const toast = useToast();
   const [ask, setAsk] = useState(null);   // { kind: "start" | "day", r }
   const [tab, setTab] = useState(0);
+  const [view, setView] = useState(""), [month, setMonth] = useState("");   // QA-FIX2
+  useUrlFollow("view", (v, p) => { if (!VIEWS[v]) return; setView(v); setTab(0); const m = p.get("month") ?? ""; setMonth(/^\d{4}-\d{2}$/.test(m) ? m : ""); });
   const d = useData(() => {
     const plans = exitPlans(userId) ?? [];
     return { rows: (exitRequests(userId) ?? []).map((r) => ({ ...r, plan: plans.find((p) => p.requestId === r.id && p.status !== "cancelled") ?? null })), templates: checklistTemplates("exit", { activeOnly: true }) };
@@ -68,6 +72,7 @@ function Content() {
   const today = todayLocal();
   const live = d.rows.filter((r) => LIVE.includes(r.status)), closed = d.rows.filter((r) => !LIVE.includes(r.status));
   const late = live.reduce((n, r) => n + (r.plan?.status === "open" ? overdueIn(r.plan, today) : 0), 0);
+  const viewed = view ? live.filter((r) => VIEWS[view].test(r, today) && (!month || String(r.lastDay ?? "").startsWith(month))) : live;
   const columns = [
     { key: "person", label: "Person", render: (r) => (r.plan ? <Link className="ox-link" to={planUrl(r.plan.id)}>{nameOf(r.userId)}</Link> : <strong className="ox-link">{nameOf(r.userId)}</strong>) },
     { key: "lastDay", label: "Last day", sort: (r) => r.lastDay, render: (r) => <>{formatDay(r.lastDay, true)}{LIVE.includes(r.status) && <NoticeCell r={r} />}</> },
@@ -84,13 +89,14 @@ function Content() {
       <PageHeader title="Exit" subtitle="Resignations, clearances and the last day. Resignations are approved in the Approvals inbox." />
       <div className="ds-stack">
         <StatStrip label="Key numbers">
-          <StatCard icon={ICON.wait} tone={3} label="Waiting for approval" value={String(live.filter((r) => r.status !== "approved").length)} id="waiting" />
-          <StatCard icon={ICON.leave} tone={1} label="Leaving" value={String(live.filter((r) => r.status === "approved").length)} id="leaving" />
-          <StatCard icon={ICON.late} tone={4} label="Overdue tasks" value={String(late)} id="late" />
+          <StatCard icon={ICON.wait} tone={3} label="Waiting for approval" value={String(live.filter((r) => r.status !== "approved").length)} id="waiting" to={`${pageUrl(EXITS)}?view=waiting`} />
+          <StatCard icon={ICON.leave} tone={1} label="Leaving" value={String(live.filter((r) => r.status === "approved").length)} id="leaving" to={`${pageUrl(EXITS)}?view=leaving`} />
+          <StatCard icon={ICON.late} tone={4} label="Overdue tasks" value={String(late)} id="late" to={`${pageUrl(EXITS)}?view=late`} />
         </StatStrip>
         <Card id="exit-list" title="Resignations">
-          <Tabs pill active={tab} onChange={setTab} tabs={[{ label: "Current", count: String(live.length) }, { label: "Closed", count: String(closed.length) }]} />
-          <Table bare columns={columns} rows={tab === 0 ? live : closed} tableId="exit-table" rowProps={(r) => ({ "data-exit": r.id })} empty={tab === 0 ? "No resignations now." : "None closed yet."} />
+          <Tabs pill active={tab} onChange={(i) => { setTab(i); setView(""); setMonth(""); }} tabs={[{ label: "Current", count: String(live.length) }, { label: "Closed", count: String(closed.length) }]} />
+          {view && <p className="ds-hint" id="ox-view-note" role="status">Showing {`${VIEWS[view]?.words}${month ? `, last day in ${monthText(month)}` : ""}`}. <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" onClick={() => { setView(""); setMonth(""); }}>Show all</button></p>}
+          <Table bare columns={columns} rows={tab === 0 ? viewed : closed} tableId="exit-table" rowProps={(r) => ({ "data-exit": r.id })} empty={tab === 0 ? "No resignations now." : "None closed yet."} />
         </Card>
         <div className="ox-two"><TemplatesCard kind="exit" /><NoticeCard /></div>
         <GradeNoticeCard />
@@ -108,6 +114,9 @@ function Content() {
     </>
   );
 }
+// QA-FIX2: the views a tile opens on the Current tab
+const VIEWS = { waiting: { words: "resignations waiting for approval", test: (r) => r.status !== "approved" }, leaving: { words: "approved resignations", test: (r) => r.status === "approved" },
+  late: { words: "exit plans with overdue tasks", test: (r, today) => r.plan?.status === "open" && overdueIn(r.plan, today) > 0 } };
 export default function Exits() {
   return <OwnPage page={EXITS} title="Exit" allowed={can("exit:manage")}><Content /></OwnPage>;
 }

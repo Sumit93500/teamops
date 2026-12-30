@@ -145,7 +145,7 @@ export function requestVisit(personId, fields = {}, now = officeNow()) {
   note(row, personId, sameDay ? "started-same-day" : "requested");
   box.visits.push(row);
   if (!writeBox(box)) return fail(SAVE_FAILED);
-  logEvent({ actorId: personId, userId: personId, kind: "visit-requested", detail: `${row.id}: ${row.siteName}, ${row.fromDate}${row.toDate !== row.fromDate ? ` to ${row.toDate}` : ""}${sameDay ? " (same day)" : ""}` });
+  logEvent({ actorId: personId, userId: personId, kind: "visit-requested", detail: `${row.id}: ${row.siteName}, ${dayText(row.fromDate)}${row.toDate !== row.fromDate ? ` to ${dayText(row.toDate)}` : ""}${sameDay ? " (same day)" : ""}` });
   return { ok: true, record: copy(row) };
 }
 
@@ -171,7 +171,7 @@ export function assignVisit(assignerId, personIds, fields = {}, now = officeNow(
     rows.push(row);
   }
   if (!writeBox(box)) return fail(SAVE_FAILED);
-  for (const row of rows) logEvent({ actorId: assigner.id, userId: row.personId, kind: "visit-assigned", detail: `${row.id}: ${row.siteName}, ${row.fromDate}${row.toDate !== row.fromDate ? ` to ${row.toDate}` : ""}` });
+  for (const row of rows) logEvent({ actorId: assigner.id, userId: row.personId, kind: "visit-assigned", detail: `${row.id}: ${row.siteName}, ${dayText(row.fromDate)}${row.toDate !== row.fromDate ? ` to ${dayText(row.toDate)}` : ""}` });
   return { ok: true, records: copy(rows) };
 }
 
@@ -290,9 +290,9 @@ export function okVisitLocation(deciderId, visitId, date, side, noteText, now = 
   const why = text(noteText);
   if (why.length < NOTE_MIN || why.length > NOTE_MAX) return fail(`Give a reason of ${NOTE_MIN} to ${NOTE_MAX} characters.`, "note");
   Object.assign(p, { okBy: deciderId, okAt: stamp(), okNote: why });
-  note(row, deciderId, "location-ok", `${date} ${side === "out" ? "check-out" : "check-in"}: ${why}`);
+  note(row, deciderId, "location-ok", `${dayText(date)} ${side === "out" ? "check-out" : "check-in"}: ${why}`);
   if (!writeBox(box)) return fail(SAVE_FAILED);
-  logEvent({ actorId: deciderId, userId: row.personId, kind: "visit-location-ok", detail: `${row.id}: ${date} ${side === "out" ? "check-out" : "check-in"} accepted without a location` });
+  logEvent({ actorId: deciderId, userId: row.personId, kind: "visit-location-ok", detail: `${row.id}: ${dayText(date)} ${side === "out" ? "check-out" : "check-in"} accepted without a location` });
   return { ok: true, record: copy(row) };
 }
 
@@ -330,9 +330,9 @@ export function completeVisitDay(actorId, visitId, date, fields = {}, now = offi
   const target = nobody ? (row.days[date] = { in: null, out: null }) : day;
   target.decision = { outcome: outcome || "full", by: actor.id, at: stamp(), reason: why };
   if (row.dates[row.dates.length - 1] === date) row.status = "completed";
-  note(row, actor.id, "day-completed", `${date}: ${outTime ? `check-out ${outTime}` : `${nobody ? "no check-in, " : ""}marked ${target.decision.outcome}`}: ${why}`);
+  note(row, actor.id, "day-completed", `${dayText(date)}: ${outTime ? `check-out ${outTime}` : `${nobody ? "no check-in, " : ""}marked ${target.decision.outcome}`}: ${why}`);
   if (!writeBox(box)) return fail(SAVE_FAILED);
-  logEvent({ actorId: actor.id, userId: row.personId, kind: "visit-day-completed", detail: `${row.id}: ${date} ${outTime ? `check-out ${outTime}` : `${nobody ? "no check-in, " : ""}marked ${target.decision.outcome}`}` });
+  logEvent({ actorId: actor.id, userId: row.personId, kind: "visit-day-completed", detail: `${row.id}: ${dayText(date)} ${outTime ? `check-out ${outTime}` : `${nobody ? "no check-in, " : ""}marked ${target.decision.outcome}`}` });
   return { ok: true, record: copy(row) };
 }
 
@@ -353,9 +353,9 @@ export function rejectVisitLocation(deciderId, visitId, date, side, noteText, no
   if (which === "out" && row.status === "completed" && row.dates[row.dates.length - 1] === date) row.status = "in-progress";   // the last day is no longer closed
   const punches = Object.values(row.days).some((d) => d.in || d.out);
   if (!punches && row.status === "in-progress" && !row.approvalPending) row.status = "approved";
-  note(row, deciderId, "location-rejected", `${date} ${which === "out" ? "check-out" : "check-in"}: ${why}`);
+  note(row, deciderId, "location-rejected", `${dayText(date)} ${which === "out" ? "check-out" : "check-in"}: ${why}`);
   if (!writeBox(box)) return fail(SAVE_FAILED);
-  logEvent({ actorId: deciderId, userId: row.personId, kind: "visit-location-rejected", detail: `${row.id}: ${date} ${which === "out" ? "check-out" : "check-in"} without a location not accepted (${why})` });
+  logEvent({ actorId: deciderId, userId: row.personId, kind: "visit-location-rejected", detail: `${row.id}: ${dayText(date)} ${which === "out" ? "check-out" : "check-in"} without a location not accepted (${why})` });
   return { ok: true, record: copy(row) };
 }
 

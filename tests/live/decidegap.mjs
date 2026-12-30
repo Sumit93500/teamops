@@ -241,7 +241,8 @@ const un6 = un5.replace(', ...workflowStamp("leave"),', ",");   // AD2 (behaviou
 // QA-FIX 41 (behaviour; each step on the audit trail through data/request-audit.js) and 37 (behaviour; the overlap message's days): taken out
 // exactly, so any other change to applyLeave or cancelLeave still fails here
 const un7 = un6.replace(/\r\n  auditRequest\(result, \{ kind: "leave-sent"[^\r]*/, "").replace(/return auditRequest\((leave\.update\(requestId, \{ status: "cancelled"[^\r]*?\] \}\)), \{ kind: "leave-withdrawn"[^\r]*?\}\);/, "return $1;")
-  .replace("(${rangeText(overlap.from, overlap.to)})", "(${overlap.from} to ${overlap.to})");
+  .replace("(${rangeText(overlap.from, overlap.to)})", "(${overlap.from} to ${overlap.to})")
+  .replace("today is ${dayText(earliest)}.", "today is ${earliest}.");   // QA-FIX2 (behaviour, #50: the earliest start date through dayText), taken out exactly
 const kept = ["applyLeave", "notTheirDays", "checkedInDays", "overAllowance", "balanceFor", "cancelLeave", "workingDays"];
 check("X4", "only decideLeave changes (12I's notTheirDays reused as it is); applyLeave, the check-in and balance re-checks' helpers as they were",
   kept.every((f) => fnText(un7, f) !== null && fnText(un7, f) === fnText(pre, f)) && p5Edits.every((e) => now.includes(e)) && fnText(now, "decideLeave") !== fnText(pre, "decideLeave"), kept.filter((f) => fnText(un7, f) !== fnText(pre, f)).join(","));

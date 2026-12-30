@@ -26,6 +26,7 @@
 //   and may be ended early (delegation-ended). No re-delegation: someone covering for another can't hand approvals on, and nobody can
 //   cover while they have handed on their own.
 // Rules  "officeos:approval-rules"  { version: 1, sla: { [kind]: working days }, maxDelegationDays } (HR, Admin: approvals:settings).
+import { dayText } from "./day-text.js";   // QA-FIX2 (#50): dates in messages and the audit trail as the pages write them (23 Dec 2026)
 import { load, save } from "../core/storage.js";
 import { getUser, getAllUsers } from "./store.js";
 import { hasPermission } from "../config/roles.js";
@@ -229,7 +230,7 @@ export function setDelegation(actorId, fields = {}, today = todayLocal()) {
   box.list.push(row);
   box.next += 1;
   if (!save(DELEGATIONS, box)) return fail(SAVE_FAILED);
-  logEvent({ actorId: actor.id, userId: row.fromId, kind: "delegation-set", detail: `${row.id}: ${nameOf(row.fromId)} to ${nameOf(row.toId)}, ${row.from} to ${row.to}, ${row.kinds === "all" ? "all approvals" : row.kinds.map((k) => KIND_WORDS[k].toLowerCase()).join(", ")}${row.note ? `: ${row.note}` : ""}` });
+  logEvent({ actorId: actor.id, userId: row.fromId, kind: "delegation-set", detail: `${row.id}: ${nameOf(row.fromId)} to ${nameOf(row.toId)}, ${dayText(row.from)} to ${dayText(row.to)}, ${row.kinds === "all" ? "all approvals" : row.kinds.map((k) => KIND_WORDS[k].toLowerCase()).join(", ")}${row.note ? `: ${row.note}` : ""}` });
   return { ok: true, record: copy(row) };
 }
 // the person who handed them on, or HR / an Admin (approvals:settings); only while upcoming or live
@@ -246,7 +247,7 @@ export function endDelegation(actorId, id, day = todayLocal()) {
   row.endedAt = new Date().toISOString();
   row.endedBy = actorId;
   if (!save(DELEGATIONS, box)) return fail(SAVE_FAILED);
-  logEvent({ actorId, userId: row.fromId, kind: "delegation-ended", detail: `${row.id}: ${nameOf(row.fromId)} to ${nameOf(row.toId)}, ${row.from} to ${row.to}` });
+  logEvent({ actorId, userId: row.fromId, kind: "delegation-ended", detail: `${row.id}: ${nameOf(row.fromId)} to ${nameOf(row.toId)}, ${dayText(row.from)} to ${dayText(row.to)}` });
   return { ok: true, record: copy(row) };
 }
 

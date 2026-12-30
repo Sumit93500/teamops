@@ -99,7 +99,8 @@ export const PAN_HOLDER = Object.freeze({ P: "a person", C: "a company", H: "a H
 
 // The checks behind each rule: [test, words when it fails].
 export const RULES = {
-  phone: [(v) => /^\+?[0-9 ()-]{7,20}$/.test(v) && v.replace(/\D/g, "").length >= 10, "Enter a phone number with at least 10 digits, like +91 98765 43210."],
+  // QA-FIX2 (#53): 10 digits; +91 in front and spaces are allowed
+  phone: [(v) => /^(\+91)?\d{10}$/.test(String(v).replace(/\s/g, "")), "Enter a 10-digit phone number; +91 in front and spaces are allowed, like +91 98765 43210."],
   email: [(v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), "Enter a valid email address, like name@example.com."],
   aadhaar: [(v) => /^[2-9]\d{11}$/.test(v.replace(/\s/g, "")) && verhoeffValid(v.replace(/\s/g, "")), "An Aadhaar number has 12 digits, doesn't start with 0 or 1, and its last digit checks the others: check it for a typing slip."],   // F2: the checksum
   pan: [(v) => /^[A-Z]{5}\d{4}[A-Z]$/.test(v) && v[3] === "P", "A person's PAN is 5 letters, 4 digits and a letter, with P as the 4th letter, like ABCPE1234F."],   // F2: the holder type
@@ -109,3 +110,23 @@ export const RULES = {
   esi: [(v) => /^\d{17}$/.test(v), "An ESI number has 17 digits."],
   year: [(v) => /^(19|20)\d{2}$/.test(v), "Enter a year, like 2018."],
 };
+
+// QA-FIX2 (#53): the checks that need two values or the day. Days are YYYY-MM-DD; each gives "" when fine, else the words.
+export const JOINING_EARLIEST = "1990-01-01";
+const ageOn = (dob, day) => { const [y, m, d] = dob.split("-").map(Number), [Y, M, D] = day.split("-").map(Number); return Y - y - (M < m || (M === m && D < d) ? 1 : 0); };
+const isDay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s ?? ""));
+export function dobProblem(dob, joining, today) {
+  if (!isDay(dob)) return "";
+  if (isDay(today) && dob > today) return "The date of birth can't be in the future.";
+  if (isDay(joining) && ageOn(dob, joining) < 18) return "The person must be at least 18 on the joining date: check the date of birth.";
+  return "";
+}
+export const joiningProblem = (joining) => (isDay(joining) && joining < JOINING_EARLIEST ? "The joining date can't be before 1 Jan 1990." : "");
+// bank account, IFSC and bank name go together: -> { key, text } for the first one missing when any is filled, else null
+export const BANK_SET = [["account", "bank account number"], ["ifsc", "IFSC"], ["bankName", "bank name"]];
+export function bankSetProblem(v) {
+  const has = (k) => String(v?.[k] ?? "").trim() !== "";
+  if (!BANK_SET.some(([k]) => has(k))) return null;
+  const miss = BANK_SET.find(([k]) => !has(k));
+  return miss ? { key: miss[0], text: `Enter the ${miss[1]} too: bank account, IFSC and bank name go together.` } : null;
+}

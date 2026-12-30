@@ -4,7 +4,7 @@
 import { useState } from "react";
 import Modal from "../components/Modal.jsx";
 import { Segmented } from "../components/Controls.jsx";
-import { exportFile, mayExportSensitive } from "../../../assets/js/data/export.js";
+import { exportFile, mayExportSensitive, exportContents } from "../../../assets/js/data/export.js";
 import { bump } from "../data/bus.js";
 import "../design/impex.css";
 
@@ -35,6 +35,15 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 export const dayWords = (iso) => { const [y, m, d] = String(iso ?? "").split("-").map(Number); return y && m && d ? `${d} ${MONTHS[m - 1]} ${y}` : ""; };
 
 const FORMATS = [{ value: "csv", label: "CSV" }, { value: "xlsx", label: "Excel (.xlsx)" }];
+
+// QA-FIX2 (#52): what the file will hold, in words: its columns, which are masked, which are left out
+const listWords = (a) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`);
+function contentsText(userId, module, full) {
+  const c = exportContents(userId, module, full);
+  if (!c) return full ? "The file will have bank account and PAN in full." : "The file will have bank account and PAN masked (the last 4 digits).";
+  return [`The file will contain: ${listWords(c.columns)}.`, c.masked.length ? `Masked (the last 4 digits): ${listWords(c.masked)}.` : full ? "Every sensitive detail is in full." : "",
+    c.left.length ? `Left out: ${listWords(c.left)}.` : ""].filter(Boolean).join(" ");
+}
 
 // The Export dialog. matching: the ids the list's filters show (null when nothing is filtered); total: everyone the viewer can see;
 // filters: the filters in words (for the log). onDone(file) after the download.
@@ -89,13 +98,18 @@ export function ExportDialog({ open, onClose, module, userId, matching, total, f
               <span>Everyone you can see<small>{total} in all</small></span></label>
           </fieldset>
         ) : <p className="ix-lead" id="export-rows">{allText ?? `All ${total} you can see. Filter the list first to export part of it.`}</p>}
-        {!sensitiveColumns ? null : maySensitive ? (
+        {sensitiveColumns && (
+          // QA-FIX2 (#52): "Hide sensitive details" is on by default; only HR and Admins (pii:view) may turn it off, for everyone else it is
+          // locked on. The words below it say what this file will hold.
           <fieldset className="ix-fieldset" id="export-sensitive">
-            <legend>Aadhaar, bank account and PAN</legend>
-            <label className="ix-choice"><input type="checkbox" id="export-full" checked={full} onChange={(e) => setFull(e.target.checked)} />
-              <span>Include the full numbers<small>Otherwise they are masked (the last 4 digits), as on the profile. Including them is recorded in the audit trail.</small></span></label>
+            <legend>Sensitive details</legend>
+            <label className="ix-choice"><input type="checkbox" id="export-hide" checked={!(maySensitive && full)} disabled={!maySensitive} onChange={(e) => setFull(!e.target.checked)} />
+              <span>Hide sensitive details<small>{maySensitive
+                ? "On: Aadhaar, bank account and PAN are masked (the last 4 digits); date of birth, personal email, address, IFSC, UAN and ESI number are left out. Turning it off is recorded in the audit log, with your name and the time."
+                : "Locked on: only HR and Admins can turn it off. Aadhaar, bank account and PAN are masked (the last 4 digits); date of birth, personal email, address, IFSC, UAN and ESI number are left out."}</small></span></label>
+            <p className="ix-lead" id="export-contents">{contentsText(userId, module, maySensitive && full)}</p>
           </fieldset>
-        ) : <p className="ix-lead" id="export-sensitive">Aadhaar, bank account and PAN are masked (the last 4 digits), as on the profile.</p>}
+        )}
         <p className="ix-lead">Dates are written as YYYY-MM-DD. Each export is recorded: who, when, which rows.</p>
         {error && <p className="ds-note ds-note--danger" role="alert" id="export-error">{error}</p>}
       </div>

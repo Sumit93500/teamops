@@ -4,6 +4,7 @@
 //   scorecards    an interview you were on has started and your scorecard isn't in (stays until it is)
 //   rec-decisions an opening you asked for, or an offer you prepared, was approved or rejected; an offer was answered by someone else
 // The event ids are the ones in Settings (AD2). recNotices(userId, now) -> [{ key, event, text, about, target: { type "candidate" | "opening" | "offer", id }, sticky }]
+import { dayText } from "./day-text.js";   // QA-FIX2 (#50): dates in messages and the audit trail as the pages write them (23 Dec 2026)
 import { load, save } from "../core/storage.js";
 import { todayLocal } from "./approvers.js";
 import { rowsOf, rowOf, active } from "./rec-store.js";
@@ -23,7 +24,7 @@ export function recNotices(userId, now = Date.now()) {
     const on = i.panel.includes(userId), off = !on && (i.formerPanel ?? []).includes(userId);
     const last = i.history.filter((h) => Object.hasOwn(WORDS, h.what)).at(-1), key = `${i.id}:${i.history.indexOf(last)}`;
     if ((!on && !off) || !last || last.by === userId || i.date < today || read.has(key)) continue;
-    out.push({ key, event: "interviews", text: off ? `You are no longer on the interview of ${person(i.candidateId)}` : `${WORDS[last.what]} ${person(i.candidateId)}`, about: i.status === "cancelled" || off ? "" : `${i.date} ${i.time}`, date: i.date, time: i.time,
+    out.push({ key, event: "interviews", text: off ? `You are no longer on the interview of ${person(i.candidateId)}` : `${WORDS[last.what]} ${person(i.candidateId)}`, about: i.status === "cancelled" || off ? "" : `${dayText(i.date)} ${i.time}`, date: i.date, time: i.time,
       target: i.status === "cancelled" || off ? { type: "interviews", id: null } : { type: "candidate", id: i.candidateId } });
   }
   for (const i of scorecardsDue(userId, now)) out.push({ key: `due:${i.id}`, event: "scorecards", text: `Scorecard due: ${i.candidate}`, about: i.name, target: { type: "candidate", id: i.candidateId }, sticky: true });

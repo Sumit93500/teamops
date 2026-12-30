@@ -17,6 +17,9 @@ import { ICON } from "../components/icons.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { countText } from "../data/counts.js";
 import { pageUrl } from "../routes.js";
+import { useUrlFollow } from "../components/TileLink.jsx";   // QA-FIX2: ?tab= (held, store, maintenance, left), a stat tile's view
+const AA_TABS = ["held", "store", "maintenance", "left"];
+const aaUrl = (k) => `${pageUrl("inventory/asset-assignment.html")}?tab=${k}`;
 import { StatusChip, ConditionBadge, WarrantyText, AssetActionButtons, useAssetDialogs, categoryLabel, officeName, dayText, inr } from "../ui/assets.jsx";
 
 const PAGE = "inventory/asset-assignment.html";
@@ -33,6 +36,7 @@ export default function AssetAssignment() {
   const [tab, setTab] = useState(0);
   const [query, setQuery] = useState("");
   const [days, setDays] = useState("");
+  useUrlFollow("tab", (v) => { const i = AA_TABS.indexOf(v); if (i >= 0) { setTab(i); setQuery(""); } });
   const d = useData(() => ({ list: listAssets(userId), left: assetsNotReturned(userId, {}), records: maintenanceList(userId), overdue: overdueService(userId), warranty: warrantyExpiring(userId, Number(days || 30)) }), [userId, days]);
   const q = query.trim().toLowerCase();
   const match = (a) => !q || [a.tag, a.name, a.holderId ? nameOf(a.holderId) : "", categoryLabel(a.category)].join(" ").toLowerCase().includes(q);
@@ -94,10 +98,10 @@ export default function AssetAssignment() {
       <PageHeader title="Asset assignment" subtitle="Issue and take back assets, and keep them serviced" />
       <div className="ds-stack">
         <div className="ds-grid as-kpis" role="group" aria-label="Key numbers">
-          <KpiCard id="kpi-held" label="Held by people" value={String(d.list.filter((a) => a.status === "assigned").length)} icon={ICON.users} />
-          <KpiCard id="kpi-store" label="In store" value={String(d.list.filter((a) => a.status === "in-store").length)} icon={ICON.building} />
-          <KpiCard id="kpi-maint" label="Open maintenance" value={String(openRecords.length)} icon={ICON.clock} />
-          <KpiCard id="kpi-left" label="Not returned" value={String(d.left.length)} icon={ICON.pulse} />
+          <KpiCard id="kpi-held" label="Held by people" value={String(d.list.filter((a) => a.status === "assigned").length)} icon={ICON.users} to={aaUrl("held")} />
+          <KpiCard id="kpi-store" label="In store" value={String(d.list.filter((a) => a.status === "in-store").length)} icon={ICON.building} to={aaUrl("store")} />
+          <KpiCard id="kpi-maint" label="Open maintenance" value={String(openRecords.length)} icon={ICON.clock} to={aaUrl("maintenance")} />
+          <KpiCard id="kpi-left" label="Not returned" value={String(d.left.length)} icon={ICON.pulse} to={aaUrl("left")} />
         </div>
         <section className="ds-card" aria-label="Assignment">
           <div className="ds-card__body ds-stack">

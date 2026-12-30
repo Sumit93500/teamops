@@ -6,6 +6,7 @@
 // Reused from the old site's inventory (data/inventory.js, unchanged): the item categories (IT equipment, furniture, stationery, pantry)
 // and the conditions (good, fair, poor). Its ledger's idea is kept too: stock is never stored, only movements, which are only ever added.
 
+import { dayText } from "./day-text.js";   // QA-FIX2 (#50): dates in messages and the audit trail as the pages write them (23 Dec 2026)
 import { CATEGORIES, CONDITIONS } from "./inventory.js";
 import { METHODS, MAX_RUPEES, MAX_LIFE, toPaise, rupees, dayNo } from "./depreciation.js";
 
@@ -123,8 +124,8 @@ export function date(value, label, { latest = DATE_MAX, earliest = DATE_MIN, req
   const s = String(value ?? "").trim();
   if (!s) return required ? { error: `${label} is required.` } : { value: null };
   if (dayNo(s) === null || s < DATE_MIN || s > DATE_MAX) return { error: `${label}: pick a valid date.` };
-  if (s > latest) return { error: `${label} can't be after ${latest}.` };
-  if (s < earliest) return { error: `${label} can't be before ${earliest}.` };
+  if (s > latest) return { error: `${label} can't be after ${dayText(latest)}.` };
+  if (s < earliest) return { error: `${label} can't be before ${dayText(earliest)}.` };
   return { value: s };
 }
 

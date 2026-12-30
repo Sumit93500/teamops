@@ -12,6 +12,7 @@
 // Policy (data/expense-settings.js): a mode the settings don't allow, a daily allowance above days x the destination tier's rate, or stay
 // above nights x the tier's hotel cap is flagged "Above policy", never refused. Claims linked to the trip more than overEstimatePct over
 // its estimate are flagged "Over estimate", never refused. A read never writes.
+import { dayText } from "./day-text.js";   // QA-FIX2 (#50): dates in messages and the audit trail as the pages write them (23 Dec 2026)
 import { load, save } from "../core/storage.js";
 import { getUser } from "./store.js";
 import { hasPermission } from "../config/roles.js";
@@ -120,7 +121,7 @@ export function requestTrip(userId, fields = {}, today = todayLocal()) {
   b.list.push(row);
   if (!save(KEY, b)) return fail(SAVE_FAILED);
   const flags = policyFlags(row);
-  logEvent({ actorId: userId, userId, kind: "travel-requested", detail: `${row.id} ${row.from} to ${row.to}, ${row.start} to ${row.end}, estimate ${money(estimateOf(row))}${row.advance ? `, advance ${money(row.advance)}` : ""}${flags.length ? `; above policy: ${flags.map((f) => f.code).join(", ")}` : ""}` });
+  logEvent({ actorId: userId, userId, kind: "travel-requested", detail: `${row.id} ${row.from} to ${row.to}, ${dayText(row.start)} to ${dayText(row.end)}, estimate ${money(estimateOf(row))}${row.advance ? `, advance ${money(row.advance)}` : ""}${flags.length ? `; above policy: ${flags.map((f) => f.code).join(", ")}` : ""}` });
   return { ok: true, record: copy(row), flags };
 }
 // decision "approve" | "reject" (a rejection needs a note)
@@ -155,7 +156,7 @@ export function cancelTrip(tripId, userId, today = todayLocal()) {
   row.status = "cancelled";
   note(row, userId, "cancelled");
   if (!save(KEY, b)) return fail(SAVE_FAILED);
-  logEvent({ actorId: userId, userId, kind: "travel-cancelled", detail: `${row.id} ${row.from} to ${row.to}, ${row.start}` });
+  logEvent({ actorId: userId, userId, kind: "travel-cancelled", detail: `${row.id} ${row.from} to ${row.to}, ${dayText(row.start)}` });
   return { ok: true, record: copy(row) };
 }
 export const mayCloseTrip = (actorId, t, today = todayLocal()) => { const a = active(actorId); return Boolean(a) && Boolean(t) && t.status === "approved" && t.end < today && (a.id === t.userId || hasPermission(a, "advances:manage")); };

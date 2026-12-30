@@ -16,6 +16,7 @@
 // the person is deactivated through data/store.js deactivateUser (never deleted), a row goes into their job history and the chosen letters are
 // issued; before it the plan is "scheduled" and applyDueExits() does the same when the app loads on or after that day. An exit interview is
 // read by exit:manage holders only, never by the person. A read never writes.
+import { dayText } from "./day-text.js";   // QA-FIX2 (#50): dates in messages and the audit trail as the pages write them (23 Dec 2026)
 import { load, save } from "../core/storage.js";
 import { getUser, deactivateUser } from "./store.js";
 import { hasPermission } from "../config/roles.js";
@@ -114,7 +115,7 @@ export function requestExit(userId, f = {}, today = todayLocal()) {
   b.list.push(row);
   b.next += 1;
   if (!save(RKEY, b)) return fail(SAVE_FAILED);
-  logEvent({ actorId: u.id, userId: u.id, kind: "exit-requested", detail: `${row.id}: last working day proposed ${lastDay}` });
+  logEvent({ actorId: u.id, userId: u.id, kind: "exit-requested", detail: `${row.id}: last working day proposed ${dayText(lastDay)}` });
   return { ok: true, record: copy(row) };
 }
 const lastDayProblem = (r, day) => {
@@ -138,7 +139,7 @@ export function decideExit(id, deciderId, decision, noteText = "", { lastDay } =
   note(row, deciderId, decision === "reject" ? "rejected" : managerStage ? "approved-manager" : "approved", text);
   if (!save(RKEY, b)) return fail(SAVE_FAILED);
   if (route?.escalated) noteEscalatedDecision(route, deciderId, row.userId, `Resignation ${row.id}`);
-  logEvent({ actorId: deciderId, userId: row.userId, kind: decision === "reject" ? "exit-rejected" : "exit-approved", detail: `${row.id}: ${managerStage ? "manager" : "HR"}${row.status === "waiting-hr" ? ", now with HR" : ""}${row.status === "approved" ? `, last working day ${row.lastDay}` : ""}` });
+  logEvent({ actorId: deciderId, userId: row.userId, kind: decision === "reject" ? "exit-rejected" : "exit-approved", detail: `${row.id}: ${managerStage ? "manager" : "HR"}${row.status === "waiting-hr" ? ", now with HR" : ""}${row.status === "approved" ? `, last working day ${dayText(row.lastDay)}` : ""}` });
   return { ok: true, record: copy(row) };
 }
 // HR changes the last working day of an approved resignation; the open tasks of its plan move with it
@@ -161,7 +162,7 @@ export function setLastDay(actorId, id, lastDay, reasonText = "") {
     for (const x of plan.tasks) if (x.state === "open") x.due = addDays(lastDay, x.offset);
     if (!save(PKEY, plans)) return fail(SAVE_FAILED);
   }
-  logEvent({ actorId, userId: row.userId, kind: "exit-last-day-set", detail: `${row.id}: last working day ${was} to ${lastDay}` });
+  logEvent({ actorId, userId: row.userId, kind: "exit-last-day-set", detail: `${row.id}: last working day ${dayText(was)} to ${dayText(lastDay)}` });
   return { ok: true, record: copy(row) };
 }
 // The person withdraws: at once until it is approved; after that (before the last working day) it asks HR.
@@ -225,7 +226,7 @@ export function startExitPlan(actorId, requestId, templateId) {
   b.list.push(plan);
   b.next += 1;
   if (!save(PKEY, b)) return fail(SAVE_FAILED);
-  logEvent({ actorId, userId: r.userId, kind: "exit-plan-started", detail: `${plan.id} for ${r.id}: ${tpl.name}, last working day ${r.lastDay}` });
+  logEvent({ actorId, userId: r.userId, kind: "exit-plan-started", detail: `${plan.id} for ${r.id}: ${tpl.name}, last working day ${dayText(r.lastDay)}` });
   return { ok: true, record: copy(plan) };
 }
 const DONE_KIND = { done: "exit-task-done", skipped: "exit-task-skipped", open: "exit-task-reopened" };
@@ -325,7 +326,7 @@ function close(actorId, planId, today) {
   row.status = "completed";
   note(row, actorId, "completed");
   if (!save(PKEY, b) || !save(RKEY, rb)) return fail(SAVE_FAILED);
-  logEvent({ actorId, userId: p.userId, kind: "exit-completed", detail: `${p.id}: inactive from the last working day ${p.baseDate}` });
+  logEvent({ actorId, userId: p.userId, kind: "exit-completed", detail: `${p.id}: inactive from the last working day ${dayText(p.baseDate)}` });
   const refused = [];
   for (const t of p.letters) { const l = issueLetter(actorId, p.userId, t, `Exit ${p.id}`, today); if (l.ok) p.lettersIssued.push(l.record.number); else refused.push(l.error); }
   if (p.lettersIssued.length) save(PKEY, b);
@@ -343,7 +344,7 @@ export function completeExit(actorId, planId, { letters = [] } = {}, today = tod
   if (later) Object.assign(p, { status: "scheduled", completedBy: actorId });
   if (!save(PKEY, b)) return fail(SAVE_FAILED);
   if (!later) return close(actorId, planId, today);
-  logEvent({ actorId, userId: p.userId, kind: "exit-scheduled", detail: `${p.id}: closes on ${p.baseDate}` });
+  logEvent({ actorId, userId: p.userId, kind: "exit-scheduled", detail: `${p.id}: closes on ${dayText(p.baseDate)}` });
   return { ok: true, scheduled: true, record: copy(p) };
 }
 // When the app loads: the scheduled exits whose last working day has come, as the person who completed them. One with a withdrawal still

@@ -14,6 +14,7 @@
 // backDays back and never before the joining date, nor before a later change to the same field that already took effect; one change per
 // field waits at a time. `from` is the value the change replaced (set again when it applies). Reads never write.
 // employmentOn(userId, date) works out the five values on a date from the current ones and the applied changes, walked back (no clock).
+import { dayText } from "./day-text.js";   // QA-FIX2 (#50): dates in messages and the audit trail as the pages write them (23 Dec 2026)
 import { load, save } from "../core/storage.js";
 import { getUser, getAllUsers, getAllDepartments, updateUser, joiningDate } from "./store.js";
 import { DESIGNATIONS } from "./users.js";
@@ -190,7 +191,7 @@ export function recordJobChange(actorId, userId, fields = {}, today = todayLocal
   fresh.list.push(row);
   fresh.next = b.next + 1;
   if (!save(KEY, fresh)) return fail(SAVE_FAILED);
-  logEvent({ actorId, userId, kind: row.status === "applied" ? "job-change-applied" : "job-change-recorded", detail: `${row.id}: ${changeWords(row)}, from ${row.effective}${row.status === "pending" ? " (waiting for its day)" : ""}. ${row.reason}` });
+  logEvent({ actorId, userId, kind: row.status === "applied" ? "job-change-applied" : "job-change-recorded", detail: `${row.id}: ${changeWords(row)}, from ${dayText(row.effective)}${row.status === "pending" ? " (waiting for its day)" : ""}. ${row.reason}` });
   return { ok: true, record: copy(row) };
 }
 
@@ -205,7 +206,7 @@ export function cancelJobChange(actorId, id, reasonText = "", today = todayLocal
   row.status = "cancelled";
   note(row, actorId, "cancelled", clean(reasonText));
   if (!save(KEY, b)) return fail(SAVE_FAILED);
-  logEvent({ actorId, userId: row.userId, kind: "job-change-cancelled", detail: `${row.id}: ${changeWords(row)}, from ${row.effective}` });
+  logEvent({ actorId, userId: row.userId, kind: "job-change-cancelled", detail: `${row.id}: ${changeWords(row)}, from ${dayText(row.effective)}` });
   return { ok: true, record: copy(row) };
 }
 
@@ -252,7 +253,7 @@ export function applyDueChanges(today = todayLocal()) {
     note(target, null, "applied", `Took effect on ${dayWords(target.effective)}.`);
     if (!save(KEY, fresh)) continue;
     applied += 1;
-    logEvent({ actorId: target.recordedBy, userId: target.userId, kind: "job-change-applied", detail: `${target.id}: ${changeWords(target)}, from ${target.effective} (on its day)` });
+    logEvent({ actorId: target.recordedBy, userId: target.userId, kind: "job-change-applied", detail: `${target.id}: ${changeWords(target)}, from ${dayText(target.effective)} (on its day)` });
   }
   return { applied, refused };
 }

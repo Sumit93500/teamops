@@ -39,6 +39,7 @@ import { DEFAULT_COMPETENCIES, allCycles } from "./perf-cycles.js";
 import { COURSE_CATEGORIES } from "./learning.js";
 import { IMPORTANCE, allAnnouncements } from "./announcements.js";
 import { parseCsv, toCsv } from "./csv.js";
+import { seedGrades, seedDesignationGrades } from "./grade-seed.js";
 
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
@@ -51,7 +52,7 @@ const PEOPLE = "users/users-list.html";
 
 export const CODE_RULE = /^[A-Z0-9][A-Z0-9-]{1,11}$/;
 export const LABEL_MAX = 60, DESC_MAX = 200, LEVEL = { min: 1, max: 30 }, BAND_MAX = 100000000;
-export const FIXED_NOTE = "Fixed in the app: records keep this word as it is, so it can't be renamed here.";
+export const FIXED_NOTE = "Built in: records keep this word as it is, so it can't be renamed here.";
 export const NEW_LISTS = { grades: { key: "md-grades", prefix: "GR-", word: "grade" }, "cost-centres": { key: "md-cost-centres", prefix: "CC-", word: "cost centre" } };
 const DG_KEY = "md-designation-grades";
 
@@ -67,9 +68,9 @@ export const mayImport = (actorId, list) => IMPORTABLE.includes(list) && mayEdit
 const NOT_ALLOWED = "You can't change this list.";
 
 // ---------- the new stores ----------
-const nbox = (list) => { const b = load(NEW_LISTS[list].key); return b && b.version === 1 && Number.isInteger(b.next) && Array.isArray(b.list) ? b : { version: 1, next: 1, list: [], retired: [] }; };
+const nbox = (list) => { const b = load(NEW_LISTS[list].key); return b && b.version === 1 && Number.isInteger(b.next) && Array.isArray(b.list) ? b : list === "grades" ? seedGrades() : { version: 1, next: 1, list: [], retired: [] }; };
 const nsave = (list, b) => (save(NEW_LISTS[list].key, b) ? true : false);
-const dgbox = () => { const b = load(DG_KEY); return b && b.version === 1 && b.map && typeof b.map === "object" ? b : { version: 1, map: {}, history: [] }; };
+const dgbox = () => { const b = load(DG_KEY); return b && b.version === 1 && b.map && typeof b.map === "object" ? b : seedDesignationGrades(); };
 const gradeOf = (title) => dgbox().map[title] ?? null;
 const stamp = (actorId, what, fields) => ({ at: new Date().toISOString(), by: actorId, what, ...(fields?.length ? { fields } : {}) });
 const audit = (actorId, kind, detail) => logEvent({ actorId, kind, detail });
@@ -189,9 +190,11 @@ export function listCards(actorId) {
   if (!mayOpenHub(actorId)) return null;
   return LIST_KEYS.map((list) => {
     const rows = entriesOf(actorId, list);
-    const last = rows.flatMap((e) => (e.history ?? []).map((h) => h.at)).sort().at(-1) ?? null;
+    // QA-FIX2 (D4/D5): the latest history stamp with who made it, and how many records use the list's entries
+    const lastH = rows.flatMap((e) => e.history ?? []).filter((h) => h?.at).sort((a, b) => String(a.at).localeCompare(String(b.at))).at(-1) ?? null;
+    const last = lastH?.at ?? null, lastBy = lastH?.by ? getUser(lastH.by)?.name ?? null : null;
     return { key: list, label: listLabel(list), about: ABOUT[list] ?? "", group: groupOf(list), how: howOf(list), editable: mayEditList(actorId, list), fixed: !STORED[list] || list === "designations",
-      count: rows.length, inUse: rows.filter((e) => e.used > 0).length, lastChange: last, importable: mayImport(actorId, list) };
+      count: rows.length, inUse: rows.filter((e) => e.used > 0).length, uses: rows.reduce((n, e) => n + (Number(e.used) || 0), 0), lastChange: last, lastBy, importable: mayImport(actorId, list) };
   });
 }
 

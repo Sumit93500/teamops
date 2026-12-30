@@ -18,6 +18,7 @@ import { getUser, getAllUsers, getAllDepartments, reportingManagerName, updateUs
 import { hasPermission, ROLES } from "../config/roles.js";
 import { FIELDS, FIELD, PROFILE_SECTIONS, RULES } from "../config/employee-fields.js";
 import { bankFromIfsc } from "../config/ifsc-banks.js";   // F2
+import { seedRecordPeople } from "./employee-record-seed.js";   // QA-FIX2 (#54)
 import { managerOf } from "./reporting.js";
 import { approvalChainText } from "./leave-store.js";
 import { salaryFor } from "./payroll-store.js";
@@ -25,7 +26,7 @@ import { logEvent } from "./audit-trail.js";
 
 const KEY = "employee-records";
 const MAX_ROWS = 20;
-const empty = () => ({ version: 1, people: {}, history: [], requests: [], nextReq: 1 });
+const empty = () => ({ version: 1, people: seedRecordPeople(), history: [], requests: [], nextReq: 1 });   // QA-FIX2 (#54): the demo's bank and Aadhaar details
 function read() {
   const box = load(KEY);
   return box && box.version === 1 && box.people && Array.isArray(box.history) && Array.isArray(box.requests) ? box : empty();
@@ -72,6 +73,8 @@ export function canReveal(viewerId, relation, field) {
 
 // ---------- values ----------
 const LEGACY_EMERGENCY = (user) => (user.emergencyContactName ? [{ name: user.emergencyContactName, relation: user.emergencyContactRelation ?? "", phone: user.emergencyContactPhone ?? "" }] : []);
+// QA-FIX2 (#53): a person's stored record (the demo's details while nothing is stored), for Master data > Data quality
+export const storedRecordOf = (userId) => read().people[userId] ?? {};
 function rawValue(user, rec, field) {
   if (field.from === "record") return rec[field.key] ?? (field.key === "emergencyContacts" ? LEGACY_EMERGENCY(user) : field.kind === "list" ? [] : "");
   if (field.from === "user") return user[field.key] ?? "";

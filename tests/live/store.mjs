@@ -40,7 +40,7 @@ check("1d", "MANAGER_OF merged: Rohan -> Sneha Rao, Meera -> Kabir Shah",
   mgr("EMP-1042") === "Sneha Rao" && mgr("EMP-1023") === "Kabir Shah",
   `Rohan=${mgr("EMP-1042")}, Meera=${mgr("EMP-1023")}`);
 check("1e", "PROFILE_DETAILS still wins; no manager where none is known",
-  mgr("EMP-1105") === "Sneha Rao" && mgr("EMP-1001") === "Rahul Deshmukh" && mgr("EMP-1003") === "Aarav Mehta"
+  mgr("EMP-1105") === "Sneha Rao" && mgr("EMP-1001") === "" /* QA-FIX2 (#54; was "Rahul Deshmukh", who isn't on record) */ && mgr("EMP-1003") === "Aarav Mehta"
   && mgr("EMP-1088") === undefined && mgr("EMP-1017") === undefined,
   `Arjun=${mgr("EMP-1105")}, Aarav=${mgr("EMP-1001")}, Priya=${mgr("EMP-1003")}, Vikram (MANAGER_OF null)=${mgr("EMP-1088")}, Ananya (not listed)=${mgr("EMP-1017")}`);
 check("1f", "full demo bank account seeded, ending in bankAccountLast4", S.getAllUsers().every((u) => u.bankAccount && u.bankAccount.length === 12 && u.bankAccount.endsWith(u.bankAccountLast4)), `Rohan ${S.getUser("EMP-1042").bankAccount}`);

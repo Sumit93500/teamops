@@ -64,7 +64,7 @@ if (SC === "old") {
   console.log(`--- ${ID[1]} (${ID[2]}, signed in as ${ID[0]}) ---\n` + Object.entries(got).map(([k, v]) => `       ${k.padEnd(9)} ${v}`).join("\n"));
   const ok = got.header === `${ID[1].split(" ").map((p) => p[0]).join("")} | ${r.name} | ${r.designation}, ${deptName}`
     && got.badges === `${roleLabel}{badge--primary} | Active{badge--success badge--dot} | ${r.id}{badge}`
-    && got.work === [r.id, r.designation, deptName, r.reportingManager, r.dateOfJoining, r.location, r.employmentType].join(" | ")
+    && got.work === [r.id, r.designation, deptName, r.reportingManager || "—" /* QA-FIX2: Aarav has none now (#54) */, r.dateOfJoining, r.location, r.employmentType].join(" | ")
     && got.access === [roleLabel, { admin: "All records", hr: "All records", fin: "All finance records" }[ID[0]] ?? "Own records, plus your direct reports if you manage people" /* Round Manager scoping part 2 (behaviour; was All / Own records) */, (await import("./js/data/leave-store.js")).approvalChainText(r.id)].join(" | ")   // Round 8C: the real chain (was the stored r.leaveApprovedBy)
     && got.sensitive === `${EXP[0]} {masked} | ${EXP[1]} {masked}`
     && got.contact === [r.name.split(" ")[0], r.phone, r.personalEmail, r.city, r.address].join(" | ")

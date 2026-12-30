@@ -96,7 +96,7 @@ section("A. The store keeps the manager by id");
 fresh(); await open("aarav", "dashboard/admin.html", null);
 const seeded = Object.fromEntries([AARAV, PRIYA, KABIR, ANANYA, MEERA, SNEHA, ROHAN, DIVYA, VIKRAM, ARJUN].map((id) => [id, mgr(id)]));
 check("A1", "the seed: every record has reportingManagerId beside the name; Priya / Kabir -> Aarav, Rohan / Arjun -> Sneha, Meera -> Kabir; Aarav's 'Rahul Deshmukh' (not on record) kept by name, with no id",
-  S.getAllUsers().every((u) => "reportingManagerId" in u) && j(seeded) === j({ [AARAV]: [null, "Rahul Deshmukh"], [PRIYA]: [AARAV, "Aarav Mehta"], [KABIR]: [AARAV, "Aarav Mehta"],
+  S.getAllUsers().every((u) => "reportingManagerId" in u) && j(seeded) === j({ [AARAV]: [null, ""] /* QA-FIX2 (#54; was "Rahul Deshmukh", not on record) */, [PRIYA]: [AARAV, "Aarav Mehta"], [KABIR]: [AARAV, "Aarav Mehta"],
     [ANANYA]: [null, undefined], [MEERA]: [KABIR, "Kabir Shah"], [SNEHA]: [null, undefined], [ROHAN]: [SNEHA, "Sneha Rao"], [DIVYA]: [null, undefined], [VIKRAM]: [null, undefined], [ARJUN]: [SNEHA, "Sneha Rao"] }), j(seeded));
 check("A2", "managerFor() from the seed is what it was (Arjun, Rohan -> Sneha; Priya, Kabir -> Aarav; Meera, on leave herself, -> Kabir; Ananya, Vikram, Aarav: none)",
   j([ARJUN, ROHAN, PRIYA, KABIR, MEERA, ANANYA, VIKRAM, AARAV].map((id) => L.managerFor(id))) === j([SNEHA, SNEHA, AARAV, AARAV, KABIR, null, null, null]),
@@ -137,7 +137,8 @@ check("A7", "addUser: by id, as updateUser; with no manager given, reportingMana
 // a users box saved before 9V: no reportingManagerId anywhere, version 3 as now
 fresh(); await open("aarav", "dashboard/admin.html", null);
 S.updateUser(USER_ACTOR("admin", ROHAN), ROHAN, { phone: "+91 90000 00001" });
-{ const box = users(); box.records.forEach((u) => delete u.reportingManagerId); localStorage.setItem("officeos:users", j(box)); }
+// QA-FIX2 (fixture): the seed no longer names "Rahul Deshmukh" for Aarav (#54); an old box still may, so it is planted here
+{ const box = users(); box.records.forEach((u) => delete u.reportingManagerId); box.records.find((u) => u.id === AARAV).reportingManager = "Rahul Deshmukh"; localStorage.setItem("officeos:users", j(box)); }
 const migrated = [ARJUN, ROHAN, PRIYA, AARAV].map(mgr);
 const storedNow = users();
 check("A8", "a users box saved before 9V (no ids): each manager matched by name once, when loaded, and saved; the box isn't re-seeded (an edit in it survives)",
@@ -170,7 +171,10 @@ pickManager("Sneha Rao"); submit();
 const hire = S.getAllUsers().find((u) => u.email === "new.hire@northwind.com");
 check("B5", "HR adds a new employee with Sneha as manager: stored by id; their first leave goes to Sneha",
   j(hire && [hire.reportingManagerId, hire.reportingManager]) === j([SNEHA, "Sneha Rao"]) && hire && first(leaveOf(hire.id))[1] === SNEHA, j(hire && mgr(hire.id)));
-fresh(); await open("aarav", UF, "user-form", `?id=${AARAV}`);
+fresh(); await open("aarav", "dashboard/admin.html", null);
+// QA-FIX2 (fixture): a name not on record, planted as an old box would hold it (the seed's "Rahul Deshmukh" is gone, #54)
+{ const box = users(); Object.assign(box.records.find((u) => u.id === AARAV), { reportingManager: "Rahul Deshmukh", reportingManagerId: null }); localStorage.setItem("officeos:users", j(box)); }
+await open("aarav", UF, "user-form", `?id=${AARAV}`);
 const rahulShown = selectedManager();
 $("phone").value = "+91 98100 11224"; submit();
 check("B6", "Aarav's manager 'Rahul Deshmukh' (not on record) is shown selected and survives a save unchanged, still with no id",

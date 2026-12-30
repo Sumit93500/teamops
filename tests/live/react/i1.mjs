@@ -304,7 +304,7 @@ if (ONLY.includes("E")) {
   const t = n.t;
   await go(n, P.users, "hr");
   await t.click("#export-open"); await sleep(t, 300);
-  check("E1", "unfiltered: the dialog says 'All 10 you can see', offers CSV / Excel and the full numbers choice (HR has pii:view)", (await dialogOpen(t)) === 1 && (await text(t, "#export-rows")).startsWith("All 10 you can see") && (await t.locator("#export-full").count()) === 1 && (await t.getByRole("radio", { name: "Excel (.xlsx)" }).count()) === 1);
+  check("E1", "unfiltered: the dialog says 'All 10 you can see', offers CSV / Excel and the full numbers choice (HR has pii:view)", (await dialogOpen(t)) === 1 && (await text(t, "#export-rows")).startsWith("All 10 you can see") && (await t.locator("#export-hide:checked:not(:disabled)").count()) === 1 && (await t.getByRole("radio", { name: "Excel (.xlsx)" }).count()) === 1);   // QA-FIX2 (#52, behaviour): "Hide sensitive details", on, HR may turn it off
   await SHOT(t, "e-dialog-hr-1280-light");
   const all = await grab(t, () => t.click("#export-go"));
   const lines = csvText(all.buf).trim().split("\r\n");
@@ -313,7 +313,7 @@ if (ONLY.includes("E")) {
   await t.getByLabel("Search users").fill("rohan"); await sleep(t, 300);
   await t.click("#export-open"); await sleep(t, 300);
   check("E4", "filtered: 'Matching the filters: 1 of 10: Search: \"rohan\"' or 'Everyone you can see'", (await text(t, "#export-rows")).includes("1 of 10: Search: \"rohan\"") && (await t.locator("input[name=export-rows]").count()) === 2);
-  await t.check("#export-full");
+  await t.uncheck("#export-hide");   // QA-FIX2 (#52, behaviour): was ticking "Include the full numbers"
   await t.getByRole("radio", { name: "Excel (.xlsx)" }).click();
   const one = await grab(t, () => t.click("#export-go"));
   check("E5", "matching + Excel + full numbers: employees-2026-11-23.xlsx, a zip", one.name === "employees-2026-11-23.xlsx" && one.buf[0] === 0x50);
@@ -323,11 +323,13 @@ if (ONLY.includes("E")) {
   check("E7", "Finance's Export pay details: the pay and bank columns (Bank account, PAN masked), no full-numbers choice", (await text(t, "h1")) === "Export pay details" && (await text(t, "#pay-export-columns")).includes("Bank account: masked (the last 4 digits)") && !(await text(t, "#pay-export-columns")).includes("Aadhaar"));
   await SHOT(t, "e-pay-fin-1280-light");
   await t.click("#pay-export-open"); await sleep(t, 300);
-  check("E8", "its dialog: no full-numbers box, 'masked' said; 'All 10 people you can see, one row each.'", (await t.locator("#export-full").count()) === 0 && (await text(t, "#export-sensitive")).includes("masked") && (await text(t, "#export-rows")) === "All 10 people you can see, one row each.");
+  // QA-FIX2 (#52, behaviour): Finance's "Hide sensitive details" is locked on (was: no box)
+  check("E8", "its dialog: no full-numbers box, 'masked' said; 'All 10 people you can see, one row each.'", (await t.locator("#export-hide:checked:disabled").count()) === 1 && (await text(t, "#export-sensitive")).includes("masked") && (await text(t, "#export-rows")) === "All 10 people you can see, one row each.");
   await SHOT(t, "e-pay-dialog-fin-1280-light");
   const pay = await grab(t, () => t.click("#export-go"));
   const payText = csvText(pay.buf);
-  check("E9", "the file: employees-pay-2026-11-23.csv, its header the pay columns only, every account masked", pay.name === "employees-pay-2026-11-23.csv" && payText.startsWith("Employee ID,Status,Full name,Department,Bank account,IFSC") && !/\b\d{9,18}\b/.test(payText), payText.split("\r\n")[0]);
+  // QA-FIX2 (#52, behaviour): with hiding on, IFSC, UAN and ESI number are left out (was: Bank account,IFSC)
+  check("E9", "the file: employees-pay-2026-11-23.csv, its header the pay columns only, every account masked", pay.name === "employees-pay-2026-11-23.csv" && payText.startsWith("Employee ID,Status,Full name,Department,Bank account,Bank name") && !/\b\d{9,18}\b/.test(payText), payText.split("\r\n")[0]);
   await n.ctx.close();
 }
 

@@ -60,7 +60,7 @@ export const PROFILE_DETAILS = {
     emergencyContactRelation: "Spouse",
     emergencyContactPhone: "+91 98111 40672",
     dateOfJoining: "4 Apr 2019",
-    reportingManager: "Rahul Deshmukh",
+    reportingManager: "",   // QA-FIX2 (#54): was "Rahul Deshmukh", who is no employee; Aarav reports to no one
     location: "Gurugram office",
     employmentType: "Full-time",
     leaveApprovedBy: "Auto-approved (Admin)",

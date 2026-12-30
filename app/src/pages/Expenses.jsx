@@ -27,11 +27,13 @@ import { rupees } from "../ui/payroll.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { StatusPill } from "../components/StatusPill.jsx";
+import { useUrlFollow } from "../components/TileLink.jsx";   // QA-FIX2: ?tab= (pending, approved, paid, rejected), a stat tile's view
 
 csvColumns("expense-claims", { Employee: { split: "Department" }, Amount: { number: true, header: "Amount (₹)" } });   // Round Data export
 
 const PAGE = "finance/expenses.html";
-const TABS = [["pending", "Pending"], ["approved", "Approved"], ["paid", "Paid"], ["rejected", "Denied"]];   // RT2: Denied
+const TABS = [["pending", "Pending"], ["approved", "Approved"], ["paid", "Paid"], ["rejected", "Denied"]];
+const STAT_TAB = { open: "pending", approved: "approved", rejected: "rejected" };   // QA-FIX2: the tab each stat counts (Average processing: none)   // RT2: Denied
 const PAGE_STAGES = ["finance", "admin"];
 const EMPTY = { pending: "No claims are waiting for approval.", approved: "No approved claims are waiting to be paid.", paid: "No claims have been paid yet.", rejected: "No claims have been rejected." };
 const BADGE = {
@@ -89,6 +91,7 @@ export default function Expenses() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [page, setPage] = useState(1);
+  useUrlFollow("tab", (v) => { const i = TABS.findIndex(([k]) => k === v); if (i >= 0) { setTab(i); setSearch(""); setCategory(""); setPage(1); } });
   const me = getCurrentUserId();
   const d = useData(() => ({
     claims: allExpenses(), payable: me ? payableFor(me) : [],
@@ -167,7 +170,7 @@ export default function Expenses() {
       </div>
       <div className="stack">
         <StatStrip label="Key numbers">
-          {stats.map(([key, l, value, note, tone]) => <StatCard key={key} id={key} icon={ICONS[key][1]} tone={ICONS[key][0]} label={l} value={value} note={note} noteTone={tone} />)}
+          {stats.map(([key, l, value, note, tone]) => <StatCard key={key} id={key} icon={ICONS[key][1]} tone={ICONS[key][0]} label={l} value={value} note={note} noteTone={tone} to={STAT_TAB[key] && `/pages/finance/expenses.html?tab=${STAT_TAB[key]}`} />)}
         </StatStrip>
         <div className="grid grid-main-aside grid-main-aside--wide">
           <section className="card">

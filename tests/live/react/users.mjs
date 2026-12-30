@@ -328,7 +328,7 @@ if (ONLY.includes("S")) {
   let s = await state(n.t);
   check("S2", "Next on an empty Personal details: stays, the errors under the fields, focus on the first, \"1 section needs attention\", \"2 errors\" on the step",
     s.current === "personal" && j(s.fieldErrors) === j([["first-name-error", "Enter the first name."], ["last-name-error", "Enter the last name."]]) && s.focus === "first-name"
-    && s.errors === "1 section needs attention" && s.steps[0].endsWith("2 errors"), j(s));
+    && s.errors === "1 section needs attention: first, First name" && s.steps[0].endsWith("2 errors"), j(s));   // QA-FIX2 (#53, behaviour): the summary names the first field
   await n.t.fill("#first-name", "Neha"); await n.t.fill("#last-name", "Verma"); await settle(n.t);
   s = await state(n.t);
   check("S3", "fixed: the errors and the count go as the fields are filled", s.fieldErrors.length === 0 && s.errors === "" && !s.steps[0].includes("error"), j(s));
@@ -349,7 +349,7 @@ if (ONLY.includes("S")) {
   await n.t.click('.uf-actions button[type="submit"]'); await settle(n.t);
   s = await state(n.t);
   check("S7", "Create with Employment still empty: back to Employment, its errors, focus on Department, the count", s.current === "employment" && s.focus === "department"
-    && j(s.fieldErrors) === j([["department-error", "Choose a department."], ["designation-error", "Choose a designation."]]) && s.errors === "1 section needs attention", j(s));
+    && j(s.fieldErrors) === j([["department-error", "Choose a department."], ["designation-error", "Choose a designation."]]) && s.errors === "1 section needs attention: first, Department", j(s));   // QA-FIX2 (#53, behaviour)
   await n.t.selectOption("#department", { label: "Engineering" }); await n.t.selectOption("#designation", { label: "Software Engineer" }); await n.t.fill("#joining", "2026-10-05");
   await n.t.click('[data-step="pay"]'); await settle(n.t); await n.t.fill("#pan", "abcpe1234f"); await settle(n.t); await n.t.click('[data-step="review"]'); await settle(n.t);   // F2: a person's PAN (P as the 4th letter)
   const rv = await n.t.evaluate(() => Object.fromEntries([...document.querySelectorAll("#review dt")].map((dt) => [dt.textContent, dt.nextElementSibling.innerText.trim()])));

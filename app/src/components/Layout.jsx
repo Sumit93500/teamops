@@ -12,6 +12,7 @@ import { pageOfPath } from "../shell/backLinks.js";
 import "./ds.css";
 import { CountUp } from "../ui/motion.js";   // SD2
 import { AutoBackLink, BackLink } from "../shell/BackLink.jsx";   // CI1
+import { TileLink, tileTarget } from "./TileLink.jsx";   // QA-FIX2
 
 // CI1: back: left out, a child page (shell/backLinks.js) shows "Back to <its parent>" above the title and every other page shows none; { to, label } names one; null none.
 // RT2: the Back is history-aware (shell/backNav.js); a level-1 header is a soft band in the page's area colour with a rounded icon tile
@@ -117,16 +118,21 @@ export function HeroCard({ icon, title, pills = [], value, caption, series = [],
 const ARROW = { up: "▲", down: "▼", flat: "■" };
 // change: { direction: "up" | "down" | "flat", text, good?: whether this change is good news (default: up is good) }
 // The tone (green good / red bad) only repeats what the arrow and the words already say.
-export function KpiCard({ label, value, icon, change, trend, trendLabel, id }) {
+// QA-FIX2: to, the page that lists what the number counts (TileLink.jsx): the whole card opens it when this person may open that page;
+// note, a line under the number (.ds-hint, data-stat-note); stat, a data-stat name (Departments' own tiles, now this card)
+export function KpiCard({ label, value, icon, change, trend, trendLabel, id, to, note, stat }) {
   const good = change?.good ?? change?.direction === "up";
   const tone = change && change.direction !== "flat" ? (good ? "good" : "bad") : "";
+  const href = tileTarget(to);
   return (
-    <div className="ds-kpi" data-kpi={id}>
+    <div className={href ? "ds-kpi is-link" : "ds-kpi"} data-kpi={id} data-stat={stat}>
+      {href && <TileLink to={href} label={label} />}
       <div className="ds-kpi__top">
         <span className="ds-kpi__label">{label}</span>
         {icon && <span className="ds-kpi__icon"><Icon d={icon} /></span>}
       </div>
       <strong className="ds-kpi__value">{typeof value === "string" || typeof value === "number" ? <CountUp value={value} /> : value}</strong>
+      {note ? <span className="ds-hint" data-stat-note>{note}</span> : null}
       {(change || trend) && (
         <div className="ds-kpi__bottom">
           {change ? (

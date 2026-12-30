@@ -17,7 +17,7 @@ import { Navigate } from "react-router-dom";
 import { activeHeadcount, getAllDepartments } from "../../../assets/js/data/store.js";
 import { useData, useSession, signOutNow } from "../data/hooks.js";
 import { COMPANY, tabTitle } from "../data/company.js";
-import { pageUrl, ABOUT, OFFICES } from "../routes.js";
+import { pageUrl, ABOUT, OFFICES, DIRECTORY } from "../routes.js";
 import { Link } from "react-router-dom";
 import { getCompanyProfile } from "../../../assets/js/data/company-store.js";
 import { getOffices } from "../../../assets/js/data/offices-store.js";
@@ -54,9 +54,9 @@ function Content() {
           pills={[{ label: COMPANY.timeZone, icon: ICON.clock }, { label: COMPANY.currency }, { label: `Financial year starts in ${COMPANY.financialYearStarts}`, icon: ICON.calendar }]}
           value={plural(headcount, "employee", "employees")} caption={`Active today, across ${plural(departments, "department", "departments")}`} />
         <div className="ds-grid" aria-label="Live counts" role="group">
-          <KpiCard id="employees" label="Employees" value={String(headcount)} icon={ICON.users} />
-          <KpiCard id="departments" label="Departments" value={String(departments)} icon={ICON.layers} />
-          <KpiCard id="offices" label="Offices" value={String(offices.length)} icon={ICON.building} />
+          <KpiCard id="employees" label="Employees" value={String(headcount)} icon={ICON.users} to={pageUrl(DIRECTORY)} />{/* QA-FIX2 */}
+          <KpiCard id="departments" label="Departments" value={String(departments)} icon={ICON.layers} to={pageUrl("users/departments.html")} />
+          <KpiCard id="offices" label="Offices" value={String(offices.length)} icon={ICON.building} to={pageUrl(OFFICES)} />
         </div>
         <div className="about__grid">
           <Card id="about-company" title="Company details" meta="From Settings"

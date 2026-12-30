@@ -49,10 +49,10 @@ function Content() {
           return (
             <Card key={key} id={`export-${key}`} title={m.label}>
               <div className="ds-stack">
-                <p className="ix-lead">{key === "payroll" && d.full ? ABOUT.payroll.replace("are masked.", "are masked unless you include the full numbers.") : ABOUT[key]}</p>
+                <p className="ix-lead">{key === "payroll" && d.full ? ABOUT.payroll.replace("are masked.", "are masked unless you turn off Hide sensitive details.") : ABOUT[key]}</p>
                 <details className="ix-details">
                   <summary>The {cols.length} columns</summary>
-                  <ul className="ix-columns">{cols.map((c) => <li key={c.key}>{c.header}{c.sensitive ? <small>: {d.full ? "masked unless you include the full numbers" : "masked (the last 4 digits)"}</small> : null}</li>)}</ul>
+                  <ul className="ix-columns">{cols.map((c) => <li key={c.key}>{c.header}{c.sensitive ? <small>: {d.full ? "masked unless you turn off Hide sensitive details" : "masked (the last 4 digits)"}</small> : null}</li>)}</ul>
                 </details>
                 <div className="ix-actions"><button type="button" className="ds-btn ds-btn--primary" id={`export-open-${key}`} onClick={() => setOpen(key)}><Icon d={ICON.download} />Export {m.label.toLowerCase()}</button></div>
               </div>

@@ -168,8 +168,10 @@ check("F2", "no stored bank account, PAN, IFSC, address, emergency contact or pe
 
 section("I. Formula injection");
 const CE = await import(`./js/ui/csv-export.js?unit`);
-const unit = [["=cmd|' /C calc'!A0", false, "'=cmd|' /C calc'!A0"], ["+1", false, "'+1"], ["-2+3", false, "'-2+3"], ["@SUM(A1:A9)", false, "'@SUM(A1:A9)"], ["\tx", false, "'\tx"], ["\rx", false, "\"'\rx\""],
-  ["-6", true, "-6"], ["-1500.5", true, "-1500.5"], ["-6", false, "'-6"], ["-2+3", true, "'-2+3"], ["=1+1", true, "'=1+1"], ["4800", true, "4800"], ['a "b", c', false, '"a ""b"", c"'], ["line\r\nnext", false, '"line\r\nnext"']];
+// QA-FIX2 (behaviour; was a leading '): a risky cell is now written as a text formula ="…", which a spreadsheet shows as it is with no apostrophe (#51)
+const G = (v) => `"=""${v}"""`;
+const unit = [["=cmd|' /C calc'!A0", false, G("=cmd|' /C calc'!A0")], ["+1", false, G("+1")], ["-2+3", false, G("-2+3")], ["@SUM(A1:A9)", false, G("@SUM(A1:A9)")], ["\tx", false, G("\tx")], ["\rx", false, G("\rx")],
+  ["-6", true, "-6"], ["-1500.5", true, "-1500.5"], ["-6", false, G("-6")], ["-2+3", true, G("-2+3")], ["=1+1", true, G("=1+1")], ["4800", true, "4800"], ['a "b", c', false, '"a ""b"", c"'], ["line\r\nnext", false, '"line\r\nnext"']];
 const got = unit.map(([v, num]) => (typeof CE.csvCell === "function" ? CE.csvCell(v, num) : "no shared csvCell"));   // a tree without it fails I1, rather than crashing
 check("I1", "the cell rule: = + - @ tab CR starts get a leading ' (quoted when they need it); a plain number in a numeric column stays as it is, anything else there is guarded; quotes, commas and line breaks are quoted", unit.every(([, , want], i) => got[i] === want), j(unit.map(([v, n, want], i) => [v, n, want, got[i]]).filter((x) => x[2] !== x[3])));
 // end to end: plant values in storage and export them
@@ -179,10 +181,10 @@ if (vbox) { vbox.records[0].name = "@SUM(1+1)"; vbox.records[1].name = "=cmd|' /
 await open("inventory/vendors");
 const vf = (await exportFiles())[0] ?? NONE;
 const vcells = vf.rows.slice(1).map((r) => r[0]);
-check("I2", "end to end, vendors: names planted as @SUM(1+1) and =cmd|' /C calc'!A0 export with a leading '", !!vbox && vcells.some((c) => c.startsWith("'@SUM(1+1)")) && vcells.some((c) => c.startsWith("'=cmd")), j(vcells));
+check("I2", "end to end, vendors: names planted as @SUM(1+1) and =cmd|' /C calc'!A0 export with a leading '", !!vbox && vcells.some((c) => c.startsWith('="@SUM(1+1)')) && vcells.some((c) => c.startsWith('="=cmd')) /* QA-FIX2: ="…", was a leading ' */, j(vcells));
 fresh("aarav"); await open("users/users-list"); S_edit("EMP-1105", "name", "+1 Arjun"); S_edit("EMP-1042", "name", "\tTab Rohan"); await open("users/users-list");
 const uf = (await exportFiles())[0] ?? NONE;
-check("I3", "end to end, users-list (its export now the shared one; stored values, raw): names planted as '+1 Arjun' and a tab start are written with a leading '", uf.rows.slice(1).some((r) => r[1] === "'+1 Arjun") && uf.rows.slice(1).some((r) => r[1] === "'\tTab Rohan"), j(uf.rows.slice(1).map((r) => r[1])));
+check("I3", "end to end, users-list (its export now the shared one; stored values, raw): names planted as '+1 Arjun' and a tab start are written with a leading '", uf.rows.slice(1).some((r) => r[1] === '="+1 Arjun"') && uf.rows.slice(1).some((r) => r[1] === '="\tTab Rohan"') /* QA-FIX2: ="…", was a leading ' */, j(uf.rows.slice(1).map((r) => r[1])));
 function S_edit(id, field, value) { const b = JSON.parse(mem.get("officeos:users")); b.records.find((u) => u.id === id)[field] = value; mem.set("officeos:users", JSON.stringify(b)); }
 fresh("aarav"); await open("attendance/regularization");
 const rbox = JSON.parse(mem.get("officeos:regularizations") ?? "null");
@@ -192,7 +194,7 @@ if (rbox) mem.set("officeos:regularizations", JSON.stringify(rbox));
 await open("attendance/regularization");
 const rf = (await exportFiles())[0] ?? NONE;
 const reasons = rf.rows.slice(1).map((r) => r[colOf(rf, "Reason")]);
-check("I4", "end to end, regularization (a table: its visible text): a reason planted as -2+3 exports with a leading ' (a text column, not a number); one planted with a tab start loses the tab with the page's whitespace, so nothing starts with a tab", reasons.includes("'-2+3") && reasons.includes("TAB") && !reasons.some((x) => /^\t/.test(x)), j(reasons));
+check("I4", "end to end, regularization (a table: its visible text): a reason planted as -2+3 exports with a leading ' (a text column, not a number); one planted with a tab start loses the tab with the page's whitespace, so nothing starts with a tab", reasons.includes('="-2+3"') /* QA-FIX2: ="…", was a leading ' */ && reasons.includes("TAB") && !reasons.some((x) => /^\t/.test(x)), j(reasons));
 
 check("E99", "no js errors", allJsErrors.length === 0, j(allJsErrors.slice(0, 5)));
 console.log(`\n${passed} passed, ${failed} failed`);

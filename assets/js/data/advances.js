@@ -12,6 +12,7 @@
 // leaves the rest "to recover". Finance records a recovery (cash or bank, with a reference). PY1: Finance may also set a plan to take it out of pay
 // (data/advance-recovery.js); what an approved run took counts as recovered here (`inPay`), and nothing in this file changes pay.
 // Money still out longer than the settings' advanceOldDays after the payout is flagged for Finance. A read never writes.
+import { dayText } from "./day-text.js";   // QA-FIX2 (#50): dates in messages and the audit trail as the pages write them (23 Dec 2026)
 import { load, save } from "../core/storage.js";
 import { getUser } from "./store.js";
 import { hasPermission } from "../config/roles.js";
@@ -128,7 +129,7 @@ export function payAdvance(advanceId, payerId, fields = {}, today = todayLocal()
   row.payout = { date, mode, reference, by: payerId, at: iso() };
   note(row, payerId, "paid", `${PAY_MODES[mode]}${reference ? ` ${reference}` : ""}`);
   if (!save(KEY, b)) return fail(SAVE_FAILED);
-  logEvent({ actorId: payerId, userId: row.userId, kind: "advance-paid", detail: `${row.id} ${money(row.amount)} on ${date} by ${PAY_MODES[mode]}${reference ? ` (${reference})` : ""}` });
+  logEvent({ actorId: payerId, userId: row.userId, kind: "advance-paid", detail: `${row.id} ${money(row.amount)} on ${dayText(date)} by ${PAY_MODES[mode]}${reference ? ` (${reference})` : ""}` });
   return { ok: true, record: copy(row) };
 }
 
@@ -184,7 +185,7 @@ export function recordRecovery(advanceId, actorId, fields = {}, today = todayLoc
   row.recoveries = [...(row.recoveries ?? []), { id: `AR-${(row.recoveries ?? []).length + 1}`, amount, date, mode, reference, by: actorId, at: iso() }];
   note(row, actorId, "recovered", `${money(amount)} ${PAY_MODES[mode]}${reference ? ` ${reference}` : ""}`);
   if (!save(KEY, b)) return fail(SAVE_FAILED);
-  logEvent({ actorId, userId: row.userId, kind: "advance-recovered", detail: `${row.id}: ${money(amount)} on ${date} by ${PAY_MODES[mode]} (a record only, no payroll deduction)` });
+  logEvent({ actorId, userId: row.userId, kind: "advance-recovered", detail: `${row.id}: ${money(amount)} on ${dayText(date)} by ${PAY_MODES[mode]} (a record only, no payroll deduction)` });
   return { ok: true, record: copy(row) };
 }
 // the paid-out advances of a person that a new claim may be set against (money still out)

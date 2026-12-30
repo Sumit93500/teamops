@@ -39,7 +39,7 @@ Built in I1 (2026-11-23): one import engine and one export helper that every lat
 - IT, managers and employees hold none of them.
 - None is overridable.
 - Counts: 122 -> 126 permissions in 49 modules (Admin 123, HR 66, Finance 57, Employee 31, IT 42).
-- Full Aadhaar, bank account and PAN numbers in a file need `pii:view` (the same as Show on a profile) **and** ticking "Include the full numbers". That choice is written to the audit trail with the export.
+- **Hide sensitive details** (QA-FIX2 #52, 2026-12-30) is on by default in the Export dialog. While it is on, Aadhaar, bank account and PAN are masked to the last 4 (as on the profile) and Date of birth, Personal email, Current address, IFSC, UAN and ESI number are left out (the bank name stays). Only HR and Admins (`pii:view`) may turn it off; for everyone else who can export it is locked on. Turning it off writes the audit event `export-sensitive-full`, "Exported full sensitive details", with who and when. The dialog says what the file will contain (`export.js exportContents`).
 
 ## The engine
 
@@ -79,7 +79,7 @@ A form definition is:
 - **The template's own rows** are never data: the example row (first cell `EXAMPLE`) and notes rows (a first cell starting `#`).
 - **Cells are text.**
   - A cell starting `= + - @` is kept as text, never worked out.
-  - The apostrophe our own exports put before such a cell is taken off on the way in.
+  - The guard our own exports put on such a cell (`="…"`, QA-FIX2; older files a leading apostrophe) is taken off on the way in.
 - **The check** (`checkImport`, Upload -> Check) writes no record. Each row gets:
   - the column checks: required, the column's own check, too long, a formula;
   - duplicates: the same value twice in the file ("also in row 2") or already on record ("already belongs to Rohan Gupta");
@@ -151,7 +151,7 @@ A form definition is:
   - the values are what the profile shows (`exportReader`), sensitive ones masked (the last 4);
   - salaries are never in these files.
 - **The file:**
-  - every cell protected against formula injection (`= + - @`, a tab, a carriage return get a leading apostrophe; a phone `+91…` too);
+  - every cell protected against formula injection: in CSV a cell starting `= + - @`, a tab or a carriage return is written as the text formula `="…"`, which Excel shows as it is, with no apostrophe (QA-FIX2 #51: a phone `+91…`); in .xlsx every cell is a text cell written as it is;
   - CSV in UTF-8 with a BOM, CRLF;
   - dates YYYY-MM-DD, as the column names say;
   - named `<module>-<office date>.csv` or `.xlsx`, for example `employees-2026-11-23.csv`.
@@ -181,7 +181,7 @@ A form definition is:
   - **Confirm:** in plain words, including "New sign-in requests will be sent to IT". A stale check offers "Check the file again".
   - **Done:** links to each person and their IT request.
 - **Import history:** filters (what, result, the shared date range with "No data in this range.", a search) and a details dialog per entry.
-- **Users list:** Import (`import:employees`), and Export (`export:employees`). Export is a dialog: CSV or Excel, the matching rows or everyone, and "Include the full numbers" only with `pii:view`. It replaces the old plain export.
+- **Users list:** Import (`import:employees`), and Export (`export:employees`). Export is a dialog: CSV or Excel, the matching rows or everyone, and "Hide sensitive details" (on; only `pii:view` may turn it off). It replaces the old plain export.
 - **Export pay details** (`export:employees-pay`) is Finance's page.
 - **Sidebar:** Import employees and Import history (People), Export pay details (Payroll), each for its permission.
 

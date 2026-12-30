@@ -308,7 +308,7 @@ export function requestTemporaryPlace(userId, fields = {}, today = officeNow().d
   box.nextPlace += 1;
   box.places.push(row);
   if (!store.write(box)) return fail(SAVE_FAILED);
-  logEvent({ actorId: userId, userId, kind: "place-requested", detail: `${row.id} ${name}, ${from} to ${to}: ${reason}` });
+  logEvent({ actorId: userId, userId, kind: "place-requested", detail: `${row.id} ${name}, ${dayText(from)} to ${dayText(to)}: ${reason}` });
   return { ok: true, record: copy(row) };
 }
 
@@ -327,7 +327,7 @@ export function decideTemporaryPlace(viewerId, placeId, decision, text = "") {
   row.state = decision === "approve" ? "approved" : "declined";
   note(row, viewerId, decision === "approve" ? "approved" : "declined", why);
   if (!store.write(box)) return fail(SAVE_FAILED);
-  logEvent({ actorId: viewerId, userId: row.userId, kind: decision === "approve" ? "place-approved" : "place-declined", detail: `${row.id} ${row.name}, ${row.from} to ${row.to}${why ? `: ${why}` : ""}` });
+  logEvent({ actorId: viewerId, userId: row.userId, kind: decision === "approve" ? "place-approved" : "place-declined", detail: `${row.id} ${row.name}, ${dayText(row.from)} to ${dayText(row.to)}${why ? `: ${why}` : ""}` });
   noteEscalatedDecision(route, viewerId, row.userId, `Temporary place ${row.id}`);   // MG1
   return { ok: true, record: copy(row) };
 }
@@ -375,7 +375,7 @@ export function setTemporaryHome(userId, fields = {}, today = officeNow().date) 
   box.nextPlace += 1;
   box.places.push(row);
   if (!store.write(box)) return fail(SAVE_FAILED);
-  logEvent({ actorId: userId, userId, kind: "place-temporary-set", detail: `${row.id} ${name}, ${from} to ${to}: ${reason}` });
+  logEvent({ actorId: userId, userId, kind: "place-temporary-set", detail: `${row.id} ${name}, ${dayText(from)} to ${dayText(to)}: ${reason}` });
   return { ok: true, record: copy(row) };
 }
 // Ends one early: today becomes its last day (a check-in there today can still be checked out; from tomorrow it isn't offered); one that
@@ -385,12 +385,12 @@ export function endTemporaryHome(userId, placeId, today = officeNow().date) {
   const row = box.places.find((p) => p.id === placeId && p.userId === userId && p.type === "temporary");
   if (!row || !LIVE_TEMP.includes(row.state) || row.to < today) return fail("Only a temporary home that is on or still to come can be ended.");
   if (row.from <= today && row.to === today) return fail("It already ends today.");
-  const was = `${row.from} to ${row.to}`;
+  const was = `${dayText(row.from)} to ${dayText(row.to)}`;
   if (row.from > today) row.state = "cancelled"; else row.to = today;
   Object.assign(row, { endedAt: iso(), endedBy: userId });
-  note(row, userId, "ended", row.state === "cancelled" ? "Ended before it started" : `Ended early: last day ${row.to}`);
+  note(row, userId, "ended", row.state === "cancelled" ? "Ended before it started" : `Ended early: last day ${dayText(row.to)}`);
   if (!store.write(box)) return fail(SAVE_FAILED);
-  logEvent({ actorId: userId, userId, kind: "place-temporary-ended", detail: `${row.id} ${row.name}, was ${was}: ${row.state === "cancelled" ? "cancelled before its start" : `last day ${row.to}`}` });
+  logEvent({ actorId: userId, userId, kind: "place-temporary-ended", detail: `${row.id} ${row.name}, was ${was}: ${row.state === "cancelled" ? "cancelled before its start" : `last day ${dayText(row.to)}`}` });
   return { ok: true, record: copy(row) };
 }
 

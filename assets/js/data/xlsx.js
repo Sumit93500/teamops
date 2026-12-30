@@ -5,10 +5,9 @@
 //                            before it can fill memory: more than 200 entries, a part over 8 MB, 20 MB in all, or a part that inflates more than
 //                            100 times its packed size is refused. Cells come back as text; a formula cell (<f>) is reported, never worked out
 //                            (its cached value is not trusted); a number stays the number's text (a date cell is Excel's day number).
-//   writeXlsx(rows, notes)   a minimal workbook: the rows as inline text cells (never formulas, every cell protected like CSV's), and an
+//   writeXlsx(rows, notes)   a minimal workbook: the rows as inline text cells (never formulas, so written as they are: QA-FIX2 #51, no apostrophe), and an
 //                            optional second sheet "Notes"
 import { Inflate, zipSync, strToU8 } from "fflate";
-import { protectCell } from "./csv.js";
 
 export const XLSX_LIMITS = Object.freeze({ entries: 200, part: 8 * 1024 * 1024, total: 20 * 1024 * 1024, ratio: 100, cols: 60 });
 const fail = (error, code = "bad-xlsx") => ({ ok: false, error, code });
@@ -116,7 +115,7 @@ export function readXlsx(bytes, { rows: maxRows = 1000, ...over } = {}) {
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
 const colName = (i) => { let s = ""; for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s; return s; };
 const sheetXml = (rows) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${
-  rows.map((r, i) => `<row r="${i + 1}">${r.map((c, j) => `<c r="${colName(j)}${i + 1}" t="inlineStr"><is><t xml:space="preserve">${esc(protectCell(c))}</t></is></c>`).join("")}</row>`).join("")}</sheetData></worksheet>`;
+  rows.map((r, i) => `<row r="${i + 1}">${r.map((c, j) => `<c r="${colName(j)}${i + 1}" t="inlineStr"><is><t xml:space="preserve">${esc(c ?? "")}</t></is></c>`).join("")}</row>`).join("")}</sheetData></worksheet>`;
 
 // rows: arrays of cells (the first is the header); notes: optional rows for a second sheet "Notes". -> the file's bytes
 export function writeXlsx(rows, notes = null) {

@@ -12,6 +12,7 @@
 // can't take the book below zero. When the book falls to the fund's low mark (lowPct % of the float) a top-up is asked for by itself (one
 // open at a time). Finance approves a top-up and the fund goes back to its float. Every change is audited; Finance (pettycash:view) sees
 // every fund, a custodian their own. A read never writes.
+import { dayText } from "./day-text.js";   // QA-FIX2 (#50): dates in messages and the audit trail as the pages write them (23 Dec 2026)
 import { load, save } from "../core/storage.js";
 import { getUser, getAllUsers, getDepartment } from "./store.js";
 import { getOffices } from "./offices-store.js";
@@ -150,7 +151,7 @@ export function recordVoucher(actorId, fundId, fields = {}, today = todayLocal()
   b.vouchers.push(v);
   const asked = waits ? null : askIfLow(b, fundId, actorId);
   if (!save(KEY, b)) return fail(SAVE_FAILED);
-  logEvent({ actorId, userId: null, kind: "petty-voucher", detail: `${v.id} ${f.name}: ${money(amount)} ${VOUCHER_CATEGORIES[category]} on ${date}${waits ? `, above the ${money(settings.pettyCap)} cap: waiting for Finance` : ""}` });
+  logEvent({ actorId, userId: null, kind: "petty-voucher", detail: `${v.id} ${f.name}: ${money(amount)} ${VOUCHER_CATEGORIES[category]} on ${dayText(date)}${waits ? `, above the ${money(settings.pettyCap)} cap: waiting for Finance` : ""}` });
   if (asked) logEvent({ actorId, userId: null, kind: "petty-replenish-requested", detail: `${asked.id} for ${f.id} ${f.name}: at its low mark (${f.lowPct}%), book ${money(bookOf(b, fundId))}` });
   return { ok: true, record: copy(v), topup: asked ? copy(asked) : null };
 }
@@ -191,7 +192,7 @@ export function reconcile(actorId, fundId, fields = {}, today = todayLocal()) {
   b.next.count += 1;
   b.counts.push(c);
   if (!save(KEY, b)) return fail(SAVE_FAILED);
-  logEvent({ actorId, userId: null, kind: "petty-reconciled", detail: `${c.id} ${f.name}, ${date}: counted ${money(counted)}, book ${money(book)}, difference ${difference < 0 ? "-" : ""}${money(Math.abs(difference))}${noteText ? `: ${noteText}` : ""}` });
+  logEvent({ actorId, userId: null, kind: "petty-reconciled", detail: `${c.id} ${f.name}, ${dayText(date)}: counted ${money(counted)}, book ${money(book)}, difference ${difference < 0 ? "-" : ""}${money(Math.abs(difference))}${noteText ? `: ${noteText}` : ""}` });
   return { ok: true, record: copy(c) };
 }
 // has the fund been counted in this month?

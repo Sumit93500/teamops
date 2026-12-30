@@ -32,7 +32,9 @@ Imported after `assets/css/style.css`. Where a name overlaps (`--color-*`, `--ra
 | PageHeader | Layout.jsx | title, breadcrumb, subtitle, actions |
 | Card | Layout.jsx | a titled surface: header, body, footer |
 | HeroCard | Layout.jsx | the dark glass summary: pills, a big value, a small plot with a hatched band; the band and lines are named in words |
-| KpiCard | Layout.jsx | a value and label. The change is an arrow and words ("▲ 3.4% vs last month"); colour only repeats them. An optional mini trend has its own name |
+| KpiCard | Layout.jsx | a value and label. The change is an arrow and words ("▲ 3.4% vs last month"); colour only repeats them. An optional mini trend has its own name. QA-FIX2: `to` makes the card a link to its records (below), `note` a line under the number, `stat` a `data-stat` name |
+| StatCard | Basics.jsx | the old pages' stat (icon, label, value, delta). QA-FIX2: `to`, as KpiCard's |
+| TileLink, tileTarget, useUrlFollow | TileLink.jsx | QA-FIX2: the stretched link a tile draws, the role check (openable), a page's tab or filter that follows a query parameter |
 | Pill | Layout.jsx | a rounded label with a tone and an icon |
 | FilterBar, DateRange, FilterSelect, FilterSearch | Controls.jsx | the filter row. Date presets are Today, Last 7 days, This month, Last month and Custom (F1: Last month is the whole calendar month before today's; Last 30 days left the list, as no page used it), and the range is said in words. Clear All is disabled while nothing is set |
 | SelectField | Controls.jsx | a labelled select with an icon, a helper line and a status line (a dot and words) |
@@ -403,6 +405,57 @@ a hidden tab) on the first dashboard open of a day with a celebration; a still s
 - **Accent swatches** (Settings > Appearance): as many columns as keep each name whole (`repeat(auto-fill, minmax(128px, 1fr))`); Terracotta, Deep Forest and Violet broke inside the word in a narrow card.
 - **Meant to be cut with an ellipsis:** the sidebar's email (a click shows it whole), the top bar's company name at 900 and 1024, an announcement's title in the dashboard's list, a donut's slice name (the tooltip has it whole).
 
+## Stat tiles that open their records (QA-FIX2, 2026-12-30)
+
+**The rule:** a stat tile (StatCard in Basics.jsx, KpiCard in Layout.jsx) takes an optional `to`, the page that lists what its number counts, with that view's filter in the query. The whole tile is then one link: `components/TileLink.jsx` draws an `<a class="tile-link">` stretched over the tile by its `::after`, named "Open <the tile's label>", with an arrow (bottom right) that fades in on hover and keyboard focus. Enter opens it, and so does Space. A number that already opens its rows (FIN F26, `.stat__open`) stays its own button, above the link.
+
+**Role safety:** `tileTarget(to)` asks `shell/appNav.js` `openable()`, the sidebar's own rule. A tile is a link only when the signed-in person may open its page; otherwise it is the plain tile: no hover, no pointer, no arrow, never a way to a 403. The Admin's Total employees falls back to the Directory when Users can't be opened. A plain KpiCard no longer lifts on hover (rt1/rt2 lifted every card).
+
+**The look** (`design/tiles.css`, loaded last): a card lifts 2 px with `--ds-shadow-2`; a cell of a strip (a dashboard's `.stat-strip`, the IT desk's `#it-numbers`) tints in its area's colour with an inset edge instead, so the strip's dividers stay straight. The keyboard ring is the focus colour, 2 px, drawn inside the tile (`:has(.tile-link:focus-visible)`). Both themes use the same tokens. The lift is a transform and the arrow is placed absolutely, so nothing moves the layout at any width. `prefers-reduced-motion` and `<html data-motion="reduce">` drop the lift and every transition; `data-motion="off"` drops the transitions only.
+
+**Filters a link can open** (`useUrlFollow(name, apply)` in TileLink.jsx applies `?<name>=` before paint, on arrival and on each new visit to the address). A view no tab shows (Team attendance's exceptions, the Users list's current, Stock movements' low) says so in a line with a way back to everything.
+
+| page | parameter | view |
+|---|---|---|
+| Approvals | `?tab=pending\|approved\|rejected\|history`, `&type=leave\|expense…` | the tab and the type filter; the other filters start clear |
+| Team attendance | `?tab=present\|late\|on-leave\|on-site\|absent\|exceptions` | the tab; `exceptions` (late or absent) is a view of its own |
+| Users list | `?status=active\|on-leave\|inactive\|current`, `?joined=YYYY-MM` | `current`: everyone not inactive (what Total employees counts); `joined`: who joined that month |
+| Stock movements | `?stock=low\|out`, `?tab=items\|movements` | the Items tab narrowed to low or out of stock (lowStock), or to out of stock |
+| Exit | `?view=waiting\|leaving\|late`, `&month=YYYY-MM` | the Current tab narrowed; `month`: the last day in that month |
+| Onboarding | `?view=late` | the plans with overdue tasks |
+| Expenses, Leave approvals, My requests | `?tab=` (their tab keys) | the tab, search and filters cleared |
+| Asset assignment | `?tab=held\|store\|maintenance\|left` | the tab |
+| Inventory | `?status=assigned\|in-store\|under-maintenance` | the Status filter |
+| Rates and rules | `?status=confirmed\|secondary\|unverified\|verified` | the Status filter |
+| Vendors | `?state=active` | the Status filter |
+| Helpdesk queue | `?assignee=none`, `?overdue=yes` | the Assigned or Overdue filter |
+| Payroll inputs, Recruitment, IT requests | `?tab=`, `?view=` (already read) | unchanged |
+
+**Each dashboard's tiles:**
+
+| dashboard | tile | opens |
+|---|---|---|
+| Admin | Waiting for approval | Approvals, Pending |
+| Admin | Total employees | Users list, everyone not inactive (the Directory if Users can't be opened) |
+| Admin | Present today | Team attendance, today, Present |
+| Admin | Items to reorder | Stock movements, items low or out of stock. The tile now counts the stock ledger's `lowStock`, the list that page shows (it counted the old inventory store's `reorderAlerts`, which no page lists) |
+| HR | On leave today | Team attendance, today, On leave |
+| HR | Leave for you to decide | Approvals, Pending, type Leave |
+| HR | New joiners, <month> | Users list, not inactive, joined that month |
+| HR | Leaving, <month> | Exit, approved resignations with the last day that month |
+| HR | Attendance exceptions today | Team attendance, today, late or absent |
+| Finance | Payroll, <month> | Payroll run |
+| Finance | Reimbursements due | Expenses, Approved |
+| Finance | Tax deducted (TDS) | Tax deductions |
+| Finance | Claims waiting for you | Approvals, Pending, type Expense |
+| Employee, Manager | Open requests | My requests, Pending |
+| Employee, Manager | Leave balance, Days present, Next payslip | My leave, My attendance, Payslips |
+| IT desk | the six numbers | IT requests' views, Licences, Offboarding (were `<Link class="it-link">` around the card; now the card's own `to`) |
+
+Module pages link a tile where a tab or filter on that page (or another) lists exactly what it counts: About, Offices, Departments (its own tile copy is now KpiCard, `stat` and `note` props), Approvals, Leave approvals, Expenses, Team attendance, Exit, Onboarding, Inventory, Asset assignment, Stock movements, Vendors, Rates and rules, Helpdesk queue, Payroll inputs. A tile stays plain when there is nothing narrower to open: a total of the list right below it, a sum or average of money or time, a setting, a week's or month's count where the list has no such filter, a wizard's preview, the Gallery's samples. The full list is in the QA-FIX2 notes (Target/notes/qafix2-wip/inventory.md).
+
+**Waiting for approval's line (QA-FIX2 C):** "All N shown above" when N is 1 to 3, "Top 3 shown above" from 4, "Nothing waiting" at 0 (`waitingNote` in AdminDashboard.jsx).
+
 ## Checks
 
 QA-FIX (2026-12-29), phones: at 375 px no page scrolls sideways. `.ds-stack` keeps one shrinkable column, a card's children and filter
@@ -431,4 +484,5 @@ bar fields may shrink (`min-width: 0`), so a row of tabs scrolls inside its own 
 | pl1 | `tests/live/react/pl1.mjs` | PL1: the Policy Library's list, acknowledging per version, the lifecycle (draft, publish, a new version keeps the old one, retire), who manages (page and store), the policy link on seven pages and none without a published policy, copyright and About, the two reports and the audit, print, 1280 and 412 light and dark |
 | status | `tests/live/react/status.mjs` | RT2's one status: each module's stored values, modules checked N of M on their pages, chips and counts, Pending sorts first, decision lines, request details in three states |
 | clip2 | `tests/live/react/clip2.mjs` | Round C fixes: the sidebar's head per role and width, the greeting at 1024 with the longest festival greeting, and the sweep (every dashboard and the main pages as the five roles at 900, 1024, 1100, 1280, 1618: no clipped text, broken word, wide element or sideways scroll) |
+| qafix2 | `tests/live/react/qafix2.mjs` | QA-FIX2: each dashboard's tiles and targets, the landing views, never a 403, a plain tile for a role that can't open the page, Enter and Space, hover and focus (light, dark, reduced motion), 375 px; #50's dates; the Waiting for approval line |
 | pixel baseline | `Target/tools/react/xbase.mjs` (outside the repo) | each round compares the app's own look with D2a's recording |

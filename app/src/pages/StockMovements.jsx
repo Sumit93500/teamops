@@ -11,6 +11,7 @@ import Frame from "../ui/Frame.jsx";
 import Table from "../components/Table.jsx";
 import Modal from "../components/Modal.jsx";
 import { PageHeader, KpiCard, Pill } from "../components/Layout.jsx";
+import { useUrlFollow } from "../components/TileLink.jsx";   // QA-FIX2: ?stock=low|out (the Items tab narrowed) and ?tab=movements, a tile's view
 import { FilterBar, FilterSelect, FilterSearch, DateRange } from "../components/Controls.jsx";
 import { Tabs, EmptyState, NO_DATA } from "../components/Basics.jsx";
 import { Field, Input, Select, TextArea } from "../components/Form.jsx";
@@ -133,6 +134,9 @@ export default function StockMovements() {
   const today = todayIso();
   const [tab, setTab] = useState(0);
   const [dialog, setDialog] = useState(null);
+  const [stock, setStock] = useState("");   // QA-FIX2: "", "low" (low or out, as lowStock) or "out"
+  useUrlFollow("stock", (v) => { if (v === "low" || v === "out") { setStock(v); setTab(0); } });
+  useUrlFollow("tab", (v) => { if (v === "items" || v === "movements") { setTab(v === "items" ? 0 : 1); setStock(""); } });
   const d = useData(() => ({ items: stockItems(userId), moves: stockMovements(userId), low: lowStock(userId) }), [userId]);
   const [f, setF] = useState({ range: { preset: "", from: "", to: "" }, kind: "", item: "", person: "" });
   const [query, setQuery] = useState("");
@@ -146,6 +150,8 @@ export default function StockMovements() {
     && (!f.person || m.toPersonId === f.person || m.byPersonId === f.person) && (!q || `${itemName(m.itemId)} ${m.reason} ${m.reference}`.toLowerCase().includes(q)));
   const people = useMemo(() => [...new Set(d.moves.flatMap((m) => [m.toPersonId, m.byPersonId]).filter(Boolean))].map((id) => ({ value: id, label: nameOf(id) })).sort((a, b) => a.label.localeCompare(b.label)), [d.moves]);
   const outCount = d.items.filter((i) => stockStatus(i).key === "out").length;
+  const lowIds = new Set(d.low.map((i) => i.id));
+  const itemRows = stock === "low" ? d.items.filter((i) => lowIds.has(i.id)) : stock === "out" ? d.items.filter((i) => stockStatus(i).key === "out") : d.items;
 
   const itemCols = [
     { key: "name", label: "Item", className: "as-asset", sort: (i) => i.name, csv: (i) => i.name, render: (i) => <span className="as-cell"><strong>{i.name}</strong>{i.sku && <span className="text-muted text-sm">{i.sku}{i.tagged ? ", tagged units are in the asset register" : ""}</span>}{!i.active && <Pill>No longer in use</Pill>}</span> },
@@ -179,18 +185,19 @@ export default function StockMovements() {
       <div className="ds-stack">
         <div className="ds-grid as-kpis" role="group" aria-label="Key numbers">
           <KpiCard id="kpi-items" label="Items" value={String(d.items.length)} icon={ICON.layers} />
-          <KpiCard id="kpi-low" label="Low or out of stock" value={String(d.low.length)} icon={ICON.pulse} />
-          <KpiCard id="kpi-out" label="Out of stock" value={String(outCount)} icon={ICON.clock} />
-          <KpiCard id="kpi-moves" label="Movements" value={String(d.moves.length)} icon={ICON.table} />
+          <KpiCard id="kpi-low" label="Low or out of stock" value={String(d.low.length)} icon={ICON.pulse} to="/pages/inventory/stock-movements.html?stock=low" />
+          <KpiCard id="kpi-out" label="Out of stock" value={String(outCount)} icon={ICON.clock} to="/pages/inventory/stock-movements.html?stock=out" />
+          <KpiCard id="kpi-moves" label="Movements" value={String(d.moves.length)} icon={ICON.table} to="/pages/inventory/stock-movements.html?tab=movements" />
         </div>
         <section className="ds-card" aria-label="Stock">
           <div className="ds-card__body ds-stack">
-            <div className="as-tabs"><Tabs pill active={tab} onChange={setTab} tabs={[{ label: "Items", count: String(d.items.length) }, { label: "Movements", count: String(d.moves.length) }]} /></div>
+            <div className="as-tabs"><Tabs pill active={tab} onChange={(i) => { setTab(i); setStock(""); }} tabs={[{ label: "Items", count: String(d.items.length) }, { label: "Movements", count: String(d.moves.length) }]} /></div>
             {tab === 0 ? (
               d.items.length ? <>
                 {d.low.length > 0 && <p className="ds-note ds-note--warning" id="low-stock-note" role="status"><Icon d={PATH.alert} /> {d.low.length === 1 ? "1 item is" : `${d.low.length} items are`} at or under the reorder level: {d.low.slice(0, 4).map((i) => i.name).join(", ")}{d.low.length > 4 ? "…" : ""}.</p>}
-                <Table bare columns={itemCols} rows={d.items} rowKey={(i) => i.id} empty="No items." tableId="items-table" tableClass="table table--tight as-table" />
-                <p className="ds-hint" id="items-count">{countText(d.items.length, d.items.length, "item")}</p>
+                {stock && <p className="ds-hint" id="items-view-note" role="status">Showing items {stock === "low" ? "low or out of stock" : "out of stock"}. <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" onClick={() => setStock("")}>Show all items</button></p>}
+                <Table bare columns={itemCols} rows={itemRows} rowKey={(i) => i.id} empty="No items." tableId="items-table" tableClass="table table--tight as-table" />
+                <p className="ds-hint" id="items-count">{countText(itemRows.length, d.items.length, "item", { filtered: Boolean(stock) })}</p>
               </> : <EmptyState title="No items yet." text={canMove ? "Add the first one with Add item." : "Nothing has been counted."} />
             ) : (
               <>

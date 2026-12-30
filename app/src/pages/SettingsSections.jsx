@@ -126,7 +126,7 @@ export function SecuritySettings() {
   const s = useSection("security");
   return (
     <Card id="security-settings" title="Sign-in and passwords" footer={changedWords(s.saved)}>
-      <p className="ds-note ds-note--warning">Settings only. They take effect when real sign-in comes with the server; until then sign-in keeps its own rules.</p>
+      <p className="ds-note ds-note--warning">"Sign out when idle for" works now, in every tab. The others take effect when real sign-in comes with the server; until then sign-in keeps its own rules.</p>
       <form className="ds-stack a2-after" id="security-settings-form" noValidate onSubmit={s.save("Sign-in settings saved.")}>
         <div className="a2-two">
           <Field id="st-minPassword" label="Shortest password" error={s.err("minPassword")} hint="8 to 64 characters">

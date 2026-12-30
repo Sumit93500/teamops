@@ -23,6 +23,7 @@ import "./solid-header.css";
 import Nova from "../nova/Nova.jsx";   // NOVA: the assistant
 import { FallbackBack } from "./BackLink.jsx";   // RT2
 import OpenTabs from "./OpenTabs.jsx";   // Round B
+import IdleGuard from "./IdleGuard.jsx";   // QA-FIX2 (#58): sign out after the Settings idle time
 
 // The pages that are a step inside another page (ui/phone.js DETAIL_PAGES): at 560px and under the back arrow takes the
 // menu button's place and goes to the breadcrumb's parent (from the page's HTML, at build time).
@@ -135,6 +136,7 @@ export function ShellFrame({ page, title, back, children }) {
       <CardHost />
       <Nova />
       <DirtyGuard page={page} />
+      <IdleGuard />
     </div>
   );
 }

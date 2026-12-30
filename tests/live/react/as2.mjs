@@ -422,7 +422,7 @@ if (ONLY.includes("F")) {
   await t.locator('[data-action="return"]').click(); await sleep(t, 300);
   await t.fill("#return-date", "2026-11-19");
   await t.click('button[type="submit"][form="return-form"]'); await sleep(t, 300);
-  check("F5", "a return dated before the issue is refused (not before 2026-11-20)", /before 2026-11-20/.test(await text(t, "#return-date-error") ?? ""));
+  check("F5", "a return dated before the issue is refused (not before 20 Nov 2026)", /before 20 Nov 2026/.test(await text(t, "#return-date-error") ?? ""));   // QA-FIX2 (#50, behaviour): the day as dayText writes it (was 2026-11-20)
   await t.fill("#return-date", "2026-11-21"); await t.selectOption("#return-condition", "fair");
   await t.click('button[type="submit"][form="return-form"]'); await sleep(t, 500);
   check("F6", "taken back: In store again, condition Fair", await status() === "in-store" && /Fair/.test(await text(t, "#asset-kv")));

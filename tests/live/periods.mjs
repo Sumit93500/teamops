@@ -98,7 +98,7 @@ section("A. D4: leave dated at most 7 days back, checked when sent");
 const at7 = leave(ARJUN, { type: "sick", from: "2026-09-29", to: "2026-09-29" });
 const at8 = leave(ARJUN, { type: "sick", from: "2026-09-28", to: "2026-09-28" });
 check("A1", "Tue 6 Oct: a request starting 29 Sep (7 days back) is accepted; 28 Sep (8 back) is refused on its start date, naming the earliest date",
-  at7.ok && !at8.ok && at8.field === "from" && at8.error === "Leave can be dated at most 7 days back, so the earliest start date today is 2026-09-29.", j([res(at7), res(at8)]));
+  at7.ok && !at8.ok && at8.field === "from" && at8.error === "Leave can be dated at most 7 days back, so the earliest start date today is 29 Sep 2026.", j([res(at7), res(at8)]));   // QA-FIX2 (behaviour, #50: was 2026-09-29)
 fresh();
 const types = ["casual", "sick", "earned", "wfh", "unpaid"];
 const eight = types.map((type) => leave(ROHAN, { type, from: "2026-09-28", to: "2026-09-28" }).ok);

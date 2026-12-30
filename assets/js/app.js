@@ -22,6 +22,7 @@ import { initPlaceholders } from "./ui/placeholder.js";
 import { initExports } from "./ui/csv-export.js";
 import { initPhone } from "./ui/phone.js";
 import { resolvePageLink } from "./core/paths.js";
+import { startIdleWatch } from "./ui/idle-watch.js";   // QA-FIX2 (#58)
 
 loadTheme();
 
@@ -48,6 +49,7 @@ if (ok) {
   renderBell();
   renderThemeMenu();
   applyPermissions();
+  if (role) startIdleWatch();   // QA-FIX2 (#58): sign out after the Settings idle time
 }
 
 initDropdowns();

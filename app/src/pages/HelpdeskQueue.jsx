@@ -20,7 +20,8 @@ import { useData, useSession } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { useToast } from "../ui/Toast.jsx";
 import { STATUS_TONE, PRIORITY_TONE, capital, ticketUrl } from "../ui/helpdesk.jsx";
-import { HELPDESK_QUEUE } from "../routes.js";
+import { HELPDESK_QUEUE, pageUrl } from "../routes.js";
+import { useUrlFollow } from "../components/TileLink.jsx";   // QA-FIX2: ?assignee=none and ?overdue=yes, a stat tile's view
 
 const ICON = { open: "M4 4h16v12H5.5L4 18z", late: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v6M12 16h.01", none: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M22 11h-6", star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z", book: "M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zM6 17h14" };
 const opts = (pairs) => pairs.map(([value, label]) => ({ value, label }));
@@ -31,6 +32,8 @@ function Queue() {
   const toast = useToast();
   const [f, setF] = useState(BLANK);
   const set = (k) => (v) => setF((s) => ({ ...s, [k]: v }));
+  useUrlFollow("assignee", (v) => { if (v === "none") setF({ ...BLANK, assignee: "none" }); });
+  useUrlFollow("overdue", (v) => { if (v === "yes") setF({ ...BLANK, overdue: "yes" }); });
   const all = useData(() => queueTickets(userId, { status: f.status, category: f.category, priority: f.priority, assignee: f.assignee, overdue: f.overdue === "yes", salary: f.salary, salaryReason: f.salary ? f.salaryReason : "" }) ?? [], [userId, f]);
   const people = useData(() => agentsFor("Other"), []);
   const anyCat = useData(() => queueTickets(userId, { status: f.status, category: "", priority: f.priority, assignee: f.assignee, overdue: f.overdue === "yes", salary: f.salary, salaryReason: f.salary ? f.salaryReason : "" }) ?? [], [userId, f.status, f.priority, f.assignee, f.overdue, f.salary, f.salaryReason]);   // FIN 6
@@ -137,8 +140,8 @@ function Content() {
       <PageHeader title="Helpdesk" subtitle="Questions from employees. Replies and internal notes are kept on each ticket." />
       <StatStrip label="Helpdesk now">
         <StatCard icon={ICON.open} tone={1} label="Unfinished" value={String(d.s.open)} />
-        <StatCard icon={ICON.none} tone={2} label="Unassigned" value={String(d.s.unassigned)} />
-        <StatCard icon={ICON.late} tone={3} label="Overdue" value={String(d.s.overdue)} />
+        <StatCard icon={ICON.none} tone={2} label="Unassigned" value={String(d.s.unassigned)} to={`${pageUrl(HELPDESK_QUEUE)}?assignee=none`} />
+        <StatCard icon={ICON.late} tone={3} label="Overdue" value={String(d.s.overdue)} to={`${pageUrl(HELPDESK_QUEUE)}?overdue=yes`} />
         <StatCard icon={ICON.star} tone={4} label="Satisfaction" value={d.s.rating === null ? "None" : `${d.s.rating} of 5`} />
         <StatCard icon={ICON.book} tone={1} label="Solved by articles" value={String(d.solved ?? 0)} />
       </StatStrip>

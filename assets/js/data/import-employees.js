@@ -19,7 +19,7 @@ import { officeNow, addDays } from "./shift-engine.js";
 import { saveFields } from "./employee-record.js";
 import { openNewAccountRequest } from "./it-desk.js";
 import { hasPermission } from "../config/roles.js";
-import { RULES } from "../config/employee-fields.js";
+import { RULES, dobProblem, joiningProblem, bankSetProblem } from "../config/employee-fields.js";   // QA-FIX2 (#53)
 import { bankFromIfsc } from "../config/ifsc-banks.js";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -71,7 +71,7 @@ const COLUMNS = [
   { key: "email", header: "Work email", required: true, help: "Unique: nobody on record has it.",
     validate: (v) => (RULES.email[0](v) ? ok(v.toLowerCase()) : bad("not a valid email address", "not a valid email")) },
   { key: "phone", header: "Mobile", required: true, help: "At least 10 digits, like +91 98765 43210.",
-    validate: (v) => (RULES.phone[0](v) ? ok(v) : bad("enter a number with at least 10 digits, like +91 98765 43210", "not a valid phone")) },
+    validate: (v) => (RULES.phone[0](v) ? ok(v) : bad("enter a 10-digit number; +91 in front and spaces are allowed, like +91 98765 43210", "not a valid phone")) },
   { key: "department", header: "Department", required: true, help: "A department's name or code.",
     validate: (v, ctx) => { const d = byName(ctx.departments, v, "name", "code"); return d ? ok(d.code) : bad(`no department called "${v}"`, "unknown department"); } },
   { key: "designation", header: "Designation", required: true, help: "One of the designations; it sets the default role.",
@@ -91,6 +91,7 @@ const COLUMNS = [
       const d = readDate(v);
       if (!d) return bad("not a date: write it like 2026-12-01", "not a date");
       if (d > ctx.latest) return bad("more than a year ahead", "too far ahead");
+      if (joiningProblem(d)) return bad("before 1 Jan 1990: check the year", "too early");   // QA-FIX2 (#53)
       if (approvedMonthCovering(d)) return bad("on or before a payroll month that is already approved: use a later date", "approved month");
       return ok(d);
     } },
@@ -103,6 +104,9 @@ const COLUMNS = [
     validate: (v) => rule("ifsc")(v.toUpperCase()) },
   { key: "bankName", header: "Bank name", required: false, sensitive: true, help: "Optional: filled from the IFSC for the main banks.",
     validate: (v) => (v.length <= 80 && !/[<>]/.test(v) ? ok(v) : bad("use up to 80 characters, without < or >", "not a valid bank name")) },
+  // QA-FIX2 (#53): the date of birth, at least 18 on the joining date and not in the future (checkRow)
+  { key: "dob", header: "Date of birth", required: false, sensitive: true, help: "Like 1995-06-14 (or 14-06-1995, day first); at least 18 on the joining date.",
+    validate: (v) => { const d = readDate(v); return d ? ok(d) : bad("not a date: write it like 1995-06-14", "not a date"); } },
   { key: "pan", header: "PAN", required: false, sensitive: true, help: "Like ABCPE1234F.",
     validate: (v) => rule("pan")(v.toUpperCase()) },
   { key: "aadhaar", header: "Aadhaar", required: false, sensitive: true, help: "12 digits; the last one is checked.",
@@ -110,8 +114,14 @@ const COLUMNS = [
 ];
 
 // After every column passed: what needs two columns together.
-function checkRow(v) {
+// QA-FIX2 (#53): bank account, IFSC and bank name go together (the bank name may come from the IFSC); the date of birth against the joining date
+const BANK_COLUMN = { account: "Bank account", ifsc: "IFSC", bankName: "Bank name" };
+function checkRow(v, ctx) {
   if ((v.bankAccount || v.bankName) && !v.ifsc) return { column: "IFSC", message: "needed when a bank account or bank name is given", reason: "IFSC missing" };
+  const set = bankSetProblem({ account: v.bankAccount, ifsc: v.ifsc, bankName: v.bankName || (v.ifsc ? bankFromIfsc(v.ifsc) : "") });
+  if (set) return { column: BANK_COLUMN[set.key], message: "bank account, IFSC and bank name go together: fill in all three", reason: `${BANK_COLUMN[set.key]} missing` };
+  const dob = v.dob ? dobProblem(v.dob, v.joining, ctx?.today) : "";
+  if (dob) return { column: "Date of birth", message: v.dob > (ctx?.today ?? "9999") ? "in the future" : "the person must be at least 18 on the joining date", reason: "date of birth" };
   return null;
 }
 
@@ -123,7 +133,7 @@ function applyRow(actor, v, ctx, now) {
   const added = addUser(actor.id, {
     name: v.name, email: v.email, department: v.department, designation: v.designation, role, status: "active", phone: v.phone,
     dateOfJoining: displayDate(v.joining), employmentType: v.employmentType, location: office.name, reportingManagerId: v.manager,
-    bankAccount: digits || null, bankAccountLast4: digits ? digits.slice(-4) : null, pan: v.pan || null,
+    bankAccount: digits || null, bankAccountLast4: digits ? digits.slice(-4) : null, pan: v.pan || null, ...(v.dob ? { dob: v.dob } : {}),
     ...(v.code ? { employeeCode: v.code } : {}),
   });
   if (!added.ok) return added;
@@ -143,7 +153,7 @@ function example(ctx) {
   return {
     code: "", name: "Asha Verma", email: "asha.verma@example.com", phone: "+91 98765 43210", department: ctx.departments.find((d) => d.code === "ENG")?.name ?? ctx.departments[0]?.name ?? "",
     designation: "Software Engineer", manager: m?.email ?? "", office: o?.name ?? "", employmentType: "Full-time", joining: addDays(ctx.today, 7), shift: "",
-    bankAccount: "", ifsc: "", bankName: "", pan: "", aadhaar: "",
+    bankAccount: "", ifsc: "", bankName: "", dob: "", pan: "", aadhaar: "",
   };
 }
 

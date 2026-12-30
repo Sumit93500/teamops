@@ -13,7 +13,7 @@ import { useData, useSession, useCan, signOutNow } from "../data/hooks.js";
 import { countText } from "../data/counts.js";   // F2: one counter wording
 import { bump } from "../data/bus.js";
 import { tabTitle } from "../data/company.js";
-import { pageUrl, OFFICES, ABOUT } from "../routes.js";
+import { pageUrl, OFFICES, ABOUT, DIRECTORY } from "../routes.js";
 import Shell from "../shell/Shell.jsx";
 import Table from "../components/Table.jsx";
 import Modal from "../components/Modal.jsx";
@@ -163,7 +163,7 @@ function Content() {
         <div className="ds-grid" role="group" aria-label="Key numbers">
           <KpiCard id="offices" label="Active offices" value={String(active.length)} icon={ICON.building} />
           <KpiCard id="branches" label="Branches" value={String(active.filter((o) => o.type === "branch").length)} icon={ICON.map} />
-          <KpiCard id="people" label="People working" value={String(people.length)} icon={ICON.users} />
+          <KpiCard id="people" label="People working" value={String(people.length)} icon={ICON.users} to={pageUrl(DIRECTORY)} />{/* QA-FIX2 */}
         </div>
         <Card id="offices-card" title="All offices" meta={plural(offices.length, "office", "offices")}>
           <Table bare columns={columns} rows={offices} empty="No offices yet." tableId="offices-table" />

@@ -42,10 +42,11 @@ export function signInAs(roleKey, userLabel, employeeId) {
   signIn(roleKey, userLabel, employeeId);
   bump();
 }
-export function signOutNow() {
+// quiet (QA-FIX2 #58): the idle sign-out replaces the page itself, so the app isn't told (it would draw the sign-in page first and use up its notice)
+export function signOutNow({ quiet = false } = {}) {
   try { const s = JSON.parse(localStorage.getItem("officeos:session") ?? "null"); if (s?.employeeId) localStorage.removeItem(`officeos:recent:${s.employeeId}`); } catch { /* blocked */ }   // RT2: the recent pages go with the session
   revokeAllFileUrls();   // FS1: nothing made for this person stays reachable
   clearNovaChat();   // NOVA: the chat lives for the session only
   signOut();
-  bump();
+  if (!quiet) bump();
 }

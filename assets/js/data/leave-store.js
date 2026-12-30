@@ -270,7 +270,7 @@ export function applyLeave(userId, fields = {}, opts = {}) {
   if (to < from) return fail("The end date can't be before the start date.", "to");
   // Checked when the request is sent, never when it's decided: a request sent in time can be decided any time later.
   const earliest = isoFromDayNumber(dayNumber(todayIso()) - PAST_DAY_WINDOW);
-  if (from < earliest) return fail(`Leave can be dated at most ${PAST_DAY_WINDOW} days back, so the earliest start date today is ${earliest}.`, "from");
+  if (from < earliest) return fail(`Leave can be dated at most ${PAST_DAY_WINDOW} days back, so the earliest start date today is ${dayText(earliest)}.`, "from");
   // One request must end before the same date next year ("2026-11-02" -> before "2027-11-02").
   if (to >= `${Number(from.slice(0, 4)) + 1}${from.slice(4)}`) return fail("One request can't be a year or longer.", "to");
   if (!DURATIONS.includes(duration)) return fail("Choose full day, first half or second half.", "duration");

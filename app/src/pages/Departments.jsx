@@ -12,7 +12,7 @@ import Frame from "../ui/Frame.jsx";
 import Modal from "../components/Modal.jsx";
 import { useConfirm } from "../components/Confirm.jsx";
 import { useToast } from "../ui/Toast.jsx";
-import { PageHeader, Pill } from "../components/Layout.jsx";
+import { PageHeader, Pill, KpiCard } from "../components/Layout.jsx";
 import { Field, Input, Select, Switch, Person } from "../components/Form.jsx";
 import { Icon } from "../components/icons.jsx";
 
@@ -20,15 +20,8 @@ const PAGE = "users/departments.html";
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const PLUS = "M12 5v14M5 12h14";
 
-function Stat({ id, label, value, note }) {
-  return (
-    <div className="ds-kpi" data-stat={id}>
-      <div className="ds-kpi__top"><span className="ds-kpi__label">{label}</span></div>
-      <strong className="ds-kpi__value">{value}</strong>
-      {note ? <span className="ds-hint" data-stat-note>{note}</span> : null}
-    </div>
-  );
-}
+// QA-FIX2: the page's own tile is the shared KpiCard (Layout.jsx), with the same data-stat and note
+const Stat = ({ id, ...props }) => <KpiCard stat={id} {...props} />;
 
 function DeptForm({ editing, onDone }) {
   const { userId } = useSession();
@@ -112,7 +105,7 @@ function Content() {
       <div className="ds-stack">
         <div className="ds-grid" role="group" aria-label="Key numbers">
           <Stat id="departments" label="Departments" value={String(departments.length)} note={departments.length ? (headless ? `${headless} ${headless === 1 ? "has" : "have"} no head` : "All have a head") : ""} />
-          <Stat id="employees" label="Employees" value={String(employees)} />
+          <Stat id="employees" label="Employees" value={String(employees)} to={`${pageUrl("users/users-list.html")}?status=current`} />
           <Stat id="open" label="Open positions" value="—" />
           <Stat id="average" label="Average team size" value={departments.length ? String(average) : "—"} note={largest ? `Largest is ${largest.name}` : ""} />
         </div>

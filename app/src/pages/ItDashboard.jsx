@@ -59,13 +59,13 @@ function Content() {
   const typeChart = { title: "Open requests by type", unit: "requests", labels: TYPE_KEYS.map(typeLabel), series: [{ name: "Open", values: TYPE_KEYS.map((t) => s.byType[t]) }] };
   const statusChart = { title: "Requests by status", unit: "requests", labels: statusKeys.map((k) => STATUSES[k].label), series: [{ name: "Requests", values: statusKeys.map((k) => s.byStatus[k]) }] };
   const numbers = (
-    <div className="ds-grid it-kpis" role="group" aria-label="Key numbers" id="it-numbers">
-      <Link className="it-link" to={view("open")}><KpiCard id="kpi-open" label="Open requests" value={String(s.open)} icon={ICON.layers} /></Link>
-      <Link className="it-link" to={view("assets")}><KpiCard id="kpi-assign" label="Assets to assign" value={String(d.toAssign)} icon={ICON.users} /></Link>{/* FIN A5 */}
-      <Link className="it-link" to={view("awaiting")}><KpiCard id="kpi-awaiting" label="Awaiting an Admin" value={String(s.awaiting)} icon={ICON.progress} /></Link>
-      <Link className="it-link" to={view("mine")}><KpiCard id="kpi-mine" label="My queue" value={String(s.mine)} icon={ICON.users} /></Link>
-      <Link className="it-link" to={pageUrl(IT_LICENCES)}><KpiCard id="kpi-expiring" label="Renewals in 30 days" value={String(d.expiring.length)} icon={ICON.calendar} /></Link>
-      <Link className="it-link" to={pageUrl(IT_OFFBOARDING)}><KpiCard id="kpi-exits" label="Offboarding due" value={String(d.offboardingDue)} icon={ICON.clock} /></Link>
+    <div className="ds-grid it-kpis" role="group" aria-label="Key numbers" id="it-numbers">{/* QA-FIX2: each card opens its view (KpiCard to), no wrapping link */}
+      <KpiCard id="kpi-open" label="Open requests" value={String(s.open)} icon={ICON.layers} to={view("open")} />
+      <KpiCard id="kpi-assign" label="Assets to assign" value={String(d.toAssign)} icon={ICON.users} to={view("assets")} />{/* FIN A5 */}
+      <KpiCard id="kpi-awaiting" label="Awaiting an Admin" value={String(s.awaiting)} icon={ICON.progress} to={view("awaiting")} />
+      <KpiCard id="kpi-mine" label="My queue" value={String(s.mine)} icon={ICON.users} to={view("mine")} />
+      <KpiCard id="kpi-expiring" label="Renewals in 30 days" value={String(d.expiring.length)} icon={ICON.calendar} to={pageUrl(IT_LICENCES)} />
+      <KpiCard id="kpi-exits" label="Offboarding due" value={String(d.offboardingDue)} icon={ICON.clock} to={pageUrl(IT_OFFBOARDING)} />
     </div>
   );
   return (

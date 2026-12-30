@@ -38,7 +38,12 @@ const box = (k) => JSON.parse(mem.get(`officeos:${k}`) ?? "null");
 const snapshot = () => j([...mem.entries()].sort());
 const events = () => AU.allEvents();
 const since = (n) => events().slice(0, events().length - n);
-const fresh = () => { mem.clear(); clock("2026-12-17"); S.getAllUsers(); };
+// QA-FIX2 (D6, fixture): the demo now seeds grades G1-G6 with their designation links and notice days (checked in react/qafix2.mjs);
+// these checks add, link and delete grades from none, so each one starts from the empty stores as before
+const fresh = () => { mem.clear(); clock("2026-12-17"); S.getAllUsers();
+  mem.set("officeos:md-grades", JSON.stringify({ version: 1, next: 1, list: [], retired: [] }));
+  mem.set("officeos:md-designation-grades", JSON.stringify({ version: 1, map: {}, history: [] }));
+  mem.set("officeos:notice-by-grade", JSON.stringify({ version: 1, map: {}, history: [] })); };
 const patchUser = (id, changes) => { const b = box("users"); Object.assign(b.records.find((u) => u.id === id), changes); mem.set("officeos:users", j(b)); };
 const code = (n) => `T${n}`;
 const grade = (n, extra = {}) => MD.addEntry(PRIYA, "grades", { code: `GR-${n}`, label: `Grade ${n}`, level: n, ...extra });
@@ -178,7 +183,8 @@ section("Q  data quality");
 fresh();
 check("Q1", "an employee, a manager and Finance get nothing", QU.dataQuality(ROHAN) === null && QU.dataQuality(SNEHA) === null && QU.dataQuality(KABIR) === null);
 const q0 = QU.dataQuality(PRIYA), qs = (q, id) => q.sections.find((s) => s.id === id);
-check("Q2", "HR and the Admin see 14 lines, each with how to fix it and a link", q0 && QU.dataQuality(AARAV).sections.length === 14 && q0.sections.every((s) => s.fix && s.href && Number.isInteger(s.count)));
+// QA-FIX2 (#53, behaviour): 8 more lines, the stored values the form and the import now refuse (was 14)
+check("Q2", "HR and the Admin see 22 lines, each with how to fix it and a link", q0 && QU.dataQuality(AARAV).sections.length === 22 && q0.sections.every((s) => s.fix && s.href && Number.isInteger(s.count)));
 patchUser(ROHAN, { reportingManagerId: null, department: "", designation: "", email: "", workPhone: "" });
 const q1 = QU.dataQuality(PRIYA);
 check("Q3", "a person with the fields emptied is found on each line, by name", qs(q1, "no-manager").people.some((p) => p.id === ROHAN) && qs(q1, "no-department").people.some((p) => p.id === ROHAN) && qs(q1, "no-designation").people.some((p) => p.id === ROHAN) && qs(q1, "no-work-email").people.some((p) => p.id === ROHAN) && qs(q1, "no-work-phone").people.some((p) => p.id === ROHAN));

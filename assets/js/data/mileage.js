@@ -39,7 +39,7 @@ export function mileageProblem(userId, fields = {}, settings = expenseSettings()
   if (kind !== "mileage" && kind !== "fuel") return fail("Choose mileage or fuel.", "kind");
   const other = kind === "mileage" ? "fuel" : "mileage";
   const clash = liveOf(userId).find((m) => m.kind === other && (m.date === date || (tripId && m.tripId === tripId)));
-  if (clash) return fail(clash.tripId && clash.tripId === tripId ? `This trip already has a ${other} claim: a trip carries mileage or fuel, not both.` : `${date} already has a ${other} claim: a day carries mileage or fuel, not both.`, "kind", "mileage-and-fuel");
+  if (clash) return fail(clash.tripId && clash.tripId === tripId ? `This trip already has a ${other} claim: a trip carries mileage or fuel, not both.` : `${dayText(date)} already has a ${other} claim: a day carries mileage or fuel, not both.`, "kind", "mileage-and-fuel");
   if (kind === "mileage") {
     if (!Object.hasOwn(VEHICLES, fields.vehicle)) return fail("Choose car or bike.", "vehicle");
     const km = num(fields.km);

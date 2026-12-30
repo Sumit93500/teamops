@@ -58,6 +58,10 @@ check("P5", "a company's PAN refused at the field; nothing saved", !p2.ok && p2.
 
 // ---------- I ----------
 section("I. IFSC and the bank details together");
+// QA-FIX2 (fixture): the seed now gives the first ten people an IFSC and bank name (#54); this block is about an account on file with no IFSC, so Arjun and Priya start without them
+{ const box = JSON.parse(mem.get("officeos:employee-records") ?? "null") ?? { version: 1, people: {}, history: [], requests: [], nextReq: 1 };
+  [ARJUN, PRIYA].forEach((id) => { box.people[id] = { ...(box.people[id] ?? {}) }; delete box.people[id].ifsc; delete box.people[id].bankName; });
+  mem.set("officeos:employee-records", j(box)); }
 check("I1", "format: 4 letters, 0, then 6 letters or digits", ifsc("SBIN0001234") && ifsc("HDFC0ABC123") && !ifsc("SBIN1001234") && !ifsc("SBI0001234") && !ifsc("SBIN000123"));
 const i2 = E.saveFields(KABIR, ARJUN, { branch: "Sector 56, Gurugram" });
 check("I2", "bank details without an IFSC are refused at the IFSC (Arjun's account is on file, no IFSC yet)", !i2.ok && i2.field === "ifsc" && /needed whenever bank details/.test(i2.error) && !raw(ARJUN, "branch"), j(i2));

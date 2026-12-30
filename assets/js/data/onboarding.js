@@ -9,6 +9,7 @@
 //   reads  onboardingPlans(viewerId)   getOnboarding(viewerId, id)   myOnboarding(userId)   onboardingCandidates(viewerId, today)
 //          joiningThisWeek(viewerId, today)   onboardingTasksFor(viewerId)
 //   writes startOnboarding(actorId, userId, templateId, today)   setOnboardingTask(actorId, planId, taskId, what, note)
+import { dayText } from "./day-text.js";   // QA-FIX2 (#50): dates in messages and the audit trail as the pages write them (23 Dec 2026)
 import { load, save } from "../core/storage.js";
 import { getUser, getAllUsers, joiningDate } from "./store.js";
 import { addDays, dayNumber } from "./holidays.js";
@@ -73,7 +74,7 @@ export function startOnboarding(actorId, userId, templateId, today = todayLocal(
   b.list.push(plan);
   b.next += 1;
   if (!save(KEY, b)) return fail(SAVE_FAILED);
-  logEvent({ actorId, userId: u.id, kind: "onboarding-started", detail: `${plan.id}: ${tpl.name}, joining ${joining}, ${plan.tasks.length} tasks.` });
+  logEvent({ actorId, userId: u.id, kind: "onboarding-started", detail: `${plan.id}: ${tpl.name}, joining ${dayText(joining)}, ${plan.tasks.length} tasks.` });
   return { ok: true, record: copy(plan) };
 }
 const DONE_KIND = { done: "onboarding-task-done", skipped: "onboarding-task-skipped", open: "onboarding-task-reopened" };

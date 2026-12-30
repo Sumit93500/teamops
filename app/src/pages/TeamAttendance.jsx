@@ -39,6 +39,7 @@ import { NO_DATA } from "../components/Charts.jsx";
 import { ModernBars } from "../components/charts/Charts.jsx";   // Round C, block 3
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { pageUrl } from "../routes.js";
+import { useUrlFollow } from "../components/TileLink.jsx";   // QA-FIX2: ?tab= (a stat tile's view)
 import { shiftTeamFor, shiftRangeFor } from "../../../assets/js/data/shift-days.js";
 import { shiftRulesApply } from "../../../assets/js/data/shift-settings.js";
 import { getShifts } from "../../../assets/js/data/shifts-store.js";
@@ -68,7 +69,8 @@ const NO_RECORD = ["no-data", "not-joined", "left"];
 const isPresent = (day) => ["present", "late", "half-day", "short-leave", "on-site"].includes(day.status);
 const isAbsent = (day) => day.status === "absent" || day.overdue;
 const isMissing = (day) => !day.checkIn && isAbsent(day);
-const TABS = { all: () => true, present: isPresent, late: (day) => day.status === "late", "on-leave": (day) => day.status === "on-leave", "on-site": (day) => Boolean(day.onSite), absent: isAbsent };
+// QA-FIX2: exceptions (late or absent, the HR dashboard's tile) is a view a link opens, not a tab of its own
+const TABS = { exceptions: (day) => day.status === "late" || day.status === "absent", all: () => true, present: isPresent, late: (day) => day.status === "late", "on-leave": (day) => day.status === "on-leave", "on-site": (day) => Boolean(day.onSite), absent: isAbsent };
 const TAB_LABELS = [["all", "All"], ["present", "Present"], ["late", "Late"], ["on-site", "On a visit"], ["on-leave", "On leave"], ["absent", "Absent"]];   // CV1: On a visit
 const ICONS = {
   present: ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M8 12l3 3 5-6", 2], late: ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2", 3],
@@ -172,6 +174,7 @@ export default function TeamAttendance() {
   const [date, setDate] = useState(today);
   const [dateField, setDateField] = useState(today);
   const [tab, setTab] = useState("all");
+  useUrlFollow("tab", (v) => { if (Object.hasOwn(TABS, v)) { setTab(v); setPage(1); } });
   const [search, setSearch] = useState("");
   const [dept, setDept] = useState("");
   const [flag, setFlag] = useState("");
@@ -273,7 +276,7 @@ export default function TeamAttendance() {
             ["on-leave", "On leave", s.onLeave, "Not counted in expected", ""], ["absent", "Absent", absent, absentNote, absent ? "down" : ""]].map(([key, label, value, note, tone]) => (
             noData
               ? <StatCard key={key} id={key} icon={ICONS[key][0]} tone={ICONS[key][1]} label={label} value="–" note={NO_DATA} />
-              : <StatCard key={key} id={key} icon={ICONS[key][0]} tone={ICONS[key][1]} label={label} value={String(value)} note={note} noteTone={tone} />
+              : <StatCard key={key} id={key} icon={ICONS[key][0]} tone={ICONS[key][1]} label={label} value={String(value)} note={note} noteTone={tone} to={`${pageUrl("attendance/team-attendance.html")}?tab=${key}`} />
           ))}
         </StatStrip>
         <PlacesReview />
@@ -287,6 +290,7 @@ export default function TeamAttendance() {
                   </button>
                 ))}
               </div>
+              {tab === "exceptions" && <p className="ds-hint" id="team-view-note" role="status">Showing late arrivals and absences. <button className="btn btn--sm btn--ghost" type="button" onClick={() => { setTab("all"); setPage(1); }}>Show everyone</button></p>}
               <div className="table__filters">
                 <div className="input-group">
                   <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>

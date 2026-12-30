@@ -90,8 +90,8 @@ const r1001 = await check1(big(1001));
 check("C7", "1,001 data rows are refused whole (too many rows, saying 1,000), with no summary; the history says refused", !r1001.ok && r1001.code === "too-many-rows" && /1,000/.test(r1001.error) && !r1001.summary && IH.historyFor(PRIYA).some((h) => h.status === "refused" && h.reason === r1001.error));
 const r1000 = await check1(big(1000));
 check("C8", "1,000 rows are read and checked (all ready)", r1000.ok && r1000.summary.read === 1000 && r1000.summary.ready === 1000, j(r1000.summary ?? r1000.error));
-check("C9", "toCsv: BOM, CRLF, quotes when needed, every cell protected (= + - @ tab CR get an apostrophe); a header round-trips", (() => { const t = CSV.toCsv([["a,b", "x\"y", "=1+1", "+91", "-5", "@me", "\tx", "\rx", "plain"]]); return t.startsWith("\uFEFF") && t.endsWith("\r\n") && t.includes("\"a,b\"") && t.includes("\"x\"\"y\"") && t.includes("'=1+1") && t.includes("'+91") && t.includes("'-5") && t.includes("'@me") && t.includes("\"'\rx\"") && t.includes(",plain"); })());
-check("C10", "protectCell leaves ordinary text alone and protects the six starts", CSV.protectCell("Asha") === "Asha" && ["=", "+", "-", "@", "\t", "\r"].every((c) => CSV.protectCell(`${c}x`) === `'${c}x`) && CSV.protectCell(null) === "");
+check("C9", "toCsv: BOM, CRLF, quotes when needed, every cell protected (= + - @ tab CR get an apostrophe); a header round-trips", (() => { const t = CSV.toCsv([["a,b", "x\"y", "=1+1", "+91", "-5", "@me", "\tx", "\rx", "plain"]]); return t.startsWith("\uFEFF") && t.endsWith("\r\n") && t.includes("\"a,b\"") && t.includes("\"x\"\"y\"") && /* QA-FIX2 (behaviour; was a leading '): a risky cell is a text formula ="…", no apostrophe (#51) */ ["=1+1", "+91", "-5", "@me", "\tx", "\rx"].every((v) => t.includes(`"=""${v}"""`)) && t.includes(",plain"); })());
+check("C10", "protectCell leaves ordinary text alone and protects the six starts", CSV.protectCell("Asha") === "Asha" && /* QA-FIX2 (behaviour; was a leading '): a risky cell is a text formula ="…", no apostrophe (#51) */ ["=", "+", "-", "@", "\t", "\r"].every((c) => CSV.protectCell(`${c}x`) === `="${c}x"`) && CSV.protectCell(null) === "");
 
 // ---------- F ----------
 section("F. The file");
@@ -198,7 +198,7 @@ check("V15", "a cell over 1,000 characters is refused as too long (its check isn
 const SENS = [...BASE, "Bank account", "IFSC", "Bank name", "PAN", "Aadhaar"];
 const s1 = async (o, who = PRIYA) => { const r = await check1(file([row(o)], SENS), who); return r.ok ? problems(r) : [r.error]; };
 check("V16", "Bank account: 9-18 digits (spaces dropped); 8 digits and letters refused", (await s1({ "Bank account": "1234 5678 9012", IFSC: "HDFC0001234" })).length === 0 && (await s1({ "Bank account": "12345678", IFSC: "HDFC0001234" }))[0] === "Row 2, Bank account: A bank account number has 9 to 18 digits." && (await s1({ "Bank account": "12345678901X", IFSC: "HDFC0001234" })).length === 1);
-check("V17", "IFSC: the F2 shape (4 letters, 0, 6); lower case is read upper; a bank account without an IFSC is a row error at IFSC", (await s1({ IFSC: "hdfc0001234" })).length === 0 && (await s1({ IFSC: "HDFC1001234" })).length === 1 && (await s1({ "Bank account": "123456789012" }))[0] === "Row 2, IFSC: needed when a bank account or bank name is given");
+check("V17", "IFSC: the F2 shape (4 letters, 0, 6); lower case is read upper; a bank account without an IFSC is a row error at IFSC", /* QA-FIX2 (#53, behaviour): an IFSC goes with an account number (all three bank details together), so both rows carry one */ (await s1({ IFSC: "hdfc0001234", "Bank account": "123456789012" })).length === 0 && (await s1({ IFSC: "HDFC1001234", "Bank account": "123456789012" })).length === 1 && (await s1({ "Bank account": "123456789012" }))[0] === "Row 2, IFSC: needed when a bank account or bank name is given");
 check("V18", "PAN: a person's (4th letter P) only; a company's (C) is refused with the F2 words", (await s1({ PAN: "abcpe1234f" })).length === 0 && /4th letter/.test((await s1({ PAN: "ABCCE1234F" }))[0]));
 check("V19", "Aadhaar: 12 digits, not starting 0/1, Verhoeff check digit; a slip in the last digit is refused", (await s1({ Aadhaar: "2345 6789 0124" })).length === 0 && (await s1({ Aadhaar: "234567890125" })).length === 1 && (await s1({ Aadhaar: "123456789012" })).length === 1);
 check("V20", "our own exports' apostrophe before + = - @ is taken off on the way in ('+91 98765 43210 is a good mobile)", (await one({ Mobile: "'+91 98765 43210" })).length === 0);
@@ -363,7 +363,8 @@ const PARITY = { "Full name": "name", "Work email": "email", Phone: "phone", "Re
 const parityBad = lines.slice(1, -1).map(cells).filter((r) => {
   const v = ER.profileView(PRIYA, r[0]);
   const f = Object.fromEntries(v.sections.flatMap((s) => s.fields).map((x) => [x.key, x.value]));
-  return Object.entries(PARITY).some(([h, k]) => r[col(h)].replace(/^'/, "") !== String(f[k] ?? ""));
+  // QA-FIX2 (#52): with Hide sensitive details on (the default) the IFSC and UAN columns are left out; the others still match
+  return Object.entries(PARITY).some(([h, k]) => col(h) < 0 ? !["IFSC", "UAN (PF)"].includes(h) : r[col(h)].replace(/^'/, "").replace(/^="(.*)"$/s, "$1") /* QA-FIX2: ="…" (#51) */ !== String(f[k] ?? ""));
 });
 check("E3b", "every row, field by field, is what that person's profile shows HR (masked values included): the export reads nothing the profile doesn't", parityBad.length === 0, j(parityBad[0]));
 const full = await X.exportFile(PRIYA, "employees", { includeSensitive: true, filters: "All" });
@@ -371,7 +372,7 @@ check("E4", "with pii:view AND the choice: the full values, and the audit says I
 const fin = await X.exportFile(KABIR, "employees", {});
 const finPay = await X.exportFile(KABIR, "employees-pay", { filters: "All" });
 const finHdr = cells(finPay.text.split("\r\n")[0].replace(/^\uFEFF/, ""));
-check("E5", "Finance can't export the people list; its pay file has only the pay and bank columns it already sees (no email, phone, address, DOB, Aadhaar), masked", !fin.ok && fin.code === "not-allowed" && finPay.ok && finPay.name === "employees-pay-2026-11-23.csv" && j(finHdr) === j(["Employee ID", "Status", "Full name", "Department", "Bank account", "IFSC", "Bank name", "Branch", "Account holder's name", "PAN", "UAN (PF)", "ESI number"]) && !finPay.text.includes(S.getUser(ROHAN).bankAccount), j(finHdr));
+check("E5", "Finance can't export the people list; its pay file has only the pay and bank columns it already sees (no email, phone, address, DOB, Aadhaar), masked", !fin.ok && fin.code === "not-allowed" && finPay.ok && finPay.name === "employees-pay-2026-11-23.csv" && j(finHdr) === j(["Employee ID", "Status", "Full name", "Department", "Bank account", "Bank name", "Branch", "Account holder's name", "PAN"]) /* QA-FIX2 (#52): Hide sensitive details is locked on for Finance, so the IFSC, UAN and ESI columns are left out */ && !finPay.text.includes(S.getUser(ROHAN).bankAccount), j(finHdr));
 check("E6", "Finance asking for full values is refused (no pii:view): they stay masked", (await X.exportFile(KABIR, "employees-pay", { includeSensitive: true })).code === "sensitive");
 check("E7", "an employee, a manager and IT can export nothing", (await Promise.all([ROHAN, SNEHA, IT1].flatMap((w) => [X.exportFile(w, "employees"), X.exportFile(w, "employees-pay")]))).every((r) => !r.ok && r.code === "not-allowed"));
 const match = await X.exportFile(PRIYA, "employees", { ids: [ROHAN, ARJUN, "EMP-9999", "../x"], filters: "Search: r" });
@@ -380,11 +381,11 @@ check("E9", "nothing to export is refused plainly; an unknown module and format 
 S.addUser(ADMIN, { name: "=HYPERLINK(\"http://evil\",\"x\")", email: "evil@northwind.com", department: "ENG", designation: "Software Engineer", dateOfJoining: "1 Dec 2026", phone: "@SUM(1)", location: "-2+3" });
 const inj = await X.exportFile(PRIYA, "employees", {});
 const evil = inj.text.split("\r\n").find((l) => l.includes("evil@northwind.com"));
-check("E10", "formula injection: a name starting =, a phone starting @, a location starting - are written with a leading apostrophe", evil.includes("\"'=HYPERLINK(\"\"http://evil\"\",\"\"x\"\")\"") && evil.includes(",'@SUM(1),") && evil.includes(",'-2+3,"), evil);
+check("E10", "formula injection: a name starting =, a phone starting @, a location starting - are written with a leading apostrophe", /* QA-FIX2 (behaviour; was a leading '): a risky cell is a text formula ="…", no apostrophe (#51) */ evil.includes('"=""=HYPERLINK(""""http://evil"""",""""x"""")"""') && evil.includes(',"=""@SUM(1)""",') && evil.includes(',"=""-2+3""",'), evil);
 const xe = await X.exportFile(PRIYA, "employees", { format: "xlsx" });
 const xr = XL.readXlsx(xe.bytes, { rows: 5000 });
 const evilX = xr.records.find((r) => r.cells.includes("evil@northwind.com"));
-check("E11", "the .xlsx export: employees-2026-11-23.xlsx, text cells only (no formula), the same protection", xe.ok && xe.name === "employees-2026-11-23.xlsx" && xr.ok && xr.formulas.length === 0 && evilX.cells.some((c) => c.startsWith("'=HYPERLINK")) && xr.records.length === xe.rows + 1);
+check("E11", "the .xlsx export: employees-2026-11-23.xlsx, text cells only (no formula), the same protection", xe.ok && xe.name === "employees-2026-11-23.xlsx" && xr.ok && xr.formulas.length === 0 && /* QA-FIX2 (#51): an xlsx cell is inline text, never a formula, so it is written as it is */ evilX.cells.some((c) => c.startsWith("=HYPERLINK")) && xr.records.length === xe.rows + 1);
 const box = JSON.parse(mem.get("officeos:users"));
 const clone = box.records.find((u) => u.id === ROHAN);
 for (let k = 0; k < 5000; k += 1) box.records.push({ ...clone, id: `EMP-${20000 + k}`, email: `c${k}@northwind.com` });

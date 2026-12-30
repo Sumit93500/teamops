@@ -12,6 +12,7 @@
 //   reads  windowOf(cycleId)  my360(userId, today)  choicesFor(userId)  listFor(viewerId, userId, cycleId)  listsWaitingFor(viewerId, today)  asksFor(viewerId, today)
 //          results360(viewerId, userId, cycleId, today)  compare360(viewerId, userId, cycleId, today)  status360(viewerId, today)
 //   writes openWindow  sendList  approveList  addToList  answer360
+import { dayText } from "./day-text.js";   // QA-FIX2 (#50): dates in messages and the audit trail as the pages write them (23 Dec 2026)
 import { load, save } from "../core/storage.js";
 import { getUser, getAllUsers } from "./store.js";
 import { isValidDate } from "./holidays.js";
@@ -53,7 +54,7 @@ export function openWindow(actorId, cycleId, f = {}, today = todayLocal()) {
   if (!isValidDate(to) || to <= from || to < today || to > cycle.end) return fail("The last day comes after the first, from today on and inside the cycle.", "to");
   b.cycles[cycleId] = { from, to, by: actorId, at: iso() };
   if (!save(KEY, b)) return fail(SAVE_FAILED);
-  logEvent({ actorId, userId: null, kind: "perf-360-opened", detail: `${cycleId}: ${from} to ${to}` });
+  logEvent({ actorId, userId: null, kind: "perf-360-opened", detail: `${cycleId}: ${dayText(from)} to ${dayText(to)}` });
   return { ok: true };
 }
 

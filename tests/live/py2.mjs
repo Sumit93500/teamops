@@ -259,7 +259,7 @@ await group("A3", async () => {
   // a name that a spreadsheet would run
   fresh(); bank(ARJUN); patchUser(ARJUN, { name: "=SUM(A1), Arjun" }); prepare(2026, 11); approve(2026, 11);
   const g = await PP.makeBankFile(KABIR, "2026-11");
-  check("A43", "a name is quoted and never a formula", g.text.includes("\"'=SUM(A1), Arjun\""), g.text);
+  check("A43", "a name is quoted and never a formula", /* QA-FIX2 (behaviour; was a leading '): a risky cell is a text formula ="…", no apostrophe (#51) */ g.text.includes('"=""=SUM(A1), Arjun"""'), g.text);
   // a month approved by the old engine
   fresh("2026-11-09"); bank(ARJUN); must(PS.prepareRun(KABIR, 2026, 10), "old prepare"); must(PS.approveRun(AARAV, 2026, 10), "old approve");
   check("A44", "a month from before the new rules pays its stored net", PP.paymentView(KABIR, "2026-10").rows.find((r) => r.key === ARJUN).amount === PS.storedRun(2026, 10).rows.find((r) => r.userId === ARJUN).net);

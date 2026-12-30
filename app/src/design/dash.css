@@ -187,16 +187,14 @@
 }
 /* SD2: the IT desk's numbers as one strip, like a dashboard's: one surface, dividers, the IT colour's faint tint */
 #it-numbers { gap: 0; border-radius: var(--ds-radius-xl); background: var(--ds-surface-1); box-shadow: var(--ds-shadow-1); overflow: hidden; }
-#it-numbers > .it-link { display: flex; border-radius: 0; }   /* square inside the strip, so the dividers run straight */
-#it-numbers > .it-link:focus-visible { outline-offset: -3px; }   /* drawn inside: the strip clips what is outside it */
-#it-numbers > .it-link + .it-link { border-left: 1px solid var(--ds-border); }
+#it-numbers > .ds-kpi + .ds-kpi { border-left: 1px solid var(--ds-border); }   /* QA-FIX2: the cards are the strip's cells (KpiCard to), no .it-link around them */
 #it-numbers .ds-kpi { flex: 1; border: 0; border-radius: 0; box-shadow: none; background: radial-gradient(120% 140% at 0% 0%, var(--dom-it-soft), transparent 62%); }
 #it-numbers .ds-kpi__icon { background: var(--dom-it-soft); color: var(--dom-it); border-radius: 12px; }
 #it-numbers .ds-kpi__value { font-size: var(--ds-display-2); font-weight: 650; letter-spacing: -0.02em; }
 @media (max-width: 560px) {
-  #it-numbers > .it-link + .it-link { border-left: 0; }
-  #it-numbers > .it-link:nth-child(even) { border-left: 1px solid var(--ds-border); }
-  #it-numbers > .it-link:nth-child(n + 3) { border-top: 1px solid var(--ds-border); }
+  #it-numbers > .ds-kpi + .ds-kpi { border-left: 0; }
+  #it-numbers > .ds-kpi:nth-child(even) { border-left: 1px solid var(--ds-border); }
+  #it-numbers > .ds-kpi:nth-child(n + 3) { border-top: 1px solid var(--ds-border); }
 }
 
 /* OX1: an announcement's importance */

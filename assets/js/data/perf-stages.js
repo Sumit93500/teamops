@@ -10,6 +10,7 @@
 // Only performance:manage (HR, the Admin) writes here; a closed cycle is read only.
 //   reads  stageOf(cycle, today)  adjustmentsOf(cycleId, userId)  appealOf(cycleId, userId)  ackOf(cycleId, userId)  releasedDay(cycleId)  anotherHolder(ids)
 //   writes setCalibrationDates  setReleaseDay  releaseNow          (the lock and the ratings: data/calibration.js; the appeals: data/review-results.js)
+import { dayText } from "./day-text.js";   // QA-FIX2 (#50): dates in messages and the audit trail as the pages write them (23 Dec 2026)
 import { load, save } from "../core/storage.js";
 import { getUser, getAllUsers } from "./store.js";
 import { isValidDate } from "./holidays.js";
@@ -63,7 +64,7 @@ export function setCalibrationDates(actorId, cycleId, f = {}) {
   row.history.push({ at: iso(), by: actorId, what: "dates", note: `${from} to ${to}` });
   b.cycles[cycleId] = row;
   if (!saveCalibration(b)) return fail(SAVE_FAILED);
-  logEvent({ actorId, userId: null, kind: "perf-calibration-dates", detail: `${cycleId}: ${from} to ${to}` });
+  logEvent({ actorId, userId: null, kind: "perf-calibration-dates", detail: `${cycleId}: ${dayText(from)} to ${dayText(to)}` });
   return { ok: true };
 }
 // The day the results open by themselves, once the calibration is locked.
@@ -77,7 +78,7 @@ export function setReleaseDay(actorId, cycleId, day, today = todayLocal()) {
   row.releaseOn = day;
   row.history.push({ at: iso(), by: actorId, what: `release day ${day}` });
   if (!saveReleases(b)) return fail(SAVE_FAILED);
-  logEvent({ actorId, userId: null, kind: "perf-release-set", detail: `${cycleId}: ${day}` });
+  logEvent({ actorId, userId: null, kind: "perf-release-set", detail: `${cycleId}: ${dayText(day)}` });
   return { ok: true };
 }
 export function releaseNow(actorId, cycleId, today = todayLocal()) {

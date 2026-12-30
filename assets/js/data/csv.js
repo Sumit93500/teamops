@@ -6,8 +6,9 @@
 //                              rows (after the header) is refused whole
 //   toCsv(rows, { bom })       the other way: every cell protected against formula injection (protectCell), quoted when it must be, CRLF
 //                              line ends, a UTF-8 BOM so Excel reads the accents
-//   protectCell(value)         a cell starting with = + - @, a tab or a carriage return gets a leading apostrophe, so a spreadsheet shows
-//                              it as text and never runs it as a formula
+//   protectCell(value)         a cell starting with = + - @, a tab or a carriage return is written as a text formula ="...", so a
+//                              spreadsheet shows it as it is and never runs it (QA-FIX2 #51: no visible apostrophe on "+91 98765 43210");
+//                              anything else is written as it is (a bank file's account numbers stay plain digits)
 // The import engine (data/import-engine.js) reads uploads through here; data/export.js writes through here.
 
 export const CSV_LIMITS = Object.freeze({ rows: 1000 });
@@ -67,9 +68,11 @@ export function parseCsv(text, { rows: maxRows = CSV_LIMITS.rows } = {}) {
 }
 const tooMany = (max) => ({ ok: false, error: `The file has more than ${max.toLocaleString("en-IN")} rows. Import at most ${max.toLocaleString("en-IN")} at a time: split it into smaller files.`, code: "too-many-rows" });
 
+export const asTextFormula = (s) => `="${String(s).replace(/"/g, "\"\"")}"`;
+export const RISKY_START = /^[=+\-@\t\r]/;
 export const protectCell = (value) => {
   const s = value == null ? "" : String(value);
-  return /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+  return RISKY_START.test(s) ? asTextFormula(s) : s;
 };
 const quote = (s) => (/[",\r\n]/.test(s) || /^\s|\s$/.test(s) ? `"${s.replace(/"/g, "\"\"")}"` : s);
 

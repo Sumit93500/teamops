@@ -122,7 +122,7 @@ export function takeShortLeave(userId, fields = {}, today = todayLocal()) {
   box.records.push(record);
   box.next += 1;
   if (!save(SL_KEY, box)) return fail("The short leave couldn't be saved in this browser.");
-  logEvent({ actorId: user.id, userId: user.id, kind: "short-leave-taken", detail: `${record.id}: ${date}, ${part} of the shift, ${record.hours} hours` });
+  logEvent({ actorId: user.id, userId: user.id, kind: "short-leave-taken", detail: `${record.id}: ${dayText(date)}, ${part} of the shift, ${record.hours} hours` });
   return { ok: true, record: copy(record) };
 }
 
@@ -137,7 +137,7 @@ export function cancelShortLeave(id, userId, today = todayLocal()) {
   r.status = "cancelled";
   r.cancelledAt = new Date().toISOString();
   if (!save(SL_KEY, box)) return fail("The change couldn't be saved in this browser.");
-  logEvent({ actorId: userId, userId, kind: "short-leave-cancelled", detail: `${r.id}: ${r.date}` });
+  logEvent({ actorId: userId, userId, kind: "short-leave-cancelled", detail: `${r.id}: ${dayText(r.date)}` });
   return { ok: true, record: copy(r) };
 }
 

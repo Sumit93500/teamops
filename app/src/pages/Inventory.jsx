@@ -19,6 +19,7 @@ import { ICON, Icon } from "../components/icons.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { countText } from "../data/counts.js";
 import { pageUrl } from "../routes.js";
+import { useUrlFollow } from "../components/TileLink.jsx";   // QA-FIX2: ?status= (assigned, in-store, under-maintenance), a stat tile's view
 import { StatusChip, STATUS_OPTIONS, CATEGORY_OPTIONS, categoryLabel, WarrantyText, DetailsMissingNote, AssetActionButtons, useAssetDialogs, inr, PATH } from "../ui/assets.jsx";
 import AssetDetail from "../ui/assetDetail.jsx";
 
@@ -39,6 +40,7 @@ function List() {
   const [f, setF] = useState({ status: "", category: "", location: "", holder: "", warranty: "" });
   const [query, setQuery] = useState("");
   const set = (k) => (v) => setF((s) => ({ ...s, [k]: v }));
+  useUrlFollow("status", (v) => { if (["assigned", "in-store", "under-maintenance"].includes(v)) { setF({ status: v, category: "", location: "", holder: "", warranty: "" }); setQuery(""); } });
   const active = Object.values(f).some(Boolean) || Boolean(query.trim());
   const expiring = useMemo(() => (f.warranty ? new Set(warrantyExpiring(userId, Number(f.warranty)).map((a) => a.tag)) : null), [f.warranty, userId, d.list]);
   const holders = useMemo(() => [...new Set(d.list.map((a) => a.holderId).filter(Boolean))].map((id) => ({ value: id, label: nameOf(id) })).sort((a, b) => a.label.localeCompare(b.label)), [d.list]);
@@ -73,9 +75,9 @@ function List() {
       <div className="ds-stack">
         <div className="ds-grid as-kpis" role="group" aria-label="Key numbers">
           <KpiCard id="kpi-total" label="Assets" value={String(d.list.length)} icon={ICON.layers} />
-          <KpiCard id="kpi-assigned" label="Assigned" value={String(count("assigned"))} icon={ICON.users} />
-          <KpiCard id="kpi-store" label="In store" value={String(count("in-store"))} icon={ICON.building} />
-          <KpiCard id="kpi-maint" label="Under maintenance" value={String(count("under-maintenance"))} icon={ICON.clock} />
+          <KpiCard id="kpi-assigned" label="Assigned" value={String(count("assigned"))} icon={ICON.users} to={`${pageUrl("inventory/items.html")}?status=assigned`} />
+          <KpiCard id="kpi-store" label="In store" value={String(count("in-store"))} icon={ICON.building} to={`${pageUrl("inventory/items.html")}?status=in-store`} />
+          <KpiCard id="kpi-maint" label="Under maintenance" value={String(count("under-maintenance"))} icon={ICON.clock} to={`${pageUrl("inventory/items.html")}?status=under-maintenance`} />
           {canValues && <KpiCard id="kpi-book" label="Book value today" value={inr(bookTotal)} icon={ICON.pulse} />}
         </div>
         <DetailsMissingNote count={missing} canFix={canManage} />

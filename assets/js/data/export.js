@@ -8,8 +8,8 @@
 //             ids: the rows that match the list's filters (any id outside the exporter's scope is left out), or null for all they can see;
 //             format "csv" | "xlsx"; filters: the words of the filters, for the log. -> { ok, name, mime, text | bytes, rows, columns } or a
 //             refusal. At most 5,000 rows: more is refused, saying so.
-// Every cell is protected against formula injection (data/csv.js protectCell: = + - @, a tab or a carriage return gets a leading
-// apostrophe). CSV is UTF-8 with a BOM; dates are YYYY-MM-DD, as the column names say; the file is called <module>-<office date>.
+// Every cell is protected against formula injection (data/csv.js protectCell: = + - @, a tab or a carriage return is written as the
+// text formula ="...", shown as it is, no apostrophe: QA-FIX2 #51). CSV is UTF-8 with a BOM; dates are YYYY-MM-DD, as the column names say; the file is called <module>-<office date>.
 // Every export (and every refused one) goes to the audit trail and the Import history: who, the module, the filters, the row count and
 // whether sensitive values were in full. Never the file's contents.
 import { getAllUsers, getUser, getAllDepartments, joiningDate } from "./store.js";
@@ -21,6 +21,7 @@ import { officeNow } from "./shift-engine.js";
 import { logEvent } from "./audit-trail.js";
 import { addHistory } from "./import-history.js";
 import { toCsv } from "./csv.js";
+import { rangeText } from "./day-text.js";
 import { RECORD_MODULES, isRecordModule } from "./export-records.js";   // I2: leave, attendance, expenses, visits, work tasks, the payroll register
 
 export const EXPORT_LIMIT = 5000;
@@ -52,14 +53,30 @@ const SEES = { people: ["team", "pay", "people"], finance: ["team", "pay"] };
 // may this viewer have full sensitive values in a file: they may Show them on a profile (pii:view)
 export const mayExportSensitive = (viewerId) => { const v = active(viewerId); return Boolean(v) && hasPermission(v, "pii:view"); };
 
-// The columns a viewer's file of this module has: [{ key, header, sensitive }]
-export function exportColumns(viewerId, module) {
+// QA-FIX2 (#52): "Hide sensitive details" is on unless HR or an Admin (pii:view) turns it off for one file. While it is on, Aadhaar, bank
+// account and PAN stay masked (the last 4, as on the profile) and these columns are left out of the file; the bank name stays.
+export const HIDDEN_WHEN_MASKED = Object.freeze(["dob", "personalEmail", "address", "ifsc", "uan", "esi"]);
+// The columns a viewer's file of this module has: [{ key, header, sensitive }]; full: hiding turned off (only counts with pii:view)
+export function exportColumns(viewerId, module, full = false) {
   const m = EXPORT_MODULES[module], v = active(viewerId);
   if (!m || !v) return [];
   const rel = relationToOthers(v);
-  const seen = (k) => rel && SEES[rel].includes(FIELD[k].see);
+  const open = full && mayExportSensitive(v.id);
+  const seen = (k) => rel && SEES[rel].includes(FIELD[k].see) && (open || !HIDDEN_WHEN_MASKED.includes(k));
   return [...m.own.map((k) => ({ key: k, header: header(k), sensitive: false })), ...m.fields.filter(seen).map((k) => ({ key: k, header: header(k), sensitive: Boolean(FIELD[k].sensitive) }))];
 }
+// For the Export dialog: what a file of this module will hold with hiding on (full false) or off. -> { columns, masked, left } as headers
+const plainHeader = (k) => FIELD[k]?.label ?? OWN[k] ?? k;
+export function exportContents(viewerId, module, full = false) {
+  const m = EXPORT_MODULES[module], v = active(viewerId);
+  if (!m || !v) return null;
+  const open = full && mayExportSensitive(v.id), cols = exportColumns(v.id, module, open);
+  const rel = relationToOthers(v), all = m.fields.filter((k) => rel && SEES[rel].includes(FIELD[k].see)).map((k) => ({ key: k }));   // every column the viewer could have
+  return { columns: cols.map((c) => plainHeader(c.key)), masked: open ? [] : cols.filter((c) => c.sensitive).map((c) => plainHeader(c.key)),
+    left: all.filter((c) => !cols.some((x) => x.key === c.key)).map((c) => plainHeader(c.key)) };
+}
+// QA-FIX2 (#52): one audit event, with who and when, each time a file goes out with the sensitive details in full
+const fullEvent = (v, label, rows, format, now) => logEvent({ actorId: v.id, kind: "export-sensitive-full", detail: `Exported full sensitive details: ${label}, ${rows} rows, ${format.toUpperCase()}` }, now);
 
 // The people this viewer's file of this module may hold: their own record, and everyone they relate to as the module allows (relationOf's
 // order: users:view makes everyone else "people", else salary:edit "finance"; a manager's relation is in no module's list).
@@ -101,7 +118,7 @@ export async function exportFile(viewerId, module, { ids = null, includeSensitiv
   const people = wanted ? scope.filter((u) => wanted.has(u.id)) : scope;
   if (!people.length) return refuse("There are no rows to export.", "empty");
   if (people.length > EXPORT_LIMIT) return refuse(`That's ${people.length.toLocaleString("en-IN")} rows; at most ${EXPORT_LIMIT.toLocaleString("en-IN")} can be exported at once. Narrow the filters and export in parts.`, "too-many", people.length);
-  const cols = exportColumns(v.id, module);
+  const cols = exportColumns(v.id, module, includeSensitive);
   const read = exportReader(v.id);
   const departments = getAllDepartments();
   const keys = cols.map((c) => c.key).filter((k) => FIELD[k]);
@@ -114,6 +131,7 @@ export async function exportFile(viewerId, module, { ids = null, includeSensitiv
   const sensitive = includeSensitive && cols.some((c) => c.sensitive);
   const entry = addHistory({ kind: "export", module, actorId: v.id, status: "exported", rows: people.length, filters: String(filters).slice(0, 200), sensitive, format, fileName: file.name }, now);
   logEvent({ actorId: v.id, kind: "export-done", detail: `${m.label}: ${people.length} rows (${filters || "all they can see"}), ${format.toUpperCase()}, sensitive values ${sensitive ? "IN FULL" : "masked"}${entry ? ` (${entry.id})` : ""}` }, now);
+  if (sensitive) fullEvent(v, m.label, people.length, format, now);
   return { ok: true, ...file, rows: people.length, columns: cols.map((c) => c.header), historyId: entry?.id ?? null };
 }
 
@@ -137,7 +155,8 @@ async function recordFile(v, module, m, { includeSensitive, format, filters, fro
     ? { name: `${base}.xlsx`, mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", bytes: (await import("./xlsx.js")).writeXlsx(table) }
     : { name: `${base}.csv`, mime: "text/csv;charset=utf-8", text: toCsv(table) };
   const sensitive = Boolean(includeSensitive) && cols.some((c) => c.sensitive);
-  const entry = addHistory({ kind: "export", module, actorId: v.id, status: "exported", rows: rows.length, filters: String(filters || `${from} to ${to}`).slice(0, 200), from, to, sensitive, format, fileName: file.name }, now);
-  logEvent({ actorId: v.id, kind: "export-done", detail: `${m.label}: ${rows.length} rows (${filters || `${from} to ${to}`}), ${format.toUpperCase()}, sensitive values ${sensitive ? "IN FULL" : cols.some((c) => c.sensitive) ? "masked" : "none"}${entry ? ` (${entry.id})` : ""}` }, now);
+  const entry = addHistory({ kind: "export", module, actorId: v.id, status: "exported", rows: rows.length, filters: String(filters || rangeText(from, to)).slice(0, 200), from, to, sensitive, format, fileName: file.name }, now);
+  logEvent({ actorId: v.id, kind: "export-done", detail: `${m.label}: ${rows.length} rows (${filters || rangeText(from, to)}), ${format.toUpperCase()}, sensitive values ${sensitive ? "IN FULL" : cols.some((c) => c.sensitive) ? "masked" : "none"}${entry ? ` (${entry.id})` : ""}` }, now);
+  if (sensitive) fullEvent(v, m.label, rows.length, format, now);
   return { ok: true, ...file, rows: rows.length, columns: cols.map((c) => c.header), historyId: entry?.id ?? null };
 }

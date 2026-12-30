@@ -39,7 +39,7 @@ import { useDecision, DecisionButtons, LEAVE_FLOW, CORRECTION_FLOW } from "../co
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { countText } from "../data/counts.js";   // F2: one counter wording
 import { bump } from "../data/bus.js";
-import { pageUrl } from "../routes.js";
+import { pageUrl, EXITS } from "../routes.js";
 import { stampsBy, flagText } from "../data/stamps.js";
 import { PlaceCell } from "../ui/attendance.jsx";
 import DashFrame from "../ui/DashFrame.jsx";   // SD1: the shared dashboard (TD1's My tasks card is now its tiles and attention list)
@@ -152,15 +152,15 @@ export default function HrDashboard() {
       <DashFrame kind="hr" title="HR dashboard" subtitle="People operations today" actions={<button className="btn" type="button" data-permission="reports:export" hidden={!canExport || undefined} data-export data-export-stats="hr-dashboard-stats">Export</button>}
         numbers={
           <StatStrip label="Key numbers">
-            <StatCard id="on-leave" dom="leave" ring={d.summary.total ? d.summary.onLeave / d.summary.total : undefined} icon={ICONS.onLeave} tone={2} label="On leave today" value={String(d.summary.onLeave)}
+            <StatCard id="on-leave" dom="leave" ring={d.summary.total ? d.summary.onLeave / d.summary.total : undefined} icon={ICONS.onLeave} tone={2} label="On leave today" value={String(d.summary.onLeave)} to={`${pageUrl("attendance/team-attendance.html")}?tab=on-leave`}
               note={d.summary.total ? `${percent(d.summary.onLeave, d.summary.total)} of ${d.summary.total} employees, ${d.summary.expected} expected at work` : "No active employees"} />
-            <StatCard id="pending" dom="approvals" icon={ICONS.pending} tone={3} label="Leave for you to decide" value={String(d.pendingLeave.length)}
+            <StatCard id="pending" dom="approvals" icon={ICONS.pending} tone={3} label="Leave for you to decide" value={String(d.pendingLeave.length)} to={`${pageUrl("requests/approvals-inbox.html")}?tab=pending&type=leave`}
               rows={{ title: "Leave for you to decide", exportName: "leave-to-decide", list: d.pendingLeave, columns: [{ key: "who", label: "Person", render: (r) => nameOf(r.userId) },
                 { key: "type", label: "Type", render: (r) => typeLabel(r.type) }, { key: "dates", label: "Dates", render: (r) => requestDates(r) }, { key: "sent", label: "Sent", type: "date", render: (r) => formatDay(r.appliedOn) }] }}
               note={oldestPendingNote(d.pendingLeave, today) || "Nothing waiting"} noteTone={d.pendingLeave.length ? "down" : ""} />
-            <StatCard id="joiners" dom="neutral" icon={ICONS.joiners} tone={4} label={`New joiners, ${monthShort(`${d.month}-01`)}`} value={String(joiners.length)} note={joinNotes.join("; ")} />
-            {leavers !== null && <StatCard id="leaving" dom="neutral" icon={ICONS.joiners} tone={1} label={`Leaving, ${monthShort(`${d.month}-01`)}`} value={String(leavers)} note={leavers ? "Approved resignations, last day this month" : "No one leaves this month"} />}
-            <StatCard id="exceptions" dom="attendance" icon={ICONS.mark} tone={1} label="Attendance exceptions today" value={String((d.summary.late ?? 0) + (d.summary.absent ?? 0))}
+            <StatCard id="joiners" dom="neutral" icon={ICONS.joiners} tone={4} label={`New joiners, ${monthShort(`${d.month}-01`)}`} value={String(joiners.length)} note={joinNotes.join("; ")} to={`${pageUrl("users/users-list.html")}?status=current&joined=${d.month}`} />
+            {leavers !== null && <StatCard id="leaving" dom="neutral" icon={ICONS.joiners} tone={1} label={`Leaving, ${monthShort(`${d.month}-01`)}`} value={String(leavers)} to={`${pageUrl(EXITS)}?view=leaving&month=${d.month}`} note={leavers ? "Approved resignations, last day this month" : "No one leaves this month"} />}
+            <StatCard id="exceptions" dom="attendance" icon={ICONS.mark} tone={1} label="Attendance exceptions today" value={String((d.summary.late ?? 0) + (d.summary.absent ?? 0))} to={`${pageUrl("attendance/team-attendance.html")}?tab=exceptions`}
               note={`${d.summary.late ?? 0} late, ${d.summary.absent ?? 0} absent`} noteTone={(d.summary.late ?? 0) + (d.summary.absent ?? 0) ? "down" : ""} />{/* FIN A5 */}
           </StatStrip>
         }>

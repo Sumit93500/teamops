@@ -8,8 +8,10 @@
 // more people could do it; with only one the audit row says "single-holder". Audit rows hold the run, the count and the total, never a name or an account number.
 //   reads   paymentView(viewerId, month)  paymentMonths(viewerId)  filesOf(viewerId, month)  runPaid(month)  paymentCounts(month)
 //   writes  makeBankFile  downloadBankFile (both async)  markPaid  markFilePaid  markFailed  holdPayment  releasePayment
+import { dayText } from "./day-text.js";   // QA-FIX2 (#50): dates in messages and the audit trail as the pages write them (23 Dec 2026)
 import { logEvent } from "./audit-trail.js";
 import { load } from "../core/storage.js";
+import { seedRecordPeople } from "./employee-record-seed.js";   // QA-FIX2 (#54): the demo's IFSCs while nothing is stored
 import { getAllUsers, getUser } from "./store.js";
 import { isValidDate } from "./holidays.js";
 import { todayLocal, localDay } from "./approvers.js";
@@ -30,7 +32,7 @@ const DONE = ["paid", "held", "nothing", "covered"];
 
 // ---------- bank details (read here only, shown masked) ----------
 function bankOf(userId) {
-  const u = getUser(userId), record = load("employee-records")?.people?.[userId] ?? {};
+  const u = getUser(userId), record = (load("employee-records")?.people ?? seedRecordPeople())[userId] ?? {};
   const account = String(u?.bankAccount ?? "").replace(/\s/g, ""), ifsc = String(record.ifsc ?? "").trim().toUpperCase();
   const why = !account ? "No account number" : !/^\d{9,18}$/.test(account) ? "The account number isn't 9 to 18 digits" : !ifsc ? "No IFSC" : !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc) ? "The IFSC isn't valid" : null;
   return { account, ifsc, holder: clean(record.accountHolder) || u?.name || userId, why };
@@ -163,7 +165,7 @@ export function markPaid(actorId, month, keys, f = {}) {
     if (entry.state !== "in-file") return fail("Only a payment in a bank file can be marked paid.");
     if (reference.length < REF_MIN || reference.length > REF_MAX || /[<>]/.test(reference)) return fail(`Give the bank reference (${REF_MIN} to ${REF_MAX} characters).`, "reference");
     if (!isValidDate(paidOn)) return fail("Pick the day it was paid.", "paidOn");
-    if (paidOn < r.since) return fail(`It can't be before the approval on ${r.since}.`, "paidOn");
+    if (paidOn < r.since) return fail(`It can't be before the approval on ${dayText(r.since)}.`, "paidOn");
     if (paidOn > today) return fail("It can't be in the future.", "paidOn");
     Object.assign(entry, { state: "paid", paidOn, reference, failedReason: "" });
     return null;

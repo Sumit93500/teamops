@@ -196,13 +196,16 @@ check("T7", "no joining date on file: the page's static text stays, as before", 
 
 // =================================================================
 section("P. Display only: the same storage as pristine");
-const stored = () => j([...mem.entries()].filter(([k]) => k !== "officeos:session").sort());
+// QA-FIX2 (#54): the seed no longer names "Rahul Deshmukh" (not on record) as Aarav's manager; pristine's store still does, so that name is set aside
+const noRahul = ([k, v]) => [k, k === "officeos:users" ? v.replace(/"reportingManager":"Rahul Deshmukh"/g, '"reportingManager":""') : v];
+const stored = () => j([...mem.entries()].filter(([k]) => k !== "officeos:session").map(noRahul).sort());
 async function formClicks(js) {
   fresh(); asAdmin(); await open("users/user-form", { query: `?id=${ARJUN}`, js });
   choose("designation", "HR Manager"); choose("manager", KABIR); choose("manager", "");
   return stored();
 }
-check("P1", "opening the form and changing the designation and manager (not saving) leaves storage as pristine's does", await formClicks("js") === await formClicks("js-pre12A"));
+const [p1New, p1Old] = [await formClicks("js"), await formClicks("js-pre12A")];
+check("P1", "opening the form and changing the designation and manager (not saving) leaves storage as pristine's does", p1New === p1Old, p1New === p1Old ? "" : j(JSON.parse(p1New).filter((e, i) => j(e) !== j(JSON.parse(p1Old)[i])).map(([k]) => k)));
 async function profileVisit(js) {
   fresh(); editRecord(ROHAN, "dateOfJoining", "20 Jan 2023"); S.deactivateUser(AARAV, ROHAN, "2026-10-16");
   asAdmin(); await open("users/user-profile", { query: `?id=${ROHAN}`, js });

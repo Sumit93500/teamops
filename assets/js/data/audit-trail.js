@@ -23,6 +23,7 @@ export const AUDIT_KINDS = [
   "inventory-imported",   // AS2: data/inventory-migrate.js (counts only)
   // I1: data/import-engine.js and data/export.js (the form or module, the file's name, counts; never a cell's value)
   "import-checked", "import-done", "import-failed", "import-refused", "export-done", "export-refused",
+  "export-sensitive-full",   // QA-FIX2 (#52): HR or an Admin turned "Hide sensitive details" off for one file
   // TD1: data/tasks-store.js (task ids and statuses only; a personal task is only ever "a personal task was added")
   "task-personal", "task-assigned", "task-reassigned", "task-status", "task-cancelled", "task-reopened",
   // SD1: data/announcements.js (post ids and the audience only, never the words)
@@ -228,7 +229,7 @@ export const AUDIT_LABEL = {
   "it-reviewed": "IT activity reviewed", "it-sla-changed": "IT response times changed", "licence-added": "Licence added", "licence-changed": "Licence changed",
   "seat-assigned": "Licence seat assigned", "seat-revoked": "Licence seat revoked", "inventory-imported": "Old inventory imported",
   "import-checked": "Import file checked", "import-done": "Import done", "import-failed": "Import failed (rolled back)", "import-refused": "Import refused",
-  "export-done": "Export downloaded", "export-refused": "Export refused",
+  "export-done": "Export downloaded", "export-refused": "Export refused", "export-sensitive-full": "Exported full sensitive details",
   "task-personal": "Personal task added", "task-assigned": "Task assigned", "task-reassigned": "Task reassigned", "task-status": "Task status changed", "task-cancelled": "Task cancelled", "task-reopened": "Task reopened",
   "announcement-posted": "Announcement posted", "announcement-changed": "Announcement changed", "announcement-ended": "Announcement taken down",
   "day-fix-requested": "Attendance fix asked for", "day-fix-approved": "Attendance fix approved", "day-fix-rejected": "Attendance fix rejected", "day-fix-cancelled": "Attendance fix cancelled",

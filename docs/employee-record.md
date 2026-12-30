@@ -49,6 +49,16 @@ The user record keeps what it held before; the new fields are in `officeos:emplo
 
 `exportReader(viewerId)` gives an export ([import-export.md](import-export.md)) each person's plain fields as this viewer may see them, read once for many people: the same relation, the same fields and the same masking as `profileView()`; a sensitive value in full only when the export asks for it and the viewer may Show it (the export logs that once, so there is no `field-revealed` event per person).
 
+## Validation (QA-FIX2 #53, 2026-12-30)
+
+`config/employee-fields.js`: the phone is 10 digits (+91 in front and spaces allowed); `dobProblem` (not in the future, at least 18 on the
+joining date), `joiningProblem` (not before 1 Jan 1990), `bankSetProblem` (bank account, IFSC and bank name together). The employee form
+checks each when it changes (a value on file isn't re-judged), shows the words under the field and names the first one in the summary
+("1 section needs attention: first, Phone"); the import checks the same per row, with an optional Date of birth column. Stored values that
+fail are listed on Master data > Data quality; nothing is rewritten. The demo seed (QA-FIX2 #54, `data/employee-record-seed.js`, the default
+while `employee-records` isn't stored) gives the ten seeded people a 12-digit Aadhaar and a whole bank set (account, IFSC, bank name);
+Aarav's reporting manager "Rahul Deshmukh" (no employee) is blank.
+
 ## Bank and statutory details (F2, 2026-11-15)
 
 **Files:** `assets/js/config/ifsc-banks.js` (the bundled table of 51 main banks by IFSC code, `bankFromIfsc`), the rules in `assets/js/config/employee-fields.js`, `bankTogether` in `assets/js/data/employee-record.js`.

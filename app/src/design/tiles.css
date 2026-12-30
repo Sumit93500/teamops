@@ -1,0 +1,54 @@
+/* QA-FIX2: a stat tile that opens the records behind its number (components/TileLink.jsx). StatCard (.stat) and KpiCard (.ds-kpi)
+   carry .is-link only when the person may open the page; a plain tile keeps no hover, no pointer and no arrow.
+   The link's ::after covers the whole tile; a number that opens its rows (.stat__open) sits above it. The lift is a transform, the
+   arrow is placed absolutely: nothing moves the layout, at any width. Off with prefers-reduced-motion or <html data-motion="reduce"> (no lift, no slide); data-motion="off" drops the transitions only. */
+.stat.is-link, .ds-kpi.is-link { position: relative; cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease; }
+.tile-link { position: absolute; inset: 0; z-index: 1; border-radius: inherit; color: var(--dom, var(--ds-primary)); text-decoration: none; }
+.tile-link:focus-visible { outline: none; }
+.tile-link__arrow { position: absolute; right: 12px; bottom: 12px; width: 18px; height: 18px; opacity: 0; transform: translateX(-4px);
+  transition: opacity 160ms ease, transform 160ms ease; }
+.is-link .stat__open { position: relative; z-index: 2; }
+/* a plain tile (nothing to open, or a page the person can't open) answers no hover: rt1/rt2 lifted every KPI card */
+html .ds-kpi:not(.is-link):hover { transform: none; box-shadow: var(--ds-shadow-1); }
+
+.stat.is-link:hover, .ds-kpi.is-link:hover, .stat.is-link:has(.tile-link:focus-visible), .ds-kpi.is-link:has(.tile-link:focus-visible) {
+  transform: translateY(-2px); box-shadow: var(--ds-shadow-2); z-index: 1; }
+.stat.is-link:hover .tile-link__arrow, .ds-kpi.is-link:hover .tile-link__arrow, .tile-link:focus-visible .tile-link__arrow { opacity: 1; transform: none; }
+/* the keyboard ring, drawn inside the tile: a strip (a dashboard's, the IT desk's) clips what is outside it */
+.stat.is-link:has(.tile-link:focus-visible), .ds-kpi.is-link:has(.tile-link:focus-visible) { outline: 2px solid var(--ds-focus-color); outline-offset: -3px; }
+/* in a strip the cells are square and divided: the lift shows as a tint, the shadow stays inside */
+.dh .stat-strip > .stat.is-link:hover, .dh .stat-strip > .stat.is-link:has(.tile-link:focus-visible),
+#it-numbers > .ds-kpi.is-link:hover, #it-numbers > .ds-kpi.is-link:has(.tile-link:focus-visible) {
+  transform: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dom, var(--ds-primary)) 28%, transparent);
+  background-color: color-mix(in srgb, var(--dom, var(--ds-primary)) 6%, var(--ds-surface-1)); }
+#it-numbers > .ds-kpi { --dom: var(--dom-it); }
+
+@media (prefers-reduced-motion: reduce) {
+  .stat.is-link, .ds-kpi.is-link, .tile-link__arrow { transition: none; }
+  .stat.is-link:hover, .ds-kpi.is-link:hover, .stat.is-link:has(.tile-link:focus-visible), .ds-kpi.is-link:has(.tile-link:focus-visible) { transform: none; }
+  .tile-link__arrow { transform: none; }
+}
+html[data-motion="reduce"] .stat.is-link, html[data-motion="reduce"] .ds-kpi.is-link, html[data-motion="reduce"] .tile-link__arrow,
+html[data-motion="off"] .stat.is-link, html[data-motion="off"] .ds-kpi.is-link, html[data-motion="off"] .tile-link__arrow { transition: none; }
+html[data-motion="reduce"] .stat.is-link:hover, html[data-motion="reduce"] .ds-kpi.is-link:hover,
+html[data-motion="reduce"] .stat.is-link:has(.tile-link:focus-visible), html[data-motion="reduce"] .ds-kpi.is-link:has(.tile-link:focus-visible),
+html[data-motion="reduce"] .tile-link__arrow { transform: none; }
+
+/* QA-FIX2 (D1/D2/D5): Master data > Lists cards. A card is one link (.is-link) to its list; a card the person can't open stays plain.
+   Equal height in a row (the grid stretches them; the numbers and the last change sit at the bottom), and "Used by N records" shows on
+   hover or keyboard focus over the "in use" count. */
+.md-cards { align-items: stretch; }
+.md-card { position: relative; cursor: default; height: 100%; box-sizing: border-box; }
+.md-card.is-link { cursor: pointer; }
+.md-card__nums { margin-top: auto; }
+html .md-card:not(.is-link):hover { transform: none; box-shadow: var(--ds-elev-1); }
+.md-card.is-link:has(.tile-link:focus-visible) { transform: translateY(-2px); box-shadow: var(--ds-elev-2); outline: 2px solid var(--ds-focus-color); outline-offset: -3px; }
+.md-card.is-link:hover .tile-link__arrow { opacity: 1; transform: none; }
+.md-card__use { position: relative; }
+.md-card__use::after { content: attr(data-hint); position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 3; white-space: nowrap; pointer-events: none;
+  padding: 4px 8px; border-radius: 6px; font-size: var(--ds-text-xs, .75rem); background: var(--ds-text); color: var(--ds-surface-1); opacity: 0; transition: opacity 140ms ease; }
+.md-card:hover .md-card__use::after, .md-card:has(.tile-link:focus-visible) .md-card__use::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .md-card.is-link:hover, .md-card.is-link:has(.tile-link:focus-visible) { transform: none; } .md-card__use::after { transition: none; } }
+html[data-motion="reduce"] .md-card.is-link:hover, html[data-motion="reduce"] .md-card.is-link:has(.tile-link:focus-visible) { transform: none; }
+html[data-motion="reduce"] .md-card__use::after, html[data-motion="off"] .md-card__use::after { transition: none; }

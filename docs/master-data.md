@@ -27,7 +27,7 @@ Since FT1 each card also says in one line what its list is for (`about` in `list
 |---|---|---|---|
 | Departments | stored key `departments` (`data/store.js`; seeded from `data/users.js`) | the department code | editable through `addDepartment` / `updateDepartment`; extra fields are additive |
 | Designations | code constant `DESIGNATIONS` (`data/users.js`) | the title | read only, "fixed in the app"; the grade link is new and stored |
-| Grades | none before | nothing | **new** store `md-grades` |
+| Grades | none before | nothing | **new** store `md-grades`; QA-FIX2: seeded G1-G6 (`data/grade-seed.js`, read while nothing is stored) |
 | Offices | stored key `offices` (`data/offices-store.js`) | the office id | rename and switch on or off through its own functions; added on the Offices page (an office needs its place on the map) |
 | Cost centres | none before | nothing | **new** store `md-cost-centres` |
 | Employment types, document types (My documents), company document categories, exit reasons, rejection reasons, expense categories, leave types, holiday regions (region packs), helpdesk categories, competencies, course categories, announcement importance | code constants or built-in packs | the name or key | read only, shown with usage counts and the note "Fixed in the app: records keep this word as it is, so it can't be renamed here" |
@@ -54,10 +54,41 @@ rewired; the other pickers read constants or their own stores and are left as th
   The check (`previewImport`) writes nothing and gives each row **new**, **changed label** (or **changed**), **unchanged** or **refused** with the reason. `applyImport` repeats the check and refuses a stale token, then writes
   the good rows; a refused row never blocks the others. Never deletes, never changes a code (an `id` column whose code differs is refused), never reuses a retired code. One audit row `md-imported` with counts.
 
+## The Lists cards (QA-FIX2, 2026-12-30)
+
+- Each card is one link (`components/TileLink.jsx`, the stat tiles' link: hover lift, arrow, focus ring, Enter and Space, "Open <list>"):
+  Departments and Designations go to their own pages (`shell/appNav.js masterListHref`), every other list to its view here (`?list=<key>`),
+  which is read only for a built-in list. A target the person can't open falls back to the view here; Finance can't open Master data at all.
+- The badge says **Editable** (the list has its own store) or **Built in** (a list in the code; Designations too, whose grade link note is
+  in its description).
+- "Last change: 30 Dec 2026, Priya Nair" (the latest history stamp of the list's entries and who made it, `listCards` lastChange / lastBy),
+  or "No changes yet".
+- "N in use" carries the hint "Used by N records" (the records using the list's entries, `listCards` uses) on hover and keyboard focus.
+- Cards in a row have one height (the numbers and the last change sit at the bottom); `design/tiles.css`.
+
+## Grades seed (QA-FIX2, 2026-12-30)
+
+`data/grade-seed.js`, the default of `md-grades`, `md-designation-grades` and `notice-by-grade` while each is not stored (nothing is written on read):
+
+| grade | label | notice | designations |
+|---|---|---|---|
+| GR-1 | G1 Trainee | 15 days | none |
+| GR-2 | G2 Associate | 30 days | Software Engineer, Sales Executive, HR Executive, Accountant, Store Keeper, IT Engineer |
+| GR-3 | G3 Senior associate | 30 days | Senior Software Engineer |
+| GR-4 | G4 Lead | 45 days | Team Lead |
+| GR-5 | G5 Manager | 60 days | HR Manager, Finance Manager |
+| GR-6 | G6 Head | 60 days | Administrator |
+
+No pay band, so no one's pay changes. `exits.js noticeDaysFor` reads them through `exit-notice.js gradeNoticeFor`: a new resignation's notice is
+45 days for Sneha, 60 for Priya, Kabir and Aarav, 30 for everyone else (as before); a stored exit request keeps its own days.
+
 ## Data quality (`data/md-quality.js`)
 
-Read only. 14 lines worked out when opened: no manager, department, designation, joining date, work email or work phone; a full-time person with no probation or confirmation date; a contract with no end date;
+Read only. 14 lines worked out when opened (QA-FIX2 #53 adds 8 more, below): no manager, department, designation, joining date, work email or work phone; a full-time person with no probation or confirmation date; a contract with no end date;
 no bank details (a count only); a manager who left; a manager loop; a work email used twice; an office that is switched off; a role with no permissions. Each line has "how to fix" and a link. It writes nothing, not even a "last run".
+QA-FIX2 (#53): stored values the form and the import now refuse, listed by name and never rewritten: a PAN that isn't like ABCPE1234F, a bank
+account that isn't 9 to 18 digits, an IFSC that isn't 4 letters + 0 + 6, a bank set (account, IFSC, bank name) not all filled in, an Aadhaar
+that isn't 12 digits, a phone that isn't 10 digits, a date of birth in the future or under 18 on the joining date, a joining date before 1990.
 
 ## Seed pack (`data/md-seedpack.js`)
 

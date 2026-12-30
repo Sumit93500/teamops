@@ -148,15 +148,15 @@ export default function FinanceDashboard() {
       <DashFrame kind="fin" title="Finance dashboard" subtitle="Payroll and expenses" actions={<button className="btn" type="button" data-permission="reports:export" hidden={!canExport || undefined} data-export data-export-stats="finance-dashboard-stats">Export</button>}
         numbers={
           <StatStrip label="Key numbers">
-            <StatCard id="payroll" dom="money" permission="payroll:view" hidden={!canPay} icon={ICONS.payroll} tone={1} label={d.run ? `Payroll, ${short(d.run)}` : "Payroll"}
+            <StatCard id="payroll" dom="money" permission="payroll:view" hidden={!canPay} icon={ICONS.payroll} tone={1} label={d.run ? `Payroll, ${short(d.run)}` : "Payroll"} to={pageUrl("payroll/payroll-run.html")}
               value={d.run ? rupees(d.totals.gross) : "—"} note={d.run ? `Gross for ${people(d.run.rows.length)}, draft` : ""}
               trend={costs.some((v) => v) ? costs.map((v) => v ?? 0) : null} trendLabel={`Gross pay per month, ${costSpan}`} delta={costDelta} />
-            <StatCard id="reimbursements" dom="money" permission="expenses:view" hidden={!canExp} icon={ICONS.reimbursements} tone={2} label="Reimbursements due"
+            <StatCard id="reimbursements" dom="money" permission="expenses:view" hidden={!canExp} icon={ICONS.reimbursements} tone={2} label="Reimbursements due" to={`${pageUrl("finance/expenses.html")}?tab=approved`}
               value={d.approved ? rupees(d.approved.amount) : "—"} note={d.approved ? (d.approved.count ? `${plural(d.approved.count, "claim", "claims")} waiting to be paid` : "Nothing waiting to be paid") : ""}
               noteTone={d.approved?.count ? "up" : ""} />
-            <StatCard id="tds" dom="money" permission="payroll:view" hidden={!canPay} icon={ICONS.tds} tone={3} label="Tax deducted (TDS)" value={d.run ? rupees(d.tds) : "—"}
+            <StatCard id="tds" dom="money" permission="payroll:view" hidden={!canPay} icon={ICONS.tds} tone={3} label="Tax deducted (TDS)" value={d.run ? rupees(d.tds) : "—"} to={pageUrl("finance/tax-deductions.html")}
               note={d.run ? `Sample tax rates; deposit by ${formatDay(filingDates(d.year, d.month).tds)}` : ""} />
-            <StatCard id="claims-waiting" dom="approvals" permission="expenses:view" hidden={!canExp} icon={ICONS.reimbursements} tone={4} label="Claims waiting for you" value={String(d.claims.length)}   // FIN A5; F26: the number opens its rows
+            <StatCard id="claims-waiting" dom="approvals" permission="expenses:view" hidden={!canExp} icon={ICONS.reimbursements} tone={4} label="Claims waiting for you" value={String(d.claims.length)} to={`${pageUrl("requests/approvals-inbox.html")}?tab=pending&type=expense`}   // FIN A5; F26: the number opens its rows
               rows={{ title: "Claims waiting for you", exportName: "claims-waiting", list: d.claims, columns: [{ key: "who", label: "Person", render: (c) => nameOf(c.userId) },
                 { key: "cat", label: "Category", render: (c) => categoryLabel(c.category) }, { key: "amount", label: "Amount", type: "money", render: (c) => rupees(c.amount) }, { key: "sent", label: "Sent", type: "date", render: (c) => formatDay(c.appliedOn) }] }}
               note={d.claims.length ? `Oldest sent ${formatDay(d.claims[0].appliedOn)}` : "Nothing waiting"} noteTone={d.claims.length ? "down" : ""} />

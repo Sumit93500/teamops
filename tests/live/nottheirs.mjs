@@ -195,7 +195,7 @@ const LV = [["casual", "2026-11-10"], ["casual", "2026-11-12", "2026-11-13"], ["
 const FX = [["2026-11-12", "missed-check-in", "09:10"], ["2026-11-12", "late-arrival", "09:00"], ["2026-11-13", "missed-check-out", "18:30"], ["2026-11-14", "missed-check-in", "09:10"]];
 for (const u of others) {
   for (const [type, from, to] of LV) {
-    restore(); const a = j(leave(L, u.id, type, from, to)); restore(); const b = j(leave(OLDL, u.id, type, from, to));
+    restore(); const a = j(leave(L, u.id, type, from, to)); restore(); const b = j(leave(OLDL, u.id, type, from, to)).replace(/earliest start date today is (\d{4}-\d{2}-\d{2})/, (_, d) => `earliest start date today is ${QDAY(d)}`);   // QA-FIX2 (behaviour, #50: the earliest start date named as the pages write it)
     if (a !== b) nBad.push(`${u.id} ${type} ${from}`);
   }
   for (const [date, issue, time] of FX) {

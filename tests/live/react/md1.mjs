@@ -20,6 +20,11 @@ if (process.argv[2] === "--fixture") {
   const S = await imp("data/store.js"), MD = await imp("data/master-data.js");
   const must = (r, what) => { if (!r.ok) throw new Error(`${what}: ${r.error}`); return r; };
   S.getAllUsers();
+  // QA-FIX2 (D6, fixture): the demo now seeds grades G1-G6 with their designation links and notice days (data/grade-seed.js, checked in
+  // qafix2.mjs); these checks add, link and delete grades from none, so they start from the empty stores as before
+  localStorage.setItem("officeos:md-grades", JSON.stringify({ version: 1, next: 1, list: [], retired: [] }));
+  localStorage.setItem("officeos:md-designation-grades", JSON.stringify({ version: 1, map: {}, history: [] }));
+  localStorage.setItem("officeos:notice-by-grade", JSON.stringify({ version: 1, map: {}, history: [] }));
   must(MD.addEntry(AARAV, "cost-centres", { code: "CC-100", label: "Head office spend" }), "cc");
   must(MD.addEntry(PRIYA, "grades", { code: "GR-1", label: "Grade one", level: 1, bandMin: 300000, bandMax: 500000 }), "g1");
   must(MD.addEntry(PRIYA, "grades", { code: "GR-2", label: "Grade two", level: 2, bandMin: 500000, bandMax: 800000 }), "g2");
@@ -97,7 +102,12 @@ const main = (t) => t.evaluate(() => document.querySelector("main").innerText);
 const events = async (t) => (await store(t, "audit-trail"))?.events ?? [];
 const dialogGone = async (t) => !(await has(t, ".modal.is-open"));
 const card = (t, key) => t.locator(`.md-card[data-list="${key}"]`);
-const openList = async (t, key) => { await clip(t, `.md-card[data-list="${key}"]`); await t.waitForSelector("#md-panel"); await sleep(t, 300); };
+// QA-FIX2 (D1, behaviour): the Departments and Designations cards now open their own pages; their entries here are reached by the address
+const openList = async (t, key) => {
+  if (["departments", "designations"].includes(key)) await t.evaluate((k) => { history.pushState(null, "", `/pages/system/master-data.html?list=${k}`); dispatchEvent(new PopStateEvent("popstate")); }, key);
+  else await clip(t, `.md-card[data-list="${key}"]`);
+  await t.waitForSelector("#md-panel"); await sleep(t, 300);
+};
 const rows = (t) => t.evaluate(() => [...document.querySelectorAll("#md-table tbody tr[data-entry]")].map((r) => r.dataset.entry));
 
 if (ONLY.includes("G")) {
@@ -128,14 +138,14 @@ if (ONLY.includes("L")) {
   check("L1", "no back link and no breadcrumb on a sidebar page", !(await has(t, ".page-header__back, .breadcrumb")) && /Master data/.test(await texts(t, "h1").then((x) => x[0])));
   const keys = await t.evaluate(() => [...document.querySelectorAll(".md-card")].map((c) => c.dataset.list));
   check("L2", "a card per list: 17", keys.length === 17 && new Set(keys).size === 17, keys.length);
-  check("L3", "each card has an entry count, an in-use count and the last change", (await texts(t, ".md-card")).every((x) => /\d+\s*entr(y|ies)/.test(x) && /\d+\s*in use/.test(x) && /Last change/.test(x)));
+  check("L3", "each card has an entry count, an in-use count and the last change", (await texts(t, ".md-card")).every((x) => /\d+\s*entr(y|ies)/.test(x) && /\d+\s*in use/.test(x) && /Last change|No changes yet/.test(x)));   // QA-FIX2 (D4, behaviour): "No changes yet" when never changed
   await SHOT(t, "L-lists-1280-light");
   await openList(t, "departments");
   const dr = await rows(t);
   check("L4", "Departments opens: its entries, each with a code, status, used by and actions", dr.includes("ENG") && dr.includes("MKT") && dr.includes("BRD") && (await has(t, '#md-table [data-change="MKT"]')) && (await has(t, "#md-add")) && (await has(t, "#md-export")) && (await has(t, "#md-import-open")));
   check("L5", "ENG says how many people use it and links to the people page", await t.evaluate(() => [...document.querySelectorAll('tr[data-entry="ENG"] .md-used a')].some((a) => /People \d+/.test(a.innerText) && /users-list\.html\?dept=ENG/.test(a.getAttribute("href")))));
   await openList(t, "exit-reasons");
-  check("L6", "a fixed list says so, offers no Add, Change or Switch off", (await has(t, ".md-panel")) && !(await has(t, "#md-add")) && !(await has(t, "[data-change]")) && !(await has(t, "[data-status]")) && /Fixed in the app/.test(await main(t)));
+  check("L6", "a fixed list says so, offers no Add, Change or Switch off", (await has(t, ".md-panel")) && !(await has(t, "#md-add")) && !(await has(t, "[data-change]")) && !(await has(t, "[data-status]")) && /Built in/.test(await main(t)));   // QA-FIX2 (D3, behaviour): the badge says "Built in"
   await openList(t, "designations");
   check("L7", "designations are fixed but each takes a grade", (await has(t, '[data-change="TEAM-LEAD"]')) && !(await has(t, "[data-status]")) && /Grade two/.test(await t.locator('tr[data-entry="TEAM-LEAD"]').innerText()));
   await openList(t, "offices");
@@ -233,7 +243,8 @@ if (ONLY.includes("Q")) {
   check("Q1", "HR has Lists and Data quality, no Seed pack", j(tabs) === j(["Lists", "Data quality"]), j(tabs));
   await t.getByRole("tab", { name: "Data quality" }).click(); await sleep(t, 400);
   const lines = await t.evaluate(() => [...document.querySelectorAll(".md-q")].map((q) => [q.dataset.q, q.dataset.count]));
-  check("Q2", "14 lines, each with a count, how to fix it and a link", lines.length === 14 && (await t.locator(".md-q a").count()) === 14, j(lines));
+  // QA-FIX2 (#53, behaviour): 8 more lines, the stored values the form and the import now refuse (was 14)
+  check("Q2", "22 lines, each with a count, how to fix it and a link", lines.length === 22 && (await t.locator(".md-q a").count()) === 22, j(lines));
   check("Q3", "it says it is worked out now and changes nothing, and keeps no timestamp", /Nothing here changes any data/.test(await main(t)) && !/last run|checked at/i.test(await main(t)));
   await SHOT(t, "Q-quality-1280-light");
   const before = j(await t.evaluate(() => ({ ...localStorage })));
@@ -267,8 +278,9 @@ if (ONLY.includes("K")) {
   console.log("\n--- K. Keyboard ---");
   const n = await make("admin"), t = n.t;
   await go(n, PAGE);
-  await t.locator('.md-card[data-list="grades"]').focus(); await t.keyboard.press("Enter"); await sleep(t, 400);
-  check("K1", "a card opens with Enter", await has(t, "#md-panel") && (await t.locator('.md-card[data-list="grades"]').getAttribute("aria-pressed")) === "true");
+  // QA-FIX2 (D1, behaviour): the card's link takes the focus and Enter; the open list is in the address (was aria-pressed on a button)
+  await t.locator('.md-card[data-list="grades"] .tile-link').focus(); await t.keyboard.press("Enter"); await sleep(t, 400);
+  check("K1", "a card opens with Enter", await has(t, "#md-panel") && new URL(t.url()).searchParams.get("list") === "grades");
   await clip(t, "#md-add");
   check("K2", "the dialog takes focus; Esc closes it", await t.evaluate(() => document.activeElement?.closest(".modal") !== null));
   await t.keyboard.press("Escape"); await sleep(t, 400);

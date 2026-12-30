@@ -152,9 +152,10 @@ const neuFlow = viaFlows(D), oldFlow = viaFlows(OD);
 // Round 9V (behaviour; was the storage compared as it is): the store now saves reportingManagerId on every user record
 // (managerid.mjs A1), which the old flow's store (js-preD) doesn't know; that one key is set aside, the rest compared
 const withoutManagerIds = ([c, m, s]) => [c, m, j(JSON.parse(s).map(([k, v]) => [k, k === "officeos:users"
-  ? j({ ...JSON.parse(v), records: JSON.parse(v).records.map(({ reportingManagerId: _id, ...u }) => u) }) : v]))];
+  ? j({ ...JSON.parse(v), records: JSON.parse(v).records.map(({ reportingManagerId: _id, ...u }) => (u.reportingManager === "Rahul Deshmukh" ? { ...u, reportingManager: "" } : u)) }) : v]))];
+// QA-FIX2 (#54): the seed no longer names "Rahul Deshmukh" (not on record) as Aarav's manager; the old flow's store still does, so that one name is set aside too, on both sides
 check("A7", `the Approve confirm and Reject modal texts == the old flow's for ${DESCRIBE_CASES.length} corrections (same storage, no correction decided)`,
-  j(neuFlow.map(withoutManagerIds)) === j(oldFlow) && neuFlow.every(([c, m, s]) => c === `Approve this request?\n${m}` && !s.includes("officeos:regularizations")), j(neuFlow[0].slice(0, 2)));
+  j(neuFlow.map(withoutManagerIds)) === j(oldFlow.map(withoutManagerIds)) && neuFlow.every(([c, m, s]) => c === `Approve this request?\n${m}` && !s.includes("officeos:regularizations")), j(neuFlow[0].slice(0, 2)));
 check("A8", "... and == the old describe line, verbatim", neuFlow.every(([, m], i) => m === oldDescribe(DESCRIBE_CASES[i])), j(neuFlow.slice(0, 2).map(([, m]) => m)));
 fresh();
 

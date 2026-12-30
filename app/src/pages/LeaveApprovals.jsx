@@ -16,6 +16,7 @@ import { useDecision, LEAVE_FLOW, DecisionButtons } from "../components/Decision
 import { StatusBadge, OutNextWeek } from "../ui/leave.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { pageUrl } from "../routes.js";
+import { useUrlFollow } from "../components/TileLink.jsx";   // QA-FIX2: ?tab= (pending, approved, rejected), a stat tile's view
 import { outcomeOf, leavePolicyOn } from "../ui/leaveband.jsx";
 
 csvColumns("leave-requests", { Employee: { split: "Department" }, Days: { number: true } });   // Round Data export (part 2: the split)
@@ -44,6 +45,7 @@ export default function LeaveApprovals() {
   const [search, setSearch] = useState("");
   const [type, setType] = useState("");
   const [page, setPage] = useState(1);
+  useUrlFollow("tab", (v) => { const i = TABS.findIndex(([k]) => k === v); if (i >= 0) { setTab(i); setSearch(""); setType(""); setPage(1); } });
   const which = TABS[tab][0];
   const d = useData(() => {
     const all = allRequests();
@@ -105,7 +107,7 @@ export default function LeaveApprovals() {
       </div>
       <div className="stack">
         <StatStrip label="Key numbers">
-          {STATS.map(([label, tone, icon], i) => <StatCard key={label} icon={icon} tone={tone} label={label} value={values[i][0]} note={values[i][1] || null} />)}
+          {STATS.map(([label, tone, icon], i) => <StatCard key={label} icon={icon} tone={tone} label={label} value={values[i][0]} note={values[i][1] || null} to={i === 0 ? `${pageUrl("leave/leave-approvals.html")}?tab=pending` : undefined} />)}{/* QA-FIX2: the month counts and the average stay plain */}
         </StatStrip>
         {/* --wide (13c, ruled): the aside goes under the table below 1440px, so the Actions column shows (the inbox's rule) */}
         <div className="grid grid-main-aside grid-main-aside--wide">

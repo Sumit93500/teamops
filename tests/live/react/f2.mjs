@@ -62,6 +62,9 @@ async function open(who, page, { width = 1280, theme = "light", joiner = false, 
     if (localStorage.getItem("f2:seeded")) return;
     localStorage.clear(); localStorage.setItem("f2:seeded", "1");
     localStorage.setItem("officeos:prefs", JSON.stringify({ theme: th }));
+    // QA-FIX2 (#54, fixture): the seed now carries IFSC, bank name and Aadhaar for the ten; these checks add them by hand, so they start
+    // from the record box as it was (no details on file)
+    localStorage.setItem("officeos:employee-records", JSON.stringify({ version: 1, people: {}, history: [], requests: [], nextReq: 1 }));
   }, [theme]);
   const t = await ctx.newPage();
   t.on("pageerror", (e) => errs.push(`${who} ${page}: ${e.message}`));

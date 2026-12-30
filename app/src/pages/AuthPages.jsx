@@ -26,6 +26,7 @@ import { Field } from "../components/Form.jsx";
 import { DEMO } from "../../../assets/js/config/demo.js";
 import { Icon, ICON } from "../components/icons.jsx";
 import "../design/auth.css";
+import { takeIdleNotice } from "../../../assets/js/core/idle.js";   // QA-FIX2 (#58)
 
 export const SET_PASSWORD = "auth/set-password.html";
 // SD1: the demo people, one per role (a manager is an employee with people reporting to them); any role not named here gets its
@@ -148,6 +149,7 @@ export function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState(params.get("reason") === "disabled" ? "Your sign-in was disabled, so you were signed out. Ask an Admin." : "");
   const [busy, setBusy] = useState(false);
+  const [idleNotice] = useState(() => takeIdleNotice());   // QA-FIX2 (#58): "You were signed out after N minutes without activity.", once
   const done = (user, mustChange) => { signInAs(user.role, user.name, user.id); navigate(mustChange ? pageUrl(SET_PASSWORD) : landingOf(user), { replace: true }); };
   const submit = async (e) => {
     e.preventDefault();
@@ -184,6 +186,7 @@ export function Login() {
   );
   return (
     <AuthLayout title="Sign in" lead="Use your work email and password." docTitle="Sign in" after={demoSection} nova>
+      {idleNotice && !error && <p className="ds-note" role="status" id="idle-notice">{idleNotice}</p>}
       {error && <Message>{error}</Message>}
       <form noValidate onSubmit={submit} aria-describedby={error ? "auth-message" : undefined} aria-busy={busy ? "true" : undefined}>
         <Field id="email" label="Work email" required>

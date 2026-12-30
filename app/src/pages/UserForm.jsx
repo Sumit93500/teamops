@@ -40,7 +40,7 @@ import { PageHeader, Card, Pill } from "../components/Layout.jsx";
 import { Field, Input, Select, Switch, Kv, initialsOf } from "../components/Form.jsx";
 import "../design/sections.css";
 import { leavePolicyOn, bandText } from "../ui/leaveband.jsx";
-import { SECTIONS, RULES as FIELD_RULES } from "../../../assets/js/config/employee-fields.js";
+import { SECTIONS, RULES as FIELD_RULES, dobProblem, joiningProblem, bankSetProblem } from "../../../assets/js/config/employee-fields.js";   // QA-FIX2 (#53)
 import { bankFromIfsc } from "../../../assets/js/config/ifsc-banks.js";   // F2
 import { profileView, saveFields } from "../../../assets/js/data/employee-record.js";   // F2
 import { ShareDetails } from "../ui/profile.jsx";
@@ -74,21 +74,36 @@ const sectionIndex = (key) => Math.max(0, SECTIONS.findIndex((s) => s.key === ke
 const RULES = [
   ["first-name", "personal", (f) => (f.first.trim() ? "" : "Enter the first name.")],
   ["last-name", "personal", (f) => (f.last.trim() ? "" : "Enter the last name.")],
+  // QA-FIX2 (#53): checked when the date of birth or the joining date changes (a value already on file isn't re-judged)
+  ["dob", "personal", (f) => (f.dob !== f.was.dob || f.joining !== f.was.joining ? dobProblem(f.dob, f.joining || todayIso(), todayIso()) : "")],
   ["work-email", "contact", (f) => (!f.email.trim() ? "Enter the work email." : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim()) ? "" : "Enter a valid email address, like name@northwind.com.")],
   ["department", "employment", (f) => (f.department ? "" : "Choose a department.")],
   ["designation", "employment", (f) => (f.designation ? "" : "Choose a designation.")],
   // OX1: the store's own words for these (data/store.js jobExtrasProblem) come back on save; here only what is plainly wrong
+  ["phone", "contact", (f) => (f.phone.trim() && f.phone.trim() !== f.was.phone && !FIELD_RULES.phone[0](f.phone.trim()) ? FIELD_RULES.phone[1] : "")],   // QA-FIX2 (#53)
   ["work-phone", "contact", (f) => (f.workPhone.trim() && f.workPhone.replace(/\D/g, "").length < 10 ? "Enter a work phone number with at least 10 digits, like +91 98765 43210." : "")],
+  ["joining", "employment", (f) => (f.joining !== f.was.joining ? joiningProblem(f.joining) : "")],   // QA-FIX2 (#53)
   ["probation-end", "employment", (f) => beforeJoining(f, "probationEnd", "The probation end date")],
   ["confirmation-date", "employment", (f) => beforeJoining(f, "confirmationDate", "The confirmation date")],
   ["contract-end", "employment", (f) => beforeJoining(f, "contractEnd", "The contract end date")],
   // F2: bank and statutory details, checked when they change (a value already on file isn't re-judged)
-  ["bank-account", "pay", (f) => payCheck(f, "bank", "account")],
+  ["bank-account", "pay", (f) => payCheck(f, "bank", "account") || bankSet(f, "account")],
   ["bank-confirm", "pay", (f) => (f.bank.trim() && f.bank.trim() !== f.was.bank && f.bank.replace(/\s/g, "") !== f.bankConfirm.replace(/\s/g, "") ? "The two account numbers don't match. Type it again." : "")],
-  ["ifsc", "pay", (f) => ([f.bank, f.bankName, f.branch, f.holder].some((v) => v.trim()) && !f.ifsc.trim() && ["bank", "bankName", "branch", "holder", "ifsc"].some((k) => f[k].trim() !== f.was[k]) ? "Enter the IFSC: it's needed whenever bank details are entered." : payCheck(f, "ifsc", "ifsc"))],
+  ["ifsc", "pay", (f) => ([f.bank, f.bankName, f.branch, f.holder].some((v) => v.trim()) && !f.ifsc.trim() && ["bank", "bankName", "branch", "holder", "ifsc"].some((k) => f[k].trim() !== f.was[k]) ? "Enter the IFSC: it's needed whenever bank details are entered." : payCheck(f, "ifsc", "ifsc") || bankSet(f, "ifsc"))],
+  ["bank-name", "pay", (f) => bankSet(f, "bankName")],
   ["pan", "pay", (f) => payCheck(f, "pan", "pan")],
   ["aadhaar", "pay", (f) => payCheck(f, "aadhaar", "aadhaar")],
 ];
+// QA-FIX2 (#53): bank account, IFSC and bank name go together, checked when any of them changes; the words go under the first one missing
+const bankSet = (f, key) => {
+  if (!["bank", "ifsc", "bankName"].some((k) => f[k].trim() !== f.was[k])) return "";
+  const p = bankSetProblem({ account: f.bank, ifsc: f.ifsc, bankName: f.bankName });
+  return p && p.key === key ? p.text : "";
+};
+// QA-FIX2 (#53): the summary names the first field to fix
+const RULE_LABEL = { "first-name": "First name", "last-name": "Last name", dob: "Date of birth", "work-email": "Work email", phone: "Phone", "work-phone": "Work phone",
+  department: "Department", designation: "Designation", joining: "Date of joining", "probation-end": "Probation ends", "confirmation-date": "Confirmation date",
+  "contract-end": "Contract ends", "bank-account": "Bank account number", "bank-confirm": "Confirm bank account number", ifsc: "IFSC", "bank-name": "Bank name", pan: "PAN", aadhaar: "Aadhaar" };
 const beforeJoining = (f, key, words) => (f[key] && f.joining && f[key] < f.joining ? `${words} can't be before the joining date.` : "");
 const EXTRA_IDS = { workPhone: "work-phone", probationEnd: "probation-end", confirmationDate: "confirmation-date", contractEnd: "contract-end" };
 // a changed value against the employee record's rule (config/employee-fields.js RULES); "" when it passes, is empty or unchanged
@@ -126,7 +141,7 @@ function Form({ editing, editId, startAt, joiner = null }) {
     first: first ?? "", last: rest.join(" "), email: editing?.email ?? "", phone: editing?.phone ?? "", dob: editing?.dob ?? "",
     bank: editing?.bankAccount ?? "", pan: editing?.pan ?? "", department: editing?.department ?? joiner?.department ?? "", designation: editing?.designation ?? joiner?.designation ?? "",
     bankConfirm: "", ifsc: onFile.ifsc, bankName: onFile.bankName, branch: onFile.branch, holder: onFile.holder, aadhaar: "",
-    was: { bank: editing?.bankAccount ?? "", pan: editing?.pan ?? "", ifsc: onFile.ifsc, bankName: onFile.bankName, branch: onFile.branch, holder: onFile.holder, aadhaar: "" },
+    was: { phone: editing?.phone ?? "", dob: editing?.dob ?? "", joining: joiner?.joiningDate ?? toInputDate(editing?.dateOfJoining), bank: editing?.bankAccount ?? "", pan: editing?.pan ?? "", ifsc: onFile.ifsc, bankName: onFile.bankName, branch: onFile.branch, holder: onFile.holder, aadhaar: "" },
     manager: joiner?.hiringManagerId ?? managerKey0, joining: joiner?.joiningDate ?? toInputDate(editing?.dateOfJoining), empType: editing?.employmentType || joiner?.employmentType || "Full-time", location: editing?.location || joiner?.office || (offices.find((o) => o.type === "head") ?? offices[0])?.name || "Remote",
     active: editing ? editing.status !== "inactive" : true,
     office: editing ? officeIdOf(editing.id) : joiner?.officeId ?? officeIdOf(null), home: editing ? isHomeEligible(editing.id) : false, extras: extraOfficesStart(editing?.id),   // CI2
@@ -180,6 +195,7 @@ function Form({ editing, editId, startAt, joiner = null }) {
   const errorsIn = (key) => Object.keys(shown).filter((id) => (RULES.find((r) => r[0] === id)?.[1] ?? "contact") === key).length;
   const sectionsWithErrors = SECTIONS.filter((s) => errorsIn(s.key) > 0).length;
   const err = (id) => shown[id] ?? null;
+  const firstShown = RULES.map((r) => r[0]).find((id) => shown[id]) ?? Object.keys(shown)[0] ?? null;   // QA-FIX2 (#53)
 
   // ---------- leaving with changes asks first ----------
   const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
@@ -318,7 +334,7 @@ function Form({ editing, editId, startAt, joiner = null }) {
         <div className="uf-steps__bar" role="progressbar" aria-labelledby="uf-progress-text" aria-valuemin={1} aria-valuemax={SECTIONS.length} aria-valuenow={at + 1}>
           <span style={{ width: `${((at + 1) / SECTIONS.length) * 100}%` }} />
         </div>
-        <p className="uf-steps__errors" id="uf-errors" role="status" aria-live="polite">{sectionsWithErrors ? `${plural(sectionsWithErrors, "section needs", "sections need")} attention` : ""}</p>
+        <p className="uf-steps__errors" id="uf-errors" role="status" aria-live="polite">{sectionsWithErrors ? `${plural(sectionsWithErrors, "section needs", "sections need")} attention${firstShown ? `: first, ${RULE_LABEL[firstShown] ?? firstShown}` : ""}` : ""}</p>
         <ol className="uf-steps__list">
           {SECTIONS.map((s, i) => {
             const n = errorsIn(s.key), done = visited.has(i) && i !== at && !n && checked.has(s.key);
@@ -348,7 +364,7 @@ function Form({ editing, editId, startAt, joiner = null }) {
           <div className="ds-form-grid">
             <Field id="first-name" label="First name" required error={err("first-name")}><Input id="first-name" type="text" placeholder="Sneha" required value={f.first} error={err("first-name")} onChange={set("first")} /></Field>
             <Field id="last-name" label="Last name" required error={err("last-name")}><Input id="last-name" type="text" placeholder="Rao" required value={f.last} error={err("last-name")} onChange={set("last")} /></Field>
-            <Field id="dob" label="Date of birth"><Input id="dob" type="date" value={f.dob} onChange={set("dob")} /></Field>
+            <Field id="dob" label="Date of birth" error={err("dob")}><Input id="dob" type="date" value={f.dob} error={err("dob")} onChange={set("dob")} /></Field>
             <Field id="emp-id" label="Employee ID" hint="Generated automatically."><Input id="emp-id" type="text" disabled value={editing ? editing.id : peekNextId()} hint="Generated automatically." /></Field>
             {/* CE1 (Round B): optional and personal; only the day and month are ever shown, and the anniversary only when shared */}
             <Field id="marriage-date" label="Wedding anniversary (optional, personal)" hint="Only the day and month are ever shown, and only when shared."><Input id="marriage-date" type="date" value={f.cbMarriage} hint="Only the day and month are ever shown, and only when shared." onChange={set("cbMarriage")} /></Field>
@@ -362,7 +378,7 @@ function Form({ editing, editId, startAt, joiner = null }) {
         {sectionCard("contact", (
           <div className="ds-form-grid">
             <Field id="work-email" label="Work email" required error={err("work-email")}><Input id="work-email" type="email" placeholder="name@northwind.com" required value={f.email} error={err("work-email")} onChange={(e) => { set("email")(e); setEmailError(null); }} /></Field>
-            <Field id="phone" label="Phone"><Input id="phone" type="tel" placeholder="+91 98765 43210" value={f.phone} onChange={set("phone")} /></Field>
+            <Field id="phone" label="Phone" error={err("phone")} hint="10 digits; +91 and spaces are fine."><Input id="phone" type="tel" placeholder="+91 98765 43210" value={f.phone} error={err("phone")} onChange={set("phone")} /></Field>
             <Field id="work-phone" label="Work phone" hint="Shown in the Directory. The phone above stays private." error={err("work-phone")}><Input id="work-phone" type="tel" placeholder="+91 80 4567 8900" value={f.workPhone} hint="Shown in the Directory. The phone above stays private." error={err("work-phone")} onChange={set("workPhone")} /></Field>
           </div>
         ))}
@@ -376,7 +392,7 @@ function Form({ editing, editId, startAt, joiner = null }) {
               <Switch id="people-manager" label="Approves their team's requests" checked={f.peopleManager} disabled={!canEditPeople} onChange={set("peopleManager")} describedBy="people-manager-hint" />
               <span className="ds-field__helper" id="people-manager-hint">{canEditPeople ? "Off: their team's requests go to the next people manager up, or to HR." : "Only HR or an Admin can change this."}</span>
             </div>
-            <Field id="joining" label="Date of joining"><Input id="joining" type="date" value={f.joining} onChange={set("joining")} /></Field>
+            <Field id="joining" label="Date of joining" error={err("joining")}><Input id="joining" type="date" value={f.joining} error={err("joining")} onChange={set("joining")} /></Field>
             <Field id="emp-type" label="Employment type" hint={leavePolicyOn() && editing ? `Leave band: ${bandText(editing.id)}. It follows the employment type and the joining date.` : undefined}><Select id="emp-type" options={empTypes} value={f.empType} onChange={set("empType")} /></Field>
             <Field id="probation-end" label="Probation ends" error={err("probation-end")}><Input id="probation-end" type="date" value={f.probationEnd} error={err("probation-end")} onChange={set("probationEnd")} /></Field>
             <Field id="confirmation-date" label="Confirmation date" error={err("confirmation-date")}><Input id="confirmation-date" type="date" value={f.confirmationDate} error={err("confirmation-date")} onChange={set("confirmationDate")} /></Field>
@@ -404,7 +420,7 @@ function Form({ editing, editId, startAt, joiner = null }) {
             <Field id="bank-account" label="Bank account number" error={err("bank-account")} hint="9 to 18 digits."><Input id="bank-account" type="text" inputMode="numeric" autoComplete="off" placeholder="e.g. 9024 5713 7305" value={f.bank} error={err("bank-account")} hint="9 to 18 digits." onChange={set("bank")} /></Field>
             <Field id="bank-confirm" label="Confirm bank account number" error={err("bank-confirm")} hint={f.bank.trim() && f.bank.trim() !== f.was.bank ? "Type the account number again." : undefined}><Input id="bank-confirm" type="text" inputMode="numeric" autoComplete="off" value={f.bankConfirm} error={err("bank-confirm")} disabled={!f.bank.trim() || f.bank.trim() === f.was.bank} onPaste={(e) => e.preventDefault()} onChange={set("bankConfirm")} /></Field>
             <Field id="ifsc" label="IFSC" error={err("ifsc")} hint="Needed with bank details, like SBIN0001234. The bank name fills in from it."><Input id="ifsc" type="text" autoComplete="off" placeholder="SBIN0001234" maxLength={11} value={f.ifsc} error={err("ifsc")} hint="Needed with bank details, like SBIN0001234. The bank name fills in from it." onChange={setIfsc} /></Field>
-            <Field id="bank-name" label="Bank name" hint={f.ifsc.trim().length >= 4 && !bankFromIfsc(f.ifsc) ? "This IFSC's bank isn't in our list: type the bank's name." : undefined}><Input id="bank-name" type="text" autoComplete="off" value={f.bankName} onChange={set("bankName")} /></Field>
+            <Field id="bank-name" label="Bank name" error={err("bank-name")} hint={f.ifsc.trim().length >= 4 && !bankFromIfsc(f.ifsc) ? "This IFSC's bank isn't in our list: type the bank's name." : undefined}><Input id="bank-name" type="text" autoComplete="off" value={f.bankName} onChange={set("bankName")} /></Field>
             <Field id="branch" label="Branch" hint="Typed by hand: branch lookup arrives with the backend."><Input id="branch" type="text" autoComplete="off" value={f.branch} hint="Typed by hand: branch lookup arrives with the backend." onChange={set("branch")} /></Field>
             <Field id="account-holder" label="Account holder's name"><Input id="account-holder" type="text" autoComplete="off" value={f.holder} onChange={set("holder")} /></Field>
             <Field id="pan" label="PAN" error={err("pan")} hint="Like ABCPE1234F; the 4th letter is P for a person."><Input id="pan" type="text" autoComplete="off" placeholder="ABCPE1234F" maxLength={10} value={f.pan} error={err("pan")} hint="Like ABCPE1234F; the 4th letter is P for a person." onChange={setUpper("pan")} /></Field>

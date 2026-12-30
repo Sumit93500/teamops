@@ -9,6 +9,7 @@
 //   reads  oneOnOnesOf(userId)  getOneOnOne(viewerId, id)  partnersOf(userId)  privateNote(viewerId, id)  rhythmOf(managerId, reportId)
 //          heldDates(viewerId)  oneOnOnesDue(managerId)  oneOnOneCounts(scope, from, to)
 //   writes planOneOnOne  setCadence  addAgenda  removeAgenda  saveNotes  savePrivateNote  addAction  setActionDone  markHeld  cancelOneOnOne
+import { dayText } from "./day-text.js";   // QA-FIX2 (#50): dates in messages and the audit trail as the pages write them (23 Dec 2026)
 import { load, save } from "../core/storage.js";
 import { getUser, getAllUsers } from "./store.js";
 import { isValidDate, dayNumber, addDays } from "./holidays.js";
@@ -111,7 +112,7 @@ export function planOneOnOne(actorId, f = {}, today = todayLocal()) {
   b.list.push(x);
   b.next += 1;
   if (!save(KEY, b)) return fail(SAVE_FAILED);
-  log(actorId, x, "oneonone-planned", `planned for ${on}`);
+  log(actorId, x, "oneonone-planned", `planned for ${dayText(on)}`);
   return { ok: true, id: x.id };
 }
 export function setCadence(actorId, id, cadence) {
@@ -168,7 +169,7 @@ export function markHeld(actorId, id, { nextOn = "" } = {}, today = todayLocal()
   if (nextOn && (!isValidDate(nextOn) || nextOn <= o.x.on || nextOn > addDays(today, AHEAD_MAX))) return fail("The next one comes after this one.", "nextOn");
   Object.assign(o.x, { status: "held", heldAt: iso(), nextOn: nextOn || null });
   if (!save(KEY, o.b)) return fail(SAVE_FAILED);
-  log(actorId, o.x, "oneonone-held", `held on ${o.x.on}`);
+  log(actorId, o.x, "oneonone-held", `held on ${dayText(o.x.on)}`);
   if (nextOn) planOneOnOne(actorId, { withId: o.x.managerId === actorId ? o.x.reportId : o.x.managerId, on: nextOn }, today);
   return { ok: true };
 }

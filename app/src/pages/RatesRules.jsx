@@ -13,6 +13,7 @@ import { countText } from "../data/counts.js";   // F2: one counter wording
 import { bump } from "../data/bus.js";
 import { tabTitle } from "../data/company.js";
 import { pageUrl, RATES_RULES } from "../routes.js";
+import { useUrlFollow } from "../components/TileLink.jsx";   // QA-FIX2: ?status= (confirmed, secondary, unverified, verified), a stat tile's view
 import { mayOpenRates } from "../shell/appNav.js";
 import Shell from "../shell/Shell.jsx";
 import Table from "../components/Table.jsx";
@@ -85,6 +86,7 @@ function Content() {
   const [status, setStatus] = useState("");
   const [rule, setRule] = useState("");
   const [query, setQuery] = useState("");
+  useUrlFollow("status", (v) => { if (["confirmed", "secondary", "unverified", "verified"].includes(v)) { setStatus(v); setState(""); setRule(""); setQuery(""); } });
   const [adding, setAdding] = useState(false);
   const unverified = rows.filter((r) => isUnverified(r));
   const q = query.trim().toLowerCase();
@@ -117,10 +119,10 @@ function Content() {
       </div>
       <div className="ds-grid" role="group" aria-label="Key numbers" id="rate-kpis">
         <KpiCard id="k-rows" label="Rows" value={String(rows.length)} />
-        <KpiCard id="k-confirmed" label="Confirmed" value={String(count("confirmed"))} />
-        <KpiCard id="k-secondary" label="Secondary" value={String(count("secondary"))} />
-        <KpiCard id="k-unverified" label="Unverified" value={String(count("unverified"))} />
-        <KpiCard id="k-verified" label="Verified by an Admin" value={String(count("verified"))} />
+        <KpiCard id="k-confirmed" label="Confirmed" value={String(count("confirmed"))} to={`${pageUrl(RATES_RULES)}?status=confirmed`} />
+        <KpiCard id="k-secondary" label="Secondary" value={String(count("secondary"))} to={`${pageUrl(RATES_RULES)}?status=secondary`} />
+        <KpiCard id="k-unverified" label="Unverified" value={String(count("unverified"))} to={`${pageUrl(RATES_RULES)}?status=unverified`} />
+        <KpiCard id="k-verified" label="Verified by an Admin" value={String(count("verified"))} to={`${pageUrl(RATES_RULES)}?status=verified`} />
       </div>
       <FilterBar label="Filter the rows" active={Boolean(state || status || rule || q)} onClearAll={() => { setState(""); setStatus(""); setRule(""); setQuery(""); }}>
         <FilterSelect label="State" value={state} onChange={setState} allLabel="All states" options={[{ value: ALL, label: "All (whole country)" }, ...OFFICE_STATES]} />

@@ -63,7 +63,8 @@ check("V4", "HR and the person themself: every field", [vH, vS].every((v) => key
 const views = j([vM, vF, vH, vS]);
 check("V5", "no view holds a sensitive value in full", SECRET.every((s) => !views.includes(s)), SECRET.filter((s) => views.includes(s)));
 check("V6", "masked to the last 4: bank '•••• •••• 7891', PAN '••••••234Q', Aadhaar '•••• •••• 0123'", fieldOf(vH, "bankAccount").value === "•••• •••• 7891" && fieldOf(vH, "pan").value === "••••••234Q" && fieldOf(vH, "aadhaar").value === "•••• •••• 0123" && fieldOf(vH, "bankAccount").masked);
-check("V7", "a field with nothing on file isn't masked: empty", fieldOf(vH, "ifsc").value === "" && !fieldOf(vH, "ifsc").masked);
+// QA-FIX2 (was the IFSC, which the seed now fills, #54): the branch is still empty
+check("V7", "a field with nothing on file isn't masked: empty", fieldOf(vH, "branch").value === "" && !fieldOf(vH, "branch").masked);
 
 section("S. Show");
 check("S1", "the person and HR may Show bank and PAN; Finance may not (no pii:view) but may Show salary", fieldOf(vS, "bankAccount").canReveal && fieldOf(vH, "pan").canReveal && !fieldOf(vF, "bankAccount").canReveal && fieldOf(vF, "salary").canReveal);
@@ -134,10 +135,10 @@ check("L5", "a link is exactly where the profile opens: linkable <=> the profile
 
 section("C. Completeness");
 const c0 = E.completeness(ANANYA);
-check("C1", "a percentage and the missing fields' names", Number.isInteger(c0.percent) && c0.percent < 100 && c0.missing.includes("Aadhaar") && c0.missing.includes("IFSC"), j(c0));
-E.saveFields(PRIYA, ANANYA, { aadhaar: "234567150123" });   // F2: passes the check digit
+check("C1", "a percentage and the missing fields' names", Number.isInteger(c0.percent) && c0.percent < 100 && c0.missing.includes("Phone") && c0.missing.includes("Date of birth"), j(c0));   // QA-FIX2 (was Aadhaar and IFSC, which the seed now fills, #54)
+E.saveFields(PRIYA, ANANYA, { phone: "+91 98765 43210" });   // QA-FIX2 (was the Aadhaar)
 const c1 = E.completeness(ANANYA);
-check("C2", "filling a field raises it and takes it off the list", c1.percent > c0.percent && !c1.missing.includes("Aadhaar"));
+check("C2", "filling a field raises it and takes it off the list", c1.percent > c0.percent && !c1.missing.includes("Phone"));
 check("C3", "an unknown person: null", E.completeness("EMP-9999") === null);
 
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -319,7 +319,7 @@ TK.createPersonalTask(ARJUN, { title: "SECRET personal: rent", dueDate: "2026-12
 const wt = TK.createWorkTask(PRIYA, { title: "=HYPERLINK(\"x\") Prepare the audit pack", assigneeId: ARJUN, dueDate: "2026-12-03", priority: "high" }, NOW);
 const tk = await exp(PRIYA, "tasks", { from: "2026-12-01", to: "2026-12-31" });
 check("EX7", "work tasks: the task assigned; personal tasks never, not even the exporter's own", wt.ok && tk.ok && tk.text.includes("Prepare the audit pack") && !tk.text.includes("SECRET") && lines(tk).slice(1).every((l) => l.startsWith("WT-")), tk.error ?? tk.rows);
-check("EX8", "formula injection: a title starting with = gets an apostrophe", tk.text.includes("'=HYPERLINK"));
+check("EX8", "formula injection: a title starting with = gets an apostrophe", tk.text.includes('"=""=HYPERLINK') /* QA-FIX2 (behaviour; was a leading '): a text formula ="…" (#51) */);
 const tkA = await exp(ADMIN, "tasks", { from: "2026-12-01", to: "2026-12-31" });
 check("EX9", "the Admin's file has no personal task either", tkA.ok && !tkA.text.includes("SECRET"));
 const py = await exp(KABIR, "payroll", { from: "2026-10-01", to: "2026-10-31" });

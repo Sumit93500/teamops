@@ -19,6 +19,7 @@ import { bump } from "../data/bus.js";
 import { useToast } from "../ui/Toast.jsx";
 import { Progress, TemplatesCard } from "../ui/checklists.jsx";
 import { ONBOARDING, ONBOARDING_PLAN, pageUrl } from "../routes.js";
+import { useUrlFollow } from "../components/TileLink.jsx";   // QA-FIX2: ?view=late, the Overdue tasks tile's view
 
 const planUrl = (id) => `${pageUrl(ONBOARDING_PLAN)}?id=${id}`;
 const ICON = { open: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2", week: "M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2", late: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v6M12 16h.01" };
@@ -58,11 +59,13 @@ function Content() {
   const [params, setParams] = useSearchParams();
   const [start, setStart] = useState(() => (params.get("start") ? { person: params.get("start") } : null));   // null | { person }; RC1: ?start=<id>, straight from a joiner's new record
   const [tab, setTab] = useState(0);
+  const [view, setView] = useState("");   // QA-FIX2: "late": the plans with overdue tasks
+  useUrlFollow("view", (v) => { if (v === "late") { setView(v); setTab(0); } });
   const d = useData(() => ({ plans: onboardingPlans(userId) ?? [], week: joiningThisWeek(userId) }), [userId]);
   const today = todayLocal();
   const open = d.plans.filter((p) => p.status === "open"), done = d.plans.filter((p) => p.status === "complete");
   const late = open.reduce((n, p) => n + overdueIn(p, today), 0);
-  const rows = tab === 0 ? open : done;
+  const rows = tab === 0 ? (view === "late" ? open.filter((p) => overdueIn(p, today) > 0) : open) : done;
   const close = () => { setStart(null); if (params.get("start")) setParams({}, { replace: true }); };
   const columns = [
     { key: "person", label: "Person", render: (p) => <Link className="ox-link" to={planUrl(p.id)}>{nameOf(p.userId)}</Link> },
@@ -78,7 +81,7 @@ function Content() {
         <StatStrip label="Key numbers">
           <StatCard icon={ICON.open} tone={1} label="In progress" value={String(open.length)} id="open" />
           <StatCard icon={ICON.week} tone={2} label="Joining this week" value={String(d.week.length)} id="week" />
-          <StatCard icon={ICON.late} tone={4} label="Overdue tasks" value={String(late)} id="late" />
+          <StatCard icon={ICON.late} tone={4} label="Overdue tasks" value={String(late)} id="late" to={`${pageUrl(ONBOARDING)}?view=late`} />
         </StatStrip>
         <JoinerDrafts />
         {d.week.length > 0 && (
@@ -95,7 +98,8 @@ function Content() {
           </Card>
         )}
         <Card id="onboarding-plans" title="Plans">
-          <Tabs pill active={tab} onChange={setTab} tabs={[{ label: "In progress", count: String(open.length) }, { label: "Complete", count: String(done.length) }]} />
+          <Tabs pill active={tab} onChange={(i) => { setTab(i); setView(""); }} tabs={[{ label: "In progress", count: String(open.length) }, { label: "Complete", count: String(done.length) }]} />
+          {view === "late" && <p className="ds-hint" id="ox-view-note" role="status">Showing plans with overdue tasks. <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" onClick={() => setView("")}>Show all</button></p>}
           <Table bare columns={columns} rows={rows} tableId="onboarding-table" rowProps={(p) => ({ "data-plan": p.id })}
             empty={tab === 0 ? "No onboarding in progress. Start one for someone who is joining." : "None complete yet."} />
         </Card>

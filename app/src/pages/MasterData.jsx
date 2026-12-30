@@ -21,12 +21,19 @@ import { useData, useSession } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { downloadFile } from "../ui/impex.jsx";
 import { MASTER_DATA, pageUrl } from "../routes.js";
+import { TileLink, tileTarget } from "../components/TileLink.jsx";   // QA-FIX2 (D1): each list card opens its list
+import { masterListHref } from "../shell/appNav.js";
+import { dayText, localDayOf } from "../../../assets/js/data/day-text.js";
 import "../design/ad2.css";
 import "../design/md1.css";
 import "../design/ft1.css";   // FT1: the card's one-line description
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const day = (iso) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : "Not changed here");
+// QA-FIX2 (D4): "30 Dec 2026, Priya Nair", or "No changes yet"
+const lastText = (c) => (c.lastChange ? `Last change: ${dayText(localDayOf(c.lastChange))}${c.lastBy ? `, ${c.lastBy}` : ""}` : "No changes yet");
+// QA-FIX2 (D1): a list's own page when the role can open it, else the hub's view of its entries (read only where the list is built in)
+const cardHref = (key) => tileTarget(pageUrl(masterListHref(key))) ?? tileTarget(`${pageUrl(MASTER_DATA)}?list=${key}`);
+const usedText = (n) => `Used by ${n} ${n === 1 ? "record" : "records"}`;
 const money = (n) => (n == null ? "" : `₹${Number(n).toLocaleString("en-IN")}`);
 const linkOf = (href) => { const [path, query] = href.split("?"); return pageUrl(path) + (query ? `?${query}` : ""); };
 const GROUPS = [["people", "People lists"], ["company", "Company lists"]];
@@ -139,7 +146,7 @@ function ListPanel({ list, card, userId }) {
   const columns = [
     { key: "code", label: "Code", render: (e) => <code className="md-code">{e.code}</code> },
     { key: "label", label: "Name", csv: (e) => e.label, render: (e) => <span className="a2-name"><strong>{e.label}</strong>{(e.description || details(e)) && <span>{e.description || details(e)}</span>}{e.description && details(e) && <span>{details(e)}</span>}</span> },
-    { key: "status", label: "Status", render: (e) => (e.fixed && list !== "designations" ? <Pill>Fixed in the app</Pill> : <Pill tone={e.status === "active" ? "success" : ""}>{e.status === "active" ? "Active" : "Inactive"}</Pill>) },
+    { key: "status", label: "Status", render: (e) => (e.fixed && list !== "designations" ? <Pill>Built in</Pill> : <Pill tone={e.status === "active" ? "success" : ""}>{e.status === "active" ? "Active" : "Inactive"}</Pill>) },
     { key: "used", label: "Used by", num: true, render: (e) => (e.used === 0 ? <span className="a2-help">Not used</span> : <span className="md-used">{e.usedBy.filter((u) => u.count > 0).map((u) => <Link key={u.where} to={linkOf(u.href)}>{`${u.where} ${u.count}`}</Link>)}</span>) },
     { key: "act", label: "Actions", actions: true, render: (e) => (!edit ? <span className="a2-help">{e.fixed ? "Read only" : ""}</span> : (
       <span className="a2-actions">
@@ -169,9 +176,8 @@ function ListPanel({ list, card, userId }) {
 function Lists({ userId }) {
   const cards = useData(() => listCards(userId) ?? [], [userId]);
   // RT3: the open list is in the address (?list=<key>), so the sidebar's Masters links open it and a card click keeps the address in step
-  const [params, setParams] = useSearchParams();
-  const open = params.get("list");
-  const setOpen = (key) => setParams((p) => { const n = new URLSearchParams(p); if (key) n.set("list", key); else n.delete("list"); return n; }, { replace: true });
+  const [params] = useSearchParams();
+  const open = params.get("list");   // QA-FIX2 (D1): set by the card's link
   // RT3: a list opened from the address (a sidebar link) scrolls its panel into view; a card click does not move the page
   const byCard = useRef(false);
   useEffect(() => {
@@ -186,18 +192,29 @@ function Lists({ userId }) {
           <h2 className="md-group">{title}</h2>
           <div className="md-cards">
             {cards.filter((c) => c.group === g).map((c) => (
-              <button key={c.key} type="button" className={`md-card${open === c.key ? " is-open" : ""}`} data-list={c.key} aria-pressed={String(open === c.key)} onClick={() => { byCard.current = true; setOpen(open === c.key ? null : c.key); }}>
-                <span className="md-card__top"><strong>{c.label}</strong><Pill tone={c.fixed ? "" : "success"}>{c.fixed ? (c.key === "designations" ? "Fixed, grade link here" : "Fixed in the app") : c.editable ? "Editable" : "Read only"}</Pill></span>
-                {c.about && <span className="md-card__about">{c.about}</span>}
-                <span className="md-card__nums"><span><b>{c.count}</b> {c.count === 1 ? "entry" : "entries"}</span><span><b>{c.inUse}</b> in use</span></span>
-                <span className="md-card__last">{`Last change: ${day(c.lastChange)}`}</span>
-              </button>
+              <CardLink key={c.key} c={c} open={open === c.key} onOpen={() => { byCard.current = true; }} />
             ))}
           </div>
         </section>
       ))}
       <p className="a2-help">{FIXED_NOTE}</p>
       {card && <ListPanel key={card.key} list={card.key} card={card} userId={userId} />}
+    </div>
+  );
+}
+
+// QA-FIX2 (D1-D5): one link per card (TileLink), badge "Built in" or "Editable", the last change with who, a "Used by N records" hint
+function CardLink({ c, open, onOpen }) {
+  const href = cardHref(c.key);
+  const about = c.key === "designations" ? `${c.about ? `${c.about} ` : ""}Link each designation to a grade here.` : c.about;
+  return (
+    <div className={`md-card${href ? " is-link" : ""}${open ? " is-open" : ""}`} data-list={c.key} onClickCapture={onOpen}>
+      <span className="md-card__top"><strong>{c.label}</strong><Pill tone={c.fixed ? "" : "success"}>{c.fixed ? "Built in" : "Editable"}</Pill></span>
+      {about && <span className="md-card__about">{about}</span>}
+      <span className="md-card__nums"><span><b>{c.count}</b> {c.count === 1 ? "entry" : "entries"}</span>
+        <span className="md-card__use" data-uses={c.uses} data-hint={usedText(c.uses)} title={usedText(c.uses)}><b>{c.inUse}</b> in use</span></span>
+      <span className="md-card__last">{lastText(c)}</span>
+      {href && <TileLink to={href} label={c.label} />}
     </div>
   );
 }
@@ -228,7 +245,7 @@ function SeedPack({ userId }) {
     const r = buildSeedPack(userId);
     if (!r.ok) { toast(r.error, "danger"); return; }
     downloadFile({ name: r.name, mime: "application/json", text: r.text }); bump();
-    setLast({ text: r.text, counts: r.counts, name: r.name }); setChecked(null); toast("Seed pack downloaded.", "success");
+    setLast({ text: r.text, counts: r.counts, name: r.name, on: r.pack?.createdOn ?? null }); setChecked(null); toast("Seed pack downloaded.", "success");
   };
   const check = (text) => setChecked(checkSeedPack(text));
   const pick = async (e) => { const f = e.target.files?.[0]; if (f) check(await f.text()); };
@@ -239,7 +256,7 @@ function SeedPack({ userId }) {
       <p className="a2-actions"><button type="button" className="ds-btn ds-btn--primary" id="md-seed-make" onClick={make}>Download the seed pack</button>
         {last && <button type="button" className="ds-btn" id="md-seed-check-last" onClick={() => check(last.text)}>Check the one just downloaded</button>}</p>
       <Field id="md-seed-file" label="Check a seed pack file" hint="Reads the file again: the version, the counts and that no person's data is in it."><div className="ds-control"><input id="md-seed-file" type="file" accept=".json,application/json" onChange={pick} /></div></Field>
-      {last && <p className="a2-help" id="md-seed-counts">{`${last.name}: ${plural(last.counts.entries, "entry", "entries")} in ${plural(last.counts.lists, "list")}, ${plural(last.counts.settings, "setting")}, ${plural(last.counts.roles, "role")}.`}</p>}
+      {last && <p className="a2-help" id="md-seed-counts">{`${last.on ? `The seed pack of ${dayText(localDayOf(last.on))}` : "The seed pack"}: ${plural(last.counts.entries, "entry", "entries")} in ${plural(last.counts.lists, "list")}, ${plural(last.counts.settings, "setting")}, ${plural(last.counts.roles, "role")}.`}</p>}
       {checked && (checked.ok
         ? <p className="ds-note ds-note--success" role="status" id="md-seed-result">{`The pack is sound: version ${checked.schemaVersion}, ${checked.counts.entries} entries, every count matches.`}</p>
         : <div className="ds-note ds-note--danger" role="alert" id="md-seed-result"><strong>The pack has problems</strong><ul>{checked.problems.map((p) => <li key={p}>{p}</li>)}</ul></div>)}

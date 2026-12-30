@@ -6,7 +6,9 @@
 // Reset demo data for Admin and HR only, after the same question, then a reload. New with the design: Clear All.
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { getAllUsers, getAllDepartments } from "../../../assets/js/data/store.js";
+import { getAllUsers, getAllDepartments, joiningDate } from "../../../assets/js/data/store.js";
+import { useUrlFollow } from "../components/TileLink.jsx";   // QA-FIX2: ?status= (also current: everyone not inactive) and ?joined=YYYY-MM, a dashboard tile's view
+import { monthText } from "../../../assets/js/data/day-text.js";
 import { DEPARTMENTS } from "../../../assets/js/data/users.js";
 import { ROLES } from "../../../assets/js/config/roles.js";
 import { resetEverything } from "../../../assets/js/data/demo-reset.js";   // PY2
@@ -49,14 +51,18 @@ function Content() {
   const [dept, setDept] = useState(() => { const p = params.get("dept"); return p && getAllDepartments().some((d) => d.code === p) ? p : ""; });
   const [roleKey, setRoleKey] = useState("");
   const [signIn, setSignIn] = useState("");   // F2: "locked"
+  const [joined, setJoined] = useState("");   // QA-FIX2: a month (YYYY-MM): who joined in it
+  useUrlFollow("status", (v) => { if (v === "current" || TABS.some(([k]) => k === v)) { setStatus(v); setPage(1); } });
+  useUrlFollow("joined", (v) => { if (/^\d{4}-\d{2}$/.test(v)) { setJoined(v); setPage(1); } });
   const [page, setPage] = useState(1);
   const reset = (f) => (v) => { f(v); setPage(1); };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return users.filter((u) => (status === "all" || u.status === status) && (!dept || u.department === dept) && (!roleKey || u.role === roleKey) && (!signIn || u.locked)
+    return users.filter((u) => (status === "all" || u.status === status || (status === "current" && u.status !== "inactive")) && (!dept || u.department === dept) && (!roleKey || u.role === roleKey) && (!signIn || u.locked)
+      && (!joined || String(joiningDate(u.dateOfJoining) ?? "").startsWith(joined))
       && (!q || [u.name, u.email, u.id].some((v) => String(v ?? "").toLowerCase().includes(q))));
-  }, [users, status, query, dept, roleKey, signIn]);
+  }, [users, status, query, dept, roleKey, signIn, joined]);
   const counts = { all: users.length, active: 0, "on-leave": 0, inactive: 0 };
   users.forEach((u) => { if (u.status in counts) counts[u.status] += 1; });
 
@@ -64,7 +70,7 @@ function Content() {
   // exporter may see, masked as on the profile; Import goes to Import employees (import:employees)
   const [exporting, setExporting] = useState(false);
   const canExport = useCan("export:employees"), canImport = useCan("import:employees");
-  const filterWords = [status !== "all" && `Status: ${statusLabel(status)}`, dept && `Department: ${departmentName(dept)}`, roleKey && `Role: ${roleLabel(roleKey)}`,
+  const filterWords = [status !== "all" && `Status: ${status === "current" ? "not inactive" : statusLabel(status)}`, joined && `Joined: ${monthText(joined)}`, dept && `Department: ${departmentName(dept)}`, roleKey && `Role: ${roleLabel(roleKey)}`,
     signIn && "Sign-in: locked", query.trim() && `Search: "${query.trim()}"`].filter(Boolean).join("; ");
   const resetAll = async () => {
     if (!(await confirm({ message: RESET_CONFIRM, confirmLabel: "Reset demo data", danger: true }))) return;
@@ -100,7 +106,8 @@ function Content() {
               </button>
             ))}
           </div>
-          <FilterBar label="Filter users" active={Boolean(query || dept || roleKey || signIn)} onClearAll={() => { setQuery(""); setDept(""); setRoleKey(""); setSignIn(""); setPage(1); }}>
+          {(status === "current" || joined) && <p className="ds-hint" id="users-view-note" role="status">Showing {[status === "current" && "everyone not inactive", joined && `who joined in ${monthText(joined)}`].filter(Boolean).join(", ")}. <button className="ds-btn ds-btn--ghost ds-btn--sm" type="button" onClick={() => { setStatus("all"); setJoined(""); setPage(1); }}>Show everyone</button></p>}
+          <FilterBar label="Filter users" active={Boolean(query || dept || roleKey || signIn || joined)} onClearAll={() => { setQuery(""); setDept(""); setRoleKey(""); setSignIn(""); setJoined(""); setPage(1); }}>
             <FilterSearch label="Search users" value={query} onChange={reset(setQuery)} placeholder="Search by name or ID" />
             <FilterSelect label="Department" value={dept} onChange={reset(setDept)} allLabel="All departments" options={departments.map((d) => ({ value: d.code, label: d.name }))} />
             <FilterSelect label="Role" value={roleKey} onChange={reset(setRoleKey)} allLabel="All roles" options={Object.values(ROLES).map((r) => ({ value: r.key, label: r.label }))} />

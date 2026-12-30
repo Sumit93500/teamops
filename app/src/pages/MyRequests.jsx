@@ -34,6 +34,7 @@ import { useData, useSession, useCan } from "../data/hooks.js";
 import { countText } from "../data/counts.js";   // F2: one counter wording
 import { bump } from "../data/bus.js";
 import { pageUrl, IT_MINE, IT_REQUEST } from "../routes.js";
+import { useUrlFollow } from "../components/TileLink.jsx";   // QA-FIX2: ?tab=pending (all, approved, rejected), the Open requests tile's view
 import { ResignationCard } from "../ui/resignation.jsx";   // OX1
 import { MyTickets } from "../ui/helpdesk.jsx";   // HD1
 import { ticketsFor } from "../../../assets/js/data/helpdesk.js";
@@ -116,6 +117,7 @@ export default function MyRequests() {
   const tickets = useData(() => ticketsFor(userId).length, [userId]);
   const [type, setType] = useState("");
   const [cat, setCat] = useState("all");   // FIN (B6): never remembered
+  useUrlFollow("tab", (v) => { const i = TABS.findIndex(([k]) => k === v); if (i >= 0) { setTab(i); setType(""); setCat("all"); } });
   const [ask, setAsk] = useState(null);   // FIN (C15)
   const [detail, setDetail] = useState(null);   // FIN (B10)
   const navigate = useNavigate();

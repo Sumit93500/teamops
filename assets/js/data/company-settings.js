@@ -3,7 +3,7 @@
 //   formats   "officeos:format-settings"    { ... values: { weekStart, dateFormat, numberFormat, currency, timeZone, fyStart } }
 //   security  "officeos:security-settings"  { ... values: { minPassword, passwordDays, idleMinutes, lockAfter, twoFactor } }
 // The company's name, overview and mission stay in data/company-store.js; Nova, pay rules, regions and the calendar keep their own settings.
-// SETTINGS ONLY: formats and security are kept for the server. The About page shows the saved time zone, currency and financial year; nothing else
+// SETTINGS ONLY: formats and security are kept for the server, except the idle time, which core/idle.js enforces (QA-FIX2 #58). The About page shows the saved time zone, currency and financial year; nothing else
 // in this build acts on them, and the Settings page says so: pages keep their dates, rupees and April start, and sign-in keeps the rules in data/credentials.js.
 // Until an Admin saves a section it reads its defaults and nothing is stored. Permissions: details company:edit, the rest settings:edit (both
 // the Admin's). Audited: company-settings-changed, with the section and the names of the changed fields, never a value.
@@ -50,7 +50,7 @@ const SECTIONS = {
     fields: { shortName: line(30, "The short name"), address: line(300, "The address"), idPrefix: line(8, "The ID prefix", [/^[A-Za-z0-9-]+$/, "The ID prefix can have letters, numbers and hyphens."]), logo: logoField } },
   formats: { key: "format-settings", permission: "settings:edit", defaults: { weekStart: "monday", dateFormat: "d-mon-y", numberFormat: "indian", currency: "INR", timeZone: "Asia/Kolkata", fyStart: "april" },
     fields: Object.fromEntries(["weekStart", "dateFormat", "numberFormat", "currency", "timeZone", "fyStart"].map((k) => [k, oneOf(OPTIONS[k])])) },
-  security: { key: "security-settings", permission: "settings:edit", defaults: { minPassword: 10, passwordDays: 0, idleMinutes: 30, lockAfter: 5, twoFactor: false },
+  security: { key: "security-settings", permission: "settings:edit", defaults: { minPassword: 10, passwordDays: 0, idleMinutes: 15, lockAfter: 5, twoFactor: false },   // QA-FIX2 (#58): idle 15 when not set
     fields: { minPassword: whole(8, 64, "Shortest password"), passwordDays: oneOf(OPTIONS.passwordDays), idleMinutes: oneOf(OPTIONS.idleMinutes), lockAfter: oneOf(OPTIONS.lockAfter), twoFactor: (v) => (typeof v === "boolean" ? { value: v } : { error: "Choose on or off." }) } },
 };
 export const SECTION_KEYS = Object.keys(SECTIONS);

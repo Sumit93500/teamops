@@ -13,6 +13,7 @@
 //
 //   MAX_EACH  RECENT_MAX  searchPeople(viewerId, q)  searchEmployees(viewerId, q)  searchLetters(viewerId, q)  myMore(viewerId, q)
 //   recentSearches(userId)  addRecentSearch(userId, text)  clearRecentSearches(userId)
+import { dayText } from "./day-text.js";   // QA-FIX2 (#50): dates in messages and the audit trail as the pages write them (23 Dec 2026)
 import { load, save, remove } from "../core/storage.js";
 import { getUser, getAllUsers } from "./store.js";
 import { hasPermission } from "../config/roles.js";
@@ -62,7 +63,7 @@ export function searchLetters(viewerId, query) {
 export function myMore(viewerId, query) {
   const v = active(viewerId), q = norm(query);
   if (!v || !q) return [];
-  const trips = tripsFor(v.id).map((t) => ({ kind: "request", label: `Trip to ${t.to}, ${t.start}`, meta: `My trip, ${TRIP_STATUS[t.status] ?? t.status}`, words: "trip travel request", page: "requests/my-requests.html" }));
+  const trips = tripsFor(v.id).map((t) => ({ kind: "request", label: `Trip to ${t.to}, ${dayText(t.start)}`, meta: `My trip, ${TRIP_STATUS[t.status] ?? t.status}`, words: "trip travel request", page: "requests/my-requests.html" }));
   const advances = advancesFor(v.id).map((a) => ({ kind: "request", label: `Advance ${money(a.amount)}`, meta: `My advance, ${ADVANCE_STATUS[a.status] ?? a.status}`, words: "advance request", page: "requests/my-requests.html" }));
   const letters = (lettersFor(v.id, v.id) ?? []).map((l) => ({ kind: "request", label: `${l.templateName}, ${l.number}`, meta: "A letter issued to me", words: "letter", page: "account/my-profile.html" }));
   const tickets = searchTickets(v.id, q).own.map((t) => ({ kind: "request", label: `${ticketLabel(t.id)}, ${t.subject}`, meta: `My helpdesk ticket, ${TICKET_STATUS[t.status]}`, words: `helpdesk ticket ${t.category} ${t.id}`, page: TICKET_PAGE, id: t.id }));   // HD1

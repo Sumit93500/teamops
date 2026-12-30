@@ -17,7 +17,7 @@ app/src/shell/            Shell, Sidebar (rail + flyouts), Topbar (search, bell,
                           company's mark, "Powered by OfficeOS")
 app/src/components/       the round 4 components: Table, Basics (StatCard, Badge, PersonCell, Stepper, EmptyState,
                           NotBuilt, Tabs, Reason), Charts (NoData; Round C block 3 removed ColumnChart and BarRows), Modal, Confirm, Decision;
-                          D2a's: Layout (PageHeader, Card, HeroCard, KpiCard, Pill), Controls (FilterBar, DateRange,
+                          D2a's: Layout (PageHeader, Card, HeroCard, KpiCard, Pill), TileLink (QA-FIX2: a stat tile's link), Controls (FilterBar, DateRange,
                           FilterSelect, FilterSearch, SelectField, Segmented, Toggle, IconButton, DownloadMenu), icons;
                           D2b's charts/ (FlowArea, ModernBars, DonutList, IndiaMap: Round C block 3 names; drawing in lazy chunks, see charts.md)
 app/src/pages/            one component per page
@@ -322,6 +322,12 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
   you; Apply leave's own field errors; the Updates panel's cancellation; the policy card; 375 px pages of every role and the Settings page
   at 320 to 390 px; HR's inbox and "Waiting for HR"; the praise's local day on the Recognition wall; the audit log's new entries; the
   take-back dialog's words); B0 no page error; `tests/live/react/qafix.mjs`.
+- **qafix2 (QA-FIX2, clickable stat tiles, #50-#54, #58):** D the data (#50 days as dayText; the Waiting for approval line); X in node (the
+  grades seed and the notice code that reads it, no pay changed; the list cards' last change and uses; phones with no apostrophe in CSV and
+  .xlsx; Hide sensitive details by role and its audit event; each validation rule good and bad; the import's checks; Data quality's stored
+  failures; the seeded bank sets); B the dashboards' tiles (targets, role gating, keyboard, hover, dark, reduced motion, 375 px); M Master
+  data's cards, Data quality and Seed pack, the export dialog, the employee form's errors; I the idle sign-out on a fake clock (warning,
+  sign-out, activity, Stay signed in, two tabs, a sleeping tab, the setting, unsaved forms, an old page); `tests/live/react/qafix2.mjs`.
 - **QA-FIX decisions.** "Open" on the employee dashboard means exactly My requests' Pending tab (leave, corrections, claims, asset and IT
   requests still waiting for a decision), read from one list (`app/src/data/myRequests.js`) by the Open requests card, Needs you and the
   sidebar count. A date shown from a stored moment is its local calendar day (`data/day-text.js` `localDayOf`); a stored YYYY-MM-DD day
