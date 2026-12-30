@@ -308,7 +308,7 @@ if (ONLY.includes("M")) {
         await n.t.goto(N + "/pages/system/master-data.html"); await n.t.waitForLoadState("load"); await settle(n.t, 600);   // the Masters group opens on its own page
         for (const key of lists) {
           await n.t.locator(`#sidebar__nav a[href$="?list=${key}"]`).click(); await settle(n.t, 500);
-          const r = await n.t.evaluate((k) => ({ path: location.pathname, list: new URLSearchParams(location.search).get("list"), pressed: document.querySelector(`.md-card[data-list="${k}"]`)?.getAttribute("aria-pressed"),
+          const r = await n.t.evaluate((k) => ({ path: location.pathname, list: new URLSearchParams(location.search).get("list"), pressed: document.querySelector(`.md-card[data-list="${k}"]`)?.classList.contains("is-open") ? "true" : "false" /* RD2: QA-FIX2 D1 made the cards links; the open one is .is-open, no aria-pressed */,
             panel: Boolean(document.getElementById("md-panel")), active: document.querySelector("#sidebar__nav a.is-active")?.getAttribute("href") ?? "" }), key);
           if (r.path === "/pages/system/master-data.html" && r.list === key && r.pressed === "true" && r.panel && r.active.endsWith(`?list=${key}`)) opened++; else bad.push([key, r]);
         }
