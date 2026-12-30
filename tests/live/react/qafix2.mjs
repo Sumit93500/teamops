@@ -226,13 +226,16 @@ async function go(n, page, ms = 800) { await n.t.goto(N + (page.startsWith("/") 
 const tilesOf = (n) => n.t.evaluate(() => [...document.querySelectorAll("main [data-stat], main [data-kpi]")].filter((e) => !e.hidden).map((e) => {
   const a = e.querySelector(":scope > .tile-link");
   return { id: e.dataset.stat || e.dataset.kpi, link: e.classList.contains("is-link"), href: a?.getAttribute("href") ?? null, name: a?.getAttribute("aria-label") ?? null,
-    label: (e.querySelector(".stat__label, .ds-kpi__label")?.innerText ?? "").trim(), arrow: Boolean(e.querySelector(".tile-link__arrow")), cursor: getComputedStyle(e).cursor };
+    label: (e.querySelector(".rd-stat__label")?.textContent ?? e.querySelector(".stat__label, .ds-kpi__label")?.innerText ?? "").trim() /* RD1: the Admin home's tiles (Kit StatTile; its words, not the uppercase CSS) */, arrow: Boolean(e.querySelector(".tile-link__arrow")), cursor: getComputedStyle(e).cursor };
 }));
 const forbidden = (n) => n.t.evaluate(() => location.pathname.includes("errors/403") || /You don't have access to this page|You can't see /.test(document.querySelector("main")?.innerText ?? ""));
 const P = (p) => `/pages/${p}`;
 if (ONLY.includes("B")) {   // B: the dashboards' tiles (parts A-C)
 const DASH = {
-  admin: ["dashboard/admin.html", { approvals: P("requests/approvals-inbox.html?tab=pending"), total: P("users/users-list.html?status=current"), present: P("attendance/team-attendance.html?tab=present"), stock: P("inventory/stock-movements.html?stock=low") }],
+  // RD1: the Admin home's own tiles come first (the rhythm chips, People, Attendance this week, Off today), then its StatStrip as before
+  admin: ["dashboard/admin.html", { "chip-present": P("attendance/team-attendance.html?tab=present"), "chip-late": P("attendance/team-attendance.html?tab=late"), "chip-leave": P("attendance/team-attendance.html?tab=on-leave"),
+    "chip-notin": P("attendance/team-attendance.html?tab=not-in"), "tile-people": P("users/users-list.html?status=current"), week: P("attendance/team-attendance.html?tab=all"), "tile-off": P("attendance/team-attendance.html?tab=on-leave"),
+    approvals: P("requests/approvals-inbox.html?tab=pending"), total: P("users/users-list.html?status=current"), present: P("attendance/team-attendance.html?tab=present"), stock: P("inventory/stock-movements.html?stock=low") }],
   hr: ["dashboard/hr.html", { "on-leave": P("attendance/team-attendance.html?tab=on-leave"), pending: P("requests/approvals-inbox.html?tab=pending&type=leave"), joiners: P("users/users-list.html?status=current&joined=2026-12"),
     leaving: P("people/exits.html?view=leaving&month=2026-12"), exceptions: P("attendance/team-attendance.html?tab=exceptions") }],
   fin: ["dashboard/finance.html", { payroll: P("payroll/payroll-run.html"), reimbursements: P("finance/expenses.html?tab=approved"), tds: P("finance/tax-deductions.html"), "claims-waiting": P("requests/approvals-inbox.html?tab=pending&type=expense") }],
@@ -317,18 +320,18 @@ for (const who of ["admin", "hr", "fin", "emp", "mgr", "it"]) {
   };
   const first = await tabTo();
   const ring = await n.t.evaluate(() => { const a = document.activeElement, tile = a.closest("[data-stat]"); const s = getComputedStyle(tile); return { style: s.outlineStyle, width: s.outlineWidth, arrow: getComputedStyle(a.querySelector(".tile-link__arrow")).opacity }; });
-  check("B6a", "Tab reaches a tile's link; the tile draws the focus ring and its arrow shows", first === "approvals" && ring.style === "solid" && parseFloat(ring.width) >= 2 && ring.arrow === "1", j({ first, ring }));
+  check("B6a", "Tab reaches a tile's link; the tile draws the focus ring and its arrow shows (RD1: the first is the Present chip, was Approvals)", first === "chip-present" && ring.style === "solid" && parseFloat(ring.width) >= 2 && ring.arrow === "1", j({ first, ring }));
   await n.t.keyboard.press("Enter"); await sleep(n.t, 900);
   const afterEnter = await n.t.evaluate(() => location.pathname + location.search);
-  check("B6b", "Enter opens it (Approvals, Pending)", afterEnter === DASH.admin[1].approvals, afterEnter);
+  check("B6b", "Enter opens it (RD1: Present, the team's present view; was Approvals, Pending)", afterEnter === DASH.admin[1]["chip-present"], afterEnter);
   await go(n, "dashboard/admin.html", 1200);
   const second = await tabTo(1);
   await n.t.keyboard.press(" "); await sleep(n.t, 900);
   const afterSpace = await n.t.evaluate(() => location.pathname + location.search);
-  check("B6c", "Space opens the next one (Total employees: the users list, everyone not inactive)", second === "total" && afterSpace === DASH.admin[1].total, j({ second, afterSpace }));
+  check("B6c", "Space opens the next one (RD1: Late, the team's late view; was Total employees)", second === "chip-late" && afterSpace === DASH.admin[1]["chip-late"], j({ second, afterSpace }));
   // a tile's own number that opens its rows (FIN F26) stays its own button, above the link
   await go(n, "dashboard/admin.html", 1200);
-  const top = await n.t.evaluate(() => { const b = document.querySelector('[data-stat="approvals"] .stat__open'); if (!b) return "no button"; const r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest(".stat__open") === b; });
+  const top = await n.t.evaluate(() => { const b = document.querySelector('[data-stat="approvals"] .stat__open'); if (!b) return "no button"; b.scrollIntoView({ block: "center", behavior: "instant" });   /* RD1: the StatStrip sits below the Admin home's cards */ const r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest(".stat__open") === b; });
   check("B6d", "Waiting for approval: its number still opens its rows (the button is on top of the tile's link)", top === true, String(top));
   await n.ctx.close();
 }
@@ -495,7 +498,7 @@ if (ONLY.includes("M")) {
   const submit = async () => { await e.t.evaluate(() => document.querySelector("form button[type=submit]")?.scrollIntoView({ block: "center", behavior: "instant" })); await e.t.click("form button[type=submit]", { force: true }); await sleep(e.t, 500); };
   const state = (id) => e.t.evaluate((id) => ({ summary: document.getElementById("uf-errors")?.innerText.trim() ?? "", err: document.getElementById(`${id}-error`)?.innerText.trim() ?? "" }), id);
   const fill = async (sel, v) => { await e.t.evaluate((s) => document.querySelector(s)?.scrollIntoView({ block: "center", behavior: "instant" }), sel); await e.t.fill(sel, v, { force: true }); };
-  const goTo = async (label) => { await e.t.getByRole("button", { name: new RegExp(label) }).first().click({ force: true }).catch(() => {}); await sleep(e.t, 400); };
+  const goTo = async (label) => { await e.t.locator("main").getByRole("button", { name: new RegExp(label) }).first().click({ force: true }) /* RD1: inside main (the sidebar's stars are named "Pin <page>") */.catch(() => {}); await sleep(e.t, 400); };
   const steps = [];
   await goTo("Contact"); await fill("#phone", "98765 432101"); await submit(); steps.push(["phone", await state("phone")]);
   await goTo("Contact"); await fill("#phone", "+91 98765 43210");

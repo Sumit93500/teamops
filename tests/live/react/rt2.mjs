@@ -203,7 +203,7 @@ if (ONLY.includes("C")) {
 }
 
 // ---------------------------------------------------------------- S. the sidebar ----------------------------------------------------------------
-const PINS = { admin: 4, hr: 4, fin: 4, mgr: 4, emp: 4 };
+const PINS = { admin: 0, hr: 0, fin: 0, mgr: 0, emp: 0 };   // RD1: no default pins (the Pinned section shows once the person pins a page); was 4 each
 if (ONLY.includes("S")) {
   console.log("\n--- S. The sidebar ---");
   for (const who of ["admin", "hr", "fin", "mgr", "emp"]) {
@@ -214,27 +214,26 @@ if (ONLY.includes("S")) {
     const brand = await n.t.evaluate(() => { const e = document.querySelector(".sidebar__brand-name"); return e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1 && getComputedStyle(e).textOverflow !== "ellipsis"; });
     // ROUNDB: the person left the head for the user card at the foot (after the groups)
     const order = await n.t.evaluate(() => { const y = (s) => document.querySelector(s)?.getBoundingClientRect().top ?? -1; return [y(".sidebar__brand"), y(".sidebar .menu-search, .sidebar [role=search], .sidebar input"), y(".nav__pinned"), y(".sidebar .nav__section:not(.nav__pinned)"), y("#sidebar-user")]; });
-    check(`S1-${who}`, `${who}: 264 px, at most 11 groups (RT3: the module groups; was 7 areas), ${PINS[who]} pinned by default, the product name whole (ROUNDB: OfficeOS)`, Math.round(w) === 264 && groups <= 11 && pins.length === PINS[who] && brand, j({ w, groups, pins, brand }));
-    check(`S2-${who}`, `${who}: brand, Find a page, Pinned, the groups, then the person's card, top to bottom`, order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])), j(order));
+    check(`S1-${who}`, `${who}: 252 px (RD1; was 264), at most 11 groups (RT3: the module groups; was 7 areas), ${PINS[who]} pinned by default, the company's name whole (RD1; ROUNDB: OfficeOS)`, Math.round(w) === 252 && groups <= 11 && pins.length === PINS[who] && brand, j({ w, groups, pins, brand }));
+    const seq = order.filter((v, i) => !(i === 2 && v === -1));   // RD1: no Pinned section until the person pins a page
+    check(`S2-${who}`, `${who}: brand, Find a page, (Pinned, once something is pinned), the groups, then the person's card, top to bottom`, seq.length === 4 && seq.every((v, i) => v >= 0 && (i === 0 || v > seq[i - 1])), j(order));
     const open = await n.t.evaluate(() => [...document.querySelectorAll(".nav__group-fold")].filter((b) => b.getAttribute("aria-expanded") === "true").map((b) => b.closest(".nav__section").dataset.group));
     const cur = await n.t.evaluate(() => document.querySelector(".nav__item.is-active")?.closest(".nav__section")?.dataset.group ?? null);
     check(`S3-${who}`, `${who}: one group open, the current page's`, open.length <= 1 && (cur === null || open[0] === cur || open.length === 0), j({ open, cur }));
     const counts = await n.t.evaluate(() => [...document.querySelectorAll(".nav__group-fold")].every((b) => Number(b.querySelector(".nav__gcount").textContent) === b.closest(".nav__section").querySelectorAll(".nav__items .nav__item").length));
     check(`S4-${who}`, `${who}: each group's count pill is its number of pages`, counts);
     if (who === "hr") {
-      const folds = n.t.locator(".nav__group-fold[aria-expanded=false]");
-      const name = await folds.first().evaluate((b) => b.closest(".nav__section").dataset.group);
-      await folds.first().click(); await sleep(n.t, 400);
-      const after = await n.t.evaluate(() => [...document.querySelectorAll(".nav__group-fold")].filter((b) => b.getAttribute("aria-expanded") === "true").map((b) => b.closest(".nav__section").dataset.group));
-      check("S5", "opening a group closes the other (an accordion); a folded group's links are out of the Tab order (inert)", j(after) === j([name])
-        && (await n.t.evaluate(() => [...document.querySelectorAll(".nav__fold[data-folded] .nav__items")].every((x) => x.inert))), j(after));
+      // RD1: no accordion (design-ref: flat headings, every item shown): no fold buttons, no group's links out of the Tab order
+      const flat = await n.t.evaluate(() => ({ folds: document.querySelectorAll(".nav__group-fold").length, inert: document.querySelectorAll("#sidebar .nav__items[inert]").length,
+        shown: [...document.querySelectorAll("#sidebar__nav .nav__section:not(.nav__pinned) .nav__item")].every((a) => a.getBoundingClientRect().height > 0) }));
+      check("S5", "RD1: every group open (no accordion; was: opening a group closes the other), none of its links inert", flat.folds === 0 && flat.inert === 0 && flat.shown, j(flat));
       const star = n.t.locator(".nav__items:not([inert]) .nav__star[aria-pressed=false]").first();
       const label = await star.getAttribute("aria-label");
       await star.click(); await sleep(n.t, 300);
       const saved = await n.t.evaluate((id) => JSON.parse(localStorage.getItem(`officeos:pins:${id}`) ?? "null"), n.id);
-      check("S6", "the star pins a page for this person (stored, shown in Pinned)", Array.isArray(saved) && saved.length === 5 && (await n.t.locator(".nav__pin").count()) === 5 && /^Pin /.test(label ?? ""), j({ saved, label }));
+      check("S6", "the star pins a page for this person (stored, shown in Pinned; RD1: the first pin, was the fifth after 4 defaults)", Array.isArray(saved) && saved.length === 1 && (await n.t.locator(".nav__pin").count()) === 1 && /^Pin /.test(label ?? ""), j({ saved, label }));
       await n.t.locator(".nav__pinned .nav__star").last().click(); await sleep(n.t, 300);
-      check("S7", "its star again unpins it", (await n.t.locator(".nav__pin").count()) === 4);
+      check("S7", "its star again unpins it (RD1: and the Pinned section goes)", (await n.t.locator(".nav__pin").count()) === 0 && (await n.t.locator(".nav__pinned").count()) === 0);
       await n.t.keyboard.press("/"); await sleep(n.t, 300);
       const recent = await n.t.evaluate(() => document.activeElement?.closest(".sidebar") !== null);
       check("S8", "/ goes to Find a page", recent);
@@ -242,7 +241,7 @@ if (ONLY.includes("S")) {
       // the rail
       await n.t.locator("#sidebar-toggle").click(); await sleep(n.t, 500);
       const rail = await n.t.evaluate(() => ({ w: document.querySelector(".sidebar").getBoundingClientRect().width, firstPinned: document.querySelector(".sidebar__nav > .nav__section")?.classList.contains("nav__pinned") }));
-      check("S9", "collapsed it is a 76 px rail, pinned first", Math.round(rail.w) === 76 && rail.firstPinned, j(rail));
+      check("S9", "collapsed it is a 76 px rail (RD1: nothing pinned now, so the groups first; was pinned first)", Math.round(rail.w) === 76 && rail.firstPinned === false, j(rail));
       await SHOT(n.t, "S-rail");
       await n.t.locator("#sidebar-toggle").click(); await sleep(n.t, 300);
     }
@@ -260,10 +259,11 @@ if (ONLY.includes("S")) {
     await n.ctx.close();
   }
   const ph = await make("emp", { width: 412 }); await go(ph, HOME.emp);
-  await ph.t.locator(".topbar__menu-toggle").click(); await sleep(ph.t, 500);
-  const drawer = await ph.t.evaluate(() => ({ groups: document.querySelectorAll(".sidebar .nav__trigger").length, open: [...document.querySelectorAll(".sidebar .nav__trigger")].filter((b) => b.getAttribute("aria-expanded") === "true").length,
+  await ph.t.locator(".topbar__menu-toggle:visible, #bottom-more:visible" /* RD1: under 640 px the bottom bar's More opens the menu */).click(); await sleep(ph.t, 500);
+  // RD1: the groups are flat headings (no accordion): count the sections drawn; none folded
+  const drawer = await ph.t.evaluate(() => ({ groups: document.querySelectorAll(".sidebar .nav__section:not(.nav__recent):not(.nav__pinned)").length, open: document.querySelectorAll(".sidebar .nav__items[inert]").length,
     f: document.querySelector(".sidebar input")?.getBoundingClientRect().toJSON() }));
-  check("S11", "on a phone the drawer has the same groups, one open", drawer.groups > 0 && drawer.open <= 1, j(drawer));
+  check("S11", "on a phone the drawer has the same groups (RD1: all open, none folded; was one open)", drawer.groups > 0 && drawer.open === 0, j(drawer));
   await SHOT(ph.t, "S-drawer-412");
   await ph.ctx.close();
 }
@@ -302,7 +302,8 @@ if (ONLY.includes("D")) {
   for (const [who, page] of pages) {
     const n = await make(who); await go(n, page);
     await n.t.locator('.topbar button[aria-label="Appearance"]').click().catch(() => {}); await sleep(n.t, 300);
-    const white = await n.t.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => {
+    // RD1 (design-ref): the card surface is white in light mode (--card #fff): flagged only where --card isn't white
+    const white = await n.t.evaluate(() => /^#fff(fff)?$/i.test(getComputedStyle(document.documentElement).getPropertyValue("--card").trim()) ? [] : [...document.querySelectorAll("body *")].filter((e) => {
       const s = getComputedStyle(e), r = e.getBoundingClientRect();
       return r.width > 10 && r.height > 10 && s.visibility !== "hidden" && /^rgba?\(255, 255, 255(, 1)?\)$/.test(s.backgroundColor) && !e.closest("svg");
     }).map((e) => `${e.tagName.toLowerCase()}.${String(e.className).split(" ").slice(0, 2).join(".")}`));

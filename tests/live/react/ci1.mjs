@@ -135,6 +135,7 @@ async function as(n, who) {
 }
 async function go(n, page, who) {
   if (who) await as(n, who);
+  await n.t.evaluate(() => { try { localStorage.setItem("officeos:last-activity", String(Date.now())); } catch { /* not a page yet */ } }).catch(() => {});   // RD1: the clock jumps hours; QA-FIX2's idle sign-out (15 min) would end the session
   await n.t.goto(N + (page.startsWith("/") ? page : "/pages/" + page)); await n.t.waitForLoadState("load");
   await n.t.evaluate(() => document.fonts.ready); await sleep(n.t, 450);
 }
@@ -317,8 +318,9 @@ if (ONLY.includes("E")) {
   for (const [who, page] of [["admin", "dashboard/admin.html"], ["hr", "dashboard/hr.html"], ["fin", "dashboard/finance.html"], ["emp", DASH], ["mgr", DASH]]) {
     const n = await make(who);
     await go(n, page);
-    const count = await n.t.locator('[data-tile="todo"]').count();
-    if (count) { await n.t.click('[data-tile="todo"]'); await sleep(n.t, 700); }
+    const todoSel = who === "admin" ? '#sidebar a.nav__item[href="/pages/tasks/my-todo.html"]' : '[data-tile="todo"]';   // RD1: the Admin home has no Do next; its My to-do is the sidebar's
+    const count = await n.t.locator(todoSel).count();
+    if (count) { await n.t.click(todoSel); await sleep(n.t, 700); }
     check(`E1.${who}`, "one My to-do pill; one click opens the to-do list", count === 1 && new URL(n.t.url()).pathname === "/pages/tasks/my-todo.html", n.t.url());
     await n.ctx.close();
   }

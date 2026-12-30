@@ -85,6 +85,7 @@ import { itemFlags, movedUpNotices } from "../data/approvalRoutes.js";   // MG1
 import { markNoticeRead as markMovedRead, todayLocal } from "../../../assets/js/data/approvers.js";
 import { decisionNotices, itNoticeSentence, helpdeskNoticeSentence, settlementNoticeSentence } from "../data/decisionNotices.js";   // FIN (28)
 import { UpdatesFeed } from "./bellFeed.jsx";   // FIN (F27)
+import { remindersFor, markReminderRead } from "../../../assets/js/data/attendance-reminders.js";   // RD1 (F3)
 import { pageUrl, IT_REQUEST, MY_TODO, ANNOUNCEMENTS, DOCUMENTS } from "../routes.js";
 
 const INBOX = pageUrl("requests/approvals-inbox.html");
@@ -357,7 +358,9 @@ function BellPanel({ onClose }) {
   // FIN (F27, 28): the decisions on their own requests (read once, data/decisionNotices.js), what moved up, IT, tasks and helpdesk, as one feed
   const decided = useData(() => decisionNotices(getCurrentUserId(), { unreadOnly: true }), []);
   const me = getCurrentUserId();
+  const nudged = useData(() => remindersFor(getCurrentUserId(), { unreadOnly: true }), []);   // RD1 (F3): attendance reminders (in-app only)
   const feedItems = [
+    ...pick(nudged).map((n) => ({ key: `ar-${n.id}`, cat: "attendance", text: `Reminder from ${n.byName}: you haven't checked in yet today.`, at: n.at, href: pageUrl("attendance/my-attendance.html"), attrs: { "data-attendance-reminder": n.id }, onRead: () => { markReminderRead(me, n.id); bump(); } })),
     ...decided.map((n) => ({ key: n.key, cat: n.cat, text: n.text, at: n.at, href: n.page, attrs: { "data-decision-notice": n.key }, onRead: () => { markMovedRead(me, n.key); bump(); } })),
     ...moved.map((n) => ({ key: n.key, cat: "other", text: `${n.text}.`, at: null, href: n.page, attrs: { "data-moved-notice": n.key }, onRead: () => { markMovedRead(me, n.key); bump(); } })),
     ...updates.map((n) => ({ key: `it-${n.id}`, cat: "assets", text: itNoticeSentence(me, n), at: n.at, href: `${pageUrl(IT_REQUEST)}?id=${n.requestId}`, attrs: { "data-notice": n.id }, onRead: () => { markNoticeRead(me, n.id); bump(); } })),

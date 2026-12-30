@@ -17,7 +17,8 @@ import { syncTaskNotices, taskNoticesFor } from "../../../assets/js/data/tasks-s
 import { syncAnnouncementNotices, announcementNoticesFor } from "../../../assets/js/data/announcements.js";   // SD1
 import { bump } from "../data/bus.js";
 import { movedUpNotices } from "../data/approvalRoutes.js";   // MG1
-import { decisionNotices } from "../data/decisionNotices.js";   // FIN (28): decisions on their own requests
+import { decisionNotices } from "../data/decisionNotices.js";
+import { remindersFor } from "../../../assets/js/data/attendance-reminders.js";   // RD1 (F3): attendance reminders, in-app only   // FIN (28): decisions on their own requests
 import { useData, useSession, signOutNow } from "../data/hooks.js";
 import { pageUrl, ABOUT, APPEARANCE, HELP } from "../routes.js";
 import { COMPANY } from "../data/company.js";
@@ -92,9 +93,10 @@ function Bell() {
   const rc = useData(() => recNews(userId).length, [userId]);   // RC1: interviews, scorecards due and hiring decisions
   const pn = useData(() => payNews(userId).length, [userId]);   // PY2: failed payments, approved settlements
   const wn = useData(() => wishNews(userId), [userId]);   // CE1: wishes on their wall
+  const ar = useData(() => remindersFor(userId, { unreadOnly: true }).length, [userId]);   // RD1 (F3): "please check in" reminders not yet read
   const open = useBellOpen();
   // SD2: a wiggle, once, when the count of new things goes up (not on the first draw)
-  const total = n + u + t + a + e + dc + rm + dn + hd + pf + sv + rc + pn + wn, seen = useRef(null), [wiggle, setWiggle] = useState(false);
+  const total = n + u + t + a + e + dc + rm + dn + hd + pf + sv + rc + pn + wn + ar, seen = useRef(null), [wiggle, setWiggle] = useState(false);
   useEffect(() => {
     const before = seen.current; seen.current = total;
     if (before === null || total <= before) return undefined;
@@ -105,13 +107,13 @@ function Bell() {
     return () => window.clearTimeout(timer);
   }, [total]);
   // F2: no bell for someone with no approvals inbox (it only said it wasn't available); SD1: unless they have something new to read
-  if (!inbox && !(n || u || t || a || e || rm || dn || hd || pf || sv || rc || pn || wn)) return null;   // OX1: a checklist task counts too
+  if (!inbox && !(n || u || t || a || e || rm || dn || hd || pf || sv || rc || pn || wn || ar)) return null;   // OX1: a checklist task counts too
   // The list of what waits, and each item's card (ui/ApprovalCard.jsx, round 13b: drawn on <body> by the shell's CardHost).
   // F1: open or not is one store (useBellOpen), so aria-expanded / -controls always say what's on screen.
   const onClick = (e) => toggleBellPanel(e.currentTarget);
   return (
     <button className={`topbar__icon-btn topbar__icon-btn--dot${wiggle ? " m-wiggle" : ""}`} type="button" aria-haspopup="dialog" aria-expanded={String(open)} aria-controls={open ? "bell-panel" : undefined}
-      aria-label={`Waiting for you: ${n}${u ? `, ${u} new ${u === 1 ? "update" : "updates"} on your IT requests` : ""}${t ? `, ${t} new ${t === 1 ? "update" : "updates"} on your tasks` : ""}${a ? `, ${a} new ${a === 1 ? "announcement" : "announcements"}` : ""}${e ? `, ${e} of your requests moved up` : ""}${rm ? `, ${rm} ${rm === 1 ? "reminder" : "reminders"}` : ""}${dn ? `, ${dn} ${dn === 1 ? "document" : "documents"} to read` : ""}${hd ? `, ${hd} helpdesk ${hd === 1 ? "update" : "updates"}` : ""}${pf ? `, ${pf} new in performance` : ""}${sv ? `, ${sv} ${sv === 1 ? "survey" : "surveys"} to answer` : ""}${rc ? `, ${rc} recruitment ${rc === 1 ? "update" : "updates"}` : ""}${pn ? `, ${pn} payroll ${pn === 1 ? "update" : "updates"}` : ""}${wn ? `, ${wn} ${wn === 1 ? "wish" : "wishes"} for you` : ""}`} title={`Waiting for you: ${n}${u ? `, ${u} new ${u === 1 ? "update" : "updates"} on your IT requests` : ""}`} data-waiting={n > 0 || u > 0 || a > 0 || e > 0 || rm > 0 || dn > 0 || hd > 0 || pf > 0 || sv > 0 || rc > 0 || wn > 0 ? "" : undefined}
+      aria-label={`Waiting for you: ${n}${u ? `, ${u} new ${u === 1 ? "update" : "updates"} on your IT requests` : ""}${t ? `, ${t} new ${t === 1 ? "update" : "updates"} on your tasks` : ""}${a ? `, ${a} new ${a === 1 ? "announcement" : "announcements"}` : ""}${e ? `, ${e} of your requests moved up` : ""}${rm ? `, ${rm} ${rm === 1 ? "reminder" : "reminders"}` : ""}${dn ? `, ${dn} ${dn === 1 ? "document" : "documents"} to read` : ""}${hd ? `, ${hd} helpdesk ${hd === 1 ? "update" : "updates"}` : ""}${pf ? `, ${pf} new in performance` : ""}${sv ? `, ${sv} ${sv === 1 ? "survey" : "surveys"} to answer` : ""}${rc ? `, ${rc} recruitment ${rc === 1 ? "update" : "updates"}` : ""}${pn ? `, ${pn} payroll ${pn === 1 ? "update" : "updates"}` : ""}${wn ? `, ${wn} ${wn === 1 ? "wish" : "wishes"} for you` : ""}${ar ? `, ${ar} attendance ${ar === 1 ? "reminder" : "reminders"}` : ""}`} title={`Waiting for you: ${n}${u ? `, ${u} new ${u === 1 ? "update" : "updates"} on your IT requests` : ""}`} data-waiting={n > 0 || u > 0 || a > 0 || e > 0 || rm > 0 || dn > 0 || hd > 0 || pf > 0 || sv > 0 || rc > 0 || wn > 0 || ar > 0 ? "" : undefined}
       onClick={onClick}><Icon d={BELL} /></button>
   );
 }

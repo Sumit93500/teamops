@@ -328,6 +328,17 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
   failures; the seeded bank sets); B the dashboards' tiles (targets, role gating, keyboard, hover, dark, reduced motion, 375 px); M Master
   data's cards, Data quality and Seed pack, the export dialog, the employee form's errors; I the idle sign-out on a fake clock (warning,
   sign-out, activity, Stay signed in, two tabs, a sleeping tab, the setting, unsaved forms, an old page); `tests/live/react/qafix2.mjs`.
+- **rd1 (RD1, the redesign foundation, sidebar, workspace tabs, Admin home):** U the pure rules in node (`app/src/data/rhythm.js`:
+  arrivals, not in yet, chips, trends with gaps, week bars, filters, payroll steps; `app/src/shell/tabList.js`: tab keys, max 8, dirty
+  tabs kept, close and the neighbour, restore); R the data layer on the seed (attendance reminders: who may nudge, overdue only, once per
+  30 minutes, one audit row; the payroll state; joined this month); B the pages (every widget on real data, every link openable, the
+  chips against Team attendance, F1-F8 on the page, Nudge and the person's bell, inline Approve against the Approvals page, Today / Week
+  kept per session, Live on focus, the tabs, the sidebar 252 / 76 per person and RT3's gating for five roles, the phone's bar and sheet,
+  contrast for six accents light and dark, reduced motion); screenshots to `test-artifacts/rd1/`; `tests/live/react/rd1.mjs`.
+- **RD1 files.** `components/Kit.jsx` (the shared pieces), `ui/AdminHome.jsx` (the Admin home), `data/rhythm.js` (pure) and
+  `data/rhythmData.js` (its reads), `shell/BottomBar.jsx` (the phone's bar), `shell/tabList.js` (the tabs' rules), `shell/dirtyState.js`
+  (unsaved changes, shared by the guards and the tabs), `design/rd1.css` (tokens and the look, imported last); in assets/js the additive
+  `data/attendance-reminders.js`. See [design.md](design.md) RD1 and [redesign-inventory.md](redesign-inventory.md).
 - **QA-FIX decisions.** "Open" on the employee dashboard means exactly My requests' Pending tab (leave, corrections, claims, asset and IT
   requests still waiting for a decision), read from one list (`app/src/data/myRequests.js`) by the Open requests card, Needs you and the
   sidebar count. A date shown from a stored moment is its local calendar day (`data/day-text.js` `localDayOf`); a stored YYYY-MM-DD day

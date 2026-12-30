@@ -101,6 +101,7 @@ async function make(who, { width = 1280, theme = "light", clock = `${VIEW}T10:00
   return n;
 }
 async function go(n, page, ms = 500) {
+  await n.t.evaluate(() => { try { localStorage.setItem("officeos:last-activity", String(Date.now())); } catch { /* not a page yet */ } }).catch(() => {});   // RD1: the clock jumps hours; QA-FIX2's idle sign-out (15 min) would end the session
   await n.t.goto(N + "/pages/" + page); await n.t.waitForLoadState("load");
   await n.t.evaluate(() => document.fonts.ready); await sleep(n.t, ms);
 }
@@ -323,6 +324,7 @@ if (ONLY.includes("W")) {
   check("W3", "the check-in moment: one ripple from the button and the numbers flash once (hb-flash, 900 ms, opacity); then it rests at 0h 00m worked today",
     moment.on && j(moment.flash) === j(["hb-flash", 900, 1]) && moment.ripple === "hb-ripple" && !moment.ring && !inn.moment && inn.time?.v === "0h 00m" && inn.time.cap === "worked today" && !inn.running.includes("hb-flash"), j({ moment, time: inn.time }));
   // later: the page opens with 3 h worked, the numbers count up once
+  await n.t.evaluate((at) => localStorage.setItem("officeos:last-activity", String(at)), Date.parse(`${VIEW}T13:00:00+05:30`));   // RD1 setup only: QA-FIX2's idle sign-out reads the 3 h jump as idle
   await n.ctx.clock.setFixedTime(new Date(`${VIEW}T13:00:00+05:30`));
   await n.t.goto(N + "/pages/" + LANDING.emp);
   const seen = await n.t.evaluate(() => new Promise((done) => { const s = []; const t0 = performance.now(); const step = () => { const r = document.querySelector("#dash-hello .hb-time__v"); if (r && s.at(-1) !== r.textContent) s.push(r.textContent); if (performance.now() - t0 < 1600) requestAnimationFrame(step); else done(s); }; requestAnimationFrame(step); }));

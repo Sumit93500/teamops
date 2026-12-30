@@ -24,6 +24,8 @@ import Nova from "../nova/Nova.jsx";   // NOVA: the assistant
 import { FallbackBack } from "./BackLink.jsx";   // RT2
 import OpenTabs from "./OpenTabs.jsx";   // Round B
 import IdleGuard from "./IdleGuard.jsx";   // QA-FIX2 (#58): sign out after the Settings idle time
+import { setDirty as shareDirty, onDiscard } from "./dirtyState.js";   // RD1 (F9): the tabs' amber dot and "Discard changes?"
+import BottomBar from "./BottomBar.jsx";   // RD1: the phone's tab bar and More sheet
 
 // The pages that are a step inside another page (ui/phone.js DETAIL_PAGES): at 560px and under the back arrow takes the
 // menu button's place and goes to the breadcrumb's parent (from the page's HTML, at build time).
@@ -43,7 +45,11 @@ function ActiveGuard({ page }) {
   const [dirty, setDirty] = useState(false);
   const confirm = useConfirm();
   const active = true;
-  useEffect(() => { setDirty(false); }, [page]);
+  const discarded = useRef(false);   // RD1: Discard on a tab lets the next navigation through without asking again
+  useEffect(() => { setDirty(false); discarded.current = false; }, [page]);
+  useEffect(() => { shareDirty(dirty); }, [dirty]);
+  useEffect(() => onDiscard(() => { discarded.current = true; setDirty(false); }), []);
+  useEffect(() => () => shareDirty(false), []);
   useEffect(() => {
     if (!active) return undefined;
     const onInput = (e) => {
@@ -56,7 +62,7 @@ function ActiveGuard({ page }) {
     document.addEventListener("submit", clear, true); document.addEventListener("click", clear, true);
     return () => { document.removeEventListener("input", onInput, true); document.removeEventListener("change", onInput, true); document.removeEventListener("submit", clear, true); document.removeEventListener("click", clear, true); };
   }, [active, page]);
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => active && dirty && (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search));
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => active && dirty && !discarded.current && (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search));
   useEffect(() => {
     if (blocker.state !== "blocked") return;
     confirm({ message: "Leave without saving?\nWhat you've entered will be lost.", confirmLabel: "Leave", cancelLabel: "Stay", danger: true })
@@ -113,12 +119,14 @@ export function ShellFrame({ page, title, back, children }) {
     const stops = [...document.querySelectorAll("#sidebar .sidebar__nav a, #sidebar .sidebar__nav button")].filter((e) => e.getClientRects().length > 0);
     (stops.find((e) => e.matches(".nav__item.is-active")) ?? stops[0])?.focus();
     const onClick = (e) => {
-      if (document.getElementById("sidebar").contains(e.target) || toggleRef.current.contains(e.target)) return;
+      if (document.getElementById("sidebar").contains(e.target) || toggleRef.current.contains(e.target) || e.target.closest?.("#bottom-more")) return;   // RD1: More toggles it itself
       setDrawerOpen(false);
-      if (window.getComputedStyle(toggleRef.current).display === "none") return;
+      if (window.getComputedStyle(toggleRef.current).display === "none" && !document.getElementById("bottom-more")) return;
       e.preventDefault(); e.stopPropagation();
     };
-    const onKey = (e) => { if (e.key === "Escape") { setDrawerOpen(false); toggleRef.current.focus(); } };
+    // RD1: under 640 px the menu opens from the bottom bar's More, which then takes the focus back
+    const opener = () => (window.getComputedStyle(toggleRef.current).display === "none" ? document.getElementById("bottom-more") ?? toggleRef.current : toggleRef.current);
+    const onKey = (e) => { if (e.key === "Escape") { setDrawerOpen(false); opener().focus(); } };
     document.addEventListener("click", onClick, true);
     document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("click", onClick, true); document.removeEventListener("keydown", onKey); };
@@ -133,6 +141,7 @@ export function ShellFrame({ page, title, back, children }) {
         <main className="content" id="main" data-page={page}><FallbackBack />{children}</main>
         <PoweredBy />
       </div>
+      <BottomBar page={page} openMore={() => setDrawerOpen((o) => !o)} moreOpen={drawerOpen} />{/* RD1: under 640 px */}
       <CardHost />
       <Nova />
       <DirtyGuard page={page} />

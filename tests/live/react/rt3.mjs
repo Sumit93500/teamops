@@ -142,9 +142,11 @@ const scan = (light) => {
   probe.remove();
   const blur = (l) => { const nums = l.replace(/rgba?\([^)]*\)/, "").match(/-?[\d.]+px/g) ?? []; return Number.parseFloat(nums[2] ?? "0"); };
   const f = { W: [], B: [], S: [], P: [], T: [], X: [], U: [] };
+  // RD1 (design-ref): the card surface is white in light mode (--card #fff); a white surface is flagged only where --card isn't white
+  const cardWhite = /^#fff(fff)?$/i.test(getComputedStyle(document.documentElement).getPropertyValue("--card").trim());
   for (const e of [...document.querySelectorAll("body *")].filter((x) => !x.closest("svg") && vis(x))) {
     const s = getComputedStyle(e), bg = rgba(s.backgroundColor);
-    if (bg && bg[0] === 255 && bg[1] === 255 && bg[2] === 255 && bg[3] >= 0.9) f.W.push(where(e));
+    if (!cardWhite && bg && bg[0] === 255 && bg[1] === 255 && bg[2] === 255 && bg[3] >= 0.9) f.W.push(where(e));
     for (const [k, v, w] of [["color", s.color, 1], ["bg", s.backgroundColor, 1], ["border-top", s.borderTopColor, s.borderTopWidth], ["border-right", s.borderRightColor, s.borderRightWidth], ["border-bottom", s.borderBottomColor, s.borderBottomWidth], ["border-left", s.borderLeftColor, s.borderLeftWidth]]) {
       if (k.startsWith("border") && Number.parseFloat(w) === 0) continue;
       const c = rgba(v); if (OLD.some((o) => near(c, o))) f.B.push(`${where(e)} ${k} ${v}`);
@@ -297,8 +299,8 @@ if (ONLY.includes("O")) {
   await p.t.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight)); await sleep(p.t, 300);
   const scrolled = await spot();
   check("O1", "412 (RT4a): the Nova button floats at the bottom right (56 px, out of the top bar) over an 88 px band; scrolled to the end nothing to press is under it",
-    top.w === 56 && !top.inBar && top.right >= 8 && top.bottom >= 8 && top.band === "88px" && !scrolled.inBar && scrolled.hit.length === 0, j({ top, scrolled }));
-  await p.t.click(".topbar__menu-toggle"); await sleep(p.t, 500);
+    top.w === 56 && !top.inBar && top.right >= 8 && top.bottom >= 8 && top.band === "150px" /* RD1: 88 px + the phone's bottom bar (62); was 88px */ && !scrolled.inBar && scrolled.hit.length === 0, j({ top, scrolled }));
+  await p.t.click(".topbar__menu-toggle:visible, #bottom-more:visible" /* RD1: under 640 px the bottom bar's More opens the menu */); await sleep(p.t, 500);
   check("O2", "412: the drawer hides it while open", await p.t.evaluate(() => getComputedStyle(document.querySelector(".nova-launch")).visibility === "hidden"));
   await SHOT(p.t, "o-nova-412"); await p.ctx.close();
   const d = await make("hr", { width: 1280 }); await go(d, "leave/team-leave.html");

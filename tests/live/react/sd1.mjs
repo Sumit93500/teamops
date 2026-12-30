@@ -102,28 +102,22 @@ if (ONLY.includes("N")) {
   for (const who of Object.keys(want)) {
     await go(n, LANDING[who], who);
     const g = await groups(n.t);
-    check(`N1.${who}`, `${WHO[who][0]}: the groups they may open, in order; empty ones not drawn`, j(g) === j(["Pinned" /* RT2: the pinned pages come first */, ...want[who]]), j(g));
+    check(`N1.${who}`, `${WHO[who][0]}: the groups they may open, in order; empty ones not drawn`, j(g) === j([...want[who]] /* RD1: no Pinned until the person pins a page (RT2: the pinned pages came first) */), j(g));
   }
   await go(n, LANDING.emp, "emp");
   const home = await n.t.evaluate(() => [...document.querySelectorAll('[data-group="Home"] .nav__item')].map((a) => a.textContent.trim()));
   check("N2", "Home: Dashboard and My to-do (no Approvals for someone with none); fixed open, with no fold button", j(home) === j(["Dashboard", "My to-do"]) && !(await n.t.$('[data-group="Home"] .nav__group-fold')), j(home));
-  // RT3 (behaviour; RT2 kept nothing): still one group open (an accordion), Home fixed open apart; the page's own group opens on arrival, and on a
-  // Home page the group the person last opened by hand opens, kept per person ("officeos:nav-open:<employee id>")
-  const state = () => n.t.evaluate(() => Object.fromEntries([...document.querySelectorAll("#sidebar__nav .nav__section")].filter((s) => s.querySelector(".nav__group-fold")).map((s) => [s.dataset.group, s.querySelector(".nav__group-fold").getAttribute("aria-expanded") === "true"])));
-  const heading = (g) => n.t.locator(`[data-group="${g}"] .nav__group-fold`).click().then(() => sleep(n.t, 200));
-  const opened = (s) => Object.keys(s).filter((g) => s[g]);
-  const s0 = await state();
-  await heading("Me"); const s1 = await state();
-  await heading("Me"); const s2 = await state();
-  await heading("People"); await heading("Me"); const s1b = await state();
-  await go(n, LANDING.emp, "emp"); const s3 = await state();
-  const kept = await n.t.evaluate(() => localStorage.getItem("officeos:nav-open:EMP-1105"));
-  check("N3", "one group open: Me's heading opens it, again folds it; People then Me leaves only Me; back on the dashboard Me is open again, kept for the person", opened(s0).length === 0 && j(opened(s1)) === j(["Me"]) && opened(s2).length === 0 && j(opened(s1b)) === j(["Me"]) && j(opened(s3)) === j(["Me"]) && kept === "\"Me\"", j([opened(s0), opened(s1), opened(s2), opened(s1b), opened(s3), kept]));
+  // RD1 (design-ref): no accordion: every group drawn open under its heading, no fold buttons; the page you're on is highlighted in its group
+  const flat = async () => n.t.evaluate(() => ({ folds: document.querySelectorAll("#sidebar__nav .nav__group-fold").length, inert: document.querySelectorAll("#sidebar__nav .nav__items[inert]").length,
+    hidden: [...document.querySelectorAll("#sidebar__nav .nav__section .nav__item")].filter((a) => !a.getBoundingClientRect().height).length, active: document.querySelector("#sidebar__nav .nav__item.is-active")?.closest(".nav__section")?.dataset.group ?? null }));
+  const f0 = await flat();
+  check("N3", "RD1: every group open (no accordion, no fold buttons, no link inert or hidden); was one group open at a time", f0.folds === 0 && f0.inert === 0 && f0.hidden === 0, j(f0));
   await go(n, LANDING.mgr, "mgr");
-  check("N4", "another person's sidebar isn't changed by it: on their dashboard no group is open", opened(await state()).length === 0, j(await state()));
+  const f1 = await flat();
+  check("N4", "RD1: the same for another person (nothing kept per person to fold)", f1.folds === 0 && f1.hidden === 0, j(f1));
   await go(n, "attendance/requests.html", "emp");
-  const cur = await n.t.evaluate(() => document.querySelector('[data-group="Time"] .nav__group-fold').getAttribute("aria-expanded"));
-  check("N5", "the group of the page you're on opens by itself, the only one open (it wins over the kept Me)", j(opened(await state())) === j(["Time"]) && cur === "true", j([await state(), cur]));
+  const f2 = await flat();
+  check("N5", "the group of the page you're on holds the highlighted item (RD1: every group open; was: it opens by itself)", f2.active === "Time" && f2.folds === 0, j(f2));
   await n.ctx.close();
 }
 
@@ -200,11 +194,11 @@ if (ONLY.includes("C")) {
     await go(n, LANDING[who], who);
     const g = await text(n.t, "#dash-greeting"), dt = await text(n.t, "#dash-date");
     const tl = await tiles(n.t);
-    check(`C1.${who}`, `${WHO[who][0]}: the greeting by office time and the date in words`, g === `Good morning, ${WHO[who][0].split(" ")[0]}` && dt === "Friday, 27 Nov 2026", `${g} | ${dt}`);
+    check(`C1.${who}`, `${WHO[who][0]}: the greeting by office time and the date in words`, g === `Good morning, ${WHO[who][0].split(" ")[0]}` && (who === "admin" ? dt?.toLowerCase() === "friday, 27 nov 2026" /* RD1: the Admin home's eyebrow is set in capitals */ : dt === "Friday, 27 Nov 2026"), `${g} | ${dt}`);
     // SD2 (ONE ACTION, ONE PLACE): a tile whose page Needs you, the hero or a card already offers is left out, so Do next holds the
     // role's main pages that aren't offered above, in order; sd2.mjs C checks every main page stays one click away
     const mains = [...TOP[who], ...(["mgr", "it"].includes(who) ? TOP.emp : [])];   // a manager and the IT person are employees too
-    check(`C2.${who}`, `${WHO[who][0]}: Do next holds only the role's main pages, none twice`, tl.length > 0 && tl.every(([k]) => mains.includes(k)) && new Set(tl.map(([k]) => k)).size === tl.length, j(tl.map(([k]) => k)));
+    check(`C2.${who}`, `${WHO[who][0]}: Do next holds only the role's main pages, none twice${who === "admin" ? " (RD1: the Admin home has no Do next)" : ""}`, who === "admin" ? tl.length === 0 : tl.length > 0 && tl.every(([k]) => mains.includes(k)) && new Set(tl.map(([k]) => k)).size === tl.length, j(tl.map(([k]) => k)));
     const bad = [];
     for (const [k, href] of tl) { await n.t.goto(N + href); await n.t.waitForLoadState("load"); await sleep(n.t, 250); if (/403|login/.test(path_(n.t))) bad.push(k); }
     check(`C3.${who}`, `${WHO[who][0]}: each tile opens its page in one click (no 403)`, bad.length === 0, j(bad));
@@ -216,7 +210,9 @@ if (ONLY.includes("C")) {
   check("C6", "the employee's key numbers are kept", await n.t.evaluate(() => ["present", "balance", "payslip", "requests"].every((k) => document.querySelector(`[data-stat="${k}"]`))));
   await go(n, LANDING.admin, "admin");
   const att = await n.t.evaluate(() => ({ title: document.querySelector("#dash-waiting")?.innerText.split("\n")[0] ?? null, n: document.querySelector("#dash-waiting [data-waiting-item]") ? document.querySelectorAll("#dash-waiting [data-waiting-item]").length : 0, needs: [...document.querySelectorAll("#dash-attention [data-attention]")].map((li) => li.dataset.attention) }));
-  check("C7", "the Admin's approvals waiting, in words: under the greeting (FIN A4), not repeated in Needs you", /Waiting for your decision/.test(att.title ?? "") && att.n >= 1 && !att.needs.includes("approvals"), j(att));
+  // RD1: the Admin home's Needs you card holds the approvals waiting (inline Approve / Review); its other rows never repeat them
+  const rd1n = await n.t.evaluate(() => document.querySelectorAll("#needs-you [data-need]").length);
+  check("C7", "the Admin's approvals waiting: RD1, in Needs you's own rows (was the block under the greeting, FIN A4), not repeated in its other rows", rd1n >= 1 && !att.needs.includes("approvals"), j({ ...att, rd1n }));
   check("C8", "no My tasks card any more (its counts are the tiles and Needs you)", !(await n.t.evaluate(() => !!document.querySelector("#tasks-card"))));
   // a tile shows only when its page opens for that person: Finance with salary and tax access taken away (overrides on the record)
   await n.t.evaluate(() => { const box = JSON.parse(localStorage.getItem("officeos:users")); const k = box.records.find((x) => x.id === "EMP-1008"); k.denyPermissions = ["salary:view", "tax:view"]; localStorage.setItem("officeos:users", JSON.stringify(box)); });

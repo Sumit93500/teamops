@@ -213,8 +213,10 @@ react-prefs,react,live,"A1's harness (msedge, headless): the one appearance stor
 react-py1,react,live,"PY1's harness (bundled Chromium, headless): Payroll inputs (PF and ESI, overtime, advances, one-time items, referral …",1,64,0,FIN
 react-py2,react,live,"PY2's harness (bundled Chromium, headless): the Payment tab of the run page, bank files, the payslip's ""Paid on"", fin…",1,66,0,FIN
 react-qafix,react,live,"QA-FIX: the 29 Dec UAT findings #35-#49 (notes/qa-wip), small checks by meaning, in node and on the page",1,38,0,QA-FIX
+react-qafix2,react,live,"QA-FIX2: clickable stat tiles, ISO dates in messages (#50), the Waiting for approval tile's wording",,,,
 react-qf1,react,live,"QF1's harness (msedge, headless): Mark attendance without the location, and My to-do in Do next on every role's dashb…",1,61,0,FIN
 react-rc1,react,live,"RC1's harness (bundled Chromium, headless): Recruitment, My openings, one opening and its board, one candidate, inter…",1,110,0,FIN
+react-rd1,react,live,"RD1: the redesign foundation, the sidebar and rail, the workspace tabs (F9), the Admin home and its live attendance w…",,,,
 react-req,react,live,req.mjs: a page round's parity harness (built by mk-harness.py from att.mjs,1,71,0,QA-FIX
 react-rest,react,live,rest.mjs: a page round's parity harness (built by mk-harness.py from att.mjs,1,17,0,FIN
 react-roundb,react,live,"Round B's harness (bundled Chromium, headless): RT4c (the sidebar's head and user card, the open-page tabs, the table…",1,88,0,QA-FIX

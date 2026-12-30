@@ -1,39 +1,37 @@
-// The sidebar: Round B's head (the OfficeOS mark and name, a link to the Dashboard, the role chip, the collapse button), the menu
-// search, the sections from config/nav.js (only the items this person may see; a one-page section is a plain link), and ONE user card at
-// the foot (avatar, name, email, sign-out icon; the avatar alone in the rail, with the same menu), then the copyright line. Above 820px a section's button opens a flyout beside it,
-// on hover (with delays), click, tap or the keyboard; at 820px and below the sections expand in place, one at a time, and
-// the drawer opens on the section of the page you're on. Links go through the router.
-// S1: above 820px the sidebar collapses (the rail, as above) or expands (every item with its label under its group's
-// heading, no flyouts): the toggle under the mark (shell/navWide.js keeps the choice; design/sidebar.css).
-// SD1: the groups are by area (shell/appNav.js SD1_GROUPS). In the expanded sidebar each group's heading folds it, kept per person
-// (shell/navFolds.js); the group of the page you're on is always open. A menu search above the groups ("Find a page", "/" or Ctrl+/)
-// lists the pages you may open that match; arrows move, Enter opens, Esc clears. In the rail the shortcut goes to the top bar's search.
+// The sidebar (RD1, the redesign; design-ref/sidebar-*-full.png and sidebar-*-rail.png):
+//   the head      the company's mark and name, the person's office (small), a link to Home; the collapse button
+//   Jump to...    the menu search (SD1's Find a page: "/" or Ctrl+/; Ctrl K stays on the top bar's search)
+//   the groups    RT3's groups (shell/appNav.js RT3_GROUPS) as small uppercase headings, every item in place with its line icon; no folding,
+//                 no pins. The page shown: a soft accent tint, a 3.5 px accent bar on the left edge, the icon and words in the accent.
+//                 Counts only where the app already counts (Approvals: what waits for this person to decide).
+//   the account   one card at the foot: the face, the name, the role and a chevron; it opens the account menu (My account, Sign out)
+// Collapsed (the rail, 76 px): icons only, the same bar on the page shown, a label chip on hover and keyboard focus (Esc hides it), a red
+// dot where a count is; the groups are divided by a line. The choice is kept per person (shell/navWide.js). Items, their order, labels and
+// who sees them are exactly as before (navItemVisible: permission, then scope). At 820 px and below this is the drawer; under 640 px the
+// phone's More sheet (shell/BottomBar.jsx), which also lists the recent pages.
 import { COPYRIGHT } from "../data/legal.js";   // PL1
 import "../design/pl1.css";   // PL1: the copyright line
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { APP_NAV as NAV, APP_OTHER_PAGES, openable } from "./appNav.js";
 import { can } from "../../../assets/js/core/rbac.js";
-import { ICONS, SECTION_ICONS } from "../../../assets/js/ui/icons.js";
+import { ICONS } from "../../../assets/js/ui/icons.js";
 import { managesAnyone, pendingFor } from "../../../assets/js/data/expenses-store.js";
 import { isManager as hasReports } from "../../../assets/js/data/reporting.js";
+import { officeOf } from "../../../assets/js/data/offices-store.js";
 import { waitingCount } from "../data/waiting.js";
 import { useData, useSession, signOutNow } from "../data/hooks.js";
 import { pageUrl, MASTER_DATA } from "../routes.js";
-import { useMedia, RAIL, inRail as railWidth, initialsFrom } from "./media.js";
+import { initialsFrom, useMedia } from "./media.js";
 import { useNavWide, setWide } from "./navWide.js";
-import { useFolded, setFolded, rememberedOpen, rememberOpen } from "./navFolds.js";   // RT3: rememberedOpen
-import { PRODUCT } from "../data/company.js";
-import { OfficeMark } from "./Brand.jsx";   // Round B: the product's mark in the head
-import { avatarClass } from "../../../assets/js/ui/leave-view.js";   // Round B: the user card's initials on the person's colour
+import { COMPANY } from "../data/company.js";
+import { CompanyMark } from "./Brand.jsx";
+import { avatarClass } from "../../../assets/js/ui/leave-view.js";
 import "../design/navfind.css";   // SD1
-import { motionMs } from "../ui/motion.js";   // SD2
 import { recentPages } from "./backNav.js";   // RT2: the last 5 pages visited, first
-import { savedPins, togglePin, usePinsVersion } from "./navPins.js";   // RT2: the Pinned list
-import { defaultPins } from "../ui/dashConfig.js";
-import { GROUP_DOM } from "./pageLook.js";
+import { savedPins, togglePin, usePinsVersion } from "./navPins.js";   // RT2: the Pinned list (RD1: shown once the person pins a page)
 
-const OPEN_MS = 120, CLOSE_MS = 250, EDGE = 8;
+const EDGE = 8;
 // CI1: where the sidebar was scrolled to (kept here, so even a sidebar drawn again starts there), and the one reveal rule: the current page's item is
 // scrolled into view ONLY when it is out of view (never when it is already seen), by a plain jump, so rapid clicks can't queue animations.
 export const NAV_SCROLL = { top: 0 };
@@ -44,10 +42,9 @@ export function revealActive(scroller) {
   if (r.top < b.top) scroller.scrollTop -= b.top - r.top + EDGE;
   else if (r.bottom > b.bottom) scroller.scrollTop += r.bottom - b.bottom + EDGE;
 }
-// The flyouts work only in the collapsed rail (S1: expanded lists every item in place).
-const inRail = () => railWidth() && !document.documentElement.hasAttribute("data-nav-wide");
 const CHEVRON_LEFT = "M15 18l-6-6 6-6", CHEVRON_RIGHT = "M9 18l6-6-6-6", CHEVRON_DOWN = "M6 9l6 6 6-6";
 const FIND = "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-3.5-3.5";
+const HOUSE = "M3 10.5 12 3l9 7.5M5 9.5V20h5v-6h4v6h5V9.5";
 const STAR = "M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.8l-5.25 2.8 1-5.8L3.5 9.7l5.9-.9z";
 export const SIGN_OUT_ICON = "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9";
 
@@ -79,7 +76,6 @@ function MenuSearch({ userId, role, inputRef }) {
   const [closed, setClosed] = useState(false);   // RT2: Esc closed the list; typing or a new focus opens it again
   const pages = useData(() => findablePages(userId, role), [userId, role?.key]);
   const query = q.trim().toLowerCase();
-  // RT2: the recent pages first (only pages this person may open: they come from findablePages); with nothing typed, only them
   const recent = focused ? recentPages().map((h) => pages.find((p) => p.href === h)).filter(Boolean).slice(0, 5) : [];
   const rank = (list) => [...list.filter((p) => recent.includes(p)), ...list.filter((p) => !recent.includes(p))];
   const hits = query ? rank(pages.filter((p) => p.label.toLowerCase().includes(query) || p.group.toLowerCase().includes(query))).slice(0, 8) : recent;
@@ -94,7 +90,7 @@ function MenuSearch({ userId, role, inputRef }) {
     <div className="nav__find" role="search">
       <label className="nav__find-box">
         <Icon d={FIND} />
-        <input ref={inputRef} type="search" id="menu-search" placeholder="Find a page" aria-label="Find a page in the menu" value={q} autoComplete="off"
+        <input ref={inputRef} type="search" id="menu-search" placeholder="Jump to…" aria-label="Find a page in the menu" value={q} autoComplete="off"
           role="combobox" aria-expanded={String(listing)} aria-controls="menu-search-results" aria-autocomplete="list"
           aria-activedescendant={hits[active] ? `menu-hit-${active}` : undefined}
           onChange={(e) => { setQ(e.target.value); setActive(0); setClosed(false); }} onKeyDown={onKeyDown}
@@ -115,12 +111,10 @@ function MenuSearch({ userId, role, inputRef }) {
   );
 }
 
-// Round B (RT4c): ONE user card at the foot: the initials on the person's colour, the name, the work email (cut short with an ellipsis; the
-// whole of it on hover, and on a tap or Enter) and a sign-out icon button. In the rail only the avatar shows; pressing it (or the avatar in
-// the card) opens the same small menu: who is signed in, My account, Sign out. Esc closes it and gives focus back.
+// RD1: ONE account card at the foot: the face, the name, the role and a chevron; pressing it opens the account menu (who is signed in,
+// My account, Sign out). In the rail only the face shows, with the same menu. Esc closes it and gives focus back.
 function UserCard({ user, userId, role, onSignOut }) {
   const [menu, setMenu] = useState(false);
-  const [full, setFull] = useState(false);
   const faceRef = useRef(null), menuRef = useRef(null);
   useEffect(() => {
     if (!menu) return undefined;
@@ -137,16 +131,15 @@ function UserCard({ user, userId, role, onSignOut }) {
   const email = user.email ?? "";
   return (
     <div className="sidebar__user" id="sidebar-user">
-      <button type="button" className={`${avatarClass(userId)} sidebar__user-face`} ref={faceRef} aria-haspopup="menu" aria-expanded={String(menu)}
-        aria-controls={menu ? "sidebar-user-menu" : undefined} aria-label={`${user.name}: account menu`} data-label={user.name} onClick={() => setMenu((m) => !m)}>
-        {initialsFrom(user.name)}
+      <button type="button" className="sidebar__user-card" ref={faceRef} aria-haspopup="menu" aria-expanded={String(menu)}
+        aria-controls={menu ? "sidebar-user-menu" : undefined} aria-label={`${user.name}, ${role?.label ?? ""}: account menu`} data-label={user.name} onClick={() => setMenu((m) => !m)}>
+        <span className={`${avatarClass(userId)} sidebar__user-face`} aria-hidden="true">{initialsFrom(user.name)}</span>
+        <span className="sidebar__user-text">
+          <strong className="sidebar__user-name">{user.name}</strong>
+          {role && <span className="sidebar__role" id="sidebar-role">{role.label}</span>}
+        </span>
+        <Icon d={CHEVRON_DOWN} />
       </button>
-      <span className="sidebar__user-text">
-        <strong className="sidebar__user-name">{user.name}</strong>
-        <span className={`sidebar__user-email${full ? " is-full" : ""}`} id="sidebar-user-email" title={email} tabIndex={0} role="button" aria-expanded={String(full)}
-          aria-label={`Work email: ${email}`} onClick={() => setFull((f) => !f)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setFull((f) => !f); } }}>{email}</span>
-      </span>
-      <button type="button" className="sidebar__user-out" id="sidebar-signout" aria-label="Sign out" title="Sign out" onClick={onSignOut}><Icon d={SIGN_OUT_ICON} /></button>
       {menu && (
         <div className="sidebar__user-menu" id="sidebar-user-menu" role="menu" aria-label={user.name} ref={menuRef} onKeyDown={onMenuKey}>
           <div className="sidebar__user-who" role="none">
@@ -165,24 +158,11 @@ function UserCard({ user, userId, role, onSignOut }) {
 export default function Sidebar({ page, drawerOpen, closeDrawer }) {
   const { user, role, userId } = useSession();
   const navigate = useNavigate();
-  const rail = useMedia(RAIL);
   const wide = useNavWide();
-  const folded = useFolded(userId);
   // RT3: a master list opened from the sidebar (?list=) is the item highlighted, not the hub
   const { search } = useLocation(), listParam = page === MASTER_DATA ? new URLSearchParams(search).get("list") : null;
-  // SD2: the sliding marker and the group that has just opened
-  const placeMarker = () => {
-    const m = markerRef.current, nav = navRef.current;
-    if (!m || !nav) return;
-    const item = [...nav.querySelectorAll(".nav__item.is-active")].find((a) => a.getClientRects().length > 0 && a.offsetParent !== null);
-    const base = m.offsetParent;
-    if (!item || !base) { m.classList.remove("is-on"); return; }
-    const r = item.getBoundingClientRect(), b = base.getBoundingClientRect();
-    m.style.height = `${Math.round(r.height)}px`;
-    m.style.transform = `translate(${Math.round(r.left - b.left + base.scrollLeft)}px, ${Math.round(r.top - b.top + base.scrollTop)}px)`;
-    m.classList.add("is-on");
-  };
-  useLayoutEffect(() => { placeMarker(); });   // eslint-disable-line react-hooks/exhaustive-deps
+  const sidebarRef = useRef(null), navRef = useRef(null), findRef = useRef(null);
+  const [tipsOff, setTipsOff] = useState(false);   // RD1: Esc hides the rail's label chip until the pointer or focus moves
   useLayoutEffect(() => {   // CI1: restore the scroll, and keep remembering it
     const side = sidebarRef.current;
     if (!side) return undefined;
@@ -191,60 +171,29 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
     side.addEventListener("scroll", on, { passive: true });
     return () => side.removeEventListener("scroll", on);
   }, []);
-  useLayoutEffect(() => { revealActive(sidebarRef.current); }, [page, folded, wide]);   // CI1: only when out of view
-  useEffect(() => {
-    const nav = navRef.current, on = () => placeMarker();
-    nav?.addEventListener("scroll", on, { passive: true }); window.addEventListener("resize", on);
-    return () => { nav?.removeEventListener("scroll", on); window.removeEventListener("resize", on); };
-  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
-  const markerRef = useRef(null);
-  const [opening, setOpening] = useState(null);
-  const unfold = (name, fold) => {
-    setAcc(fold ? null : name);
-    rememberOpen(userId, fold ? null : name);   // RT3: per person
-    const ms = fold ? 0 : motionMs("--dur") + motionMs("--dur-fast") + (motionMs("--dur") ? 200 : 0);   // RT2: + the rows' 200 ms stagger
-    if (!ms) return;
-    setOpening(name);
-    window.setTimeout(() => setOpening((o) => (o === name ? null : o)), ms);
-  };
-  const findRef = useRef(null);
+  useLayoutEffect(() => { revealActive(sidebarRef.current); }, [page, wide]);   // CI1: only when out of view
   const sections = useData(() => NAV.map((group, index) => {
     const items = group.items.filter((item) => navItemVisible(item, userId, role?.key));
     return { group, index, items };
   }).filter((s) => s.items.length), [userId, role?.key]);
   const waiting = useData(() => waitingCount(userId, role?.key), [userId, role?.key]);
-
-  const listHref = listParam && sections.some((s) => s.items.some((i) => i.href === `${MASTER_DATA}?list=${listParam}`)) ? `${MASTER_DATA}?list=${listParam}` : null;
-  const activeHref = listHref ?? page;
-  const currentIndex = sections.find((s) => s.items.some((item) => navItemHref(item, role) === activeHref))?.index ?? null;
-  // RT2: one group open at a time in the expanded sidebar; the group holding the current page opens by itself
-  // RT3: Home is always open (not collapsible); on a Home page, or one in no group, the group the person last opened by hand opens
-  const currentGroup = sections.find((s) => s.index === currentIndex)?.group.group ?? null;
-  const fixedGroup = (name) => NAV.find((g) => g.group === name)?.fixed === true;
-  const pickOpen = () => (currentGroup && !fixedGroup(currentGroup) ? currentGroup : (() => { const r = rememberedOpen(userId); return r && sections.some((s) => s.group.group === r && !s.group.fixed) ? r : null; })());
-  const [acc, setAcc] = useState(pickOpen);
-  useEffect(() => { setAcc(pickOpen()); }, [currentGroup, page, userId]);   // eslint-disable-line react-hooks/exhaustive-deps
-  // RT2: Pinned: what the person pinned, else their role's first 4 Do next pages that are in their sidebar
+  const site = useData(() => (userId ? officeOf(userId)?.name ?? "" : ""), [userId]);
+  // RT2's pinning, kept (RD1): the star on a row (shown on hover or focus) pins the page for this person (shell/navPins.js). The Pinned
+  // section shows only once the person has pinned a page: no default pins, so a new person's sidebar is the design-ref's.
   const pinsV = usePinsVersion();
-  const byHref = new Map(sections.flatMap((s) => s.items.map((i) => [navItemHref(i, role), i])));
-  const saved = savedPins(userId);
-  const pins = (saved ?? defaultPins(role?.key, hasReports(userId)).filter((h) => byHref.has(h)).slice(0, 4)).filter((h) => byHref.has(h));
   void pinsV;
+  const byHref = new Map(sections.flatMap((s) => s.items.map((i) => [navItemHref(i, role), i])));
+  const pins = (savedPins(userId) ?? []).filter((h) => byHref.has(h));
   const pinStar = (href, label) => (
     <button type="button" className={`nav__star${pins.includes(href) ? " is-on" : ""}`} aria-pressed={String(pins.includes(href))}
       aria-label={`${pins.includes(href) ? "Unpin" : "Pin"} ${label}`} title={pins.includes(href) ? "Unpin" : "Pin to the top"}
       onClick={(e) => { e.preventDefault(); e.stopPropagation(); togglePin(userId, href, pins); }}><Icon d={STAR} /></button>
   );
-  const [open, setOpen] = useState(null);
-  const navRef = useRef(null), sidebarRef = useRef(null);
-  const timers = useRef({ open: 0, close: 0 }), focusFirst = useRef(false), pointer = useRef({});
-  const listsInPlace = rail && wide;   // the expanded sidebar: every group in place, folding by its heading
+  const phone = useMedia("(max-width: 639px)");
+  const recent = useData(() => (user ? recentPages().map((h) => findablePages(userId, role).find((p) => p.href === h)).filter(Boolean).slice(0, 5) : []), [userId, role?.key, page]);
 
-  // fit(): the rail starts with none open; the drawer opens on the current page's section (not a one-page one).
-  useEffect(() => {
-    const current = sections.find((s) => s.index === currentIndex);
-    setOpen(!rail && current && current.items.length > 1 ? currentIndex : null);
-  }, [rail, wide, currentIndex]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const listHref = listParam && sections.some((s) => s.items.some((i) => i.href === `${MASTER_DATA}?list=${listParam}`)) ? `${MASTER_DATA}?list=${listParam}` : null;
+  const activeHref = listHref ?? page;
 
   // SD1: "/" (outside a field) and Ctrl+/ go to the menu search; in the collapsed rail, to the top bar's search instead.
   useEffect(() => {
@@ -266,87 +215,19 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
-  // An open flyout sits beside its button, moved up if it would run off the window; keyboard opening focuses its first link.
-  useLayoutEffect(() => {
-    if (open === null) return;
-    const section = navRef.current?.querySelector(`[data-section="${open}"]`);
-    const trigger = section?.querySelector(".nav__trigger"), panel = section?.querySelector(".nav__panel");
-    if (!panel) return;
-    panel.style.top = "";
-    if (inRail()) {
-      const room = window.innerHeight - panel.offsetHeight - EDGE;
-      panel.style.top = `${Math.max(EDGE, Math.min(trigger.getBoundingClientRect().top, room))}px`;
-    }
-    if (focusFirst.current) { focusFirst.current = false; panel.querySelector("a")?.focus(); }
-  }, [open]);
-
-  // A click outside, the sidebar's scroll or a resize closes the rail's flyout.
-  useEffect(() => {
-    const closeRail = (e) => { if (inRail() && !(e.type === "click" && navRef.current?.contains(e.target))) setOpen(null); };
-    const sidebar = sidebarRef.current;
-    document.addEventListener("click", closeRail);
-    sidebar?.addEventListener("scroll", closeRail);
-    window.addEventListener("resize", closeRail);
-    return () => { document.removeEventListener("click", closeRail); sidebar?.removeEventListener("scroll", closeRail); window.removeEventListener("resize", closeRail); };
-  }, []);
-
-  const clear = () => { window.clearTimeout(timers.current.open); window.clearTimeout(timers.current.close); };
-  const sectionOf = (n) => n.closest?.(".nav__section");
-  const indexOf = (section) => (section ? Number(section.dataset.section) : null);
-
-  const onPointerOver = (e) => {
-    if (e.pointerType !== "mouse" || !inRail()) return;
-    clear();
-    const section = sectionOf(e.target);
-    if (section?.querySelector(".nav__trigger")) timers.current.open = window.setTimeout(() => setOpen(indexOf(section)), OPEN_MS);
-    else timers.current.close = window.setTimeout(() => setOpen(null), CLOSE_MS);
-  };
-  const onPointerOut = (e) => {
-    if (e.pointerType !== "mouse" || !inRail() || navRef.current.contains(e.relatedTarget)) return;
-    window.clearTimeout(timers.current.open);
-    timers.current.close = window.setTimeout(() => setOpen(null), CLOSE_MS);
-  };
-  const onTrigger = (e, index) => {
-    clear();
-    const isOpen = open === index;
-    // A mouse has already opened it by hovering, so its click keeps it open. Touch and keyboard toggle.
-    if (isOpen && inRail() && e.detail > 0 && pointer.current[index] === "mouse") return;
-    if (isOpen) setOpen(null);
-    else { if (inRail() && e.detail === 0) focusFirst.current = true; setOpen(index); }
-  };
-  const onKeyDown = (e) => {
-    if (!inRail()) return;
-    const panel = e.target.closest(".nav__section:not(.nav__section--single) .nav__panel");
-    if (panel) {
-      const links = [...panel.querySelectorAll("a")], i = links.indexOf(e.target);
-      const go = { ArrowDown: links[(i + 1) % links.length], ArrowUp: links[(i - 1 + links.length) % links.length], Home: links[0], End: links[links.length - 1] }[e.key];
-      if (go) { e.preventDefault(); go.focus(); }
-      else if (e.key === "Escape" || e.key === "ArrowLeft") { e.preventDefault(); setOpen(null); sectionOf(panel).querySelector(".nav__trigger").focus(); }
-      return;
-    }
-    const all = [...navRef.current.querySelectorAll(".nav__trigger, .nav__section--single a")], i = all.indexOf(e.target);
-    if (i < 0) return;
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault(); setOpen(null);
-      all[(i + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length].focus();
-    } else if (e.key === "ArrowRight" && e.target.matches(".nav__trigger")) {
-      e.preventDefault(); focusFirst.current = true; setOpen(indexOf(sectionOf(e.target)));
-    } else if (e.key === "Escape") setOpen(null);
-  };
-  const onFocusOut = (e) => { if (inRail() && !navRef.current.contains(e.relatedTarget) && document.hasFocus()) setOpen(null); };
-
   const home = role?.landing ?? "auth/login.html";
   return (
-    <aside className={`sidebar${drawerOpen ? " is-open" : ""}`} id="sidebar" ref={sidebarRef}
-      onClick={(e) => { if (e.target.closest("a")) closeDrawer(); }}>
-      {/* Round B (RT4c): the OfficeOS mark and the product's name, a link to the Dashboard (tab one), and the role as a small chip; the
-          rail shows the mark only. The company's name left the sidebar (it stays on About, payslips, documents and printed pages). */}
+    <aside className={`sidebar sidebar--rd1${drawerOpen ? " is-open" : ""}${tipsOff ? " tips-off" : ""}`} id="sidebar" ref={sidebarRef}
+      onClick={(e) => { if (e.target.closest("a")) closeDrawer(); }}
+      onKeyDown={(e) => { if (e.key === "Escape" && !e.defaultPrevented) setTipsOff(true); }} onPointerMove={() => tipsOff && setTipsOff(false)} onFocus={() => tipsOff && setTipsOff(false)}>
       <div className="sidebar__head">
-        <Link className="sidebar__brand" to={pageUrl(home)} title={`${PRODUCT}: Dashboard`} aria-label={`${PRODUCT}, go to the Dashboard`} data-home-link="">
-          <OfficeMark />
-          <span className="sidebar__brand-name">{PRODUCT}</span>
+        <Link className="sidebar__brand" to={pageUrl(home)} title={`${COMPANY.name}: Home`} aria-label={`${COMPANY.name}, go to Home`} data-home-link="">
+          <CompanyMark className="brand-mark sidebar__logo" />
+          <span className="sidebar__brand-text">
+            <span className="sidebar__brand-name">{COMPANY.shortName}</span>{/* RD1: the short name (Settings, "for small places"); the title has the whole name */}
+            {site && <small className="sidebar__site" id="sidebar-site">{site}</small>}
+          </span>
         </Link>
-        {role && <span className="sidebar__role" id="sidebar-role">{role.label}</span>}
         {/* S1: collapse / expand (desktop only; hidden in the phone's drawer) */}
         <button type="button" className="sidebar__toggle" id="sidebar-toggle" aria-label={wide ? "Collapse sidebar" : "Expand sidebar"} aria-expanded={String(wide)}
           aria-controls="sidebar__nav" data-label={wide ? undefined : "Expand sidebar"} onClick={() => setWide(!wide)}>
@@ -354,20 +235,28 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
         </button>
       </div>
       {user && <MenuSearch userId={userId} role={role} inputRef={findRef} />}
-      <nav className="sidebar__nav" id="sidebar__nav" aria-label="Main navigation" ref={navRef}
-        onPointerOver={onPointerOver} onPointerOut={onPointerOut} onKeyDown={onKeyDown} onBlur={onFocusOut}
-        onPointerDown={(e) => { const t = e.target.closest(".nav__trigger"); if (t) pointer.current[indexOf(sectionOf(t))] = e.pointerType; }}>
+      <nav className="sidebar__nav" id="sidebar__nav" aria-label="Main navigation" ref={navRef}>
+        {phone && recent.length > 0 && (   /* RD1: in the phone's More sheet only; the desktop sidebar starts with Home */
+          <div className="nav__section nav__recent" data-group="Recent">
+            <div className="nav__group-title" id="nav-recent-title">Recent</div>
+            <div className="nav__items" role="group" aria-labelledby="nav-recent-title">
+              {recent.map((p) => (
+                <div className="nav__row" key={p.href}><Link className="nav__item nav__item--recent" to={pageUrl(p.href)} data-label={p.label}><Icon d={ICONS.clock ?? ICONS.default} />{p.label}</Link></div>
+              ))}
+            </div>
+          </div>
+        )}
         {pins.length > 0 && (
           <div className="nav__section nav__pinned" data-section="pinned" data-group="Pinned">
             <div className="nav__group-title nav__pinned-title" id="nav-pinned-title">Pinned</div>
-            <div className="nav__pins" role="group" aria-labelledby="nav-pinned-title">
+            <div className="nav__items nav__pins" role="group" aria-labelledby="nav-pinned-title">
               {pins.map((h) => {
                 const item = byHref.get(h), count = item.countWaiting && waiting > 0 ? String(waiting) : null;
                 return (
                   <div className="nav__row" key={h}>
-                    <Link className={`nav__pin${h === page ? " is-active" : ""}`} to={pageUrl(h)} data-label={item.label} data-pin={h} aria-label={count ? `${item.label} ${count}` : item.label}
-                      data-count-waiting={item.countWaiting ? "" : undefined}>
-                      <Icon d={item.iconPath ?? ICONS[item.icon] ?? ICONS.default} /><span className="nav__pin-label">{item.label}</span>
+                    <Link className={`nav__item nav__pin${h === activeHref ? " is-active" : ""}${count ? " has-count" : ""}`} to={pageUrl(h)} data-label={item.label} data-pin={h}
+                      aria-label={count ? `${item.label} ${count}` : undefined} data-count-waiting={item.countWaiting ? "" : undefined}>
+                      <Icon d={item.href === "@landing" ? HOUSE : item.iconPath ?? ICONS[item.icon] ?? ICONS.default} /><span className="nav__label">{item.label}</span>
                       {count && <span className="nav__count">{count}</span>}
                     </Link>
                     {pinStar(h, item.label)}
@@ -377,60 +266,29 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
             </div>
           </div>
         )}
-        {sections.map(({ group, index, items }) => {
-          const single = items.length === 1;
-          const current = index === currentIndex;
-          const fixed = group.fixed === true;   // RT3: Home: always open, no fold button
-          const isFolded = listsInPlace && !single && !fixed && group.group !== acc;
-          const pinnedOpen = fixed && !rail;   // RT3: in the phone drawer Home is always open, with no fold button
-          const groupSolid = !group.iconPath;  // RT3: the new group icons are line drawings
-          void folded;
-          return (
-            <div key={index} data-section={index} data-group={group.group}
-              className={`nav__section${single ? " nav__section--single" : ""}${current ? " is-current" : ""}${open === index || pinnedOpen ? " is-open" : ""}${isFolded ? " is-folded" : ""}${fixed ? " nav__section--fixed" : ""}`}
-              data-dom={single ? GROUP_DOM[group.group] ?? "accent" : undefined}>
-              {!single && !pinnedOpen && (
-                <button type="button" className="nav__trigger" data-label={group.group} aria-label={group.group}
-                  aria-expanded={String(open === index)} aria-controls={`nav-panel-${index}`} onClick={(e) => onTrigger(e, index)}>
-                  <Icon d={group.iconPath ?? SECTION_ICONS[group.icon]} solid={groupSolid} /><span className="nav__trigger-label">{group.group}</span>
-                </button>
-              )}
-              <div className="nav__panel" id={single ? undefined : `nav-panel-${index}`}>
-                {single || !listsInPlace ? <div className="nav__group-title">{group.group}</div> : fixed ? (
-                  <div className="nav__group-title nav__group-fixed" id={`nav-title-${index}`}>
-                    <span className="nav__gtile" data-dom={GROUP_DOM[group.group] ?? "accent"} aria-hidden="true"><Icon d={group.iconPath ?? SECTION_ICONS[group.icon]} solid /></span>
-                    <span className="nav__gname">{group.group}</span>
+        {sections.map(({ group, index, items }) => (
+          <div key={index} data-section={index} data-group={group.group} className={`nav__section${items.some((i) => navItemHref(i, role) === activeHref) ? " is-current" : ""}`}>
+            <div className="nav__group-title" id={`nav-title-${index}`}>{group.group}</div>
+            <div className="nav__items" id={`nav-items-${index}`} role="group" aria-labelledby={`nav-title-${index}`}>
+              {items.map((item) => {
+                const href = navItemHref(item, role), active = href === activeHref;
+                const count = item.countWaiting && waiting > 0 ? String(waiting) : null;
+                const icon = item.href === "@landing" ? HOUSE : item.iconPath ?? ICONS[item.icon] ?? ICONS.default;
+                return (
+                  <div className="nav__row" key={href}>
+                    <Link className={`nav__item${active ? " is-active" : ""}${count ? " has-count" : ""}`} to={pageUrl(href)}
+                      aria-current={active ? "page" : undefined} data-label={item.label} aria-label={count ? `${item.label} ${count}` : undefined}
+                      data-count-waiting={item.countWaiting ? "" : undefined}>
+                      <Icon d={icon} /><span className="nav__label">{item.label}</span>
+                      {count && <span className="nav__count">{count}</span>}
+                    </Link>
+                    {pinStar(href, item.label)}
                   </div>
-                ) : (
-                  <button type="button" className="nav__group-title nav__group-fold" aria-expanded={String(!isFolded)} aria-controls={`nav-items-${index}`}
-                    onClick={() => unfold(group.group, !isFolded)}>
-                    <span className="nav__gtile" data-dom={GROUP_DOM[group.group] ?? "accent"} aria-hidden="true"><Icon d={group.iconPath ?? SECTION_ICONS[group.icon]} solid={groupSolid} /></span>
-                    <span className="nav__gname">{group.group}</span><span className="nav__gcount" aria-hidden="true">{items.length}</span><Icon d={CHEVRON_DOWN} />
-                  </button>
-                )}
-                <div className="nav__fold" data-folded={isFolded ? "" : undefined}>
-                <div className={`nav__items${opening === group.group ? " is-opening" : ""}`} id={`nav-items-${index}`} inert={isFolded || undefined}>
-                  {items.map((item) => {
-                    const href = navItemHref(item, role), active = href === activeHref;
-                    return (
-                      <div className="nav__row" key={href}>
-                      <Link className={`nav__item${active ? " is-active" : ""}`} to={pageUrl(href)}
-                        aria-current={active ? "page" : undefined} data-label={single ? item.label : undefined}
-                        data-count-waiting={item.countWaiting ? "" : undefined}>
-                        <Icon d={single ? group.iconPath ?? SECTION_ICONS[group.icon] : item.iconPath ?? ICONS[item.icon] ?? ICONS.default} solid={single && groupSolid} />{item.label}
-                        {item.countWaiting && waiting > 0 && <span className="nav__count">{String(waiting)}</span>}
-                      </Link>
-                      {listsInPlace && !single && pinStar(href, item.label)}
-                      </div>
-                    );
-                  })}
-                </div>
-                </div>
-              </div>
+                );
+              })}
             </div>
-          );
-        })}
-        <span className="nav__indicator" ref={markerRef} aria-hidden="true" />
+          </div>
+        ))}
       </nav>
       {user && <UserCard user={user} userId={userId} role={role} onSignOut={() => { signOutNow(); navigate(pageUrl("auth/login.html")); }} />}
       <p className="sidebar__copy" id="sidebar-copyright">{COPYRIGHT}</p>

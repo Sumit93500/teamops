@@ -88,7 +88,7 @@ const row = (t) => t.evaluate(() => {
   const nav = document.querySelector("#open-tabs"), s = nav?.querySelector(".otabs__strip"); if (!s) return null;
   const nb = nav.getBoundingClientRect(), sb = s.getBoundingClientRect(), pad = Number.parseFloat(getComputedStyle(nav).paddingRight);
   const act = s.querySelector(".otab.is-active")?.getBoundingClientRect();
-  return { chevron: Boolean(nav.querySelector("#tab-options")), flag: nav.hasAttribute("data-overflow"), over: s.scrollWidth > s.clientWidth + 1, gap: Math.round(nb.right - pad - sb.right),
+  return { chevron: Boolean(nav.querySelector("#tab-options")), flag: nav.hasAttribute("data-overflow"), over: s.scrollWidth > s.clientWidth + 1, gap: Math.round(nb.right - pad - sb.right - (nav.querySelector(".otabs__hint") ? nav.querySelector(".otabs__hint").getBoundingClientRect().width + Number.parseFloat(getComputedStyle(nav).columnGap || "0") : 0)),   /* RD1: less the "Home stays pinned" hint at the row's end (design-ref) */
     fade: [s.classList.contains("fade-l"), s.classList.contains("fade-r")], mask: getComputedStyle(s).maskImage || getComputedStyle(s).webkitMaskImage, height: Math.round(nb.height),
     activeIn: act ? act.left >= sb.left - 1 && act.right <= sb.right + 1 : null, n: nav.querySelectorAll(".otab").length };
 });
@@ -132,7 +132,7 @@ if (ONLY.includes("M")) {
   const a = await make({ width: 1440 });
   await go(a, DASH, 600);
   for (const p of PAGES.slice(0, 4)) await go(a, p);   // 5 tabs, my-attendance shown
-  const keys0 = await keysOf(a.t), raw0 = await a.t.evaluate((k) => localStorage.getItem(k), `officeos:tabs:${AARAV}`);
+  const keys0 = await keysOf(a.t), raw0 = await a.t.evaluate((k) => sessionStorage.getItem(k), `officeos:tabs:${AARAV}`);   // RD1 (F9): the tabs are kept for the session
   // right-click
   await a.t.click(`#open-tabs .otab[data-tab="${PAGES[0]}"] .otab__link`, { button: "right" }); await sleep(a.t, 200);
   const rc = await menuOf(a.t);
@@ -170,10 +170,11 @@ if (ONLY.includes("M")) {
   await a.t.click(`#open-tabs .otab[data-tab="${PAGES[2]}"] .otab__link`, { button: "right" }); await sleep(a.t, 200);
   await a.t.click("#tab-menu-all"); await sleep(a.t, 800);
   const all = { tabs: await tabsOf(a.t), at: await here(a.t) };
-  const keys1 = await keysOf(a.t), raw1 = JSON.parse((await a.t.evaluate((k) => localStorage.getItem(k), `officeos:tabs:${AARAV}`)) ?? "null");
+  const keys1 = await keysOf(a.t), raw1 = JSON.parse((await a.t.evaluate((k) => sessionStorage.getItem(k), `officeos:tabs:${AARAV}`)) ?? "null");   // RD1 (F9)
   check("M7", "Close all tabs: only the Dashboard stays, and it is shown", j(all.tabs) === j([DASH]) && all.at === DASH, j(all));
-  check("M8", "nothing new stored: the same officeos: keys, the tabs record in its old shape ({ version: 1, tabs: [{ page, to, title, used }] })",
-    j(keys0) === j(keys1) && JSON.parse(raw0).version === 1 && raw1?.version === 1 && raw1.tabs.every((t) => j(Object.keys(t).sort()) === j(["page", "title", "to", "used"])), j({ added: keys1.filter((k) => !keys0.includes(k)), raw1 }));
+  // RD1 (F9): the record moved to sessionStorage and each tab gained its key (the page and its ?id= / ?list=)
+  check("M8", "nothing new stored: the same officeos: keys, the tabs record { version: 1, tabs: [{ key, page, to, title, used }] } (RD1: sessionStorage)",
+    j(keys0) === j(keys1) && JSON.parse(raw0).version === 1 && raw1?.version === 1 && raw1.tabs.every((t) => j(Object.keys(t).sort()) === j(["key", "page", "title", "to", "used"])), j({ added: keys1.filter((k) => !keys0.includes(k)), raw1 }));
   // the unsaved-changes guard: Close other tabs from the Dashboard while Apply for leave has unsaved text
   await go(a, PAGES[0]); await go(a, "leave/apply-leave.html", 600);
   await a.t.fill("#main form textarea", "Half a reason");

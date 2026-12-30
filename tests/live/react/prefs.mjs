@@ -262,7 +262,7 @@ if (ONLY.includes("B")) {
   check("B1", "Collapsed at 1440 (even with an earlier \"expanded\" toggle stored)", (await width(n.t)) === 76 /* RT2: rail 76 */);
   await n.ctx.close();
   n = await open("admin", "dashboard/admin.html", { width: 1024, store: { "officeos:prefs:EMP-1001": { sidebar: "expanded" } } });
-  check("B2", "Expanded at 1024", (await width(n.t)) === 264 /* RT2: 264 */);
+  check("B2", "Expanded at 1024", (await width(n.t)) === 252 /* RT2: 264; RD1: 252 (design-ref) */);
   await n.ctx.close();
   n = await open("admin", PAGE, { width: 1440 });
   await n.t.click("#sidebar-toggle"); await settle(n.t, 400);
@@ -270,7 +270,7 @@ if (ONLY.includes("B")) {
   const r = await width(n.t);
   await pick(n.t, "Sidebar on a computer", "Expanded"); await settle(n.t, 400);
   const e = await width(n.t);
-  check("B3", "Remember (the default): the last toggle holds after a reload (S1); choosing Expanded opens it at once", r === 76 && e === 264 /* RT2 */, j([r, e]));
+  check("B3", "Remember (the default): the last toggle holds after a reload (S1); choosing Expanded opens it at once", r === 76 && e === 252 /* RT2: 264; RD1: 252 (design-ref) */, j([r, e]));
   await n.ctx.close();
 }
 

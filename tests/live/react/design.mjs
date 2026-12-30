@@ -66,7 +66,7 @@ const brandState = (t) => t.evaluate(() => {
   const footer = document.querySelector(".app-footer"), main = document.querySelector("main");
   const name = (el) => el ? (el.getAttribute("aria-label") || el.innerText || el.textContent).trim() : null;
   const topText = [...document.querySelectorAll(".topbar")].map((e) => e.innerText).join(" ");   // ROUNDB: the sidebar's head is OfficeOS's own (RT4c); the header keeps the company
-  const last = [...document.body.querySelectorAll("*")].filter((e) => vis(e) && e.innerText?.trim() && !e.closest("#root > div > .sidebar, .card-host, [id^='approval'], [id^='bell'], .toast-region, #recharts_measurement_span")).at(-1);   // D2b: Recharts measures label widths in a span at top -20000px
+  const last = [...document.body.querySelectorAll("*")].filter((e) => vis(e) && e.innerText?.trim() && !e.closest("#root > div > .sidebar, #bottom-bar, .card-host, [id^='approval'], [id^='bell'], .toast-region, #recharts_measurement_span")).at(-1);   // D2b: Recharts measures label widths in a span at top -20000px
   return {
     brand: brand && { tag: brand.tagName, href: brand.getAttribute("href"), name: brand.textContent.trim(), title: brand.title, vis: vis(brand) },
     crumb: crumb && { href: crumb.getAttribute("href"), text: crumb.textContent, vis: vis(crumb) },
@@ -88,7 +88,7 @@ for (const who of ["admin", "hr", "fin", "emp", "mgr"]) for (const width of [128
   const common = s.footer?.text === "Powered by OfficeOS" && s.footer.below && s.footer.afterMain && s.footer.lastText === "Powered by OfficeOS" && !s.officeosOnTop
     && s.title === `${pageTitle} | ${COMPANY}` && s.scroll;
   const ok = width === 1280
-    ? common && s.brand?.tag === "A" && s.brand.href === `/pages/${LANDING[who]}` && s.brand.name === "OfficeOS" && s.brand.vis /* ROUNDB: the sidebar's mark goes to the Dashboard */ && s.crumb?.href === ABOUT && s.crumb.text === COMPANY && s.crumb.vis && s.left === `${COMPANY} / ${pageTitle}` && !s.mark?.vis
+    ? common && s.brand?.tag === "A" && s.brand.href === `/pages/${LANDING[who]}` && s.brand.title === `${COMPANY}: Home` && s.brand.name.startsWith("NNorthwind Technologies") && s.brand.vis /* ROUNDB: the sidebar's mark goes to the Dashboard; RD1: it shows the company (design-ref), was "OfficeOS" */ && s.crumb?.href === ABOUT && s.crumb.text === COMPANY && s.crumb.vis && s.left === `${COMPANY} / ${pageTitle}` && !s.mark?.vis
     : common && s.mark?.vis && s.mark.href === ABOUT && s.mark.label === `About ${COMPANY}` && !s.crumb?.vis && s.left === pageTitle;
   check(`B.${tag}`, `branding: company link${width === 1280 ? "s (rail + header)" : " (header mark)"} to About, footer last, tab title`, ok, j(s));
   if (theme === "light" && (who === "admin" || who === "emp")) {

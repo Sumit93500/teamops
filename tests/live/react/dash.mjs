@@ -85,7 +85,7 @@ const read = (t) => t.evaluate(() => {
   const out = {
     h1: tx(m.querySelector(".page-header h1")), sub: tx(m.querySelector(".page-header__subtitle")),
     // SD1: the header is the shared greeting (ui/DashFrame.jsx): its buttons are read from there; the title and subtitle are read past
-    buttons: [...m.querySelectorAll(".page-header__actions .btn, #dash-hello .dh-hello__actions .btn, .dh > .ds-page-header .ds-page-header__actions .btn")]   /* SD2: a dashboard that isn't the viewer's home has its PageHeader */.filter((b) => vis(b) && b.id !== "dash-mark").map(tx),
+    buttons: [...m.querySelectorAll(".page-header__actions .btn, #dash-hello .dh-hello__actions .btn, #rd-home .rd-hello__actions .btn /* RD1: the Admin home's greeting */, .dh > .ds-page-header .ds-page-header__actions .btn")]   /* SD2: a dashboard that isn't the viewer's home has its PageHeader */.filter((b) => vis(b) && b.id !== "dash-mark").map(tx),
     stats: [...m.querySelectorAll(".stat")].map((s) => [s.dataset.stat, vis(s), tx(s.querySelector(".stat__label")), tx(s.querySelector(".stat__value")), tx(s.querySelector(".stat__delta")), s.querySelector(".stat__delta")?.className ?? null]),
     // ROUNDC (block 3): the attendance rate and the working hours are a FlowArea on the new side; both sides are read as their figures,
     // [day, value] (old: each bar's title "Tue, 15 Sep: 9.5 hours", a day off null; new: the chart's table, a gap null), so the numbers

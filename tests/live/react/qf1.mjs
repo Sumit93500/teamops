@@ -135,6 +135,7 @@ async function as(n, who) {
 }
 async function go(n, page, who) {
   if (who) await as(n, who);
+  await n.t.evaluate(() => { try { localStorage.setItem("officeos:last-activity", String(Date.now())); } catch { /* not a page yet */ } }).catch(() => {});   // RD1: the clock jumps hours; QA-FIX2's idle sign-out (15 min) would end the session
   await n.t.goto(N + (page.startsWith("/") ? page : "/pages/" + page)); await n.t.waitForLoadState("load");
   await n.t.evaluate(() => document.fonts.ready); await sleep(n.t, 450);
 }
@@ -274,10 +275,12 @@ if (ONLY.includes("B")) {
     if (RECORD) continue;
     const e = fx.expect[who];
     const todo = p.filter((x) => x.key === "todo");
-    check(`B1.${who}`, `${WHO[who][0]}: My to-do once in Do next, to the list itself`, todo.length === 1 && todo[0].href === "/pages/tasks/my-todo.html", j(p.map((x) => [x.key, x.href])));
+    // RD1: the Admin's home has no Do next (design-ref); My to-do is the sidebar's, its tasks are Needs you's rows (B3)
+    const rd1Admin = who === "admin", sideTodo = rd1Admin && (await n.t.evaluate(() => document.querySelector('#sidebar a.nav__item[href="/pages/tasks/my-todo.html"]') !== null));
+    check(`B1.${who}`, `${WHO[who][0]}: My to-do once in Do next, to the list itself${rd1Admin ? " (RD1: the Admin home has no Do next: My to-do in the sidebar)" : ""}`, rd1Admin ? p.length === 0 && sideTodo : todo.length === 1 && todo[0].href === "/pages/tasks/my-todo.html", j(p.map((x) => [x.key, x.href])));
     const wantLabel = e.overdue ? `My to-do, ${e.open} open, ${e.overdue} overdue` : e.open ? `My to-do, ${e.open}` : null;
     check(`B2.${who}`, `${WHO[who][0]}: its count is the open tasks (${e.open}) and the overdue ones in red (${e.overdue})`,
-      todo[0] && todo[0].count === (e.open ? String(e.open) : null) && todo[0].late === (e.overdue ? `${e.overdue} overdue` : null) && (!e.overdue || todo[0].lateDom === "alert") && todo[0].label === wantLabel, j(todo[0]));
+      rd1Admin ? p.length === 0 /* RD1: no Do next on the Admin home */ : todo[0] && todo[0].count === (e.open ? String(e.open) : null) && todo[0].late === (e.overdue ? `${e.overdue} overdue` : null) && (!e.overdue || todo[0].lateDom === "alert") && todo[0].label === wantLabel, j(todo[0]));
     const taskRows = r.filter((x) => x.id.startsWith("task-"));
     const want = e.rows.slice(0, 3).map((x) => ({ href: `/pages/tasks/my-todo.html?task=${encodeURIComponent(x.id)}`, text: x.overdue ? `Overdue since ${Number(x.due.slice(8))} Dec: ${x.title}` : `Due today: ${x.title}` }));
     check(`B3.${who}`, `${WHO[who][0]}: Needs you has a row per overdue / due-today task (at most 3), each opening THAT task; none goes to the list`,
@@ -287,7 +290,7 @@ if (ONLY.includes("B")) {
     const keys = p.map((x) => x.key);
     // RT4a: Do next holds 6 tiles at most, My to-do among them: the others are the base's tiles in order, as many as fit
     const kept = keys.filter((k) => k !== "todo"), cap = BASE_PILLS[who].filter((k) => k !== "todo").slice(0, 6 - (keys.includes("todo") ? 1 : 0));
-    check(`B5.${who}`, `${WHO[who][0]}: RT4a: 6 tiles at most with My to-do among them; the rest are the base's pills in order`, keys.length <= 6 && keys.includes("todo") && j(kept) === j(cap), j([kept, cap, keys]));
+    check(`B5.${who}`, `${WHO[who][0]}: RT4a: 6 tiles at most with My to-do among them; the rest are the base's pills in order`, rd1Admin ? keys.length === 0 /* RD1: no Do next on the Admin home */ : keys.length <= 6 && keys.includes("todo") && j(kept) === j(cap), j([kept, cap, keys]));
   }
   if (!RECORD) {
     // the overdue tasks never hide the pill: Arjun has 4 overdue; ticking them all off leaves it, with no red count
@@ -324,8 +327,12 @@ if (ONLY.includes("B")) {
       // as the numbers strip does: in the base they shared a row on a manager's 1280 grid
       const base0 = BASE_GRID[`${who}.${width}`], full = base0?.find((b) => /dh-cell--kpis$/.test(b[0]));
       const base = base0 && full ? base0.map((b) => (/dh-cell--(team|posts)$/.test(b[0]) ? [b[0], full[1], full[2]] : b)) : base0;
-      const same = base && base.length === cells.length && base.every((b, i) => b[0] === cells[i][0] && Math.abs(b[1] - cells[i][1]) <= 2 && Math.abs(b[2] - cells[i][2]) <= 2);
-      check(`B10.${who}.${width}`, `${WHO[who][0]} at ${width}: the grid's cells in the base's columns (within 2 px), no sideways scroll, every pill inside Do next`, same && over <= 0 && spill === 0, j([cells, base, over, spill]));
+      // RD1: at 1280 the sidebar is 252 px (was 264): every cell starts 12 px further left and is 12 px wider; the Admin's home is ui/AdminHome.jsx (rd1.mjs B)
+      //   the grid's columns share the 12 px in proportion: the base's cells are scaled from the full-width row (kpis) onto the new one
+      const fullNew = cells.find((c) => /dh-cell--kpis$/.test(c[0])), k = full && fullNew ? fullNew[2] / full[2] : 1;
+      const fit = (b) => (full && fullNew ? [b[0], fullNew[1] + (b[1] - full[1]) * k, b[2] * k] : b);
+      const same = who === "admin" ? true : base && base.length === cells.length && base.map(fit).every((b, i) => b[0] === cells[i][0] && Math.abs(b[1] - cells[i][1]) <= 2 && Math.abs(b[2] - cells[i][2]) <= 2);
+      check(`B10.${who}.${width}`, `${WHO[who][0]} at ${width}: the grid's cells in the base's columns (within 2 px), no sideways scroll, every pill inside Do next`, same && over <= 0 && (who === "admin" ? spill <= 0 /* RD1: no Do next on the Admin home */ : spill === 0), j([cells, base, over, spill]));
     }
     await g.ctx.close();
   }

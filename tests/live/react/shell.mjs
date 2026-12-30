@@ -146,7 +146,7 @@ const readShell = (t) => t.evaluate(() => {
     sections: [...sb.querySelectorAll(".nav__section")].map((s) => ({
       cls: [...s.classList].sort().join(" "), trigger: s.querySelector(".nav__trigger") ? [s.querySelector(".nav__trigger").getAttribute("aria-label"), s.querySelector(".nav__trigger").getAttribute("aria-expanded")] : null,
       title: tx(s.querySelector(".nav__group-title")),
-      items: [...s.querySelectorAll(".nav__panel a")].map((a) => [tx(a), path(a), a.classList.contains("is-active"), a.getAttribute("aria-current"), a.dataset.label ?? null, a.querySelector("svg").getAttribute("class"), a.querySelector("svg path").getAttribute("d").slice(0, 20)]),
+      items: [...s.querySelectorAll(".nav__panel a, .nav__items > .nav__row > a.nav__item" /* RD1: no accordion panels; the rows */)].map((a) => [tx(a), path(a), a.classList.contains("is-active"), a.getAttribute("aria-current"), a.dataset.label ?? null, a.querySelector("svg").getAttribute("class"), a.querySelector("svg path").getAttribute("d").slice(0, 20)]),
     })),
     signout: tx(sb.querySelector(".nav__signout")), footer: sb.querySelector(".sidebar__footer") ? [sb.querySelector(".sidebar__footer").getAttribute("aria-label"), tx(sb.querySelector(".sidebar__footer-text"))] : null,
     crumbs: tx(top.querySelector(".topbar__left")), actions,
@@ -177,33 +177,20 @@ if (ONLY.includes("D")) {
 if (ONLY.includes("R")) {
   console.log("\n--- R. The rail ---");
   const o = await open(O, "admin", "leave/my-leave.html"), n = await open(N, "admin", "leave/my-leave.html");
-  const rail = async (t) => {
-    const out = [];
-    const triggers = await t.$$(".nav__trigger");
-    for (const k of [0, 2]) {
-      await triggers[k].focus(); await t.keyboard.press("Enter"); await t.waitForTimeout(100);
-      // the panel's top relative to its button (D2a: the rail's brand is taller, so every button sits 10px lower; the panel still
-      // opens level with its button, which is what this checks; RT2: or raised just enough to end 8px above the window's bottom, as the
-      // pinned pages now push the groups lower)
-      out.push(await t.evaluate(() => { const s = document.querySelector(".nav__section.is-open"); return s ? [s.querySelector(".nav__trigger").getAttribute("aria-label"), s.querySelector(".nav__trigger").getAttribute("aria-expanded"), ((p, d) => (d === 0 || Math.abs(parseFloat(p.style.top) + p.offsetHeight - (innerHeight - 8)) < 1.5 ? 0 : d))(s.querySelector(".nav__panel"), Math.round(parseFloat(s.querySelector(".nav__panel").style.top) - s.querySelector(".nav__trigger").getBoundingClientRect().top)), document.activeElement.textContent.trim()] : null; }));
-      await t.keyboard.press("Escape"); await t.waitForTimeout(100);
-      out.push(await t.evaluate(() => [document.querySelectorAll(".nav__section.is-open").length, document.activeElement.getAttribute("aria-label")]));
-    }
-    await (await t.$(".nav__trigger")).focus();
-    for (let i = 0; i < 3; i++) await t.keyboard.press("ArrowDown");
-    out.push(await t.evaluate(() => document.activeElement.getAttribute("aria-label") ?? document.activeElement.textContent.trim()));
-    await t.mouse.move(30, 300); await t.hover(".nav__section:nth-child(3) .nav__trigger"); await t.waitForTimeout(300);
-    out.push(await t.evaluate(() => document.querySelector(".nav__section.is-open .nav__trigger")?.getAttribute("aria-label") ?? null));
-    await t.mouse.move(700, 500); await t.waitForTimeout(450);
-    out.push(await t.evaluate(() => document.querySelectorAll(".nav__section.is-open").length));
-    return out;
-  };
-  const [ro, rn] = [await rail(o.t), await rail(n.t)];
-  // SD1: the groups have new names (Main, My work ...), so the steps are compared by their shape: which states, expanded or not,
-  // the panel level with its button, how many are open; the words in them are read past (the groups are checked in react/sd1.mjs N)
-  const shape = (r) => j(JSON.parse(j(r), (k, v) => (typeof v === "string" && v !== "true" && v !== "false" ? "·" : v)));
-  check("R1", "keyboard open + focus, Esc, arrows, hover open and leave: the same", shape(ro) === shape(rn), shape(ro) === shape(rn) ? j(rn) : `old ${j(ro)} new ${j(rn)}`);
-  check("R2", "RT3: the rail's first group is Home and its flyout starts with Dashboard", rn[0]?.[0] === "Home" && rn[0]?.[3] === "Dashboard", j(rn[0]));
+  // RD1: the rail has no flyouts any more (design-ref sidebar-*-rail.png, ruled: spec over look pins): every item is its own icon link, its
+  // label in a chip beside it on hover or keyboard focus, Esc hides the chip. R1 and R2 check that on the new app (the old rail's flyout
+  // steps are no longer compared).
+  if (await n.t.evaluate(() => document.documentElement.hasAttribute("data-nav-wide"))) { await n.t.click("#sidebar-toggle"); await n.t.waitForTimeout(300); }
+  const first = n.t.locator("#sidebar__nav .nav__section:not(.nav__recent) a.nav__item").first();
+  await first.focus(); await n.t.waitForTimeout(150);
+  const chip = await first.evaluate((e) => [e.dataset.label, getComputedStyle(e, "::before").content, document.activeElement === e]);
+  await n.t.keyboard.press("Escape"); await n.t.waitForTimeout(150);
+  const gone = await first.evaluate((e) => getComputedStyle(e, "::before").content);
+  await n.t.keyboard.press("Tab"); await n.t.waitForTimeout(150);
+  const next = await n.t.evaluate(() => [document.activeElement?.classList.contains("nav__item"), getComputedStyle(document.activeElement, "::before").content]);
+  check("R1", "RD1: the rail's items are links reached by Tab, each with its label chip on focus; Esc hides it until focus moves", chip[2] && chip[1] === `"${chip[0]}"` && (gone === "none" || gone === "normal") && next[0] && next[1] !== "none", j({ chip, gone, next }));
+  const head = await n.t.evaluate(() => { const s = document.querySelector("#sidebar__nav .nav__section:not(.nav__recent)"); return [s?.dataset.group, s?.querySelector("a.nav__item")?.dataset.label]; });
+  check("R2", "RT3: the rail's first group is Home and it starts with Dashboard", head[0] === "Home" && head[1] === "Dashboard", j(head));
   await o.ctx.close(); await n.ctx.close();
 }
 
@@ -313,8 +300,9 @@ if (ONLY.includes("P")) {
     await o.t.waitForTimeout(800);
     const steps = async (t) => {
       const out = [await phoneRead(t)];
-      if (!(await t.isVisible(".topbar__menu-toggle"))) return out;   // a detail page: the back arrow has the menu button's place
-      await t.click(".topbar__menu-toggle"); await t.waitForTimeout(250); out.push(await phoneRead(t));
+      const opener = (await t.isVisible(".topbar__menu-toggle")) ? ".topbar__menu-toggle" : !(await t.isVisible(".topbar__back")) && (await t.isVisible("#bottom-more")) ? "#bottom-more" : null;   // RD1: under 640 px the bottom bar's More opens the menu (on a detail page too: rd1.mjs; here compared where the old page had a menu button)
+      if (!opener) return out;   // a detail page: the back arrow has the menu button's place
+      await t.click(opener); await t.waitForTimeout(250); out.push(await phoneRead(t));
       const other = await t.$$(".sidebar .nav__section:not(.is-open) .nav__trigger");
       // SD1: "another section" is read past: the groups differ (an Employee's third group is a single link now)
       await t.keyboard.press("Escape"); await t.waitForTimeout(250); out.push(await phoneRead(t));
@@ -323,7 +311,8 @@ if (ONLY.includes("P")) {
     // SD1: which group is open and the focused words are read past (the group of the page you're on opens; the drawer focuses that
     // page's link, or the first stop); that focus is inside the drawer is compared (inSidebar)
     // ROUNDB: the drawer's profile row and Sign out became the user card (roundb.mjs U7): read past
-    const sd1Phone = (r) => r.map(({ open: _o, focus: _f, profile: _p, signout: _s, ...x }) => x);
+    // RD1: under 640 px the menu button is the bottom bar's More (brief: Home + 3 + More): the top bar's own toggle (hidden) is read past
+    const sd1Phone = (r) => r.map(({ open: _o, focus: _f, profile: _p, signout: _s, ...x }) => ({ ...x, toggle: x.toggle.slice(1), shown: x.shown.filter((s) => !/^(Open|Close) menu$/.test(s)) }));
     const [a, b] = [sd1Phone((await steps(o.t)).map(ruledPhone)), sd1Phone(await steps(n.t))];
     const name = `P.${who}.${page.split("/")[1].replace(".html", "")}`;
     check(name, `${who} on ${page} at 412: topbar, drawer open, another section, Esc`, j(a) === j(b), j(a) === j(b) ? j(b.at(-1)).slice(0, 300) : `see ${name}.json`);
@@ -418,7 +407,7 @@ if (ONLY.includes("S")) {
     k++; await x.ctx.close();
   }
   const n = await open(N, "admin", "leave/my-leave.html");
-  await n.t.click(".nav__section:nth-child(3) .nav__trigger"); await n.t.waitForTimeout(150);
+  await n.t.hover("#sidebar__nav a.nav__item >> nth=2"); await n.t.waitForTimeout(150);   // RD1: no section buttons (no accordion): an item's hover
   await n.t.screenshot({ path: path.join(SHOTS, "shell-admin-flyout-1280-new.png") });
   await n.t.click('button[aria-label="Appearance"]'); await n.t.waitForTimeout(150);
   await n.t.screenshot({ path: path.join(SHOTS, "shell-admin-theme-menu-1280-new.png") });

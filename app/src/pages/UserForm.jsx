@@ -12,6 +12,7 @@
 // shows every value with an Edit link to its section, then Create employee. Editing saves from any section (Save
 // changes). ?section=<key> opens a section (the profile's Edit links). Leaving with unsaved changes asks first.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { setDirty as shareDirty, onDiscard } from "../shell/dirtyState.js";   // RD1 (F9)
 import { Link, useBlocker, useNavigate, useSearchParams } from "react-router-dom";
 import { getUser, getAllUsers, addUser, updateUser, peekNextId, getAllDepartments } from "../../../assets/js/data/store.js";
 import { employmentNow, extrasNow, recordFormEdit } from "../../../assets/js/data/employment-history.js";   // FX1
@@ -200,7 +201,10 @@ function Form({ editing, editId, startAt, joiner = null }) {
   // ---------- leaving with changes asks first ----------
   const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
   const dirty = !saving && (JSON.stringify(f) !== JSON.stringify(f0) || !sameSet(ticked.grant, ticked0.grant) || !sameSet(ticked.deny, ticked0.deny));
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search));
+  const discarded = useRef(false);   // RD1 (F9): Discard on a workspace tab lets the next navigation through
+  useEffect(() => { shareDirty(dirty); }, [dirty]);
+  useEffect(() => { const off = onDiscard(() => { discarded.current = true; }); return () => { off(); shareDirty(false); }; }, []);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && !discarded.current && (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search));
   useEffect(() => {
     if (blocker.state !== "blocked") return;
     confirm({ message: "Leave without saving?\nWhat you've entered for this employee will be lost.", confirmLabel: "Leave", cancelLabel: "Stay", danger: true })

@@ -32,6 +32,8 @@ export const AUDIT_KINDS = [
   "day-fix-requested", "day-fix-approved", "day-fix-rejected", "day-fix-cancelled",
   "shift-change-requested", "shift-swap-agreed", "shift-swap-declined", "shift-change-approved", "shift-change-rejected", "shift-change-cancelled",
   "attendance-bulk-marked",
+  // RD1: data/attendance-reminders.js (the count and the names)
+  "attendance-reminder-sent",
   // CI2: data/saved-places.js, data/place-settings.js, data/locations-store.js (place ids, points, request ids and reasons)
   "place-home-enabled", "place-office-added", "place-settings-changed", "place-captured", "place-confirmed", "place-rejected",
   "place-requested", "place-approved", "place-declined", "place-change-requested", "place-change-approved", "place-change-rejected",
@@ -235,7 +237,7 @@ export const AUDIT_LABEL = {
   "day-fix-requested": "Attendance fix asked for", "day-fix-approved": "Attendance fix approved", "day-fix-rejected": "Attendance fix rejected", "day-fix-cancelled": "Attendance fix cancelled",
   "shift-change-requested": "Shift change asked for", "shift-swap-agreed": "Shift swap agreed to", "shift-swap-declined": "Shift swap declined",
   "shift-change-approved": "Shift change approved", "shift-change-rejected": "Shift change rejected", "shift-change-cancelled": "Shift change cancelled",
-  "attendance-bulk-marked": "Attendance marked in bulk",
+  "attendance-bulk-marked": "Attendance marked in bulk", "attendance-reminder-sent": "Attendance reminder sent",
   "rec-requisition-saved": "Opening draft saved", "rec-requisition-deleted": "Opening draft deleted", "rec-requisition-sent": "Opening sent for approval",
   "rec-requisition-approved": "Opening approved at a stage", "rec-requisition-rejected": "Opening not approved", "rec-requisition-held": "Opening put on hold",
   "rec-requisition-resumed": "Opening opened again", "rec-requisition-closed": "Opening closed", "rec-candidate-added": "Candidate added",

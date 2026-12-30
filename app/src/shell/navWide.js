@@ -8,8 +8,11 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { load, save } from "../../../assets/js/core/storage.js";
 import { readPrefs, subscribePrefs } from "../data/prefs.js";
+import { getCurrentUserId } from "../../../assets/js/core/auth.js";   // RD1: the choice is kept per person
 
 export const NAV_KEY = "sidebar";
+// RD1: per person, "officeos:sidebar:<employeeId>"; the older browser-wide "officeos:sidebar" is read when the person has none (index.html's head script does the same)
+const personKey = () => { const id = getCurrentUserId(); return id ? `${NAV_KEY}:${id}` : NAV_KEY; };
 export const WIDE_QUERY = "(min-width: 1280px)";
 const listeners = new Set();
 // RT3: the expanded sidebar's labels fade in (motion.css) only while <html data-nav-fade> is set: once a session, on the first paint, and when the
@@ -23,7 +26,8 @@ function fadeOnce() {
 try { if (typeof window !== "undefined" && !window.sessionStorage.getItem(FADE_KEY)) { window.sessionStorage.setItem(FADE_KEY, "1"); fadeOnce(); } } catch { /* storage blocked: no fade */ }
 
 export function storedChoice() {
-  const v = load(NAV_KEY);
+  let v = null;
+  try { v = load(personKey()) ?? load(NAV_KEY); } catch { v = null; }
   return v === "expanded" || v === "collapsed" ? v : null;
 }
 export function wideNow() {
@@ -39,7 +43,7 @@ function apply() {
 }
 // The person's choice: kept (a browser that can't store it still switches for this page).
 export function setWide(wide) {
-  try { save(NAV_KEY, wide ? "expanded" : "collapsed"); } catch { /* storage blocked: this page only */ }
+  try { save(personKey(), wide ? "expanded" : "collapsed"); } catch { /* storage blocked: this page only */ }
   if (wide && !document.documentElement.hasAttribute("data-nav-wide")) fadeOnce();   // RT3: the person widened it
   document.documentElement.toggleAttribute("data-nav-wide", wide);
   listeners.forEach((cb) => cb());

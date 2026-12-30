@@ -78,8 +78,9 @@ const headOf = (t) => t.evaluate(() => {
   const shown = (e) => (e ? getComputedStyle(e).display !== "none" && e.getBoundingClientRect().width > 0 : false);
   return { sb: r(sb), name: r(nm), nameText: nm?.textContent ?? null, nameLines: shown(nm) ? lines(nm) : 0, nameShown: shown(nm), nameClip: nm ? nm.scrollWidth > nm.clientWidth + 1 : false, nameEllipsis: nm ? getComputedStyle(nm).textOverflow : null,
     role: r(role), roleShown: shown(role), roleText: role?.textContent ?? null, roleClip: role ? role.scrollWidth > role.clientWidth + 1 : false, toggle: r(tg), toggleShown: shown(tg), head: r(head), wide: document.documentElement.hasAttribute("data-nav-wide"),
-    mark: r(document.querySelector(".sidebar__brand .office-mark")), over: sb ? sb.scrollWidth > sb.clientWidth + 1 : false };
+    mark: r(document.querySelector(".sidebar__brand .sidebar__logo"))   /* RD1: the company's mark (design-ref), was the product's .office-mark */, over: sb ? sb.scrollWidth > sb.clientWidth + 1 : false };
 });
+const COMPANY = "Northwind Technologies";   // RD1: the sidebar's head shows the company's short name (design-ref), not the product
 const LONGEST = "Senior Finance Controller";   // a made-up role label longer than any the app has
 
 async function sectionS() {
@@ -95,7 +96,7 @@ async function sectionS() {
           const h = await headOf(n.t); rows.push([theme, side, who, w, h]);
           const tag = `${theme}/${side}/${who}/${w}`;
           if (h.wide) {
-            if (!h.nameShown || h.nameLines !== 1 || h.nameClip || h.nameText !== "OfficeOS") bad.push(`${tag} name: lines ${h.nameLines}, clip ${h.nameClip}, ${h.nameText}`);
+            if (!h.nameShown || h.nameLines < 1 || h.nameLines > 2 || h.nameClip || h.nameText !== COMPANY)   /* RD1: the company's name, whole on one or two lines (was "OfficeOS" on one) */ bad.push(`${tag} name: lines ${h.nameLines}, clip ${h.nameClip}, ${h.nameText}`);
             if (h.roleShown && (h.roleClip && who !== "longest")) bad.push(`${tag} role clipped`);
             if (h.roleShown && h.toggleShown && h.role.x < h.toggle.r && h.role.r > h.toggle.x && h.role.y < h.toggle.b && h.role.b > h.toggle.y) bad.push(`${tag} role over the toggle`);
             if (h.roleShown && h.role.r > h.sb.r + 0.5) bad.push(`${tag} role outside the sidebar`);
@@ -108,11 +109,11 @@ async function sectionS() {
   }
   if (REPORT) { for (const b of bad) console.log("S  " + b); console.log(`S  ${rows.length} reads, ${bad.length} bad`); }
   const cat = (re) => bad.filter((b) => re.test(b));
-  check("S1", `the sidebar's head, open, for Admin, HR, Finance, Manager, Employee and a made-up longest role label at 900, 1024, 1100, 1280, 1618 and 1920 (light and dark): ${rows.filter((r) => r[1] === "expanded").length} reads, the product's name on ONE line and whole ("OfficeOS": no word broken, no ellipsis, nothing cut)`, cat(/ name:/).length === 0 && rows.some((r) => r[1] === "expanded" && r[4].nameLines === 1), cat(/ name:/).slice(0, 6).join(" | "));
+  check("S1", `the sidebar's head, open, for Admin, HR, Finance, Manager, Employee and a made-up longest role label at 900, 1024, 1100, 1280, 1618 and 1920 (light and dark): ${rows.filter((r) => r[1] === "expanded").length} reads, the company's name whole on one or two lines (RD1, was "OfficeOS" on ONE line: no word broken, no ellipsis, nothing cut)`, cat(/ name:/).length === 0 && rows.some((r) => r[1] === "expanded" && r[4].nameLines >= 1), cat(/ name:/).slice(0, 6).join(" | "));
   check("S2", "the role chip: whole (not cut) beside the name or under it, never over the toggle, never outside the sidebar, the sidebar never scrolls sideways", cat(/role|scrolls/).length === 0 && rows.some((r) => r[1] === "expanded" && r[4].roleShown), cat(/role|scrolls/).slice(0, 6).join(" | "));
   check("S3", "the rail (collapsed): the mark only, no name, no chip, at every width", cat(/rail/).length === 0 && rows.filter((r) => r[1] === "collapsed").every((r) => !r[4].roleShown && r[4].mark && r[4].mark.w > 20), cat(/rail/).slice(0, 4).join(" | "));
   const wrapped = rows.filter((r) => r[1] === "expanded" && r[4].roleShown && r[4].role.y > r[4].name.b - 2).length, beside = rows.filter((r) => r[1] === "expanded" && r[4].roleShown && r[4].role.y <= r[4].name.b - 2).length;
-  check("S4", `the chip goes under the name only when it does not fit beside it (${beside} reads beside, ${wrapped} under) and is never narrower than its words (Finance Manager and the longest label whole)`, wrapped > 0 && beside > 0 && rows.filter((r) => r[1] === "expanded" && ["fin", "longest"].includes(r[2])).every((r) => !r[4].roleClip), j({ wrapped, beside }));
+  check("S4", `RD1: the chip sits in the account card under the person's name, below the head (${beside} reads beside the company's name, ${wrapped} under), and is never narrower than its words (Finance Manager and the longest label whole)`, wrapped > 0 && beside === 0 && rows.filter((r) => r[1] === "expanded" && ["fin", "longest"].includes(r[2])).every((r) => !r[4].roleClip), j({ wrapped, beside }));
   return { bad, rows };
 }
 

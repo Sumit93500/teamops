@@ -535,7 +535,7 @@ if (ONLY.includes("K")) {
     const d = await open(who, LANDING[who], { now: WORKDAY });   // AT1 (behaviour; a working day)
     await d.t.focus('#main button[data-export], #main .page-header__actions a').catch(() => {});
     let hit = false;
-    for (let i = 0; i < 8 && !hit; i++) { await d.t.keyboard.press("Tab"); hit = await d.t.evaluate(() => document.activeElement?.id === "check-in-btn"); }   // CI1: the list, then the button
+    for (let i = 0; i < (who === "admin" ? 40 : 8) && !hit; i++) { await d.t.keyboard.press("Tab");   /* RD1: on the Admin home the attendance card's controls come before Your day */ hit = await d.t.evaluate(() => document.activeElement?.id === "check-in-btn"); }   // CI1: the list, then the button
     const ring = hit && await d.t.evaluate(() => getComputedStyle(document.activeElement).outlineStyle !== "none");
     check(`K2.${who}`, `${who}: Check in is in the Tab order with a focus ring (CI1)`, hit && ring, j([hit, ring]));
     await d.ctx.close();
@@ -581,7 +581,7 @@ if (ONLY.includes("W")) {
     await n.ctx.close();
     const b = await open("admin", "dashboard/admin.html", { width: w, theme });
     await navTo(b.t, "/pages/requests/approvals-inbox.html"); await settle(b.t, 300);
-    if (w === 412) { await b.t.click(".topbar__menu-toggle").catch(() => {}); await settle(b.t, 200); await b.t.keyboard.press("Escape"); }
+    if (w === 412) { await b.t.click(".topbar__menu-toggle:visible, #bottom-more:visible" /* RD1: under 640 px the bottom bar's More opens the menu */).catch(() => {}); await settle(b.t, 200); await b.t.keyboard.press("Escape"); }
     await b.t.click(BELL); await settle(b.t, 300);
     await b.t.screenshot({ path: path.join(SHOTS, `bell-${w}-${theme}.png`) }); shots++;
     await b.ctx.close();

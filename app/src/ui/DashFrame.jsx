@@ -46,6 +46,7 @@ import { PollCard } from "./polls.jsx";   // EN1
 import { dashboardPoll } from "../../../assets/js/data/polls.js";
 import { recognition } from "../../../assets/js/data/feedback.js";
 import { CelebrationsCard, CelebrationBanner, Confetti, useCelebrationBurst, useCelebrationState } from "./celebrations.jsx";   // CE1 (Round B)
+import AdminHome from "./AdminHome.jsx";   // RD1: the Admin's home (greeting, Today's rhythm, Your day, Not in yet, Needs you, payroll, stock, tiles)
 import "../design/dash.css";
 
 const Icon = ({ d }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
@@ -265,17 +266,18 @@ export default function DashFrame({ kind, numbers = null, actions = null, title 
   const plan = dashPlan(kind, c, { hero: waitTop ? [INBOX_PAGE] : [], cards: [ANNOUNCEMENTS, ...(team ? [TEAM_ATTENDANCE] : [])] });
   const cel = useCelebrationState(today);   // CE1: the card only when it has something; the burst once a day on the home dashboard
   const burst = useCelebrationBurst(home && cel.today, today);
+  const rd1 = home && kind === "admin";   // RD1: the Admin's home is ui/AdminHome.jsx in place of the hero, the numbers, Needs you and Do next
   return (
-    <div className={`dh${home ? " dh--home" : ""}`} data-dash={kind} data-home={home ? "" : undefined}>
-      {home ? <Hero actions={actions} today={today} words={words} showPanel={showPanel} day={day} />
+    <div className={`dh${home ? " dh--home" : ""}${rd1 ? " dh--rd1" : ""}`} data-dash={kind} data-home={home ? "" : undefined}>
+      {rd1 ? <AdminHome actions={actions} attention={plan.items} /> : home ? <Hero actions={actions} today={today} words={words} showPanel={showPanel} day={day} />
         : <PageHeader title={title} subtitle={subtitle} actions={actions} />}
-      {waitTop && <WaitingTop inbox={pageUrl(INBOX_PAGE)} />}
+      {waitTop && !rd1 && <WaitingTop inbox={pageUrl(INBOX_PAGE)} />}
       {home && <CelebrationBanner today={today} />}
       {burst === "confetti" && <Confetti mode="confetti" />}
       <div className={`dh-grid m-stagger${team ? " dh-grid--team" : ""}`}>
-        {numbers && <div className="dh-cell dh-cell--kpis">{numbers}</div>}
-        <div className="dh-cell dh-cell--needs"><Attention items={plan.items} /></div>
-        {plan.tiles.length > 0 && <div className="dh-cell dh-cell--next"><Tiles tiles={plan.tiles} /></div>}{/* RT4a: no card when nothing is left */}
+        {numbers && <div className="dh-cell dh-cell--kpis">{numbers}</div>}{/* RD1: kept on the Admin home too (Export reads its .stat cards) */}
+        {!rd1 && <div className="dh-cell dh-cell--needs"><Attention items={plan.items} /></div>}
+        {plan.tiles.length > 0 && !rd1 && <div className="dh-cell dh-cell--next"><Tiles tiles={plan.tiles} /></div>}{/* RT4a: no card when nothing is left */}
         {team && <div className="dh-cell dh-cell--team"><CardOpen to={pageUrl(TEAM_ATTENDANCE)} label="Team attendance"><TeamToday taskOverdue={c.tasks?.team?.overdue ?? 0} /></CardOpen></div>}
         {/* FIN A3: Reminders, Announcements and On site today in one row of equal cards, one header style; A2: each opens its page */}
         <div className="dh-cell dh-cell--posts"><div className="fin-trio" id="dash-trio">

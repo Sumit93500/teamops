@@ -121,6 +121,7 @@ async function as(n, who) {
   n.who = who;
 }
 async function go(n, page, ms = 500) {
+  await n.t.evaluate(() => localStorage.setItem("officeos:last-activity", String(Date.now()))).catch(() => {});   // RD1 setup only: QA-FIX2's idle sign-out reads a clock jump as idle
   await n.t.goto(N + "/pages/" + page); await n.t.waitForLoadState("load");
   await n.t.evaluate(() => document.fonts.ready); await sleep(n.t, ms);
 }
@@ -317,7 +318,7 @@ if (ONLY.includes("R")) {
     cards: [...document.querySelectorAll(".rep-card")].map((a) => ({ id: a.dataset.report, href: a.getAttribute("href"), module: a.dataset.module })), count: document.querySelector("#rep-count")?.textContent,
     sidebar: [...document.querySelectorAll(".sidebar [data-group], .sidebar .sb-group__title, .sidebar .nav-group__label")].map((e) => e.dataset.group ?? e.textContent.trim()) }));
   const order = list.groups.map((g) => g.g);
-  check("R2", "the Reports page: grouped module by module, each group in its module's colour, every card names its module", list.groups.length >= 6 && list.groups.every((g) => g.dom && g.n > 0) && new Set(list.groups.map((g) => g.dot)).size >= 4 && list.cards.every((c) => c.module), j(list.groups));
+  check("R2", "the Reports page: grouped module by module, every card names its module (RD1: one calm colour, no per-module colours; was each group in its module's colour)", list.groups.length >= 6 && list.groups.every((g) => g.dom && g.n > 0) && list.cards.every((c) => c.module), j(list.groups));
   await n.t.fill("#rep-search", "payroll"); await sleep(n.t, 200);
   const found = await n.t.evaluate(() => [document.querySelectorAll(".rep-card").length, document.querySelector("#rep-count").textContent]);
   await n.t.click("#rep-list-save"); await sleep(n.t, 200);
@@ -530,7 +531,7 @@ if (ONLY.includes("D")) {
   console.log("\n--- D. Do next hides when empty ---");
   check("D1", `the plan: with every tile's page offered above, Do next has no tile left (the employee's ${FX.dash.tiles} tiles; ${FX.dash.full} on their own dashboard)`, FX.dash.tiles > 0 && FX.dash.full > 0 && FX.dash.empty === 0, j(FX.dash));
   const frame = fs.readFileSync(path.join(ROOT, "app", "src", "ui", "DashFrame.jsx"), "utf8");
-  check("D2", "the rule that draws it: the Do next card only when a tile is left (DashFrame.jsx)", /\{plan\.tiles\.length > 0 && <div className="dh-cell dh-cell--next"><Tiles tiles=\{plan\.tiles\} \/><\/div>\}/.test(frame));
+  check("D2", "the rule that draws it: the Do next card only when a tile is left (DashFrame.jsx; RD1: and not on the Admin's new home)", /\{plan\.tiles\.length > 0 && (!rd1 && )?<div className="dh-cell dh-cell--next"><Tiles tiles=\{plan\.tiles\} \/><\/div>\}/.test(frame));
   const rows = [];
   for (const who of ["admin", "hr", "fin", "mgr", "emp"]) { const n = await make(who); await go(n, LANDING[who], 500); rows.push([who, await n.t.evaluate(() => [Boolean(document.querySelector("#dash-next")), document.querySelectorAll("#dash-next .dh-tile").length])]); await n.ctx.close(); }
   check("D3", "every dashboard: the Do next card is there only with tiles in it (never an empty card)", rows.every(([, [card, n]]) => card === n > 0), j(rows));
@@ -621,6 +622,7 @@ if (ONLY.includes("B")) {
   check("B6", "ROUNDB: a hidden tab rests the aurora (paused)", paused[0] && paused[1].length >= 12 && paused[1].every(([, s]) => s === "paused"), j(paused));
   await n.t.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => false }); document.dispatchEvent(new Event("visibilitychange")); });
   // later in the day the page opens with time worked: the worked time counts up once (ROUNDC: no ring to draw in)
+  await n.t.evaluate((at) => localStorage.setItem("officeos:last-activity", String(at)), Date.parse(`${VIEW}T13:00:00+05:30`));   // RD1 setup only: QA-FIX2's idle sign-out reads the 3 h jump as idle
   await n.ctx.clock.setFixedTime(new Date(`${VIEW}T13:00:00+05:30`));
   await n.t.goto(N + "/pages/" + LANDING.emp);
   const count = await n.t.evaluate(() => new Promise((done) => { const seen = []; const t0 = performance.now(); const step = () => { const r = document.querySelector("#dash-hello .hb-time__v"); if (r && seen.at(-1) !== r.textContent) seen.push(r.textContent);
@@ -671,6 +673,7 @@ if (ONLY.includes("B")) {
     const rdue = await banner(r.t);
     await r.t.click("#check-in-btn"); await sleep(r.t, 150);
     const rin = await banner(r.t);
+    await r.t.evaluate((at) => localStorage.setItem("officeos:last-activity", String(at)), Date.parse(`${VIEW}T13:00:00+05:30`));   // RD1 setup only (QA-FIX2's idle sign-out)
     await r.ctx.clock.setFixedTime(new Date(`${VIEW}T13:00:00+05:30`));   // 180 minutes worked: the number is there at once, no count-up
     await r.t.goto(N + "/pages/" + LANDING.emp); await sleep(r.t, 30);
     const first = await r.t.evaluate(() => document.querySelector("#dash-hello .hb-time__v")?.textContent ?? null);

@@ -70,7 +70,8 @@ const isPresent = (day) => ["present", "late", "half-day", "short-leave", "on-si
 const isAbsent = (day) => day.status === "absent" || day.overdue;
 const isMissing = (day) => !day.checkIn && isAbsent(day);
 // QA-FIX2: exceptions (late or absent, the HR dashboard's tile) is a view a link opens, not a tab of its own
-const TABS = { exceptions: (day) => day.status === "late" || day.status === "absent", all: () => true, present: isPresent, late: (day) => day.status === "late", "on-leave": (day) => day.status === "on-leave", "on-site": (day) => Boolean(day.onSite), absent: isAbsent };
+// RD1: not in yet (the Admin home's Not in yet card and chip) is a view too: due today, no check-in, not on leave
+const TABS = { exceptions: (day) => day.status === "late" || day.status === "absent", "not-in": (day) => !day.checkIn && (day.status === "not-yet" || isAbsent(day)), all: () => true, present: isPresent, late: (day) => day.status === "late", "on-leave": (day) => day.status === "on-leave", "on-site": (day) => Boolean(day.onSite), absent: isAbsent };
 const TAB_LABELS = [["all", "All"], ["present", "Present"], ["late", "Late"], ["on-site", "On a visit"], ["on-leave", "On leave"], ["absent", "Absent"]];   // CV1: On a visit
 const ICONS = {
   present: ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M8 12l3 3 5-6", 2], late: ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2", 3],
@@ -291,6 +292,7 @@ export default function TeamAttendance() {
                 ))}
               </div>
               {tab === "exceptions" && <p className="ds-hint" id="team-view-note" role="status">Showing late arrivals and absences. <button className="btn btn--sm btn--ghost" type="button" onClick={() => { setTab("all"); setPage(1); }}>Show everyone</button></p>}
+              {tab === "not-in" && <p className="ds-hint" id="team-view-note" role="status">Showing who is due today and not checked in yet. <button className="btn btn--sm btn--ghost" type="button" onClick={() => { setTab("all"); setPage(1); }}>Show everyone</button></p>}
               <div className="table__filters">
                 <div className="input-group">
                   <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>

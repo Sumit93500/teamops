@@ -137,6 +137,8 @@ if (ONLY.includes("C")) {
     const twice = all.filter((h, i) => all.indexOf(h) !== i);
     check(`C1.${who}`, `${WHO[who][0]}: no destination twice across the hero, Needs you, the cards and the tiles`, twice.length === 0, j(twice));
     const reach = new Set(all.map((h) => h.split("?")[0]));
+    // RD1: the Admin home has no Do next (design-ref): its top pages are one click away in the sidebar
+    if (who === "admin") for (const h of await n.t.evaluate(() => [...document.querySelectorAll("#sidebar__nav a.nav__item")].map((a) => a.getAttribute("href").split("?")[0]))) reach.add(h);
     const missing = TOP[who].filter((h) => !reach.has(h));
     check(`C2.${who}`, `${WHO[who][0]}: every top page one click away`, missing.length === 0, j(missing));
     check(`C3.${who}`, `${WHO[who][0]}: Mark attendance only in the hero, never a tile or a Needs you line`, ![...p.tiles, ...p.items, ...p.cards].some((h) => h.includes("mark-attendance")), j(p.tiles));

@@ -335,18 +335,24 @@ if (ONLY.includes("T")) {
     const all = [...r.needs, ...r.cards, ...r.tiles.map((x) => x.href)];
     const dup = all.filter((h, i) => all.indexOf(h) !== i);
     const tag = `${who}.${width}.${theme}`;
-    check(`T1.${tag}`, `${who} ${width} ${theme}: 1 to 6 tiles, in two columns, all the same height and 48 px or more`, r.card && r.tiles.length >= 1 && r.tiles.length <= 6 && (r.tiles.length < 2 || lefts.length === 2) && Math.max(...hs) - Math.min(...hs) <= 1 && Math.min(...hs) >= 48, j({ n: r.tiles.length, hs, lefts }));
+    // RD1: the Admin's home is ui/AdminHome.jsx (design-ref): no Do next card; the payroll steps card, the sidebar's My to-do and Needs you's "All approvals" take their place
+    const rd1 = who === "admin" ? await n.t.evaluate(() => ({ steps: document.querySelector("#payroll-steps-card #payroll-steps") !== null, todo: document.querySelector('#sidebar a.nav__item[href="/pages/tasks/my-todo.html"]') !== null,
+      all: document.querySelector("#needs-you a[href*='approvals-inbox']")?.getAttribute("href") ?? null })) : null;
+    if (rd1) check(`T1.${tag}`, `${who} ${width} ${theme}: RD1: no Do next card on the Admin home (was 1 to 6 tiles)`, !r.card && r.tiles.length === 0, j({ n: r.tiles.length }));
+    else check(`T1.${tag}`, `${who} ${width} ${theme}: 1 to 6 tiles, in two columns, all the same height and 48 px or more`, r.card && r.tiles.length >= 1 && r.tiles.length <= 6 && (r.tiles.length < 2 || lefts.length === 2) && Math.max(...hs) - Math.min(...hs) <= 1 && Math.min(...hs) >= 48, j({ n: r.tiles.length, hs, lefts }));
     check(`T2.${tag}`, `${who} ${width} ${theme}: a thin accent (3 px) in the module's colour and a small icon with no filled circle`, r.tiles.every((x) => x.accent === "3px" && !x.blob && x.iconW <= 22 && /rgba\(0, 0, 0, 0\)|transparent/.test(x.iconBg)), j(r.tiles.slice(0, 2)));
     check(`T3.${tag}`, `${who} ${width} ${theme}: no destination twice on the dashboard (Needs you, the cards' links and the tiles)`, dup.length === 0, j({ dup }));
     check(`T4.${tag}`, `${who} ${width} ${theme}: every tile fits the screen`, r.tiles.every((x) => x.right <= r.cw + 0.5) && !(await sideways(n.t)), j(r.tiles.map((x) => x.right)));
     if (theme === "light" && width === 1280) {
       if (who === "admin" || who === "fin") {
         const p = r.tiles.find((x) => x.key === "payrollRun");
-        check(`T5.${who}`, `${who}: "Payroll run · draft" (this month's run, live), named so for screen readers`, p && p.count === "draft" && p.before === '"· "' && p.name === "Payroll run, draft", j(p));
+        if (rd1) check(`T5.${who}`, `${who}: RD1: this month's run is the payroll steps card (was the "Payroll run · draft" tile)`, rd1.steps, j(rd1));
+        else check(`T5.${who}`, `${who}: "Payroll run · draft" (this month's run, live), named so for screen readers`, p && p.count === "draft" && p.before === '"· "' && p.name === "Payroll run, draft", j(p));
       }
       const todo = r.tiles.find((x) => x.key === "todo");
-      check(`T6.${who}`, `${who}: My to-do is among the six (and first-class), with its count after a dot when it has one`, Boolean(todo) && (todo.count === null || /^\d+$/.test(todo.count)), j(todo));
-      if (who === "admin" || who === "hr" || who === "mgr") check(`T7.${who}`, `${who}: Approvals waiting are in the block under the greeting (FIN A4), so no Approvals tile and Needs you doesn't repeat them`, /approvals-inbox/.test(r.waiting ?? "") && !r.needs.some((h) => /approvals-inbox/.test(h)) && !r.tiles.some((x) => x.key === "approvals"), j({ waiting: r.waiting, needs: r.needs, tiles: r.tiles.map((x) => x.key) }));
+      if (rd1) check(`T6.${who}`, `${who}: RD1: My to-do is the sidebar's (no Do next on the Admin home)`, rd1.todo, j(rd1));
+      else check(`T6.${who}`, `${who}: My to-do is among the six (and first-class), with its count after a dot when it has one`, Boolean(todo) && (todo.count === null || /^\d+$/.test(todo.count)), j(todo));
+      if (who === "admin" || who === "hr" || who === "mgr") check(`T7.${who}`, `${who}: Approvals waiting are in the block under the greeting (FIN A4; RD1: on the Admin home, Needs you's approvals and its "All approvals"), so no Approvals tile and Needs you doesn't repeat them`, /approvals-inbox/.test((rd1 ? rd1.all : r.waiting) ?? "") && !r.needs.some((h) => /approvals-inbox/.test(h)) && !r.tiles.some((x) => x.key === "approvals"), j({ waiting: r.waiting, needs: r.needs, tiles: r.tiles.map((x) => x.key) }));
     }
     await SHOT(n.t, `T-${tag}`, false);
     await n.ctx.close();
@@ -382,13 +388,13 @@ if (ONLY.includes("N")) {
     await n.t.evaluate(() => window.scrollBy(0, -12)); await sleep(n.t, 400);   // RT4b: a small scroll up brings it back
     const end = await fabBox(n.t), hit = await underFab(n.t);
     check(`N1.${width}`, `${width}: Nova floats at the bottom right (56 px, inside the screen, out of the top bar), over a band under the content (88 px); at the end nothing to press is under it`,
-      top && top.w === 56 && !top.inBar && top.r <= top.vw - 8 && top.b <= top.vh - 8 && top.pos !== "auto" && top.band === "88px" && end.b === top.b && hit.length === 0 && tucked === "true", j({ top, tucked, end, hit }));
+      top && top.w === 56 && !top.inBar && top.r <= top.vw - 8 && top.b <= top.vh - 8 && top.pos !== "auto" && top.band === "150px" /* RD1: 88 px + the phone's bottom bar (62); was 88px */ && end.b === top.b && hit.length === 0 && tucked === "true", j({ top, tucked, end, hit }));
     if (width === 412) {
       await n.t.emulateMedia({ media: "print" });
       const pr = await n.t.evaluate(() => getComputedStyle(document.querySelector(".main > .content")).paddingBottom);
       await n.t.emulateMedia({ media: "screen" });
       check("N2", "the phone band is screen only: on paper the content has no 88 px band", pr !== "88px", pr);
-      await n.t.click(".topbar__menu-toggle"); await sleep(n.t, 500);
+      await n.t.click(".topbar__menu-toggle:visible, #bottom-more:visible" /* RD1: under 640 px the bottom bar's More opens the menu */); await sleep(n.t, 500);
       check("N3", "412: the drawer hides Nova while it is open", await n.t.evaluate(() => getComputedStyle(document.querySelector(".nova-launch")).visibility === "hidden"));
       await SHOT(n.t, "N-412-drawer", false);
     }
@@ -520,7 +526,9 @@ if (ONLY.includes("B")) {
       const r = await n.t.evaluate(() => {
         const bar = document.querySelector(".topbar").getBoundingClientRect();
         const box = (s) => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
-        const back = box(".topbar__back"); const items = { menu: box(".topbar__menu-toggle") ?? back, ...(back ? {} : { mark: box(".topbar__brand") }), title: box(".topbar__left strong"), theme: box(".topbar__actions > :nth-child(1) > button"), search: box(".topbar__search-open"), bell: box(".topbar__actions > :has(.topbar__icon-btn--dot[aria-haspopup]), .topbar__actions > .topbar__icon-btn--dot[aria-haspopup]") /* FIN (F24): the Help link sits before the bell */, avatar: box(".topbar__actions > :last-child > button") };
+        const back = box(".topbar__back"), more = box("#bottom-more");   // RD1: under 640 px the menu is the bottom bar's More (brief), not in the top bar
+        const menu = box(".topbar__menu-toggle") ?? back;
+        const items = { ...(menu || !more ? { menu } : {}), ...(back ? {} : { mark: box(".topbar__brand") }), title: box(".topbar__left strong"), theme: box(".topbar__actions > :nth-child(1) > button"), search: box(".topbar__search-open"), bell: box(".topbar__actions > :has(.topbar__icon-btn--dot[aria-haspopup]), .topbar__actions > .topbar__icon-btn--dot[aria-haspopup]") /* FIN (F24): the Help link sits before the bell */, avatar: box(".topbar__actions > :last-child > button") };
         const t = document.querySelector(".topbar__left strong");
         return { bar: { l: bar.left, r: bar.right, t: bar.top, b: bar.bottom }, items, titleCut: t.scrollWidth > t.clientWidth + 1, titleEllipsis: getComputedStyle(t).textOverflow, nova: Boolean(document.querySelector(".topbar .nova-launch, .topbar #nova-open")), cw: document.documentElement.clientWidth };
       });

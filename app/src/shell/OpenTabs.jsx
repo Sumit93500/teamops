@@ -10,13 +10,20 @@
 // Round C: the Tab options chevron shows ONLY while the tabs overflow the row (measured by a ResizeObserver: on open, close, resize and
 // when the fonts load); without it the tabs have the whole row. Each tab has its own small menu (right-click, a long press on touch,
 // Shift+F10 or the context-menu key): Close tab, Close other tabs, Close all tabs (the Dashboard stays), so closing many stays reachable.
+// RD1 (F9): the workspace tabs. Home is the first tab, pinned: a house icon only, no close button, never closed, moved or hidden. Every
+// other tab has its close button (x) always; a middle click or Delete on a focused tab closes it too; Left / Right move between tabs. A
+// record's page is its own tab (tabList.js tabKey). The shown tab with unsaved changes has an amber dot, and closing it asks "Discard
+// changes?" first. While the tabs overflow: scroll arrows at both ends and the "..." list of every tab (Tab options). Stored per person
+// in sessionStorage (openTabs.js), cleared on sign-out.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useSession } from "../data/hooks.js";
 import { pageUrl } from "../routes.js";
 import { useMedia } from "./media.js";
 import { pageLook } from "./pageLook.js";
-import { useTabs, touchTab, closeTab, closeAllTabs, closeOtherTabs, rememberScroll, scrollOf, MAX_TABS } from "./openTabs.js";
+import { useTabs, touchTab, closeTab, closeAllTabs, closeOtherTabs, rememberScroll, scrollOf, MAX_TABS, tabKey } from "./openTabs.js";
+import { useDirty, discardChanges } from "./dirtyState.js";   // RD1 (F9)
+import { useConfirm } from "../components/Confirm.jsx";
 import { motionMs } from "../ui/motion.js";
 
 export const TABS_MEDIA = "(min-width: 900px)";
@@ -25,7 +32,9 @@ export const TABS_MEDIA = "(min-width: 900px)";
 const pending = { now: null }, leaving = { now: null };
 const Icon = ({ d, cls = "icon" }) => <svg className={cls} viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 const X = "M6 6l12 12M18 6 6 18";
-const MORE = "M6 9l6 6 6-6";
+const MORE = "M5 12h.01M12 12h.01M19 12h.01";   // RD1: "..."
+const HOUSE = "M3 10.5 12 3l9 7.5M5 9.5V20h5v-6h4v6h5V9.5";
+const LEFT = "M15 18l-6-6 6-6", RIGHT = "M9 18l6-6-6-6";
 
 function TabOptions({ tabs, current, onSwitch, onClose, onCloseAll }) {
   const [open, setOpen] = useState(false);
@@ -53,11 +62,11 @@ function TabOptions({ tabs, current, onSwitch, onClose, onCloseAll }) {
           <h2 className="otabs-pop__title" id="tab-options-title">{`Open tabs (${tabs.length})`}</h2>
           <ul className="otabs-pop__list">
             {tabs.map((t, i) => {
-              const look = pageLook(t.page), on = t.page === current;
+              const look = pageLook(t.page), on = t.key === current;
               return (
-                <li key={t.page} className={`otabs-pop__row${on ? " is-active" : ""}`} data-dom={look.dom} data-row={t.page}>
+                <li key={t.key} className={`otabs-pop__row${on ? " is-active" : ""}`} data-dom={look.dom} data-row={t.key}>
                   <button type="button" className="otabs-pop__go" aria-current={on ? "page" : undefined} onClick={() => { setOpen(false); onSwitch(t); }}>
-                    <span className="otab__icon" aria-hidden="true"><Icon d={look.icon} /></span>
+                    <span className="otab__icon" aria-hidden="true"><Icon d={i === 0 ? HOUSE : look.icon} /></span>
                     <span className="otabs-pop__name">{t.title}</span>
                     {on && <span className="otabs-pop__now">Showing</span>}
                   </button>
@@ -77,9 +86,9 @@ function TabOptions({ tabs, current, onSwitch, onClose, onCloseAll }) {
 // Esc or Tab closes it and puts the focus back on the tab; a press elsewhere, the tab row's own scroll or a resize closes it.
 function TabMenu({ menu, tabs, onDone, onClose, onCloseOthers, onCloseAll }) {
   const ref = useRef(null);
-  const t = tabs.find((x) => x.page === menu.page);
-  const pinned = tabs[0]?.page === menu.page;
-  const back = () => document.querySelector(`#open-tabs .otab[data-tab="${CSS.escape(menu.page)}"] .otab__link`)?.focus();
+  const t = tabs.find((x) => x.key === menu.key);
+  const pinned = tabs[0]?.key === menu.key;
+  const back = () => document.querySelector(`#open-tabs .otab[data-tab="${CSS.escape(menu.key)}"] .otab__link`)?.focus();
   useLayoutEffect(() => {
     const el = ref.current; if (!el) return;
     const r = el.getBoundingClientRect();   // kept on the screen
@@ -116,60 +125,74 @@ export default function OpenTabs({ page, title }) {
   const home = role?.landing ?? null;
   const location = useLocation();
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const wide = useMedia(TABS_MEDIA);
   const tabs = useTabs(userId, home);
+  const dirty = useDirty();
   const strip = useRef(null);
   const [closing, setClosing] = useState(null);
   const [fade, setFade] = useState({ l: false, r: false });
   // a tab links to the page's own address: an old route that leads to a page (attendance/mark-attendance.html opens the dashboard) is never kept
   const to = location.pathname === pageUrl(page) ? location.pathname + location.search : pageUrl(page);
+  const key = page === home ? home : tabKey(page, location.pathname === pageUrl(page) ? location.search : "");
 
   // every page shown gets (or refreshes) its tab; a page the person may not open never does (openTabs.js asks the guard)
   useEffect(() => {
     if (!userId || !home || !page) return;
     const l = leaving.now;
-    if (l && l.next === page) { leaving.now = null; if (l.all) closeAllTabs(userId, home); else if (l.keep) closeOtherTabs(userId, home, l.keep); else closeTab(userId, home, l.page); }
-    else if (l && l.page !== page) leaving.now = null;   // the guard kept the person, and they went elsewhere: nothing waits any more
+    if (l && l.next === key) { leaving.now = null; if (l.all) closeAllTabs(userId, home); else if (l.keep) closeOtherTabs(userId, home, l.keep); else closeTab(userId, home, l.key); }
+    else if (l && l.key !== key) leaving.now = null;   // the guard kept the person, and they went elsewhere: nothing waits any more
     // booked a moment later, and only if the address is still the page's: a route that only sends the person on (the old Mark attendance
     // opens the dashboard) is drawn for one render and never gets a tab
-    const id = window.setTimeout(() => { if (window.location.pathname === pageUrl(page)) touchTab(userId, home, { page, to, title }); }, 0);
+    const id = window.setTimeout(() => { if (window.location.pathname === pageUrl(page)) touchTab(userId, home, { page, to, title, key }); }, 0);
     return () => window.clearTimeout(id);
-  }, [userId, home, page, to, title]);
-  // where the page is scrolled to, for a later switch back; a switch puts it back once the page is shown. The page in view is set at
-  // commit (a layout effect), so the scroll to the top a new page makes is never booked to the page left.
-  const shown = useRef(page);
-  useLayoutEffect(() => { shown.current = page; }, [page]);
+  }, [userId, home, page, to, title, key]);
+  // where the tab is scrolled to, for a later switch back; a switch puts it back once the page is shown
+  const shown = useRef(key);
+  useLayoutEffect(() => { shown.current = key; }, [key]);
   useEffect(() => {
-    // only while the address is still this page's: leaving it (the next page loading, the document shrinking) moves the scroll too
-    const on = () => { if (window.location.pathname === `/pages/${shown.current}`) rememberScroll(shown.current, window.scrollY); };
+    const on = () => { if (window.location.pathname === pageUrl(shown.current.split("?")[0])) rememberScroll(shown.current, window.scrollY); };
     window.addEventListener("scroll", on, { passive: true });
     return () => window.removeEventListener("scroll", on);
   }, []);
   useLayoutEffect(() => {
     const p = pending.now;
-    if (!p || p.page !== page) return undefined;
+    if (!p || p.key !== key) return undefined;
     if (p.y === null || p.y === undefined || Date.now() - p.at > 3000) { pending.now = null; return undefined; }
-    // the page may still be filling in (and its frame may mount again): try for a moment until it is tall enough; the request stays
-    // until it has been carried out or the last try is over
     const timers = [0, 60, 160, 360, 700].map((ms, i, all) => window.setTimeout(() => {
       if (pending.now !== p) return;
       if (Math.abs(window.scrollY - p.y) > 2) window.scrollTo(0, p.y);
       if (Math.abs(window.scrollY - p.y) <= 2 || i === all.length - 1) pending.now = null;
     }, ms));
     return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [page]);
+  }, [key]);
   // the active tab in view, and the edge fades
   const edges = () => { const s = strip.current; if (!s) return; setFade({ l: s.scrollLeft > 2, r: s.scrollLeft + s.clientWidth < s.scrollWidth - 2 }); };
-  // Round C: do the tabs overflow the row? Only then the Tab options chevron (it takes no width otherwise). Showing it narrows the row,
-  // which can only keep the overflow, so the answer never flips back and forth.
+  // Round C: do the tabs overflow the row? Only then the arrows and the "..." list (they take no width otherwise)
+  // RD1: the arrows and "..." take the place of the "Home stays pinned" hint, so the strip's room is judged as it would be WITHOUT them
+  // (its width now, plus theirs, less the hint's last measured width): showing them never makes the tabs fit and hides them again,
+  // which looped (React error #185) when the hint is wider than the arrows and the button
   const [over, setOver] = useState(false);
-  const measure = () => { const s = strip.current; if (!s) return; setOver(s.scrollWidth > s.clientWidth + 1); edges(); };
+  const overNow = useRef(false), hintW = useRef(0);
+  const measure = () => {
+    const s = strip.current; if (!s) return;
+    const nav = s.parentElement, gap = parseFloat(getComputedStyle(nav).columnGap) || 0;
+    const side = (sel) => [...nav.querySelectorAll(sel)].reduce((a, e) => a + e.offsetWidth + gap, 0);
+    let room = s.clientWidth;
+    if (overNow.current) room += side(":scope > .otabs__arrow, :scope > .otabs__options") - hintW.current;
+    else hintW.current = side(":scope > .otabs__hint");
+    // the tabs' own width (the list stretches to the strip, so the strip's scrollWidth is never less than its width)
+    const last = [...s.querySelectorAll(".otabs__list > .otab")].at(-1);
+    const need = last ? last.getBoundingClientRect().right - s.getBoundingClientRect().left + s.scrollLeft : 0;
+    overNow.current = Math.max(need, s.scrollWidth > s.clientWidth + 1 ? s.scrollWidth : 0) > room + 1;
+    setOver(overNow.current); edges();
+  };
   useLayoutEffect(() => {
     const s = strip.current;
     const a = s?.querySelector(".otab.is-active");
     if (a) { const r = a.getBoundingClientRect(), b = s.getBoundingClientRect(); if (r.left < b.left) s.scrollLeft -= b.left - r.left + 8; else if (r.right > b.right) s.scrollLeft += r.right - b.right + 8; }
     measure();
-  }, [page, tabs.length, wide, over]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, tabs.length, wide, over]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { window.addEventListener("resize", measure); return () => window.removeEventListener("resize", measure); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const s = strip.current;
@@ -181,55 +204,62 @@ export default function OpenTabs({ page, title }) {
     document.fonts?.ready?.then(() => measure());
     return () => ro.disconnect();
   }, [wide, home, tabs.length > 0]);   // eslint-disable-line react-hooks/exhaustive-deps
-  // the chevron went while it had the focus (a tab closed from its list): the focus goes to the shown tab
   useEffect(() => { if (!over && document.activeElement === document.body) strip.current?.querySelector(".otab.is-active .otab__link")?.focus(); }, [over]);
-  // Round C: the tab's own menu
   const [menu, setMenu] = useState(null);
   const doneMenu = useCallback(() => setMenu(null), []);
   const press = useRef({ timer: 0, x: 0, y: 0, opened: false });
-  const openMenu = (t, x, y) => setMenu({ page: t.page, x, y });
+  const openMenu = (t, x, y) => setMenu({ key: t.key, x, y });
   const atTab = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.bottom + 4]; };
 
   if (!wide || !home || !tabs.length) return null;
-  const current = tabs.some((t) => t.page === page) ? page : null;
-  const switchTo = (t) => { if (t.page !== page) { rememberScroll(page, window.scrollY); pending.now = { page: t.page, y: scrollOf(t.page), at: Date.now() }; } navigate(t.to); };
-  // closing the shown tab goes to its left neighbour first; the tab goes once that page is shown (if the unsaved-changes guard keeps the
-  // person here, the tab stays)
+  const current = tabs.some((t) => t.key === key) ? key : null;
+  const switchTo = (t) => { if (t.key !== key) { rememberScroll(key, window.scrollY); pending.now = { key: t.key, y: scrollOf(t.key), at: Date.now() }; } navigate(t.to); };
+  // closing the shown tab goes to its left neighbour first; the tab goes once that page is shown
   const doClose = (t) => {
     setClosing(null);
-    if (t.page !== page) { closeTab(userId, home, t.page); return; }
-    const at = tabs.findIndex((x) => x.page === t.page), left = tabs[at - 1];
+    if (t.key !== key) { closeTab(userId, home, t.key); return; }
+    const at = tabs.findIndex((x) => x.key === t.key), left = tabs[at - 1] ?? tabs[0];
     if (!left) return;
-    leaving.now = { page: t.page, next: left.page };
+    leaving.now = { key: t.key, next: left.key };
     switchTo(left);
   };
-  const close = (t) => {
-    if (t.page === home) return;
+  const close = async (t) => {
+    if (t.key === home) return;
+    // RD1: the shown tab with unsaved changes asks first; Discard drops them, so the guard doesn't ask again
+    if (t.key === key && dirty) {
+      const ok = await confirm({ message: "Discard changes?\nWhat you've entered on this page will be lost.", confirmLabel: "Discard", cancelLabel: "Keep editing", danger: true });
+      if (!ok) return;
+      discardChanges();
+    }
     const ms = motionMs("--dur-fast");
     if (!ms) { doClose(t); return; }
-    setClosing(t.page);
+    setClosing(t.key);
     window.setTimeout(() => doClose(t), Math.min(ms, 160));
   };
-  // Close all: the Dashboard stays; from another page, the Dashboard is shown first, then the rest go (the guard may keep the person here)
   const closeAll = () => {
-    if (page === home) { closeAllTabs(userId, home); return; }
-    leaving.now = { all: true, page, next: home };
+    if (key === home) { closeAllTabs(userId, home); return; }
+    leaving.now = { all: true, key, next: home };
     switchTo(tabs[0]);
   };
-  // Close other tabs: the Dashboard and this tab stay; when the page shown is one that goes, this tab is shown first (the guard may keep
-  // the person where they are, and then nothing closes)
   const closeOthers = (t) => {
-    if (page === t.page || page === home) { closeOtherTabs(userId, home, t.page); return; }
-    leaving.now = { keep: t.page, page, next: t.page };
+    if (key === t.key || key === home) { closeOtherTabs(userId, home, t.key); return; }
+    leaving.now = { keep: t.key, key, next: t.key };
     switchTo(t);
   };
+  const scrollBy = (dx) => strip.current?.scrollBy({ left: dx, behavior: motionMs("--dur") ? "smooth" : "auto" });
   const onKey = (e) => {
     const links = [...strip.current.querySelectorAll(".otab__link")], i = links.indexOf(document.activeElement);
     if (i < 0) return;
+    const t = tabs.find((x) => x.key === links[i].closest(".otab")?.dataset.tab);
     if ((e.key === "F10" && e.shiftKey) || e.key === "ContextMenu") {   // the tab's menu by keyboard
       e.preventDefault();
-      const t = tabs.find((x) => x.page === links[i].closest(".otab")?.dataset.tab);
       if (t) openMenu(t, ...atTab(links[i]));
+      return;
+    }
+    if (e.key === "Delete" && t && t.key !== home) {   // RD1: Delete on a focused tab closes it (Ctrl+W stays the browser's)
+      e.preventDefault();
+      const nextFocus = links[i - 1] ?? links[0];
+      close(t).then(() => nextFocus?.focus());
       return;
     }
     const go = { ArrowRight: links[(i + 1) % links.length], ArrowLeft: links[(i - 1 + links.length) % links.length], Home: links[0], End: links[links.length - 1] }[e.key];
@@ -237,13 +267,15 @@ export default function OpenTabs({ page, title }) {
   };
   return (
     <nav className="otabs" id="open-tabs" aria-label="Open pages" data-count={tabs.length} data-max={MAX_TABS} data-overflow={over ? "" : undefined}>
+      {over && <button type="button" className="otabs__arrow otabs__arrow--l" id="tabs-left" aria-label="Scroll tabs left" disabled={!fade.l} onClick={() => scrollBy(-240)}><Icon d={LEFT} /></button>}
       <div className={`otabs__strip${fade.l ? " fade-l" : ""}${fade.r ? " fade-r" : ""}`} ref={strip} onScroll={() => { edges(); if (menu) setMenu(null); }} onKeyDown={onKey}>
         <ul className="otabs__list">
           {tabs.map((t, i) => {
-            const look = pageLook(t.page), on = t.page === current, pinned = i === 0;
+            const look = pageLook(t.page), on = t.key === current, pinned = i === 0, isDirty = on && dirty && !pinned;
             return (
-              <li key={t.page} className={`otab${on ? " is-active" : ""}${pinned ? " is-pinned" : ""}${closing === t.page ? " is-closing" : ""}`} data-tab={t.page} data-dom={look.dom}>
-                <Link className="otab__link" to={t.to} draggable={false} aria-current={on ? "page" : undefined} title={t.title}
+              <li key={t.key} className={`otab${on ? " is-active" : ""}${pinned ? " is-pinned otab--home" : ""}${closing === t.key ? " is-closing" : ""}${isDirty ? " is-dirty" : ""}`} data-tab={t.key} data-page={t.page} data-dom={look.dom}>
+                <Link className="otab__link" to={t.to} draggable={false} aria-current={on ? "page" : undefined} title={pinned ? "Home" : t.title}
+                  aria-label={pinned ? "Home" : isDirty ? `${t.title}, unsaved changes` : undefined}
                   onClick={(e) => { if (press.current.opened) { press.current.opened = false; e.preventDefault(); return; } if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); switchTo(t); }}
                   onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }}
                   onAuxClick={(e) => { if (e.button !== 1) return; e.preventDefault(); close(t); }}
@@ -256,8 +288,8 @@ export default function OpenTabs({ page, title }) {
                   onPointerMove={(e) => { const p = press.current; if (p.timer && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) { window.clearTimeout(p.timer); p.timer = 0; } }}
                   onPointerUp={() => { window.clearTimeout(press.current.timer); press.current.timer = 0; }}
                   onPointerCancel={() => { window.clearTimeout(press.current.timer); press.current.timer = 0; }}>
-                  <span className="otab__icon" aria-hidden="true"><Icon d={look.icon} /></span>
-                  <span className="otab__title">{t.title}</span>
+                  {pinned ? <span className="otab__icon otab__home" aria-hidden="true"><Icon d={HOUSE} /></span> : <span className="otab__title">{t.title}</span>}
+                  {isDirty && <span className="otab__dirty" aria-hidden="true" />}
                 </Link>
                 {!pinned && <button type="button" className="otab__x" aria-label={`Close ${t.title}`} onClick={() => close(t)}><Icon d={X} /></button>}
               </li>
@@ -265,7 +297,8 @@ export default function OpenTabs({ page, title }) {
           })}
         </ul>
       </div>
-      {over && <TabOptions tabs={tabs} current={current} onSwitch={switchTo} onClose={close} onCloseAll={closeAll} />}{/* Round C: only while the tabs overflow */}
+      {over && <button type="button" className="otabs__arrow otabs__arrow--r" id="tabs-right" aria-label="Scroll tabs right" disabled={!fade.r} onClick={() => scrollBy(240)}><Icon d={RIGHT} /></button>}
+      {over ? <TabOptions tabs={tabs} current={current} onSwitch={switchTo} onClose={close} onCloseAll={closeAll} /> : <span className="otabs__hint" aria-hidden="true">Home stays pinned</span>}
       {menu && <TabMenu menu={menu} tabs={tabs} onDone={doneMenu} onClose={close} onCloseOthers={closeOthers} onCloseAll={closeAll} />}
     </nav>
   );

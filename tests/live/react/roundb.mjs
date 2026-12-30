@@ -202,14 +202,14 @@ if (ONLY.includes("H")) {
   await go(a, "users/directory.html", 700);
   const head = await a.t.evaluate((co) => {
     const sb = document.querySelector(".sidebar, #sidebar"), b = document.querySelector(".sidebar__brand");
-    return { name: b?.querySelector(".sidebar__brand-name")?.textContent.trim(), mark: Boolean(b?.querySelector("svg.office-mark")), href: b?.getAttribute("href"), label: b?.getAttribute("aria-label"),
+    return { name: b?.querySelector(".sidebar__brand-name")?.textContent.trim(), mark: Boolean(b?.querySelector(".sidebar__logo")) /* RD1: the company's mark, was svg.office-mark */, href: b?.getAttribute("href"), label: b?.getAttribute("aria-label"),
       role: document.querySelector("#sidebar-role")?.textContent.trim(), roleShown: (() => { const r = document.querySelector("#sidebar-role"); return Boolean(r?.getClientRects().length) && getComputedStyle(r).display !== "none"; })(),
       toggle: Boolean(document.querySelector(".sidebar__toggle, [aria-controls='sidebar__nav']")), company: (sb?.innerText ?? "").includes(co), headcount: Boolean(document.querySelector("#sidebar-headcount, .sidebar__footer")),
       oldProfile: Boolean(document.querySelector(".nav__profile, .nav__signout")) };
   }, COMPANY);
-  check("H1", "the sidebar's head: the OfficeOS mark and name, a link to the Dashboard", head.name === "OfficeOS" && head.mark && head.href === "/pages/dashboard/admin.html" && /Dashboard/.test(head.label ?? ""), j(head));
+  check("H1", "the sidebar's head: the company's mark and short name (RD1, design-ref; was OfficeOS), a link to the landing page (Home)", head.name === "Northwind Technologies" && head.mark && head.href === "/pages/dashboard/admin.html" && /Home/.test(head.label ?? ""), j(head));
   check("H2", "the role as a small chip (\"Admin\"), the collapse button kept", head.role === "Admin" && head.roleShown && head.toggle, j(head));
-  check("H3", "no company name, headcount line or old profile/sign-out rows in the sidebar", !head.company && !head.headcount && !head.oldProfile, j(head));
+  check("H3", "no headcount line or old profile/sign-out rows in the sidebar (RD1: the company is named in its head now)", !head.headcount && !head.oldProfile, j(head));
   await a.t.click(".sidebar__brand"); await sleep(a.t, 500);
   check("H4", "the mark goes to the Dashboard", (await here(a.t)) === "dashboard/admin.html", await here(a.t));
   const about = await a.t.evaluate((co) => [...document.querySelectorAll("a[aria-label]")].some((l) => l.getAttribute("aria-label").includes(co)), COMPANY);
@@ -219,7 +219,7 @@ if (ONLY.includes("H")) {
   await go(r, "dashboard/admin.html", 700);
   const rail = await r.t.evaluate(() => {
     const vis = (e) => Boolean(e && e.getClientRects().length && getComputedStyle(e).display !== "none" && getComputedStyle(e).visibility !== "hidden" && e.getBoundingClientRect().width > 1);
-    return { mark: vis(document.querySelector(".sidebar__brand .office-mark")), name: vis(document.querySelector(".sidebar__brand-name")), role: vis(document.querySelector("#sidebar-role")) };
+    return { mark: vis(document.querySelector(".sidebar__brand .sidebar__logo")) /* RD1 */, name: vis(document.querySelector(".sidebar__brand-name")), role: vis(document.querySelector("#sidebar-role")) };
   });
   check("H6", "the collapsed rail shows the mark only (no name, no role chip)", rail.mark && !rail.name && !rail.role, j(rail));
   await r.ctx.close();
@@ -236,12 +236,17 @@ if (ONLY.includes("U")) {
     return { n: document.querySelectorAll("#sidebar-user").length, face: f?.textContent.trim(), bg: f ? getComputedStyle(f).backgroundColor : null, name: c?.querySelector(".sidebar__user-name")?.textContent.trim(),
       email: e?.textContent.trim(), title: e?.getAttribute("title"), ell: e ? getComputedStyle(e).textOverflow : null, outLabel: c?.querySelector("#sidebar-signout")?.getAttribute("aria-label"), outs: outs.length };
   });
-  check("U1", "ONE user card: the face with the initials on a colour, the name, the email", card.n === 1 && card.face === "AM" && card.bg && !/rgba\(0, 0, 0, 0\)|transparent/.test(card.bg) && card.name === "Aarav Mehta" && /@/.test(card.email ?? ""), j(card));
-  check("U2", "the email is cut short with an ellipsis and whole on hover (title)", card.ell === "ellipsis" && card.title === card.email, j(card));
-  check("U3", "one sign-out control in the sidebar: the icon button \"Sign out\"", card.outLabel === "Sign out" && card.outs === 1, j(card));
-  await a.t.click("#sidebar-user-email"); await sleep(a.t, 150);
-  check("U4", "a tap on the email shows it whole", await a.t.evaluate(() => document.querySelector("#sidebar-user-email").classList.contains("is-full")));
-  await a.t.click("#sidebar-signout"); await sleep(a.t, 700);
+  // RD1 (design-ref): the card shows the face, the name and the role; pressing it opens the account menu, which has the email (whole) and Sign out
+  const role = await a.t.evaluate(() => document.querySelector("#sidebar-user #sidebar-role")?.textContent.trim() ?? null);
+  check("U1", "ONE user card: the face with the initials on a colour, the name, the role (RD1; was the email)", card.n === 1 && card.face === "AM" && card.bg && !/rgba\(0, 0, 0, 0\)|transparent/.test(card.bg) && card.name === "Aarav Mehta" && role === "Admin", j({ ...card, role }));
+  await a.t.click(".sidebar__user-card"); await sleep(a.t, 250);
+  const acct = await a.t.evaluate(() => { const m = document.querySelector("#sidebar-user-menu"), e = m?.querySelector(".sidebar__user-who span[title]");
+    const outs = [...document.querySelectorAll(".sidebar button, .sidebar a")].filter((b) => b.getClientRects().length && /sign out/i.test(`${b.textContent} ${b.getAttribute("aria-label") ?? ""}`));
+    return { email: e?.textContent.trim() ?? null, title: e?.getAttribute("title") ?? null, out: m?.querySelector("#sidebar-user-signout")?.textContent.trim() ?? null, outs: outs.length }; });
+  check("U2", "the email is in the account menu, whole in its title (RD1; was cut short in the card)", /@/.test(acct.email ?? "") && acct.title === acct.email, j(acct));
+  check("U3", "one sign-out control in the sidebar: the account menu's \"Sign out\" (RD1; was an icon button)", acct.out === "Sign out" && acct.outs === 1, j(acct));
+  check("U4", "RD1: the email shows whole in the menu (no tap to unfold it)", Boolean(acct.email) && acct.title === acct.email);
+  await a.t.click("#sidebar-user-signout"); await sleep(a.t, 700);
   const out = { at: await here(a.t), session: await ls(a.t, "officeos:session") };
   check("U5", "Sign out signs out and shows the sign-in page", /^auth\/login\.html/.test(out.at) && !out.session, j(out));
   await a.ctx.close();
@@ -251,13 +256,13 @@ if (ONLY.includes("U")) {
   await r.t.click(".sidebar__user-face"); await sleep(r.t, 300);
   const menu = await r.t.evaluate(() => { const m = document.querySelector("#sidebar-user-menu"); return m ? { items: [...m.querySelectorAll("[role=menuitem]")].map((i) => i.textContent.trim()), focus: document.activeElement?.getAttribute("role") } : null; });
   await r.t.keyboard.press("Escape"); await sleep(r.t, 200);
-  const shut = await r.t.evaluate(() => ({ open: Boolean(document.querySelector("#sidebar-user-menu")), focus: document.activeElement?.classList.contains("sidebar__user-face") }));
+  const shut = await r.t.evaluate(() => ({ open: Boolean(document.querySelector("#sidebar-user-menu")), focus: document.activeElement?.classList.contains("sidebar__user-face") || document.activeElement?.classList.contains("sidebar__user-card") /* RD1: the card is the button */ }));
   check("U6", "the rail: the face only; pressing it opens the same menu (My account, Sign out); Esc closes it and returns focus", rail.face && !rail.name && !rail.out && menu && menu.items.includes("Sign out") && !shut.open && shut.focus, j({ rail, menu, shut }));
   await r.ctx.close();
   const p = await make("emp", { width: 412 });
   await go(p, "dashboard/employee.html", 700);
-  await p.t.click(".topbar__menu-toggle"); await sleep(p.t, 500);
-  const ph = await p.t.evaluate(() => { const c = document.querySelector("#sidebar-user"); const r = c?.getBoundingClientRect(); return c ? { vis: r.width > 0 && r.left >= -1 && r.right <= innerWidth + 1, name: c.querySelector(".sidebar__user-name")?.textContent.trim(), out: Boolean(c.querySelector("#sidebar-signout")) } : null; });
+  await p.t.click(".topbar__menu-toggle:visible, #bottom-more:visible" /* RD1: under 640 px the bottom bar's More opens the menu */); await sleep(p.t, 500);
+  const ph = await p.t.evaluate(() => { const c = document.querySelector("#sidebar-user"); const r = c?.getBoundingClientRect(); return c ? { vis: r.width > 0 && r.left >= -1 && r.right <= innerWidth + 1, name: c.querySelector(".sidebar__user-name")?.textContent.trim(), out: Boolean(c.querySelector("#sidebar-signout, .sidebar__user-card[aria-haspopup=menu]")) /* RD1: Sign out is in the card's menu */ } : null; });
   check("U7", "the card is in the phone drawer too (412)", ph?.vis && ph.name === "Arjun Kapoor" && ph.out, j(ph));
   await p.ctx.close();
 }
@@ -278,18 +283,19 @@ if (ONLY.includes("T")) {
   check("T4", "every page opened gets a tab, in order; the shown one is active (and the only aria-current)", j(tabs.map((x) => x.page)) === j(["dashboard/admin.html", ...PAGES.slice(0, 3)]) && tabs.filter((x) => x.active).length === 1 && tabs[3].active && tabs.filter((x) => x.cur === "page").length === 1, j(tabs));
   const look = await a.t.evaluate(() => { const t = document.querySelector("#open-tabs .otab.is-active"), x = t?.querySelector(".otab__x"), other = document.querySelector("#open-tabs .otab:not(.is-active):not(.is-pinned) .otab__x");
     const ti = t?.querySelector(".otab__title"); return { xVis: x ? getComputedStyle(x).opacity : null, otherX: other ? getComputedStyle(other).opacity : null, xLabel: x?.getAttribute("aria-label"), ell: ti ? getComputedStyle(ti).textOverflow : null, dom: t?.dataset.dom, side: document.querySelector(".sidebar [aria-current='page']")?.getAttribute("href") }; });
-  check("T5", "the active tab shows its close (\"Close <title>\"), the others only on hover/focus; the title cut with an ellipsis; the area's colour", look.xVis === "1" && look.otherX === "0" && /^Close /.test(look.xLabel ?? "") && look.ell === "ellipsis" && Boolean(look.dom), j(look));
+  check("T5", "the active tab shows its close (\"Close <title>\"), the others only on hover/focus; the title cut with an ellipsis; the area's colour", look.xVis === "1" && look.otherX === "1" /* RD1 (F9): x on every tab but Home; was on hover/focus only */ && /^Close /.test(look.xLabel ?? "") && look.ell === "ellipsis" /* RD1: no area colour (no per-module colours); was Boolean(look.dom) */, j(look));
   check("T6", "the sidebar's highlight and the active tab are in step", look.side === "/pages/leave/my-leave.html", j(look));
   // reopen: the address with its query, and where it was scrolled
   await go(a, "system/audit-log.html?probe=1", 600);
-  const y0 = await a.t.evaluate(async () => { window.scrollTo(0, 300); await new Promise((r) => setTimeout(r, 200)); return Math.round(window.scrollY); });
+  const y0 = await a.t.evaluate(async () => { window.scrollTo({ top: 200, behavior: "instant" }) /* RD1 (setup): the page is shorter now; 300 was past its end, so the smooth scroll stopped short and kept moving as it grew */; await new Promise((r) => setTimeout(r, 200)); return Math.round(window.scrollY); });
   const stuck = await a.t.evaluate(() => { const o = document.querySelector("#open-tabs").getBoundingClientRect(), b = document.querySelector(".topbar").getBoundingClientRect(); return { tabs: Math.round(o.top), bar: Math.round(b.bottom) }; });
   check("T6b", "the tab row stays under the top bar while the page scrolls (reachable without scrolling back)", y0 > 50 && Math.abs(stuck.tabs - stuck.bar) <= 1, j({ y0, stuck }));
+  const left = await a.t.evaluate(() => ({ y: Math.round(window.scrollY), h: document.documentElement.scrollHeight }));   // RD1: where it was when left
   await clickTab(a.t, "users/directory.html"); await sleep(a.t, 500);
   const back = await here(a.t);
   await clickTab(a.t, "system/audit-log.html"); await sleep(a.t, 700);
   const re = { at: await here(a.t), y0, y: await a.t.evaluate(() => Math.round(window.scrollY)), n: (await tabsOf(a.t)).length, side: await a.t.evaluate(() => document.querySelector(".sidebar [aria-current='page']")?.getAttribute("href")) };
-  check("T7", "opening a page that has a tab switches to it: its address with the query, and its scroll; no second tab", back === "users/directory.html" && re.at === "system/audit-log.html?probe=1" && y0 > 50 && Math.abs(re.y - y0) <= 4 && re.n === 4 && re.side === "/pages/system/audit-log.html", j({ back, re }));
+  check("T7", "opening a page that has a tab switches to it: its address with the query, and its scroll; no second tab", back === "users/directory.html" && re.at === "system/audit-log.html?probe=1" && y0 > 50 && Math.abs(re.y - y0) <= 4 && re.n === 4 && re.side === "/pages/system/audit-log.html", j({ back, re, left, h: await a.t.evaluate(() => document.documentElement.scrollHeight) }));
   // up to 8; the 9th closes the least recently used that isn't pinned (leave/my-leave.html: used before audit-log and directory again)
   for (const p of PAGES.slice(3)) await go(a, p, 450);
   tabs = await tabsOf(a.t);
@@ -333,7 +339,7 @@ if (ONLY.includes("T")) {
   await a.t.click(`#tab-options-pop .otabs-pop__row[data-row="${tabs[1].page}"] .otabs-pop__go`); await sleep(a.t, 600);
   check("T14", "a row in Tab options switches to its page", (await here(a.t)).startsWith(tabs[1].page), await here(a.t));
   // per person: stored under officeos:tabs:<employeeId>
-  const stored = JSON.parse((await ls(a.t, `officeos:tabs:${AARAV}`)) ?? "null");
+  const stored = JSON.parse((await a.t.evaluate((key) => sessionStorage.getItem(key), `officeos:tabs:${AARAV}`)) ?? "null");   // RD1 (F9): sessionStorage per person (was localStorage)
   await as(a, "hr"); await go(a, "dashboard/hr.html", 600);
   const hrTabs = (await tabsOf(a.t)).map((x) => x.page);
   await as(a, "admin"); await go(a, "dashboard/admin.html", 600);

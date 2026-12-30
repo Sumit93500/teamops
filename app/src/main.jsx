@@ -29,7 +29,8 @@ import "./design/rt4b.css";   // RT4b: table tools (Filters, Export), Reports by
 import "./design/roundb.css";   // Round B: the sidebar's head and user card, the open-page tabs, Columns and status chips, Celebrations
 import "./design/ch2.css";   // CH2 (Round C): the KPI tiles' trend and delta chip, the heat grid
 import "./design/fin.css";   // FIN: the hand-test findings (sort shown, rows that open, dashboards, leave, requests)
-import "./design/tiles.css";   // QA-FIX2: stat tiles that open their records (components/TileLink.jsx); last
+import "./design/tiles.css";   // QA-FIX2: stat tiles that open their records (components/TileLink.jsx)
+import "./design/rd1.css";   // RD1: the redesign's tokens (light, dark), the sidebar and rail, workspace tabs, bottom bar, Kit and the Admin home; last
 import { startTabStrips } from "./ui/tabStrips.js";   // RT3: a scrolling tab strip's edge fade and its picked tab in view
 
 initPrefs();
