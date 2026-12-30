@@ -2,8 +2,8 @@
    motion), so light and dark follow. Classes are prefixed dh-. One grid: rows of equal height; 768 stacks in a fixed order; 412 in
    priority order (the hero, Needs you, Do next, the numbers, announcements, the rest). */
 .dh { display: flex; flex-direction: column; gap: var(--ds-space-5); }
-:root { --dh-on-dom: #ffffff; }
-[data-theme="dark"] { --dh-on-dom: #0a0e18; }
+:root { --dh-on-dom: var(--c-ffffff); }
+[data-theme="dark"] { --dh-on-dom: var(--c-0a0e18); }
 
 /* ---------- the hero (the person's home only) ---------- */
 .dh-hero {

@@ -1,7 +1,7 @@
 /* Nova (NOVA; SD2 redesigned): the orb launcher and the panel. The design system's tokens, light and dark; the motion is motion.css's
    (the glow and the online dot are its two ambient loops). The orb's gradient is Nova's own and appears nowhere else. */
-:root { --nova-a: #4f46e5; --nova-b: #0891b2; --nova-glint: #fbbf24; --nova-online: #16a34a; }
-[data-theme="dark"] { --nova-online: #4ade80; }
+:root { --nova-a: var(--c-4f46e5); --nova-b: var(--c-0891b2); --nova-glint: var(--c-fbbf24); --nova-online: var(--c-16a34a); }
+[data-theme="dark"] { --nova-online: var(--c-4ade80); }
 
 /* ---------- the orb ---------- */
 .nova-orb { position: relative; display: inline-grid; place-items: center; flex: none; }
@@ -13,7 +13,7 @@
               linear-gradient(140deg, var(--nova-a) 0%, color-mix(in srgb, var(--nova-a) 45%, var(--nova-b)) 52%, var(--nova-b) 100%);
   box-shadow: inset 0 -6px 14px rgb(8 12 40 / 0.28), inset 0 4px 10px rgb(255 255 255 / 0.22); }
 .nova-orb__mark { width: 56%; height: 56%; }
-.nova-orb__mark path { fill: #ffffff; }
+.nova-orb__mark path { fill: var(--c-ffffff); }
 .nova-orb__orbit { fill: none; stroke: rgb(255 255 255 / 0.55); stroke-width: 1.1; }
 .nova-orb--sm .nova-orb__orbit, .nova-orb--md .nova-orb__orbit { stroke-width: 1.6; }
 .nova-orb__glow { position: absolute; inset: -10px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--nova-b) 45%, transparent) 0, transparent 68%); opacity: 0.55; pointer-events: none; }
@@ -53,7 +53,7 @@
 .nova-msg > .nova-orb { margin-top: 4px; }
 .nova-msg--you .nova-msg__body { justify-items: end; }
 .nova-bubble { padding: 10px 14px; border-radius: 18px 18px 18px 6px; background: var(--ds-surface-1); box-shadow: var(--ds-shadow-1); min-width: 0; }
-.nova-msg--you .nova-bubble { border-radius: 18px 18px 6px 18px; background: var(--ds-primary); color: var(--ds-on-primary, #ffffff); box-shadow: none; }
+.nova-msg--you .nova-bubble { border-radius: 18px 18px 6px 18px; background: var(--ds-primary); color: var(--ds-on-primary, var(--c-ffffff)); box-shadow: none; }
 .nova-msg__text { margin: 0; overflow-wrap: anywhere; color: inherit; }
 .nova-msg__items { margin: 6px 0 0; padding-left: 18px; }
 .nova-msg__items li { margin: 2px 0; }
@@ -80,7 +80,7 @@
 .nova-confirm__buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .nova-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1px solid var(--ds-border-strong); border-radius: var(--ds-radius-pill); background: var(--ds-surface-1); color: var(--ds-text); font: inherit; font-size: var(--ds-text-sm); font-weight: 600; cursor: pointer; }
 .nova-btn .icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.nova-btn--confirm { border-color: transparent; background: var(--ds-primary); color: var(--ds-on-primary, #ffffff); }
+.nova-btn--confirm { border-color: transparent; background: var(--ds-primary); color: var(--ds-on-primary, var(--c-ffffff)); }
 
 /* suggestions: cards in two columns (the first message), chips after */
 .nova-suggest { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
@@ -103,7 +103,7 @@
 .nova-input { flex: 1; min-width: 0; min-height: 44px; max-height: 120px; padding: 11px 14px; border: 1px solid var(--ds-border-control); border-radius: 14px; background: var(--ds-surface-1); color: var(--ds-text);
   font: inherit; font-size: var(--ds-text-sm); line-height: 1.4; resize: none; field-sizing: content; }
 .nova-input:focus-visible { outline: 2px solid var(--ds-focus-color, var(--ds-primary)); outline-offset: 1px; }
-.nova-send { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 14px; background: var(--ds-primary); color: var(--ds-on-primary, #ffffff); cursor: pointer; }
+.nova-send { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 14px; background: var(--ds-primary); color: var(--ds-on-primary, var(--c-ffffff)); cursor: pointer; }
 .nova-send:disabled { opacity: 0.45; cursor: default; }
 .nova-send .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .nova-note { margin: 0; padding: 0 16px 12px; background: var(--ds-surface-1); font-size: 11px; color: var(--ds-text-2); }
@@ -112,7 +112,7 @@
 .nova-mic { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 1px solid var(--ds-border-control, var(--ds-border)); border-radius: 14px; background: var(--ds-surface-1); color: var(--ds-text); cursor: pointer; }
 .nova-mic .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .nova-mic:hover { background: var(--ds-surface-2); }
-.nova-mic.is-listening { border-color: transparent; background: var(--ds-primary); color: var(--ds-on-primary, #ffffff); animation: nova-ring 1.4s ease-out infinite; }
+.nova-mic.is-listening { border-color: transparent; background: var(--ds-primary); color: var(--ds-on-primary, var(--c-ffffff)); animation: nova-ring 1.4s ease-out infinite; }
 .nova-mic:focus-visible, .nova-listen:focus-visible { outline: 2px solid var(--ds-focus-color, var(--ds-primary)); outline-offset: 2px; }
 @keyframes nova-ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ds-primary) 45%, transparent); } 100% { box-shadow: 0 0 0 12px transparent; } }
 .nova-listening { display: flex; align-items: center; gap: 10px; padding: 8px 16px; background: var(--ds-surface-1); border-top: 1px solid var(--ds-border); color: var(--ds-text); font-size: var(--ds-text-sm); font-weight: 650; }

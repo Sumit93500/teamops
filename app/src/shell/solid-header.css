@@ -3,7 +3,7 @@
    keeps --primary-base, so white keeps the light theme's contrast (5.0 to 7.6 across the roles and accents, 14D section 6).
    Open menus and the search results keep their own colours. App-only: assets/css is unchanged. */
 .topbar {
-  --bar-text: #ffffff;
+  --bar-text: var(--c-ffffff);
   background: var(--primary-base);
   border-bottom-color: transparent;
   color: var(--bar-text);
@@ -19,10 +19,10 @@
 .topbar .dropdown > button:focus-visible { outline-color: var(--bar-text); }
 
 /* the search box: a white field on the bar, its own text colours inside */
-.topbar .topbar__search { background: var(--ds-cream); border-color: transparent; color: #475467; }
-.topbar .topbar__search input { color: #101828; }
-.topbar .topbar__search input::placeholder { color: #475467; }
-.topbar .topbar__search kbd { color: #475467; border-color: #d0d5dd; background: #f9fafb; }
+.topbar .topbar__search { background: var(--ds-cream); border-color: transparent; color: var(--c-475467); }
+.topbar .topbar__search input { color: var(--c-101828); }
+.topbar .topbar__search input::placeholder { color: var(--c-475467); }
+.topbar .topbar__search kbd { color: var(--c-475467); border-color: var(--c-d0d5dd); background: var(--c-f9fafb); }
 
 /* in dark, a white field glares on the dark page: the field takes the page's surface and its usual colours */
 [data-theme="dark"] .topbar .topbar__search { background: var(--color-surface); color: var(--color-text-muted); }

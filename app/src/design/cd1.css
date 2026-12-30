@@ -109,7 +109,7 @@
 @media print {
   .cd-noprint, .cd-org__toggle, .ds-page-header__actions { display: none !important; }
   .cd-org__kids.is-collapsed { display: flex !important; }
-  .cd-org__box { box-shadow: none; border: 1px solid #999; break-inside: avoid; }
+  .cd-org__box { box-shadow: none; border: 1px solid var(--c-999); break-inside: avoid; }
   .cd-panel { box-shadow: none; padding: 0; }
 }
 

@@ -66,7 +66,7 @@
 .it-check { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ds-space-3); }
 .it-check__item { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: var(--ds-space-3); align-items: start; }
 .it-check__box { width: 18px; height: 18px; box-sizing: border-box; border: 2px solid var(--ds-border-strong); border-radius: var(--ds-radius-sm); display: inline-grid; place-items: center; margin-top: 2px; }
-.it-check__item[data-state="done"] .it-check__box { background: var(--ds-primary); border-color: var(--ds-primary); color: var(--ds-on-primary, #fff); }
+.it-check__item[data-state="done"] .it-check__box { background: var(--ds-primary); border-color: var(--ds-primary); color: var(--ds-on-primary, var(--c-fff)); }
 .it-check__item[data-state="waived"] .it-check__box { border-style: dashed; }
 .it-check__box .icon { width: 12px; height: 12px; }
 

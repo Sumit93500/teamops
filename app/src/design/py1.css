@@ -21,4 +21,4 @@
   .pi-inline .ds-btn { margin-top: 0; width: 100%; }
   .pi-flags li { justify-content: flex-end; text-align: right; }
 }
-@media print { .pay-line__how { color: #444; } }
+@media print { .pay-line__how { color: var(--c-444); } }

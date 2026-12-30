@@ -1,7 +1,7 @@
 /* L1: forms, buttons and detail lists in the design system (tokens only), for the pages built in it: offices, users,
    departments, the Settings company section. */
 .ds-btn--primary { background: var(--ds-primary); border-color: var(--ds-primary); color: var(--ds-on-primary); }
-.ds-btn--primary:hover:not(:disabled) { background: color-mix(in srgb, var(--ds-primary) 88%, #000); }
+.ds-btn--primary:hover:not(:disabled) { background: color-mix(in srgb, var(--ds-primary) 88%, var(--c-000)); }
 .ds-btn--danger { color: var(--ds-danger); border-color: color-mix(in srgb, var(--ds-danger) 45%, var(--ds-border-strong)); }
 .ds-btn--danger:hover:not(:disabled) { background: var(--ds-danger-soft); }
 .ds-btn--ghost { border-color: transparent; background: transparent; }
@@ -86,3 +86,22 @@ a.ds-person__name:hover { text-decoration: underline; }
 .ds-place > .icon { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--ds-text-2); }
 .ds-place__sub { display: block; font-size: var(--ds-text-xs); color: var(--ds-text-2); }
 .ds-status { overflow-wrap: anywhere; }
+
+/* RD2: the dialog sizes, sm (a question), md (the default, modal.css's 520 px) and lg; on a phone md and lg fill the screen, with the
+   header and the footer's buttons kept in view (the body scrolls). A confirm (sm) stays a card; a phone sheet (fin.css) stays a sheet. */
+.modal__dialog--md { max-width: 520px; }
+@media screen and (max-width: 560px) {
+  .modal:not(.modal--phone-sheet):has(> .modal__dialog--md, > .modal__dialog--lg) { padding: 0; align-items: stretch; }
+  .modal:not(.modal--phone-sheet) > .modal__dialog--md, .modal:not(.modal--phone-sheet) > .modal__dialog--lg {
+    max-width: none; width: 100%; height: 100%; max-height: none; height: 100dvh; max-height: 100dvh; border-radius: 0; border-width: 0; padding-bottom: env(safe-area-inset-bottom); }
+}
+
+/* RD2: a long form's action bar stays in view while the form scrolls (it sits in its place once the end is reached); on a phone it sits
+   above the bottom bar (rd1.css .bbar, 62 px). The file field's own button in the tokens. */
+form.card > .card__footer, form > .ds-form-actions { position: sticky; bottom: 0; z-index: 3; background: var(--card); box-shadow: 0 -1px 0 var(--ln); }
+@media (max-width: 639px) {
+  form.card > .card__footer, form > .ds-form-actions { bottom: calc(62px + env(safe-area-inset-bottom, 0px)); }
+}
+input[type="file"]::file-selector-button { margin-right: 10px; padding: 6px 12px; border: 1px solid var(--ds-border-strong); border-radius: 10px; background: var(--card);
+  color: var(--tx); font: inherit; font-weight: 600; cursor: pointer; }
+input[type="file"]::file-selector-button:hover { background: var(--chip); }

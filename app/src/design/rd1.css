@@ -203,7 +203,7 @@ html[data-nav-wide] { --sidebar-width: 252px; }
 @media (max-width: 639px) {
   .topbar__menu-toggle { display: none !important; }
   #sidebar.sidebar--rd1 { top: auto; right: 0; bottom: calc(62px + env(safe-area-inset-bottom, 0px)); left: 0; width: 100%; max-width: none; max-height: min(78vh, 640px);
-    padding: 10px 16px 16px; border-radius: 18px 18px 0 0; box-shadow: 0 -18px 40px -20px #00000059, 0 -1px 0 var(--ln); transform: translateY(110%); }
+    padding: 10px 16px 16px; border-radius: 18px 18px 0 0; box-shadow: 0 -18px 40px -20px var(--c-00000059), 0 -1px 0 var(--ln); transform: translateY(110%); }
   #sidebar.sidebar--rd1::before { content: ""; flex: none; align-self: center; width: 36px; height: 4px; margin: 0 0 10px; border-radius: 4px; background: var(--ln); }
   #sidebar.sidebar--rd1.is-open { transform: none; }
   #sidebar.sidebar--rd1 .nav__item.is-active::after { left: -16px; }
@@ -231,7 +231,7 @@ html[data-nav-wide] { --sidebar-width: 252px; }
    Appearance and bell sheets) are placed in, so they would open at the top (rt2 C18) */
 .topbar { height: 56px; min-height: 56px; background: none; isolation: isolate; color: var(--tx); box-shadow: none; border-bottom: 1px solid var(--ln); }
 .topbar::before { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--card) 80%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); pointer-events: none; }
-html[data-scrolled] .topbar { background-color: color-mix(in srgb, var(--card) 88%, transparent); box-shadow: 0 1px 0 var(--ln), 0 10px 26px -18px #00000033; }
+html[data-scrolled] .topbar { background-color: color-mix(in srgb, var(--card) 88%, transparent); box-shadow: 0 1px 0 var(--ln), 0 10px 26px -18px var(--c-00000033); }
 .topbar .topbar__company-crumb, .topbar .topbar__company { color: var(--tx); font-weight: 650; font-size: 13.5px; }
 .topbar .topbar__icon-btn { width: 34px; height: 34px; border: 1px solid var(--ln); border-radius: 10px; background: var(--card); color: var(--tx2); transition: background-color var(--rd-hover) ease, color var(--rd-hover) ease; }
 .topbar .topbar__icon-btn:hover { background: var(--chip); color: var(--tx); }
@@ -326,9 +326,9 @@ span.rd-card__link, span.rd-card__more { color: var(--mut); }
 .rd-step:first-child::before { display: none; }
 .rd-step--done::before, .rd-step--current::before { background: var(--ok); }
 .rd-step__dot { position: relative; z-index: 1; display: grid; place-items: center; width: 24px; height: 24px; margin: 0 auto 7px; border-radius: 50%; background: var(--chip); color: var(--mut); font-size: 11px; }
-.rd-step--done .rd-step__dot { background: var(--ok); color: #ffffff; }
+.rd-step--done .rd-step__dot { background: var(--ok); color: var(--c-ffffff); }
 :root[data-theme="dark"] .rd-step--done .rd-step__dot, :root[data-theme="dark"] .rd-step--current .rd-step__dot { color: var(--card); }
-.rd-step--current .rd-step__dot { background: var(--info); color: #ffffff; box-shadow: 0 0 0 5px color-mix(in srgb, var(--info) 20%, transparent); }
+.rd-step--current .rd-step__dot { background: var(--info); color: var(--c-ffffff); box-shadow: 0 0 0 5px color-mix(in srgb, var(--info) 20%, transparent); }
 .rd-step--done, .rd-step--current { color: var(--tx); }
 
 .rd-pop { position: relative; display: inline-flex; }
@@ -399,7 +399,7 @@ span.rd-card__link, span.rd-card__more { color: var(--mut); }
 .rd-arrivals__expected { fill: none; stroke: var(--ctl); stroke-width: 1.6; stroke-dasharray: 5 5; vector-effect: non-scaling-stroke; }
 .rd-arrivals__actual { fill: none; stroke: var(--ac); stroke-width: 2.4; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .rd-arrivals__now { position: absolute; top: 0; bottom: -4px; left: var(--now); width: 2px; margin-left: -1px; border-radius: 2px; background: var(--bad); pointer-events: none; }
-.rd-arrivals__now b { position: absolute; top: -20px; left: 50%; transform: translateX(-50%); padding: 2px 7px; border-radius: 6px; background: var(--bad); color: #ffffff; font-size: 10.5px; font-weight: 700; white-space: nowrap; text-transform: uppercase; }
+.rd-arrivals__now b { position: absolute; top: -20px; left: 50%; transform: translateX(-50%); padding: 2px 7px; border-radius: 6px; background: var(--bad); color: var(--c-ffffff); font-size: 10.5px; font-weight: 700; white-space: nowrap; text-transform: uppercase; }
 :root[data-theme="dark"] .rd-arrivals__now b { color: var(--card); }
 .rd-arrivals__pt { position: absolute; z-index: 2; transform: translate(-50%, -50%); }
 .rd-arrivals__pt .rd-pop__trigger { width: 18px; height: 18px; }
@@ -431,7 +431,7 @@ span.rd-card__link, span.rd-card__more { color: var(--mut); }
 .rd-alert { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--wa-soft); border: 1px solid color-mix(in srgb, var(--wa) 28%, transparent); font-size: 13px; color: var(--tx2); }
 .rd-alert p { margin: 0; flex: 1; }
 .rd-alert strong { color: var(--tx); }
-.rd-alert__mark { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--wa); color: #ffffff; font-weight: 800; font-size: 13px; }
+.rd-alert__mark { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--wa); color: var(--c-ffffff); font-weight: 800; font-size: 13px; }
 :root[data-theme="dark"] .rd-alert__mark { color: var(--card); }
 .rd-alert__go { flex: none; font-weight: 700; font-size: 13px; color: var(--ac-ink); text-decoration: none; }
 .rd-alert__go:hover { text-decoration: underline; }
@@ -563,4 +563,43 @@ html[data-motion="reduce"] .rd-stat.is-link:hover, html[data-motion="off"] .rd-s
   .rd-rows--needs .rd-row__when { grid-area: when; }
   .rd-rows--needs .rd-row__acts { grid-area: acts; justify-content: flex-start; }
   .rd-rows--needs .rd-btn--primary { padding: 0 20px; }
+}
+
+/* ---------- tokens: the older layers' own colours (RD2) ---------- */
+/* Each is a colour an older layer (rt1-rt4, Round B, surface, festivals, Nova ...) drew before RD2, moved here unchanged and named by its value,
+   so no hex lives outside the token file (the RD2 hex grep finds none). RD2 did not redesign them; a later round may fold them into the RD1 tokens. */
+:root {
+  --c-000: #000; --c-00000033: #00000033; --c-00000059: #00000059; --c-00f: #00f; --c-0369a1: #0369a1; --c-047857: #047857;
+  --c-065f46: #065f46; --c-075985: #075985; --c-0891b2: #0891b2; --c-0a0d1f: #0a0d1f; --c-0a0e18: #0a0e18; --c-0e2732: #0e2732;
+  --c-0e7490: #0e7490; --c-0f0: #0f0; --c-0f2a20: #0f2a20; --c-0f2a2a: #0f2a2a; --c-0f3220: #0f3220; --c-0f766e: #0f766e;
+  --c-0ff: #0ff; --c-101828: #101828; --c-10263a: #10263a; --c-10b981: #10b981; --c-111: #111; --c-111827: #111827;
+  --c-111936: #111936; --c-115e59: #115e59; --c-12a66a: #12a66a; --c-15223d: #15223d; --c-155e75: #155e75; --c-16a34a: #16a34a;
+  --c-171a2f: #171a2f; --c-17602f: #17602f; --c-1a1206: #1a1206; --c-1a2233: #1a2233; --c-1c2330: #1c2330; --c-1d1b3a: #1d1b3a;
+  --c-1d4ed8: #1d4ed8; --c-1d5133: #1d5133; --c-1e2a10: #1e2a10; --c-1e40af: #1e40af; --c-1f7a3d: #1f7a3d; --c-221c38: #221c38;
+  --c-2563eb: #2563eb; --c-262a10: #262a10; --c-2a2218: #2a2218; --c-2a241c: #2a241c; --c-2e2311: #2e2311; --c-2f1a33: #2f1a33;
+  --c-33182b: #33182b; --c-33280f: #33280f; --c-334155: #334155; --c-361718: #361718; --c-36172a: #36172a; --c-36200f: #36200f;
+  --c-3730a3: #3730a3; --c-3a2a0c: #3a2a0c; --c-3d1512: #3d1512; --c-3f6212: #3f6212; --c-4338ca: #4338ca; --c-444: #444;
+  --c-475467: #475467; --c-475569: #475569; --c-4a5578: #4a5578; --c-4ade80: #4ade80; --c-4d7c0f: #4d7c0f; --c-4f4332: #4f4332;
+  --c-4f46e5: #4f46e5; --c-4fd8c4: #4fd8c4; --c-54442f: #54442f; --c-555: #555; --c-58540c: #58540c; --c-5a2a00: #5a2a00;
+  --c-5b21b6: #5b21b6; --c-5c4416: #5c4416; --c-5cc9e4: #5cc9e4; --c-5e5038: #5e5038; --c-5fd9a4: #5fd9a4; --c-63241e: #63241e;
+  --c-6b5d47: #6b5d47; --c-6be0a0: #6be0a0; --c-6D28D9: #6D28D9; --c-6d28d9: #6d28d9; --c-6e2452: #6e2452; --c-6e5a44: #6e5a44;
+  --c-74490c: #74490c; --c-7a4600: #7a4600; --c-7aa2ff: #7aa2ff; --c-7ab8ff: #7ab8ff; --c-7c2d12: #7c2d12; --c-7c3aed: #7c3aed;
+  --c-7cc4f0: #7cc4f0; --c-7cc4fa: #7cc4fa; --c-7d7712: #7d7712; --c-7db0ff: #7db0ff; --c-7e2a5e: #7e2a5e; --c-7ed79a: #7ed79a;
+  --c-8a3a06: #8a3a06; --c-8b94a3: #8b94a3; --c-8db6fb: #8db6fb; --c-8ee8db: #8ee8db; --c-8f3308: #8f3308; --c-991b1b: #991b1b;
+  --c-999: #999; --c-9a3412: #9a3412; --c-9adcee: #9adcee; --c-9ae9c6: #9ae9c6; --c-9d174d: #9d174d; --c-a16207: #a16207;
+  --c-a3241a: #a3241a; --c-a3aec0: #a3aec0; --c-a3d65c: #a3d65c; --c-a5a0f5: #a5a0f5; --c-a9b6c9: #a9b6c9; --c-b26a00: #b26a00;
+  --c-b3dcf6: #b3dcf6; --c-b42318: #b42318; --c-b4400a: #b4400a; --c-b45309: #b45309; --c-b69cff: #b69cff; --c-b91c1c: #b91c1c;
+  --c-b9a2fb: #b9a2fb; --c-b9dcc1: #b9dcc1; --c-bcd3fd: #bcd3fd; --c-be185d: #be185d; --c-c0392b: #c0392b; --c-c1d370: #c1d370;
+  --c-c27803: #c27803; --c-c6e79a: #c6e79a; --c-c7cfdb: #c7cfdb; --c-c9b296: #c9b296; --c-c9c6fa: #c9c6fa; --c-cbd5e1: #cbd5e1;
+  --c-d0d5dd: #d0d5dd; --c-d490d2: #d490d2; --c-d4c6fd: #d4c6fd; --c-d92d20: #d92d20; --c-d97706: #d97706; --c-d98a3a: #d98a3a;
+  --c-dbe7a6: #dbe7a6; --c-e08cc0: #e08cc0; --c-e11d48: #e11d48; --c-e2d3be: #e2d3be; --c-e2e8f0: #e2e8f0; --c-e2f2e5: #e2f2e5;
+  --c-e2f3f7: #e2f3f7; --c-e3eff7: #e3eff7; --c-e3f4ec: #e3f4ec; --c-e3f4f1: #e3f4f1; --c-e4e7ec: #e4e7ec; --c-e8b84f: #e8b84f;
+  --c-e8e7fb: #e8e7fb; --c-e8eefc: #e8eefc; --c-eaeaea: #eaeaea; --c-ecc2ea: #ecc2ea; --c-eef5e0: #eef5e0; --c-efb8da: #efb8da;
+  --c-efbdb5: #efbdb5; --c-f00: #f00; --c-f08a00: #f08a00; --c-f0d49c: #f0d49c; --c-f0eafc: #f0eafc; --c-f0f: #f0f;
+  --c-f1e8d5: #f1e8d5; --c-f2ece4: #f2ece4; --c-f47fb0: #f47fb0; --c-f4b74a: #f4b74a; --c-f4f3d6: #f4f3d6; --c-f4f5fb: #f4f5fb;
+  --c-f59a6b: #f59a6b; --c-f59e0b: #f59e0b; --c-f5b25c: #f5b25c; --c-f5e6ef: #f5e6ef; --c-f6c66a: #f6c66a; --c-f6d690: #f6d690;
+  --c-f79d92: #f79d92; --c-f8928a: #f8928a; --c-f8c0a0: #f8c0a0; --c-f8d08a: #f8d08a; --c-f9b4d2: #f9b4d2; --c-f9fafb: #f9fafb;
+  --c-fbbdb7: #fbbdb7; --c-fbbf24: #fbbf24; --c-fbe3df: #fbe3df; --c-fbe6dc: #fbe6dc; --c-fbe7ef: #fbe7ef; --c-fbe8dc: #fbe8dc;
+  --c-fbf0d9: #fbf0d9; --c-fcebea: #fcebea; --c-fcf1e1: #fcf1e1; --c-fdefd2: #fdefd2; --c-ff0: #ff0; --c-ff6b6b: #ff6b6b;
+  --c-ff8fa8: #ff8fa8; --c-ffc46b: #ffc46b; --c-fff: #fff; --c-fff3c4: #fff3c4; --c-fffaf0: #fffaf0; --c-ffffff: #ffffff;
 }

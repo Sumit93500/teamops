@@ -166,7 +166,7 @@ export default function Topbar({ title, back, drawerOpen, toggleDrawer, toggleRe
       {/* D2a: the company's name (data/company.js) in the place "Workspace" had, a link to About; on a phone, its mark */}
       <Link className="topbar__brand" to={pageUrl(ABOUT)} aria-label={`About ${COMPANY.name}`}><CompanyMark /></Link>
       <div className="topbar__left">
-        <span className="topbar__company-crumb"><Link className="topbar__company" to={pageUrl(ABOUT)}>{COMPANY.name}</Link></span><span>/</span><strong>{title}</strong>
+        <span className="topbar__company-crumb"><Link className="topbar__company" to={pageUrl(ABOUT)}>{COMPANY.name}</Link></span><span>/</span><strong title={typeof title === "string" ? title : undefined} /* RD2: a phone cuts a long title (RT4a's ellipsis); the whole of it here */>{title}</strong>
       </div>
       <SearchBox searching={searching} setSearching={setSearching} openerRef={openerRef} inputRef={inputRef} />
       <div className="topbar__actions">

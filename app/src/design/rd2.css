@@ -100,6 +100,11 @@ a.rd-row__go:hover strong { color: var(--ac-ink); text-decoration: underline; }
 .brand-mark:not(.brand-mark--img) { background: var(--ac); color: var(--act); }
 /* the sweep: a one-line title cut by an ellipsis wraps instead (announcements on the homes) */
 .dh-post__title { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+/* the arrivals chart: room above it for the Now tag, which otherwise sits on the eyebrow; white text only on the darker -ink shades (>= 4.5:1;
+   dark mode's -ink shades are its base ones, so dark is unchanged) */
+.rd-rhythm__sub + .rd-arrivals { margin-top: 22px; }
+.rd-arrivals__now b { background: var(--bad-ink); }
+.rd-alert__mark { background: var(--wa-ink); }
 /* ---------- 4. pages: the standard table (RD2-B). Table.jsx already draws the pattern (RT4b / Round B): the toolbar with Filters, Columns
    and Export in one place, status chips, sorting, skeleton and empty rows, the pager and the phone cards (<= 560px, ui/phone.jsx). Here: its look. */
 /* the heading row: quiet, sticky in a table that scrolls (more than 15 rows unpaged, rt4b.css); the hover a faint accent wash, no slide */
@@ -125,5 +130,15 @@ a.rd-row__go:hover strong { color: var(--ac-ink); text-decoration: underline; }
   main .table[data-cards] tbody tr:hover { transform: none; }
   /* phone.css lets a card table spill out of its wrap; a tall wrap then drops its height cap too, so the cards never run over what follows */
   main .tx-wrap--tall:has(thead th:nth-child(4)) { max-height: none; }
+}
+
+/* ---------- 5. forms, dialogs, toasts, sign-in, the shell's small words (RD2-C) ---------- */
+/* text is never cut: the demo role cards wrap (a person's second line and the phone top bar's title keep F2b's / RT4a's one line, with the whole
+   text in their title) */
+.auth-demo__role span { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+@media screen and (max-width: 639px) {
+  /* the bottom bar's words wrap to two short lines in the same 48px tab ("Leave approvals"), never cut */
+  .bbar__tab { gap: 2px; }
+  .bbar__label { max-width: 72px; white-space: normal; overflow: visible; text-overflow: clip; text-align: center; font-size: 10px; line-height: 1; }
 }
 

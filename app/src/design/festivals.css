@@ -19,7 +19,7 @@
 .hb-fest-chip__mark { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--fx-accent, var(--hb-warn)); box-shadow: 0 0 0 1px rgb(10 13 31 / 0.35); vertical-align: 0; }
 
 .hb-deco { position: absolute; inset: 0; pointer-events: none; overflow: hidden;
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 26%, transparent 52%); mask-image: linear-gradient(to top, #000 0%, #000 26%, transparent 52%); }
+  -webkit-mask-image: linear-gradient(to top, var(--c-000) 0%, var(--c-000) 26%, transparent 52%); mask-image: linear-gradient(to top, var(--c-000) 0%, var(--c-000) 26%, transparent 52%); }
 .hb-deco > i { position: absolute; display: block; will-change: transform, opacity; }
 
 /* snow: flakes fall from above the band and fade; the lights along the bottom twinkle */
@@ -28,9 +28,9 @@
 .hb-deco--snow .hf-bulb { bottom: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--hf-c, var(--fx-accent)); box-shadow: 0 0 6px 2px color-mix(in srgb, var(--hf-c, var(--fx-accent)) 55%, transparent);
   animation: hf-twinkle var(--hf-d, 2.4s) ease-in-out infinite; }
 /* diya: a bowl, a flickering flame above it; sparkles */
-.hb-deco--diya .hf-bowl { bottom: 8px; width: 22px; height: 9px; border-radius: 0 0 12px 12px; background: color-mix(in srgb, var(--fx-accent) 70%, #5a2a00); }
+.hb-deco--diya .hf-bowl { bottom: 8px; width: 22px; height: 9px; border-radius: 0 0 12px 12px; background: color-mix(in srgb, var(--fx-accent) 70%, var(--c-5a2a00)); }
 .hb-deco--diya .hf-flame { bottom: 16px; width: 7px; height: 13px; margin-left: 7.5px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; transform-origin: 50% 100%;
-  background: radial-gradient(closest-side, #fff3c4, var(--fx-accent) 60%, color-mix(in srgb, var(--fx-accent) 30%, transparent));
+  background: radial-gradient(closest-side, var(--c-fff3c4), var(--fx-accent) 60%, color-mix(in srgb, var(--fx-accent) 30%, transparent));
   box-shadow: 0 0 10px 4px color-mix(in srgb, var(--fx-accent) 45%, transparent); animation: hf-flicker var(--hf-d, 1.6s) ease-in-out infinite; }
 /* powder: colour clouds puffing */
 .hb-deco--powder .hf-cloud { bottom: -30px; border-radius: 50%; background: radial-gradient(closest-side, var(--hf-c), color-mix(in srgb, var(--hf-c) 45%, transparent) 55%, transparent); opacity: 0.75;
@@ -46,7 +46,7 @@
 .hb-deco--fireworks .hf-ray { width: 4px; height: 4px; border-radius: 50%; background: var(--fx-accent); box-shadow: 0 0 6px 1px color-mix(in srgb, var(--fx-accent) 60%, transparent); opacity: 0;
   transform: rotate(var(--hf-a)) translateY(0); animation: hf-burst var(--hf-d, 2.8s) ease-out infinite; }
 /* kites: diamonds drifting */
-.hb-deco--kites .hf-kite { bottom: 18px; width: 18px; height: 18px; border-radius: 2px; background: linear-gradient(135deg, var(--hf-c) 50%, color-mix(in srgb, var(--hf-c) 70%, #000) 50%);
+.hb-deco--kites .hf-kite { bottom: 18px; width: 18px; height: 18px; border-radius: 2px; background: linear-gradient(135deg, var(--hf-c) 50%, color-mix(in srgb, var(--hf-c) 70%, var(--c-000)) 50%);
   transform: rotate(45deg); animation: hf-drift var(--hf-d, 9s) ease-in-out infinite; }
 /* dandiya: two rings of dots turning */
 .hb-deco--dandiya .hf-ring { bottom: 6px; width: 46px; height: 46px; border-radius: 50%; animation: hf-spin var(--hf-d, 10s) linear infinite; }

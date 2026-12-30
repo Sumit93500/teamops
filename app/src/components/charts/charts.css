@@ -88,7 +88,7 @@
 .ds-chart__next { color: var(--ds-text-2); }
 
 /* Round C, block 3: the dark tooltip with its pointer (FlowArea, DonutList). Its own two colours, the same in light and dark (16:1) */
-.ds-plot__tip--dark { --tip-bg: #171a2f; --tip-ink: #f4f5fb; min-width: 0; width: max-content; max-width: min(280px, 86vw); padding: 6px 10px; border-color: transparent;
+.ds-plot__tip--dark { --tip-bg: var(--c-171a2f); --tip-ink: var(--c-f4f5fb); min-width: 0; width: max-content; max-width: min(280px, 86vw); padding: 6px 10px; border-color: transparent;
   background: var(--tip-bg); color: var(--tip-ink); transform: translate(-50%, calc(-100% - 8px)); }
 .ds-plot__tip--dark::after { content: ""; position: absolute; top: 100%; left: calc(50% + var(--tip-dx, 0px)); margin-left: -6px; border: 6px solid transparent; border-top-color: var(--tip-bg); }
 .ds-plot__tip--dark.ds-plot__tip--below { transform: translate(-50%, 16px); }

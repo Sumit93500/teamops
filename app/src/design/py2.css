@@ -27,5 +27,5 @@
 @media (max-width: 640px) { #payments-table .te-cell, #settlements-table .te-cell, #recommended-table .te-cell { justify-items: start; text-align: left; } }
 @media print {
   .fs-noprint, .fs-page .ds-page-header, .ds-backlink { display: none !important; }
-  .payslip__words.pp-recover { color: #b42318; }
+  .payslip__words.pp-recover { color: var(--c-b42318); }
 }

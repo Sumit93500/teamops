@@ -74,9 +74,9 @@ a.hd-link:hover { text-decoration: underline; }
   .rq-tabs { flex: 1 1 100%; }
   .rq-tabs .tabs--pill { position: relative; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
   .rq-tabs .tabs__tab { flex: none; }
-  .rq-tabs.is-cut-right .tabs--pill { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent); }
-  .rq-tabs.is-cut-left .tabs--pill { -webkit-mask-image: linear-gradient(90deg, transparent, #000 44px); mask-image: linear-gradient(90deg, transparent, #000 44px); }
-  .rq-tabs.is-cut-left.is-cut-right .tabs--pill { -webkit-mask-image: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent); }
+  .rq-tabs.is-cut-right .tabs--pill { -webkit-mask-image: linear-gradient(90deg, var(--c-000) calc(100% - 44px), transparent); mask-image: linear-gradient(90deg, var(--c-000) calc(100% - 44px), transparent); }
+  .rq-tabs.is-cut-left .tabs--pill { -webkit-mask-image: linear-gradient(90deg, transparent, var(--c-000) 44px); mask-image: linear-gradient(90deg, transparent, var(--c-000) 44px); }
+  .rq-tabs.is-cut-left.is-cut-right .tabs--pill { -webkit-mask-image: linear-gradient(90deg, transparent, var(--c-000) 44px, var(--c-000) calc(100% - 44px), transparent); mask-image: linear-gradient(90deg, transparent, var(--c-000) 44px, var(--c-000) calc(100% - 44px), transparent); }
 }
 
 @media (prefers-reduced-motion: no-preference) {

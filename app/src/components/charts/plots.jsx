@@ -127,7 +127,9 @@ const valueWidth = (fmt, ticks) => Math.max(28, ...ticks.map((v) => fmt(v).lengt
 // Which category labels fit along the bottom: every k-th, the first and the last kept
 function everyNth(n, room, longest) {
   const k = Math.max(1, Math.ceil((Math.min(longest, 12) * CH + 10) / Math.max(1, room)));
-  return (i) => i === 0 || i === n - 1 || (i % k === 0 && n - 1 - i >= k);   // the last label (drawn to its left) keeps a whole step clear
+  const f = (i) => i === 0 || i === n - 1 || (i % k === 0 && n - 1 - i >= k);   // the last label (drawn to its left) keeps a whole step clear
+  f.k = k;   // RD2: the step, so an extra label (the peak) can keep its neighbours a step away
+  return f;
 }
 
 const hitProps = (i, onActive, onTip) => ({
@@ -182,13 +184,13 @@ export function AreaPlot({ data, series, unit, active, onActive, onTip = () => {
             ))}
             {draw && series.map((_, k) => (
               <mask key={k} id={`${prefix}-m${k}`} maskUnits="userSpaceOnUse" x="0" y="0" width={w} height={height}>
-                {lines[k].map((r, j) => <path key={j} className="ds-plot__reveal" d={monotone(r)} pathLength="24" stroke="#fff" />)}
+                {lines[k].map((r, j) => <path key={j} className="ds-plot__reveal" d={monotone(r)} pathLength="24" stroke="white" />)}
               </mask>
             ))}
           </defs>
           <Grid scale={scale} fmt={fmt} box={box} pos={y} />
           <line className="ds-plot__axis ds-plot__baseline" x1={box.left} x2={box.right} y1={base} y2={base} />
-          {data.map((r, i) => (shows(i) || i === p ? (
+          {data.map((r, i) => ((shows(i) && (p == null || Math.abs(i - p) >= shows.k)) || i === p ? (   /* RD2: a label closer than a step to the peak's gives way */
             <text key={i} className={`ds-plot__tick ds-plot__tick--cat${i === p ? " is-peak" : ""}`} x={x(i)} y={box.bottom + 20} textAnchor={n > 1 && i === 0 ? "start" : n > 1 && i === n - 1 ? "end" : "middle"}>{cut(labelText(r.label), 12)}</text>
           ) : null))}
           {series.map((s, k) => lines[k].map((r, j) => (
@@ -372,7 +374,7 @@ export function DonutListPlot({ data, total, unit, active, onActive, onTip = () 
           {draw && (
             <defs>
               <mask id={`${prefix}-sweep`} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
-                <circle className="ds-plot__reveal ds-plot__reveal--ring" stroke="#fff" fill="none" cx="50" cy="50" r="40" strokeWidth="20" pathLength="24" transform="rotate(-90 50 50)" />
+                <circle className="ds-plot__reveal ds-plot__reveal--ring" stroke="white" fill="none" cx="50" cy="50" r="40" strokeWidth="20" pathLength="24" transform="rotate(-90 50 50)" />
               </mask>
             </defs>
           )}

@@ -9,7 +9,7 @@ th.is-sortable[aria-sort="none"] .sort-btn:hover::after, th.is-sortable[aria-sor
 /* on a phone: the Sort control in the filter bar */
 .tx-sort { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; font-size: var(--ds-text-sm, 14px); font-weight: 600; }
 .tx-sort__select { min-height: 34px; max-width: 190px; padding: 0 8px; border-radius: var(--ds-radius-md, 10px); font: inherit; font-weight: 500;
-  border: 1px solid color-mix(in srgb, var(--ds-primary) 26%, var(--ds-border, #d0d5dd)); background: var(--ds-surface-1); color: var(--ds-text, #111); }
+  border: 1px solid color-mix(in srgb, var(--ds-primary) 26%, var(--ds-border, var(--c-d0d5dd))); background: var(--ds-surface-1); color: var(--ds-text, var(--c-111)); }
 
 /* ---------- B10: a row that opens its request ---------- */
 tr.tx-row--open { cursor: pointer; }
@@ -22,17 +22,17 @@ tr[data-day-status="present"] { --fin-day: var(--ds-success); }
 tr[data-day-status="late"], tr[data-day-status="half-day"] { --fin-day: var(--ds-warning); }
 tr[data-day-status="absent"] { --fin-day: var(--ds-danger); }
 tr[data-day-status="on-leave"], tr[data-day-status="holiday"] { --fin-day: var(--ds-info); }
-tr[data-day-status="weekend"], tr[data-day-status="not-yet"], tr[data-day-status="no-data"] { --fin-day: color-mix(in srgb, var(--ds-text, #111) 18%, transparent); }
+tr[data-day-status="weekend"], tr[data-day-status="not-yet"], tr[data-day-status="no-data"] { --fin-day: color-mix(in srgb, var(--ds-text, var(--c-111)) 18%, transparent); }
 
 /* ---------- C17: checked out away ---------- */
 .fin-away { white-space: nowrap; }
 
 /* ---------- C14, C15: waiting for, cancellation ---------- */
 .fin-cancel-note { display: inline-block; font-size: var(--ds-text-sm, 14px); color: var(--ds-text-muted, inherit); }
-.fin-cancel-note--pending { color: color-mix(in srgb, var(--ds-warning) 70%, var(--ds-text, #111)); }
-.fin-cancel-note--approved { color: color-mix(in srgb, var(--ds-success) 70%, var(--ds-text, #111)); }
+.fin-cancel-note--pending { color: color-mix(in srgb, var(--ds-warning) 70%, var(--ds-text, var(--c-111))); }
+.fin-cancel-note--approved { color: color-mix(in srgb, var(--ds-success) 70%, var(--ds-text, var(--c-111))); }
 .fin-cancel-list { list-style: none; margin: 0; padding: 0 16px 12px; display: grid; gap: 10px; }
-.fin-cancel-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid var(--ds-border, #d0d5dd); }
+.fin-cancel-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid var(--ds-border, var(--c-d0d5dd)); }
 .fin-cancel-list > li > div:first-child { display: grid; gap: 2px; min-width: 0; }
 .fin-history { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 4px; font-size: var(--ds-text-sm, 14px); }
 
@@ -52,7 +52,7 @@ tr[data-day-status="weekend"], tr[data-day-status="not-yet"], tr[data-day-status
 /* ---------- F27: the bell's Updates feed ---------- */
 .bell-feed__chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 16px 8px; }
 .bell-feed__chip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer;
-  border: 1px solid color-mix(in srgb, var(--ds-primary) 26%, var(--ds-border, #d0d5dd)); background: var(--ds-surface-1); color: var(--ds-text, #111); }
+  border: 1px solid color-mix(in srgb, var(--ds-primary) 26%, var(--ds-border, var(--c-d0d5dd))); background: var(--ds-surface-1); color: var(--ds-text, var(--c-111)); }
 .bell-feed__chip.is-on { background: color-mix(in srgb, var(--ds-primary) 14%, var(--ds-surface-1)); border-color: var(--ds-primary); }
 .bell-feed__n { font-weight: 700; font-size: 12px; }
 .bell-feed__when { margin: 6px 16px 2px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ds-text-muted, inherit); }

@@ -78,7 +78,7 @@ export default function Modal({ open, onClose, title, desc, size = "", footer, g
       onMouseDown={(e) => { ref.current.downOnBackdrop = e.target === ref.current; }}
       onClick={(e) => { if (e.target === ref.current && ref.current.downOnBackdrop) tryClose(); }}
       onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); tryClose(); } else trap(e); }}>
-      <div className={`modal__dialog${size ? ` modal__dialog--${size}` : ""}`}>
+      <div className={`modal__dialog modal__dialog--${size || "md"}`}>{/* RD2: sm, md (the default) or lg; md and lg fill a phone (design/forms.css) */}
         <div className="modal__header">
           <h2 className="modal__title" id={titleId}>{title}</h2>
           <button className="modal__close" type="button" aria-label="Close" onClick={tryClose}><CloseIcon /></button>

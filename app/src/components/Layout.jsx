@@ -98,14 +98,14 @@ export function HeroCard({ icon, title, pills = [], value, caption, series = [],
             )}
             <svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
               {series.map((s, i) => (
-                <path key={s.name} d={linePath(s.values, min, max, 300, 100)} fill="none" stroke={i === 0 ? "#7cc4fa" : "#f5b25c"} strokeWidth="2"
+                <path key={s.name} d={linePath(s.values, min, max, 300, 100)} fill="none" style={{ stroke: i === 0 ? "var(--c-7cc4fa)" : "var(--c-f5b25c)" }} strokeWidth="2"
                   strokeDasharray={s.dashed ? "6 4" : undefined} vectorEffect="non-scaling-stroke" />
               ))}
             </svg>
           </div>
           <ul className="ds-hero__legend">
             {series.map((s, i) => (
-              <li key={s.name}><span className={`ds-hero__swatch${s.dashed ? " ds-hero__swatch--dashed" : ""}`} style={{ color: i === 0 ? "#7cc4fa" : "#f5b25c" }} />{s.name}</li>
+              <li key={s.name}><span className={`ds-hero__swatch${s.dashed ? " ds-hero__swatch--dashed" : ""}`} style={{ color: i === 0 ? "var(--c-7cc4fa)" : "var(--c-f5b25c)" }} />{s.name}</li>
             ))}
           </ul>
         </>

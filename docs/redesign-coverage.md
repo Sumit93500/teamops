@@ -6,134 +6,134 @@ from this file: a route is **done** only after the sweep (light and dark, 1440 p
 
 Statuses: **todo**, **done**, **exempt** (with the reason), **not done** (with the reason).
 
-Counts: exempt 4, todo 123 (of 127).
+Counts: done 123, exempt 4 (of 127).
 
 | route | page | area | status | notes |
 |---|---|---|---|---|
 | `/` | Home | - | exempt (a redirect to the role's landing page; nothing drawn) |  |
 | `/gallery` | Gallery | - | exempt (round 4's component gallery for developers, not a product page) |  |
-| `access/approval-workflows.html` | ApprovalWorkflows | access | todo |  |
-| `access/delegation.html` | Rebuilding | access | todo |  |
-| `access/designations.html` | Designations | access | todo |  |
-| `access/role-editor.html` | RoleEditor | access | todo |  |
-| `access/roles-list.html` | RolesList | access | todo |  |
-| `account/appearance.html` | Appearance | account | todo |  |
-| `account/change-password.html` | ChangePassword | account | todo |  |
-| `account/my-locations.html` | MyLocations | account | todo |  |
-| `account/my-onboarding.html` | MyOnboarding | account | todo |  |
-| `account/my-profile.html` | MyProfile | account | todo |  |
-| `account/notifications.html` | MyNotifications | account | todo |  |
-| `account/place-request.html` | PlaceRequest | account | todo |  |
-| `account/sessions.html` | Rebuilding | account | todo |  |
-| `announcements/announcements.html` | Announcements | announcements | todo |  |
-| `attendance/attendance-sources.html` | AttendanceSources | attendance | todo |  |
-| `attendance/bulk.html` | BulkAttendance | attendance | todo |  |
-| `attendance/import-corrections.html` | ImportAttendance | attendance | todo |  |
+| `access/approval-workflows.html` | ApprovalWorkflows | access | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `access/delegation.html` | Rebuilding | access | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `access/designations.html` | Designations | access | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `access/role-editor.html` | RoleEditor | access | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `access/roles-list.html` | RolesList | access | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `account/appearance.html` | Appearance | account | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `account/change-password.html` | ChangePassword | account | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `account/my-locations.html` | MyLocations | account | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `account/my-onboarding.html` | MyOnboarding | account | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `account/my-profile.html` | MyProfile | account | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `account/notifications.html` | MyNotifications | account | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `account/place-request.html` | PlaceRequest | account | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `account/sessions.html` | Rebuilding | account | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `announcements/announcements.html` | Announcements | announcements | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `attendance/attendance-sources.html` | AttendanceSources | attendance | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `attendance/bulk.html` | BulkAttendance | attendance | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `attendance/import-corrections.html` | ImportAttendance | attendance | done | sweep 2026-12-31: 8 shots, 0 flags |
 | `attendance/mark-attendance.html` | MarkRedirect | attendance | exempt (CI1: a redirect to the person's home, where Check in is) |  |
-| `attendance/my-attendance.html` | MyAttendance | attendance | todo |  |
-| `attendance/regularization.html` | Regularization | attendance | todo |  |
-| `attendance/requests.html` | AttendanceRequests | attendance | todo |  |
-| `attendance/roster.html` | Roster | attendance | todo |  |
-| `attendance/shifts.html` | Shifts | attendance | todo |  |
-| `attendance/team-attendance.html` | TeamAttendance | attendance | todo |  |
-| `auth/forgot-password.html` | AuthPages | auth | todo |  |
-| `auth/login.html` | AuthPages | auth | todo |  |
-| `auth/reset-password.html` | AuthPages | auth | todo |  |
-| `auth/set-password.html` | SetPassword | auth | todo |  |
-| `auth/two-factor.html` | AuthPages | auth | todo |  |
-| `calendar/calendar.html` | Calendar | calendar | todo |  |
-| `company/about.html` | About | company | todo |  |
-| `company/offices.html` | Offices | company | todo |  |
-| `dashboard/admin.html` | AdminDashboard | dashboard | todo |  |
-| `dashboard/employee.html` | EmployeeDashboard | dashboard | todo |  |
-| `dashboard/finance.html` | FinanceDashboard | dashboard | todo |  |
-| `dashboard/hr.html` | HrDashboard | dashboard | todo |  |
-| `documents/documents.html` | Documents | documents | todo |  |
-| `engagement/engagement.html` | Engagement | engagement | todo |  |
-| `errors/403.html` | PublicPage | errors | todo |  |
-| `errors/404.html` | PublicPage | errors | todo |  |
-| `errors/500.html` | PublicPage | errors | todo |  |
-| `finance/budgets.html` | Budgets | finance | todo |  |
-| `finance/expenses.html` | Expenses | finance | todo |  |
-| `finance/petty-cash.html` | PettyCash | finance | todo |  |
-| `finance/tax-deductions.html` | TaxDeductions | finance | todo |  |
-| `help/help.html` | Help | help | todo |  |
-| `help/policies.html` | Policies | help | todo |  |
-| `helpdesk/queue.html` | HelpdeskQueue | helpdesk | todo |  |
-| `helpdesk/ticket.html` | Ticket | helpdesk | todo |  |
-| `inventory/asset-assignment.html` | AssetAssignment | inventory | todo |  |
-| `inventory/complete-details.html` | CompleteDetails | inventory | todo |  |
-| `inventory/import-assets.html` | ImportAssets | inventory | todo |  |
-| `inventory/import-stock.html` | ImportStock | inventory | todo |  |
-| `inventory/items.html` | Inventory | inventory | todo |  |
-| `inventory/my-assets.html` | MyAssets | inventory | todo |  |
-| `inventory/stock-movements.html` | StockMovements | inventory | todo |  |
-| `inventory/vendors.html` | Vendors | inventory | todo |  |
-| `it/dashboard.html` | ItDashboard | it | todo |  |
-| `it/import-licences.html` | ImportLicences | it | todo |  |
-| `it/licences.html` | Licences | it | todo |  |
-| `it/mine.html` | MyItRequests | it | todo |  |
-| `it/new.html` | ItNew | it | todo |  |
-| `it/offboarding.html` | Offboarding | it | todo |  |
-| `it/request.html` | ItRequest | it | todo |  |
-| `it/requests.html` | ItRequests | it | todo |  |
-| `it/review.html` | ItReview | it | todo |  |
-| `learning/learning.html` | Learning | learning | todo |  |
-| `leave/apply-leave.html` | ApplyLeave | leave | todo |  |
-| `leave/holidays.html` | Holidays | leave | todo |  |
-| `leave/import-balances.html` | ImportLeave | leave | todo |  |
-| `leave/leave-approvals.html` | LeaveApprovals | leave | todo |  |
-| `leave/leave-policy.html` | LeavePolicy | leave | todo |  |
-| `leave/my-leave.html` | MyLeave | leave | todo |  |
-| `leave/team-leave.html` | TeamLeave | leave | todo |  |
-| `payroll/export-pay.html` | ExportPay | payroll | todo |  |
-| `payroll/payroll-inputs.html` | PayrollInputs | payroll | todo |  |
-| `payroll/payroll-run.html` | PayrollRun | payroll | todo |  |
-| `payroll/payslip-view.html` | PayslipView | payroll | todo |  |
-| `payroll/payslips.html` | Payslips | payroll | todo |  |
-| `payroll/rates-rules.html` | RatesRules | payroll | todo |  |
-| `payroll/salary-structure.html` | SalaryStructure | payroll | todo |  |
-| `payroll/settlement.html` | Settlement | payroll | todo |  |
-| `people/exit-plan.html` | ExitPlan | people | todo |  |
-| `people/exits.html` | Exits | people | todo |  |
-| `people/import-employees.html` | ImportEmployees | people | todo |  |
-| `people/import-history.html` | ImportHistory | people | todo |  |
-| `people/onboarding-plan.html` | OnboardingPlan | people | todo |  |
-| `people/onboarding.html` | Onboarding | people | todo |  |
-| `performance/performance.html` | Performance | performance | todo |  |
-| `recognition/recognition.html` | Recognition | recognition | todo |  |
-| `recruitment/candidate.html` | Candidate | recruitment | todo |  |
+| `attendance/my-attendance.html` | MyAttendance | attendance | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `attendance/regularization.html` | Regularization | attendance | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `attendance/requests.html` | AttendanceRequests | attendance | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `attendance/roster.html` | Roster | attendance | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `attendance/shifts.html` | Shifts | attendance | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `attendance/team-attendance.html` | TeamAttendance | attendance | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `auth/forgot-password.html` | AuthPages | auth | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `auth/login.html` | AuthPages | auth | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `auth/reset-password.html` | AuthPages | auth | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `auth/set-password.html` | SetPassword | auth | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `auth/two-factor.html` | AuthPages | auth | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `calendar/calendar.html` | Calendar | calendar | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `company/about.html` | About | company | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `company/offices.html` | Offices | company | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `dashboard/admin.html` | AdminDashboard | dashboard | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `dashboard/employee.html` | EmployeeDashboard | dashboard | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `dashboard/finance.html` | FinanceDashboard | dashboard | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `dashboard/hr.html` | HrDashboard | dashboard | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `documents/documents.html` | Documents | documents | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `engagement/engagement.html` | Engagement | engagement | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `errors/403.html` | PublicPage | errors | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `errors/404.html` | PublicPage | errors | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `errors/500.html` | PublicPage | errors | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `finance/budgets.html` | Budgets | finance | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `finance/expenses.html` | Expenses | finance | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `finance/petty-cash.html` | PettyCash | finance | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `finance/tax-deductions.html` | TaxDeductions | finance | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `help/help.html` | Help | help | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `help/policies.html` | Policies | help | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `helpdesk/queue.html` | HelpdeskQueue | helpdesk | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `helpdesk/ticket.html` | Ticket | helpdesk | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `inventory/asset-assignment.html` | AssetAssignment | inventory | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `inventory/complete-details.html` | CompleteDetails | inventory | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `inventory/import-assets.html` | ImportAssets | inventory | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `inventory/import-stock.html` | ImportStock | inventory | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `inventory/items.html` | Inventory | inventory | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `inventory/my-assets.html` | MyAssets | inventory | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `inventory/stock-movements.html` | StockMovements | inventory | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `inventory/vendors.html` | Vendors | inventory | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `it/dashboard.html` | ItDashboard | it | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `it/import-licences.html` | ImportLicences | it | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `it/licences.html` | Licences | it | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `it/mine.html` | MyItRequests | it | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `it/new.html` | ItNew | it | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `it/offboarding.html` | Offboarding | it | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `it/request.html` | ItRequest | it | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `it/requests.html` | ItRequests | it | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `it/review.html` | ItReview | it | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `learning/learning.html` | Learning | learning | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `leave/apply-leave.html` | ApplyLeave | leave | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `leave/holidays.html` | Holidays | leave | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `leave/import-balances.html` | ImportLeave | leave | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `leave/leave-approvals.html` | LeaveApprovals | leave | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `leave/leave-policy.html` | LeavePolicy | leave | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `leave/my-leave.html` | MyLeave | leave | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `leave/team-leave.html` | TeamLeave | leave | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `payroll/export-pay.html` | ExportPay | payroll | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `payroll/payroll-inputs.html` | PayrollInputs | payroll | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `payroll/payroll-run.html` | PayrollRun | payroll | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `payroll/payslip-view.html` | PayslipView | payroll | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `payroll/payslips.html` | Payslips | payroll | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `payroll/rates-rules.html` | RatesRules | payroll | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `payroll/salary-structure.html` | SalaryStructure | payroll | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `payroll/settlement.html` | Settlement | payroll | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `people/exit-plan.html` | ExitPlan | people | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `people/exits.html` | Exits | people | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `people/import-employees.html` | ImportEmployees | people | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `people/import-history.html` | ImportHistory | people | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `people/onboarding-plan.html` | OnboardingPlan | people | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `people/onboarding.html` | Onboarding | people | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `performance/performance.html` | Performance | performance | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `recognition/recognition.html` | Recognition | recognition | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `recruitment/candidate.html` | Candidate | recruitment | done | sweep 2026-12-31: 8 shots, 0 flags |
 | `recruitment/candidates.html` | Navigate | recruitment | exempt (a redirect to Job openings' candidates) |  |
-| `recruitment/job-openings.html` | Recruitment | recruitment | todo |  |
-| `recruitment/my-interviews.html` | MyInterviews | recruitment | todo |  |
-| `recruitment/my-openings.html` | MyOpenings | recruitment | todo |  |
-| `recruitment/my-referrals.html` | MyReferrals | recruitment | todo |  |
-| `recruitment/offer.html` | RecruitmentOffer | recruitment | todo |  |
-| `recruitment/opening.html` | RecruitmentOpening | recruitment | todo |  |
-| `reports/reports.html` | Reports | reports | todo |  |
-| `requests/approvals-inbox.html` | ApprovalsInbox | requests | todo |  |
-| `requests/claim-expense.html` | ClaimExpense | requests | todo |  |
-| `requests/my-requests.html` | MyRequests | requests | todo |  |
-| `system/audit-log.html` | AuditLog | system | todo |  |
-| `system/backup.html` | Rebuilding | system | todo |  |
-| `system/connected-app.html` | ConnectedApp | system | todo |  |
-| `system/connected-apps.html` | ConnectedApps | system | todo |  |
-| `system/export-data.html` | ExportData | system | todo |  |
-| `system/mail-outbox.html` | MailOutbox | system | todo |  |
-| `system/master-data.html` | MasterData | system | todo |  |
-| `system/notifications.html` | NotificationSettings | system | todo |  |
-| `system/report-catalog.html` | ReportCatalog | system | todo |  |
-| `system/reports.html` | Rebuilding | system | todo |  |
-| `system/settings.html` | Settings | system | todo |  |
-| `tasks/my-todo.html` | MyTodo | tasks | todo |  |
-| `tasks/team.html` | TeamTasks | tasks | todo |  |
-| `users/departments.html` | Departments | users | todo |  |
-| `users/directory.html` | Directory | users | todo |  |
-| `users/letters.html` | Letters | users | todo |  |
-| `users/org-chart.html` | OrgChart | users | todo |  |
-| `users/user-form.html` | UserForm | users | todo |  |
-| `users/user-profile.html` | UserProfile | users | todo |  |
-| `users/users-list.html` | UsersList | users | todo |  |
-| `visits/my-visits.html` | MyVisits | visits | todo |  |
-| `visits/team-visits.html` | TeamVisits | visits | todo |  |
-| `visits/visit.html` | VisitDetail | visits | todo |  |
+| `recruitment/job-openings.html` | Recruitment | recruitment | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `recruitment/my-interviews.html` | MyInterviews | recruitment | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `recruitment/my-openings.html` | MyOpenings | recruitment | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `recruitment/my-referrals.html` | MyReferrals | recruitment | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `recruitment/offer.html` | RecruitmentOffer | recruitment | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `recruitment/opening.html` | RecruitmentOpening | recruitment | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `reports/reports.html` | Reports | reports | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `requests/approvals-inbox.html` | ApprovalsInbox | requests | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `requests/claim-expense.html` | ClaimExpense | requests | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `requests/my-requests.html` | MyRequests | requests | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `system/audit-log.html` | AuditLog | system | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `system/backup.html` | Rebuilding | system | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `system/connected-app.html` | ConnectedApp | system | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `system/connected-apps.html` | ConnectedApps | system | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `system/export-data.html` | ExportData | system | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `system/mail-outbox.html` | MailOutbox | system | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `system/master-data.html` | MasterData | system | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `system/notifications.html` | NotificationSettings | system | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `system/report-catalog.html` | ReportCatalog | system | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `system/reports.html` | Rebuilding | system | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `system/settings.html` | Settings | system | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `tasks/my-todo.html` | MyTodo | tasks | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `tasks/team.html` | TeamTasks | tasks | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `users/departments.html` | Departments | users | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `users/directory.html` | Directory | users | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `users/letters.html` | Letters | users | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `users/org-chart.html` | OrgChart | users | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `users/user-form.html` | UserForm | users | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `users/user-profile.html` | UserProfile | users | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `users/users-list.html` | UsersList | users | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `visits/my-visits.html` | MyVisits | visits | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `visits/team-visits.html` | TeamVisits | visits | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `visits/visit.html` | VisitDetail | visits | done | sweep 2026-12-31: 8 shots, 0 flags |

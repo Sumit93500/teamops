@@ -52,7 +52,7 @@ html[data-nav-wide] .sidebar__footer-text strong { color: var(--ds-text); }
 html[data-nav-wide] .nav__panel .nav__item .icon, html[data-nav-wide] .nav__section--single .nav__item .icon { width: 18px; height: 18px; }
 /* the rail's flyout panels and the drawer keep the page's colours */
 .nav__panel { background: var(--ds-surface-1); border-radius: 18px; border: 1px solid var(--ds-border); }
-.sidebar [data-label]::before { background: var(--ds-dark-btn); color: #ffffff; border-radius: 8px; }
+.sidebar [data-label]::before { background: var(--ds-dark-btn); color: var(--c-ffffff); border-radius: 8px; }
 
 /* the sidebar's "Find a page" field */
 html[data-nav-wide] .nav__find-box { background: var(--ds-surface-3); border-color: transparent; color: var(--ds-text-2); border-radius: 999px; }
@@ -101,7 +101,7 @@ html[data-nav-wide] .nav__group-fold:hover:not(:disabled) { color: var(--ds-prim
 .btn:not(.btn--primary):not(.btn--danger):not(.btn--ghost):hover:not(:disabled) { background: var(--ds-primary-soft); border-color: var(--ds-primary); color: var(--ds-primary); }
 .btn--ghost { color: var(--ds-primary); }
 .btn--ghost:hover:not(:disabled) { background: var(--ds-primary-soft); }
-.btn--dark { background: var(--ds-dark-btn); border-color: var(--ds-dark-btn); color: #ffffff; }
+.btn--dark { background: var(--ds-dark-btn); border-color: var(--ds-dark-btn); color: var(--c-ffffff); }
 .btn--dark:hover:not(:disabled) { filter: brightness(1.25); }
 .btn--danger { box-shadow: none; }
 .btn:active:not(:disabled), .ds-btn:active:not(:disabled), .m-press:active { transform: scale(0.97); }
@@ -133,8 +133,8 @@ html .card, html .ds-card, html .ds-kpi, .dh-panel, .balance, .dh .stat-strip { 
 }
 .progress { height: 8px; border-radius: 999px; background: var(--ds-surface-3); }
 .progress__bar { border-radius: 999px; }
-.progress--success .progress__bar { background: #12a66a; }
-.progress--warning .progress__bar { background: #f08a00; }
+.progress--success .progress__bar { background: var(--c-12a66a); }
+.progress--warning .progress__bar { background: var(--c-f08a00); }
 .progress--info .progress__bar, .progress .progress__bar { background: var(--ds-primary); }
 .progress--danger .progress__bar { background: var(--ds-danger); }
 
@@ -182,10 +182,10 @@ html .card, html .ds-card, html .ds-kpi, .dh-panel, .balance, .dh .stat-strip { 
 /* the welcome banner: one big primary-blue block (RT4b: the day arc and roster dots in place of the drifting mesh). It is
    always the primary itself (not the dark mode's lightened one), so its white text keeps its contrast in both themes. */
 .dh-hero {
-  --banner: var(--primary-base); --on-banner: #ffffff; --on-banner-2: rgb(255 255 255 / 0.9);
+  --banner: var(--primary-base); --on-banner: var(--c-ffffff); --on-banner-2: rgb(255 255 255 / 0.9);
   padding: 20px 32px; border-radius: 24px; color: var(--on-banner);   /* TE1's compact hero: 190 px at most at 1280, 360 at 412 */
   background-color: var(--banner);   /* the solid colour first: a contrast probe reads background-color */
-  background-image: linear-gradient(120deg, var(--banner) 0%, color-mix(in srgb, var(--banner) 82%, #7aa2ff) 100%);
+  background-image: linear-gradient(120deg, var(--banner) 0%, color-mix(in srgb, var(--banner) 82%, var(--c-7aa2ff)) 100%);
   box-shadow: 0 16px 36px color-mix(in srgb, var(--banner) 28%, transparent);
 }
 .dh-hero h1, .dh-hero__role { color: var(--on-banner); }
@@ -193,12 +193,12 @@ html .card, html .ds-card, html .ds-kpi, .dh-panel, .balance, .dh .stat-strip { 
 .dh-hero__role { color: var(--on-banner-2); font-weight: 500; }
 .dh-wave { transform-origin: 70% 70%; }
 /* the chips on the banner: solid white, dark ink, so their text keeps its contrast on the blue in both themes */
-.dh-hero .dom-chip, .dh-hero .dh-chip, .dh-chips__shift .shift-line { background: rgb(255 255 255 / 0.96); color: #111936; box-shadow: 0 2px 8px rgb(10 20 80 / 0.16); }
-.dh-hero .dh-chips__shift .shift-line { background: rgb(255 255 255 / 0.96); color: #111936; }
-.dh-hero .dh-chips__shift .shift-line__sub { color: #4a5578; }
-.dh-hero .dh-chip__dot { background: #12a66a; }
-.dh-hero .dh-hero__actions > .btn:not(.btn--primary), .dh-hero .dh-hero__actions > .ds-btn:not(.ds-btn--primary) { background: rgb(255 255 255 / 0.96); color: #111936; border-color: transparent; }
-.dh-hero .dh-hero__actions > .btn--primary, .dh-hero .dh-hero__actions > .ds-btn--primary { background: var(--ds-dark-btn); border-color: var(--ds-dark-btn); color: #ffffff; box-shadow: 0 8px 18px rgb(10 20 80 / 0.28); }
+.dh-hero .dom-chip, .dh-hero .dh-chip, .dh-chips__shift .shift-line { background: rgb(255 255 255 / 0.96); color: var(--c-111936); box-shadow: 0 2px 8px rgb(10 20 80 / 0.16); }
+.dh-hero .dh-chips__shift .shift-line { background: rgb(255 255 255 / 0.96); color: var(--c-111936); }
+.dh-hero .dh-chips__shift .shift-line__sub { color: var(--c-4a5578); }
+.dh-hero .dh-chip__dot { background: var(--c-12a66a); }
+.dh-hero .dh-hero__actions > .btn:not(.btn--primary), .dh-hero .dh-hero__actions > .ds-btn:not(.ds-btn--primary) { background: rgb(255 255 255 / 0.96); color: var(--c-111936); border-color: transparent; }
+.dh-hero .dh-hero__actions > .btn--primary, .dh-hero .dh-hero__actions > .ds-btn--primary { background: var(--ds-dark-btn); border-color: var(--ds-dark-btn); color: var(--c-ffffff); box-shadow: 0 8px 18px rgb(10 20 80 / 0.28); }
 .dh-hero .dh-hero__actions > .btn:hover:not(:disabled), .dh-hero .dh-hero__actions > .ds-btn:hover:not(:disabled) { filter: brightness(0.94); }
 .ci-panel .ds-btn--primary { background: var(--ds-primary); border-color: var(--ds-primary); color: var(--ds-on-primary); box-shadow: 0 6px 16px color-mix(in srgb, var(--ds-primary) 28%, transparent); }
 

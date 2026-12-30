@@ -15,40 +15,40 @@
   --ds-numeric: tabular-nums;
 
   /* domain colours: icon / ring / line, soft fill, text */
-  --dom-attendance: #0f766e;  --dom-attendance-soft: #e3f4f1;  --dom-attendance-ink: #115e59;
-  --dom-leave: #b45309;       --dom-leave-soft: #fcf1e1;       --dom-leave-ink: #8a3a06;
-  --dom-tasks: #6d28d9;       --dom-tasks-soft: #f0eafc;       --dom-tasks-ink: #5b21b6;
-  --dom-money: #047857;       --dom-money-soft: #e3f4ec;       --dom-money-ink: #065f46;
-  --dom-approvals: #1d4ed8;   --dom-approvals-soft: #e8eefc;   --dom-approvals-ink: #1e40af;
-  --dom-alert: #b91c1c;       --dom-alert-soft: #fcebea;       --dom-alert-ink: #991b1b;
-  --dom-it: #0e7490;          --dom-it-soft: #e2f3f7;          --dom-it-ink: #155e75;
-  --dom-neutral: #6b5d47;     --dom-neutral-soft: #f1e8d5;     --dom-neutral-ink: #4f4332;
+  --dom-attendance: var(--c-0f766e);  --dom-attendance-soft: var(--c-e3f4f1);  --dom-attendance-ink: var(--c-115e59);
+  --dom-leave: var(--c-b45309);       --dom-leave-soft: var(--c-fcf1e1);       --dom-leave-ink: var(--c-8a3a06);
+  --dom-tasks: var(--c-6d28d9);       --dom-tasks-soft: var(--c-f0eafc);       --dom-tasks-ink: var(--c-5b21b6);
+  --dom-money: var(--c-047857);       --dom-money-soft: var(--c-e3f4ec);       --dom-money-ink: var(--c-065f46);
+  --dom-approvals: var(--c-1d4ed8);   --dom-approvals-soft: var(--c-e8eefc);   --dom-approvals-ink: var(--c-1e40af);
+  --dom-alert: var(--c-b91c1c);       --dom-alert-soft: var(--c-fcebea);       --dom-alert-ink: var(--c-991b1b);
+  --dom-it: var(--c-0e7490);          --dom-it-soft: var(--c-e2f3f7);          --dom-it-ink: var(--c-155e75);
+  --dom-neutral: var(--c-6b5d47);     --dom-neutral-soft: var(--c-f1e8d5);     --dom-neutral-ink: var(--c-4f4332);
   /* RT2: a distinct hue per module, so no two neighbouring shortcuts share a hue family (each with its text label) */
   --dom-accent: var(--ds-primary);  --dom-accent-soft: var(--ds-primary-soft);  --dom-accent-ink: var(--ds-primary-ink);
-  --dom-people: #be185d;      --dom-people-soft: #fbe7ef;      --dom-people-ink: #9d174d;
-  --dom-access: #7e2a5e;      --dom-access-soft: #f5e6ef;      --dom-access-ink: #6e2452;
-  --dom-desk: #475569;        --dom-desk-soft: #eaeaea;        --dom-desk-ink: #334155;
-  --dom-stock: #b4400a;       --dom-stock-soft: #fbe8dc;       --dom-stock-ink: #8f3308;
-  --dom-system: #6e5a44;      --dom-system-soft: #f2ece4;      --dom-system-ink: #54442f;   /* RT2 review: warm taupe, away from desk's slate */
-  --dom-roster: #7d7712;      --dom-roster-soft: #f4f3d6;      --dom-roster-ink: #58540c;   /* RT2 review: olive, away from leave's amber */
-  --dom-growth: #4d7c0f;      --dom-growth-soft: #eef5e0;      --dom-growth-ink: #3f6212;
+  --dom-people: var(--c-be185d);      --dom-people-soft: var(--c-fbe7ef);      --dom-people-ink: var(--c-9d174d);
+  --dom-access: var(--c-7e2a5e);      --dom-access-soft: var(--c-f5e6ef);      --dom-access-ink: var(--c-6e2452);
+  --dom-desk: var(--c-475569);        --dom-desk-soft: var(--c-eaeaea);        --dom-desk-ink: var(--c-334155);
+  --dom-stock: var(--c-b4400a);       --dom-stock-soft: var(--c-fbe8dc);       --dom-stock-ink: var(--c-8f3308);
+  --dom-system: var(--c-6e5a44);      --dom-system-soft: var(--c-f2ece4);      --dom-system-ink: var(--c-54442f);   /* RT2 review: warm taupe, away from desk's slate */
+  --dom-roster: var(--c-7d7712);      --dom-roster-soft: var(--c-f4f3d6);      --dom-roster-ink: var(--c-58540c);   /* RT2 review: olive, away from leave's amber */
+  --dom-growth: var(--c-4d7c0f);      --dom-growth-soft: var(--c-eef5e0);      --dom-growth-ink: var(--c-3f6212);
 }
 [data-theme="dark"] {
-  --dom-people: #f47fb0;      --dom-people-soft: #36172a;      --dom-people-ink: #f9b4d2;
-  --dom-access: #d490d2;      --dom-access-soft: #2f1a33;      --dom-access-ink: #ecc2ea;   /* RT2 review: orchid, away from people's pink */
-  --dom-desk: #a9b6c9;        --dom-desk-soft: #1c2330;        --dom-desk-ink: #cbd5e1;
-  --dom-stock: #f59a6b;       --dom-stock-soft: #36200f;       --dom-stock-ink: #f8c0a0;
-  --dom-system: #c9b296;      --dom-system-soft: #2a241c;      --dom-system-ink: #e2d3be;
-  --dom-roster: #c1d370;      --dom-roster-soft: #262a10;      --dom-roster-ink: #dbe7a6;
-  --dom-growth: #a3d65c;      --dom-growth-soft: #1e2a10;      --dom-growth-ink: #c6e79a;
-  --dom-attendance: #4fd8c4;  --dom-attendance-soft: #0f2a2a;  --dom-attendance-ink: #8ee8db;
-  --dom-leave: #f4b74a;       --dom-leave-soft: #2e2311;       --dom-leave-ink: #f8d08a;
-  --dom-tasks: #b9a2fb;       --dom-tasks-soft: #221c38;       --dom-tasks-ink: #d4c6fd;
-  --dom-money: #5fd9a4;       --dom-money-soft: #0f2a20;       --dom-money-ink: #9ae9c6;
-  --dom-approvals: #8db6fb;   --dom-approvals-soft: #15223d;   --dom-approvals-ink: #bcd3fd;
-  --dom-alert: #f8928a;       --dom-alert-soft: #361718;       --dom-alert-ink: #fbbdb7;
-  --dom-it: #5cc9e4;          --dom-it-soft: #0e2732;          --dom-it-ink: #9adcee;
-  --dom-neutral: #a3aec0;     --dom-neutral-soft: #1a2233;     --dom-neutral-ink: #c7cfdb;
+  --dom-people: var(--c-f47fb0);      --dom-people-soft: var(--c-36172a);      --dom-people-ink: var(--c-f9b4d2);
+  --dom-access: var(--c-d490d2);      --dom-access-soft: var(--c-2f1a33);      --dom-access-ink: var(--c-ecc2ea);   /* RT2 review: orchid, away from people's pink */
+  --dom-desk: var(--c-a9b6c9);        --dom-desk-soft: var(--c-1c2330);        --dom-desk-ink: var(--c-cbd5e1);
+  --dom-stock: var(--c-f59a6b);       --dom-stock-soft: var(--c-36200f);       --dom-stock-ink: var(--c-f8c0a0);
+  --dom-system: var(--c-c9b296);      --dom-system-soft: var(--c-2a241c);      --dom-system-ink: var(--c-e2d3be);
+  --dom-roster: var(--c-c1d370);      --dom-roster-soft: var(--c-262a10);      --dom-roster-ink: var(--c-dbe7a6);
+  --dom-growth: var(--c-a3d65c);      --dom-growth-soft: var(--c-1e2a10);      --dom-growth-ink: var(--c-c6e79a);
+  --dom-attendance: var(--c-4fd8c4);  --dom-attendance-soft: var(--c-0f2a2a);  --dom-attendance-ink: var(--c-8ee8db);
+  --dom-leave: var(--c-f4b74a);       --dom-leave-soft: var(--c-2e2311);       --dom-leave-ink: var(--c-f8d08a);
+  --dom-tasks: var(--c-b9a2fb);       --dom-tasks-soft: var(--c-221c38);       --dom-tasks-ink: var(--c-d4c6fd);
+  --dom-money: var(--c-5fd9a4);       --dom-money-soft: var(--c-0f2a20);       --dom-money-ink: var(--c-9ae9c6);
+  --dom-approvals: var(--c-8db6fb);   --dom-approvals-soft: var(--c-15223d);   --dom-approvals-ink: var(--c-bcd3fd);
+  --dom-alert: var(--c-f8928a);       --dom-alert-soft: var(--c-361718);       --dom-alert-ink: var(--c-fbbdb7);
+  --dom-it: var(--c-5cc9e4);          --dom-it-soft: var(--c-0e2732);          --dom-it-ink: var(--c-9adcee);
+  --dom-neutral: var(--c-a3aec0);     --dom-neutral-soft: var(--c-1a2233);     --dom-neutral-ink: var(--c-c7cfdb);
 }
 
 /* Elevation, not lines: the border stays 1px (transparent), so every box keeps its size and place. */

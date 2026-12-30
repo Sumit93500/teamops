@@ -112,7 +112,7 @@ export function PersonCell({ userId, name, sub, to }) {
   return (
     <div className="table__user">
       <div className={avatarClass(userId)}>{initials(shown)}</div>
-      <div>{to ? <Link className="table__user-name" to={to}>{shown}</Link> : <span className="table__user-name">{shown}</span>}<span className="table__user-sub">{sub}</span></div>
+      <div>{to ? <Link className="table__user-name" to={to}>{shown}</Link> : <span className="table__user-name">{shown}</span>}<span className="table__user-sub" title={typeof sub === "string" ? sub : undefined} /* RD2: a phone card cuts it to one line (F2b); the whole of it in the title */>{sub}</span></div>
     </div>
   );
 }

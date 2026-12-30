@@ -5,7 +5,7 @@
    ========================================================================================================================== */
 
 /* ===================================================== 1. CREAM ===================================================== */
-:root { --ds-cream: #fffaf0; --ds-cream-ink: #2a2218; --ds-on-fill: #ffffff; }   /* --ds-on-fill: text and icons on a coloured fill only */
+:root { --ds-cream: var(--c-fffaf0); --ds-cream-ink: var(--c-2a2218); --ds-on-fill: var(--c-ffffff); }   /* --ds-on-fill: text and icons on a coloured fill only */
 /* the brand marks, switch knobs and the old site's form knob: cream, never white */
 .brand-mark, .brand-mark--img, .sidebar .brand-mark--img, .a2-logo__box img { background-color: var(--ds-surface-1); }
 .sidebar .brand-mark:not(.brand-mark--img) { background-color: var(--ds-primary); }
@@ -13,14 +13,14 @@
 .dropdown__switch[aria-checked="true"] .dropdown__switch-knob { background-color: var(--ds-cream); }
 /* the banner's chips and buttons: solid cream with the dark ink, in both themes */
 .dh-hero .dom-chip, .dh-hero .dh-chip, .dh-chips__shift .shift-line, .dh-hero .dh-chips__shift .shift-line { background: var(--ds-cream); color: var(--ds-cream-ink); }
-.dh-hero .dh-chips__shift .shift-line__sub { color: #5e5038; }
+.dh-hero .dh-chips__shift .shift-line__sub { color: var(--c-5e5038); }
 .dh-hero .dh-hero__actions > .btn:not(.btn--primary), .dh-hero .dh-hero__actions > .ds-btn:not(.ds-btn--primary) { background: var(--ds-cream); color: var(--ds-cream-ink); }
 .dh-hero .dh-hero__actions > .btn--primary, .dh-hero .dh-hero__actions > .ds-btn--primary { background: var(--ds-dark-btn); border-color: var(--ds-dark-btn); }
 .dh-hero .ci-panel, .dh-hero .ci-card { background-color: var(--ds-cream); color: var(--ds-cream-ink); }
 /* dark: the check-in panel is a dark card (its fields are dark too), as it is below the banner on a phone */
 [data-theme="dark"] .dh-hero .ci-panel, [data-theme="dark"] .dh-hero .ci-card { background-color: var(--ds-surface-1); color: var(--ds-text); }
 /* the old avatar's violet initials (assets/css #7c3aed) read 4.45:1 on their tint over cream: the deeper violet, light theme only */
-html:not([data-theme="dark"]) .avatar--4 { color: #6D28D9; }
+html:not([data-theme="dark"]) .avatar--4 { color: var(--c-6D28D9); }
 .ds-skeleton::after { background: linear-gradient(90deg, transparent, rgb(255 250 240 / 0.5), transparent); }
 [data-theme="dark"] .ds-skeleton::after { background: linear-gradient(90deg, transparent, rgb(255 250 240 / 0.08), transparent); }
 /* inputs, selects, tables, modals, toasts, dropdowns, the top bar and the sidebar sit on the cream surfaces (through the tokens) */
@@ -42,23 +42,23 @@ body {
 
 /* ===================================================== 2. COLOUR ===================================================== */
 /* attendance is sky with every accent (the review: teal sat next to money's green), so it never needs an alternate */
-:root { --dom-attendance: #0369a1; --dom-attendance-soft: #e3eff7; --dom-attendance-ink: #075985; }
-[data-theme="dark"] { --dom-attendance: #7cc4f0; --dom-attendance-soft: #10263a; --dom-attendance-ink: #b3dcf6; }
+:root { --dom-attendance: var(--c-0369a1); --dom-attendance-soft: var(--c-e3eff7); --dom-attendance-ink: var(--c-075985); }
+[data-theme="dark"] { --dom-attendance: var(--c-7cc4f0); --dom-attendance-soft: var(--c-10263a); --dom-attendance-ink: var(--c-b3dcf6); }
 /* alternate tones: a module whose hue is the accent's takes its alternate (data/prefs.js nearDomains) */
-[data-accent-near~="it"] { --dom-it: #475569; --dom-it-soft: #eaeaea; --dom-it-ink: #334155; }
-[data-accent-near~="approvals"] { --dom-approvals: #0f766e; --dom-approvals-soft: #e3f4f1; --dom-approvals-ink: #115e59; }
-[data-accent-near~="tasks"] { --dom-tasks: #4338ca; --dom-tasks-soft: #e8e7fb; --dom-tasks-ink: #3730a3; }
-[data-accent-near~="money"] { --dom-money: #4d7c0f; --dom-money-soft: #eef5e0; --dom-money-ink: #3f6212; }
-[data-accent-near~="leave"] { --dom-leave: #9a3412; --dom-leave-soft: #fbe6dc; --dom-leave-ink: #7c2d12; }
-[data-accent-near~="people"] { --dom-people: #7e2a5e; --dom-people-soft: #f5e6ef; --dom-people-ink: #6e2452; }
-[data-accent-near~="stock"] { --dom-stock: #a16207; --dom-stock-soft: #fbf0d9; --dom-stock-ink: #74490c; }   /* RT2 review: gold (stone sat by desk) */
-[data-theme="dark"][data-accent-near~="it"] { --dom-it: #a9b6c9; --dom-it-soft: #1c2330; --dom-it-ink: #cbd5e1; }
-[data-theme="dark"][data-accent-near~="approvals"] { --dom-approvals: #4fd8c4; --dom-approvals-soft: #0f2a2a; --dom-approvals-ink: #8ee8db; }
-[data-theme="dark"][data-accent-near~="tasks"] { --dom-tasks: #a5a0f5; --dom-tasks-soft: #1d1b3a; --dom-tasks-ink: #c9c6fa; }
-[data-theme="dark"][data-accent-near~="money"] { --dom-money: #a3d65c; --dom-money-soft: #1e2a10; --dom-money-ink: #c6e79a; }
-[data-theme="dark"][data-accent-near~="leave"] { --dom-leave: #f59a6b; --dom-leave-soft: #36200f; --dom-leave-ink: #f8c0a0; }
-[data-theme="dark"][data-accent-near~="people"] { --dom-people: #e08cc0; --dom-people-soft: #33182b; --dom-people-ink: #efb8da; }
-[data-theme="dark"][data-accent-near~="stock"] { --dom-stock: #e8b84f; --dom-stock-soft: #33280f; --dom-stock-ink: #f6d690; }
+[data-accent-near~="it"] { --dom-it: var(--c-475569); --dom-it-soft: var(--c-eaeaea); --dom-it-ink: var(--c-334155); }
+[data-accent-near~="approvals"] { --dom-approvals: var(--c-0f766e); --dom-approvals-soft: var(--c-e3f4f1); --dom-approvals-ink: var(--c-115e59); }
+[data-accent-near~="tasks"] { --dom-tasks: var(--c-4338ca); --dom-tasks-soft: var(--c-e8e7fb); --dom-tasks-ink: var(--c-3730a3); }
+[data-accent-near~="money"] { --dom-money: var(--c-4d7c0f); --dom-money-soft: var(--c-eef5e0); --dom-money-ink: var(--c-3f6212); }
+[data-accent-near~="leave"] { --dom-leave: var(--c-9a3412); --dom-leave-soft: var(--c-fbe6dc); --dom-leave-ink: var(--c-7c2d12); }
+[data-accent-near~="people"] { --dom-people: var(--c-7e2a5e); --dom-people-soft: var(--c-f5e6ef); --dom-people-ink: var(--c-6e2452); }
+[data-accent-near~="stock"] { --dom-stock: var(--c-a16207); --dom-stock-soft: var(--c-fbf0d9); --dom-stock-ink: var(--c-74490c); }   /* RT2 review: gold (stone sat by desk) */
+[data-theme="dark"][data-accent-near~="it"] { --dom-it: var(--c-a9b6c9); --dom-it-soft: var(--c-1c2330); --dom-it-ink: var(--c-cbd5e1); }
+[data-theme="dark"][data-accent-near~="approvals"] { --dom-approvals: var(--c-4fd8c4); --dom-approvals-soft: var(--c-0f2a2a); --dom-approvals-ink: var(--c-8ee8db); }
+[data-theme="dark"][data-accent-near~="tasks"] { --dom-tasks: var(--c-a5a0f5); --dom-tasks-soft: var(--c-1d1b3a); --dom-tasks-ink: var(--c-c9c6fa); }
+[data-theme="dark"][data-accent-near~="money"] { --dom-money: var(--c-a3d65c); --dom-money-soft: var(--c-1e2a10); --dom-money-ink: var(--c-c6e79a); }
+[data-theme="dark"][data-accent-near~="leave"] { --dom-leave: var(--c-f59a6b); --dom-leave-soft: var(--c-36200f); --dom-leave-ink: var(--c-f8c0a0); }
+[data-theme="dark"][data-accent-near~="people"] { --dom-people: var(--c-e08cc0); --dom-people-soft: var(--c-33182b); --dom-people-ink: var(--c-efb8da); }
+[data-theme="dark"][data-accent-near~="stock"] { --dom-stock: var(--c-e8b84f); --dom-stock-soft: var(--c-33280f); --dom-stock-ink: var(--c-f6d690); }
 
 /* the page's own colour (PageHeader sets <html data-page-dom>): the header band, row hover, section dots */
 :root { --page-dom: var(--ds-primary); --page-dom-soft: var(--ds-primary-soft); --page-dom-ink: var(--ds-primary-ink); }
@@ -109,7 +109,7 @@ body {
 .dh-row .dh-blob { background: var(--dom-soft, var(--ds-primary-soft)); color: var(--dom-ink, var(--ds-primary-ink)); }
 
 /* the banner: the accent (not the blue RT1 hard-coded), deepening, not lightening, so its white text keeps 4.5:1 for any accent */
-.dh-hero { background-image: linear-gradient(120deg, var(--banner) 0%, color-mix(in srgb, var(--banner) 80%, #1a1206) 100%);
+.dh-hero { background-image: linear-gradient(120deg, var(--banner) 0%, color-mix(in srgb, var(--banner) 80%, var(--c-1a1206)) 100%);
   border-radius: 24px; box-shadow: var(--ds-highlight), 0 18px 40px color-mix(in srgb, var(--banner) 30%, transparent); }
 
 /* ===================================================== 3. DEPTH ===================================================== */
@@ -148,7 +148,7 @@ html[data-scrolled] .topbar { background-color: color-mix(in srgb, var(--ds-surf
 .acc__dot { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--sw); box-shadow: inset 0 0 0 2px rgb(255 250 240 / 0.5); }
 .acc__or { margin: 14px 0 8px; font-size: var(--ds-text-sm); font-weight: 700; color: var(--ds-text); }
 .acc__hue input { width: 100%; height: 14px; margin: 0; border-radius: 999px; -webkit-appearance: none; appearance: none; cursor: pointer;
-  background: linear-gradient(90deg, #f00, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00); }
+  background: linear-gradient(90deg, var(--c-f00), var(--c-ff0) 17%, var(--c-0f0) 33%, var(--c-0ff) 50%, var(--c-00f) 67%, var(--c-f0f) 83%, var(--c-f00)); }
 .acc__hue input::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--ds-cream); border: 3px solid var(--ds-text); box-shadow: var(--ds-elev-1); }
 .acc__hue input::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--ds-cream); border: 3px solid var(--ds-text); }
 .acc__row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
@@ -295,10 +295,10 @@ html[data-nav-wide] .nav__section .nav__item.is-active, html[data-nav-wide] .nav
 :root[data-motion="reduce"] .toast__drain, :root[data-motion="off"] .toast__drain { display: none; }
 @media (prefers-reduced-motion: reduce) { .toast__drain { display: none; } }
 /* success: a drawn tick; an approval done: a small burst around it */
-.toast__tick { position: relative; flex: none; width: 22px; height: 22px; display: inline-grid; place-items: center; border-radius: 50%; background: var(--ds-success, #17602f); color: var(--ds-on-fill); }
+.toast__tick { position: relative; flex: none; width: 22px; height: 22px; display: inline-grid; place-items: center; border-radius: 50%; background: var(--ds-success, var(--c-17602f)); color: var(--ds-on-fill); }
 .toast__tick svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 0; animation: rt2-draw 420ms var(--ease-out) 120ms both; }
 .toast__burst { position: absolute; inset: 0; pointer-events: none; }
-.toast__burst i { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: var(--ds-success, #17602f); opacity: 0; animation: rt2-burst 520ms var(--ease-out) 200ms both; }
+.toast__burst i { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: var(--ds-success, var(--c-17602f)); opacity: 0; animation: rt2-burst 520ms var(--ease-out) 200ms both; }
 .toast__burst i:nth-child(1) { --a: 0deg; } .toast__burst i:nth-child(2) { --a: 45deg; } .toast__burst i:nth-child(3) { --a: 90deg; } .toast__burst i:nth-child(4) { --a: 135deg; }
 .toast__burst i:nth-child(5) { --a: 180deg; } .toast__burst i:nth-child(6) { --a: 225deg; } .toast__burst i:nth-child(7) { --a: 270deg; } .toast__burst i:nth-child(8) { --a: 315deg; }
 
@@ -328,13 +328,13 @@ html[data-nav-wide] .sidebar .nav__item { transition: transform var(--dur-fast) 
    that never follow the accent; each passes 4.5:1 for its word on its own fill in both themes. */
 .status-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 7px; border-radius: 999px; border: 1px solid transparent; font-size: var(--ds-text-xs, 12px); font-weight: 700; line-height: 1.35; white-space: nowrap; vertical-align: middle; }
 .status-pill__icon { width: 13px; height: 13px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.status-pill--pending { background-color: #fdefd2; color: #7a4600; border-color: #f0d49c; }
-.status-pill--approved { background-color: #e2f2e5; color: #17602f; border-color: #b9dcc1; }
-.status-pill--denied { background-color: #fbe3df; color: #a3241a; border-color: #efbdb5; }
+.status-pill--pending { background-color: var(--c-fdefd2); color: var(--c-7a4600); border-color: var(--c-f0d49c); }
+.status-pill--approved { background-color: var(--c-e2f2e5); color: var(--c-17602f); border-color: var(--c-b9dcc1); }
+.status-pill--denied { background-color: var(--c-fbe3df); color: var(--c-a3241a); border-color: var(--c-efbdb5); }
 .status-pill--withdrawn, .status-pill--expired, .status-pill--other { background-color: var(--ds-surface-3); color: var(--ds-text-2); border-color: var(--ds-border); }
-[data-theme="dark"] .status-pill--pending { background-color: #3a2a0c; color: #f6c66a; border-color: #5c4416; }
-[data-theme="dark"] .status-pill--approved { background-color: #0f3220; color: #7ed79a; border-color: #1d5133; }
-[data-theme="dark"] .status-pill--denied { background-color: #3d1512; color: #f79d92; border-color: #63241e; }
+[data-theme="dark"] .status-pill--pending { background-color: var(--c-3a2a0c); color: var(--c-f6c66a); border-color: var(--c-5c4416); }
+[data-theme="dark"] .status-pill--approved { background-color: var(--c-0f3220); color: var(--c-7ed79a); border-color: var(--c-1d5133); }
+[data-theme="dark"] .status-pill--denied { background-color: var(--c-3d1512); color: var(--c-f79d92); border-color: var(--c-63241e); }
 .status-pill-keep { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .te-chips > .status-pill + .badge, .pl-status > .status-pill, .ar-row__status > .status-pill { margin-right: 6px; }
 td > .status-pill:first-child + *, td > .status-pill:first-child { vertical-align: middle; }
@@ -342,8 +342,8 @@ td > .status-pill:first-child + *, td > .status-pill:first-child { vertical-alig
 .status-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--ds-border); background-color: var(--ds-surface-2); color: var(--ds-text); font-weight: 600; cursor: pointer; }
 .status-chip.is-on { background-color: var(--ds-primary-tint); border-color: var(--ds-primary); color: var(--ds-primary-ink); }
 .status-chip__dot { width: 8px; height: 8px; border-radius: 50%; }
-.status-chip__dot--pending { background: #b26a00; } .status-chip__dot--approved { background: #1f7a3d; } .status-chip__dot--denied { background: #c0392b; }
+.status-chip__dot--pending { background: var(--c-b26a00); } .status-chip__dot--approved { background: var(--c-1f7a3d); } .status-chip__dot--denied { background: var(--c-c0392b); }
 .status-chip__n { min-width: 22px; padding: 0 6px; border-radius: 999px; background-color: var(--ds-surface-3); font-size: var(--ds-text-xs, 12px); text-align: center; }
 .decision-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 12px; color: var(--ds-text-2); }
 .decision-line__note { font-style: italic; }
-@media print { .status-pill { border-color: currentColor; background: none !important; color: #000 !important; } }
+@media print { .status-pill { border-color: currentColor; background: none !important; color: var(--c-000) !important; } }

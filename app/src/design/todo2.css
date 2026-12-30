@@ -24,7 +24,7 @@
 }
 .tr__state { border-style: dashed; cursor: default; }
 .tr__tick .icon { width: 14px; height: 14px; stroke-width: 3; }
-.tr__tick[aria-pressed="true"] { background: var(--ds-success); border-color: var(--ds-success); color: #ffffff; }
+.tr__tick[aria-pressed="true"] { background: var(--ds-success); border-color: var(--ds-success); color: var(--c-ffffff); }
 .tr__tick:hover:not(:disabled) { border-color: var(--ds-primary); }
 .tr__tick:disabled { cursor: not-allowed; opacity: 0.55; }
 .tr__tick:focus-visible { outline: 2px solid var(--ds-focus-color, var(--ds-primary)); outline-offset: 2px; }

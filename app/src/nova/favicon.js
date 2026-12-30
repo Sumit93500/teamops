@@ -1,6 +1,7 @@
 // nova/favicon.js (RT4a): the browser tab's icon is NovaMark's orb and N (nova/NovaMark.jsx), in the person's accent: drawn as a small SVG
 // from the colours the page resolves (--ds-primary, --ds-on-primary), and drawn again when the theme or the accent changes. No file, no
 // network: a data: URL on one <link rel="icon"> that this module owns (the pages' HTML is not touched).
+import { DEFAULT_ACCENT, ON_ACCENT_FALLBACK } from "../design/accent.js";   // RD2: the fallback colours from the token file
 import { N_PATH } from "./NovaMark.jsx";   // Round B: the orb and N again (RT4b's Pulse bars are gone)
 
 const ID = "nova-favicon";
@@ -24,7 +25,7 @@ export function faviconSvg(fill, ink) {
 let last = "";
 export function drawNovaFavicon() {
   if (typeof document === "undefined" || !document.body) return;
-  const svg = faviconSvg(resolved("--ds-primary", "#0b6b6b"), resolved("--ds-on-primary", "#ffffff"));
+  const svg = faviconSvg(resolved("--ds-primary", DEFAULT_ACCENT.toLowerCase()), resolved("--ds-on-primary", ON_ACCENT_FALLBACK));   // RD2: the fallbacks from the token file
   if (svg === last) return;
   last = svg;
   let link = document.getElementById(ID);

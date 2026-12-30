@@ -1,0 +1,20 @@
+{
+  "addEmployee": [
+    "Enter the first name.",
+    "Enter the last name."
+  ],
+  "applyLeaveEmpty": [
+    "From is required.",
+    "Reason is required.",
+    "To is required."
+  ],
+  "applyLeaveOrder": [
+    "The end date can't be before the start date."
+  ],
+  "expenseEmpty": [
+    "Choose a category."
+  ],
+  "expenseNegative": [
+    "Enter the amount in whole rupees, more than ₹0."
+  ]
+}

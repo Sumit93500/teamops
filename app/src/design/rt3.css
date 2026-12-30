@@ -26,10 +26,10 @@
 }
 
 /* ---------- 4. Phone tab strips that scroll: an edge fade where more tabs wait (ui/tabStrips.js sets data-more-start / -end) ---------- */
-:is(.tabs, [role="tablist"])[data-more-end] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
-:is(.tabs, [role="tablist"])[data-more-start] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); }
+:is(.tabs, [role="tablist"])[data-more-end] { -webkit-mask-image: linear-gradient(to right, var(--c-000) calc(100% - 36px), transparent); mask-image: linear-gradient(to right, var(--c-000) calc(100% - 36px), transparent); }
+:is(.tabs, [role="tablist"])[data-more-start] { -webkit-mask-image: linear-gradient(to left, var(--c-000) calc(100% - 36px), transparent); mask-image: linear-gradient(to left, var(--c-000) calc(100% - 36px), transparent); }
 :is(.tabs, [role="tablist"])[data-more-start][data-more-end] {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, var(--c-000) 36px, var(--c-000) calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, var(--c-000) 36px, var(--c-000) calc(100% - 36px), transparent);
 }
 
 /* ---------- 5. A person's email in a list: one line, cut with an ellipsis, never over the edge; the whole of it on hover (title) and on a tap

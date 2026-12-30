@@ -10,6 +10,7 @@ export const LEGACY = { indigo: "#4F46E5", blue: "#245FE2", teal: "#0F766E", vio
 // the surfaces text sits on (design/tokens.css): page, card, well, raised; light (cream) and dark
 export const LIGHT = ["#F6F0E4", "#FFFAF0", "#FBF4E6", "#F1E8D5"];
 export const DARK = ["#0B1020", "#131A33", "#0F1529", "#1B2445"];
+export const ON_ACCENT_FALLBACK = "#ffffff";   // RD2: the favicon's ink when --ds-on-primary can't be read (nova/favicon.js)
 export const ON_DARK_PRIMARY = "#0B1020";   // text on a dark-theme primary button (--ds-on-primary)
 const STEP = 0.04;   // each step mixes 4% black (light) or white (dark) in
 

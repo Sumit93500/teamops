@@ -101,10 +101,10 @@
 @media print {
   body.ch-printing > *:not(.ch-print) { display: none !important; }
   body.ch-printing .ch-print { display: block; }
-  body.ch-printing { background: #fff; }
-  .ch-print .ch-paper { max-height: none; overflow: visible; border: 0; box-shadow: none; padding: 0; background: #fff; color: #000; }
-  .ch-print .ch-paper__head { border-bottom-color: #000; }
-  .ch-print .ch-paper__company, .ch-print .ch-paper__text, .ch-print .ch-paper__number { color: #000; }
+  body.ch-printing { background: var(--c-fff); }
+  .ch-print .ch-paper { max-height: none; overflow: visible; border: 0; box-shadow: none; padding: 0; background: var(--c-fff); color: var(--c-000); }
+  .ch-print .ch-paper__head { border-bottom-color: var(--c-000); }
+  .ch-print .ch-paper__company, .ch-print .ch-paper__text, .ch-print .ch-paper__number { color: var(--c-000); }
   .ch-print .ch-paper__text { font-size: 11pt; }
   @page { margin: 20mm; }
 }
