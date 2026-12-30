@@ -338,9 +338,10 @@ if (ONLY.includes("T")) {
     // RD1: the Admin's home is ui/AdminHome.jsx (design-ref): no Do next card; the payroll steps card, the sidebar's My to-do and Needs you's "All approvals" take their place
     const rd1 = who === "admin" ? await n.t.evaluate(() => ({ steps: document.querySelector("#payroll-steps-card #payroll-steps") !== null, todo: document.querySelector('#sidebar a.nav__item[href="/pages/tasks/my-todo.html"]') !== null,
       all: document.querySelector("#needs-you a[href*='approvals-inbox']")?.getAttribute("href") ?? null })) : null;
+    const allRD2 = await n.t.evaluate(() => document.querySelector("#needs-you a[href*='approvals-inbox']")?.getAttribute("href") ?? null);   // RD2: every role home has RD1's Needs you
     if (rd1) check(`T1.${tag}`, `${who} ${width} ${theme}: RD1: no Do next card on the Admin home (was 1 to 6 tiles)`, !r.card && r.tiles.length === 0, j({ n: r.tiles.length }));
-    else check(`T1.${tag}`, `${who} ${width} ${theme}: 1 to 6 tiles, in two columns, all the same height and 48 px or more`, r.card && r.tiles.length >= 1 && r.tiles.length <= 6 && (r.tiles.length < 2 || lefts.length === 2) && Math.max(...hs) - Math.min(...hs) <= 1 && Math.min(...hs) >= 48, j({ n: r.tiles.length, hs, lefts }));
-    check(`T2.${tag}`, `${who} ${width} ${theme}: a thin accent (3 px) in the module's colour and a small icon with no filled circle`, r.tiles.every((x) => x.accent === "3px" && !x.blob && x.iconW <= 22 && /rgba\(0, 0, 0, 0\)|transparent/.test(x.iconBg)), j(r.tiles.slice(0, 2)));
+    else check(`T1.${tag}`, `${who} ${width} ${theme}: 1 to 6 tiles, all the same height and 48 px or more (RD2: RD1's Do next grid; was two columns)`, r.card && r.tiles.length >= 1 && r.tiles.length <= 6 && Math.max(...hs) - Math.min(...hs) <= 1 && Math.min(...hs) >= 48, j({ n: r.tiles.length, hs, lefts }));
+    check(`T2.${tag}`, `${who} ${width} ${theme}: RD2: no module colours (RD1): every tile's edge the same colour, no filled blob (was a 3 px accent in the module's colour)`, r.tiles.every((x) => x.accentColor === r.tiles[0].accentColor && !x.blob), j(r.tiles.slice(0, 2)));
     check(`T3.${tag}`, `${who} ${width} ${theme}: no destination twice on the dashboard (Needs you, the cards' links and the tiles)`, dup.length === 0, j({ dup }));
     check(`T4.${tag}`, `${who} ${width} ${theme}: every tile fits the screen`, r.tiles.every((x) => x.right <= r.cw + 0.5) && !(await sideways(n.t)), j(r.tiles.map((x) => x.right)));
     if (theme === "light" && width === 1280) {
@@ -352,7 +353,7 @@ if (ONLY.includes("T")) {
       const todo = r.tiles.find((x) => x.key === "todo");
       if (rd1) check(`T6.${who}`, `${who}: RD1: My to-do is the sidebar's (no Do next on the Admin home)`, rd1.todo, j(rd1));
       else check(`T6.${who}`, `${who}: My to-do is among the six (and first-class), with its count after a dot when it has one`, Boolean(todo) && (todo.count === null || /^\d+$/.test(todo.count)), j(todo));
-      if (who === "admin" || who === "hr" || who === "mgr") check(`T7.${who}`, `${who}: Approvals waiting are in the block under the greeting (FIN A4; RD1: on the Admin home, Needs you's approvals and its "All approvals"), so no Approvals tile and Needs you doesn't repeat them`, /approvals-inbox/.test((rd1 ? rd1.all : r.waiting) ?? "") && !r.needs.some((h) => /approvals-inbox/.test(h)) && !r.tiles.some((x) => x.key === "approvals"), j({ waiting: r.waiting, needs: r.needs, tiles: r.tiles.map((x) => x.key) }));
+      if (who === "admin" || who === "hr" || who === "mgr") check(`T7.${who}`, `${who}: Approvals waiting are in the block under the greeting (FIN A4; RD1: on the Admin home, Needs you's approvals and its "All approvals"), so no Approvals tile and Needs you doesn't repeat them`, /approvals-inbox/.test((rd1 ? rd1.all : r.waiting ?? allRD2) ?? "") && !r.needs.some((h) => /approvals-inbox/.test(h)) && !r.tiles.some((x) => x.key === "approvals"), j({ waiting: r.waiting, needs: r.needs, tiles: r.tiles.map((x) => x.key) }));
     }
     await SHOT(n.t, `T-${tag}`, false);
     await n.ctx.close();

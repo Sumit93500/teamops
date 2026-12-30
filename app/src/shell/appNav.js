@@ -109,19 +109,22 @@ const masterItem = (href) => (href === MASTER_DATA ? { ...MD1_ITEMS[0], label: "
 export const RT3_GROUPS = [
   { group: "Home", icon: "dashboard", fixed: true, hrefs: ["@landing", "requests/approvals-inbox.html", MY_TODO] },
   { group: "Me", iconPath: ME_ICON, hrefs: ["attendance/my-attendance.html", "leave/my-leave.html", MY_VISITS, MY_LOCATIONS, "requests/my-requests.html", "requests/claim-expense.html",
-    "payroll/payslips.html", DOCUMENTS, "inventory/my-assets.html", IT_MINE, IT_NEW, MY_ONBOARDING, MY_INTERVIEWS, MY_REFERRALS] },
+    "payroll/payslips.html", DOCUMENTS, "inventory/my-assets.html", IT_MINE, IT_NEW, MY_ONBOARDING, MY_INTERVIEWS, MY_REFERRALS], labels: { [DOCUMENTS]: "My documents" } },   // RD2: the label only
   { group: "My team", iconPath: TEAM_ICON, hrefs: ["attendance/team-attendance.html", "leave/team-leave.html", TEAM_VISITS, TEAM_TASKS, MY_OPENINGS] },
-  { group: "People", icon: "people", hrefs: [DIRECTORY, ORG_CHART, ANNOUNCEMENTS, RECOGNITION, ENGAGEMENT, PERFORMANCE, RECRUITMENT, ONBOARDING, EXITS, LETTERS, IMPORT_EMPLOYEES, IMPORT_HISTORY] },
-  { group: "Time", iconPath: TIME_ICON, hrefs: [CALENDAR, ATT_REQUESTS, ROSTER, "leave/leave-approvals.html", BULK_ATTENDANCE, "attendance/shifts.html", ATTENDANCE_SOURCES, IMPORT_ATTENDANCE, IMPORT_LEAVE, OFFICES] },
+  // RD2 (addendum): People keeps the people work; Company takes the company-wide pages (out of People and Help); same items, routes and gating
+  { group: "People", icon: "people", hrefs: [DIRECTORY, ORG_CHART, RECRUITMENT, ONBOARDING, EXITS, LETTERS, PERFORMANCE, IMPORT_EMPLOYEES, IMPORT_HISTORY] },
+  { group: "Company", icon: "megaphone", hrefs: [ANNOUNCEMENTS, RECOGNITION, ENGAGEMENT, POLICIES, LEARNING] },
+  // RD2: Offices here (company/offices.html, the map) and in Masters (master-data.html?list=offices) are different routes: both kept, this one renamed
+  { group: "Time", iconPath: TIME_ICON, hrefs: [CALENDAR, ATT_REQUESTS, ROSTER, "leave/leave-approvals.html", BULK_ATTENDANCE, "attendance/shifts.html", ATTENDANCE_SOURCES, IMPORT_ATTENDANCE, IMPORT_LEAVE, OFFICES], labels: { [OFFICES]: "Office locations" } },
   { group: "Pay", iconPath: PAY_ICON, hrefs: ["payroll/payroll-run.html", PAYROLL_INPUTS, "payroll/salary-structure.html", "finance/tax-deductions.html", "finance/expenses.html", PETTY_CASH, BUDGETS, EXPORT_PAY] },
   { group: "Assets and IT", iconPath: ASSET_ICON, hrefs: [IT_DASHBOARD, IT_REQUESTS, IT_LICENCES, IT_OFFBOARDING, IT_REVIEW, "inventory/items.html", "inventory/asset-assignment.html",
     "inventory/stock-movements.html", "inventory/vendors.html", COMPLETE_DETAILS, IMPORT_ASSETS, IMPORT_STOCK, IMPORT_LICENCES] },
-  { group: "Help and Learning", iconPath: LEARN_ICON, hrefs: [HELP, POLICIES, HELPDESK_QUEUE, LEARNING, ABOUT] },   // PL1: Policies (policies:read), About (everyone)
+  { group: "Help", iconPath: LEARN_ICON, hrefs: [HELP, HELPDESK_QUEUE, ABOUT] },   // RD2: was "Help and Learning"; Policies and Learning moved to Company; About (everyone)
   { group: "Reports", iconPath: REPORT_ICON, hrefs: [REPORTS_PAGE, REPORT_CATALOG, EXPORT_DATA] },
   { group: "Masters", iconPath: MASTER_ICON, hrefs: [MASTER_DATA, ...LIST_KEYS.map(masterListHref)] },
   { group: "Setup", iconPath: SETUP_ICON, hrefs: ["users/users-list.html", "access/roles-list.html", "system/audit-log.html", CONNECTED_APPS, "system/settings.html", WORKFLOWS, NOTIFICATIONS_ADMIN] },   // Policies join later
 ];
-export const APP_NAV = RT3_GROUPS.map(({ hrefs, ...g }) => ({ ...g, items: hrefs.map(masterItem).filter(Boolean) })).filter((g) => g.items.length > 0);
+export const APP_NAV = RT3_GROUPS.map(({ hrefs, labels = {}, ...g }) => ({ ...g, items: hrefs.map(masterItem).filter(Boolean).map((i) => (labels[i.href] ? { ...i, label: labels[i.href] } : i)) })).filter((g) => g.items.length > 0);
 // RT3: every page SD1 placed is in a module group (a check: empty)
 export const RT3_UNPLACED = SD1_GROUPS.flatMap((g) => g.hrefs).filter((h) => !RT3_GROUPS.some((g) => g.hrefs.includes(h)));
 export const APP_OTHER_PAGES = [...OTHER_PAGES.filter((p) => p.href !== WORKFLOWS && p.href !== MY_NOTIFICATIONS && p.href !== OLD_CANDIDATES), { label: "My notifications", group: "My account", href: MY_NOTIFICATIONS }, { label: "Appearance", group: "My account", href: APPEARANCE },   // MG1: My locations is in the sidebar now

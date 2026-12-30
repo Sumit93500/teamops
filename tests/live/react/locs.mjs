@@ -104,11 +104,11 @@ if (ONLY.includes("R")) {
       // RT3: the sidebar is by module; that group is "Time" now, Offices still its last link
       const att = document.querySelector('.nav__section[data-group="Time"]');
       return { at: location.pathname, h1: document.querySelector("main h1")?.textContent, title: document.title.replace(/ \| .*$/, ""),
-        items: att ? [...att.querySelectorAll("a.nav__item")].map((a) => a.textContent.trim()) : [], href: att ? [...att.querySelectorAll("a.nav__item")].find((a) => a.textContent.trim() === "Offices")?.getAttribute("href") : null,
+        items: att ? [...att.querySelectorAll("a.nav__item")].map((a) => a.textContent.trim()) : [], href: att ? [...att.querySelectorAll("a.nav__item")].find((a) => a.textContent.trim() === "Office locations" /* RD2 addendum: the Time group's Offices is "Office locations" */)?.getAttribute("href") : null,
         privacy: [...document.querySelectorAll("main .ds-privacy")].map((p) => p.textContent).includes("Your location is read only when you press Check in, Check out or Use my location, never in the background.") };
     });
     check(`R1.${who}`, `${who}: opens My locations (heading, tab title, privacy line); Offices last in the sidebar's Time group (SD1; RT3 by module)`,
-      s.at === "/pages/account/my-locations.html" && s.h1 === "My locations" && s.title === "My locations" && s.privacy && s.items.at(-1) === "Offices" && s.href === "/pages/company/offices.html", j(s));
+      s.at === "/pages/account/my-locations.html" && s.h1 === "My locations" && s.title === "My locations" && s.privacy && s.items.at(-1) === "Office locations" /* RD2 */ && s.href === "/pages/company/offices.html", j(s));
     await n.ctx.close();
   }
   const n = await open("emp", "dashboard/employee.html");

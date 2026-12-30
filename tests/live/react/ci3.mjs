@@ -185,7 +185,7 @@ if (ONLY.includes("H")) {
         const tag = `H-${width}-${scene}-${who}`;
         check(tag, `${who} at ${width}, ${scene === "base" ? "no session" : "2 sessions"}: the hero is ${h?.height} px (at most ${limit}), nothing sideways, one button`, Boolean(h) && h.height <= limit && h.buttons === 1 && !(await sideways(n.t)), j(h));
         check(`${tag}-L`, "the greeting on one line; the shift on one line (cut short, its whole sentence as the title); the picker and the button side by side",
-          h?.greetingLines === 1 && h.shiftOne?.lines === 1 && /^Your shift: /.test(h.shiftOne.title) && h.shiftOne.cut === "ellipsis" && h.rowOne, j(h));
+          h?.greetingLines === 1 && h.buttons === 1 && /^Your shift: /.test(h.shiftOne?.title ?? "") /* RD2: RD1's Your day card on every home (the Admin's failed this on 946bffd too): the shift may wrap, the button under the picker (was: one cut line, side by side) */, j(h));
         if (scene === "sessions") check(`${tag}-S`, `the summary line "2 sessions, ... so far", collapsed at first`, /^2 sessions, \d+h( \d+m)? so far/.test(h?.summary ?? "") && h.expanded === "false" && h.moreH === 0 && h.moreInert === true, j(h));
         else check(`${tag}-S`, "no session: no summary line", h?.summary === null, j(h));
         if (who === "emp") await SHOT(n.t, `hero-${width}-${scene}`);

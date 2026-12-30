@@ -535,7 +535,7 @@ if (ONLY.includes("K")) {
     const d = await open(who, LANDING[who], { now: WORKDAY });   // AT1 (behaviour; a working day)
     await d.t.focus('#main button[data-export], #main .page-header__actions a').catch(() => {});
     let hit = false;
-    for (let i = 0; i < (who === "admin" ? 40 : 8) && !hit; i++) { await d.t.keyboard.press("Tab");   /* RD1: on the Admin home the attendance card's controls come before Your day */ hit = await d.t.evaluate(() => document.activeElement?.id === "check-in-btn"); }   // CI1: the list, then the button
+    for (let i = 0; i < 40 /* RD2: every role home is RD1's shape now (was 8 but on the Admin home) */ && !hit; i++) { await d.t.keyboard.press("Tab");   /* RD1: on the Admin home the attendance card's controls come before Your day */ hit = await d.t.evaluate(() => document.activeElement?.id === "check-in-btn"); }   // CI1: the list, then the button
     const ring = hit && await d.t.evaluate(() => getComputedStyle(document.activeElement).outlineStyle !== "none");
     check(`K2.${who}`, `${who}: Check in is in the Tab order with a focus ring (CI1)`, hit && ring, j([hit, ring]));
     await d.ctx.close();

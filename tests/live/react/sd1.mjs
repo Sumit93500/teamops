@@ -92,12 +92,13 @@ if (ONLY.includes("N")) {
   // RT3 (behaviour; was SD1's areas Main, My work, Time & Attendance, Money, People, IT & Assets, System): the sidebar is by MODULE, the same
   // groups for every role in one order, each with only the pages the person may open; an empty group isn't drawn (react/side.mjs M, rt3.mjs)
   const want = {
-    admin: ["Home", "Me", "My team", "People", "Time", "Pay", "Assets and IT", "Help and Learning", "Reports", "Masters", "Setup"],
-    hr: ["Home", "Me", "My team", "People", "Time", "Pay", "Assets and IT", "Help and Learning", "Reports", "Masters", "Setup"],
-    fin: ["Home", "Me", "My team", "People", "Time", "Pay", "Assets and IT", "Help and Learning", "Reports"],
-    emp: ["Home", "Me", "People", "Time", "Help and Learning"],
-    mgr: ["Home", "Me", "My team", "People", "Time", "Help and Learning", "Reports"],
-    it: ["Home", "Me", "People", "Time", "Assets and IT", "Help and Learning", "Reports"],   // Reports was in SD1's Main for whoever may open it
+    // RD2 (the addendum's regroup): Company after People, "Help and Learning" is "Help"; the same pages, routes and gating
+    admin: ["Home", "Me", "My team", "People", "Company", "Time", "Pay", "Assets and IT", "Help", "Reports", "Masters", "Setup"],
+    hr: ["Home", "Me", "My team", "People", "Company", "Time", "Pay", "Assets and IT", "Help", "Reports", "Masters", "Setup"],
+    fin: ["Home", "Me", "My team", "People", "Company", "Time", "Pay", "Assets and IT", "Help", "Reports"],
+    emp: ["Home", "Me", "People", "Company", "Time", "Help"],
+    mgr: ["Home", "Me", "My team", "People", "Company", "Time", "Help", "Reports"],
+    it: ["Home", "Me", "People", "Company", "Time", "Assets and IT", "Help", "Reports"],   // Reports was in SD1's Main for whoever may open it
   };
   for (const who of Object.keys(want)) {
     await go(n, LANDING[who], who);
@@ -194,7 +195,7 @@ if (ONLY.includes("C")) {
     await go(n, LANDING[who], who);
     const g = await text(n.t, "#dash-greeting"), dt = await text(n.t, "#dash-date");
     const tl = await tiles(n.t);
-    check(`C1.${who}`, `${WHO[who][0]}: the greeting by office time and the date in words`, g === `Good morning, ${WHO[who][0].split(" ")[0]}` && (who === "admin" ? dt?.toLowerCase() === "friday, 27 nov 2026" /* RD1: the Admin home's eyebrow is set in capitals */ : dt === "Friday, 27 Nov 2026"), `${g} | ${dt}`);
+    check(`C1.${who}`, `${WHO[who][0]}: the greeting by office time and the date in words`, g === `Good morning, ${WHO[who][0].split(" ")[0]}` && dt?.toLowerCase() === "friday, 27 nov 2026" /* RD1: the Admin home's eyebrow is set in capitals; RD2: every role home's */, `${g} | ${dt}`);
     // SD2 (ONE ACTION, ONE PLACE): a tile whose page Needs you, the hero or a card already offers is left out, so Do next holds the
     // role's main pages that aren't offered above, in order; sd2.mjs C checks every main page stays one click away
     const mains = [...TOP[who], ...(["mgr", "it"].includes(who) ? TOP.emp : [])];   // a manager and the IT person are employees too
@@ -203,7 +204,7 @@ if (ONLY.includes("C")) {
     for (const [k, href] of tl) { await n.t.goto(N + href); await n.t.waitForLoadState("load"); await sleep(n.t, 250); if (/403|login/.test(path_(n.t))) bad.push(k); }
     check(`C3.${who}`, `${WHO[who][0]}: each tile opens its page in one click (no 403)`, bad.length === 0, j(bad));
     await go(n, LANDING[who], who);
-    check(`C4.${who}`, `${WHO[who][0]}: Needs you and Announcements are drawn`, await n.t.evaluate(() => !!document.querySelector("#dash-attention") && document.querySelectorAll("#dash-announcements .dh-post").length > 0));
+    check(`C4.${who}`, `${WHO[who][0]}: Needs you and Announcements are drawn`, await n.t.evaluate(() => !!document.querySelector("#needs-you") /* RD2: RD1's Needs you card (was #dash-attention) */ && document.querySelectorAll("#dash-announcements .dh-post").length > 0));
   }
   await go(n, LANDING.emp, "emp");
   check("C5", "today's attendance in words with the Check in / Check out button beside it (CI1)", /^(Not checked in yet|Checked in at \d\d:\d\d|Done for today)/.test(await text(n.t, "#dash-today") ?? "") && (await n.t.locator("#check-in-btn, #check-out-btn").count()) === 1, await text(n.t, "#dash-today"));

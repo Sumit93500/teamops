@@ -139,11 +139,11 @@ if (ONLY.includes("A")) {
   console.log("\n--- A. Access ---");
   let n = await make("hr"); await go(n, ONB);
   let items = await sidebarLinks(n.t);
-  check("A1", "HR's sidebar has Onboarding, Exit, Documents and Announcements; the page has no back link and no breadcrumb", ["Onboarding", "Exit", "Documents", "Announcements"].every((x) => items.includes(x)) && !items.includes("My onboarding") && (await n.t.locator(".ds-back, .ds-breadcrumb").count()) === 0, j(items));
+  check("A1", "HR's sidebar has Onboarding, Exit, Documents and Announcements; the page has no back link and no breadcrumb", ["Onboarding", "Exit", "My documents" /* RD2 addendum: Me's Documents is "My documents" */, "Announcements"].every((x) => items.includes(x)) && !items.includes("My onboarding") && (await n.t.locator(".ds-back, .ds-breadcrumb").count()) === 0, j(items));
   await n.ctx.close();
   n = await make("emp"); await go(n, DOCS);
   items = await sidebarLinks(n.t);
-  check("A2", "an employee has Documents, not Onboarding, Exit or (with no plan) My onboarding", items.includes("Documents") && !["Onboarding", "Exit", "My onboarding"].some((x) => items.includes(x)), j(items));
+  check("A2", "an employee has Documents, not Onboarding, Exit or (with no plan) My onboarding", items.includes("My documents") /* RD2 */ && !["Onboarding", "Exit", "My onboarding"].some((x) => items.includes(x)), j(items));
   const seen = []; for (const p of [ONB, EXIT]) { await go(n, p); seen.push(where(n.t)); }
   check("A3", "the Onboarding and Exit pages send an employee to the 403 page", seen.every((p) => p === "errors/403.html"), j(seen));
   await go(n, PLAN, `?id=${I.op}`); const a = await main(n.t); await go(n, XPLAN, `?id=${I.xp}`); const b = await main(n.t);

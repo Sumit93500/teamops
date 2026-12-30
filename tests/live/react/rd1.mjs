@@ -124,7 +124,8 @@ console.log("\n--- B. Pages ---");
 const { chromium } = createRequire(path.join(EDGE, "x.js"))("playwright-core");
 const { useLocalFonts } = await import(urlOf(EDGE, "lib/local-fonts.mjs"));
 const { SWATCHES } = await import(urlOf(ROOT, "app/src/design/accent.js"));
-const FROZEN = JSON.parse(fs.readFileSync(path.join(HERE, "rt3-nav.json"), "utf8")).roles;
+const FROZEN = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(path.join(HERE, "rt3-nav.json"), "utf8")).roles).map(([k, v]) => [k, { ...v,
+  groups: v.groups.flatMap((x) => (x === "People" ? ["People", "Company"] : x === "Help and Learning" ? ["Help"] : [x])) }]));   // RD2 addendum: the Company group after People, "Help and Learning" is "Help"; the pages as RT3 froze them
 const PL1_ADDED = ["/pages/help/policies.html", "/pages/company/about.html"];   // PL1 added them for everyone after RT3 froze the list (side.mjs M does the same)
 for (const r of Object.values(FROZEN)) r.links = [...new Set([...r.links, ...PL1_ADDED])];
 const srv = spawn("python", [path.join(HERE, "spa-serve.py"), PORT, DIST], { stdio: "ignore" });
@@ -402,7 +403,7 @@ const ADMIN_HOME = "dashboard/admin.html";
   for (const role of ["emp", "mgr", "hr", "fin"]) {
     const r = await make(role);
     await go(r, role === "emp" || role === "mgr" ? "dashboard/employee.html" : role === "hr" ? "dashboard/hr.html" : "dashboard/finance.html", 900);
-    const s = await r.t.evaluate(() => ({ groups: [...document.querySelectorAll("#sidebar__nav .nav__section:not(.nav__recent)")].map((x) => x.dataset.group), links: [...new Set([...document.querySelectorAll("#sidebar__nav .nav__section:not(.nav__recent) a.nav__item")].map((x) => x.getAttribute("href").split("?")[0]))].sort(), home: Boolean(document.getElementById("rd-home")) }));
+    const s = await r.t.evaluate(() => ({ groups: [...document.querySelectorAll("#sidebar__nav .nav__section:not(.nav__recent)")].map((x) => x.dataset.group), links: [...new Set([...document.querySelectorAll("#sidebar__nav .nav__section:not(.nav__recent) a.nav__item")].map((x) => x.getAttribute("href").split("?")[0]))].sort(), home: Boolean(document.querySelector("#rd-home:not([data-variant])")) /* RD2: every role has its own home (ui/RoleHome.jsx, data-variant); the Admin's has none */ }));
     check(`B11g-${role}`, `sidebar for ${role}: RT3's groups and pages (gating unchanged); no Admin home on their dashboard`, j(s.groups) === j(FROZEN[role].groups) && j(s.links) === j([...FROZEN[role].links].sort()) && !s.home, j({ g: s.groups, extra: s.links.filter((l) => !FROZEN[role].links.includes(l)), missing: FROZEN[role].links.filter((l) => !s.links.includes(l)) }));
     await r.ctx.close();
   }

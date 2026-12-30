@@ -309,7 +309,8 @@ if (ONLY.includes("E")) {
   await n.t.keyboard.press("Escape");
   await go(n, "attendance/requests.html");
   // RT3: Attendance requests is in Time, so Time is the open group and Me (with My locations) is folded: open Me by its heading first
-  await n.t.locator('[data-group="Me"] .nav__group-fold').click(); await sleep(n.t, 500);
+  { const fold = n.t.locator('[data-group="Me"] .nav__fold');   /* RD2 addendum: the heading is the fold button and groups start open: open Me only if this person folded it */
+    if ((await fold.getAttribute("aria-expanded")) === "false") { await fold.click(); await sleep(n.t, 500); } }
   const sc = await n.t.evaluate(() => { const el = document.getElementById("sidebar"); if (!el || el.scrollHeight <= el.clientHeight + 4) return null; const a = [...el.querySelectorAll(".nav__item")].find((x) => x.textContent.trim() === "My locations"); if (!a) return null; el.scrollTop += a.getBoundingClientRect().top - el.getBoundingClientRect().top - 120; return { top: el.scrollTop }; });
   if (sc) { await n.t.click('.sidebar__nav .nav__item[href$="account/my-locations.html"]'); await sleep(n.t, 600); }
   const after = await n.t.evaluate(() => document.getElementById("sidebar")?.scrollTop ?? null);

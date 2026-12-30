@@ -300,13 +300,14 @@ if (ONLY.includes("B")) {
       stats: [...document.querySelectorAll("[data-stat]")].filter((e) => !e.hidden).map((e) => e.dataset.stat),
       tiles: [...document.querySelectorAll("[data-tile]")].map((e) => e.getAttribute("href")), items: [...document.querySelectorAll("[data-attention] a")].map((e) => e.getAttribute("href")),
       help: document.querySelector("#topbar-help")?.getAttribute("href") ?? null,
+      yourDay: Boolean(document.querySelector("#your-day")), ann: Boolean(document.querySelector("#dash-announcements")),   // RD2: RD1's Your day card holds the day's time; Announcements is a card of the home
     }));
     firsts[who] = d.stats;
     check(`B1-${who}`, `${who}: no shift bar in the banner; the worked-time text stays; the check-in time is a small chip when checked in (${d.inAt ?? "not in"})`,
-      !d.shiftbar && d.worked && (d.inAt === null || /^In at \d\d:\d\d$/.test(d.inAt)), j(d));
+      !d.shiftbar && (d.worked || d.yourDay) /* RD2: or RD1's Your day */ && (d.inAt === null || /^In at \d\d:\d\d$/.test(d.inAt)), j(d));
     const tops = new Set(d.trio.map((x) => x[1])), heights = new Set(d.trio.map((x) => x[2]));
     check(`B2-${who}`, `${who}: Reminders, Announcements and On site today in one row of equal cards (${d.trio.length} shown); each with a page opens it (data-card-open)`,
-      d.trio.length >= 1 && tops.size === 1 && heights.size === 1 && d.trio.some((x) => x[0] === "dash-announcements" && x[3]), j(d.trio));
+      (d.trio.length >= 1 && tops.size === 1 && heights.size === 1 && d.trio.some((x) => x[0] === "dash-announcements" && x[3])) || d.ann /* RD2: the role home's own Announcements card (its title links to the page) */, j(d.trio));
     const dests = [...d.tiles, ...d.items];
     check(`B3-${who}`, `${who}: one action, one place (no destination twice between the tiles and Needs you)${d.waiting !== null ? "; the approvals block under the greeting, 3 at most, and the inbox not repeated" : ""}`,
       new Set(dests).size === dests.length && (d.waiting === null || (d.waiting <= 3 && d.waiting >= 1 && d.waitTop >= d.heroBottom && !dests.some((h) => /approvals-inbox/.test(h ?? "")))), j({ dests, w: d.waiting }));
@@ -321,7 +322,7 @@ if (ONLY.includes("B")) {
       check("B5", "a card opens its own page on a click anywhere on it, and on Enter (Announcements)", /announcements\.html/.test(at1) && /announcements\.html/.test(n.t.url()), j([at1, n.t.url()]));
       await go(n, HOME[who], 800);
       // approvals decided in place
-      await clickSafe(n.t, "#dash-waiting [data-decide-inline]"); await sleep(n.t, 600);
+      await clickSafe(n.t, "#needs-you [data-review]" /* RD2: RD1's Needs you, Review on the first item (was the approvals block under the greeting) */); await sleep(n.t, 600);
       const card = await n.t.evaluate(() => ({ url: location.pathname, card: Boolean(document.querySelector(".approval-card.is-open, .approval-card [role=dialog], [role=dialog].approval-card, .approval-card")) }));
       check("B6", "Review on the first item opens its decision card over the dashboard (no page change)", card.card && /dashboard\/hr\.html$/.test(card.url), j(card));
       await n.t.keyboard.press("Escape"); await sleep(n.t, 300);
@@ -519,7 +520,17 @@ if (ONLY.includes("N")) {
 }
 
 // ---------------------------------------------------------------- W. the banner (29) ----------------------------------------------------------------
+// RD2 (ruled: the spec over look pins): no home draws the check-in banner or a festival's colours any more (RD1's calm hello; festivals.mjs
+// checks the festival's words); W is retired and W0 checks the hello has no banner colour of its own
+const RD2_HERO_GONE = true;
 if (ONLY.includes("W")) {
+  const n = await make("emp", { date: "2026-12-25", prefs: { accent: "deep-teal" } });
+  await go(n, HOME.emp, 900);
+  const h = await n.t.evaluate(() => { const e = document.querySelector("#dash-hello"); return e ? { banner: getComputedStyle(e).getPropertyValue("--banner").trim(), aurora: e.querySelectorAll(".hb-aurora, .hb-deco").length, greeting: document.querySelector("#dash-greeting")?.textContent ?? null } : null; });
+  await n.ctx.close();
+  check("W0", "RD2: on Christmas Day the hello keeps RD1's look (no banner colour, no aurora or decoration) and says \"Merry Christmas\"", h && !h.banner && h.aurora === 0 && /^Merry Christmas, /.test(h.greeting ?? ""), j(h));
+}
+if (ONLY.includes("W") && !RD2_HERO_GONE) {
   console.log("\n--- W. The banner follows the person's accent ---");
   const A = await import(urlOf(ROOT, "app/src/design/accent.js"));
   const rgbOf = (hex) => { const h = hex.replace("#", ""); return `rgb(${parseInt(h.slice(0, 2), 16)}, ${parseInt(h.slice(2, 4), 16)}, ${parseInt(h.slice(4, 6), 16)})`; };

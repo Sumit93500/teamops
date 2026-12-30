@@ -531,7 +531,9 @@ if (ONLY.includes("D")) {
   console.log("\n--- D. Do next hides when empty ---");
   check("D1", `the plan: with every tile's page offered above, Do next has no tile left (the employee's ${FX.dash.tiles} tiles; ${FX.dash.full} on their own dashboard)`, FX.dash.tiles > 0 && FX.dash.full > 0 && FX.dash.empty === 0, j(FX.dash));
   const frame = fs.readFileSync(path.join(ROOT, "app", "src", "ui", "DashFrame.jsx"), "utf8");
-  check("D2", "the rule that draws it: the Do next card only when a tile is left (DashFrame.jsx; RD1: and not on the Admin's new home)", /\{plan\.tiles\.length > 0 && (!rd1 && )?<div className="dh-cell dh-cell--next"><Tiles tiles=\{plan\.tiles\} \/><\/div>\}/.test(frame));
+  const roleHome = fs.readFileSync(path.join(ROOT, "app", "src", "ui", "RoleHome.jsx"), "utf8");   // RD2: the role homes draw their own Do next
+  check("D2", "the rule that draws it: the Do next card only when a tile is left (DashFrame.jsx; RD1: and not on the Admin's new home; RD2: ui/RoleHome.jsx the same)", /\{plan\.tiles\.length > 0 && (!rd1 && )?(!rd2 && )?<div className="dh-cell dh-cell--next"><Tiles tiles=\{plan\.tiles\} \/><\/div>\}/.test(frame)
+    && /plan\.tiles\.length > 0 \? <div className="rd-next"><Tiles tiles=\{plan\.tiles\} \/><\/div> : null/.test(roleHome));
   const rows = [];
   for (const who of ["admin", "hr", "fin", "mgr", "emp"]) { const n = await make(who); await go(n, LANDING[who], 500); rows.push([who, await n.t.evaluate(() => [Boolean(document.querySelector("#dash-next")), document.querySelectorAll("#dash-next .dh-tile").length])]); await n.ctx.close(); }
   check("D3", "every dashboard: the Do next card is there only with tiles in it (never an empty card)", rows.every(([, [card, n]]) => card === n > 0), j(rows));
@@ -595,7 +597,17 @@ async function greetingContrast(t) {
 const showPeriod = (t, p) => t.evaluate((p) => { const h = document.querySelector("#dash-hello"), au = h.querySelector(".hb-aurora"); h.dataset.period = p; au.dataset.period = p;
   for (const s of au.querySelectorAll(".hb-set")) { s.style.transition = "none"; s.classList.toggle("is-on", s.dataset.set === p); } }, p);
 const PERIODS = ["morning", "day", "evening", "night"];
+// RD2 (ruled: the spec over look pins): the check-in banner is drawn on no home any more (RD1's Admin home, RD2's role homes in
+// ui/RoleHome.jsx: RD1's hello and Your day card), so B is retired; B0 checks the banner is gone and Check in is in Your day.
+const RD2_HERO_GONE = true;
 if (ONLY.includes("B")) {
+  const n = await make("emp", { geo: true });
+  await go(n, LANDING.emp, 1100);
+  const h = await n.t.evaluate(() => ({ aurora: document.querySelectorAll("#dash-hello .hb-aurora, #dash-hello .hb-time, #dash-hello .hb-ring").length, button: Boolean(document.querySelector("#your-day #check-in-btn")) }));
+  await n.ctx.close();
+  check("B0", "RD2: no check-in banner on the home (no aurora, worked time or ring in the hello); Check in is in RD1's Your day card", h.aurora === 0 && h.button, j(h));
+}
+if (ONLY.includes("B") && !RD2_HERO_GONE) {
   console.log("\n--- B. The check-in banner (ROUNDB: v2) ---");
   const n = await make("emp", { geo: true, motion: true });
   await go(n, LANDING.emp, 1100);

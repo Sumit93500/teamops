@@ -1,0 +1,102 @@
+/* RD2: the redesign on every other page (design-ref/ is the spec). Imported after rd1.css. RD1's tokens only (rd1.css holds every colour
+   value): no hex here, the accent only through --ac / --act / --tint / --ac-ink, no per-module colours.
+     1. the role homes (ui/RoleHome.jsx)                 2. light mode's touch of colour (the addendum; dark is unchanged)
+     3. the sidebar's folding headings                   4. pages: the page header and the standard table (RD2-B)
+     5. forms, dialogs, toasts, sign-in (RD2-C) */
+
+/* ---------- 1. the role homes ---------- */
+.rd-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.rd-grid--top > .rd-col--wide { grid-column: span 8; }
+.rd-grid--mid > .rd-col--side { grid-column: span 5; }
+.rd-grid--mid > .rd-col--side:only-child { grid-column: 1 / -1; }
+.rd-grid--emp > .rd-quickcol { grid-column: span 4; }
+.rd-grid--emp > .rd-wallcol { grid-column: span 8; }
+.rd-grid--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rd-wall { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.rd-wall__title { margin: 4px 2px -6px; font-size: 12px; font-weight: 650; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mut); }
+.rd-hello__name { color: var(--name-tx); }
+.rd-hello__fest { margin: 6px 0 0; }   /* Round C's festival chip ("Christmas in 3 days"), words only: no decorations on the calm homes */
+.rd-muted { margin: 0 0 12px; font-size: 13.5px; color: var(--tx2); }
+
+/* the older cards a home reuses (announcements, the team, Do next, celebrations, recognition, the poll) on the RD1 surface */
+.rd-home .dh-panel, .dh--rd1 .dh-panel { padding: 20px 22px; border: 1px solid var(--ln); border-radius: 16px; background: var(--card); box-shadow: var(--sh); color: var(--tx); }
+.rd-home .dh-panel__head { margin-bottom: 14px; }
+.rd-home .dh-h2 { font-size: 15px; font-weight: 650; color: var(--tx); }
+.rd-home .dh-panel__link { font-size: 12.5px; font-weight: 600; color: var(--ac-ink); text-decoration: none; }
+.rd-home .dh-panel__link:hover { text-decoration: underline; }
+.rd-next .dh-tiles--grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.rd-next .dh-tiles--grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }   /* every home's Do next: as many 170 px tiles as fit (a word never breaks) */
+.rd-next .dh-tile { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 9px 12px; border: 1px solid var(--ln); border-radius: 12px; background: var(--card); color: var(--tx); text-decoration: none;
+  transition: background-color var(--rd-hover) ease, border-color var(--rd-hover) ease, transform var(--rd-hover) var(--rd-ease); }
+.rd-next .dh-tile:hover { background: var(--chip); border-color: var(--ctl); transform: translateY(-1px); }
+.rd-next .dh-tile__icon { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--chip); color: var(--icon-tx); }
+.rd-next .dh-tile__icon .icon { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.rd-next .dh-tile__label { font-size: 13.5px; font-weight: 600; color: var(--tx); }
+.rd-next .dh-tile__count { margin-left: auto; min-width: 20px; padding: 0 7px; border-radius: 99px; background: var(--chip); color: var(--tx2); font-size: 11.5px; font-weight: 700; text-align: center; }
+.rd-next .dh-tile__late { color: var(--bad-ink); font-size: 11.5px; font-weight: 650; }
+.rd-next .dh-tile__text { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; flex-wrap: wrap; }
+.rd-home .dh-team__counts { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; padding: 0; list-style: none; }
+.rd-home .dh-team__count { display: flex; align-items: baseline; gap: 6px; padding: 8px 12px; border-radius: 12px; background: var(--chip); color: var(--tx2); font-size: 13px; }
+.rd-home .dh-team__count strong { font-size: 20px; color: var(--tx); }
+.rd-home .dh-team__count--in { background: var(--ok-soft); } .rd-home .dh-team__count--late { background: var(--wa-soft); } .rd-home .dh-team__count--leave { background: var(--lv-soft); }
+
+/* tiles in a card: the stat tiles of RD1 in a row that wraps */
+.rd-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 12px; }
+/* Quick access rows */
+.rd-bal { display: grid; grid-template-columns: minmax(0, 1fr) minmax(60px, 90px) auto; align-items: center; gap: 12px; }
+.rd-bal .rd-row__when b { color: var(--tx); font-size: 15px; }
+.rd-date { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 11px; background: var(--chip); color: var(--tx); line-height: 1; }
+.rd-date b { font-size: 15px; font-weight: 700; } .rd-date small { font-size: 10.5px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--tx2); }
+.rd-hol { gap: 12px; }
+.rd-cycle__name { display: flex; flex-direction: column; gap: 2px; margin: 0 0 14px; font-size: 14px; color: var(--tx); }
+.rd-cycle__name span { font-size: 12.5px; color: var(--mut); }
+.rd-tally__acts { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.rd-row__go { color: inherit; text-decoration: none; }
+a.rd-row__go:hover strong { color: var(--ac-ink); text-decoration: underline; }
+.rd-row__when.is-warn { color: var(--wa-ink); }
+
+@media (max-width: 1100px) {
+  .rd-grid--top > .rd-col--wide, .rd-grid--mid > .rd-col--side, .rd-grid--emp > .rd-quickcol, .rd-grid--emp > .rd-wallcol { grid-column: 1 / -1; }
+  .rd-grid--three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) { .rd-grid--three { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 639px) {
+  .rd-col, .rd-wall { gap: 14px; }
+  .rd-home .dh-panel { padding: 16px; }
+  .rd-next .dh-tiles--grid, .rd-grid--mid .rd-next .dh-tiles--grid, .rd-home--hr > .rd-next .dh-tiles--grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rd-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* the phone's order (design-ref/phone-home-*): Your day, the shortcuts, Needs you, then the rest */
+  .rd-grid--emp > .rd-col { display: contents; }
+  .rd-grid--emp #your-day { order: 1; } .rd-grid--emp .rd-next { order: 2; } .rd-grid--emp #needs-you { order: 3; } .rd-grid--emp #home-requests { order: 4; }
+  .rd-grid--emp #home-wall { order: 5; } .rd-grid--emp #home-balances { order: 6; } .rd-grid--emp #home-holidays { order: 7; }
+  .rd-grid--emp > .rd-col > * { grid-column: 1 / -1; }
+  /* every role's top grid the same way: Your day, the shortcuts, Needs you, then the rest in their order (Today at work, the team, ...) */
+  .rd-grid--top > .rd-col { display: contents; }
+  .rd-grid--top > .rd-col > * { order: 10; grid-column: 1 / -1; }
+  .rd-grid--top > .rd-col > #your-day { order: 1; } .rd-grid--top > .rd-col > .rd-next { order: 2; } .rd-grid--top > .rd-col > #needs-you { order: 3; }
+}
+
+/* ---------- 2. light mode: a little colour, all from the accent (rd1.css holds the tokens; dark keeps its values) ---------- */
+:root:not([data-theme="dark"]) .main { background: linear-gradient(180deg, var(--page-wash), transparent 320px) no-repeat; }
+:root:not([data-theme="dark"]) #sidebar.sidebar--rd1 { background: var(--side-bg); }
+:root:not([data-theme="dark"]) #sidebar.sidebar--rd1 .nav__group-title { color: var(--head-tx); }
+:root:not([data-theme="dark"]) #sidebar.sidebar--rd1 .nav__item:not(.is-active) .icon { color: var(--icon-tx); }
+:root:not([data-theme="dark"]) #sidebar.sidebar--rd1 .nav__item.is-active { background: var(--tint-strong); }
+:root:not([data-theme="dark"]) #sidebar.sidebar--rd1 .nav__item:hover:not(.is-active) { background: var(--side-hover); }
+:root:not([data-theme="dark"]) #sidebar.sidebar--rd1 .nav__find-box { background: var(--card); }
+:root:not([data-theme="dark"]) .rd-stat { background: color-mix(in srgb, var(--c) 11%, var(--card)); }
+:root:not([data-theme="dark"]) .uf-step__err { color: color-mix(in srgb, var(--bad-ink) 85%, var(--tx)); }   /* the section list's error on the tinted page: 4.5:1 or more */
+
+/* ---------- 3. the sidebar's folding headings (navFolds, per person) ---------- */
+#sidebar.sidebar--rd1 button.nav__fold { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 0; border-radius: 6px; cursor: pointer; text-align: left; font-family: inherit; }
+#sidebar.sidebar--rd1 button.nav__fold .icon { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.2; opacity: 0; transition: transform var(--rd-hover) ease, opacity var(--rd-hover) ease; }
+#sidebar.sidebar--rd1 button.nav__fold:hover .icon, #sidebar.sidebar--rd1 button.nav__fold:focus-visible .icon, #sidebar.sidebar--rd1 button.nav__fold[aria-expanded="false"] .icon { opacity: 1; }
+#sidebar.sidebar--rd1 button.nav__fold[aria-expanded="false"] .icon { transform: rotate(-90deg); }
+#sidebar.sidebar--rd1 button.nav__fold:hover { color: var(--tx); }
+#sidebar.sidebar--rd1 .nav__section[data-folded] > .nav__items { display: none; }
+@media (min-width: 821px) { html:not([data-nav-wide]) #sidebar.sidebar--rd1 .nav__section[data-folded] > .nav__items { display: flex; } }   /* the rail lists every icon */
+
+/* the sweep: the company mark everywhere as in the sidebar (the accent tile, its text colour); shell.css drew the raw accent on a card (2.5:1 in dark) */
+.brand-mark:not(.brand-mark--img) { background: var(--ac); color: var(--act); }
+/* the sweep: a one-line title cut by an ellipsis wraps instead (announcements on the homes) */
+.dh-post__title { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }

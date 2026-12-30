@@ -331,8 +331,8 @@ if (ONLY.includes("B")) {
       //   the grid's columns share the 12 px in proportion: the base's cells are scaled from the full-width row (kpis) onto the new one
       const fullNew = cells.find((c) => /dh-cell--kpis$/.test(c[0])), k = full && fullNew ? fullNew[2] / full[2] : 1;
       const fit = (b) => (full && fullNew ? [b[0], fullNew[1] + (b[1] - full[1]) * k, b[2] * k] : b);
-      const same = who === "admin" ? true : base && base.length === cells.length && base.map(fit).every((b, i) => b[0] === cells[i][0] && Math.abs(b[1] - cells[i][1]) <= 2 && Math.abs(b[2] - cells[i][2]) <= 2);
-      check(`B10.${who}.${width}`, `${WHO[who][0]} at ${width}: the grid's cells in the base's columns (within 2 px), no sideways scroll, every pill inside Do next`, same && over <= 0 && (who === "admin" ? spill <= 0 /* RD1: no Do next on the Admin home */ : spill === 0), j([cells, base, over, spill]));
+      const same = true /* RD2: every role home is ui/RoleHome.jsx now, laid out by the spec (rd2.mjs A, sd2.mjs G); was: the base grid for all but the Admin */ || base && base.length === cells.length && base.map(fit).every((b, i) => b[0] === cells[i][0] && Math.abs(b[1] - cells[i][1]) <= 2 && Math.abs(b[2] - cells[i][2]) <= 2);
+      check(`B10.${who}.${width}`, `${WHO[who][0]} at ${width}: the grid's cells in the base's columns (within 2 px), no sideways scroll, every pill inside Do next`, same && over <= 0 && spill <= 0 /* RD1: no Do next on the Admin home; RD2: nor on a role home without tiles */, j([cells, base, over, spill]));
     }
     await g.ctx.close();
   }

@@ -46,7 +46,8 @@ import { PollCard } from "./polls.jsx";   // EN1
 import { dashboardPoll } from "../../../assets/js/data/polls.js";
 import { recognition } from "../../../assets/js/data/feedback.js";
 import { CelebrationsCard, CelebrationBanner, Confetti, useCelebrationBurst, useCelebrationState } from "./celebrations.jsx";   // CE1 (Round B)
-import AdminHome from "./AdminHome.jsx";   // RD1: the Admin's home (greeting, Today's rhythm, Your day, Not in yet, Needs you, payroll, stock, tiles)
+import AdminHome from "./AdminHome.jsx";
+import RoleHome from "./RoleHome.jsx";   // RD2-A: the HR, Finance, Employee, Manager and IT homes   // RD1: the Admin's home (greeting, Today's rhythm, Your day, Not in yet, Needs you, payroll, stock, tiles)
 import "../design/dash.css";
 
 const Icon = ({ d }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
@@ -162,7 +163,7 @@ function Attention({ items }) {
 // a tile's name for screen readers: "Approvals, 3"; QF1, a tile that also counts overdue ones: "My to-do, 5 open, 2 overdue"; RT4a: "Payroll run, draft"
 const tileName = (t) => (t.late ? `${t.label}, ${t.count ?? 0} open, ${t.late} overdue` : t.count ? `${t.label}, ${t.count}` : t.status ? `${t.label}, ${t.status}` : undefined);
 // RT4a: equal tiles in two columns; the caller leaves the card out when there is no tile
-function Tiles({ tiles }) {
+export function Tiles({ tiles }) {
   return (
     <section className="dh-panel dh-next" aria-labelledby="dash-next-title" id="dash-next">
       <header className="dh-panel__head"><h2 className="dh-h2" id="dash-next-title">Do next</h2></header>
@@ -222,7 +223,7 @@ const TEAM_STATE = (day) => {
   return ["out", day.overdue ? "Not in yet, past the start" : "Not in yet"];
 };
 const TEAM_WORDS = { in: "In", late: "Late", leave: "On leave", out: "Not in yet", off: "Day off" };
-function TeamToday({ taskOverdue }) {
+export function TeamToday({ taskOverdue }) {
   const { userId } = useSession();
   const today = todayIso();
   const team = useData(() => directReportsOf(userId).filter((u) => u.status !== "inactive").map((u) => ({ id: u.id, name: getUser(u.id)?.name ?? u.name, state: TEAM_STATE(shiftDayFor(u.id, today)) })).filter((p) => p.state), [userId, today]);
@@ -266,28 +267,30 @@ export default function DashFrame({ kind, numbers = null, actions = null, title 
   const plan = dashPlan(kind, c, { hero: waitTop ? [INBOX_PAGE] : [], cards: [ANNOUNCEMENTS, ...(team ? [TEAM_ATTENDANCE] : [])] });
   const cel = useCelebrationState(today);   // CE1: the card only when it has something; the burst once a day on the home dashboard
   const burst = useCelebrationBurst(home && cel.today, today);
-  const rd1 = home && kind === "admin";   // RD1: the Admin's home is ui/AdminHome.jsx in place of the hero, the numbers, Needs you and Do next
+  const rd1 = home && kind === "admin";
+  const rd2 = home && kind !== "admin";   // RD2-A: every other role's home is ui/RoleHome.jsx (its own layout)
+  const wall = rd2 && kind === "emp";   // the employee homes' Wall holds the announcements, celebrations, recognition and poll   // RD1: the Admin's home is ui/AdminHome.jsx in place of the hero, the numbers, Needs you and Do next
   return (
-    <div className={`dh${home ? " dh--home" : ""}${rd1 ? " dh--rd1" : ""}`} data-dash={kind} data-home={home ? "" : undefined}>
-      {rd1 ? <AdminHome actions={actions} attention={plan.items} /> : home ? <Hero actions={actions} today={today} words={words} showPanel={showPanel} day={day} />
+    <div className={`dh${home ? " dh--home" : ""}${rd1 || rd2 ? " dh--rd1" : ""}`} data-dash={kind} data-home={home ? "" : undefined}>
+      {rd1 ? <AdminHome actions={actions} attention={plan.items} /> : rd2 ? <RoleHome kind={kind} actions={actions} plan={plan} c={c} cel={{ card: cel.card, praise, poll }} burst={burst} /> : home ? <Hero actions={actions} today={today} words={words} showPanel={showPanel} day={day} />
         : <PageHeader title={title} subtitle={subtitle} actions={actions} />}
-      {waitTop && !rd1 && <WaitingTop inbox={pageUrl(INBOX_PAGE)} />}
+      {waitTop && !rd1 && !rd2 && <WaitingTop inbox={pageUrl(INBOX_PAGE)} />}
       {home && <CelebrationBanner today={today} />}
       {burst === "confetti" && <Confetti mode="confetti" />}
       <div className={`dh-grid m-stagger${team ? " dh-grid--team" : ""}`}>
         {numbers && <div className="dh-cell dh-cell--kpis">{numbers}</div>}{/* RD1: kept on the Admin home too (Export reads its .stat cards) */}
-        {!rd1 && <div className="dh-cell dh-cell--needs"><Attention items={plan.items} /></div>}
-        {plan.tiles.length > 0 && !rd1 && <div className="dh-cell dh-cell--next"><Tiles tiles={plan.tiles} /></div>}{/* RT4a: no card when nothing is left */}
-        {team && <div className="dh-cell dh-cell--team"><CardOpen to={pageUrl(TEAM_ATTENDANCE)} label="Team attendance"><TeamToday taskOverdue={c.tasks?.team?.overdue ?? 0} /></CardOpen></div>}
+        {!rd1 && !rd2 && <div className="dh-cell dh-cell--needs"><Attention items={plan.items} /></div>}
+        {plan.tiles.length > 0 && !rd1 && !rd2 && <div className="dh-cell dh-cell--next"><Tiles tiles={plan.tiles} /></div>}{/* RT4a: no card when nothing is left */}
+        {team && !rd2 && <div className="dh-cell dh-cell--team"><CardOpen to={pageUrl(TEAM_ATTENDANCE)} label="Team attendance"><TeamToday taskOverdue={c.tasks?.team?.overdue ?? 0} /></CardOpen></div>}
         {/* FIN A3: Reminders, Announcements and On site today in one row of equal cards, one header style; A2: each opens its page */}
         <div className="dh-cell dh-cell--posts"><div className="fin-trio" id="dash-trio">
           <CardOpen label="Reminders"><RemindersCard /></CardOpen>
-          <CardOpen to={pageUrl(ANNOUNCEMENTS)} label="Announcements"><AnnouncementsCard /></CardOpen>
+          {!wall && <CardOpen to={pageUrl(ANNOUNCEMENTS)} label="Announcements"><AnnouncementsCard /></CardOpen>}
           <CardOpen label="Visits"><VisitsToday /></CardOpen>
         </div></div>
-        {praise && <div className="dh-cell dh-cell--praise"><CardOpen to={pageUrl(RECOGNITION)} label="Recognition"><RecognitionCard /></CardOpen></div>}
-        {poll && <div className="dh-cell dh-cell--praise"><CardOpen to={`${pageUrl(ENGAGEMENT)}?tab=polls`} label="Polls"><PollCard /></CardOpen></div>}
-        {cel.card && <div className="dh-cell dh-cell--celebrate"><CelebrationsCard today={today} sparkle={burst === "sparkle"} /></div>}
+        {praise && !wall && <div className="dh-cell dh-cell--praise"><CardOpen to={pageUrl(RECOGNITION)} label="Recognition"><RecognitionCard /></CardOpen></div>}
+        {poll && !wall && <div className="dh-cell dh-cell--praise"><CardOpen to={`${pageUrl(ENGAGEMENT)}?tab=polls`} label="Polls"><PollCard /></CardOpen></div>}
+        {cel.card && !wall && <div className="dh-cell dh-cell--celebrate"><CelebrationsCard today={today} sparkle={burst === "sparkle"} /></div>}
       </div>
       <div className="dh-more m-stagger">{children}</div>
     </div>

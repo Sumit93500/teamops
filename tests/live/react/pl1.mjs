@@ -128,7 +128,7 @@ if (ONLY.includes("P")) {
   await go(n, HOME);
   const groupOf = (w) => t.evaluate((w) => [...document.querySelectorAll(".sidebar a:not(.nav__pin)")].find((a) => a.textContent.trim() === w)?.closest("[data-group]")?.dataset.group ?? "", w);
   check("P1", "the sidebar has Policies and About once each, in Help and Learning", j(await sideLink(t, "Policies")) === j(["/pages/help/policies.html"]) &&
-    (await groupOf("Policies")) === "Help and Learning" && (await groupOf("About")) === "Help and Learning", `${j(await sideLink(t, "Policies"))} ${await groupOf("Policies")} ${await groupOf("About")}`);
+    (await groupOf("Policies")) === "Company" && (await groupOf("About")) === "Help" /* RD2 addendum: Policies in Company, About in Help */, `${j(await sideLink(t, "Policies"))} ${await groupOf("Policies")} ${await groupOf("About")}`);
   await go(n, LIST);
   const c = await cards(t);
   check("P2", "the employee reads the eight published policies (the two drafts are not listed)", c.length === 8 && !c.some((x) => ["data-privacy", "posh"].includes(x.key)), j(c.map((x) => x.key)));

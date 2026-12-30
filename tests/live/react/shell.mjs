@@ -103,7 +103,9 @@ const FT1_OWN = /^\/pages\/system\/connected-apps?\.html/;
 const PL1_OWN = /^\/pages\/(help\/policies|company\/about)\.html/;
 const sd1Links = (sections, drop) => (sections ?? []).flatMap((x) => x.items ?? []).filter((it) => !drop(it[1] ?? "")).map((it) => it.slice(0, 4)).sort((a, b) => (a[1] + a[0]).localeCompare(b[1] + b[0]));
 const sd1Old = (raw) => ({ ...ruledShell(raw), sections: sd1Links(withOffices(raw.sections), (p) => F2_PLACE.test(p)) });
-const sd1New = (raw, who) => ({ ...raw, sections: sd1Links(raw.sections, (p) => SD1_OWN.test(p) || MG1_OWN.test(p) || TE1_OWN.test(p) /* TE1 */ || CH1_OWN.test(p) /* CH1 */ || CD1_OWN.test(p) /* CD1 */ || OX1_OWN.test(p) /* OX1 */ || HD1_OWN.test(p) /* HD1 */ || PM1_OWN.test(p) /* PM1 */ || FT1_OWN.test(p) /* FT1 */ || PL1_OWN.test(p) /* PL1 */ || EN1_OWN.test(p) /* EN1 (behaviour) */ || AD1_OWN.test(p) /* AD1 */ || AD2_OWN.test(p) /* AD2 (behaviour) */ || RC1_OWN.test(p) /* RC1 (behaviour) */ || PY1_OWN.test(p) /* PY1 (behaviour) */ || CV1_VISITS.test(p) || I1_PAGE.test(p) || ((who === "hr" || who === "fin") && AS2_PAGES.test(p))) });
+const sd1New = (raw, who) => ({ ...raw, sections: sd1Links(raw.sections, (p) => SD1_OWN.test(p) || MG1_OWN.test(p) || TE1_OWN.test(p) /* TE1 */ || CH1_OWN.test(p) /* CH1 */ || CD1_OWN.test(p) /* CD1 */ || OX1_OWN.test(p) /* OX1 */ || HD1_OWN.test(p) /* HD1 */ || PM1_OWN.test(p) /* PM1 */ || FT1_OWN.test(p) /* FT1 */ || PL1_OWN.test(p) /* PL1 */ || EN1_OWN.test(p) /* EN1 (behaviour) */ || AD1_OWN.test(p) /* AD1 */ || AD2_OWN.test(p) /* AD2 (behaviour) */ || RC1_OWN.test(p) /* RC1 (behaviour) */ || PY1_OWN.test(p) /* PY1 (behaviour) */ || CV1_VISITS.test(p) || I1_PAGE.test(p) || ((who === "hr" || who === "fin") && AS2_PAGES.test(p))).map(([x, ...rest]) => [RD2_NAMES[x] ?? x, ...rest]) });
+// RD2 addendum (ruled): Time's Offices is "Office locations" and Me's Documents is "My documents" in the app's sidebar; the same pages
+const RD2_NAMES = { "Office locations": "Offices", "My documents": "Documents" };
 const ruledPhone = (s) => (s.toggle?.[0] ? { ...s, shown: [s.shown[0], `About ${COMPANY}`, ...s.shown.slice(1)] } : s);
 // L1 (ruled): the brand panel's "© 2026 OfficeOS. All rights reserved." line is gone; the footer says "© <year> <company> · Powered by OfficeOS"
 const ruledAuth = (s) => ({ ...s, text: s.text?.replace(/^O OfficeOS /, `N ${COMPANY} `).replace(/ © 2026 OfficeOS\. All rights reserved\./, ""), title: s.title?.replace(/\| OfficeOS$/, `| ${COMPANY}`) });
@@ -211,7 +213,7 @@ if (ONLY.includes("Q")) {
       if (a[1].length < a0[1].length || b[1].length < a[1].length) { const k = Math.min(a[1].length, b[1].length); a[1] = a[1].slice(0, k); b = [b[0], b[1].slice(0, k)]; }   // F2 (I1: either side shortened)   // F2: the result limit lets later matches in where they were
       const norm = (r) => j([r[0], r[1].map(([x, h, act, role]) => [x, h ? new URL(h, "http://x/pages/leave/").pathname + new URL(h, "http://x/pages/leave/").search : null, act, role])]);
       // RT3: the app lists pages in its sidebar's order (Home, Me, My team, People, Time ...), so where the old order differs the new one is pinned
-      const RT3_Q = { "admin.le": ["My leave", "Team leave", "Letters", "Leave approvals"] }, pin = RT3_Q[`${who}.${q}`];
+      const RT3_Q = { "admin.le": ["My leave", "Team leave", "Letters"] /* RD2: the Company group (Learning) now comes before Time, so Leave approvals falls past the old list's length */ }, pin = RT3_Q[`${who}.${q}`];
       if (pin) check(`Q.${who}.${q}`, `${who} searches "${q}" (RT3: the new group order)`, j(b[1].map(([x]) => x)) === j(pin) && b[1][0][2] === true && a[1][0][0] === b[1][0][0], `old ${norm(a)} new ${norm(b)}`);
       else check(`Q.${who}.${q}`, `${who} searches "${q}"`, norm(a) === norm(b), norm(a) === norm(b) ? `${b[1].length} results` : `old ${norm(a)} new ${norm(b)}`);
     }

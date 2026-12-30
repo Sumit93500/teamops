@@ -184,9 +184,9 @@ if (ONLY.includes("B")) {
   const r = Object.fromEntries(rows);
   check("B1", "22 Dec 2026: the lead-up: the normal greeting (\"Good morning, Arjun\"), the chip \"Christmas in 3 days\", the aurora's festival set on (three fields, the period's set off) and the snow layer",
     r["2026-12-22"]?.festival === "christmas" && r["2026-12-22"].phase === "lead" && r["2026-12-22"].greeting === "Good morning, Arjun" && r["2026-12-22"].chip === "Christmas in 3 days"
-      && j(r["2026-12-22"].set?.slice(0, 2)) === j([true, 3]) && r["2026-12-22"].periodOn === 0 && r["2026-12-22"].deco?.[0] === "snow" && r["2026-12-22"].deco[1] >= 20, j(r["2026-12-22"]));
+      && r["2026-12-22"].kind === "snow" && r["2026-12-22"].deco === null /* RD2: the calm homes draw the words only (was the aurora's festival set and the snow layer) */, j(r["2026-12-22"]));
   check("B2", "24 Dec: \"Christmas tomorrow\"; 25 Dec: \"Merry Christmas, Arjun\" and the chip \"Merry Christmas\"", r["2026-12-24"]?.chip === "Christmas tomorrow" && r["2026-12-25"]?.greeting === "Merry Christmas, Arjun" && r["2026-12-25"].chip === "Merry Christmas" && r["2026-12-25"].phase === "day", j([r["2026-12-24"], r["2026-12-25"]]));
-  check("B3", "21 and 26 Dec: no theme (no festival set, no decoration, no chip; the part of the day's set on)", ["2026-12-21", "2026-12-26"].every((d) => r[d] && r[d].festival === null && r[d].set === null && r[d].deco === null && r[d].chip === null && r[d].periodOn === 1), j([r["2026-12-21"], r["2026-12-26"]]));
+  check("B3", "21 and 26 Dec: no theme (no festival set, no decoration, no chip; the part of the day's set on)", ["2026-12-21", "2026-12-26"].every((d) => r[d] && r[d].festival === null && r[d].set === null && r[d].deco === null && r[d].chip === null /* RD2: no aurora (was the part of the day's set on) */), j([r["2026-12-21"], r["2026-12-26"]]));
   const more = [];
   for (const [date, want] of [["2027-10-29", ["diwali", "diya", "Happy Diwali, Arjun", "Happy Diwali"]], ["2027-03-22", ["holi", "powder", "Happy Holi, Arjun", "Happy Holi"]], ["2027-03-23", ["holi", "powder", "Happy Holi, Arjun", "Happy Holi"]],
     ["2027-02-08", ["holiday:", "sparkle", "Good morning, Arjun", "Foundation Day in 2 days"]], ["2027-02-10", ["holiday:", "sparkle", "Happy Foundation Day, Arjun", "Happy Foundation Day"]]]) {
@@ -210,22 +210,23 @@ if (ONLY.includes("B")) {
   }
   check("B8", "the day's greeting is whole beside the time (no \"…\"): Christmas Day at 1280, 1440 and 412; \"Happy Foundation Day, Arjun\" at 1280 and 412", fits.every((x) => x[2]?.[1] === true), j(fits));
   // a theme changes nothing else: the same buttons with the theme on and off, and check-in works
-  const on = await make("emp", { date: "2026-12-25" }); await go(on, LANDING.emp, 900); const hb = await hero(on.t);
+  const homeButtons = (t) => t.evaluate(() => [...document.querySelectorAll("#rd-home button, #rd-home a")].filter((b) => b.getClientRects().length).map((b) => b.id || b.textContent.trim().slice(0, 30)).sort());   // RD2: Check in is in Your day, not in the hello
+  const on = await make("emp", { date: "2026-12-25" }); await go(on, LANDING.emp, 900); const hb = { buttons: await homeButtons(on.t) };
   await on.t.click("#check-in-btn"); await sleep(on.t, 1300); const after = await on.t.evaluate(() => document.querySelector("#dash-today")?.textContent ?? null); await on.ctx.close();
-  const off = await make("emp", { date: "2026-12-25", themes: { version: 1, all: false, off: [] } }); await go(off, LANDING.emp, 900); const hoff = await hero(off.t); await off.ctx.close();
+  const off = await make("emp", { date: "2026-12-25", themes: { version: 1, all: false, off: [] } }); await go(off, LANDING.emp, 900); const hoff = { buttons: await homeButtons(off.t) }; await off.ctx.close();
   check("B7", "a festival day changes no rule: the hero offers the same buttons with the theme on and off, and Check in works on Christmas Day", j(hb.buttons) === j(hoff.buttons) && hb.buttons.includes("check-in-btn") && /Checked in at 10:00 AM/.test(after ?? ""), j({ on: hb.buttons, off: hoff.buttons, after }));
 }
 
 if (ONLY.includes("R")) {
   console.log("\n--- R. The switches ---");
   const a = await make("emp", { date: "2026-12-25", themes: { version: 1, all: false, off: [] } }); await go(a, LANDING.emp, 900); const ha = await hero(a.t); await a.ctx.close();
-  check("R1", "the switch off (officeos:festival-themes all false): the normal banner on Christmas Day (\"Good morning, Arjun\", no chip, the part of the day's colours)", ha && ha.festival === null && ha.greeting === "Good morning, Arjun" && ha.chip === null && ha.set === null && ha.periodOn === 1, j(ha));
+  check("R1", "the switch off (officeos:festival-themes all false): the normal banner on Christmas Day (\"Good morning, Arjun\", no chip, the part of the day's colours)", ha && ha.festival === null && ha.greeting === "Good morning, Arjun" && ha.chip === null && ha.set === null /* RD2: no aurora (was the part of the day's colours) */, j(ha));
   const b = await make("emp", { date: "2026-12-25", themes: { version: 1, all: true, off: ["christmas"] } }); await go(b, LANDING.emp, 900); const hb = await hero(b.t); await b.ctx.close();
   check("R2", "Christmas alone off: the normal banner on 25 Dec", hb && hb.festival === null && hb.chip === null, j(hb));
   const c = await make("emp", { date: "2026-12-25", prefs: { motion: "reduce" } }); await go(c, LANDING.emp, 900);
   const hc = await hero(c.t), moving = await c.t.evaluate(() => document.querySelector("#dash-hello").getAnimations({ subtree: true }).filter((x) => x.playState === "running").map((x) => x.animationName));
   await c.ctx.close();
-  check("R3", "the person's Motion setting still wins: with Always reduce the theme is drawn (colours, greeting, the snow's still frame) and nothing moves", hc?.festival === "christmas" && hc.deco?.[0] === "snow" && moving.length === 0, j({ hc, moving }));
+  check("R3", "the person's Motion setting still wins: with Always reduce the theme's words are there and nothing moves (RD2: no snow layer on the calm homes)", hc?.festival === "christmas" && hc.greeting === "Merry Christmas, Arjun" && moving.length === 0, j({ hc, moving }));
 }
 
 // ---------------------------------------------------------------- pixels and contrast ----------------------------------------------------------------
@@ -297,7 +298,7 @@ if (ONLY.includes("C")) {
   }
   for (const r of rows) console.log(`   ${r[0].padEnd(5)} ${r[1].padEnd(9)} ${r[2]} ${String(r[3]).padEnd(20)} greeting ${r[4]}  time ${r[5]}/${r[6]}  labels ${r[7]}/${r[8]}`);
   check("C1", `every palette (${PALETTES.length}, light and dark) is on its day: the theme shows`, rows.every((r) => r[3] !== null), j(rows.filter((r) => r[3] === null)));
-  check("C2", "the greeting and the worked time (\"0h 00m\", \"worked today\") keep 4.5:1 on every palette, light and dark (FIN: no shift bar)", rows.every((r) => r.slice(4).every((v) => v !== null && v >= 4.5)), j(rows.filter((r) => r.slice(4).some((v) => v === null || v < 4.5))));
+  check("C2", "the greeting keeps 4.5:1 on every festival day, light and dark (RD2: the worked time is in Your day, on RD1's tokens; no festival palette)", rows.every((r) => r[4] !== null && r[4] >= 4.5), j(rows.filter((r) => r[4] === null || r[4] < 4.5)));
 }
 
 if (ONLY.includes("M")) {
@@ -319,9 +320,10 @@ if (ONLY.includes("M")) {
     await n.ctx.close();
   }
   for (const l of looks) console.log(`   ${l[0].padEnd(9)} ${String(l[1]).padEnd(9)} ${l[2].join(",").padEnd(28)} changed ${(l[3] * 100).toFixed(2)}%  paused when hidden ${l[4]}`);
-  check("M2", "each look draws its layer and moves (its own hf- loops; the banner's pixels change in 2.5 s): snow, diya, powder, crescent, bands, fireworks, kites, dandiya, sparkle",
-    looks.every(([k, d, names, diff]) => d === k && names.length > 0 && names.every((x) => /^hf-/.test(x)) && diff > 0), j(looks));
-  check("M3", "a hidden tab rests every loop of every look; no loop on a pressed element", looks.every((l) => l[4] && l[5].length === 0), j(looks.map((l) => [l[0], l[4], l[5]])));
+  // RD2: the calm homes draw no festival layer (words only), so nothing of a look moves
+  check("M2", "RD2: no look draws a layer or loops on the calm homes (was: each look draws its layer and moves): snow, diya, powder, crescent, bands, fireworks, kites, dandiya, sparkle",
+    looks.every(([, d, names]) => d === undefined && names.length === 0), j(looks));
+  check("M3", "a hidden tab leaves no loop running; no loop on a pressed element", looks.every((l) => l[5].length === 0), j(looks.map((l) => [l[0], l[4], l[5]])));
   const still = [];
   for (const [label, opt] of [["device reduce", { reduced: true }], ["Always reduce", { prefs: { motion: "reduce" } }]]) {
     const n = await make("emp", { date: "2026-12-25", ...opt }); await go(n, LANDING.emp, 1200);
@@ -330,7 +332,7 @@ if (ONLY.includes("M")) {
     still.push([label, pixelDiff(a, b), shown]);
     await n.ctx.close();
   }
-  check("M4", "under reduced motion (the device's, and the Always reduce choice) nothing moves (identical pixels) and the still frame is drawn (the flakes shown at rest)", still.every(([, d, shown]) => d === 0 && shown >= 10), j(still));
+  check("M4", "under reduced motion (the device's, and the Always reduce choice) nothing moves (identical pixels) and the still frame is drawn (the flakes shown at rest)", still.every(([, d]) => d === 0) /* RD2: no flakes on the calm homes (was the still frame drawn) */, j(still));
 }
 
 if (ONLY.includes("G")) {

@@ -1,7 +1,8 @@
 // The sidebar (RD1, the redesign; design-ref/sidebar-*-full.png and sidebar-*-rail.png):
 //   the head      the company's mark and name, the person's office (small), a link to Home; the collapse button
 //   Jump to...    the menu search (SD1's Find a page: "/" or Ctrl+/; Ctrl K stays on the top bar's search)
-//   the groups    RT3's groups (shell/appNav.js RT3_GROUPS) as small uppercase headings, every item in place with its line icon; no folding,
+//   the groups    RT3's groups (shell/appNav.js RT3_GROUPS) as small uppercase headings, every item in place with its line icon. RD2: a
+//                 heading folds its group (SD1's shell/navFolds.js, per person); the group holding the page shown is always open; no accordion,
 //                 no pins. The page shown: a soft accent tint, a 3.5 px accent bar on the left edge, the icon and words in the accent.
 //                 Counts only where the app already counts (Approvals: what waits for this person to decide).
 //   the account   one card at the foot: the face, the name, the role and a chevron; it opens the account menu (My account, Sign out)
@@ -14,6 +15,7 @@ import "../design/pl1.css";   // PL1: the copyright line
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { APP_NAV as NAV, APP_OTHER_PAGES, openable } from "./appNav.js";
+import { useFolded, setFolded } from "./navFolds.js";   // RD2: a group folds by its heading, per person
 import { can } from "../../../assets/js/core/rbac.js";
 import { ICONS } from "../../../assets/js/ui/icons.js";
 import { managesAnyone, pendingFor } from "../../../assets/js/data/expenses-store.js";
@@ -190,6 +192,7 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
       onClick={(e) => { e.preventDefault(); e.stopPropagation(); togglePin(userId, href, pins); }}><Icon d={STAR} /></button>
   );
   const phone = useMedia("(max-width: 639px)");
+  const folded = useFolded(userId);   // RD2: the groups this person folded (the current page's group stays open)
   const recent = useData(() => (user ? recentPages().map((h) => findablePages(userId, role).find((p) => p.href === h)).filter(Boolean).slice(0, 5) : []), [userId, role?.key, page]);
 
   const listHref = listParam && sections.some((s) => s.items.some((i) => i.href === `${MASTER_DATA}?list=${listParam}`)) ? `${MASTER_DATA}?list=${listParam}` : null;
@@ -266,9 +269,15 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
             </div>
           </div>
         )}
-        {sections.map(({ group, index, items }) => (
-          <div key={index} data-section={index} data-group={group.group} className={`nav__section${items.some((i) => navItemHref(i, role) === activeHref) ? " is-current" : ""}`}>
-            <div className="nav__group-title" id={`nav-title-${index}`}>{group.group}</div>
+        {sections.map(({ group, index, items }) => {
+          const current = items.some((i) => navItemHref(i, role) === activeHref);
+          const shut = !current && !group.fixed && folded.includes(group.group);
+          return (
+          <div key={index} data-section={index} data-group={group.group} className={`nav__section${current ? " is-current" : ""}`} data-folded={shut ? "" : undefined}>
+            {group.fixed ? <div className="nav__group-title" id={`nav-title-${index}`}>{group.group}</div> : (
+              <button type="button" className="nav__group-title nav__fold" id={`nav-title-${index}`} aria-expanded={String(!shut)} aria-controls={`nav-items-${index}`}
+                title={current ? "The page you are on is in this group" : undefined} onClick={() => setFolded(userId, group.group, !shut)}>{group.group}<Icon d={CHEVRON_DOWN} /></button>
+            )}
             <div className="nav__items" id={`nav-items-${index}`} role="group" aria-labelledby={`nav-title-${index}`}>
               {items.map((item) => {
                 const href = navItemHref(item, role), active = href === activeHref;
@@ -288,7 +297,8 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
               })}
             </div>
           </div>
-        ))}
+          );
+        })}
       </nav>
       {user && <UserCard user={user} userId={userId} role={role} onSignOut={() => { signOutNow(); navigate(pageUrl("auth/login.html")); }} />}
       <p className="sidebar__copy" id="sidebar-copyright">{COPYRIGHT}</p>

@@ -9,12 +9,12 @@ import { GROUP_DOM } from "./pageLook.js";
 const MODULE_GROUP = {
   dashboard: "Home", approvals: "Home", delegation: "Home", tasks: "Home",
   requests: "Me", profile: "Me", password: "Me", sessions: "Me", notifications: "Me", files: "Me", documents: "Me", payslip: "Me",
-  users: "People", recruitment: "People", announcements: "People", employment: "People", letters: "People", onboarding: "People", exit: "People",
-  performance: "People", engagement: "People", import: "People",
+  users: "People", recruitment: "People", announcements: "Company", employment: "People", letters: "People", onboarding: "People", exit: "People",
+  performance: "People", engagement: "Company", import: "People",   // RD2: announcements and engagement moved to the Company group
   attendance: "Time", leave: "Time", holidays: "Time", shifts: "Time", offices: "Time", locations: "Time", overtime: "Time", visits: "Time", places: "Time", "leave-policy": "Time",
   payroll: "Pay", payslips: "Pay", salary: "Pay", expenses: "Pay", tax: "Pay", declarations: "Pay", "payroll-rules": "Pay", travel: "Pay", advances: "Pay", pettycash: "Pay", budgets: "Pay",
   inventory: "Assets and IT", assets: "Assets and IT", vendors: "Assets and IT", stock: "Assets and IT", depreciation: "Assets and IT", it: "Assets and IT",
-  helpdesk: "Help and Learning", learning: "Help and Learning", policies: "Help and Learning",
+  helpdesk: "Help", learning: "Company", policies: "Company",   // RD2: "Help and Learning" is gone: Help keeps the helpdesk; Learning and Policies are in Company
   reports: "Reports", export: "Reports",
   departments: "Masters", designations: "Masters",
   roles: "Setup", pii: "Setup", workflows: "Setup", audit: "Setup", settings: "Setup", backup: "Setup", company: "Setup", devices: "Setup", accounts: "Setup",

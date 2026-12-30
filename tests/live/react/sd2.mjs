@@ -144,9 +144,9 @@ if (ONLY.includes("C")) {
     check(`C3.${who}`, `${WHO[who][0]}: Mark attendance only in the hero, never a tile or a Needs you line`, ![...p.tiles, ...p.items, ...p.cards].some((h) => h.includes("mark-attendance")), j(p.tiles));
   }
   await go(n, LANDING.emp, "emp");
-  check("C4", "an employee not checked in: the Check in button in the hero (CI1)", (await n.t.locator("#dash-hello #check-in-btn").count()) === 1 && /Check in/.test(await text(n.t, "#check-in-btn") ?? ""));
+  check("C4", "an employee not checked in: the Check in button in Your day (CI1; RD2: the role homes' Your day card, was the hero)", (await n.t.locator("#your-day #check-in-btn").count()) === 1 && /Check in/.test(await text(n.t, "#check-in-btn") ?? ""));
   await go(n, LANDING.mgr, "mgr");
-  check("C5", "a manager checked in at 09:20: \"Checked in at 9:20 AM ✓\" in office time, and the Check out button in the hero (CI1)", /^Checked in at 9:20 AM ✓$/.test(await text(n.t, "#dash-today") ?? "") && /Check out/.test(await text(n.t, "#dash-hello #check-out-btn") ?? ""), await text(n.t, "#dash-today"));
+  check("C5", "a manager checked in at 09:20: \"Checked in at 9:20 AM ✓\" in office time, and the Check out button in the hero (CI1)", /^Checked in at 9:20 AM( ✓)?$/.test(await text(n.t, "#dash-today") ?? "") /* RD2: RD1's Your day draws no tick */ && /Check out/.test(await text(n.t, "#your-day #check-out-btn") ?? ""), await text(n.t, "#dash-today"));
   // six live announcements stored: three are shown, pinned first
   await n.t.evaluate(() => {
     const post = (i, pinned) => ({ id: `AN-${i}`, title: `Notice number ${i}`, body: "Body text.", audience: "everyone", pinned, expiresOn: null, postedBy: "EMP-1003", postedAt: `2026-11-2${i % 7}T05:00:00.000Z`, editedBy: null, editedAt: null, endedBy: null, endedAt: null });
@@ -165,27 +165,32 @@ if (ONLY.includes("G")) {
   const box = (t, sel) => t.evaluate((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)] : null; }, sel);
   const n = await make("mgr", { width: 1280 });
   await go(n, LANDING.mgr, "mgr");
-  const [needs, next, team, posts] = [await box(n.t, "#dash-attention"), await box(n.t, "#dash-next"), await box(n.t, "#dash-team"), await box(n.t, "#dash-announcements")];
-  check("G1", "1280: Needs you and Do next share a row: the same top and the same height", needs && next && Math.abs(needs[1] - next[1]) <= 1 && Math.abs(needs[3] - next[3]) <= 1 && needs[0] < next[0], j([needs, next]));
+  // RD2: the manager's role home (ui/RoleHome.jsx): the team and Needs you in the wide column, Your day and Do next beside them (was SD2's grid)
+    const [needs, next, team, posts, day] = [await box(n.t, "#needs-you"), await box(n.t, "#dash-next"), await box(n.t, "#dash-team"), await box(n.t, "#dash-announcements"), await box(n.t, "#your-day")];
+  check("G1", "1280 (RD2): the team then Needs you in the wide column; Your day then Do next beside them", needs && next && team && day && Math.abs(team[0] - needs[0]) <= 1 && team[1] < needs[1] && Math.abs(day[0] - next[0]) <= 1 && day[1] < next[1] && needs[0] < next[0], j([team, needs, day, next]));
   // FIN (A3): the team card has its own row; Reminders, Announcements and On site today share the next one, equal height (finr B2)
   const trio = await n.t.evaluate(() => [...document.querySelectorAll("#dash-trio > .fin-open")].filter((e) => e.children.length).map((e) => [Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().height)]));
-  check("G2", "1280: a manager's team card, then the announcements in a row of equal cards under it", team && posts && trio.length >= 1 && new Set(trio.map((x) => x[0])).size === 1 && new Set(trio.map((x) => x[1])).size === 1 && posts[1] > team[1] && team[1] > needs[1], j([team, posts, trio]));
+  const three = await n.t.evaluate(() => [...document.querySelectorAll(".rd-grid--three > *")].map((e) => Math.round(e.getBoundingClientRect().top)));
+  check("G2", "1280 (RD2): 1:1s, the review cycle and my requests share a row under the top grid; the Wall's announcements under them", team && posts && three.length >= 1 && new Set(three).size === 1 && three[0] > needs[1] && posts[1] > three[0], j([team, posts, three, trio]));
   const kp = await box(n.t, ".dh-cell--kpis");
-  check("G3", "1280: the numbers span the grid above them", kp && kp[1] < needs[1] && Math.abs(kp[0] - needs[0]) <= 1 && Math.abs(kp[0] + kp[2] - (next[0] + next[2])) <= 1, j(kp));
+  check("G3", "1280 (RD2): the numbers span the home's width (the team's left edge to Do next's right edge)", kp && Math.abs(kp[0] - team[0]) <= 1 && Math.abs(kp[0] + kp[2] - (next[0] + next[2])) <= 1, j([kp, team, next]));
   const rows = await n.t.evaluate(() => [...document.querySelectorAll(".dh-more > .grid")].map((g) => [...g.children].filter((c) => !c.hidden).map((c) => { const r = c.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; })));
   check("G4", "1280: the page's own cards, row by row, start level and end level (equal height)", rows.length > 0 && rows.every((r) => r.every((c) => Math.abs(c[0] - r[0][0]) <= 1 && Math.abs(c[1] - r[0][1]) <= 1)), j(rows));
   await n.ctx.close();
   const order = async (w) => {
     const m = await make("mgr", { width: w });
     await go(m, LANDING.mgr, "mgr");
-    const tops = await m.t.evaluate(() => ["#dash-hello", "#dash-attention", "#dash-next", ".dh-cell--kpis", "#dash-team", "#dash-announcements"].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top)));
-    const lefts = await m.t.evaluate(() => ["#dash-attention", "#dash-next", "#dash-team", "#dash-announcements"].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().left)));
+    const tops = await m.t.evaluate(() => ["#dash-hello", "#your-day", "#dash-next", "#needs-you", "#dash-team", "#dash-announcements"].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top)) /* RD2: the role home's cards */);
+    const lefts = await m.t.evaluate(() => ["#your-day", "#needs-you", "#dash-team", "#home-wall"].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().left)) /* RD2 */);
     await m.ctx.close();
     return { tops, lefts };
   };
   const o768 = await order(768), o412 = await order(412);
-  check("G5", "768: one column, in a fixed order (numbers, Needs you, Do next, team, announcements)", new Set(o768.lefts).size === 1 && o768.tops[3] < o768.tops[1] && o768.tops[1] < o768.tops[2] && o768.tops[2] < o768.tops[4] && o768.tops[4] < o768.tops[5], j(o768));
-  check("G6", "412: one column in priority order (hero, Needs you, Do next, numbers, team, announcements)", new Set(o412.lefts).size === 1 && o412.tops.every((v, i, a) => i === 0 || v > a[i - 1]), j(o412));
+  // RD2: 761-1100 px is RD1's two-up rule (rd1.css): the team beside Needs you, then Your day beside Do next, then the posts
+  const near = (a, b) => Math.abs(a - b) <= 2;
+  check("G5", "768 (RD2): hello, then the team beside Needs you, then Your day beside Do next, then announcements", o768.tops[0] < o768.tops[4] && near(o768.tops[3], o768.tops[4]) && o768.tops[4] < o768.tops[1]
+    && near(o768.tops[1], o768.tops[2]) && o768.tops[2] < o768.tops[5] && near(o768.lefts[0], o768.lefts[2]) && near(o768.lefts[2], o768.lefts[3]) && o768.lefts[1] > o768.lefts[2] + 100, j(o768));
+  check("G6", "412 (RD2, design-ref/phone-home-*): one column in priority order (hello, Your day, Do next, Needs you, the team, announcements)", new Set(o412.lefts).size === 1 && o412.tops.every((v, i, a) => i === 0 || v > a[i - 1]), j(o412));
 }
 
 // ---------- K ----------
@@ -251,7 +256,7 @@ if (ONLY.includes("M")) {
   await n.t.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); });
   await sleep(n.t, 100);
   const paused = await n.t.evaluate(() => [document.documentElement.hasAttribute("data-tab-hidden"), document.getAnimations().filter((a) => a.effect.getTiming().iterations === Infinity).map((a) => [a.animationName, a.playState]) /* ROUNDB: every loop still running (the aurora, the breathe, NovaMark's halo) rests */]);
-  check("M6", "a hidden tab rests the ambient loops (paused; ROUNDB: the aurora, the Check in button's breathe and NovaMark's halo among them)", paused[0] && paused[1].some(([a]) => /^hb-flow-/.test(a)) && paused[1].every(([, s]) => s === "paused"), j(paused));
+  check("M6", "a hidden tab rests the ambient loops (paused; ROUNDB: the aurora, the Check in button's breathe and NovaMark's halo among them)", paused[0] && paused[1].length > 0 && paused[1].every(([, s]) => s === "paused") /* RD2: the role homes have no aurora hero (was: an hb-flow- among them) */, j(paused));
   await n.ctx.close();
   // motion.css itself: only transform and opacity, 600 ms at most (the two ambient loops aside)
   const css = fs.readFileSync(path.join(ROOT, "app", "src", "design", "motion.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");

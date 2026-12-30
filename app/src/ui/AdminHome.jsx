@@ -23,7 +23,8 @@ import { TileLink, tileTarget } from "../components/TileLink.jsx";
 import { openApprovalCard } from "./ApprovalCard.jsx";
 import { useDecision, LEAVE_FLOW, CORRECTION_FLOW, EXPENSE_FLOW, ASSET_FLOW, SALARY_FLOW, LOCATION_FLOW, PROFILE_FLOW, OVERTIME_FLOW, VISIT_FLOW } from "../components/Decision.jsx";
 import CheckInPanel from "./CheckInPanel.jsx";
-import { greetingFor, todayWords } from "./DashFrame.jsx";
+import { greetingFor, todayWords, markNeeded } from "./DashFrame.jsx";
+import { useFestival } from "./heroBanner.jsx";   // RD2: the festival greeting in the hello
 
 const TEAM = "attendance/team-attendance.html", INBOX = "requests/approvals-inbox.html", PAYROLL = "payroll/payroll-run.html", STOCK = "inventory/stock-movements.html", USERS = "users/users-list.html", MY_ATT = "attendance/my-attendance.html";
 const team = (tab) => `${pageUrl(TEAM)}?tab=${tab}`;
@@ -44,7 +45,7 @@ function writePrefs(id, v) { try { window.sessionStorage.setItem(PREF_KEY(id), J
 
 // F6: recompute every 60 s, on window focus and on another tab's change (the bus already bumps on a storage event); paused while hidden,
 // refreshed on return
-function useLiveTick() {
+export function useLiveTick() {
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let timer = 0;
@@ -86,7 +87,7 @@ function ArrivalsChart({ a, now, asTable }) {
     );
   }
   return (
-    <div className="rd-arrivals" id="arrivals-chart" style={{ "--now": `${(x(now) / W) * 100}%` }}>
+    <div className="rd-arrivals" id="arrivals-chart" data-chart-exempt="arrivals curve: named, with its own View as table" /* RD2: ch2's exemption, as the hero plot's */ style={{ "--now": `${(x(now) / W) * 100}%` }}>
       <div className="rd-arrivals__plot">
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Arrivals today: ${a.expectedNow} expected by ${clockOf(now)}, ${a.actualNow} in${a.behind ? `, ${a.behind} behind` : ""}. The table view lists them.`}>
           {big && <rect className="rd-arrivals__hours" x={x(big.start)} y="0" width={Math.max(0, x(big.end) - x(big.start))} height={H} />}
@@ -143,7 +144,7 @@ function WeekChart({ week, id = "week-chart", compact = false }) {
 }
 
 // ---------- the rhythm card (F1, F5, F6, F8) ----------
-function Rhythm({ userId, tick }) {
+export function Rhythm({ userId, tick }) {
   const [prefs, setPrefs] = useState(() => ({ view: "today", office: "", dept: "", ...readPrefs(userId) }));
   const [asTable, setAsTable] = useState(false);
   const set = (k, v) => setPrefs((p) => { const n = { ...p, [k]: v }; writePrefs(userId, n); return n; });
@@ -191,9 +192,9 @@ function Rhythm({ userId, tick }) {
 }
 
 // ---------- Your day ----------
-function YourDay({ userId, tick }) {
+export function YourDay({ userId, tick }) {
   const canMark = useCan("attendance:mark");
-  const d = useData(() => { const now = officeNow(); const day = shiftDayFor(userId, now.date); return { now, day, words: todayWords(day) }; }, [userId, tick]);
+  const d = useData(() => { const now = officeNow(); const day = shiftDayFor(userId, now.date); return { now, day, words: todayWords(day), needed: markNeeded(day) || Boolean(day?.checkIn && day?.checkOut) }; }, [userId, tick]);
   const day = d.day;
   if (!day || !canMark) return null;
   const c = clock12(d.now.minutes);
@@ -208,13 +209,13 @@ function YourDay({ userId, tick }) {
       <ProgressBar value={pct} label={`${pct}% of the shift`} id="your-day-progress" />
       <div className="rd-day__scale" aria-hidden="true"><span>{start}</span><span>{pct}% of shift</span><span>{end}</span></div>
       {d.words && <p className="rd-day__today" id="dash-today" role="status" data-tone={d.words.tone}>{d.words.text}</p>}
-      <div className="rd-day__panel"><CheckInPanel userId={userId} /></div>
+      {d.needed && <div className="rd-day__panel"><CheckInPanel userId={userId} /></div>}{/* RD2: the old hero's rule (AT1): no button on a day off, leave or a holiday */}
     </Card>
   );
 }
 
 // ---------- F2 + F3: Not in yet, Nudge ----------
-function NotInYet({ userId, tick }) {
+export function NotInYet({ userId, tick }) {
   const showToast = useToast(), confirm = useConfirm();
   const [busy, setBusy] = useState(false);
   const r = useData(() => {
@@ -264,7 +265,7 @@ function NotInYet({ userId, tick }) {
 const INLINE = new Set(["leave", "corrections", "expenses", "assets", "salary", "locations", "profile", "overtime", "visits"]);
 // the plan's other Needs you rows (dashConfig attentionItems: an overdue or due-today task, ...), as the old home listed them; approvals are the rows above
 const ALSO_TONE = { danger: "bad", warning: "wa", info: "info", success: "ok" };
-function NeedsYou({ userId, role, attention = [] }) {
+export function NeedsYou({ userId, role, attention = [] }) {
   const also = attention.filter((a) => a.href.split("?")[0] !== INBOX);
   // the Approvals page's own decision flows (components/Decision.jsx useDecision): the same store write, permission check, audit and toast
   const flows = { leave: useDecision(LEAVE_FLOW), corrections: useDecision(CORRECTION_FLOW), expenses: useDecision(EXPENSE_FLOW), assets: useDecision(ASSET_FLOW), salary: useDecision(SALARY_FLOW),
@@ -285,8 +286,10 @@ function NeedsYou({ userId, role, attention = [] }) {
     })).finally(() => setPending(null));
   };
   const tone = (w) => (w.escalated ? "bad" : (w.days ?? 0) >= 5 ? "wa" : "ok");
+  // RD2: the approvals link only for someone who decides (anything waiting for them, or an approver role); an employee's own "requests wait" line has none
+  const toInbox = list.length > 0 || !["emp", "it"].includes(role?.key);
   return (
-    <Card id="needs-you" className="rd-needs" title="Needs you" count={list.length || null} link={pageUrl(INBOX)} linkText="All approvals →">
+    <Card id="needs-you" className="rd-needs" title="Needs you" count={list.length || null} link={toInbox ? pageUrl(INBOX) : null} linkText="All approvals →">
       {rows.length === 0 && also.length === 0 ? <EmptyState id="needs-none" title="Nothing needs you right now" /> : rows.length === 0 ? null : (
         <ul className="rd-rows rd-rows--needs">
           {rows.map((w) => {
@@ -321,10 +324,11 @@ function NeedsYou({ userId, role, attention = [] }) {
 }
 
 // ---------- F7 payroll + Running low ----------
-function PayrollAndStock({ userId, today }) {
+// RD2-A: show picks the parts (the Finance home draws the payroll steps only, the IT home Running low only)
+export function PayrollAndStock({ userId, today, show = { pay: true, low: true } }) {
   const canPay = useCan("payroll:view");
-  const p = useData(() => (canPay ? payrollState(today) : null), [today, canPay]);
-  const low = useData(() => (tileTarget(pageUrl(STOCK)) ? (lowStock(userId) ?? []).slice(0, 3) : null), [userId]);
+  const p = useData(() => (canPay && show.pay ? payrollState(today) : null), [today, canPay, show.pay]);
+  const low = useData(() => (show.low && tileTarget(pageUrl(STOCK)) ? (lowStock(userId) ?? []).slice(0, 3) : null), [userId, show.low]);
   if (!p && !low) return null;
   return (
     <section className="rd-card rd-paystock" aria-label="Payroll and stock">
@@ -386,6 +390,7 @@ export default function AdminHome({ actions, attention = [] }) {
   const tick = useLiveTick();
   const now = useMemo(() => officeNow(), [tick]);   // eslint-disable-line react-hooks/exhaustive-deps
   const today = now.date;
+  const fest = useFestival(now.minutes);   // RD2: Round C's festival greeting and chip, words only
   const sum = useData(() => {
     const waiting = Object.values(waitingFor(userId, role?.key)).reduce((n, l) => n + l.length, 0);
     const t = rhythmToday(userId);
@@ -395,10 +400,11 @@ export default function AdminHome({ actions, attention = [] }) {
   }, [userId, role?.key, today, tick]);
   return (
     <div className="rd-home" id="rd-home" data-home="">
-      <header className="rd-hello m-stagger" id="dash-hello">
+      <header className="rd-hello m-stagger" id="dash-hello" data-festival={fest?.id} data-festival-kind={fest?.kind} data-festival-phase={fest?.phase}>
         <div>
           <p className="rd-eyebrow"><span id="dash-date">{weekdayName(today)}, {formatDay(today, true)}</span> · <span id="dash-role">{role?.label ?? ""}</span></p>
-          <h1 id="dash-greeting">{greetingFor(now.minutes)}, {firstName(user?.name)}</h1>
+          <h1 id="dash-greeting">{fest?.greeting ?? greetingFor(now.minutes)}, <span className="rd-hello__name">{firstName(user?.name)}</span></h1>{/* RD2: Round C's festival greeting; the name in the accent (light) */}
+          {fest ? <p className="rd-hello__fest"><Chip id="dash-festival" data-phase={fest.phase}>{fest.chip}</Chip></p> : null}
           <p className="rd-hello__sum" id="dash-summary">
             <MaybeLink to={pageUrl(INBOX)}><b>{plural(sum.waiting, "decision", "decisions")}</b></MaybeLink> {sum.waiting === 1 ? "is" : "are"} waiting · <b>{sum.inNow} of {sum.due}</b> are in · {sum.pay}
           </p>

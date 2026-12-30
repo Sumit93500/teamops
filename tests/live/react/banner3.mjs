@@ -188,8 +188,20 @@ const showPeriod = (t, p) => t.evaluate((p) => { const h = document.querySelecto
   for (const s of au.querySelectorAll(".hb-set")) { s.style.transition = "none"; s.classList.toggle("is-on", s.dataset.set === p); } }, p);
 const PERIODS = ["morning", "day", "evening", "night"];
 
+// RD2 (ruled: the spec over look pins): the check-in banner (ui/heroBanner.jsx's hero) is drawn on no home any more: RD1's Admin home and
+// RD2's role homes (ui/RoleHome.jsx) have RD1's calm hello and Your day card. The sections that read the banner on the page (V, L, W, M, S
+// and B's page half) are retired; B's geometry (ui/shiftBar.js) and G (Settings' Motion line) still run, and H0 checks the banner is gone.
+const RD2_HERO_GONE = true;
+{
+  const n = await make("emp");
+  await go(n, LANDING.emp, 900);
+  const h = await n.t.evaluate(() => ({ hello: document.querySelector("#dash-hello")?.className ?? null, aurora: document.querySelectorAll(".hb-aurora, .hb-set, .hb-deco, .hb-time").length, yourDay: Boolean(document.querySelector("#your-day")) }));
+  await n.ctx.close();
+  check("H0", "RD2: the home has RD1's hello and Your day card, and no part of the old check-in banner (aurora, lights, worked time)", /rd-hello/.test(h.hello ?? "") && h.aurora === 0 && h.yourDay, j(h));
+}
+
 // ---------------------------------------------------------------- V. the aurora ----------------------------------------------------------------
-if (ONLY.includes("V")) {
+if (ONLY.includes("V") && !RD2_HERO_GONE) {
   console.log("\n--- V. The aurora ---");
   const n = await make("emp");
   await go(n, LANDING.emp, 900);
@@ -239,7 +251,7 @@ if (ONLY.includes("V")) {
 }
 
 // ---------------------------------------------------------------- L. the rising lights ----------------------------------------------------------------
-if (ONLY.includes("L")) {
+if (ONLY.includes("L") && !RD2_HERO_GONE) {
   console.log("\n--- L. The rising lights ---");
   const n = await make("emp");
   await go(n, LANDING.emp, 300);
@@ -294,6 +306,7 @@ if (ONLY.includes("B")) {
   }
   check("B1", `the geometry (ui/shiftBar.js), ${cases.length} cases: 0 min, mid-day, a full day, past the end, over midnight (in and out), a late and an early check-in, before a check-in, after the check-out`, bad.length === 0, j(bad));
   // FIN (A1): the bar is gone from the banner (ui/shiftBar.js stays, its geometry above); the check-in time is a small chip
+  if (!RD2_HERO_GONE) {   // RD2: the banner's page half (above)
   const n = await make("emp", { width: 1280 });
   await go(n, LANDING.emp, 900);
   const look = () => n.t.evaluate(() => ({ bar: Boolean(document.querySelector("#dash-shiftbar, .hb-shift")), chip: document.querySelector("#dash-in-at")?.textContent ?? null }));
@@ -301,10 +314,11 @@ if (ONLY.includes("B")) {
   await n.ctx.close();
   check("B2", "FIN: no shift bar in the banner before, during or after the day; the check-in time is a small chip (\"In at 10:00\") once checked in",
     !due.bar && !inn.bar && !out.bar && due.chip === null && inn.chip === "In at 10:00", j({ due, inn, out }));
+  }
 }
 
 // ---------------------------------------------------------------- W. the worked time ----------------------------------------------------------------
-if (ONLY.includes("W")) {
+if (ONLY.includes("W") && !RD2_HERO_GONE) {
   console.log("\n--- W. The worked time ---");
   const n = await make("emp");
   await go(n, LANDING.emp, 900);
@@ -369,7 +383,7 @@ if (ONLY.includes("W")) {
 }
 
 // ---------------------------------------------------------------- M. motion ----------------------------------------------------------------
-if (ONLY.includes("M")) {
+if (ONLY.includes("M") && !RD2_HERO_GONE) {
   console.log("\n--- M. Motion ---");
   // with motion on the banner's pixels differ between 0 s and 4 s; with reduced motion they are identical
   const diffs = [];
@@ -445,7 +459,7 @@ if (ONLY.includes("G")) {
 }
 
 // ---------------------------------------------------------------- S. screens ----------------------------------------------------------------
-if (ONLY.includes("S")) {
+if (ONLY.includes("S") && !RD2_HERO_GONE) {
   console.log("\n--- S. Screens ---");
   let made = 0, total = 0;
   const bad = [];

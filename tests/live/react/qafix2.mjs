@@ -268,7 +268,8 @@ for (const who of ["admin", "hr", "fin", "emp", "mgr", "it"]) {
   values[who] = await n.t.evaluate(() => Object.fromEntries([...document.querySelectorAll("main [data-stat]")].map((e) => [e.dataset.stat, (e.querySelector(".stat__value")?.innerText ?? "").trim()])));
   const got = Object.fromEntries(tiles.map((x) => [x.id, x.href]));
   const exp = Object.fromEntries(Object.entries(want).filter(([id]) => id in got));
-  check(`B1-${who}`, `${page}: every tile is a link to its records (${Object.keys(exp).join(", ")})`, tiles.length >= 4 && j(got) === j(exp), j({ got, exp }));
+  const mine = Object.fromEntries(Object.entries(got).filter(([id]) => id in want));   // RD2: the role homes add tiles of their own (people movements, claims ...): QA-FIX2's tiles still exactly as they were, every added one a link too
+  check(`B1-${who}`, `${page}: every tile is a link to its records (${Object.keys(exp).join(", ")})`, tiles.length >= 4 && j(Object.entries(mine).sort()) === j(Object.entries(exp).sort()) && tiles.every((x) => x.href), j({ got, exp }));
   check(`B2-${who}`, `${page}: each link is named "Open <the tile's label>", with its arrow and a pointer`, tiles.every((x) => x.name === `Open ${x.label}` && x.arrow && x.cursor === "pointer"), j(tiles.map((x) => [x.id, x.name, x.label, x.arrow, x.cursor])));
   // every link: opens its page (no 403), landing on its view
   const bad = [];

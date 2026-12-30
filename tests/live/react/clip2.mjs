@@ -149,7 +149,7 @@ async function sectionG() {
   check("G2", "the worked time never sits over the greeting (beside it past its last letter, or under it)", over.length === 0, j(over));
   check("G3", "the banner is no taller than before at 1280 and 412 (ci3's pins: 208 px plain and 230 px on a festival day at 1280; 407 at 412), and nothing scrolls sideways at any width", out["plain/1280"].hbHeight <= 209 && out["janmashtami/1280"].hbHeight <= 231 && out["christmas/1280"].hbHeight <= 231 && ["plain", "janmashtami", "christmas"].every((k) => out[`${k}/412`].hbHeight <= 408) && keys.every((k) => !out[k].sideways),
     j(["plain/1280", "janmashtami/1280", "plain/412", "janmashtami/412"].map((k) => [k, out[k].hbHeight])));
-  check("G4", "at 1024 the check-in card goes under the greeting (one column) and the greeting has the banner's whole width, light and dark", out["janmashtami/1024"].hero.h > 300 && out["janmashtami/1024"].g.w >= 240 && out["christmas/1024"].g.w >= 200, j([out["janmashtami/1024"].g, out["janmashtami/1024"].hero]));
+  check("G4", "at 1024 the greeting has room (RD2: Check in is in Your day, not under the greeting; was the check-in card under it), light and dark", out["janmashtami/1024"].g.w >= 240 && out["christmas/1024"].g.w >= 200, j([out["janmashtami/1024"].g, out["janmashtami/1024"].hero]));
   if (REPORT) { for (const [k, v] of Object.entries(out)) console.log("G ", k, j(v && { text: v.text, g: v.g, text_r: v.text_r, hero: v.hero && { r: v.hero.r, h: v.hero.h }, time: v.time, cutBy: v.cutBy, textCut: v.textCut, h: v.hbHeight, lines: v.lines })); }
   return out;
 }
