@@ -1,6 +1,9 @@
 // POLISH-1 (D16): an axe-core scan (tests/node_modules/axe-core) of sign-in, the Employee home, the Admin home, a table page (Users),
 // a form (Apply for leave) and a dialog (Users' Export), light and dark at 1440 and the sign-in page at 390 too. A page passes with no
 // "serious" or "critical" finding (WCAG 2.0 / 2.1 A and AA rules); moderate and minor findings are listed, not failed.
+// POLISH-2 (F-b): axe finds nothing on a blank page, so before each scan the page must have rendered: its title is set, exactly one visible main
+// landmark is there, and it holds visible words and something to act on. rendered() says what is missing; a page that isn't there FAILS. "render-self"
+// is the negative case: five broken pages (blank, no title, no main, an empty main, a hidden main) must each be refused, and a good one accepted.
 //   usage: node a11y.mjs <app dist> <repo root> <out dir>   [PORT=9963]   writes <out dir>/a11y.json (every finding, for docs/accessibility.md)
 import path from "node:path";
 import fs from "node:fs";
@@ -37,6 +40,17 @@ async function make(who, { width = 1440, theme = "light" } = {}) {
   }, [who, ...(WHO[who] ?? ["", ""]), theme]);
   return { ctx, t: await ctx.newPage() };
 }
+const rendered = (t) => t.evaluate(() => {   // [] = it rendered; else what is missing
+  const no = [], shown = (e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && e.getBoundingClientRect().height > 40;
+  if (!document.title.trim()) no.push("the page title is empty");
+  const mains = [...document.querySelectorAll("main, [role=main]")];
+  if (mains.length !== 1) no.push(`${mains.length} main landmarks`);
+  const main = mains[0];
+  if (main && !shown(main)) no.push("the main landmark is not visible");
+  if (main && (main.innerText ?? "").trim().length < 20) no.push("the main landmark has no visible words");
+  if (main && ![...main.querySelectorAll("a[href], button, input, select, textarea")].some((e) => e.checkVisibility())) no.push("nothing to act on in the main landmark");
+  return no;
+});
 const RULES = { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }, resultTypes: ["violations"] };
 async function scan(t) {
   await t.addScriptTag({ content: AXE });
@@ -53,12 +67,25 @@ const SCANS = [
   ["form-apply-leave", "emp", "leave/apply-leave.html", null],
   ["dialog-export", "admin", "users/users-list.html", "#export-open"],
 ];
+{   // the negative case: each broken page must be refused, the good one accepted
+  const ctx = await browser.newContext(), t = await ctx.newPage(), words = "<h1>Leave</h1><p>Your balance and your requests.</p><button>Apply</button>";
+  const got = {};
+  for (const [k, html] of Object.entries({
+    good: `<title>Leave</title><main>${words}</main>`, blank: "", "no title": `<main>${words}</main>`, "no main": `<title>Leave</title><div>${words}</div>`,
+    "empty main": "<title>Leave</title><main style='height:300px'></main>", "hidden main": `<title>Leave</title><main style="visibility:hidden">${words}</main>`,
+  })) { await t.setContent(`<!doctype html><html lang="en">${html}</html>`); got[k] = await rendered(t); }
+  check("render-self", "the render check refuses a blank page, no title, no main, an empty main and a hidden main, and accepts a good page",
+    got.good.length === 0 && Object.entries(got).every(([k, v]) => k === "good" || v.length > 0), JSON.stringify(got));
+  await ctx.close();
+}
 const all = [];
 for (const theme of ["light", "dark"]) {
   for (const [name, who, page, open] of SCANS) {
     const n = await make(who, { theme });
     await n.t.goto(`${N}/pages/${page}`); await n.t.waitForTimeout(1400);
-    if (open) { await n.t.click(open); await n.t.waitForTimeout(600); }
+    const no = await rendered(n.t);
+    if (open && !no.length) { await n.t.click(open); await n.t.waitForTimeout(600); }
+    check(`${name}.${theme}.shown`, `${name} (${theme}, 1440) rendered before the scan: a title, one visible main landmark with words and controls`, no.length === 0, JSON.stringify(no));
     const v = await scan(n.t);
     all.push({ name, theme, width: 1440, v });
     const bad = v.filter((x) => x.impact === "serious" || x.impact === "critical");
@@ -69,6 +96,8 @@ for (const theme of ["light", "dark"]) {
 for (const theme of ["light", "dark"]) {
   const n = await make(null, { width: 390, theme });
   await n.t.goto(`${N}/pages/auth/login.html`); await n.t.waitForTimeout(1200);
+  const no = await rendered(n.t);
+  check(`sign-in.390.${theme}.shown`, `sign-in (${theme}, 390) rendered before the scan`, no.length === 0, JSON.stringify(no));
   const v = await scan(n.t);
   all.push({ name: "sign-in", theme, width: 390, v });
   const bad = v.filter((x) => x.impact === "serious" || x.impact === "critical");

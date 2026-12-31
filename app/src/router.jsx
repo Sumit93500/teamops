@@ -225,6 +225,7 @@ function AccountGate() {
 
 export const router = createBrowserRouter([{ element: <AccountGate />, children: [
   { path: "/", element: <Home /> },
+  { path: "/index.html", element: <Home /> },   // POLISH-2 (A2): the old site's entry file, in bookmarks
   { path: pageUrl(SET_PASSWORD), element: <SetPassword /> },   // E1: a new employee's link, or the first sign-in's new password
   { path: pageUrl(MAIL_OUTBOX), element: <MailOutbox /> },   // E1: the demo's Mail outbox (Admin)
   { path: "/gallery", element: <Gallery /> },   // round 4's component gallery (not a product page)

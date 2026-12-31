@@ -1,5 +1,5 @@
 // POLISH-1: the round's own checks (presentation and safety; no feature changes).
-//   usage: node polish1.mjs <app dist> <repo root> <shots dir>   [ONLY=NRCIDAESTBFHK] [PORT=9962]
+//   usage: node polish1.mjs <app dist> <repo root> <shots dir>   [ONLY=NRCIDAESTBFHKU] [PORT=9962]
 //   N  Nova never covers a control: at 390 and 859 on Settings, the Admin home and Users, top and bottom of the page, no button, link or
 //      field under the Nova button
 //   R  the desktop rail (the default; 76 px): one icon per section, a flyout on press with the section's pages and the page shown highlighted,
@@ -17,6 +17,7 @@
 //   F  list pages on a phone: the filters behind one Filters button with the number in use
 //   H  Settings: a vertical section list on a wide screen, a dropdown on a phone, no sideways scroll
 //   K  the Admin home: Today's rhythm first and inside the first screen, Your day the right-hand card, Not in yet under it (ADMIN-HOME-FIX), no "N behind expected" banner
+//   U  every old address still works (POLISH-2 A2): each page of the old site's pages/, the old query forms and moved pages, and an unknown address
 import path from "node:path";
 import fs from "node:fs";
 import { createRequire } from "node:module";
@@ -25,7 +26,7 @@ import { spawn } from "node:child_process";
 const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, "$1"));
 const EDGE = path.join(HERE, "..", "edge");
 const [DIST, ROOT, SHOTS] = process.argv.slice(2);
-const ONLY = process.env.ONLY ?? "NRCIDAESTBFHK";
+const ONLY = process.env.ONLY ?? "NRCIDAESTBFHKU";
 const PORT = process.env.PORT ?? "9962";
 const urlOf = (root, p) => new URL("file:///" + path.resolve(root, p).replace(/\\/g, "/")).href;
 let passed = 0, failed = 0;
@@ -426,6 +427,46 @@ if (ONLY.includes("K")) {
   const ph = await p.t.evaluate(() => { const t = (id) => Math.round((document.getElementById(id)?.getBoundingClientRect().top ?? 9e9) + window.scrollY); return { day: t("your-day"), rhythm: t("rhythm") }; });
   check("K3", "390: Your day still comes first, above Today's rhythm (the phone order RD2 addendum 4 set)", ph.day < ph.rhythm, j(ph));
   await p.ctx.close();
+}
+
+// ---------------------------------------------------------------- U. Old addresses ----------------------------------------------------------------
+if (ONLY.includes("U")) {
+  console.log("\n--- U. Every old address still works (POLISH-2 A2) ---");
+  const files = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(`${d}/${e.name}`) : e.name.endsWith(".html") ? [`${d}/${e.name}`] : []));
+  const old = files("pages").map((f) => f.slice("pages/".length));
+  const n = await make("admin"), pages = [n.t, ...await Promise.all([1, 2, 3].map(() => n.ctx.newPage()))];
+  await go(n, "account/help.html", 600);
+  const visit = async (t, url) => {
+    await t.goto(N + url); await t.waitForFunction(() => document.querySelector("main h1, main h2") && document.title, null, { timeout: 8000 }).catch(() => {}); await sleep(t, 150);
+    return { url, at: await t.evaluate(() => location.pathname + location.search), h: await t.evaluate(() => document.querySelector("main h1, main h2")?.textContent.trim() ?? "") };
+  };
+  const visitAll = async (urls) => { const out = [], q = [...urls]; await Promise.all(pages.map(async (t) => { while (q.length) out.push(await visit(t, q.shift())); })); return out; };
+  // where an address may lead instead of itself: the two retired pages, and pages that send an Admin on because they aren't for a signed-in person or need an id
+  const MOVED = { "attendance/mark-attendance.html": "/pages/dashboard/admin.html", "recruitment/candidates.html": "/pages/recruitment/job-openings.html?tab=candidates" };
+  const got = await visitAll(old.map((p) => `/pages/${p}`));
+  const wrong = got.filter((g) => { const p = g.url.slice("/pages/".length); return g.at !== (MOVED[p] ?? g.url) || !g.h; });
+  check("U1", `each of the old site's ${old.length} pages opens on its own address with a heading (Mark attendance goes to the person's dashboard)`, old.length === 55 && !wrong.length, j(wrong));
+  const LISTS = fs.readFileSync(path.join(ROOT, "app/src/routes.js"), "utf8").includes("masterListPage") ? ["departments", "designations", "grades", "employment-types", "document-types"] : [];
+  const forms = [
+    ["/", "/pages/dashboard/admin.html"], ["/index.html", "/pages/dashboard/admin.html"], ["/pages/recruitment/candidates.html", MOVED["recruitment/candidates.html"]],
+    ...LISTS.map((l) => [`/pages/system/master-data.html?list=${l}`, `/pages/system/master-data/${l}.html`]), ["/pages/system/master-data.html?list=nope", "/pages/errors/404.html"],
+    ...["users/user-profile.html?id=EMP-1042", "users/user-form.html?id=EMP-1042", "users/users-list.html?dept=Engineering", "access/role-editor.html?role=hr", "payroll/payroll-run.html?month=2026-11",
+      "payroll/payslip-view.html?employee=EMP-1042", "account/my-requests.html?tab=leave", "finance/expenses.html?tab=claims", "inventory/items.html?tag=AST-0001", "inventory/stock-movements.html?stock=IT-1044", "inventory/vendors.html?state=active"]
+      .filter((u) => old.includes(u.split("?")[0])).map((u) => [`/pages/${u}`, `/pages/${u}`]),
+    ["/pages/no-such-page.html", "/pages/errors/404.html"], ["/no/such/page", "/pages/errors/404.html"],
+  ];
+  const at = new Map((await visitAll(forms.map(([u]) => u))).map((g) => [g.url, g]));
+  const off = forms.filter(([u, to]) => at.get(u).at !== to || !at.get(u).h).map(([u]) => at.get(u));
+  check("U2", `${forms.length} old links and query forms land where they should (the entry file, ?list=, ?id=, ?tab= ...; an unknown address on the 404 page)`, !off.length, j(off));
+  await n.ctx.close();
+  const out = await make(null); const o = [];
+  for (const u of ["/", "/index.html", "/pages/users/users-list.html", "/pages/attendance/mark-attendance.html"]) o.push((await visit(out.t, u)).at);
+  check("U3", "signed out, the old entry file and any old page lead to sign in", o.every((x) => x.startsWith("/pages/auth/login.html")), j(o));
+  await out.ctx.close();
+  const e = await make("emp"), f = [];
+  for (const u of ["/pages/users/users-list.html", "/pages/access/roles-list.html", "/pages/system/master-data.html?list=grades", "/pages/attendance/mark-attendance.html"]) f.push((await visit(e.t, u)).at);
+  check("U4", "an Employee's old bookmark of an Admin page still ends at 403, and Mark attendance at their own dashboard", j(f) === j([...Array(3).fill("/pages/errors/403.html"), "/pages/dashboard/employee.html"]), j(f));
+  await e.ctx.close();
 }
 
 await browser.close();
