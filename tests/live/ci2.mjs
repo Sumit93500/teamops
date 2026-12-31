@@ -7,6 +7,8 @@
 //   C  the places offered: the person's office plus the extra ones HR adds (no one else's); Home only when HR turned it on
 //   D  Home's first capture: 50 m or better, saved at 5 decimals, waiting for HR's check; the session keeps 3 decimals; distance from the
 //      full reading; outside the radius flagged (Review), refused (Block), kept quiet (Record); no location flagged, never refused
+//      RD2-D (behaviour, approved): the app's punch now refuses outside the radius and with no location in EVERY mode (judgePunch strict);
+//      judgePunch's own answer for older callers is unchanged and still checked here
 //   E  HR's check: confirm; reject voids the place and flags the sessions that used it; the manager sees but doesn't decide; nobody edits a
 //      saved place directly (not the person, not their manager; IT or an Admin may pin, and that waits for HR's check too)
 //   F  a temporary place: asked, approved by the manager, offered only inside its dates, refused after its end
@@ -49,8 +51,9 @@ const rec = (id, date = DAY) => A.storedRecord(id, date);
 const snapshot = () => j([...mem.entries()].sort());
 const err = (r) => (r.ok ? "ok" : `${r.code ?? ""} ${r.error}`);
 const audit = () => (JSON.parse(mem.get("officeos:audit-trail") ?? "null")?.events ?? []).map((e) => e.kind);
-const inAt = (hm, place = "head", reading = null, token = T("a")) => CI.checkInFrom(ARJUN, { kind: "place", place }, reading, clock(DAY, hm), token);
-const outAt = (hm, reading = null, token = T("a")) => CI.checkOutNow(ARJUN, reading, clock(DAY, hm), token);
+const AT_HEAD = { lat: 28.4524123, lng: 77.0722456, accuracyM: 23 };   // RD2-D (setup): at the Head office (28.4523, 77.0723, 150 m); a punch needs a location now
+const inAt = (hm, place = "head", reading = AT_HEAD /* RD2-D (setup; was null) */, token = T("a")) => CI.checkInFrom(ARJUN, { kind: "place", place }, reading, clock(DAY, hm), token);
+const outAt = (hm, reading = AT_HEAD /* RD2-D (setup; was null) */, token = T("a")) => CI.checkOutNow(ARJUN, reading, clock(DAY, hm), token);
 // the full-precision readings a phone gives; the saved Home point is 28.48001, 77.08005 (5 decimals)
 const GOOD = { lat: 28.4800123, lng: 77.0800456, accuracyM: 23 };
 const FAR = { lat: 28.48231, lng: 77.08127, accuracyM: 15 };
@@ -102,17 +105,18 @@ section("B. The punch rules");
   const o1 = outAt("15:00");
   check("B5", "checked out at 15:00: the session closes, the day's last out is 15:00", o1.ok && rec(ARJUN).checkOut === "15:00" && rec(ARJUN).sessions[0].out === "15:00", err(o1));
   check("B6", "the panel offers Check in again and names the last check-out", (() => { const st = CI.punchStatus(ARJUN, clock(DAY, "15:30")); return st.action === "check-in" && st.again === true && st.lastOut === "15:00"; })());
-  const b2 = inAt("17:00");
+  // RD2-D (setup): the second session is 16:00 to 18:00 (was 17:00 to 19:00: after the shift's end, 18:30, a check-out is refused now)
+  const b2 = inAt("16:00");
   const x = rec(ARJUN);
-  check("B7", "back at 17:00: a second session; the record's checkIn stays the FIRST in, its checkOut empties while one is open", b2.ok && x.checkIn === "14:00" && x.checkOut === null && x.sessions.length === 2 && x.sessions[1].in === "17:00" && x.sessions[1].out === null, err(b2));
+  check("B7", "back at 16:00: a second session; the record's checkIn stays the FIRST in, its checkOut empties while one is open", b2.ok && x.checkIn === "14:00" && x.checkOut === null && x.sessions.length === 2 && x.sessions[1].in === "16:00" && x.sessions[1].out === null, err(b2));
   const st = CI.punchStatus(ARJUN, clock(DAY, "17:30"));
-  check("B8", "...the button is Check out, since 17:00 (the open session's own check-in)", st.action === "check-out" && st.since === "17:00", j(st));
-  const o2 = outAt("19:00");
+  check("B8", "...the button is Check out, since 16:00 (the open session's own check-in)", st.action === "check-out" && st.since === "16:00", j(st));
+  const o2 = outAt("18:00");
   const y = rec(ARJUN);
-  check("B9", "checked out at 19:00: the last out is the record's checkOut", o2.ok && y.checkOut === "19:00" && y.sessions[1].out === "19:00", err(o2));
+  check("B9", "checked out at 18:00: the last out is the record's checkOut", o2.ok && y.checkOut === "18:00" && y.sessions[1].out === "18:00", err(o2));
   const day = A.dayFor(ARJUN, DAY);
   check("B10", "Hours (attendance): 60 + 120 minutes worked; the two-hour gap is not counted (a gap longer than the break is the break)", day.minutesWorked === 180 && day.hours === 3, j([day.minutesWorked, day.hours, day.status]));
-  check("B11", "the day carries its sessions for the tables (in, out, minutes)", j(day.sessions?.map((s) => [s.in, s.out, s.minutes])) === j([["14:00", "15:00", 60], ["17:00", "19:00", 120]]), j(day.sessions));
+  check("B11", "the day carries its sessions for the tables (in, out, minutes)", j(day.sessions?.map((s) => [s.in, s.out, s.minutes])) === j([["14:00", "15:00", 60], ["16:00", "18:00", 120]]) /* RD2-D (setup times) */, j(day.sessions));
   const RULES = { start: "09:30", end: "18:30", graceMin: 15, breakMin: 60 };
   const cd = SE.classifyDay({ date: DAY, rules: RULES, checkIn: "14:00", checkOut: "19:00", now: clock(DAY, "23:00"), sessions: [{ in: "14:00", out: "15:00" }, { in: "17:00", out: "19:00" }] });
   const cd0 = SE.classifyDay({ date: DAY, rules: RULES, checkIn: "14:00", checkOut: "19:00", now: clock(DAY, "23:00") });
@@ -132,7 +136,7 @@ section("B. The punch rules");
   inAt("14:00"); outAt("14:30");
   D.useDevice(ARJUN, T("b")); D.useDevice(ARJUN, T("c"));
   before = snapshot();
-  const lim = inAt("15:00", "head", null, T("d"));
+  const lim = inAt("15:00", "head", AT_HEAD /* RD2-D (setup; was null: the location is checked before the device now) */, T("d"));
   check("B16", "the device limit refuses a second session from a fourth device; nothing written", !lim.ok && lim.code === "device-limit" && snapshot() === before, err(lim));
 }
 
@@ -152,10 +156,10 @@ section("C. The places offered");
   const before = snapshot();
   const nope = inAt("14:00", `office:${mumbai.id}`);
   check("C7", "checking in from an office not on his list (Mumbai) is refused; nothing written", !nope.ok && nope.code === "not-allowed" && snapshot() === before, err(nope));
-  const yes = inAt("14:00", `office:${pune.id}`);
+  const yes = inAt("14:00", `office:${pune.id}`, { lat: 18.5913123, lng: 73.7389456, accuracyM: 20 } /* RD2-D (setup): at Pune */);
   const s = rec(ARJUN)?.sessions?.[0];
   check("C8", "checking in from Pune: the session is a branch office session, named", yes.ok && s?.placeType === "branch" && s.placeRef === `office:${pune.id}` && s.placeName === "Pune branch", j(s));
-  check("C9", "RT4a: offices start in Review on fresh data: a check-in with no location goes through, flagged no-location", (s?.flags ?? []).includes("no-location"), j(s?.flags));
+  check("C9", "RT4a: offices start in Review on fresh data; a located check-in inside the radius is not flagged", PS.placeSettings().mode.office === "review" && (s?.flags ?? []).length === 0 /* RD2-D (behaviour, approved; was: no location goes through, flagged: refused now, tests/live/rd2d.mjs C1) */, j(s?.flags));
   fresh();
   check("C10", "Home is not offered until HR turns it on; a check-in from it is refused", !places(ARJUN).includes("home") && !inAt("14:00", "home", GOOD).ok);
   homeOn();
@@ -182,21 +186,21 @@ section("D. Home: the first capture, the distance, the radius");
   // outside the radius (Review, the default for Home)
   const full = Math.round(PL.distanceM(FAR, HOME_PT));
   const rounded = Math.round(PL.distanceM({ lat: CI.roundCoord(FAR.lat), lng: CI.roundCoord(FAR.lng) }, HOME_PT));
+  // RD2-D (behaviour, approved): the app's punch outside the radius, or with no location, is refused in every mode; judgePunch's own answer for
+  // older callers (no strict) is unchanged: D8 and D10 read it
+  before = snapshot();
   const far = inAt("15:00", "home", FAR);
-  const s2 = rec(ARJUN).sessions[1];
-  check("D8", "the distance comes from the full reading, not the stored 3-decimal point", far.ok && s2.distanceM === full && full !== rounded, j([s2.distanceM, full, rounded]));
-  check("D9", "outside the 100 m radius: allowed, flagged 'outside the place' by the metres past it", far.outsideByM === full - 100 && s2.outsideByM === full - 100 && s2.flags.includes("outside-place") && s2.radiusM === 100, j([far.outsideByM, s2.outsideByM, s2.flags]));
-  check("D10", "...and the record is flagged for the manager", rec(ARJUN).flagged === true && rec(ARJUN).flagReasons.includes("outside-place"), j(rec(ARJUN).flagReasons));
-  outAt("15:30", FAR);
-  // no location: allowed, flagged
+  const jf = SP.judgePunch(ARJUN, "home", FAR, "checkIn", DAY);
+  check("D8", "the distance comes from the full reading, not the stored 3-decimal point", jf.ok && jf.extra.distanceM === full && full !== rounded /* RD2-D (read from judgePunch: the punch is refused now) */, j([jf.extra?.distanceM, full, rounded]));
+  check("D9", "outside the 100 m radius: refused, saying by how much; nothing written", !far.ok && far.code === "outside" && far.error.includes(`${full - 100} m outside Home`) && snapshot() === before /* RD2-D (behaviour, approved; was: allowed, flagged) */, err(far));
+  check("D10", "...judgePunch without strict (Review) still flags it 'outside the place' by the metres past it", jf.extra.outsideByM === full - 100 && jf.extra.flagReasons.includes("outside-place") && jf.extra.radiusM === 100 /* RD2-D (was: the record flagged) */, j(jf.extra));
   const none = inAt("16:00", "home", null);
-  check("D11", "no location (denied): allowed, flagged 'no location'", none.ok && rec(ARJUN).sessions[2].flags.includes("no-location") && rec(ARJUN).sessions[2].distanceM === null, j(rec(ARJUN).sessions[2]));
-  outAt("16:30");
-  // Record: no flag; Block: refused
+  check("D11", "no location (denied): refused, nothing written", !none.ok && none.code === "no-location" && snapshot() === before /* RD2-D (behaviour, approved; was: allowed, flagged 'no location') */, err(none));
+  // Record: refused too; Block: refused
   PS.savePlaceSettings(PRIYA, { mode: { home: "record" } });
+  before = snapshot();
   const quiet = inAt("17:00", "home", FAR);
-  check("D12", "Record: the distance is kept, nothing flagged", quiet.ok && rec(ARJUN).sessions[3].distanceM === full && rec(ARJUN).sessions[3].flags.length === 0 && rec(ARJUN).sessions[3].outsideByM === null, j(rec(ARJUN).sessions[3]));
-  outAt("17:30");
+  check("D12", "Record: outside the radius is refused too (no mode lets it through)", !quiet.ok && quiet.code === "outside" && snapshot() === before /* RD2-D (behaviour, approved; was: kept, nothing flagged) */, err(quiet));
   PS.savePlaceSettings(PRIYA, { mode: { home: "block" } });
   before = snapshot();
   const blocked = inAt("18:00", "home", FAR);

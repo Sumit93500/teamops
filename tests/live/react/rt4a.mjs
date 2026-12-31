@@ -3,7 +3,7 @@
 //   P  print: the September and November 2026 payslips each on ONE A4 page; the policy chip, Nova and the Documents line never printed
 //   D  policy acknowledgements in one place: the Documents line opens the Policy Library's pending / acknowledged view; distinct report titles
 //   L  location check-in, in the repo's data layer: offices start in "review" on fresh data; "block" refuses a check-in with no usable or an
-//      outside reading; a check-out is never refused; stored settings are read as they are and never rewritten
+//      outside reading; RD2-D: no reading or outside is refused in every mode, check-out included; stored settings are read as they are and never rewritten
 //   W  "Check where I am" on the check-in card: inside / outside / off before any check-in; a fresh reading is reused; block's refusal links
 //      to the regularisation request; the settings page says what each mode does
 //   T  Do next on every dashboard: two columns of equal tiles (48 px and more), a thin accent, 6 at most, nothing Needs you already offers
@@ -64,7 +64,7 @@ if (process.argv[2] === "--fixture") {
   const OLD = JSON.stringify({ version: 1, maxSessions: 8, radius: { office: null, home: 100, temporary: 100 }, mode: { office: "record", home: "review", temporary: "review" }, manageDepartment: null, extras: {} });
   mem.set("officeos:place-settings", OLD);
   const readMode = PS.placeSettings().mode.office;
-  const r = pick(CI.checkInFrom(AARAV, HEAD, null));
+  const r = pick(CI.checkInFrom(AARAV, HEAD, IN));   // RD2-D (setup): was null, refused in every mode now
   L.stored = { readMode, checkIn: r, same: mem.get("officeos:place-settings") === OLD };
   // Check where I am (no punch, nothing stored)
   reset();
@@ -251,16 +251,16 @@ if (ONLY.includes("D")) {
 if (ONLY.includes("L")) {
   console.log("\n--- L. Location check-in (data layer) ---");
   check("L1", "fresh data: offices start in \"review\" (DEFAULT_SETTINGS), and reading the settings stores nothing", L.fresh.mode.office === "review" && L.fresh.defaults.office === "review" && L.fresh.stored === false, j(L.fresh));
-  check("L2", "review: a check-in with no location goes through and is flagged no-location", L.reviewNone.ok && (L.reviewNone.flags ?? []).includes("no-location"), j(L.reviewNone));
-  check("L3", "record: a check-in with no location goes through with no flag", L.recordNone.ok && (L.recordNone.flags ?? []).length === 0, j(L.recordNone));
+  check("L2", "RD2-D: review: a check-in with no location is refused (no-location), as in every mode", !L.reviewNone.ok && L.reviewNone.code === "no-location", j(L.reviewNone));
+  check("L3", "RD2-D: record: a check-in with no location is refused (no-location) too", !L.recordNone.ok && L.recordNone.code === "no-location", j(L.recordNone));
   check("L4", "block + no reading: refused, with the plain words", L.blockSaved && !L.blockNone.ok && L.blockNone.code === "no-location" && L.blockNone.error === "Turn on location to check in here, or ask for a regularisation.", j(L.blockNone));
   check("L5", "block + an unreadable reading (not numbers, or off the globe): refused the same way", !L.blockBad.ok && L.blockBad.code === "no-location" && !L.blockFar.ok && L.blockFar.code === "no-location", j([L.blockBad, L.blockFar]));
   check("L6", "block + a reading outside the radius: refused (outside)", !L.blockOut.ok && L.blockOut.code === "outside" && /outside Head office/.test(L.blockOut.error), j(L.blockOut));
   check("L7", "block + a reading inside: checked in", L.blockIn.ok, j(L.blockIn));
-  check("L8", "check-out is never refused: block with no location, and block from outside, both check out", L.outNone.ok && L.outOutside.ok, j([L.outNone, L.outOutside]));
+  check("L8", "RD2-D: a check-out needs a location too: with none it is refused (no-location), from outside it is refused (outside)", !L.outNone.ok && L.outNone.code === "no-location" && !L.outOutside.ok && L.outOutside.code === "outside", j([L.outNone, L.outOutside]));
   check("L9", "stored settings unchanged: a stored \"record\" is read as record, the check-in follows it, and the stored text is byte-identical after", L.stored.readMode === "record" && L.stored.checkIn.ok && (L.stored.checkIn.flags ?? []).length === 0 && L.stored.same, j(L.stored));
   check("L10", "placeCheck (Check where I am): inside with its distance, outside by how much, off with no reading, a client visit has no place; nothing stored", L.where.in.state === "inside" && L.where.in.distanceM > 0 && L.where.in.distanceM < L.head.radiusM && L.where.out.state === "outside" && L.where.out.outsideByM === L.where.out.distanceM - L.where.out.radiusM && L.where.off.state === "off" && L.where.client.state === "client" && !L.whereWrites, j(L.where));
-  check("L11", "each mode has one plain line (MODE_WHAT), and block's says a check-out is never refused", Object.keys(L.fresh.what).join() === "record,review,block" && /never refused/.test(L.fresh.what.block), j(L.fresh.what));
+  check("L11", "each mode has one plain line (MODE_WHAT); RD2-D: every line says a punch outside or with location off is refused", Object.keys(L.fresh.what).join() === "record,review,block" && Object.values(L.fresh.what).every((w) => /refused/.test(w) && !/never refused/.test(w)), j(L.fresh.what));
 }
 
 // ---------- W: Check where I am, on the card ----------
@@ -280,18 +280,18 @@ if (ONLY.includes("W")) {
   await n.ctx.setGeolocation(OUT);
   await n.t.click("#checkin-where-btn"); await sleep(n.t, 700);
   const outside = await n.t.evaluate(() => { const s = document.querySelector("#checkin-where"); return { text: s.querySelector(".ci-where__text")?.textContent, sub: s.querySelector(".ci-where__sub")?.textContent ?? "", tone: s.dataset.tone }; });
-  check("W4", "outside: \"N m outside Head office\" in the warning colour (review: flagged for the manager)", /^\d+ m outside Head office$/.test(outside.text ?? "") && outside.tone === "warning" && /flagged for your manager/.test(outside.sub), j(outside));
+  check("W4", "outside: \"N m outside Head office\"; RD2-D: in the danger colour, \"A check-in here is refused.\" (every mode)", /^\d+ m outside Head office$/.test(outside.text ?? "") && outside.tone === "danger" && outside.sub === "A check-in here is refused.", j(outside));
   // a reading under 2 minutes old is used by Check in: read OUTSIDE, then move inside and press Check in at once: the check-in is judged outside
   await n.t.click("#check-in-btn"); await sleep(n.t, 900);
-  const toast1 = await n.t.evaluate(() => [...document.querySelectorAll(".toast")].map((e) => e.textContent).join(" | "));
-  check("W5", "Check in within 2 minutes uses that reading (the toast says how far outside, though the device has not been asked again)", /m outside Head office/.test(toast1), toast1);
+  const toast1 = await n.t.evaluate(() => [...document.querySelectorAll(".toast"), document.getElementById("checkin-error")].filter(Boolean).map((e) => e.textContent).join(" | "));   // RD2-D: the refusal is the panel's error line
+  check("W5", "Check in within 2 minutes uses that reading; RD2-D: it is refused, saying how far outside (the device has not been asked again), and Check in stays", /m outside Head office/.test(toast1) && !/Checked in/.test(toast1) && (await n.t.locator("#check-in-btn").count()) === 1, toast1);
   await n.ctx.close();
   // denied: location off
   n = await make("admin");
   await go(n, LANDING.admin);
   await n.t.click("#checkin-where-btn"); await sleep(n.t, 1200);
   const off = await n.t.evaluate(() => { const s = document.querySelector("#checkin-where"); return { text: s.querySelector(".ci-where__text")?.textContent, tone: s.dataset.tone }; });
-  check("W6", "location denied or not available: \"Location off or not available\"", off.text === "Location off or not available" && off.tone === "neutral", j(off));
+  check("W6", "location denied or not available: \"Location off or not available\"; RD2-D: in the danger colour (a punch is refused)", off.text === "Location off or not available" && off.tone === "danger", j(off));
   await n.ctx.close();
   // block, no location: refused on the card, with the link to the regularisation request
   n = await make("admin", { st: FX.blockStore });

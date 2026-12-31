@@ -6,7 +6,7 @@
 //   C  the dashboard's Check in (Arjun), Client visit: the (rounded) location, check in, check out (the visit completes)   [CI1: was Mark attendance]
 //   D  the day everywhere: My attendance's cell and legend, Team attendance (HR) "On a visit" tab and chip, "On site today" on the dashboards
 //   E  a same-day visit started from the dashboard's Check in (a typed client) waits in the manager's inbox, the sidebar count and the bell; Approve / Reject there
-//   F  location denied / unavailable: the words, the reason, the approver's card in the inbox and the bell (Reject with a reason, Accept with a note), then the day counts
+//   F  location denied / unavailable: RD2-D refuses the punch (nothing stored); for an old stored punch without one: the reason, the approver's card in the inbox and the bell (Reject with a reason, Accept with a note), then the day counts
 //   J  a visit day left without a check-out: Incomplete, HR's Complete day (a manager has no button), the trail
 //   N  the numbers: a visit day raises Present on the Admin dashboard, Team attendance, the HR dashboard's shifts and the Employee dashboard, and the rate does not fall
 //   Y  the Shifts page's night-shift window (1 to 12 hours)
@@ -64,6 +64,7 @@ async function make(who, { width = 1280, theme = "light", geo = true } = {}) {
 // become someone and go to a page (the same browser storage: what one person did, the next sees)
 async function go(n, who, page) {
   await n.t.evaluate(([w, th]) => { localStorage.setItem("officeos:session", JSON.stringify({ userLabel: w[0], employeeId: w[1], signedInAt: 1790000000000 })); localStorage.setItem(`officeos:prefs:${w[1]}`, JSON.stringify({ theme: th })); }, [WHO[who], n.theme]);
+  await n.t.evaluate(() => { try { localStorage.setItem("officeos:last-activity", String(Date.now())); } catch { /* not a page yet */ } }).catch(() => {});   // RD2 (RD1's setup line): the clock jumps hours; QA-FIX2's idle sign-out would end the session
   await n.t.goto(N + "/pages/" + page); await n.t.waitForLoadState("load");
   await n.t.evaluate(() => document.fonts.ready); await n.t.waitForTimeout(450);
 }
@@ -169,12 +170,13 @@ if (ONLY.includes("C")) {
   const v1 = (await stored(n.t, "officeos:visits")).visits.find((v) => v.personId === "EMP-1105");
   check("C5", "checked in: the punch has the time, the ROUNDED coordinates and the accuracy; the visit is in progress", v1.status === "in-progress" && v1.days[TODAY].in.time === "10:00" && v1.days[TODAY].in.lat === Math.round(GEO.latitude * 1000) / 1000 && v1.days[TODAY].in.accuracy === 30 && /Checked in/.test(await toast(n.t)), j(v1.days[TODAY]?.in));
   check("C6", "the panel now offers Check out, naming the visit", await visible(n.t, "#check-out-btn") && /Checked in at 10:00 AM at Acme Corp, Pune/.test(await text(n.t, "#checkin-since") ?? ""), await text(n.t, "#checkin-since"));
-  await n.ctx.clock.setFixedTime(new Date("2026-12-21T18:45:00+05:30"));
+  await n.ctx.clock.setFixedTime(new Date("2026-12-21T18:20:00+05:30"));   // RD2-D: was 18:45, after the 18:30 shift end, when a check-out is refused
+  await n.t.evaluate(() => localStorage.setItem("officeos:last-activity", String(Date.now())));   // RD2 (RD1's setup line): the clock jumps hours; QA-FIX2's idle sign-out would end the session
   await n.t.reload(); await n.t.waitForLoadState("load"); await settle(n.t, 700);
-  check("C7", "after a reload Check out is still there (the visit check-in is still open)", await visible(n.t, "#check-out-btn"));
+  check("C7", "after a reload Check out is still there (the visit check-in is still open)", await visible(n.t, "#check-out-btn"), (await text(n.t, "#checkin-panel")) ?? (await text(n.t, "#your-day")) ?? (await text(n.t, "main")));
   await n.t.click("#check-out-btn"); await settle(n.t, 900);
   const v2 = (await stored(n.t, "officeos:visits")).visits.find((v) => v.personId === "EMP-1105");
-  check("C8", "checked out: the visit is completed and the panel says so (CI2: beside Check in again)", v2.status === "completed" && v2.days[TODAY].out.time === "18:45" && /Checked out at 6:45 PM/.test(await text(n.t, "#checkin-last") ?? ""), j(v2.days[TODAY]?.out));
+  check("C8", "checked out: the visit is completed and the panel says so (CI2: beside Check in again; RD2-D: at 18:20)", v2.status === "completed" && v2.days[TODAY].out.time === "18:20" && /Checked out at 6:20 PM/.test(await text(n.t, "#checkin-last") ?? ""), j(v2.days[TODAY]?.out));
   await n.ctx.clock.setFixedTime(new Date(NOW));
 }
 
@@ -189,12 +191,13 @@ if (ONLY.includes("D")) {
   check("D2", "the daily log row has the chip 'On-site / Client visit' and the place, no Request fix", /On-site \/ Client visit/.test(log ?? "") && /Acme Corp, Pune/.test(log) && !/Request fix/.test(log), log);
   await go(n, "hr", "attendance/team-attendance.html");
   await n.ctx.clock.setFixedTime(new Date("2026-12-21T18:50:00+05:30"));
+  await n.t.evaluate(() => localStorage.setItem("officeos:last-activity", String(Date.now())));   // RD2 (RD1's setup line): the clock jumps hours; QA-FIX2's idle sign-out would end the session
   await n.t.reload(); await n.t.waitForLoadState("load"); await settle(n.t, 500);
   const tab = await text(n.t, '[data-tab="on-site"]');
   check("D3", "Team attendance (HR) has an 'On a visit' tab counting Arjun", /On a visit\s*1/.test(tab ?? ""), tab);
   await n.t.click('[data-tab="on-site"]'); await settle(n.t);
   const rows = await n.t.locator("#team-rows tr").allInnerTexts();
-  check("D4", "...and its row has the chip, the visit's place and 8 h 45 m worked", rows.length === 1 && /Arjun/.test(rows[0]) && /On-site \/ Client visit/.test(rows[0]) && /Acme Corp/.test(rows[0]) && /8h 45m/.test(rows[0].replace(/\s+/g, " ")), j(rows));
+  check("D4", "...and its row has the chip, the visit's place and 8 h 20 m worked (RD2-D: checked out at 18:20)", rows.length === 1 && /Arjun/.test(rows[0]) && /On-site \/ Client visit/.test(rows[0]) && /Acme Corp/.test(rows[0]) && /8h 20m/.test(rows[0].replace(/\s+/g, " ")), j(rows));
   const present = await text(n.t, '[data-stat="present"] .stat__value');
   check("D5", "the Present stat counts the visit day", /^\d+/.test(present ?? "") && Number((present ?? "").match(/\d+/)?.[0]) >= 1, present);
   await n.ctx.clock.setFixedTime(new Date(NOW));
@@ -246,9 +249,18 @@ if (ONLY.includes("F")) {
   await go(n, "mgr", "visits/team-visits.html"); await clickIn(n.t, "#waiting-table", "Approve"); await confirmYes(n.t, "Approve");
   await panelIn(n, "emp");
   const v = (await stored(n.t, "officeos:visits")).visits[0];
-  check("F1", "location blocked: it never blocks the check-in (CI1): the panel checked in and now offers Check out", Boolean(v.days[TODAY].in) && await visible(n.t, "#check-out-btn"), await text(n.t, "#checkin-panel"));
-  check("F2", "...and the toast says the location wasn't captured", /Location not captured/.test(await toast(n.t)), await toast(n.t));
-  check("F3", "checked in without a location: kept, flagged as needing an OK, no coordinates, the reason 'location not captured'", v.days[TODAY].in.needsOk && v.days[TODAY].in.lat === null && v.days[TODAY].in.reason === "location not captured", j(v.days[TODAY]?.in));
+  const err = await text(n.t, "#checkin-error");
+  check("F1", "RD2-D: location blocked: the visit check-in is refused in words with the regularisation link, and the panel still offers Check in", !v.days?.[TODAY]?.in && /Turn on location/.test(err ?? "") && (await n.t.locator("#checkin-regularise").count()) === 1 && await visible(n.t, "#check-in-btn"), j([err, v.days?.[TODAY]]));
+  check("F2", "RD2-D: ...and no toast says it checked in", !/Checked in|Location not captured/.test((await toast(n.t)) ?? ""), await toast(n.t));
+  // RD2-D (setup): a punch with no location can't be made now; the review card below is for one stored before RD2-D, written as visits.js stored it
+  const oldUnread = () => n.t.evaluate((day) => {
+    const box = JSON.parse(localStorage.getItem("officeos:visits")); const x = box.visits[0];
+    x.days[day] = { in: { time: "10:00", lat: null, lng: null, accuracy: null, source: "unavailable", lowAccuracy: false, reason: "location not captured", needsOk: true, okBy: null, okAt: null, okNote: "" }, out: null };
+    x.status = "in-progress"; localStorage.setItem("officeos:visits", JSON.stringify(box));
+  }, TODAY);
+  await oldUnread();
+  const v1 = (await stored(n.t, "officeos:visits")).visits[0];
+  check("F3", "RD2-D: nothing was stored by the refusal; an old punch without a location (stored before RD2-D) reads as needing an OK, no coordinates, 'location not captured'", !v.days?.[TODAY]?.in && v1.days[TODAY].in.needsOk && v1.days[TODAY].in.lat === null && v1.days[TODAY].in.reason === "location not captured", j(v1.days[TODAY]?.in));
   // the same punch, in the inbox and the bell: one card, Accept with a note or Reject with a reason
   await go(n, "mgr", "requests/approvals-inbox.html");
   const rows = await n.t.locator("#inbox-table tr[data-visit-location]").count();
@@ -264,7 +276,7 @@ if (ONLY.includes("F")) {
   await n.t.fill("#visit-location-note", "Please check in with your location"); await n.t.click('button[form="visit-location-note-form"]'); await settle(n.t, 500);
   const vr = (await stored(n.t, "officeos:visits")).visits[0];
   check("F3e", "rejected: the punch is taken back, the visit is approved again, the card is gone", !vr.days[TODAY].in && vr.status === "approved" && await n.t.locator("#inbox-table tr[data-visit-location]").count() === 0, j([vr.status, vr.days[TODAY]]));
-  await panelIn(n, "emp");
+  await oldUnread();   // RD2-D (setup: was the panel's second press without a location)
   await go(n, "mgr", "visits/team-visits.html");
   check("F4", "Sneha's Team visits waiting list has it too (the same card, once): Reject and Accept", await n.t.locator("#waiting-table tr[data-visit]").count() === 1 && await n.t.locator("#waiting-table").getByRole("button", { name: "Accept", exact: true }).count() === 1, await text(n.t, "#waiting-table"));
   await n.t.locator("#waiting-table").getByRole("button", { name: "Accept", exact: true }).click(); await settle(n.t, 300);
@@ -285,11 +297,11 @@ if (ONLY.includes("G")) {
   const id = (await stored(n.t, "officeos:visits")).visits.find((v) => v.personId === "EMP-1105").id;
   await go(n, "emp", `visits/visit.html?id=${id}`);
   const trail = await text(n.t, "#visit-trail");
-  check("G1", "the trail has the day, the times, the coordinates (rounded to 3 decimals since CI1) and accuracy", /10:00/.test(trail ?? "") && /18:45/.test(trail) && /19\.07600, 72\.87800/.test(trail) && /accurate to 30 m/.test(trail), trail);
+  check("G1", "the trail has the day, the times, the coordinates (rounded to 3 decimals since CI1) and accuracy (RD2-D: out at 18:20)", /10:00/.test(trail ?? "") && /18:20/.test(trail) && /19\.07600, 72\.87800/.test(trail) && /accurate to 30 m/.test(trail), trail);
   const hrefs = await n.t.locator("#visit-trail a", { hasText: "Open in maps" }).evaluateAll((l) => l.map((a) => [a.getAttribute("href"), a.getAttribute("target")]));
   check("G2", "check-in AND check-out each have 'Open in maps' (external, a new tab) to their coordinates", hrefs.length === 2 && hrefs.every(([h, t]) => /^https:\/\/www\.google\.com\/maps\?q=19\.076,72\.878$/.test(h ?? "") && t === "_blank"), j(hrefs));
   const lines = await n.t.locator("#visit-trail .visit-punch-row").allInnerTexts();
-  check("G2b", "one trail, a day at a time: a line for the check-in and one for the check-out, each with time, coordinates and accuracy", lines.length === 2 && /10:00/.test(lines[0]) && /18:45/.test(lines[1]) && lines.every((l) => /19\.07600, 72\.87800, accurate to 30 m/.test(l)), j(lines));
+  check("G2b", "one trail, a day at a time: a line for the check-in and one for the check-out, each with time, coordinates and accuracy (RD2-D: out at 18:20)", lines.length === 2 && /10:00/.test(lines[0]) && /18:20/.test(lines[1]) && lines.every((l) => /19\.07600, 72\.87800, accurate to 30 m/.test(l)), j(lines));
   check("G3", "the summary and the history are there", /Quarterly review/.test(await text(n.t, "#visit-summary") ?? "") && /Approved/.test(await text(n.t, "#visit-history") ?? ""));
   await go(n, "mgr", `visits/visit.html?id=${id}`);
   check("G4", "her manager can open it", /Acme Corp/.test(await bodyText(n.t)) && !/can't open/.test(await bodyText(n.t)));

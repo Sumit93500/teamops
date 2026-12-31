@@ -25,7 +25,7 @@ The detail of a finished round is in [DECISIONS.md](../DECISIONS.md); the way a 
 - [x] My attendance, Team attendance and the dashboards: first in, last out, the total and the sessions; corrections per session
 - [x] Five place types; offices = the person's own plus HR's extras; Home only when HR enables it; Temporary places asked, approved, expiring
 - [x] First capture at 50 m or better, saved at 5 decimals, reviewed by HR (reject voids it and flags the sessions)
-- [x] Outside the radius flagged by the metres; Record / Review / Block per type; no location never refused (RT4a: except a check-in under Block; offices start in Review on fresh data; Check where I am)
+- [x] Outside the radius flagged by the metres; Record / Review / Block per type; no location never refused (RT4a: except a check-in under Block; offices start in Review on fresh data; Check where I am). RD2-D: no location, or outside the radius, is now refused in every mode, check-outs too
 - [x] Location change requests: employee, manager, IT pins or arms a 7-day capture, HR's check; `places:request`, `places:approve`, `places:manage`
 - [x] The shared picker (`ui/Select.jsx`): keyboard, ARIA, icons, hints, a tick, dark mode, a bottom sheet at 412
 - [x] Docs: real permission and page counts in rbac.md, ARCHITECTURE.md and README.md

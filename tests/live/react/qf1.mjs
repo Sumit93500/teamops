@@ -346,6 +346,7 @@ if (ONLY.includes("X")) {
   console.log("\n--- X. The review set ---");
   for (const theme of ["light", "dark"]) for (const width of [412, 768, 1280]) {
     const n = await make("emp", { width, theme });
+    await n.ctx.grantPermissions(["geolocation"]); await n.ctx.setGeolocation({ latitude: 28.4524123, longitude: 77.0722456, accuracy: 15 });   // RD2-D: every punch needs a location: the presses are made at the head office
     const bad = [];
     const look = async (name) => {
       const r = await n.t.evaluate(() => ({ over: document.documentElement.scrollWidth - document.documentElement.clientWidth, txt: (() => { const m = document.querySelector("main")?.cloneNode(true); m?.querySelector("#admin-rows")?.remove(); return m?.innerText ?? ""; })() }));   // the Admin's employee table has an Employee ID column (as on the base)
@@ -356,7 +357,7 @@ if (ONLY.includes("X")) {
     for (const who of Object.keys(LANDING)) { await go(n, LANDING[who], who); await look(`dash-${who}`); }
     await go(n, "dashboard/employee.html", "emp"); await look("mark-ready");   // CI1: the Check in panel, in its states
     await n.t.click("#check-in-btn"); await sleep(n.t, 500); await go(n, "dashboard/employee.html"); await look("mark-in");
-    await n.ctx.clock.setFixedTime(new Date("2026-12-10T18:40:00+05:30")); await go(n, "dashboard/employee.html");
+    await n.ctx.clock.setFixedTime(new Date("2026-12-10T18:20:00+05:30")); await go(n, "dashboard/employee.html");   // RD2-D: was 18:40, after the 18:30 shift end
     await n.t.click("#check-out-btn"); await sleep(n.t, 500); await go(n, "dashboard/employee.html"); await look("mark-done");
     check(`X.${width}.${theme}`, `the ${Object.keys(LANDING).length} dashboards and the ${MARK_STATES.length} Mark attendance states at ${width}, ${theme}: no sideways scroll, no ISO date, no record id`, bad.length === 0, j(bad));
     await n.ctx.close();

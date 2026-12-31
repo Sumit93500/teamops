@@ -33,7 +33,7 @@ import { logEvent } from "./audit-trail.js";
 import { formatDay } from "../ui/leave-view.js";
 
 export const NOVA_ACTION_KINDS = ["open-page", "check-in", "check-out", "apply-leave", "add-task", "raise-ticket", "decide-leave", "mark-read"];
-const P = { applyLeave: "leave/apply-leave.html", todo: "tasks/my-todo.html", dashboard: "dashboard/employee.html", myAttendance: "attendance/my-attendance.html",
+const P = { applyLeave: "leave/apply-leave.html", todo: "tasks/my-todo.html", dashboard: "dashboard/employee.html", myAttendance: "attendance/my-attendance.html", attRequests: "attendance/requests.html",
   inbox: "requests/approvals-inbox.html", leaveApprovals: "leave/leave-approvals.html", itMine: "it/mine.html", itNew: "it/new.html", myRequests: "requests/my-requests.html", posts: "announcements/announcements.html" };
 const active = (id) => { const u = id ? getUser(String(id)) : null; return u && u.status !== "inactive" ? u : null; };
 const firstName = (name) => String(name ?? "").trim().split(/\s+/)[0] || "";
@@ -97,6 +97,7 @@ function offerCheckIn(ctx) {
   if (!hasPermission(u, "attendance:mark")) return reply("check-in", "You don't mark attendance here, so I can't check you in.", { chips: ["Today's attendance"] });
   const st = punchStatus(u.id, now);
   if (st.action === "check-out") return reply("check-in", "You're already checked in. Say \"check me out\" when you finish.", { chips: ["Check me out", "Today's attendance"] });
+  if (st.action === "closed") return reply("check-in", st.reason, { links: link(ctx, P.attRequests), chips: ["Today's attendance"] });   // RD2-D: the shift's window has closed
   if (st.action !== "check-in") return reply("check-in", st.action === "done" ? "You're done for today: there's no check-in left." : "There's nothing to check in to today.", { links: link(ctx, P.myAttendance), chips: ["Today's attendance"] });
   const choice = checkInChoices(u.id, now.date).find((c) => c.kind === "place" && !c.disabled) ?? null;
   const why = choice ? choiceRefusal(u.id, choice, now) : "You have no place to check in from today.";
@@ -108,6 +109,7 @@ function offerCheckOut(ctx) {
   const u = active(ctx.userId), now = officeNow(nowOf(ctx));
   if (!hasPermission(u, "attendance:mark")) return reply("check-out", "You don't mark attendance here, so I can't check you out.", { chips: ["Today's attendance"] });
   const st = punchStatus(u.id, now);
+  if (st.action === "closed" && st.open) return reply("check-out", st.reason, { links: link(ctx, P.attRequests), chips: ["Today's attendance"] });   // RD2-D
   if (st.action !== "check-out") return reply("check-out", "You aren't checked in, so there's nothing to check out of.", { chips: ["Check me in", "Today's attendance"] });
   return reply("check-out", "Shall I check you out now? Your location is read once, when you press Confirm.", { action: card("check-out", "Check out now", "Confirm: check me out", "Not yet") });
 }

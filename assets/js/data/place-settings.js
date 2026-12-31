@@ -22,9 +22,10 @@ export const MODES_OF_PLACE = ["record", "review", "block"];
 export const MODE_LABEL = { record: "Record", review: "Review", block: "Block" };
 // RT4a: what each mode does, in one plain line (the settings page)
 export const MODE_WHAT = {
-  record: "Record: keeps the distance. Nothing is flagged or refused.",
-  review: "Review: a check-in outside the radius, or with location off, is flagged for the manager.",
-  block: "Block: a check-in outside the radius, or with location off, is refused. A check-out is never refused.",
+  // RD2-D (R2): the app refuses a punch outside the radius or with location off in EVERY mode (data/check-in.js); the setting is kept
+  record: "Record: keeps the distance. A punch outside the radius, or with location off, is refused in every mode.",
+  review: "Review: keeps the distance. A punch outside the radius, or with location off, is refused in every mode.",
+  block: "Block: a check-in or check-out outside the radius, or with location off, is refused.",
 };
 export const SESSIONS_MIN = 1, SESSIONS_MAX = 20, RADIUS_MIN = 10, RADIUS_MAX = 5000;
 export const DEFAULT_SETTINGS = {

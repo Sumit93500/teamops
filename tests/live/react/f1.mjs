@@ -398,7 +398,7 @@ const WORKDAY = "2026-11-16T10:00:00+05:30";   // AT1 (behaviour; was f1's Satur
 if (ONLY.includes("M")) {
   console.log("\n--- M. Mark attendance on every dashboard ---");
   for (const who of ["admin", "hr", "fin", "emp", "mgr"]) {
-    const n = await open(who, LANDING[who], { now: WORKDAY });   // AT1 (behaviour; a working day)
+    const n = await open(who, LANDING[who], { now: WORKDAY, geo: { latitude: 28.4524123, longitude: 77.0722456 } });   // AT1 (behaviour; a working day). RD2-D: every punch needs a location, so the press is made at the head office
     // CI1: the Mark attendance page is gone: every dashboard's hero has the one Check in button instead, and one press checks in
     // (a person the seed already checked in today, Sneha, is offered Check out instead: the same one button)
     const inN = await n.t.locator("#check-in-btn").count(), outN = await n.t.locator("#check-out-btn").count();
@@ -452,7 +452,7 @@ if (ONLY.includes("O")) {
   const options = (t, sel) => t.evaluate((sel) => [...document.querySelectorAll(`${sel} option`)].map((o) => o.textContent.trim()), sel);
   {
     // CI1: the dashboard's Check in from (it was Mark attendance's Check-In From)
-    const n = await open("admin", "dashboard/admin.html", { now: MONDAY, offices: BRANCHES });
+    const n = await open("admin", "dashboard/admin.html", { now: MONDAY, offices: BRANCHES, geo: { latitude: 18.5591, longitude: 73.7869 } });   // RD2-D: the press is made at the Pune branch (a punch needs a location inside the place)
     const opts = await optionLabels(n.t, "checkin-from");   // CI2: a listbox
     check("O1", "the Admin's Check in from: the head office and every active branch, not the inactive one, then Client visit", j(opts) === j(["Head office", "Pune branch", "Mumbai branch", "Client visit"]), j(opts));
     await pick(n.t, "checkin-from", "Pune branch"); await settle(n.t, 150);

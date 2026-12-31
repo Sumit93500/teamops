@@ -36,6 +36,7 @@ export const SAVE_DECIMALS = 5;
 export const OPEN_CHANGE = ["waiting-manager", "waiting-it", "armed"];
 // RT4a: a check-in refused in "block" mode for want of a location (the card adds the link to the regularisation request)
 export const NO_LOCATION_REFUSAL = "Turn on location to check in here, or ask for a regularisation.";
+export const NO_LOCATION_OUT = "Turn on location to check out, or ask for a regularisation.";   // RD2-D: a check-out needs it too
 
 const KEY = "saved-places";
 const store = pureBox(KEY, 1, () => ({ nextPlace: 1, nextChange: 1, places: [], changes: [] }), (b) => Array.isArray(b.places) && Array.isArray(b.changes));
@@ -126,7 +127,9 @@ export function savedChoices(userId, date = officeNow().date) {
 // reading: the browser's FULL-precision { lat, lng, accuracyM } or null. side: "checkIn" | "checkOut".
 // -> { ok, extra: { placeType, placeName, radiusM, distanceM, outsideByM, flagReasons }, capture: null | { lat, lng, accuracyM } }
 //    or a refusal. The reading itself is never stored.
-export function judgePunch(userId, ref, reading, side = "checkIn", date = officeNow().date) {
+// RD2-D (R2): strict (the app's punch, data/check-in.js): every mode refuses a punch, check-in AND check-out, with no usable location or outside
+//    the place's radius; nothing is let through with a flag. Without strict (older callers) the modes work as before.
+export function judgePunch(userId, ref, reading, side = "checkIn", date = officeNow().date, strict = false) {
   const settings = placeSettings();
   const lat = Number(reading?.lat), lng = Number(reading?.lng), acc = Number(reading?.accuracyM ?? reading?.accuracy);
   const read = Boolean(reading) && !coordsProblem(lat, lng);
@@ -148,7 +151,7 @@ export function judgePunch(userId, ref, reading, side = "checkIn", date = office
     const needsCapture = side === "checkIn" && (!place || place.state === "approved" || Boolean(armed));
     Object.assign(extra, { placeType: type, placeName: name, radiusM: radius });
     if (needsCapture) {
-      if (!read && side === "checkIn" && settings.mode[type] === "block") return fail(NO_LOCATION_REFUSAL, null, "no-location");   // RT4a
+      if (!read && (strict || (side === "checkIn" && settings.mode[type] === "block"))) return fail(NO_LOCATION_REFUSAL, null, "no-location");   // RT4a; RD2-D strict
       if (!read) { extra.flagReasons.push("no-location"); return { ok: true, extra, capture: null }; }
       if (!Number.isFinite(acc) || acc > CAPTURE_ACCURACY_M) return fail(`Your location is only accurate to about ${Number.isFinite(acc) ? Math.round(acc) : "?"} m. Saving this place needs ${CAPTURE_ACCURACY_M} m or better: try again outdoors or near a window.`, null, "inaccurate");
       extra.distanceM = 0;
@@ -165,13 +168,14 @@ export function judgePunch(userId, ref, reading, side = "checkIn", date = office
     point = office;
   }
   const mode = settings.mode[type];
-  if (!read && mode === "block" && side === "checkIn") return fail(NO_LOCATION_REFUSAL, null, "no-location");   // RT4a: block refuses a check-in with no usable location; a check-out never
+  if (!read && (strict || (mode === "block" && side === "checkIn"))) return fail(side === "checkOut" ? NO_LOCATION_OUT : NO_LOCATION_REFUSAL, null, "no-location");   // RT4a: block refuses a check-in with no usable location; RD2-D strict: any punch
   if (!read) { if (mode !== "record") extra.flagReasons.push("no-location"); return { ok: true, extra, capture: null }; }
   if (!point) return { ok: true, extra, capture: null };
   extra.distanceM = Math.round(distanceM({ lat, lng }, point));
   if (extra.distanceM > radius) {
     const by = extra.distanceM - radius;
-    if (mode === "block" && side === "checkIn") return fail(`You are ${by} m outside ${name}. Check in from inside it, or choose another place.`, null, "outside");
+    if (strict && side === "checkOut") return fail(`You are ${by} m outside ${name}. Check out from inside it, or ask for a fix.`, null, "outside");   // RD2-D
+    if (strict || (mode === "block" && side === "checkIn")) return fail(`You are ${by} m outside ${name}. Check in from inside it, or choose another place.`, null, "outside");
     if (mode !== "record") { extra.outsideByM = by; extra.flagReasons.push("outside-place"); }
   }
   return { ok: true, extra, capture: null };

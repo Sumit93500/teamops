@@ -18,6 +18,7 @@
 //   Z  contrast of the new pieces in both themes; no page or console errors
 import path from "node:path";
 import fs from "node:fs";
+const RD2D_AT = { lat: 28.4524123, lng: 77.0722456, accuracyM: 23 };   // RD2-D (setup): at the Head office; a punch needs a location now
 
 // ---------- the fixture (a child process: Date and localStorage are the data layer's here, never the browser's) ----------
 if (process.argv[2] === "--fixture") {
@@ -45,12 +46,13 @@ if (process.argv[2] === "--fixture") {
   const SP = await imp("data/saved-places.js");
   const L = await imp("data/locations-store.js");
   if (scene === "day" || scene === "dayout") {   // Arjun: Head office 09:20-12:00, a client visit 13:00-15:00, Head office again from 15:30
-    must(CI.checkInFrom("EMP-1105", { kind: "place", place: "head" }, null, clock(9, 20), "a".repeat(32)), "in 1");
-    must(CI.checkOutNow("EMP-1105", null, clock(12, 0), "a".repeat(32)), "out 1");
-    must(CI.checkInFrom("EMP-1105", { kind: "client", clientId: "C-1" }, null, clock(13, 0)), "visit in");
-    must(CI.checkOutNow("EMP-1105", null, clock(15, 0)), "visit out");
-    must(CI.checkInFrom("EMP-1105", { kind: "place", place: "head" }, null, clock(15, 30), "a".repeat(32)), "in 3");
-    if (scene === "dayout") must(CI.checkOutNow("EMP-1105", null, clock(17, 0), "a".repeat(32)), "out 3");
+    // RD2-D (setup): each punch with a location at the Head office (was null)
+    must(CI.checkInFrom("EMP-1105", { kind: "place", place: "head" }, RD2D_AT, clock(9, 20), "a".repeat(32)), "in 1");
+    must(CI.checkOutNow("EMP-1105", RD2D_AT, clock(12, 0), "a".repeat(32)), "out 1");
+    must(CI.checkInFrom("EMP-1105", { kind: "client", clientId: "C-1" }, RD2D_AT, clock(13, 0)), "visit in");
+    must(CI.checkOutNow("EMP-1105", RD2D_AT, clock(15, 0)), "visit out");
+    must(CI.checkInFrom("EMP-1105", { kind: "place", place: "head" }, RD2D_AT, clock(15, 30), "a".repeat(32)), "in 3");
+    if (scene === "dayout") must(CI.checkOutNow("EMP-1105", RD2D_AT, clock(17, 0), "a".repeat(32)), "out 3");
   }
   if (["home", "homesaved", "far", "change"].includes(scene)) must(L.setHomeEligible("EMP-1003", "EMP-1105", true), "eligible");
   if (["homesaved", "far", "change"].includes(scene)) {
@@ -111,10 +113,11 @@ const txt = (t, sel) => t.evaluate((s) => { const e = document.querySelector(s);
 const READING = { latitude: 28.459497, longitude: 77.026638 };
 const at = (h, m = 0, day = "2026-12-10") => new Date(`${day}T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00+05:30`);
 
-// geo: "granted" (a reading at READING, accuracy given), "denied" (the default)
-async function make(who, { scene = "base", width = 1280, height = 900, theme = "light", geo = "denied", accuracy = 23, clock = at(10) } = {}) {
+// geo: "granted" (a reading at READING, accuracy given), "office" (RD2-D: the default, at the Head office; was "denied"), "denied"
+const AT_OFFICE = { latitude: 28.4524123, longitude: 77.0722456 };   // RD2-D (setup)
+async function make(who, { scene = "base", width = 1280, height = 900, theme = "light", geo = "office", accuracy = 23, clock = at(10) } = {}) {
   const fx = fixture(scene);
-  const ctx = await browser.newContext({ ...size(width, height), timezoneId: "Asia/Kolkata", colorScheme: theme, ...(geo === "granted" ? { permissions: ["geolocation"], geolocation: { ...READING, accuracy } } : {}) });
+  const ctx = await browser.newContext({ ...size(width, height), timezoneId: "Asia/Kolkata", colorScheme: theme, ...(geo === "granted" || geo === "office" ? { permissions: ["geolocation"], geolocation: { ...(geo === "office" ? AT_OFFICE : READING), accuracy } } : {}) });
   await useLocalFonts(ctx, { motion: false });
   await ctx.clock.setFixedTime(clock);
   await ctx.addInitScript(([th, st]) => {
@@ -139,6 +142,7 @@ async function as(n, who) {
 }
 async function go(n, page, who) {
   if (who) await as(n, who);
+  await n.t.evaluate(() => { try { localStorage.setItem("officeos:last-activity", String(Date.now())); } catch { /* not a page yet */ } }).catch(() => {});   // RD2 (RD1's setup line): the clock jumps hours; QA-FIX2's idle sign-out would end the session
   await n.t.goto(N + (page.startsWith("/") ? page : "/pages/" + page)); await n.t.waitForLoadState("load");
   await n.t.evaluate(() => document.fonts.ready); await sleep(n.t, 450);
 }
@@ -221,6 +225,7 @@ if (ONLY.includes("B")) {
   await n.t.mouse.click(5, 300); await sleep(n.t, 300);
   check("B10", "a click outside closes it", !(await n.t.$("#checkin-from-list")));
   await pick(n.t, "checkin-from", "Pune branch");
+  await n.ctx.setGeolocation({ latitude: 18.5913123, longitude: 73.7389456, accuracy: 20 });   // RD2-D (setup): at Pune (outside a place is refused now)
   await n.t.click("#check-in-btn"); await sleep(n.t, 900);
   const r = await rec(n.t);
   check("B11", "checking in from the extra office: the session names it (a branch office)", r?.sessions?.[0]?.placeType === "branch" && r.sessions[0].placeRef === `office:${n.info.pune}` && r.sessions[0].placeName === "Pune branch", j(r?.sessions));
@@ -286,11 +291,12 @@ if (ONLY.includes("D")) {
   await pick(n.t, "checkin-from", "Home");
   await n.t.click("#check-in-btn"); await sleep(n.t, 900);
   const r = await rec(n.t);
-  const s = r?.sessions?.[0];
-  const tl = await timeline(n.t);
-  check("D1", "far from the saved Home (review mode): the check-in is allowed, the session flagged outside-place with the distance (from the full reading)", s?.placeType === "home" && s.flags.includes("outside-place") && s.outsideByM > 5000 && s.distanceM === s.outsideByM + 100 && r.flagged === true, j(s));
-  check("D2", "the timeline says it: 'Outside the place by N m'", tl[0]?.flags.some((f) => /^Outside the place by \d+ m$/.test(f)), j(tl));
-  check("D3", "the toast tells the person their manager sees a flag", /m outside Home: your manager sees a flag/.test(await toast(n.t) ?? ""));
+  const e = await txt(n.t, "#checkin-error");
+  const by = Number(/You are (\d+) m outside Home/.exec(e ?? "")?.[1] ?? 0);
+  // RD2-D (behaviour, approved; was: allowed in review mode, flagged outside-place, the timeline and the toast said so)
+  check("D1", "far from the saved Home (review mode too): the check-in is refused, saying by how much (from the full reading); nothing stored", r === null && by > 5000, j([e, r]));
+  check("D2", "the panel still offers Check in, with no session", Boolean(await n.t.$("#check-in-btn")) && !(await n.t.$("#checkin-today .ci-session")));
+  check("D3", "the words say what to do: check in from inside it, or choose another place", /Check in from inside it, or choose another place\./.test(e ?? ""), e);
   await SHOT(n.t, "d-outside-1280-light");
   await n.ctx.close();
 }

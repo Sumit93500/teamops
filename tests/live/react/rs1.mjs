@@ -36,6 +36,8 @@ if (process.argv[2] === "--fixture") {
   const EN = await imp("data/shift-engine.js");
   const OTS = await imp("data/overtime-store.js");
   const RS = await imp("data/region-settings.js");
+  const LS = await imp("data/locations-store.js");   // RD2-D (setup): each person's office point
+  const DP = await imp("data/direct-punch.js");      // RD2-D (setup): a check-out after the shift's end, as an approved fix leaves it
   const must = (r, w) => { if (!r?.ok) throw new Error(`${w}: ${r?.error}`); return r.record ?? r; };
   const mk = (name, email) => { must(S.addUser(AARAV, { name, email, department: "ENG", designation: "Software Engineer", role: "emp", dateOfJoining: "2 Nov 2026" }), name); return S.getAllUsers().find((u) => u.name === name).id; };
   const info = { neel: mk("Neel Shah", "neel.shah@northwind.com"), tara: mk("Tara Bose", "tara.bose@northwind.com") };
@@ -45,13 +47,16 @@ if (process.argv[2] === "--fixture") {
   must(OF.setEmployeeOffice(AARAV, info.tara, info.lon), "tara office");
   must(RS.setOfficePack(PRIYA, info.lon, "uk"), "uk");
   const clock = (date, hm) => { const [h, m] = hm.split(":").map(Number); NOW = at(date, h, m); return EN.officeNow(); };
-  const pin = (id, date, hm) => must(CI.checkInFrom(id, { kind: "place" }, null, clock(date, hm)), `in ${date} ${hm}`);
-  const pout = (id, date, hm) => must(CI.checkOutNow(id, null, clock(date, hm)), `out ${date} ${hm}`);
+  // RD2-D (setup): a punch needs a location inside the office now (was null); a check-out after the shift's end is refused, so those are fixOut
+  const AT = (id) => { const p = LS.placesFor(id)[0]; return { lat: p.lat + 0.0001, lng: p.lng + 0.0001, accuracyM: 20 }; };
+  const pin = (id, date, hm) => must(CI.checkInFrom(id, { kind: "place" }, AT(id), clock(date, hm)), `in ${date} ${hm}`);
+  const pout = (id, date, hm) => must(CI.checkOutNow(id, AT(id), clock(date, hm)), `out ${date} ${hm}`);
+  const fixOut = (id, date, hm) => must(DP.checkOutDirect(id, undefined, clock(date, hm)), `fix out ${date} ${hm}`);
   pin(info.neel, "2026-12-07", "22:05"); pout(info.neel, "2026-12-08", "06:58");
-  pin(info.neel, "2026-12-08", "21:55"); pout(info.neel, "2026-12-09", "02:00"); pin(info.neel, "2026-12-09", "02:30"); pout(info.neel, "2026-12-09", "08:10");
+  pin(info.neel, "2026-12-08", "21:55"); pout(info.neel, "2026-12-09", "02:00"); pin(info.neel, "2026-12-09", "02:30"); fixOut(info.neel, "2026-12-09", "08:10");   // RD2-D (setup: the night ended at 07:00)
   pin(info.neel, "2026-12-09", "22:00"); pout(info.neel, "2026-12-10", "06:30");
   pin(info.neel, "2026-12-10", "22:00");
-  pin(info.tara, "2026-12-09", "09:30"); pout(info.tara, "2026-12-09", "23:30");
+  pin(info.tara, "2026-12-09", "09:30"); fixOut(info.tara, "2026-12-09", "23:30");   // RD2-D (setup: 23:30 is after the shift's end)
   pin(info.tara, "2026-12-10", "08:30"); pout(info.tara, "2026-12-10", "18:00");
   must(OTS.decideOvertime(PRIYA, info.neel, "2026-12-08", "approved", "", clock(VIEW, "10:00")), "approve");
   clock(VIEW, "15:00");

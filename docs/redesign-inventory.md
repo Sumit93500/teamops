@@ -41,3 +41,15 @@ so muted text is #666d78 (light) / #858d9d (dark).
 - **Sidebar:** the first item keeps its label ("Dashboard", the role's landing) with a house icon; the only badge is Approvals'
   waiting count (the only count the nav had); the box is the "/" finder ("Jump to…"), Ctrl K stays the top bar's search. The head shows the company's short name (Settings' "Short name", made for small places) and the office; Recent is listed only in the phone's More sheet. Pinning stays (the star); Pinned shows only once the person pins a page.
 - **Kept on the Admin home:** the Key numbers strip (Export reads its stat cards) and the detail cards below it.
+
+## RD2 (2026-12-31)
+
+Every other home, page, table, form and dialog now uses RD1's tokens and Kit pieces (`app/src/design/rd2.css`, `ui/RoleHome.jsx`,
+`data/homeData.js`); [redesign-coverage.md](redesign-coverage.md) lists every route's status. The other homes no longer keep their old
+layout: each role has its own (docs/design.md RD2).
+
+**Omitted, because the data does not exist:** a due-back date for assets ("Due back" counts assets still held by people who have left),
+the year of a work anniversary (never shown), a separate "access request" kind (the IT request types stand for it).
+
+**Not in the spec folder:** design-ref/light-with-colour.png (named by addendum 1) was missing; light mode's colour follows the brief's
+words, all mixed from the accent.

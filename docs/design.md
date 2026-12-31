@@ -472,6 +472,32 @@ The spec is design-ref/ (sample data only; not in git). The look is calm: neutra
 
 **The Admin home** (`ui/AdminHome.jsx`, drawn by DashFrame on the Admin's own home only): the greeting and a one-line summary; Today's rhythm (four chips with vs-yesterday and a 7-day sparkline, the arrivals step chart with a table view and NOW, the shifts' lanes, the behind banner; Today / Week, Office and Department kept for the session; "Live · updated HH:MM"); Your day (the office clock, the shift's progress, the Check in panel); Not in yet with Nudge and Nudge all; Needs you with inline Approve and Review (and, under them, the old home's other rows: an overdue or due-today task opening that task); the month's payroll steps and Running low; People, Attendance this week and Off today. The Key numbers strip and the detail cards stay below (Export reads the strip). Team attendance gained the `?tab=not-in` view.
 
+## RD2: the redesign on every other page (2026-12-31)
+
+RD1's tokens and Kit pieces only, on every route (`design/rd2.css`, imported after rd1.css; no hex outside rd1.css, the accent only through
+`--ac` / `--act` / `--tint` / `--ac-ink`, no per-module colours). Where each route stands: [redesign-coverage.md](redesign-coverage.md)
+(123 done, 4 exempt, after a sweep of every route in light and dark, at 1440 and 390 px, with two accents: test-artifacts/rd2/, not in git).
+
+- **Role homes (RD2-A, `ui/RoleHome.jsx`, reads in `data/homeData.js`):** Employee (Quick access: Your day, leave balances, holidays, my
+  pending requests; the Wall: announcements, celebrations, recognition, the poll), Manager (an employee with direct reports: the team
+  today, Not in yet, Needs you, 1:1s, the review cycle, then Quick access), IT, HR and Finance each their own layout from RD1's pieces and
+  the Admin home's cards, reused. Drawn by DashFrame on the person's own home only, in place of the old hero, Needs you and Do next. A
+  card title or tile is a link only where the role may open its page (`tileTarget`). A widget whose data does not exist is left out.
+- **Sidebar (addendum 1):** the groups People / Company / Help; "My documents" and "Office locations"; each heading folds its group, per
+  person (SD1's `shell/navFolds.js`); the group of the page shown stays open; the rail always lists every icon.
+- **Light mode's touch of colour (addendum 1):** a wash at the top of the page, the sidebar, its headings and icons, the current item and
+  the home's stat tiles, all mixed from the accent (rd1.css's tokens); dark is unchanged. design-ref/light-with-colour.png did not exist,
+  so the light tint follows the brief's words.
+- **Pages and tables (RD2-B):** Table.jsx's pattern (RT4b, Round B) on RD1's surface: a quiet sticky heading row, a faint accent hover, a
+  status badge with its word and an icon, the empty and loading rows, phone cards with a rule between.
+- **Forms, dialogs, sign-in (RD2-C):** fields, errors, the step list, Confirm, toasts and the idle warning on the same tokens; text is never
+  cut (it wraps, or keeps its one line with the whole text in the title); a month is shown as "Dec 2026".
+
+## RD2-D: the attendance punch rules (2026-12-31)
+
+The one behaviour change of RD2 (approved by Sumit): every punch needs a location inside the place, punches only in the shift's window,
+an open session at the shift's end is flagged, not closed. See [check-in.md](check-in.md#rd2-d-the-punch-rules-2026-12-31).
+
 ## Checks
 
 QA-FIX (2026-12-29), phones: at 375 px no page scrolls sideways. `.ds-stack` keeps one shrinkable column, a card's children and filter
@@ -494,7 +520,7 @@ bar fields may shrink (`min-width: 0`), so a row of tabs scrolls inside its own 
 | rt2 | `tests/live/react/rt2.mjs` | RT2: derive() over 300 random colours and 10 extremes, light and dark, and the head script's agreement; the white guard; the chooser (dropdown, sheet, swatches, custom, hex, Reset, per person, legacy); the sidebar (pins, stars, accordion, Find a page, recents, rail, drawer, no overlap); motion; no white surface on six pages |
 | back | `tests/live/react/back.mjs` | RT2's Back: pages checked N of M, every child page's link and its target, the history and parent-map cases, no loop, restored search and filters, Save returning to the origin, Leave without saving (Back, browser back, Alt+Left), recents, phone |
 | rt3 | `tests/live/react/rt3.mjs` | RT3: the look audit over every page in light and dark (zero findings past the documented exceptions), 412 tab strips and long emails, Nova clear of the page, the sidebar's fade once a session, ticket ids padded in the audit log, the gratuity-years setting, the RULE 1 hook |
-| rt4a | `tests/live/react/rt4a.mjs` | RT4a: September and November payslips on one A4 page and what is never printed, policy acknowledgements in one place, the location rules (review on fresh data, block refuses no location, check-out never refused, stored settings kept), Check where I am, Do next tiles on every dashboard, Nova on a phone, NovaMark and its states, voice messages and Test microphone, the phone top bar, the changed screens at 1280 and 412 light and dark |
+| rt4a | `tests/live/react/rt4a.mjs` | RT4a: September and November payslips on one A4 page and what is never printed, policy acknowledgements in one place, the location rules (review on fresh data; RD2-D: no location or outside refused in every mode, check-out too; stored settings kept), Check where I am, Do next tiles on every dashboard, Nova on a phone, NovaMark and its states, voice messages and Test microphone, the phone top bar, the changed screens at 1280 and 412 light and dark |
 | rt4b | `tests/live/react/rt4b.mjs` | RT4b: every table has Filters and Export (or a stated reason), Excel / CSV / PDF read back (numbers, dates, the frozen header, the BOM, the rupee sign, Page x of y, the footer), columns a viewer can't see never exported, a report for every module and the Reports page by module, the payslip and settlement PDFs on one page, Approvals' four filters and role safety, Nova's phone tuck and NovaMark (ROUNDB: the orb and the N again), Do next when empty, the check-in banner (ROUNDB: v2, the aurora and the hours ring; ROUNDC: v3, the worked time in its place), the changed screens at 1280 and 412 light and dark |
 | roundb | `tests/live/react/roundb.mjs` | Round B: the sidebar's head and user card, the open-page tabs (pinned Dashboard, reopen, 8 at most, close, Tab options, per person, the guard, none on a phone), Columns and status chips, one Export on Directory and Audit log, three pages on the shared Table, Nova clear of Approve at 412 / 360, celebrations (data rules, card on every dashboard, wishes, banner, wall, confetti once), 52 screens |
 | pl1 | `tests/live/react/pl1.mjs` | PL1: the Policy Library's list, acknowledging per version, the lifecycle (draft, publish, a new version keeps the old one, retire), who manages (page and store), the policy link on seven pages and none without a published policy, copyright and About, the two reports and the audit, print, 1280 and 412 light and dark |

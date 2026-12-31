@@ -8,8 +8,11 @@
 //   3  only when the day has sessions: ONE summary line, "2 sessions, 6h 45m so far", with a chevron that opens the Today timeline
 //      (collapsed at first, animated, a button with aria-expanded: Enter and Space work; reduced motion: no animation)
 //   The button is Check in or Check out for the state the day is in; after a Check out the same button is Check in again (another session),
-//   until the day's most sessions. Location: read once, when the button is pressed (ui/readLocation.js), never in the background; a denied
-//   or missing reading never blocks the punch (stored as "location not captured"). The short notice stays under the row.
+//   until the day's most sessions. Location: read once, when the button is pressed (ui/readLocation.js), never in the background. RD2-D: a
+//   denied or missing reading, or one outside the place, refuses the punch (data/check-in.js), with the link to ask for a regularisation.
+//   The short notice stays under the row.
+// RD2-D: the punch window. Before it the button is disabled with "Check-in opens at HH:MM."; after the shift's end it is disabled with
+//   "Your shift ended at HH:MM. If you missed a check-out, ask for a fix." (the link opens Attendance requests). An open session is not closed.
 //   A missing check-out (an earlier day) and a wrong check-out are answered with the existing correction flow (Attendance requests).
 // RT4a: "Check where I am", a pin button in the row between the picker and Check in: pressed by the person (never on its own), it reads
 //   the location once and says, in the place's colour, on a line above the row, where they are against the chosen place: "Inside Head
@@ -41,8 +44,9 @@ const PIN = "M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11zM12 1
 export function whereWords(w) {
   if (!w) return null;
   if (w.state === "inside") return { tone: "success", text: `Inside ${w.name}, ${w.distanceM} m` };
-  if (w.state === "outside") return { tone: w.mode === "block" ? "danger" : "warning", text: `${w.outsideByM} m outside ${w.name}`, sub: w.mode === "block" ? "A check-in here is refused." : w.mode === "review" ? "A check-in here is flagged for your manager." : "" };
-  if (w.state === "off") return { tone: w.mode === "block" ? "danger" : "neutral", text: "Location off or not available", sub: w.mode === "block" ? "Turn it on to check in here." : "" };
+  // RD2-D (R2): outside the place or with no location a punch is refused in every place mode
+  if (w.state === "outside") return { tone: "danger", text: `${w.outsideByM} m outside ${w.name}`, sub: "A check-in here is refused." };
+  if (w.state === "off") return { tone: "danger", text: "Location off or not available", sub: "Turn it on to check in here." };
   if (w.state === "unsaved") return { tone: "neutral", text: `${w.name} has no saved location yet`, sub: "Your check-in saves it." };
   if (w.state === "client") return { tone: "neutral", text: "A client visit has no fixed place to check" };
   return { tone: "neutral", text: "That place can't be checked" };
@@ -146,10 +150,11 @@ export default function CheckInPanel({ userId }) {
   const key = choices.some((c) => c.key === picked) ? picked : (visitToday ? "client" : usableKeys[0] ?? choices[0]?.key ?? null);
   const choice = choices.find((c) => c.key === key) ?? null;
   const asClient = choice?.kind === "client";
-  const out = status.action === "check-out";
+  const closed = status.action === "closed";   // RD2-D: the shift's window has closed
+  const out = status.action === "check-out" || (closed && status.open);
   const done = status.action === "done";
-  const why = !out && choice ? choiceRefusal(userId, choice, d.now) : null;
-  const canPress = !busy && (out || (choice && !why));
+  const why = !out && !closed && choice ? choiceRefusal(userId, choice, d.now) : null;
+  const canPress = !busy && !closed && (out || (choice && !why));
   const pickOptions = choices.map((c) => ({ value: c.key, label: c.label, hint: c.hint, ...lookOf(c.type), disabled: c.disabled }));
   const clientOptions = [...clients.map((c) => ({ value: c.id, label: c.name, hint: c.provisional ? "New, to be reviewed" : "On the client list", icon: CLIENT_ICON, dom: "tasks" })),
     { value: OTHER, label: "Another client…", hint: "Type the name: your manager or HR reviews it", icon: CLIENT_ICON, dom: "neutral" }];
@@ -203,15 +208,15 @@ export default function CheckInPanel({ userId }) {
             {out ? (
               <p className="ci-since" id="checkin-since">
                 <span className="ci-since__where">{`Checked in at ${twelve(status.since)}${status.via === "visit" ? ` at ${status.siteName}` : status.placeName ? ` from ${status.placeName}` : ""}`}</span>
-                <span className="ci-time" id="checkin-sofar">{soFar(status.minutes)} so far</span>
+                {!closed && <span className="ci-time" id="checkin-sofar">{soFar(status.minutes)} so far</span>}
               </p>
             ) : (
-              <Select id="checkin-from" label="Check in from" className="ci-pick" value={key ?? ""} options={pickOptions} disabled={busy || !choices.length} placeholder="No place set"
+              <Select id="checkin-from" label="Check in from" className="ci-pick" value={key ?? ""} options={pickOptions} disabled={busy || closed || !choices.length} placeholder="No place set"
                 footer={d.setTemp ? <Link className="link" id="checkin-ask-place" to={`${pageUrl(MY_LOCATIONS)}#set-temporary-home`}>Need a PG or another place? Set a temporary home</Link> : null}
                 onChange={(v) => { setPicked(v); setError(""); setErrorCode(""); }} />
             )}
             {!out && (   /* RT4a: Check where I am, a pin button in the row (its name for screen readers and as its tooltip) */
-              <button type="button" className="ds-btn ci-where__btn m-press" id="checkin-where-btn" title="Check where I am" onClick={checkWhere} disabled={busy || locating || !choice} aria-busy={locating || undefined}>
+              <button type="button" className="ds-btn ci-where__btn m-press" id="checkin-where-btn" title="Check where I am" onClick={checkWhere} disabled={busy || locating || closed || !choice} aria-busy={locating || undefined}>
                 <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={PIN} /></svg><span className="visually-hidden">{locating ? "Checking…" : "Check where I am"}</span>
               </button>
             )}
@@ -231,6 +236,7 @@ export default function CheckInPanel({ userId }) {
           )}
           {!out && asClient && visitToday && <p className="ci-line" id="checkin-visit">{`Today's visit: ${visitToday.siteName}`}</p>}
           {why && <p className="ci-line ci-line--warn" id="checkin-why">{why}</p>}
+          {closed && <p className="ci-line ci-line--warn" id="checkin-closed" data-open={status.open ? "true" : "false"}>{`Your shift ended at ${status.ended}. If you missed a check-out, `}<Link className="link" to={pageUrl(ATT_REQUESTS)} id="checkin-closed-fix">ask for a fix</Link>.</p>}
           <p className="ci-notice" id="checkin-notice">{NOTICE_WHERE}</p>
           {error && <p className="ds-field__error" id="checkin-error" role="alert">{error}{errorCode === "no-location" && <> <Link className="link" to={pageUrl(ATT_REQUESTS)} id="checkin-regularise">Ask for a regularisation</Link></>}</p>}
         </>

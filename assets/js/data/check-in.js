@@ -7,7 +7,10 @@
 // field (every record made before CI1) reads as "manual": punchSourceOf() derives it at read time, so no stored record changes.
 //
 // LOCATION. The browser's position is read ONCE, by the page, when the button is pressed (never in the background). What arrives here is
-// that reading or nothing: a denied, unavailable or timed-out reading never blocks the punch. A reading is rounded to LOCATION_DECIMALS
+// that reading or nothing. RD2-D (R2): a punch with no usable reading (denied, unavailable or timed out) is REFUSED, check-in and check-out,
+// office, home, temporary place and client visit alike (code "no-location"), and so is one outside the place's radius ("outside"), in every
+// place mode: judgePunch(..., strict). Nothing is stored on a refusal. (Before RD2-D only "block" refused, and only a check-in; a
+// reading that was missing was stored as "location not captured".) A reading is rounded to LOCATION_DECIMALS
 // (3 decimals, about 110 m) before it is stored, with its accuracy rounded to 10 m; with no reading the punch is stored with
 // "location not captured". CI2: the distance to the place is worked out from the FULL reading (data/saved-places.js judgePunch) and only
 // the distance and the rounded point are stored.
@@ -28,6 +31,11 @@
 //   checkOutNow(userId, reading?, ...)           -> the same for a check-out
 //   placeCheck(userId, choice, reading, now?)    -> RT4a: "Check where I am": where a reading is against the chosen place (saved-places.js placeWhere)
 // RT4a: in "block" mode a check-in with no usable location is refused (code "no-location"); a check-out is never refused, only flagged.
+// RD2-D (R3, R4): THE PUNCH WINDOW (data/punch-window.js). Every punch, any session, any role, is allowed only from the shift's early check-in
+// allowance to the shift's END (a night shift's is the next morning): before it "Check-in opens at HH:MM." (code "too-early"), after it
+// "Your shift ended at HH:MM. If you missed a check-out, ask for a fix." (code "shift-over"). A session still open at the end is NOT closed:
+// punchStatus says "closed" and the day is fixed by a regularization. A day off, holiday, leave, and the old rules (no shift) keep their own
+// checks (R6). Daily figures still come from the sessions (R5: late = the first check-in, worked = the sessions' sum; data/shift-engine.js).
 import { getUser } from "./store.js";
 import { hasPermission } from "../config/roles.js";
 import { placesFor } from "./locations-store.js";
@@ -39,10 +47,12 @@ import { shiftRulesApply } from "./shift-settings.js";
 import { visitsFor, visitOnDate, COUNTING } from "./visits-store.js";
 import { requestVisit, visitCheckIn, visitCheckOut, SITE_MIN, SITE_MAX } from "./visits.js";
 import { clientsList, addProvisionalClient, findClient } from "./clients.js";
-import { officeNow, addDays, dayNo, toMin, DAY } from "./shift-engine.js";
+import { officeNow, addDays, dayNo, toMin, hhmm, DAY } from "./shift-engine.js";
 import { sessionsOf, openSessionOf, daySummary } from "./day-sessions.js";
-import { savedChoices, judgePunch, saveCapture, placeByRef, placeWhere } from "./saved-places.js";
+import { savedChoices, judgePunch, saveCapture, placeByRef, placeWhere, NO_LOCATION_REFUSAL, NO_LOCATION_OUT } from "./saved-places.js";
 import { placeSettings, maxSessions } from "./place-settings.js";
+import { shiftDayFor } from "./shift-days.js";   // RD2-D
+import { shiftWindowOn, phaseOf, OPENS_AT, SHIFT_OVER } from "./punch-window.js";   // RD2-D
 
 export const PUNCH_SOURCES = ["manual", "mobile", "biometric", "integration"];
 export const LOCATION_DECIMALS = 3;
@@ -54,6 +64,7 @@ export const WHERE_FRESH_MS = 120000;   // RT4a: a Check where I am reading youn
 export const MISSED_DAYS = 7;   // how far back a missing check-out is looked for
 export const TAP_GAP_MS = 60000;   // CI2: a second press within a minute of the last punch is ignored
 export const TYPE_LABEL = { head: "Head office", branch: "Branch office", client: "Client visit", home: "Home", temporary: "Temporary place" };
+export const VISIT_ACCURACY_M = 200;   // a visit punch's reading must be this good (RD2-D: a worse one is refused, no longer kept for the manager's OK)
 
 export function punchSourceOf(record, side = "checkIn") {
   const s = record?.[`${side}Source`];
@@ -135,6 +146,33 @@ function nameOfSession(userId, s) {
   return s.placeType ? TYPE_LABEL[s.placeType] : "Office";
 }
 
+// ---------- RD2-D: the punch window ----------
+const OFF_STATUS = ["holiday", "weekly-off", "weekend", "on-leave", "left", "not-joined", "no-data"];
+// a day with nothing to punch for (its own refusal speaks, as before: R6)
+function offDay(userId, date, now) {
+  const d = shiftDayFor(userId, date, now);
+  return !d || (!d.checkIn && OFF_STATUS.includes(d.status));
+}
+// The window a check-in now falls under: yesterday's night shift while its window is open, else today's. null when none applies.
+function inWindow(userId, now) {
+  const y = shiftWindowOn(userId, addDays(now.date, -1));
+  if (y?.crossesMidnight && phaseOf(y, now) === "open" && !offDay(userId, y.date, now)) return { win: y, phase: "open" };
+  const t = shiftWindowOn(userId, now.date);
+  if (!t || offDay(userId, t.date, now)) return null;
+  return { win: t, phase: phaseOf(t, now) };
+}
+// Why a check-in (any session) can't be made now for the window, or null.
+function windowRefusal(userId, now) {
+  const w = inWindow(userId, now);
+  if (!w || w.phase === "open") return null;
+  return w.phase === "before" ? fail(OPENS_AT(hhmm(w.win.opens)), "too-early") : { ...fail(SHIFT_OVER(hhmm(w.win.closes)), "shift-over"), ended: hhmm(w.win.closes) };
+}
+// A check-out of a session opened on `date`: refused once that day's shift window has closed (R4: it is then a missed check-out).
+function outWindowRefusal(userId, date, now) {
+  const w = shiftWindowOn(userId, date);
+  return w && phaseOf(w, now) === "after" ? { ...fail(SHIFT_OVER(hhmm(w.closes)), "shift-over"), ended: hhmm(w.closes) } : null;
+}
+
 // Where the day stands, for the button:
 //   { action: "check-out", via: "office" | "visit", since: "HH:MM", date, minutes, place?, siteName? }   a session is open
 //   { action: "check-in", refusal: string | null, visitToday: visit | null, again: boolean, lastOut }     a check-in is next (refusal: why not now;
@@ -143,6 +181,9 @@ function nameOfSession(userId, s) {
 //   { action: "done", checkIn, checkOut }                                                                  the day's last session is closed and no
 //                                                                                                        other can start (the most a day allows)
 //   { action: "none" }                                                                                     no such person
+//   { action: "closed", reason, ended, open, date, since?, via?, placeName?, siteName?, again, lastOut }   RD2-D: the shift's window has closed
+//                                                                                                        (open: a session is still open: a
+//                                                                                                        missed check-out, fixed by a request)
 // plus missed: missedCheckOut().
 export function punchStatus(userId, now = officeNow()) {
   if (!getUser(userId)) return { action: "none", missed: null };
@@ -151,7 +192,12 @@ export function punchStatus(userId, now = officeNow()) {
   const open = openRecord(userId, now);
   const shift = shiftRulesApply(now.date);
   const outRefusal = open ? (shift ? shiftCheckOutRefusal(userId, now) : checkOutRefusal(userId)) : null;
-  const missed = missedCheckOut(userId, now, open && !outRefusal ? open.date : null);
+  // RD2-D (R3, R4): a session still open when its shift's window closed stays open: a missed check-out, not a check-out
+  const visitOver = vday?.in && !vday.out ? outWindowRefusal(userId, now.date, now) : null;
+  const officeOver = !visitOver && open && !outRefusal ? outWindowRefusal(userId, open.date, now) : null;
+  const missed = missedCheckOut(userId, now, open && !outRefusal && !officeOver ? open.date : null);
+  if (visitOver) return { action: "closed", reason: visitOver.error, ended: visitOver.ended, open: true, date: now.date, since: vday.in.time, via: "visit", siteName: visit.siteName, again: false, lastOut: null, missed };
+  if (officeOver) return { action: "closed", reason: officeOver.error, ended: officeOver.ended, open: true, date: open.date, since: open.session.in, via: "office", placeName: nameOfSession(userId, open.session), again: false, lastOut: null, missed };
   if (vday?.in && !vday.out) return { action: "check-out", via: "visit", since: vday.in.time, date: now.date, minutes: minutesSince(now.date, vday.in.time, now), siteName: visit.siteName, missed };
   if (open && !outRefusal) return { action: "check-out", via: "office", since: open.session.in, date: open.date, minutes: minutesSince(open.date, open.session.in, now), place: open.session.placeRef ?? open.record.checkInPlace ?? null, placeName: nameOfSession(userId, open.session), missed };
   const today = storedRecord(userId, now.date);
@@ -159,6 +205,9 @@ export function punchStatus(userId, now = officeNow()) {
   const refusal = shift ? shiftCheckInRefusal(userId, "office", now, true) : checkInRefusal(userId, "office", true);
   const lastOut = today?.checkOut ?? vday?.out?.time ?? null;
   if (count > 0 && count >= maxSessions() && lastOut) return { action: "done", checkIn: today?.checkIn ?? vday?.in?.time, checkOut: lastOut, missed };
+  const win = windowRefusal(userId, now);   // RD2-D
+  if (win?.code === "shift-over") return { action: "closed", reason: win.error, ended: win.ended, open: false, date: now.date, again: count > 0, lastOut: count > 0 ? lastOut : null, missed };
+  if (win) return { action: "check-in", refusal: win.error, visitToday: count > 0 ? null : visit, again: count > 0, lastOut: count > 0 ? lastOut : null, missed };
   return { action: "check-in", refusal: refusal ? refusal.error : null, visitToday: count > 0 ? null : visit, again: count > 0, lastOut: count > 0 ? lastOut : null, missed };
 }
 
@@ -167,6 +216,8 @@ export function punchStatus(userId, now = officeNow()) {
 export function choiceRefusal(userId, choice, now = officeNow()) {
   if (choice?.kind === "client") {
     if (!hasPermission(getUser(userId), "visits:request")) return "You can't ask for visits.";
+    const win = windowRefusal(userId, now);   // RD2-D
+    if (win) return win.error;
     const open = openRecord(userId, now);
     if (open && open.date === now.date) return `You already checked in at ${["head", "branch"].includes(open.session.placeType) ? "the office" : nameOfSession(userId, open.session)} today: check out first.`;
     const v = todayVisit(userId, now.date);
@@ -175,6 +226,8 @@ export function choiceRefusal(userId, choice, now = officeNow()) {
     return null;
   }
   if (choice?.disabled) return choice.hint;
+  const win = windowRefusal(userId, now);   // RD2-D
+  if (win) return win.error;
   const shift = shiftRulesApply(now.date);
   const r = shift ? shiftCheckInRefusal(userId, isHomeRef(choice?.place) ? "wfh" : "office", now, true) : checkInRefusal(userId, isHomeRef(choice?.place) ? "wfh" : "office", true);
   return r ? r.error : null;
@@ -199,11 +252,14 @@ function tooSoon(userId, date, now) {
   return at.date === now.date && gap >= 0 && gap < TAP_GAP_MS && step >= 0 && step <= 1 ? fail("You punched less than a minute ago, so this press was ignored. Wait a moment and try again.", "too-soon") : null;
 }
 
-// what a visit punch is given: a usable reading, or "unavailable" with the reason (a visit punch needs one or the other)
-function visitReading(reading) {
+// what a visit punch is given: a usable reading. RD2-D (R2): with none, or one worse than VISIT_ACCURACY_M, the punch is refused (before RD2-D
+// it went through as "unavailable", for the manager's OK).
+function visitReading(reading, side = "checkIn") {
   const l = locationFields(reading);
-  if (l.lat === null || (Number(reading?.accuracyM ?? reading?.accuracy) > 200)) return { reading: null, opts: { unavailable: true, reason: NOT_CAPTURED } };
-  return { reading: { lat: l.lat, lng: l.lng, accuracyM: Number(reading.accuracyM ?? reading.accuracy) }, opts: {} };
+  if (l.lat === null) return { refusal: fail(side === "checkOut" ? NO_LOCATION_OUT : NO_LOCATION_REFUSAL, "no-location") };
+  const acc = Number(reading?.accuracyM ?? reading?.accuracy);
+  if (acc > VISIT_ACCURACY_M) return { refusal: fail(`Your location is only accurate to about ${Math.round(acc)} m. A visit punch needs ${VISIT_ACCURACY_M} m or better: try again outdoors or near a window.`, "inaccurate") };
+  return { reading: { lat: l.lat, lng: l.lng, accuracyM: Number.isFinite(acc) ? acc : null }, opts: {} };
 }
 // A client visit's punches as a session of the day (data/day-sessions.js).
 function visitSession(v) {
@@ -229,9 +285,13 @@ export function checkInFrom(userId, choice, reading = null, now = officeNow(), t
   const vNow = todayVisit(userId, now.date)?.days?.[now.date];
   const soon = openRecord(userId, now) || (vNow?.in && !vNow.out) ? null : tooSoon(userId, now.date, now);
   if (soon) return soon;
+  const win = windowRefusal(userId, now);   // RD2-D (R3): every check-in, the day's later sessions too
+  if (win) return win;
   if (choice?.kind === "client") {
     const why = choiceRefusal(userId, choice, now);
     if (why) return fail(why, "refused");
+    const v = visitReading(reading);   // RD2-D (R2): before the visit or a new client is written
+    if (v.refusal) return v.refusal;
     const mine = todayVisit(userId, now.date);
     let name = null, created = false;
     if (mine) name = mine.siteName;
@@ -244,7 +304,6 @@ export function checkInFrom(userId, choice, reading = null, now = officeNow(), t
       const made = requestVisit(userId, { kind: "client", siteName: name, purpose: `Client visit: ${name}`, sameDay: true }, now);
       if (!made.ok) return made;
     }
-    const v = visitReading(reading);
     const r = visitCheckIn(userId, v.reading, v.opts, now);
     if (r.ok) mirrorVisit(userId, now.date);
     return r.ok ? { ...r, via: "visit", siteName: name, newClient: created, located: v.reading !== null } : r;
@@ -254,7 +313,8 @@ export function checkInFrom(userId, choice, reading = null, now = officeNow(), t
   if (choice?.place && !picked) return fail("That place isn't one you may check in from. Choose one of your places.", "not-allowed");
   if (picked?.disabled) return fail(picked.hint, "not-allowed");
   const ref = picked?.place ?? options.find((c) => c.kind === "place" && !c.disabled)?.place ?? null;
-  const judged = ref ? judgePunch(userId, ref, reading, "checkIn", now.date) : { ok: true, extra: {}, capture: null };
+  if (locationFields(reading).lat === null) return fail(NO_LOCATION_REFUSAL, "no-location");   // RD2-D (R2)
+  const judged = ref ? judgePunch(userId, ref, reading, "checkIn", now.date, true) : { ok: true, extra: {}, capture: null };
   if (!judged.ok) return judged;
   const r = checkInDirect(userId, isHomeRef(ref) ? "wfh" : "office", ref, token, now, extraFor(reading, judged.extra));
   if (!r.ok) return r;
@@ -265,17 +325,21 @@ export function checkInFrom(userId, choice, reading = null, now = officeNow(), t
 
 export function checkOutNow(userId, reading = null, now = officeNow(), token) {
   const st = punchStatus(userId, now);
+  if (st.action === "closed" && st.open) return fail(st.reason, "shift-over");   // RD2-D (R3, R4)
   if (st.action !== "check-out") return fail("There is no check-in to check out of.", "no-check-in");
   const soon = tooSoon(userId, st.date, now);
   if (soon) return soon;
   if (st.via === "visit") {
-    const v = visitReading(reading);
+    const v = visitReading(reading, "checkOut");   // RD2-D (R2)
+    if (v.refusal) return v.refusal;
     const r = visitCheckOut(userId, v.reading, v.opts, now);
     if (r.ok) mirrorVisit(userId, now.date);
     return r.ok ? { ...r, via: "visit", located: v.reading !== null } : r;
   }
-  const judged = st.place ? judgePunch(userId, st.place, reading, "checkOut", st.date) : { ok: true, extra: {} };
-  const r = checkOutDirect(userId, token, now, extraFor(reading, judged.ok ? judged.extra : null));
+  if (locationFields(reading).lat === null) return fail(NO_LOCATION_OUT, "no-location");   // RD2-D (R2)
+  const judged = st.place ? judgePunch(userId, st.place, reading, "checkOut", st.date, true) : { ok: true, extra: {} };
+  if (!judged.ok) return judged;   // RD2-D: refused outside the place (before, a check-out always went on)
+  const r = checkOutDirect(userId, token, now, extraFor(reading, judged.extra));
   return r.ok ? { ...r, via: "office", located: locationFields(reading).lat !== null } : r;
 }
 

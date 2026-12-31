@@ -8,6 +8,45 @@ CI2 (2026-12-07) lets a day hold **several check-ins** (sessions), adds **saved 
 check-in there and checked by HR), **location change requests**, HR's **check-in settings** and **extra offices**, and the shared picker
 (`ui/Select.jsx`). See [CI2](#ci2-several-check-ins-a-day-and-saved-places) below.
 
+## RD2-D: the punch rules (2026-12-31)
+
+Approved by Sumit: the one behaviour change of round RD2. The services enforce it (`data/check-in.js`, `data/punch-window.js`,
+`data/saved-places.js` `judgePunch(..., strict)`), so it holds for every role, the Admin included, and for Nova's check-in and check-out.
+
+**How it worked before RD2-D** (read from the code on 2026-12-31):
+
+1. Sessions (CI2): one button; a day kept `sessions[]`, `checkIn` = the first in, `checkOut` = the last out; a stamp-less record read as one session.
+2. Window: only the FIRST check-in of a day was limited (the shift's opening to its end); later sessions and every check-out were not.
+3. Location: optional. Modes Record / Review (the default) let a punch through with no reading or outside the radius, flagged; only Block refused, and only a check-in.
+4. Visits: a punch with no usable reading (or one worse than 200 m) was stored "location not available" for the manager's OK.
+5. Missed check-out: an open session stayed open (no auto close); an earlier day showed "You didn't check out on ..." and was fixed by a regularization.
+6. Off days: a holiday, weekly off or approved leave refused the first check-in in its own words; no shift meant the General rules.
+
+**The rules now:**
+
+- **R1 Sessions.** Unchanged: ONE toggle button (Check in, Check out, Check in again), today's sessions and their total under it.
+- **R2 Location on every punch.** No usable reading (denied, unavailable, timed out) refuses the punch, check-in AND check-out, office, home,
+  temporary place and client visit ("Turn on location to check in here, or ask for a regularisation.", code `no-location`). Outside the
+  place's radius is refused in **every** place mode ("You are 320 m outside Head office. ...", code `outside`). A visit reading worse than
+  200 m is refused (`inaccurate`). Nothing is stored on a refusal (a visit or a new client is made only after the reading passes). The
+  rounded location is stored with each punch and its session. The device rules (the limit, the shared-device flag) are as before. The place
+  modes are kept (settings and data) but no longer let a punch through; their one-line help says so.
+- **R3 The window.** `punchWindow`: from the shift's early check-in allowance (`earliestCheckInMin`, else 60 minutes) before its start, to
+  the shift's END; a night shift ends the next morning. It applies to every punch: before it the button is disabled with "Check-in opens at
+  HH:MM."; after it with "Your shift ended at HH:MM. If you missed a check-out, ask for a fix." (the link opens Attendance requests).
+- **R4 An open session at the end** is not closed. The card says closed (Check out disabled, the same words); the day is fixed by a
+  regularization, which now accepts today's missed check-out once the shift's window has closed (before, "You can still check out today").
+  The next day it is the usual "You didn't check out on ..." line.
+- **R5 Daily figures from the sessions.** Already so since CI2 (late from the first check-in, worked = the sessions' sum,
+  `data/shift-engine.js` `classifyDay`, `data/attendance-store.js` `gapMinutes`); every consumer reads those days, so no figure changes for
+  stored data. What changes is only what can be punched from now on (no check-out after the shift's end).
+- **R6 As before:** a holiday, a weekly off and approved leave keep their own refusal (checked before the window); a person with no shift of
+  their own is on General (09:30 to 18:30, from 08:30); days under the old rules (before the shift rules start date) keep the old time checks; the location rule (R2) holds for every punch.
+
+Files: `assets/js/data/punch-window.js` (new), `data/check-in.js`, `data/saved-places.js`, `data/place-settings.js` (help lines),
+`data/attendance-store.js` (today's missed check-out), `data/nova-actions.js`, `app/src/ui/CheckInPanel.jsx`. Tests: `tests/live/rd2d.mjs`
+(the rules on the data layer, 3 time zones) and `tests/live/react/rd2d.mjs` (the card).
+
 ## What the person sees
 
 - **Where:** the hero of the person's own home dashboard (every role). One button, in one place: Do next doesn't repeat it, and there is no
@@ -29,7 +68,7 @@ check-in there and checked by HR), **location change requests**, HR's **check-in
 
 - Read **once, on the press** of Check in or Check out (`app/src/ui/readLocation.js`): never on load, never on a timer, never in a watch.
   The short notice is on screen next to the button: "Your location is read once to record where you checked in."
-- **Never blocks.** A denied permission, a browser without location, an error or an 8-second wait all give no reading, and the punch is made
+- **Never blocked (before RD2-D; see [RD2-D](#rd2-d-the-punch-rules-2026-12-31): now a punch with no usable reading is refused).** A denied permission, a browser without location, an error or an 8-second wait all give no reading, and the punch is made
   and stored as `location not captured` (`checkInLocationNote`). A visit punch with no usable reading (or one worse than 200 m) is stored as
   "location not available" with that reason: it waits for the manager's OK, as CV1 always did.
 - **Rounded before it is stored:** 3 decimals (about 110 m) and the accuracy to the nearest 10 m (`roundCoord`, `locationFields`). The exact
@@ -221,8 +260,8 @@ The consumers of hours, late and early leave, each through that rule:
 
 - **Record** keeps the distance only; **Review** flags the session ("Outside the place by X m", or `no-location`); **Block** refuses a
   check-in outside the radius and (RT4a) a check-in with **no usable location** (missing, denied, or not a real position): "Turn on location
-  to check in here, or ask for a regularisation.", with the link to Attendance requests on the card. A **check-out** is never refused, only
-  flagged. HR's Offices page shows one plain line for each mode (`MODE_WHAT` in `data/place-settings.js`).
+  to check in here, or ask for a regularisation.", with the link to Attendance requests on the card. A **check-out** was never refused, only
+  flagged. **RD2-D:** a punch outside the radius or with no usable location is now refused in every mode, check-outs included. HR's Offices page shows one plain line for each mode (`MODE_WHAT` in `data/place-settings.js`).
 - **Fresh data (RT4a):** offices start in **Review** (`DEFAULT_SETTINGS.mode.office`). Settings already stored are read as they are and are
   never rewritten, so an install that saved Record keeps Record.
 - **Check where I am (RT4a):** a pin button in the check-in card's row, between the place picker and Check in (named "Check where I am" for

@@ -3,6 +3,51 @@
 What each round ran, and its result. The full catalog of cases is tests/TEST-CATALOG.md and tests/cases/*.csv
 (`python tools/gen-docs.py`); the history of full runs is tests/RESULTS.csv.
 
+## RD2 (2026-12-31): the redesign on every other page
+
+**New harness `tests/live/react/rd2.mjs`** (`node rd2.mjs <app dist> <repo> <shots>`, ONLY=VAHSCTFDMW, port 9964; with `rd2-more.mjs` and `rd2-forms.json`):
+
+| part | what |
+|---|---|
+| V | the coverage file against the router: every route once, a valid status |
+| A | the role homes (Employee, Manager, IT, HR, Finance) drawn from real data, no console errors |
+| H | the role matrix: every link on a home opens for that role; a tile is a link only where the role may open its page |
+| S | the sidebar: People / Company / Help, "My documents", "Office locations", folds per person, the current group open |
+| C | light mode's accent touch for six accents (4.5:1); dark as RD1 drew it |
+| T | the table pattern on 5 pages (sort, filter, empty, phone cards) |
+| F | the validation messages unchanged on Add employee, Apply leave, Expense claim |
+| D | a destructive confirm; the idle warning |
+| M | months as "Dec 2026", never "2026-12" |
+| W | the sweep's summary (test-artifacts/rd2/summary.json): nothing flagged |
+
+**The sweep:** every route, light and dark, 1440 and 390 px, two accents: 123 routes, 984 shots, 0 flagged (overflow, clipped text,
+contrast, hard-coded hex 0); screenshots in test-artifacts/rd2/ (not in git).
+
+**Moved pins:** each marked RD2 in its harness; the list is in the round notes (notes/rd2-wip/pins.md, 30 rows).
+
+## RD2-D (2026-12-31): the attendance punch rules
+
+**New suite `tests/live/rd2d.mjs`** (data layer, 3 time zones, 40 checks): A the window (early allowance or start - 60 to the shift's
+end; the words; every role, the Admin included); B a night shift's window to the next morning; C the location on every punch (none,
+outside in every place mode, a visit with none or a poor one: refused, nothing stored; the rounded location stored); D R4 (an open
+session at the end is not closed; today's regularization refused while the window is open, accepted after); E R5 (late = first in,
+worked = the sessions' sum); F R6 (weekly off, holiday, the old rules before the shift rules start).
+
+**New harness `tests/live/react/rd2d.mjs`** (port 9967, 15 checks): A one toggle button and today's sessions; B location denied: refused
+in words with the regularisation link, nothing stored, a check-out with location off refused; C before the window ("Check-in opens at
+08:30.") and after the end ("Your shift ended at 18:30. ..." with the link to Attendance requests), the Admin too; D a session open at
+the end; E the phone.
+
+**Results (2026-12-31, before the commit):**
+
+- rd2d.mjs (suite) 40 / 0 in each zone; rd2d harness 15 / 0; rd2 harness 108 / 0.
+- The traced gate (202 live suites with rd2d, Asia/Kolkata, UTC, America/Los_Angeles): 29,315 checks, 29,309 passed, 6 failed
+  (leftpages and notjoined X4 in each zone: the frozen checkAgainstRecord text); with uncv1.mjs putting back RD2-D's line as it puts
+  back CV1's (marked RD2-D): 120 / 0, so 29,315 / 0.
+- Every React harness once (82, before the time cut): 5,563 passed, 8 failed: finr B8 and ad2 S2 also fail before RD2 (ad2 pins words
+  QA-FIX2 removed); p5 an old last-activity carried into a later context (setup, marked RD2); rt4b, roundb, ch2 rerun alone; gallery D2.412.
+- Moved pins: each marked RD2-D (the location now required, the window, the words); listed in notes/rd2-wip/pins.md.
+
 ## RD1 (2026-12-30): the redesign foundation, sidebar, workspace tabs, Admin home
 
 **New harness `tests/live/react/rd1.mjs`** (`node rd1.mjs <app dist> <repo> <shots>`, ONLY=URB, port 9962):

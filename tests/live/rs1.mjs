@@ -33,6 +33,8 @@ const CI = await import("./js/data/check-in.js");
 const OTS = await import("./js/data/overtime-store.js");
 const RS = await import("./js/data/region-settings.js");
 const OT = await import("./js/data/overtime.js");
+const LS = await import("./js/data/locations-store.js");   // RD2-D (setup): each person's office point
+const DP = await import("./js/data/direct-punch.js");      // RD2-D (setup): a check-out after the shift's end, as an approved fix leaves it
 
 let passed = 0, failed = 0;
 const check = (n, label, cond, detail = "") => { cond ? passed++ : failed++; console.log(`${cond ? "PASS" : "FAIL"}  ${String(n).padEnd(6)} ${label}${!cond && detail !== "" ? `  -> ${detail}` : ""}`); };
@@ -45,8 +47,12 @@ const snapshot = () => j([...mem.entries()].sort());
 const kinds = () => (box("audit-trail")?.events ?? []).map((e) => e.kind);
 const at = (date, t) => ({ date, minutes: EN.toMin(t) });
 const now = (date, t) => { clock(date, t); return at(date, t); };
-const punchIn = (id, date, t) => CI.checkInFrom(id, { kind: "place" }, null, now(date, t));
-const punchOut = (id, date, t) => CI.checkOutNow(id, null, now(date, t));
+// RD2-D (setup): a punch needs a location inside the office now (was null); a check-out after the shift's end is refused on the dashboard,
+// so the days that run past it (overtime) get that check-out as an approved fix leaves it (fixOut: the direct punch, no window)
+const AT = (id) => { const p = LS.placesFor(id)[0]; return { lat: p.lat + 0.0001, lng: p.lng + 0.0001, accuracyM: 20 }; };
+const punchIn = (id, date, t) => CI.checkInFrom(id, { kind: "place" }, AT(id), now(date, t));
+const punchOut = (id, date, t) => CI.checkOutNow(id, AT(id), now(date, t));
+const fixOut = (id, date, t) => DP.checkOutDirect(id, undefined, now(date, t));
 
 // ---------- fixtures ----------
 A.monthFor(AARAV, 2026, 11);   // the attendance seed, made on 20 Nov 2026
@@ -114,7 +120,9 @@ check("A3", "the 10th reads as one day: present (22:05 is inside the grace), 8 h
 // the 11th: on time, a break 02:00-02:30, back until 08:10 next morning
 punchIn(NEEL, "2026-12-11", "21:55"); punchOut(NEEL, "2026-12-12", "02:00");
 const again = punchIn(NEEL, "2026-12-12", "02:30");
-const o2 = punchOut(NEEL, "2026-12-12", "08:10");
+const late2 = punchOut(NEEL, "2026-12-12", "08:10");
+check("A4a", "RD2-D: the dashboard refuses the check-out at 08:10 (the night shift ended at 07:00); the session stays open", !late2.ok && late2.code === "shift-over" && A.storedRecord(NEEL, "2026-12-11").checkOut === null, j(late2));
+const o2 = fixOut(NEEL, "2026-12-12", "08:10");   // RD2-D (setup; was the dashboard's punch)
 const r11 = A.storedRecord(NEEL, "2026-12-11");
 check("A4", "a break in the night: back at 02:30 is a second session of the 11th; 08:10 closes it; the 12th has no record", again.ok && o2.ok && r11.sessions?.length === 2 && r11.checkIn === "21:55" && r11.checkOut === "08:10" && A.storedRecord(NEEL, "2026-12-12") === null, j([again.error, o2.error, r11?.sessions?.length]));
 const d11 = SD.shiftDayFor(NEEL, "2026-12-11", at("2026-12-20", "10:00"));
@@ -141,12 +149,12 @@ AS.swapShift(PRIYA, NEEL, "2026-12-17", SH.GENERAL_ID, "Day cover", T0);
 punchIn(NEEL, "2026-12-16", "22:00");
 const early = punchIn(NEEL, "2026-12-17", "08:40");
 check("A11", "17 Dec 08:40 (General's window is open) while the 16th's night is still open: refused, check out first; nothing written for the 17th", !early.ok && /Wednesday's Night shift: check out first/.test(early.error) && A.storedRecord(NEEL, "2026-12-17") === null, j(early));
-const o16 = punchOut(NEEL, "2026-12-17", "08:45");
+const o16 = fixOut(NEEL, "2026-12-17", "08:45");   // RD2-D (setup; was the dashboard's punch: the night ended at 07:00)
 const i17 = punchIn(NEEL, "2026-12-17", "08:50");
 check("A12", "once checked out (08:45 closes the 16th), 08:50 checks in to the 17th's General day", o16.ok && A.storedRecord(NEEL, "2026-12-16").checkOut === "08:45" && i17.ok && A.storedRecord(NEEL, "2026-12-17")?.checkIn === "08:50", j([o16.error, i17.error]));
-punchOut(NEEL, "2026-12-17", "18:35");
+fixOut(NEEL, "2026-12-17", "18:35");   // RD2-D (setup; after General's 18:30)
 // a day shift reads as before: Tara, General, two sessions on the 10th
-punchIn(TARA, "2026-12-10", "09:20"); punchOut(TARA, "2026-12-10", "13:00"); punchIn(TARA, "2026-12-10", "13:45"); punchOut(TARA, "2026-12-10", "18:40");
+punchIn(TARA, "2026-12-10", "09:20"); punchOut(TARA, "2026-12-10", "13:00"); punchIn(TARA, "2026-12-10", "13:45"); fixOut(TARA, "2026-12-10", "18:40");   // RD2-D (setup: 18:40 is after the shift's end)
 const t10 = SD.shiftDayFor(TARA, "2026-12-10", at("2026-12-20", "10:00"));
 const tsum = DS.shiftDaySummary(A.storedRecord(TARA, "2026-12-10"), EN.shiftShape(SH.getShift(SH.GENERAL_ID, "2026-12-10")));
 check("A13", "a day shift is the calendar day as before: Tara's two sessions 220 + 295 = 515 min, the same as SH1's reading; present", t10.status === "present" && t10.minutesWorked === 515 && tsum.workedMinutes === 515 && tsum.firstInRel === 560 && tsum.lastOutRel === 1120, j([t10.status, t10.minutesWorked, tsum.workedMinutes]));
@@ -187,7 +195,7 @@ const wk = OT.overtimeForWeek(NEEL, "2026-12-09", { now: at("2026-12-20", "10:00
 check("C10", "Austin on the US rules: Neel's 585 min on the 11th is regular (the week is under 40 h); the week from Monday 7 Dec sums its days (533 + 585: worked is the sum of the sessions)", n11us.packId === "us" && n11us.overtimeMin === 0 && n11us.regularMin === 585 && n11us.rate === 1.5 && wk.weekStart === "2026-12-07" && wk.weekEnd === "2026-12-13" && wk.days.length === 7 && wk.workedMin === 533 + 585 && wk.overtimeMin === 0, j([n11us.overtimeMin, wk.weekStart, wk.workedMin]));
 // Tara on the UK rules: out at 23:30 on the 16th, in at 08:30 on the 17th (9 h of rest); the 17th in one go
 RS.setOfficePack(PRIYA, LON, "uk");
-punchIn(TARA, "2026-12-16", "09:30"); punchOut(TARA, "2026-12-16", "23:30");
+punchIn(TARA, "2026-12-16", "09:30"); fixOut(TARA, "2026-12-16", "23:30");   // RD2-D (setup: 23:30 is after the shift's end)
 const t17 = punchIn(TARA, "2026-12-17", "08:30");
 punchOut(TARA, "2026-12-17", "18:00");
 const tr = OT.overtimeForRange(TARA, "2026-12-16", "2026-12-17", { now: at("2026-12-20", "10:00") });

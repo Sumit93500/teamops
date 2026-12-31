@@ -10,7 +10,7 @@
 //   A  assigning: HR's Assign shift (search, select, Night from a date) before the rules start; the change in "Assignments
 //      and swaps" (date range, "No data in this range."); the profile's Shift card and history for HR, a manager (no Assign),
 //      the person (My profile)
-//   M  Mark attendance on a night shift: 21:20 "Your shift starts at 22:00, check-in opens at 21:30."; 21:45 check-in open;
+//   M  Mark attendance on a night shift: 21:20 "Check-in opens at 21:30." (RD2-D); 21:45 check-in open;
 //      the shift card (Night, 22:00 - 07:00, opens 21:30)
 //   D  dashboards: the employee's "Your shift: Night, 22:00 to 07:00 (next morning)" and the next window; the Admin's table
 //      has a Shift column; HR's "Shifts today"
@@ -169,7 +169,7 @@ if (ONLY.includes("A")) {
 if (ONLY.includes("M")) {
   console.log("\n--- M. A night shift on the dashboard's Check in (CI1: the Mark attendance page is gone) ---");
   const n = await open("emp", "dashboard/employee.html");
-  check("M1", "21:20: 'Your shift starts at 22:00, check-in opens at 21:30.' and the button can't be used", (await text(n.t, "#checkin-why")) === "Your shift starts at 22:00, check-in opens at 21:30." && await n.t.$eval("#check-in-btn", (b) => b.disabled), await text(n.t, "#checkin-why"));
+  check("M1", "21:20: 'Check-in opens at 21:30.' and the button can't be used (RD2-D: the punch window's words)", (await text(n.t, "#checkin-why")) === "Check-in opens at 21:30." && await n.t.$eval("#check-in-btn", (b) => b.disabled), await text(n.t, "#checkin-why"));
   check("M2", "the hero's shift line: Night, 22:00 to 07:00", /Night/.test(await text(n.t, "#dash-shift")) && /22:00/.test(await text(n.t, "#dash-shift")) && /07:00/.test(await text(n.t, "#dash-shift")), await text(n.t, "#dash-shift"));
   check("M3", "the hero's chip says where the day stands: not checked in yet", /Not checked in yet/.test(await text(n.t, "#dash-today")), await text(n.t, "#dash-today"));
   await n.ctx.close();

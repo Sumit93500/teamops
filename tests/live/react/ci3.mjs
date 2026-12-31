@@ -14,6 +14,7 @@
 //   Z  no page or console errors
 import path from "node:path";
 import fs from "node:fs";
+const RD2D_AT = { lat: 28.4524123, lng: 77.0722456, accuracyM: 23 };   // RD2-D (setup): at the Head office; a punch needs a location now
 
 const DAY = "2026-12-10";
 // ---------- the fixture (a child process: Date and localStorage are the data layer's here, never the browser's) ----------
@@ -44,9 +45,9 @@ if (process.argv[2] === "--fixture") {
   const EVERY = ["EMP-1001", "EMP-1003", "EMP-1008", "EMP-1105", "EMP-1106"];
   if (scene === "sessions") {   // everyone: Head office 09:20-12:00, then from 13:00 (two sessions, the second open)
     for (const id of EVERY) {
-      must(CI.checkInFrom(id, { kind: "place", place: "head" }, null, clock(9, 20), "a".repeat(28) + id.slice(4)), `${id} in 1`);
-      must(CI.checkOutNow(id, null, clock(12, 0), "a".repeat(28) + id.slice(4)), `${id} out 1`);
-      must(CI.checkInFrom(id, { kind: "place", place: "head" }, null, clock(13, 0), "a".repeat(28) + id.slice(4)), `${id} in 2`);
+      must(CI.checkInFrom(id, { kind: "place", place: "head" }, RD2D_AT /* RD2-D (setup; was null) */, clock(9, 20), "a".repeat(28) + id.slice(4)), `${id} in 1`);
+      must(CI.checkOutNow(id, RD2D_AT /* RD2-D (setup; was null) */, clock(12, 0), "a".repeat(28) + id.slice(4)), `${id} out 1`);
+      must(CI.checkInFrom(id, { kind: "place", place: "head" }, RD2D_AT /* RD2-D (setup; was null) */, clock(13, 0), "a".repeat(28) + id.slice(4)), `${id} in 2`);
     }
   }
   if (["temp", "tempset", "tempsoon", "tempcap"].includes(scene)) must(L.setHomeEligible("EMP-1003", "EMP-1105", true), "eligible");

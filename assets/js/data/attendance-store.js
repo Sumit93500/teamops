@@ -29,6 +29,7 @@ import { createChain, skippedEntry, CHAIN_STAGES } from "./approval-chain.js";
 import { approverFor, noteEscalatedDecision } from "./approvers.js";   // MG1
 import { workflowStamp, needsRejectNote } from "./workflow-settings.js";   // AD2: the rules in force when a request is sent
 import { nightCheckOutJudge } from "./night-fix.js";   // CV1
+import { shiftOverOn } from "./punch-window.js";   // RD2-D (it reads no record: no load cycle)
 import { oldDayWithVisit } from "./visit-days.js";   // CV1b
 import { sessionsOf, openSessionOf, gapMinutes, daySummary, newSession, closeSession } from "./day-sessions.js";   // CI2
 import { maxSessions } from "./place-settings.js";   // CI2
@@ -801,7 +802,7 @@ function checkAgainstRecord(record, issue, time, today, date) {
   // missed-check-out
   if (!record?.checkIn) return fail("There's no check-in that day, so there's no check-out to add. Choose Missed check-in first.", "issue");
   if (record.checkOut) return fail(`A check-out at ${record.checkOut} is already recorded for that day.`, "issue");
-  if (date === today) return fail("You can still check out today from Mark attendance.", "date");
+  if (date === today && !shiftOverOn(record.userId, date)) return fail("You can still check out today from Mark attendance.", "date");   // RD2-D (R4): after the shift's end only a fix closes it
   // CV1: a night shift's check-out is the next morning, judged against the shift day (data/night-fix.js); day shifts fall through to the rule below
   const night = nightCheckOutJudge(record.userId, date, record, time);
   if (night) return night.ok ? null : fail(night.error, "time");

@@ -5,7 +5,8 @@
 // The data for each scene is made by the repo's own data layer at the scene's clock, in a child node process (node ci1.mjs --fixture
 // <repo root> <scene> <file>), and put in the browser's storage before the app loads. Clock: Thu 10 Dec 2026 10:00 IST (the shift rules).
 //   A  the button: Check in from (the person's places, Client visit), one button in one place, the notice, the location read ONCE on the press
-//      (never before, never in the background), denied / missing never blocks, the stored place rounded; then Check out with the time so far
+//      (never before, never in the background), the stored place rounded; then Check out with the time so far. RD2-D (behaviour, approved):
+//      denied / missing REFUSES the punch now (was: never blocks); the default browser here has a location at the Head office
 //   B  the Mark attendance page is gone: the old route opens the dashboard, no sidebar item, none in the menu search, no link to it anywhere
 //   C  homes only when approved (HR's switch and a home set); Client visit: a listed client, a typed new one (provisional, flagged), a visit that is today's
 //   D  the employee dashboard is self-only (no team card, no Team attendance / Team leave / Team tasks / Approvals pill, no "On site today" team list);
@@ -19,6 +20,7 @@
 //   Z  contrast of the new pieces in both themes; no page or console errors
 import path from "node:path";
 import fs from "node:fs";
+const RD2D_AT = { lat: 28.4524123, lng: 77.0722456, accuracyM: 23 };   // RD2-D (setup): at the Head office (28.4523, 77.0723, 150 m); a punch needs a location now
 
 // ---------- the fixture (a child process: Date and localStorage are the data layer's here, never the browser's) ----------
 if (process.argv[2] === "--fixture") {
@@ -45,11 +47,11 @@ if (process.argv[2] === "--fixture") {
   }
   if (scene === "newclient") {   // Arjun started a visit to a client he typed in
     const CI = await imp("data/check-in.js");
-    must(CI.checkInFrom("EMP-1105", { kind: "client", clientName: "Acme Gadgets Ltd" }, null, { date: "2026-12-10", minutes: 600 }), "typed client");
+    must(CI.checkInFrom("EMP-1105", { kind: "client", clientName: "Acme Gadgets Ltd" }, RD2D_AT /* RD2-D (setup; was null) */, { date: "2026-12-10", minutes: 600 }), "typed client");
   }
   if (scene === "detail") {   // a visit of Arjun's (today, started) and an IT request of his
     const CI = await imp("data/check-in.js");
-    const v = CI.checkInFrom("EMP-1105", { kind: "client", clientId: "C-2" }, null, { date: "2026-12-10", minutes: 600 });
+    const v = CI.checkInFrom("EMP-1105", { kind: "client", clientId: "C-2" }, RD2D_AT /* RD2-D (setup; was null) */, { date: "2026-12-10", minutes: 600 });
     if (!v.ok) throw new Error(`visit: ${v.error}`);
     info.visit = v.record.id;
     const D = await imp("data/it-desk.js");
@@ -60,7 +62,7 @@ if (process.argv[2] === "--fixture") {
     NOW = at("2026-12-09", 10);
     A.monthFor("EMP-1001", 2026, 12);
     const CI = await imp("data/check-in.js");
-    must(CI.checkInFrom("EMP-1105", { kind: "place", place: "head" }, null, { date: "2026-12-09", minutes: 600 }, "a".repeat(32)), "check-in 9 Dec");
+    must(CI.checkInFrom("EMP-1105", { kind: "place", place: "head" }, RD2D_AT /* RD2-D (setup; was null) */, { date: "2026-12-09", minutes: 600 }, "a".repeat(32)), "check-in 9 Dec");
     NOW = at("2026-12-10", 10);
     A.monthFor("EMP-1001", 2026, 12);
   }
@@ -100,10 +102,11 @@ const SHOT = async (t, name) => { try { await t.screenshot({ path: path.join(SHO
 const store = (t, key) => t.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "null"), `officeos:${key}`);
 const toast = async (t) => { await sleep(t, 250); return (await t.evaluate(() => [...document.querySelectorAll(".toast .toast__text")].map((e) => e.textContent.trim()))).at(-1) ?? null; };
 const txt = (t, sel) => t.evaluate((s) => { const e = document.querySelector(s); return e && !e.hidden ? e.innerText.replace(/\s+/g, " ").trim() : null; }, sel);
-const READING = { latitude: 28.459497, longitude: 77.026638, accuracy: 23 };
+const READING = { latitude: 28.4524123, longitude: 77.0722456, accuracy: 23 };   // RD2-D (setup; was 28.459497, 77.026638: 4.4 km from the Head office, refused now)
+const AT_HOME = { latitude: 28.4800123, longitude: 77.0800456, accuracy: 23 };   // RD2-D (setup): at the Home the "home" scene sets
 
-// geo: "granted" (a reading), "denied" (the default: no permission, the browser refuses at once), "none" (no geolocation in the browser)
-async function make(who, { scene = "base", width = 1280, height = 900, theme = "light", geo = "denied" } = {}) {
+// geo: "granted" (a reading; RD2-D: the default, was "denied"), "denied" (no permission, the browser refuses at once), "none" (no geolocation in the browser)
+async function make(who, { scene = "base", width = 1280, height = 900, theme = "light", geo = "granted" } = {}) {
   const fx = fixture(scene);
   const ctx = await browser.newContext({ ...size(width, height), timezoneId: "Asia/Kolkata", colorScheme: theme, ...(geo === "granted" ? { permissions: ["geolocation"], geolocation: READING } : {}) });
   await useLocalFonts(ctx, { motion: false });
@@ -163,8 +166,8 @@ if (ONLY.includes("A")) {
   await n.t.click("#check-in-btn"); await sleep(n.t, 900);
   let r = await rec(n.t);
   check("A3", "one press: checked in at 10:00 from Head office, source manual, the place rounded to 3 decimals, the location asked for exactly once, the toast",
-    r?.checkIn === "10:00" && r.checkInPlace === "head" && r.checkInSource === "manual" && r.checkInLat === 28.459 && r.checkInLng === 77.027 && r.checkInAccuracyM === 20 && (await panel(n.t)).asked === 1 && /^Checked in\./.test(await toast(n.t) ?? ""), j([r, (await panel(n.t)).asked]));
-  check("A4", "the exact position isn't stored anywhere", !JSON.stringify(await store(n.t, "attendance")).includes("28.459497"));
+    r?.checkIn === "10:00" && r.checkInPlace === "head" && r.checkInSource === "manual" && r.checkInLat === 28.452 && r.checkInLng === 77.072 /* RD2-D (the reading moved) */ && r.checkInAccuracyM === 20 && (await panel(n.t)).asked === 1 && /^Checked in\./.test(await toast(n.t) ?? ""), j([r, (await panel(n.t)).asked]));
+  check("A4", "the exact position isn't stored anywhere", !JSON.stringify(await store(n.t, "attendance")).includes("28.4524123") /* RD2-D (the reading moved) */);
   s = await panel(n.t);
   check("A5", "now Check out, with the working time so far and where it started; the list is gone", s.state === "check-out" && j(s.button) === j(["check-out-btn", false, "Check out"]) && /^Checked in at 10:00 AM from Head office/.test(s.since ?? "") && /so far$/.test(s.sofar ?? "") && s.options === null, j(s));
   await n.ctx.clock.setFixedTime(new Date("2026-12-10T17:05:00+05:30"));
@@ -175,7 +178,7 @@ if (ONLY.includes("A")) {
   r = await rec(n.t);
   s = await panel(n.t);
   check("A7", "one press checks out at 17:05 (source manual, the place rounded again, one more ask); CI2: the panel offers Check in again (another session), says the check-out and offers the fix flow for a wrong time",
-    r?.checkOut === "17:05" && r.checkOutSource === "manual" && r.checkOutLat === 28.459 && s.state === "check-in" && j(s.button) === j(["check-in-btn", false, "Check in"]) && /^Checked out at 5:05 PM\. Wrong time\? Ask for a fix$/.test(s.last ?? ""), j([r, s.last]));
+    r?.checkOut === "17:05" && r.checkOutSource === "manual" && r.checkOutLat === 28.452 /* RD2-D */ && s.state === "check-in" && j(s.button) === j(["check-in-btn", false, "Check in"]) && /^Checked out at 5:05 PM\. Wrong time\? Ask for a fix$/.test(s.last ?? ""), j([r, s.last]));
   check("A8", "the fix link opens Attendance requests", (await n.t.getAttribute("#checkin-fix", "href")) === "/pages/attendance/requests.html");
   await SHOT(n.t, "a-done-1280-light");
   await n.ctx.close();
@@ -184,15 +187,16 @@ if (ONLY.includes("A")) {
   await go(n, DASH);
   await n.t.click("#check-in-btn"); await sleep(n.t, 900);
   r = await rec(n.t);
-  check("A9", "location denied (no permission): the punch goes ahead, stored as location not captured, no numbers; asked once", r?.checkIn === "10:00" && r.checkInLat === null && r.checkInLng === null && r.checkInLocationNote === "location not captured" && (await panel(n.t)).asked === 1, j(r));
-  check("A10", "...and the toast says the location wasn't captured", /Location not captured\./.test(await toast(n.t) ?? ""));
+  s = await panel(n.t);
+  check("A9", "location denied (no permission): the punch is refused, nothing stored; asked once", r === null && s.state === "check-in" && s.asked === 1 /* RD2-D (behaviour, approved; was: goes ahead as location not captured) */, j([r, s]));
+  check("A10", "...and it says so, with the link to ask for a regularisation", /Turn on location to check in here/.test(s.error ?? "") && (await n.t.getAttribute("#checkin-regularise", "href")) === "/pages/attendance/requests.html" /* RD2-D (was: the toast said not captured) */, j(s.error));
   await n.ctx.close();
 
   n = await make("emp", { geo: "none" });
   await go(n, DASH);
   await n.t.click("#check-in-btn"); await sleep(n.t, 900);
   r = await rec(n.t);
-  check("A11", "a browser with no location at all: the punch goes ahead, location not captured", r?.checkIn === "10:00" && r.checkInLocationNote === "location not captured", j(r));
+  check("A11", "a browser with no location at all: the punch is refused, nothing stored", r === null && /Turn on location/.test((await panel(n.t)).error ?? "") /* RD2-D (behaviour, approved; was: goes ahead, not captured) */, j(r));
   await n.ctx.close();
 
   n = await make("emp", { scene: "missed" });
@@ -241,6 +245,7 @@ if (ONLY.includes("C")) {
   let s = await panel(n.t);
   check("C1", "HR approved working from home and a permanent home is set: Home is offered (CI2: one Home a person)", j(s.options) === j(["Head office", "Home", "Client visit"]), j(s.options));
   await pick(n.t, "checkin-from", "Home");
+  await n.ctx.setGeolocation(AT_HOME);   // RD2-D (setup): at Home (a punch outside it is refused now)
   await n.t.click("#check-in-btn"); await sleep(n.t, 800);
   let r = await rec(n.t);
   check("C2", "checking in from it: work from home, the home named", r?.mode === "wfh" && r.checkInPlace === "home" && r.sessions?.[0]?.placeType === "home", j(r));

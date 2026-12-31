@@ -84,7 +84,7 @@ async function make(who, { width = 1280, height = 900, theme = "light", insecure
   const ctx = await browser.newContext({ viewport: { width, height }, timezoneId: "Asia/Kolkata", colorScheme: theme });
   await useLocalFonts(ctx, { motion: false });
   await ctx.clock.setFixedTime(new Date(`${VIEW}T10:00:00+05:30`));
-  if (geo) { await ctx.grantPermissions(["geolocation"]); await ctx.setGeolocation({ latitude: 19.076, longitude: 72.8777, accuracy: 30 }); }
+  if (geo) { await ctx.grantPermissions(["geolocation"]); await ctx.setGeolocation(geo === true ? { latitude: 19.076, longitude: 72.8777, accuracy: 30 } : geo); }   // RD2-D: a reading can be given (a punch needs one inside the place)
   await ctx.addInitScript(FAKE, { insecure });
   await ctx.addInitScript(([th, s]) => {
     if (localStorage.getItem("nv2:seeded")) return;
@@ -146,7 +146,7 @@ if (ONLY.includes("I")) {
 // ---------------------------------------------------------------- A. actions ----------------------------------------------------------------
 if (ONLY.includes("A")) {
   console.log("\n--- A. Actions, only after Confirm ---");
-  const n = await make(ARJUN);
+  const n = await make(ARJUN, { geo: { latitude: 28.4524123, longitude: 77.0722456, accuracy: 15 } });   // RD2-D (setup): at Head office, where Arjun checks in (was Mumbai: now refused as outside)
   await openNova(n.t);
   // Cancel first: nothing
   const s0 = await snap(n.t);
