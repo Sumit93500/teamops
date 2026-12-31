@@ -8,7 +8,7 @@ site from this repo; the React app in `app/` draws the same pages at the same ad
 
 | Roles | Permissions | Modules | Test suites | Checks in their last runs |
 |---|---|---|---|---|
-| 5: Admin, HR Manager, Finance Manager, Employee, IT (and Manager, for anyone with a team) | 173 | 67 | 300 | 36,949 |
+| 5: Admin, HR Manager, Finance Manager, Employee, IT (and Manager, for anyone with a team) | 173 | 67 | 301 | 37,900 |
 
 (Roles and permissions: [docs/rbac.md](docs/rbac.md). Suites and checks: [tests/TEST-CATALOG.md](tests/TEST-CATALOG.md), written by `tools/gen-docs.py`.)
 

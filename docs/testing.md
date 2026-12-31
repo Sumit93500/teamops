@@ -43,6 +43,9 @@ D): `--lanes 6` at a time by default, the longest first; two harnesses that name
 pair of its own (9940-9957); e1 and sd1, which build the demo-off app, take turns; a long one can be split by its sections (`"AB|CD"` in the
 REACT list). `--react-only --harness a,b` runs only those.
 
+**Timing (same laptop, 7 at a time):** the whole run took 49 minutes on 2026-12-31 (604 old-suite runs in about 8, 81 React harnesses in 41; 35,638
+checks). Before POLISH-2 it took about 4.5 hours, one React harness after another (2026-12-29).
+
 **Run once more, only for infrastructure.** A harness that stopped because the browser, the page load or a port never came up runs once more
 (`tools/infra.py`), and the line says so; the first output is kept as `react-<name>.first.txt`. A FAIL line, or a wait for something on the page,
 is never run again.

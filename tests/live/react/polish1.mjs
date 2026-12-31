@@ -453,7 +453,7 @@ if (ONLY.includes("U")) {
   const n = await make("admin"), pages = [n.t, ...await Promise.all([1, 2, 3].map(() => n.ctx.newPage()))];
   await go(n, "account/help.html", 600);
   const visit = async (t, url) => {
-    await t.goto(N + url); await t.waitForFunction(() => document.querySelector("main h1, main h2") && document.title, null, { timeout: 8000 }).catch(() => {}); await sleep(t, 150);
+    await t.goto(N + url); await t.waitForFunction(() => document.querySelector("main h1, main h2") && document.title, null, { timeout: 25000 } /* POLISH-2: was 8 s, too short with seven harnesses at once */).catch(() => {}); await sleep(t, 150);
     return { url, at: await t.evaluate(() => location.pathname + location.search), h: await t.evaluate(() => document.querySelector("main h1, main h2")?.textContent.trim() ?? "") };
   };
   const visitAll = async (urls) => { const out = [], q = [...urls]; await Promise.all(pages.map(async (t) => { while (q.length) out.push(await visit(t, q.shift())); })); return out; };

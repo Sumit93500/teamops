@@ -246,6 +246,7 @@ if (ONLY.includes("T")) {
   const t = n.t;
   await toCheck(n, csv([R("Late Person", "late.person@northwind.com")]));
   await t.click("#to-confirm"); await sleep(t, 300);
+  await n.t.evaluate(() => localStorage.setItem("officeos:last-activity", String(Date.parse("2026-11-23T10:31:00+05:30"))));   // POLISH-2: still at the desk: the idle sign-out (15 minutes) must not race the press
   await n.ctx.clock.setFixedTime(new Date("2026-11-23T10:31:00+05:30"));
   await t.click("#do-import"); await sleep(t, 700);
   check("T1", "31 minutes later, Import is refused: 'more than 30 minutes old', nobody added; Check the file again takes the Import button's place", /more than 30 minutes old/.test(await text(t, "#import-error")) && !(await users(t)).some((u) => u.email === "late.person@northwind.com") && (await t.locator("#do-import").count()) === 0 && (await t.locator("#check-again").count()) === 1);
@@ -370,7 +371,7 @@ const STATES = [
   ["upload-big", "hr", async (n) => { await go(n, P.imp, "hr"); await put(n.t, "big.csv", Buffer.alloc(2 * 1024 * 1024 + 5, 0x41)); await sleep(n.t, 300); }],
   ["upload-chosen", "hr", async (n) => { await go(n, P.imp, "hr"); await put(n.t, "joiners-november-2026.csv", GOOD); await sleep(n.t, 300); }],
   ["check", "hr", async (n) => { await toCheck(n); }],
-  ["stale", "hr", async (n) => { await toCheck(n, csv([R("Late", "late@northwind.com")])); await n.t.click("#to-confirm"); await sleep(n.t, 300); await n.ctx.clock.setFixedTime(new Date("2026-11-23T10:31:00+05:30")); await n.t.click("#do-import"); await sleep(n.t, 500); await n.ctx.clock.setFixedTime(new Date(NOW)); }],
+  ["stale", "hr", async (n) => { await toCheck(n, csv([R("Late", "late@northwind.com")])); await n.t.click("#to-confirm"); await sleep(n.t, 300); await n.t.evaluate(() => localStorage.setItem("officeos:last-activity", String(Date.parse("2026-11-23T10:31:00+05:30")))); await n.ctx.clock.setFixedTime(new Date("2026-11-23T10:31:00+05:30")); await n.t.click("#do-import"); await sleep(n.t, 500); await n.ctx.clock.setFixedTime(new Date(NOW)); }],
   ["headers", "hr", async (n) => { await go(n, P.imp, "hr"); await put(n.t, "headers.csv", "Full name,Salary\r\nA,1"); await n.t.click("#check-file"); await sleep(n.t, 400); }],
   ["check-none-ready", "hr", async (n) => { await toCheck(n, csv([R("Bad", "bad", { Mobile: "1" })])); }],
   ["confirm", "hr", async (n) => { await toCheck(n); await n.t.click("#to-confirm"); await sleep(n.t, 300); }],

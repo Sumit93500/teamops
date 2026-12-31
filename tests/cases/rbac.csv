@@ -1409,7 +1409,7 @@ md1.E13,md1,"departments import: the code rule, a parent loop refused, an existi
 md1.E14,md1,an import's bands can't be set by someone without the band permission,x3 (3 zones)
 md1.E15,md1,the export has no band columns for a person who can't see bands (data layer),x3 (3 zones)
 md1.Q1,md1,"an employee, a manager and Finance get nothing",x3 (3 zones)
-md1.Q2,md1,"HR and the Admin see 14 lines, each with how to fix it and a link",x3 (3 zones)
+md1.Q2,md1,"HR and the Admin see 22 lines, each with how to fix it and a link",x3 (3 zones)
 md1.Q3,md1,"a person with the fields emptied is found on each line, by name",x3 (3 zones)
 md1.Q4,md1,a manager who has left is found,x3 (3 zones)
 md1.Q5,md1,a manager loop is found for both people,x3 (3 zones)
