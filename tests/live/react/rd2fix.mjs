@@ -74,13 +74,13 @@ if (ONLY.includes("A")) {
   const st = (n) => n.t.evaluate(() => {
     const secs = [...document.querySelectorAll("#sidebar__nav > .nav__section[data-group]")].filter((s) => !["Pinned", "Recent"].includes(s.dataset.group));
     return {
-      open: secs.filter((s) => s.querySelector("button.nav__fold")?.getAttribute("aria-expanded") === "true").map((s) => s.dataset.group),
+      open: secs.filter((s) => s.dataset.group !== "Home" /* POLISH-2 F sidebar consistency: Home has a fold too, outside the accordion */ && s.querySelector("button.nav__fold")?.getAttribute("aria-expanded") === "true").map((s) => s.dataset.group),
       folds: secs.filter((s) => s.querySelector("button.nav__fold")).length,
       shut: secs.filter((s) => s.hasAttribute("data-folded")).map((s) => s.dataset.group),
       inertShut: secs.filter((s) => s.hasAttribute("data-folded")).every((s) => s.querySelector(".nav__items")?.inert === true),
       hiddenShut: secs.filter((s) => s.hasAttribute("data-folded")).every((s) => getComputedStyle(s.querySelector(".nav__items")).display === "none" || s.querySelector(".nav__items").getClientRects().length === 0),
       chevrons: secs.filter((s) => s.querySelector("button.nav__fold")).every((s) => Boolean(s.querySelector("button.nav__fold .icon, button.nav__fold svg"))),
-      homeOpen: secs.find((s) => s.dataset.group === "Home") ? !secs.find((s) => s.dataset.group === "Home").hasAttribute("data-folded") && !secs.find((s) => s.dataset.group === "Home").querySelector("button.nav__fold") : null,
+      homeOpen: secs.find((s) => s.dataset.group === "Home") ? !secs.find((s) => s.dataset.group === "Home").hasAttribute("data-folded") && Boolean(secs.find((s) => s.dataset.group === "Home").querySelector("button.nav__fold")) /* POLISH-2 F sidebar consistency: was no fold */ : null,
       active: document.querySelector("#sidebar .nav__item.is-active:not(.nav__pin)")?.dataset.label ?? null,
       activeGroup: document.querySelector("#sidebar .nav__item.is-active:not(.nav__pin)")?.closest(".nav__section")?.dataset.group ?? null,
     };
@@ -90,7 +90,7 @@ if (ONLY.includes("A")) {
     const n = await make(who);
     await go(n, HOME[who], 900);
     const s = await st(n);
-    check(`A1.${who}`, `${who}: on the Home page every group is shut (Home open, no fold), each fold a button with a chevron`, s.open.length === 0 && s.homeOpen === true && s.chevrons && s.inertShut && s.hiddenShut && s.shut.length === s.folds, j(s));
+    check(`A1.${who}`, `${who}: on the Home page every group is shut (Home open, with a fold: POLISH-2 F sidebar consistency), each fold a button with a chevron`, s.open.length === 0 && s.homeOpen === true && s.chevrons && s.inertShut && s.hiddenShut && s.shut.length === s.folds - 1 /* Home is open */, j(s));
     await n.ctx.close();
   }
   {
@@ -269,7 +269,7 @@ if (ONLY.includes("M")) {
   await go(hr, HUB, 1000);
   const hrefs = await hr.t.evaluate(() => [...new Set([...document.querySelectorAll('main a[href^="/pages/system/master-data/"]')].map((a) => a.getAttribute("href")).filter((h) => /\/master-data\/[a-z-]+\.html$/.test(h)))]);
   const hub = await read(hr);
-  check("M1", "the hub links its 17 list cards to the lists' own pages and draws no list panel", hrefs.length === 17 && !hub.panel && hub.active === "All masters", j({ n: hrefs.length, hrefs, panel: hub.panel, active: hub.active }));
+  check("M1", "the hub links its 17 list cards to the lists' own pages and draws no list panel", hrefs.length === 17 && !hub.panel && hub.active === "Masters" /* POLISH-2 F sidebar consistency: the link has the section name; was "All masters" */, j({ n: hrefs.length, hrefs, panel: hub.panel, active: hub.active }));
   const adm = await make("admin");
   await go(adm, HUB, 1000);
   const extra = await adm.t.evaluate(() => [...document.querySelectorAll("main [role=tab]")].map((b) => b.textContent.trim()));
@@ -279,7 +279,7 @@ if (ONLY.includes("M")) {
     for (const h of hrefs) {
       await go(n, h, 700);
       const r = await read(n);
-      if (!(r.path === h && r.table && r.panel && r.h1 && r.meta && /Built in|Editable/.test(r.meta) && /Last change: |No changes yet/.test(r.meta) && /Used by/i.test(r.meta) && r.back === HUB && (r.crumb ?? "").includes("Masters") && (r.crumb ?? "").includes(r.h1) && r.active === "All masters" /* POLISH-1 (D7): Masters shows only the hub; was r.h1 */))
+      if (!(r.path === h && r.table && r.panel && r.h1 && r.meta && /Built in|Editable/.test(r.meta) && /Last change: |No changes yet/.test(r.meta) && /Used by/i.test(r.meta) && r.back === HUB && (r.crumb ?? "").includes("Masters") && (r.crumb ?? "").includes(r.h1) && r.active === "Masters" /* POLISH-2 F sidebar consistency; was "All masters" */ /* POLISH-1 (D7): Masters shows only the hub; was r.h1 */))
         bad.push({ h, ...r });
     }
     check(`M3.${tag}`, `${tag}: every one of the 17 pages opens with its title, badge, last change, used by, breadcrumb, back link, table, and its sidebar item highlighted`, bad.length === 0, j(bad.slice(0, 3)));
@@ -288,7 +288,7 @@ if (ONLY.includes("M")) {
   await go(adm, OWN("grades"), 800);
   await adm.t.locator("main a", { hasText: "All masters" }).first().click(); await sleep(adm.t, 800);
   const back = await read(adm);
-  check("M4", "\"All masters\" goes back to the hub (cards drawn, \"All masters\" highlighted)", back.path === HUB && back.active === "All masters" && !back.panel, j(back));
+  check("M4", "\"All masters\" goes back to the hub (cards drawn, Masters highlighted: POLISH-2 F sidebar consistency)", back.path === HUB && back.active === "Masters" && !back.panel, j(back));
   // the old ?list= links redirect, in place
   await go(adm, HUB, 600);
   const h0 = await adm.t.evaluate(() => history.length);
@@ -320,7 +320,7 @@ if (ONLY.includes("M")) {
   check("M8", "each list page is its own tab, keyed by its path: Grades and Offices side by side, Offices the active one", tg && to && tg.key !== to.key && /grades/.test(tg.key) && /offices/.test(to.key) && to.on && !tg.on, j(tabs));
   if (tg) { await adm.t.locator(`#open-tabs .otab[data-tab="${tg.key}"] .otab__link`).click(); await sleep(adm.t, 800); }
   const sw = await read(adm);
-  check("M9", "switching to the Grades tab shows Grades, highlighted in the sidebar under an open Masters", sw.path === OWN("grades") && sw.active === "All masters" /* POLISH-1 (D7): was "Grades" */ && sw.table, j(sw));
+  check("M9", "switching to the Grades tab shows Grades, highlighted in the sidebar under an open Masters", sw.path === OWN("grades") && sw.active === "Masters" /* POLISH-2 F sidebar consistency; was "All masters" */ /* POLISH-1 (D7): was "Grades" */ && sw.table, j(sw));
   await adm.ctx.close(); await hr.ctx.close();
   // phone 390 and the themes
   for (const theme of ["light", "dark"]) for (const width of [390, 1440]) {

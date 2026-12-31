@@ -115,8 +115,8 @@ if (ONLY.includes("G")) {
   console.log("\n--- G. Who may open it ---");
   const n = await make("admin");
   await go(n, HOME);
-  const link = (who) => n.t.evaluate(() => [...document.querySelectorAll(".sidebar a:not(.nav__pin)")].filter((a) => /^(Master data|All masters)$/.test(a.textContent.trim()) && !a.getAttribute("href").includes("?")).map((a) => [a.closest("[data-group]")?.dataset.group, a.textContent.trim(), a.getAttribute("href")]).map(([g, t, h]) => (g === "Masters" && t === "All masters" ? h : `${g}: ${t}`)));   /* RT3: the hub is "All masters" under Masters */   // RT2: folded groups hide labels from innerText
-  check("G1", "the Admin's sidebar has the Master data hub once, as All masters under Masters (RT3; was Master data under System)", j(await link()) === j([`/pages/${PAGE}`]), j(await link()));
+  const link = (who) => n.t.evaluate(() => [...document.querySelectorAll(".sidebar a:not(.nav__pin)")].filter((a) => /^(Master data|Masters|All masters)$/.test(a.textContent.trim()) && !a.getAttribute("href").includes("?")).map((a) => [a.closest("[data-group]")?.dataset.group, a.textContent.trim(), a.getAttribute("href")]).map(([g, t, h]) => (g === "Masters" && t === "Masters" /* POLISH-2 F sidebar consistency; was "All masters" */ ? h : `${g}: ${t}`)));   /* RT3: the hub is "All masters" under Masters */   // RT2: folded groups hide labels from innerText
+  check("G1", "the Admin's sidebar has the Master data hub once, as the one Masters link (POLISH-2 F sidebar consistency; RT3: All masters under Masters; was Master data under System)", j(await link()) === j([`/pages/${PAGE}`]), j(await link()));
   await as(n, "hr"); await go(n, HOME);
   check("G2", "HR's sidebar has it once", (await link()).length === 1);
   for (const who of ["fin", "mgr", "emp"]) {

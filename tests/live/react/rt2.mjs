@@ -227,7 +227,7 @@ if (ONLY.includes("S")) {
       const folds = n.t.locator("button.nav__fold[aria-expanded=false]");
       const name = await folds.first().evaluate((b) => b.closest(".nav__section").dataset.group);
       await folds.first().click(); await sleep(n.t, 400);
-      const after = await n.t.evaluate(() => [...document.querySelectorAll("button.nav__fold")].filter((b) => b.getAttribute("aria-expanded") === "true").map((b) => b.closest(".nav__section").dataset.group));
+      const after = await n.t.evaluate(() => [...document.querySelectorAll("button.nav__fold")].filter((b) => b.getAttribute("aria-expanded") === "true").map((b) => b.closest(".nav__section").dataset.group).filter((g) => g !== "Home"));   // POLISH-2 F sidebar consistency: Home folds outside the accordion
       check("S5", "opening a group closes the other (an accordion); a folded group's links are out of the Tab order (inert) (RD2-fix: RT3's rule again)", j(after) === j([name])
         && (await n.t.evaluate(() => [...document.querySelectorAll(".nav__section[data-folded] .nav__items")].every((x) => x.inert))), j(after));
       const star = n.t.locator(".nav__items:not([inert]) .nav__star[aria-pressed=false]").first();
@@ -244,7 +244,7 @@ if (ONLY.includes("S")) {
       // the rail
       await n.t.locator("#sidebar-toggle").click(); await sleep(n.t, 500);
       const rail = await n.t.evaluate(() => ({ w: document.querySelector(".sidebar").getBoundingClientRect().width, firstPinned: document.querySelector(".sidebar__nav > .nav__section")?.classList.contains("nav__pinned") }));
-      check("S9", "collapsed it is a 76 px rail (RD1: nothing pinned now, so the groups first; was pinned first)", Math.round(rail.w) === 76 && rail.firstPinned === false, j(rail));
+      check("S9", "collapsed it is a 76 px rail (RD1: nothing pinned now, so the groups first; was pinned first)", Math.round(rail.w) === 76 && !rail.firstPinned /* POLISH-2 F: stale since POLISH-1, whose rail has no .nav__section at the top (undefined, not false) */, j(rail));
       await SHOT(n.t, "S-rail");
       await n.t.locator("#sidebar-toggle").click(); await sleep(n.t, 300);
     }

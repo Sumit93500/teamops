@@ -4,7 +4,9 @@
 //   the groups    RT3's groups (shell/appNav.js RT3_GROUPS) as small uppercase headings, every item in place with its line icon. RD2-fix: RT2 /
 //                 RT3's accordion restored: one group open at a time, the group holding the page shown opens by itself (also after navigation
 //                 and on a tab switch); on a Home page, or one in no group, the group the person last opened by hand ("officeos:nav-open:<id>",
-//                 shell/navFolds.js); Home (fixed) and a one-item group are always open. On the phone's More sheet RD2's folds stay (per
+//                 shell/navFolds.js). POLISH-2 F (sidebar consistency): every group of two pages or more has the chevron; Home starts open
+//                 beside the accordion and folds by its heading (kept per person; a Home page opens it again); a group with ONE page is one
+//                 link row under the group's name, with no heading. On the phone's More sheet RD2's folds stay (per
 //                 person, every group open until folded). The page shown: a soft accent tint, a 3.5 px accent bar on the left edge, the icon and words in the accent.
 //                 Counts only where the app already counts (Approvals: what waits for this person to decide).
 //   the account   one card at the foot: the face, the name, the role and a chevron; it opens the account menu (My account, Sign out)
@@ -204,6 +206,10 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
   const pickOpen = () => (currentGroup && !fixedGroup(currentGroup) ? currentGroup : (() => { const r = rememberedOpen(userId); return r && sections.some((s) => s.group.group === r && !s.group.fixed) ? r : null; })());
   const [acc, setAcc] = useState(pickOpen);
   useEffect(() => { setAcc(pickOpen()); }, [currentGroup, page, userId]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // POLISH-2 F: Home folds too, outside the accordion (it starts open); showing one of its pages opens it again
+  const homeGroup = currentGroup && fixedGroup(currentGroup) ? currentGroup : null;
+  useEffect(() => { if (homeGroup) setFolded(userId, homeGroup, false); }, [homeGroup, page, userId]);
+  const oneOf = (href) => sections.find((s) => s.items.length === 1 && navItemHref(s.items[0], role) === href)?.group.group;   // a one-page section's link has the section's name
   const unfold = (name, fold) => { setAcc(fold ? null : name); rememberOpen(userId, fold ? null : name); };
   const railOnly = useMedia("(min-width: 821px)") && !wide;   // the collapsed rail lists every icon: nothing folds there (RT3: listsInPlace)
 
@@ -267,15 +273,15 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
             <div className="nav__group-title nav__pinned-title" id="nav-pinned-title">Pinned</div>
             <div className="nav__items nav__pins" role="group" aria-labelledby="nav-pinned-title">
               {pins.map((h) => {
-                const item = byHref.get(h), count = item.countWaiting && waiting > 0 ? String(waiting) : null;
+                const item = byHref.get(h), count = item.countWaiting && waiting > 0 ? String(waiting) : null, label = oneOf(h) ?? item.label;
                 return (
                   <div className="nav__row" key={h}>
-                    <Link className={`nav__item nav__pin${h === activeHref ? " is-active" : ""}${count ? " has-count" : ""}`} to={pageUrl(h)} data-label={item.label} data-pin={h}
-                      aria-label={count ? `${item.label} ${count}` : undefined} data-count-waiting={item.countWaiting ? "" : undefined}>
-                      <Icon d={item.href === "@landing" ? HOUSE : item.iconPath ?? ICONS[item.icon] ?? ICONS.default} /><span className="nav__label">{item.label}</span>
+                    <Link className={`nav__item nav__pin${h === activeHref ? " is-active" : ""}${count ? " has-count" : ""}`} to={pageUrl(h)} data-label={label} data-pin={h}
+                      aria-label={count ? `${label} ${count}` : undefined} data-count-waiting={item.countWaiting ? "" : undefined}>
+                      <Icon d={item.href === "@landing" ? HOUSE : item.iconPath ?? ICONS[item.icon] ?? ICONS.default} /><span className="nav__label">{label}</span>
                       {count && <span className="nav__count">{count}</span>}
                     </Link>
-                    {pinStar(h, item.label)}
+                    {pinStar(h, label)}
                   </div>
                 );
               })}
@@ -284,30 +290,31 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
         )}
         {sections.map(({ group, index, items }) => {
           const current = items.some((i) => navItemHref(i, role) === activeHref);
-          const single = items.length === 1;
-          const shut = phone ? !current && !group.fixed && folded.includes(group.group) : !railOnly && !group.fixed && !single && group.group !== acc;   // RD2-fix: the accordion off the phone
+          const single = items.length === 1;   // POLISH-2 F: one link row, no heading, no chevron
+          const shut = single ? false : phone ? !current && folded.includes(group.group) : !railOnly && (group.fixed ? folded.includes(group.group) : group.group !== acc);   // RD2-fix: the accordion off the phone
           return (
-          <div key={index} data-section={index} data-group={group.group} className={`nav__section${current ? " is-current" : ""}${group.fixed ? " nav__section--fixed" : ""}`} data-folded={shut ? "" : undefined}>{/* RD2-fix: RT3's fixed mark again */}
-            {group.fixed || (single && !phone) ? <div className="nav__group-title" id={`nav-title-${index}`}>{group.group}</div> : (
+          <div key={index} data-section={index} data-group={group.group} className={`nav__section${current ? " is-current" : ""}${group.fixed ? " nav__section--fixed" : ""}${single ? " nav__section--one" : ""}`} data-folded={shut ? "" : undefined}>{/* RD2-fix: RT3's fixed mark again */}
+            {single ? null : (
               <button type="button" className="nav__group-title nav__fold" id={`nav-title-${index}`} aria-expanded={String(!shut)} aria-controls={`nav-items-${index}`}
-                title={current ? "The page you are on is in this group" : undefined} onClick={() => (phone ? setFolded(userId, group.group, !shut) : unfold(group.group, !shut))}>{group.group}
+                title={current ? "The page you are on is in this group" : undefined} onClick={() => (phone || group.fixed ? setFolded(userId, group.group, !shut) : unfold(group.group, !shut))}>{group.group}
                 {shut && items.some((i) => countOf(i)) && <span className="nav__count nav__count--group" aria-label={`${items.reduce((n, i) => n + (Number(countOf(i)) || 0), 0)} waiting`}>{items.reduce((n, i) => n + (Number(countOf(i)) || 0), 0)}</span>}{/* POLISH-1: a folded group's count */}
                 <Icon d={CHEVRON_DOWN} /></button>
             )}
-            <div className="nav__items" id={`nav-items-${index}`} role="group" aria-labelledby={`nav-title-${index}`} inert={(shut && !phone) || undefined}>{/* RD2-fix: RT3's folded links out of the Tab order */}
+            <div className="nav__items" id={`nav-items-${index}`} role={single ? undefined : "group"} aria-labelledby={single ? undefined : `nav-title-${index}`} inert={(shut && !phone) || undefined}>{/* RD2-fix: RT3's folded links out of the Tab order */}
               {items.map((item) => {
                 const href = navItemHref(item, role), active = href === activeHref;
                 const count = item.countWaiting && waiting > 0 ? String(waiting) : null;
                 const icon = item.href === "@landing" ? HOUSE : item.iconPath ?? ICONS[item.icon] ?? ICONS.default;
+                const label = single ? group.group : item.label;
                 return (
                   <div className="nav__row" key={href}>
                     <Link className={`nav__item${active ? " is-active" : ""}${count ? " has-count" : ""}`} to={pageUrl(href)}
-                      aria-current={active ? "page" : undefined} data-label={item.label} aria-label={count ? `${item.label} ${count}` : undefined}
+                      aria-current={active ? "page" : undefined} data-label={label} aria-label={count ? `${label} ${count}` : undefined}
                       data-count-waiting={item.countWaiting ? "" : undefined}>
-                      <Icon d={icon} /><span className="nav__label">{item.label}</span>
+                      <Icon d={icon} /><span className="nav__label">{label}</span>
                       {count && <span className="nav__count">{count}</span>}
                     </Link>
-                    {pinStar(href, item.label)}
+                    {pinStar(href, label)}
                   </div>
                 );
               })}

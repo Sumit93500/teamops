@@ -1,10 +1,12 @@
 // POLISH-1: the round's own checks (presentation and safety; no feature changes).
-//   usage: node polish1.mjs <app dist> <repo root> <shots dir>   [ONLY=NRIDAESTBFHK] [PORT=9962]
+//   usage: node polish1.mjs <app dist> <repo root> <shots dir>   [ONLY=NRCIDAESTBFHK] [PORT=9962]
 //   N  Nova never covers a control: at 390 and 859 on Settings, the Admin home and Users, top and bottom of the page, no button, link or
 //      field under the Nova button
 //   R  the desktop rail (the default; 76 px): one icon per section, a flyout on press with the section's pages and the page shown highlighted,
 //      Esc closes and gives focus back, Right opens and focuses the first page; Expand widens to 252 px and is kept per person; reachability:
 //      for every role the rail holds exactly the pages the expanded sidebar holds (none hidden), and the master lists are in the search
+//   C  sidebar consistency (POLISH-2 F), per role, expanded and in the rail's panels: two pages or more = a heading with the chevron (it opens and
+//      shuts); one page = one link row under the section's name, no heading; nothing with a heading, loose items and no chevron
 //   I  icons: in the expanded sidebar no two items share an icon (every role)
 //   D  Demo tools: Settings -> Demo tools resets only after typing RESET; Users has no Reset button any more
 //   A  Add employee opens blank (no sample names in the fields or as placeholders)
@@ -23,7 +25,7 @@ import { spawn } from "node:child_process";
 const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, "$1"));
 const EDGE = path.join(HERE, "..", "edge");
 const [DIST, ROOT, SHOTS] = process.argv.slice(2);
-const ONLY = process.env.ONLY ?? "NRIDAESTBFHK";
+const ONLY = process.env.ONLY ?? "NRCIDAESTBFHK";
 const PORT = process.env.PORT ?? "9962";
 const urlOf = (root, p) => new URL("file:///" + path.resolve(root, p).replace(/\\/g, "/")).href;
 let passed = 0, failed = 0;
@@ -39,7 +41,7 @@ const N = `http://127.0.0.1:${PORT}`;
 for (let i = 0; i < 60; i++) { try { if ((await fetch(N + "/")).ok) break; } catch {} await new Promise((r) => setTimeout(r, 500)); }
 const browser = await chromium.launch({ headless: true, args: ["--disable-gpu", "--disable-partial-raster"] });
 const errs = [];
-const WHO = { emp: ["Arjun Kapoor", "EMP-1105"], hr: ["Priya Nair", "EMP-1003"], fin: ["Kabir Shah", "EMP-1008"], admin: ["Aarav Mehta", "EMP-1001"] };
+const WHO = { mgr: ["Sneha Rao", "EMP-1029"], emp: ["Arjun Kapoor", "EMP-1105"], hr: ["Priya Nair", "EMP-1003"], fin: ["Kabir Shah", "EMP-1008"], admin: ["Aarav Mehta", "EMP-1001"] };
 const HOME = { emp: "dashboard/employee.html", hr: "dashboard/hr.html", fin: "dashboard/finance.html", admin: "dashboard/admin.html" };
 const sleep = (t, ms = 350) => t.waitForTimeout(ms);
 async function make(who, { width = 1440, height = 900, theme = "light", side = null, init = null } = {}) {
@@ -202,7 +204,50 @@ if (ONLY.includes("R")) {
     check("R17", "a pointer that comes to rest on another icon after moving toward the panel gets that icon's panel, and keeps it", j(rest) === j(["pay"]) && j(restLate) === j(["pay"]), j({ rest, restLate }));
     await a.ctx.close();
   }
+  {   // POLISH-2 F: a click on an icon whose panel pointing opened keeps it open; a click on one a click opened closes it
+    const a = await make("admin", { width: 1440 }); await go(a, HOME.admin, 1200);
+    const isOpen = (k) => a.t.evaluate((k) => document.getElementById(`rail-fly-${k}`)?.hidden === false, k);
+    const b = await a.t.locator("#rail-btn-time").boundingBox(), at = [b.x + b.width / 2, b.y + b.height / 2];
+    await a.t.mouse.move(...at); await sleep(a.t, 250); const hovered = await isOpen("time");
+    await a.t.mouse.down(); await a.t.mouse.up(); await sleep(a.t, 250); const kept = await isOpen("time");
+    await a.t.mouse.move(900, 600); await sleep(a.t, 700); const stays = await isOpen("time");
+    check("R18", "a click on an icon whose panel was opened by pointing keeps it open (and it stays when the pointer leaves, as any clicked panel)", hovered && kept && stays, j({ hovered, kept, stays }));
+    await a.t.mouse.move(...at); await a.t.mouse.down(); await a.t.mouse.up(); await sleep(a.t, 250); const shut = !(await isOpen("time"));
+    // opened by a click alone (the keyboard's focus stays off it: dispatched with no pointer over the icon)
+    await a.t.mouse.move(900, 600); await sleep(a.t, 400);
+    const byClick = async () => { await a.t.evaluate(() => document.getElementById("rail-btn-pay").click()); await sleep(a.t, 200); return isOpen("pay"); };
+    const on = await byClick(), off = !(await byClick());
+    check("R19", "a click on an icon whose panel was opened by a click closes it", shut && on && off, j({ shut, on, off }));
+    await a.ctx.close();
+  }
   await e.ctx.close();
+}
+
+// ---------------------------------------------------------------- C. sidebar consistency ----------------------------------------------------------------
+if (ONLY.includes("C")) {
+  console.log("\n--- C. Every sidebar section by one rule (POLISH-2 F) ---");
+  for (const [who, page] of [["admin", HOME.admin], ["hr", HOME.hr], ["fin", HOME.fin], ["mgr", HOME.emp], ["emp", HOME.emp]]) {
+    const n = await make(who, { side: "expanded" }); await go(n, page, 1200);
+    const s = await n.t.evaluate(() => [...document.querySelectorAll("#sidebar__nav > .nav__section:not(.nav__pinned)")].map((x) => { const btn = x.querySelector("button.nav__fold"), row = x.querySelector(".nav__item"), cs = getComputedStyle(row);
+      return { g: x.dataset.group, links: x.querySelectorAll("a.nav__item").length, heading: Boolean(x.querySelector(".nav__group-title")), chevron: Boolean(btn?.querySelector("svg.icon")), exp: btn?.getAttribute("aria-expanded") ?? null, shut: "folded" in x.dataset,
+        text: row.querySelector(".nav__label").textContent, icon: Boolean(row.querySelector("svg.icon")), tab: row.tabIndex, look: x.querySelectorAll("a.nav__item").length === 1 || !("folded" in x.dataset) ? [Math.round(row.getBoundingClientRect().height), cs.fontSize, cs.paddingLeft].join() : null }; }));
+    const many = s.filter((x) => x.links > 1), one = s.filter((x) => x.links === 1), looks = [...new Set(s.map((x) => x.look).filter(Boolean))];
+    check(`C1.${who}`, `${who}: ${many.length} sections of two pages or more, each a heading with the chevron, open or shut as it says`, many.length > 2 && many.every((x) => x.heading && x.chevron && (x.exp === "true") === !x.shut), j(many.filter((x) => !(x.heading && x.chevron))));
+    check(`C2.${who}`, `${who}: ${one.length} one-page sections (${one.map((x) => x.g).join(", ") || "none"}), each one link under the section's name with an icon, no heading, the other rows' size`, one.every((x) => !x.heading && !x.chevron && x.text === x.g && x.icon && x.tab === 0) && looks.length === 1, j({ one, looks }));
+    if (who === "admin") {   // Home folds too, and opens again on its own page; a one-page section shows its page and takes the keyboard
+      const home = () => n.t.evaluate(() => document.querySelector('#sidebar__nav [data-group="Home"] .nav__fold').getAttribute("aria-expanded"));
+      const h0 = await home(); await n.t.click('#sidebar__nav [data-group="Home"] .nav__fold'); await sleep(n.t, 200); const h1 = await home();
+      await n.t.focus('#sidebar__nav [data-group="Masters"] a.nav__item'); await n.t.keyboard.press("Enter"); await sleep(n.t, 900);
+      const m = await n.t.evaluate(() => { const a = document.querySelector('#sidebar__nav [data-group="Masters"] a.nav__item'); return { at: location.pathname, cur: a.getAttribute("aria-current"), on: a.classList.contains("is-active") }; }), h2 = await home();
+      await go(n, HOME.admin, 900); const h3 = await home();
+      check("C3", "Home starts open, folds by its heading, stays folded on another page and opens again on its own; Masters opens by the keyboard and shows it is the current page", h0 === "true" && h1 === "false" && h2 === "false" && h3 === "true" && /master-data\.html$/.test(m.at) && m.cur === "page" && m.on, j({ h0, h1, h2, h3, m }));
+    }
+    const r = await make(who); await go(r, page, 1200);
+    const f = await r.t.evaluate(() => [...document.querySelectorAll(".rail-fly__group")].map((x) => ({ fly: x.closest(".rail-fly").id, g: x.dataset.group, links: [...x.querySelectorAll("a.nav__item")].map((l) => l.querySelector(".nav__label").textContent), heading: Boolean(x.querySelector(".rail-fly__head")) })));
+    const total = (g) => s.find((x) => x.g === g)?.links ?? 0;
+    check(`C4.${who}`, `${who}: in the rail's panels a one-page section is one link under its name, and no lone link has a heading`, f.length > 3 && f.every((x) => x.links.length > 1 || (!x.heading && (total(x.g) > 1 || x.links[0] === x.g))), j(f.filter((x) => x.links.length === 1)));
+    await r.ctx.close(); await n.ctx.close();
+  }
 }
 
 // ---------------------------------------------------------------- I. icons ----------------------------------------------------------------

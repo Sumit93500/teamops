@@ -190,12 +190,12 @@ if (ONLY.includes("S")) {
   check("S2", "People: Directory, Org chart, Recruitment, Onboarding, Exit, Letters, Performance, Import employees, Import history (as the Admin sees them)", (G.People ?? []).every((l) => /Directory|Org chart|Recruit|Onboarding|Exit|Letters|Performance|Import employees|Import history/.test(l)) && /Directory/.test(G.People?.[0] ?? ""), j(G.People));
   check("S3", "Company: Announcements, Recognition, Engagement, Policies, Learning", j(G.Company) === j(["Announcements", "Recognition", "Engagement", "Policies", "Learning"]), j(G.Company));
   check("S4", "Help: Help, Helpdesk, About", (G.Help ?? []).length === 3 && G.Help[0] === "Help" && G.Help[2] === "About" && /Helpdesk/.test(G.Help[1]), j(G.Help));
-  check("S5", "Me says \"My documents\"; Time says \"Office locations\" (Masters keeps its Offices list: a different route)", (G.Me ?? []).includes("My documents") && !(G.Me ?? []).includes("Documents") && (G.Time ?? []).includes("Office locations") && j(G.Masters) === j(["All masters"]) /* POLISH-1 (D7): Masters shows only the hub; was includes("Offices") */, j({ me: G.Me, time: G.Time, masters: G.Masters }));
+  check("S5", "Me says \"My documents\"; Time says \"Office locations\" (Masters keeps its Offices list: a different route)", (G.Me ?? []).includes("My documents") && !(G.Me ?? []).includes("Documents") && (G.Time ?? []).includes("Office locations") && j(G.Masters) === j(["Masters"]) /* POLISH-2 F sidebar consistency: the one-page section's link has the section's name; was "All masters" */ /* POLISH-1 (D7): Masters shows only the hub; was includes("Offices") */, j({ me: G.Me, time: G.Time, masters: G.Masters }));
   const hrefs = await n.t.evaluate(() => ({ time: document.querySelector('.nav__section[data-group="Time"] .nav__item[data-label="Office locations"]')?.getAttribute("href"), masters: document.querySelector('.nav__section[data-group="Masters"] .nav__item[data-label="Offices"]')?.getAttribute("href") }));
   check("S6", "the two Offices links are different routes (the map, the master list's own page: RD2-fix)", hrefs.time === "/pages/company/offices.html" && !hrefs.masters /* POLISH-1 (D7): the Offices list opens from the hub (rd2fix M1), not the sidebar */, j(hrefs));
   // RD2-fix: RT3's accordion again (RD2 had every group open, folds kept per person): on a Home page every group is shut but Home; a heading
   // opens its group and shuts the others; the group of the page shown opens by itself; on a Home page the one last opened by hand, per person
-  const st = () => n.t.evaluate(() => ({ open: [...document.querySelectorAll("#sidebar__nav button.nav__fold")].filter((b) => b.getAttribute("aria-expanded") === "true").map((b) => b.closest(".nav__section").dataset.group),
+  const st = () => n.t.evaluate(() => ({ open: [...document.querySelectorAll('#sidebar__nav .nav__section:not([data-group="Home"]) button.nav__fold')].filter((b) => b.getAttribute("aria-expanded") === "true").map((b) => b.closest(".nav__section").dataset.group),
     shown: getComputedStyle(document.querySelector('.nav__section[data-group="Pay"] .nav__items')).display, stored: localStorage.getItem("officeos:nav-open:EMP-1001") }));
   const s0 = await st();
   await n.t.click('.nav__section[data-group="Pay"] .nav__fold'); await sleep(n.t, 250);
@@ -209,11 +209,11 @@ if (ONLY.includes("S")) {
   check("S9", "back on a Home page the group last opened by hand is open again (RD2-fix)", j(s3.open) === j(["Pay"]), j(s3));
   const sibling = await make("hr");
   await go(sibling, "dashboard/hr.html", 900);
-  const other = await sibling.t.evaluate(() => [...document.querySelectorAll("#sidebar__nav button.nav__fold")].filter((b) => b.getAttribute("aria-expanded") === "true").length);
+  const other = await sibling.t.evaluate(() => [...document.querySelectorAll('#sidebar__nav .nav__section:not([data-group="Home"]) button.nav__fold')].filter((b) => b.getAttribute("aria-expanded") === "true").length);
   check("S10", "another person's sidebar is not changed by it: on their dashboard no group is open (RD2-fix)", other === 0, other);
   await sibling.ctx.close();
-  const home = await n.t.evaluate(() => document.querySelector('.nav__section[data-group="Home"] .nav__fold') === null);
-  check("S11", "Home (the top group) has no fold", home);
+  const home = await n.t.evaluate(() => document.querySelector('.nav__section[data-group="Home"] .nav__fold')?.getAttribute("aria-expanded"));
+  check("S11", "Home (the top group) has a fold like the others, open on its own page (POLISH-2 F sidebar consistency; was no fold)", home === "true", home);
   await n.ctx.close();
 }
 

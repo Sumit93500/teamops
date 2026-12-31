@@ -300,7 +300,7 @@ if (ONLY.includes("M")) {
     check(`M1.${who}`, `${who}: the groups, in module order (${groupsRD2.length})`, j(g.map((x) => x.group)) === j(groupsRD2), j(g.map((x) => x.group)));
     check(`M2.${who}`, `${who}: exactly the ${want.links.length} pages the sidebar offered before the regrouping (none lost, none added)`, j(pages) === j(want.links),
       j({ lost: want.links.filter((h) => !pages.includes(h)), added: pages.filter((h) => !want.links.includes(h)) }));
-    check(`M3.${who}`, `${who}: no empty group is drawn; Home first, fixed open with no fold button`, g.every((x) => x.items.length > 0) && g[0].group === "Home" && g[0].fixed && !g[0].fold && g.slice(1).every((x) => !x.fixed) /* RD2-fix: RT3's rule again (RD1: no fold button anywhere) */,
+    check(`M3.${who}`, `${who}: no empty group is drawn; Home first; every group of two pages or more has a fold, a one-page group none (POLISH-2 F sidebar consistency; was Home fixed open with no fold)`, g.every((x) => x.items.length > 0) && g[0].group === "Home" && g[0].fixed && g.every((x) => x.fold === (x.items.length > 1)) && g.slice(1).every((x) => !x.fixed) /* RD2-fix: RT3's rule again (RD1: no fold button anywhere) */,
       j(g.map((x) => [x.group, x.items.length, x.fixed, x.fold])));
     check(`M4.${who}`, `${who}: no group has a colour of its own (RD1: no per-module colours; RT3: no two neighbours alike)`, g.every((x) => x.colour === null), j(g.map((x) => [x.group, x.dom, x.colour])));
     if (who === "admin" || who === "hr") {
@@ -308,7 +308,7 @@ if (ONLY.includes("M")) {
       await n.t.goto(N + "/pages/system/master-data.html"); await n.t.waitForLoadState("load"); await settle(n.t, 600);
       const lists = [...new Set(await n.t.evaluate((re) => [...document.querySelectorAll("#main a[href]")].map((a) => new RegExp(re).exec(a.getAttribute("href"))?.[1]).filter(Boolean), LIST_PAGE.source))];
       check(`M5.${who}`, `${who}: Masters holds All masters only (POLISH-1 D7: the 17 lists left the sidebar); the hub page links every list (17) to its own page`,
-        Boolean(m) && m.items.length === 1 && m.items[0].href === MASTERS[0] && m.items[0].label === "All masters" && lists.length === 17, j({ items: m?.items, lists }));
+        Boolean(m) && m.items.length === 1 && m.items[0].href === MASTERS[0] && m.items[0].label === "Masters" /* POLISH-2 F sidebar consistency; was "All masters" */ && lists.length === 17, j({ items: m?.items, lists }));
       if (who === "admin") {
         let opened = 0, bad = [];
         await n.t.goto(N + "/pages/system/master-data.html"); await n.t.waitForLoadState("load"); await settle(n.t, 600);   // the Masters group opens on its own page

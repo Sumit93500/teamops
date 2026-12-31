@@ -30,7 +30,9 @@ const REST_MS = 100;          // CI-FIX: an icon crossed on the way to the panel
 
 const Svg = ({ d }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
-// the rail's sections for this person: [{ key, label, icon, parts: [{ group, items, more }] }]
+// the rail's sections for this person: [{ key, label, icon, parts: [{ group, items, more, one, lone }] }]
+// POLISH-2 F (sidebar consistency): one = the person reaches exactly one page of that section: one link under the section's name, no heading;
+// lone = one link in this panel, no heading either (More's last page of a longer section keeps its own name)
 export function railSections(sections, roleKey, iconOf) {
   const byName = new Map(sections.map((s) => [s.group.group, s]));
   const placed = new Set(RAIL.flatMap((r) => r.groups));
@@ -49,6 +51,7 @@ export function railSections(sections, roleKey, iconOf) {
     }
   }
   if (overflow.length) out.push({ key: "more", label: "More", icon: MORE_ICON, parts: overflow.map((p) => ({ ...p, more: 0 })) });
+  out.forEach((s) => s.parts.forEach((p) => { p.lone = p.items.length === 1; p.one = p.lone && byName.get(p.group).items.length === 1; }));
   return out;
 }
 
@@ -81,16 +84,16 @@ function Flyout({ sec, open, swap, btn, activeHref, hrefOf, countOf, iconOfItem,
       {sec.parts.map((p) => {
         return (
           <div className="rail-fly__group nav__section" data-group={p.group} key={p.group}>
-            {(sec.parts.length > 1 || p.group !== sec.label) && <p className="rail-fly__head nav__group-title">{p.group}</p>}
-            <div className="nav__items" role="group" aria-label={p.group}>
+            {!p.lone && (sec.parts.length > 1 || p.group !== sec.label) && <p className="rail-fly__head nav__group-title">{p.group}</p>}
+            <div className="nav__items" role={p.lone ? undefined : "group"} aria-label={p.lone ? undefined : p.group}>
               {p.items.map((item, i) => {
-                const href = hrefOf(item), active = href === activeHref, count = countOf(item);
+                const href = hrefOf(item), active = href === activeHref, count = countOf(item), label = p.one ? p.group : item.label;
                 return (
                   <div className="nav__row" key={href}>
-                    <Link className={`nav__item rail-fly__item${active ? " is-active" : ""}${count ? " has-count" : ""}`} to={pageUrl(href)} data-label={item.label}
-                      aria-current={active ? "page" : undefined} aria-label={count ? `${item.label} ${count}` : undefined} data-count-waiting={item.countWaiting ? "" : undefined}
+                    <Link className={`nav__item rail-fly__item${active ? " is-active" : ""}${count ? " has-count" : ""}`} to={pageUrl(href)} data-label={label}
+                      aria-current={active ? "page" : undefined} aria-label={count ? `${label} ${count}` : undefined} data-count-waiting={item.countWaiting ? "" : undefined}
                       onClick={() => onClose(false)}>
-                      <Svg d={iconOfItem(item)} /><span className="nav__label">{item.label}</span>{count && <span className="nav__count">{count}</span>}
+                      <Svg d={iconOfItem(item)} /><span className="nav__label">{label}</span>{count && <span className="nav__count">{count}</span>}
                     </Link>
                   </div>
                 );
@@ -148,7 +151,7 @@ function RailSection({ sec, open, swap, setOpen, openKey, intent, inTri, heading
     <li className={`rail__item${current ? " is-current" : ""}${open ? " is-open" : ""}`} data-rail={sec.key}>
       <button type="button" ref={btn} className="rail__btn" id={`rail-btn-${sec.key}`} aria-expanded={String(open)} aria-controls={`rail-fly-${sec.key}`}
         aria-label={count ? `${sec.label}, ${count} waiting` : sec.label} data-label={sec.label} aria-current={current ? "true" : undefined}
-        onClick={() => (open ? close(false) : (byHover.current = false, show(false)))}
+        onClick={() => { if (open && byHover.current) { window.clearTimeout(timer.current); byHover.current = false; } else if (open) close(false); else { byHover.current = false; show(false); } }}/* POLISH-2 F: a click on a panel that pointing opened keeps it (it is now opened by a click); a click on one a click opened closes it */
         onKeyDown={(e) => { if (e.key === "ArrowRight" || ((e.key === "Enter" || e.key === " ") && !open)) { e.preventDefault(); byHover.current = false; show(true); } }}
         onPointerEnter={(e) => { if (e.pointerType === "mouse") { intent.current.last = { x: e.clientX, y: e.clientY }; hover(true); } }}
         onBlur={() => { if (btn.current) delete btn.current.dataset.quiet; }}

@@ -107,11 +107,11 @@ if (ONLY.includes("N")) {
   }
   await go(n, LANDING.emp, "emp");
   const home = await n.t.evaluate(() => [...document.querySelectorAll('[data-group="Home"] .nav__item')].map((a) => a.textContent.trim()));
-  check("N2", "Home: Dashboard and My to-do (no Approvals for someone with none); fixed open, with no fold button", j(home) === j(["Dashboard", "My to-do"]) && !(await n.t.$('[data-group="Home"] .nav__group-fold, [data-group="Home"] button.nav__fold' /* RD2-fix: today's fold heading too */)), j(home));
+  check("N2", "Home: Dashboard and My to-do (no Approvals for someone with none); open, with a fold button (POLISH-2 F sidebar consistency; was none)", j(home) === j(["Dashboard", "My to-do"]) && Boolean(await n.t.$('[data-group="Home"] .nav__group-fold, [data-group="Home"] button.nav__fold' /* RD2-fix: today's fold heading too */)), j(home));
   // RD2-fix: RT3's accordion again (RD1 had every group open), as at 6c48a6b: one group open, Home fixed open apart; the page's own group opens on
   // arrival, and on a Home page the group the person last opened by hand opens, kept per person ("officeos:nav-open:<employee id>")
   const FOLD = "button.nav__fold";   // today's fold heading (RT3: .nav__group-fold)
-  const state = () => n.t.evaluate((f) => Object.fromEntries([...document.querySelectorAll("#sidebar__nav .nav__section")].filter((s) => s.querySelector(f)).map((s) => [s.dataset.group, s.querySelector(f).getAttribute("aria-expanded") === "true"])), FOLD);
+  const state = () => n.t.evaluate((f) => Object.fromEntries([...document.querySelectorAll("#sidebar__nav .nav__section")].filter((s) => s.dataset.group !== "Home" /* POLISH-2 F sidebar consistency: Home folds outside the accordion */ && s.querySelector(f)).map((s) => [s.dataset.group, s.querySelector(f).getAttribute("aria-expanded") === "true"])), FOLD);
   const heading = (g) => n.t.locator(`[data-group="${g}"] ${FOLD}`).click().then(() => sleep(n.t, 200));
   const opened = (s) => Object.keys(s).filter((g) => s[g]);
   const s0 = await state();
