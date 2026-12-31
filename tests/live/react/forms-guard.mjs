@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-export const SHARED_SHEETS = ["components/ds.css", "components/components.css", "design/fin.css", "design/rt1.css", "design/rt2.css", "design/tokens.css", "design/forms.css", "design/motion.css", "design/prefs.css", "design/surface.css", "design/rd1.css", "design/rd2.css"];   // RD2: the redesign's two sheets are shared too (rd2.css styles the one dropdown and the native date / time / number boxes)
+export const SHARED_SHEETS = ["components/ds.css", "components/components.css", "design/fin.css", "design/rt1.css", "design/rt2.css", "design/tokens.css", "design/forms.css", "design/motion.css", "design/prefs.css", "design/surface.css", ...["tokens", "shell", "tabs", "kit", "admin-home", "motion-widths", "old-colours"].map((x) => `design/rd1/${x}.css`) /* POLISH-2 B: rd1.css is split; its parts stay shared */, "design/rd1.css", "design/rd2.css"];   // RD2: the redesign's two sheets are shared too (rd2.css styles the one dropdown and the native date / time / number boxes)
 // the shared variants of a shared component (not a page's): the Modal's phone sheet, the large select field, the round search field
 export const SHARED_VARIANTS = [/^\.modal--phone-sheet /, /^\.ds-select-field \.ds-control/, /^\.input--search, \.ds-field--search \.ds-control$/];
 const PART = /\.(modal__dialog|modal__body|modal__header|modal__footer|ds-control|input|select|textarea)\b(?![-_])/;

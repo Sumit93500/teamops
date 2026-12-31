@@ -1,0 +1,85 @@
+/* RD1: the redesign foundation (design-ref/*.html and *.png are the spec, with sample data only). Imported LAST (main.jsx), so these
+   rules win over the older layers at equal specificity. The look: calm. Neutral surfaces, one accent, used for primary actions and
+   the current place only. No per-module colours: every --dom-* is neutral here.
+   The accent is the person's (design/accent.js puts --ds-primary, --ds-primary-ink, --ds-on-primary ... inline on <html>), so it is
+   never written here; the shell reads it as
+     --ac    the accent (a primary button's fill, the current item's bar)
+     --act   text on the accent (4.5:1 or more for all 6 accents, light and dark: notes/rd1-wip/contrast.txt)
+     --tint  the accent's 12% wash on a card (the current item); its text is the accent ink (4.5:1 or more)
+   Status colours: --ok --wa --info --bad --lv mark things (3:1 or more); their -ink twins carry words (4.5:1 or more); -soft fills. */
+
+/* ---------- tokens: light ---------- */
+:root {
+  --bg0: #f3f5f7; --bg: color-mix(in srgb, var(--ds-primary) 5%, var(--bg0)); --card: #ffffff; --tx: #13171d; --tx2: #4a5361; --mut: #5f6671; --ctl: #828a97; --ln: #e2e6ec; --chip: #edf0f4;
+  --sh: 0 1px 2px #0000000a, 0 14px 30px -22px #0000002a;
+  --ok: #2e9b6d; --ok-ink: #257b57; --ok-soft: #e6f3ed;
+  --wa: #bf7a19; --wa-ink: #986114; --wa-soft: #f7efe3;
+  --info: #3b6fe0; --info-ink: #335fc0; --info-soft: #e7eefb;
+  --bad: #d4492f; --bad-ink: #bb4129; --bad-soft: #fae9e6;
+  --lv: #8a63d2; --lv-ink: #7c59bd; --lv-soft: #f1ecfa;
+  --mut-ink: var(--tx2);
+  --on-info: #ffffff;   /* RD2: words on an --info fill (the phone bar's count) */
+  --ac: var(--ds-primary); --act: var(--ds-on-primary); --ac-ink: var(--ds-primary-ink);
+  --tint: color-mix(in srgb, var(--ds-primary) 12%, var(--card));
+  --rd-ease: cubic-bezier(0.2, 0.7, 0.2, 1); --rd-hover: 180ms; --stagger: 40ms;
+  /* RD2 (addendum): light mode's touch of colour, every one from the accent (dark sets its old values below) */
+  --side-bg: color-mix(in srgb, var(--ds-primary) 6%, var(--card)); --side-hover: color-mix(in srgb, var(--ds-primary) 9%, var(--card));
+  --page-wash: color-mix(in srgb, var(--ds-primary) 11%, transparent); --tint-strong: color-mix(in srgb, var(--ds-primary) 17%, var(--card));
+  --head-tx: color-mix(in srgb, var(--ds-primary-ink) 62%, var(--mut)); --icon-tx: color-mix(in srgb, var(--ds-primary-ink) 55%, var(--tx2)); --name-tx: var(--ds-primary-ink);
+
+  --ds-bg: var(--bg); --ds-surface-1: var(--card); --ds-surface-2: #f8f9fb; --ds-surface-3: var(--chip);
+  --ds-border: var(--ln); --ds-border-strong: #cfd5dd; --ds-border-control: var(--ctl);
+  --ds-text: var(--tx); --ds-text-2: var(--tx2); --ds-text-3: var(--mut);
+  --ds-success: var(--ok-ink); --ds-success-soft: var(--ok-soft);
+  --ds-warning: var(--wa-ink); --ds-warning-soft: var(--wa-soft);
+  --ds-danger: var(--bad-ink); --ds-danger-soft: var(--bad-soft);
+  --ds-info: var(--info-ink); --ds-info-soft: var(--info-soft);
+  --ds-accent: var(--ds-border-strong);   /* the old terracotta decoration: neutral now */
+  --ds-cream: var(--card); --ds-cream-ink: var(--tx);
+  --ds-elev-1: 0 1px 2px #0000000a, 0 14px 30px -22px #0000002a;
+  --ds-elev-2: 0 2px 6px #0000000f, 0 20px 36px -22px #00000033;
+  --ds-elev-3: 0 12px 28px #0000001f, 0 32px 64px -24px #00000033;
+  --ds-highlight: 0 0 0 0 transparent;
+  --ds-chart-grid: var(--ln); --ds-map-none: var(--chip);
+  --color-bg: var(--bg); --color-surface: var(--card); --color-surface-hover: var(--chip); --color-border: var(--ln);
+  --color-text: var(--tx); --color-text-muted: var(--tx2);
+  --color-success: var(--ok-ink); --color-success-soft: var(--ok-soft); --color-warning: var(--wa-ink); --color-warning-soft: var(--wa-soft);
+  --color-danger: var(--bad-ink); --color-danger-soft: var(--bad-soft); --color-info: var(--info-ink); --color-info-soft: var(--info-soft);
+}
+/* ---------- tokens: dark ---------- */
+:root[data-theme="dark"] {
+  --bg: #0c0f13; --card: #14181e;
+  --side-bg: var(--card); --side-hover: var(--chip); --page-wash: color-mix(in srgb, var(--ds-primary) 7%, transparent); --tint-strong: var(--tint);
+  --head-tx: var(--mut); --icon-tx: var(--tx2); --name-tx: var(--tx);   /* RD2: dark stays exactly as RD1 drew it */
+  --tx: #eef1f6; --tx2: #b3bac7; --mut: #858d9d; --ctl: #656e7d; --ln: #242b35; --chip: #1d2430;
+  --sh: 0 1px 2px #00000040, 0 14px 30px -22px #000000a0;
+  --ok: #43c58d; --ok-ink: #43c58d; --ok-soft: #1c3430;
+  --wa: #eba73d; --wa-ink: #eba73d; --wa-soft: #362f23;
+  --info: #6b97ff; --info-ink: #6b97ff; --info-soft: #222c42;
+  --bad: #f0725a; --bad-ink: #f0725a; --bad-soft: #372628;
+  --lv: #b394f0; --lv-ink: #b394f0; --lv-soft: #2d2c40;
+  --on-info: var(--card);
+  --ds-surface-2: #11151a; --ds-border-strong: #333c48;
+  --ds-elev-1: 0 1px 2px #00000040, 0 14px 30px -22px #000000a0;
+  --ds-elev-2: 0 2px 6px #00000050, 0 20px 36px -22px #000000b0;
+  --ds-elev-3: 0 12px 28px #00000066, 0 32px 64px -24px #000000b0;
+}
+/* no per-module colours: every domain colour is the same calm neutral (the old pages' tiles, chips and icons) */
+:root, :root[data-theme="dark"], :root[data-accent-near] {
+  --dom-accent: var(--tx2); --dom-access: var(--tx2); --dom-alert: var(--tx2); --dom-approvals: var(--tx2); --dom-attendance: var(--tx2);
+  --dom-desk: var(--tx2); --dom-growth: var(--tx2); --dom-it: var(--tx2); --dom-leave: var(--tx2); --dom-money: var(--tx2); --dom-neutral: var(--tx2);
+  --dom-people: var(--tx2); --dom-roster: var(--tx2); --dom-stock: var(--tx2); --dom-system: var(--tx2); --dom-tasks: var(--tx2);
+  --dom-accent-soft: var(--chip); --dom-access-soft: var(--chip); --dom-alert-soft: var(--chip); --dom-approvals-soft: var(--chip); --dom-attendance-soft: var(--chip);
+  --dom-desk-soft: var(--chip); --dom-growth-soft: var(--chip); --dom-it-soft: var(--chip); --dom-leave-soft: var(--chip); --dom-money-soft: var(--chip); --dom-neutral-soft: var(--chip);
+  --dom-people-soft: var(--chip); --dom-roster-soft: var(--chip); --dom-stock-soft: var(--chip); --dom-system-soft: var(--chip); --dom-tasks-soft: var(--chip);
+  --dom-accent-ink: var(--tx2); --dom-access-ink: var(--tx2); --dom-alert-ink: var(--tx2); --dom-approvals-ink: var(--tx2); --dom-attendance-ink: var(--tx2);
+  --dom-desk-ink: var(--tx2); --dom-growth-ink: var(--tx2); --dom-it-ink: var(--tx2); --dom-leave-ink: var(--tx2); --dom-money-ink: var(--tx2); --dom-neutral-ink: var(--tx2);
+  --dom-people-ink: var(--tx2); --dom-roster-ink: var(--tx2); --dom-stock-ink: var(--tx2); --dom-system-ink: var(--tx2); --dom-tasks-ink: var(--tx2);
+  --page-dom: var(--tx2); --page-dom-soft: var(--chip); --page-dom-ink: var(--tx2);
+}
+@media (prefers-reduced-motion: reduce) { :root { --stagger: 0ms; --rd-hover: 0ms; } }
+html[data-motion="reduce"], html[data-motion="off"] { --stagger: 0ms; --rd-hover: 0ms; }
+
+html body, :root[data-theme="dark"] body { background: var(--bg); background-image: none; color: var(--tx); }
+.main { background: linear-gradient(180deg, color-mix(in srgb, var(--ac) 7%, transparent), transparent 300px) no-repeat; }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

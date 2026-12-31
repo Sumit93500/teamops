@@ -1,0 +1,153 @@
+/* ---------- the shell: 252 px wide, a 76 px rail (above 820 px), the drawer at 820 and below ---------- */
+html[data-nav-wide] { --sidebar-width: 252px; }
+@media (min-width: 821px) { html[data-nav-drawn]:not([data-nav-wide]), html[data-nav-pending]:not([data-nav-wide]) { --sidebar-width: 76px; } }
+
+/* ---------- the sidebar, full (and the drawer) ---------- */
+#sidebar.sidebar--rd1 { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 16px 14px 12px; background: var(--card); color: var(--tx2);
+  box-shadow: 1px 0 0 var(--ln); scrollbar-width: thin; scrollbar-color: var(--ln) transparent; }
+#sidebar.sidebar--rd1 .sidebar__head { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 2px 4px 14px; }
+#sidebar.sidebar--rd1 .sidebar__brand { flex: 1; display: flex; align-items: center; gap: 11px; min-width: 0; margin: 0; padding: 0; font-size: 15px; color: var(--tx); text-decoration: none; border-radius: 10px; }
+#sidebar.sidebar--rd1 .sidebar__logo, #sidebar.sidebar--rd1 .brand-mark { flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--ac); color: var(--act); box-shadow: none; font-size: 15px; font-weight: 800; }
+#sidebar.sidebar--rd1 .brand-mark--img { background: var(--card); box-shadow: inset 0 0 0 1px var(--ln); }
+#sidebar.sidebar--rd1 .sidebar__brand-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+#sidebar.sidebar--rd1 .sidebar__brand-name { position: static; width: auto; height: auto; clip-path: none; font-size: 15px; font-weight: 650; color: var(--tx); white-space: normal; overflow: visible; overflow-wrap: normal; }   /* a long company name wraps whole, never cut */
+#sidebar.sidebar--rd1 .sidebar__site { font-size: 12px; font-weight: 500; color: var(--mut); white-space: normal; overflow: visible; overflow-wrap: normal; }
+#sidebar.sidebar--rd1 .sidebar__toggle { flex: none; width: 26px; height: 26px; margin: 0; border: 1px solid var(--ln); border-radius: 8px; background: var(--card); color: var(--mut);
+  transition: color var(--rd-hover) ease, border-color var(--rd-hover) ease, background-color var(--rd-hover) ease; }
+#sidebar.sidebar--rd1 .sidebar__toggle .icon { width: 14px; height: 14px; }
+#sidebar.sidebar--rd1 .sidebar__toggle:hover { background: var(--chip); color: var(--tx); border-color: var(--ctl); }
+#sidebar.sidebar--rd1 :focus-visible { outline: 2px solid var(--ds-focus-color, var(--ac)); outline-offset: 2px; }
+
+/* the finder: "Jump to…" and its key */
+#sidebar.sidebar--rd1 .nav__find { margin: 0 0 10px; }
+#sidebar.sidebar--rd1 .nav__find-box { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px 0 11px; border: 1px solid var(--ln); border-radius: 10px; background: color-mix(in srgb, var(--chip) 55%, var(--card)); color: var(--mut);
+  transition: border-color var(--rd-hover) ease; }
+#sidebar.sidebar--rd1 .nav__find-box:focus-within { border-color: var(--ac); }
+#sidebar.sidebar--rd1 .nav__find-box input { flex: 1; min-width: 0; border: 0; background: none; color: var(--tx); font: inherit; font-size: 13px; outline: 0; }
+#sidebar.sidebar--rd1 .nav__find-box input::placeholder { color: var(--mut); opacity: 1; }
+#sidebar.sidebar--rd1 .nav__find-key { flex: none; padding: 1px 6px; border: 1px solid var(--ln); border-radius: 5px; background: var(--card); color: var(--mut); font: 600 11px/1.4 var(--font-sans, Inter, sans-serif); }
+
+/* groups: flat headings, every item visible */
+#sidebar.sidebar--rd1 .sidebar__nav { display: flex; flex-direction: column; align-items: stretch; gap: 0; max-height: none; overflow: visible; }
+#sidebar.sidebar--rd1 .nav__section { display: block; padding: 0; margin: 0; }
+#sidebar.sidebar--rd1 .nav__group-title { display: block; margin: 0; padding: 14px 10px 6px; font-size: 11px; font-weight: 650; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mut); background: none; }
+#sidebar.sidebar--rd1 .nav__section:first-child .nav__group-title { padding-top: 6px; }
+#sidebar.sidebar--rd1 .nav__items { display: flex; flex-direction: column; gap: 1px; }
+#sidebar.sidebar--rd1 .nav__row { position: relative; }
+/* RT2's star (kept): shown on the row's hover or focus, and while pinned; the label makes room for it */
+#sidebar.sidebar--rd1 .nav__row > .nav__item:has(+ .nav__star) { padding-right: 38px; }
+#sidebar.sidebar--rd1 .nav__star { right: 5px; width: 28px; height: 28px; border-radius: 8px; color: var(--mut); background: none; }
+#sidebar.sidebar--rd1 .nav__star:hover { background: var(--chip); color: var(--tx); }
+#sidebar.sidebar--rd1 .nav__star.is-on { color: var(--ac-ink); }
+#sidebar.sidebar--rd1 .nav__item { position: relative; display: flex; align-items: center; gap: 12px; width: auto; height: auto; min-height: 35px; padding: 7px 10px; border-radius: 9px;
+  background: none; box-shadow: none; color: var(--tx2); font-size: 14.5px; font-weight: 500; line-height: 1.2; text-decoration: none; white-space: normal;   /* a long label wraps to a second line */
+  transition: background-color var(--rd-hover) ease, color var(--rd-hover) ease; }
+#sidebar.sidebar--rd1 .nav__item .icon { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: var(--tx2); }
+#sidebar.sidebar--rd1 .nav__label { flex: 1; min-width: 0; overflow: visible; overflow-wrap: normal; }
+#sidebar.sidebar--rd1 .nav__item:hover { background: var(--chip); color: var(--tx); }
+#sidebar.sidebar--rd1 .nav__item.is-active { background: var(--tint); color: var(--ac-ink); font-weight: 650; }
+#sidebar.sidebar--rd1 .nav__item.is-active .icon { color: var(--ac-ink); }
+#sidebar.sidebar--rd1 .nav__item.is-active::after { content: ""; position: absolute; left: -14px; top: 6px; bottom: 6px; width: 3.5px; border-radius: 0 3px 3px 0; background: var(--ac); }
+#sidebar.sidebar--rd1 .nav__count { position: static; flex: none; display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin: 0 0 0 auto; padding: 0 6px; border-radius: 99px;
+  background: var(--chip); color: var(--tx2); font-size: 11px; font-weight: 700; line-height: 1; }
+#sidebar.sidebar--rd1 .nav__item[data-count-waiting] .nav__count { background: var(--ac); color: var(--act); }
+#sidebar.sidebar--rd1 .nav__item--recent { font-size: 13.5px; }
+#sidebar.sidebar--rd1 .nav__item--recent .icon { width: 16px; height: 16px; color: var(--mut); }
+
+/* the older drawer and flyout rules (bullets, hidden icons, indents, lines between) do not apply to these flat groups */
+#sidebar.sidebar--rd1 .nav__row { display: block; padding-left: 0; }
+#sidebar.sidebar--rd1 .nav__item { margin: 0; border-bottom: 0; }
+#sidebar.sidebar--rd1 .nav__item::before { content: none; }
+#sidebar.sidebar--rd1 .nav__item .icon { display: block; }
+#sidebar.sidebar--rd1 .nav__item:hover:not(.is-active) { background: var(--chip); color: var(--tx); }
+#sidebar.sidebar--rd1 .nav__item.is-active { box-shadow: none; }
+
+/* the person: a card at the foot, its menu above it */
+#sidebar.sidebar--rd1 .sidebar__user { position: relative; margin-top: auto; padding-top: 14px; }
+#sidebar.sidebar--rd1 .sidebar__user-card { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 1px solid var(--ln); border-radius: 12px; background: var(--card); color: var(--tx);
+  font: inherit; text-align: left; cursor: pointer; transition: background-color var(--rd-hover) ease, border-color var(--rd-hover) ease; }
+#sidebar.sidebar--rd1 .sidebar__user-card:hover, #sidebar.sidebar--rd1 .sidebar__user-card[aria-expanded="true"] { background: var(--chip); }
+#sidebar.sidebar--rd1 .sidebar__user-card .avatar, #sidebar.sidebar--rd1 .sidebar__user-face { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--ac); color: var(--act); font-size: 12.5px; font-weight: 700; display: grid; place-items: center; overflow: hidden; }
+#sidebar.sidebar--rd1 .sidebar__user-text { flex: 1; display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+#sidebar.sidebar--rd1 .sidebar__user-name { font-size: 14px; font-weight: 650; color: var(--tx); white-space: normal; overflow: visible; }
+#sidebar.sidebar--rd1 .sidebar__role { display: block; max-width: none; padding: 0; border-radius: 0; background: none; font-size: 12px; color: var(--mut); white-space: normal; overflow: visible; }   /* RD1: the role under the name (roundb hid it outside the old head) */
+#sidebar.sidebar--rd1 .sidebar__user-card > .icon { flex: none; width: 16px; height: 16px; color: var(--mut); fill: none; stroke: currentColor; stroke-width: 2; }
+#sidebar.sidebar--rd1 .sidebar__user-menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 70; display: flex; flex-direction: column; gap: 2px; padding: 6px;
+  background: var(--card); border: 1px solid var(--ln); border-radius: 12px; box-shadow: var(--ds-elev-3); }
+#sidebar.sidebar--rd1 .sidebar__user-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; border-radius: 8px; background: none; color: var(--tx); font: inherit; font-size: 13.5px; text-decoration: none; text-align: left; cursor: pointer; }
+#sidebar.sidebar--rd1 .sidebar__user-item:hover { background: var(--chip); }
+#sidebar.sidebar--rd1 .sidebar__user-item--out { color: var(--bad-ink); }
+#sidebar.sidebar--rd1 .sidebar__copy { margin: 10px 0 0; padding: 0 4px; font-size: 11px; color: var(--mut); text-align: center; }
+
+/* ---------- the rail (above 820 px, collapsed): icons, a hairline per group, the label on hover ---------- */
+@media (min-width: 821px) {
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 { align-items: center; padding: 18px 12px 12px; overflow-x: hidden; scrollbar-width: none; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .sidebar__head { flex-direction: column; gap: 0; padding: 0; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .sidebar__brand { flex: none; font-size: 0; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .sidebar__brand-text { display: none; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .sidebar__toggle { width: 22px; height: 20px; margin: 2px 0 0; border-color: transparent; opacity: 0; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1:hover .sidebar__toggle, html:not([data-nav-wide]) #sidebar.sidebar--rd1 .sidebar__toggle:focus-visible { opacity: 1; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .nav__find, html:not([data-nav-wide]) #sidebar.sidebar--rd1 .nav__recent, html:not([data-nav-wide]) #sidebar.sidebar--rd1 .sidebar__copy { display: none; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .sidebar__nav { align-items: center; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .nav__group-title { width: 40px; height: 1px; margin: 12px auto 10px; padding: 0; overflow: hidden; font-size: 0; background: var(--ln); }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .sidebar__head { width: 40px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--ln); }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .sidebar__nav > .nav__section:first-child .nav__group-title, html:not([data-nav-wide]) #sidebar.sidebar--rd1 .nav__recent + .nav__section .nav__group-title { display: none; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .nav__items { align-items: center; gap: 3px; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .nav__item { justify-content: center; width: 50px; height: 34px; min-height: 34px; padding: 0; gap: 0; border-radius: 10px; font-size: 0; }
+  /* the label is hidden from sight only: it stays the link's name for screen readers (display:none left the rail's links unnamed) */
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .nav__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; flex: none; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .nav__star { display: none; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .nav__row > .nav__item:has(+ .nav__star) { padding-right: 0; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .nav__item.is-active::after { left: -12px; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .nav__count { position: absolute; top: 4px; right: 11px; min-width: 0; width: 9px; height: 9px; padding: 0; border: 2px solid var(--card); background: var(--bad); color: transparent; font-size: 0; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .nav__item[data-count-waiting] .nav__count { background: var(--bad); }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .sidebar__user { margin-top: auto; padding-top: 12px; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .sidebar__user-card { justify-content: center; width: 50px; height: 50px; padding: 0; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .sidebar__user-text, html:not([data-nav-wide]) #sidebar.sidebar--rd1 .sidebar__user-card > .icon { display: none; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .sidebar__user-menu { position: fixed; left: calc(var(--sidebar-width) + 6px); right: auto; bottom: 12px; width: 220px; }
+  /* the label chip beside its icon (rail.css places it): dark, calm; Esc hides it until the pointer or focus moves */
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 [data-label]:hover::before, html:not([data-nav-wide]) #sidebar.sidebar--rd1 [data-label]:focus-visible::before {
+    content: attr(data-label); position: fixed; left: calc(var(--sidebar-width) + 6px); margin-top: 1px; z-index: 80; padding: 5px 10px; border: 0; border-radius: 8px;
+    background: var(--tx); color: var(--card); font-size: 12.5px; font-weight: 600; line-height: 1.3; white-space: nowrap; box-shadow: var(--ds-elev-2); pointer-events: none; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1.tips-off [data-label]::before { content: none; display: none; }
+}
+
+/* ---------- phone (under 640 px): the menu is a bottom sheet the bottom bar's More opens ---------- */
+.bbar { display: none; }
+@media (max-width: 639px) {
+  .topbar__menu-toggle { display: none !important; }
+  #sidebar.sidebar--rd1 { top: auto; right: 0; bottom: calc(62px + env(safe-area-inset-bottom, 0px)); left: 0; width: 100%; max-width: none; max-height: min(78vh, 640px);
+    padding: 10px 16px 16px; border-radius: 18px 18px 0 0; box-shadow: 0 -18px 40px -20px var(--c-00000059), 0 -1px 0 var(--ln); transform: translateY(110%); }
+  #sidebar.sidebar--rd1::before { content: ""; flex: none; align-self: center; width: 36px; height: 4px; margin: 0 0 10px; border-radius: 4px; background: var(--ln); }
+  #sidebar.sidebar--rd1.is-open { transform: none; }
+  #sidebar.sidebar--rd1 .nav__item.is-active::after { left: -16px; }
+  #sidebar.sidebar--rd1 .sidebar__toggle { display: none; }
+  /* over the page and Nova (61), under every dialog and sheet (100 and up); over the menu's own sheet only while it is open (its More closes it) */
+  html:has(#sidebar.is-open) .bbar { z-index: calc(var(--z-modal, 200) + 2); }
+  .bbar { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 62; padding: 6px 6px calc(8px + env(safe-area-inset-bottom, 0px));
+    background: color-mix(in srgb, var(--card) 94%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-top: 1px solid var(--ln); }
+  .bbar__list { display: flex; justify-content: space-around; margin: 0; padding: 0; list-style: none; }
+  .bbar__list > li { flex: 1; display: flex; justify-content: center; }
+  .bbar__tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 56px; min-height: 48px; padding: 2px 4px; border: 0; border-radius: 10px;
+    background: none; color: var(--mut); font: inherit; font-size: 10.5px; font-weight: 650; text-decoration: none; cursor: pointer; transition: color var(--rd-hover) ease; }
+  .bbar__icon .icon { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .bbar__tab.is-active { color: var(--ac-ink); }
+  .bbar__tab.is-active .icon { fill: color-mix(in srgb, var(--ac) 18%, transparent); }
+  .bbar__label { max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bbar__count { position: absolute; top: 0; right: 8px; min-width: 16px; padding: 1px 5px; border-radius: 99px; background: var(--info); color: var(--on-info); font-size: 9.5px; font-weight: 700; line-height: 1.3; }
+  /* Nova floats above the bar, and the end of every page stays clear of both */
+  .nova-launch { bottom: calc(env(safe-area-inset-bottom, 0px) + 76px); }
+  .main > .content { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ---------- the top bar: breadcrumb, search, bell, the person ---------- */
+/* the frosted bar's blur is on a layer behind it: a backdrop-filter on the bar itself would make it the box its fixed popups (the phone's
+   Appearance and bell sheets) are placed in, so they would open at the top (rt2 C18) */
+.topbar { height: 56px; min-height: 56px; background: none; isolation: isolate; color: var(--tx); box-shadow: none; border-bottom: 1px solid var(--ln); }
+.topbar::before { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--card) 80%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); pointer-events: none; }
+html[data-scrolled] .topbar { background-color: color-mix(in srgb, var(--card) 88%, transparent); box-shadow: 0 1px 0 var(--ln), 0 10px 26px -18px var(--c-00000033); }
+.topbar .topbar__company-crumb, .topbar .topbar__company { color: var(--tx); font-weight: 650; font-size: 13.5px; }
+.topbar .topbar__icon-btn { width: 34px; height: 34px; border: 1px solid var(--ln); border-radius: 10px; background: var(--card); color: var(--tx2); transition: background-color var(--rd-hover) ease, color var(--rd-hover) ease; }
+.topbar .topbar__icon-btn:hover { background: var(--chip); color: var(--tx); }
+.topbar .topbar__icon-btn--dot::after { background: var(--bad); box-shadow: 0 0 0 2px var(--card); }
+#topbar-search input { border-color: var(--ln); border-radius: 10px; background: var(--card); color: var(--tx); }

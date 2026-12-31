@@ -1,0 +1,60 @@
+/* ---------- motion: a 40 ms entrance stagger, 150-200 ms hovers; none under reduced motion ---------- */
+.rd-home .m-stagger > * { animation: rd-rise 380ms var(--rd-ease) both; }
+.rd-home .m-stagger > :nth-child(2) { animation-delay: calc(var(--stagger) * 1); }
+.rd-home .m-stagger > :nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
+.rd-home .m-stagger > :nth-child(4) { animation-delay: calc(var(--stagger) * 3); }
+.rd-home > .m-stagger:nth-child(3) > * { animation-delay: calc(var(--stagger) * 2); }
+.rd-home > .m-stagger:nth-child(4) > * { animation-delay: calc(var(--stagger) * 4); }
+@keyframes rd-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes rd-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rd-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent); } 100% { box-shadow: 0 0 0 8px transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  .rd-home .m-stagger > *, .rd-live > i, .rd-pop__panel, .otab { animation: none !important; }
+  .rd-stat, .rd-need, .rd-btn, .nav__item, .bbar__tab, .rd-progress > i { transition: none !important; }
+  .rd-stat.is-link:hover, .rd-stat.is-link:focus-within { transform: none; }
+}
+html[data-motion="reduce"] .rd-home .m-stagger > *, html[data-motion="off"] .rd-home .m-stagger > *, html[data-motion="reduce"] .rd-live > i, html[data-motion="off"] .rd-live > i,
+html[data-motion="reduce"] .rd-pop__panel, html[data-motion="off"] .rd-pop__panel { animation: none !important; }
+html[data-motion="reduce"] .rd-stat, html[data-motion="off"] .rd-stat, html[data-motion="reduce"] .rd-need, html[data-motion="off"] .rd-need { transition: none !important; }
+html[data-motion="reduce"] .rd-stat.is-link:hover, html[data-motion="off"] .rd-stat.is-link:hover { transform: none; }
+
+/* ---------- 1100 px and under; the phone (390 px) ---------- */
+@media (max-width: 1100px) {
+  .rd-grid--top > .rd-rhythm, .rd-grid--top > .rd-col, .rd-grid--mid > .rd-needs, .rd-grid--mid > .rd-paystock { grid-column: 1 / -1; }
+  .rd-grid--top > .rd-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .rd-grid--top > .rd-col { display: flex; }
+  .rd-small { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rd-small > #tile-week { grid-column: 1 / -1; order: 2; }
+}
+@media (max-width: 639px) {
+  .rd-home { gap: 14px; }
+  .rd-grid { gap: 14px; }
+  .rd-grid--top > .rd-col { gap: 14px; }
+  .rd-hello { display: block; }
+  .rd-hello h1 { font-size: 28px; }
+  .rd-hello__sum { font-size: 14px; }
+  .rd-hello__actions { display: none; }
+  .rd-card { padding: 16px; }
+  .rd-rhythm .rd-card__head { align-items: flex-start; }
+  .rd-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rd-stat__value { font-size: 26px; }
+  .rd-legend { display: none; }
+  .rd-lane { grid-template-columns: 84px 46px minmax(0, 1fr); }
+  .rd-lane__more { display: none; }
+  .rd-mini .rd-stat__value { font-size: 28px; }
+  .rd-day__clock { font-size: 44px; }
+}
+/* RD2: Needs you's two-line rows (the actions under the words) whenever its list is narrow: a phone, and a role home's two-up card at
+   761-1100 px (was a phone-only rule in the media block above) */
+.rd-rows--needs { container-type: inline-size; }
+@container (max-width: 520px) {
+  .rd-rows--needs .rd-row { display: grid; grid-template-columns: 5px 36px minmax(0, 1fr) auto; grid-template-areas: "edge av text when" "edge av acts acts"; row-gap: 8px; column-gap: 12px; }
+  .rd-rows--needs .rd-need__edge { grid-area: edge; }
+  .rd-rows--needs .rd-av { grid-area: av; align-self: start; }
+  .rd-rows--needs .rd-row__text { grid-area: text; }
+  .rd-rows--needs .rd-row__when { grid-area: when; }
+  .rd-rows--needs .rd-row__acts { grid-area: acts; justify-content: flex-start; }
+  .rd-rows--needs .rd-btn--primary { padding: 0 20px; }
+}
