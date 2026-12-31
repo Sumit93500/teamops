@@ -14,7 +14,7 @@
 //   B  the workspace tabs: links (the shown one aria-current), each with its icon, Alt+Left moves a tab, the menu has Close tabs to the right
 //   F  list pages on a phone: the filters behind one Filters button with the number in use
 //   H  Settings: a vertical section list on a wide screen, a dropdown on a phone, no sideways scroll
-//   K  the Admin home: Your day a strip under the greeting, no "N behind expected" banner
+//   K  the Admin home: Today's rhythm first and inside the first screen, Your day the right-hand card, Not in yet under it (ADMIN-HOME-FIX), no "N behind expected" banner
 import path from "node:path";
 import fs from "node:fs";
 import { createRequire } from "node:module";
@@ -120,7 +120,7 @@ if (ONLY.includes("R")) {
       await m.ctx.close(); return h; };
     const rail = await hrefs(null), full = await hrefs("expanded");
     const lost = full.filter((h) => !rail.includes(h)), extra = rail.filter((h) => !full.includes(h));
-    check(`R7.${who}`, `${who}: every page of the expanded sidebar is in the rail (a flyout, Show all or More): ${full.length} pages, none hidden`, full.length > 5 && lost.length === 0 && extra.length === 0, j({ lost, extra }));
+    check(`R7.${who}`, `${who}: every page of the expanded sidebar is in the rail (a flyout or More): ${full.length} pages, none hidden`, full.length > 5 && lost.length === 0 && extra.length === 0, j({ lost, extra }));
   }
   const m = await make("admin", { width: 1440 });
   await go(m, HOME.admin, 1200);
@@ -134,6 +134,42 @@ if (ONLY.includes("R")) {
   await go(e, HOME.emp, 1200);
   const emp = await e.t.evaluate(() => ({ more: Boolean(document.getElementById("rail-btn-more")), shown: [...document.querySelectorAll("#sidebar .rail-fly:not(#rail-fly-more) a.nav__item")].filter((a) => !a.closest("[hidden]") || a.closest(".rail-fly")).length }));
   check("R9", "the Employee's rail: about twelve everyday pages and one More for the rest", emp.more && emp.shown >= 8 && emp.shown <= 16, j(emp));
+  {   // ADMIN-HOME-FIX 5b: every page in the flyout (no Show all), open at once, closing with intent, the list scrolls under its title
+    const x = await make("admin", { width: 1440, side: "expanded" }); await go(x, HOME.admin, 1200);
+    const want = await x.t.evaluate(() => [...document.querySelectorAll('#sidebar__nav .nav__section[data-group="Assets and IT"] a.nav__item')].map((a) => a.getAttribute("href")));
+    await x.ctx.close();
+    const a = await make("admin", { width: 1440 }); await go(a, HOME.admin, 1200);
+    const frame = () => a.t.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const isOpen = (k) => a.t.evaluate((k) => document.getElementById(`rail-fly-${k}`)?.hidden === false, k);
+    const b = await a.t.locator("#rail-btn-assets").boundingBox();
+    await a.t.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await frame();
+    const atOnce = await isOpen("assets");
+    const got = await a.t.evaluate(() => [...document.querySelectorAll("#rail-fly-assets a.nav__item")].map((l) => l.getAttribute("href")));
+    const showAll = await a.t.evaluate(() => document.querySelectorAll(".rail-fly__all").length + [...document.querySelectorAll(".rail-fly")].filter((f) => /Show all/.test(f.textContent)).length);
+    check("R10", `no "Show all": Admin's Assets and IT flyout lists every one of its ${want.length} pages (13 expected)`, showAll === 0 && want.length >= 13 && got.length === want.length && want.every((h) => got.includes(h)), j({ want: want.length, got: got.length, showAll }));
+    check("R11", "pointing at an icon opens its flyout at once (within one frame: no delay)", atOnce);
+    const last = await a.t.locator("#rail-fly-assets a.nav__item").last().boundingBox();
+    const [x0, y0, x1, y1] = [b.x + b.width / 2, b.y + b.height / 2, last.x + 30, last.y + last.height / 2];
+    let stayed = true;
+    for (let i = 1; i <= 12; i++) { await a.t.mouse.move(x0 + ((x1 - x0) * i) / 12, y0 + ((y1 - y0) * i) / 12); await sleep(a.t, 25); if (!(await isOpen("assets"))) stayed = false; }
+    await sleep(a.t, 300);
+    check("R12", "moving the pointer straight from the icon to the panel's last page does not close it", stayed && (await isOpen("assets")));
+    await a.t.mouse.move(900, 600); await sleep(a.t, 350);
+    check("R13", "leaving the rail and the panel closes it (after a short wait)", !(await isOpen("assets")));
+    const tb = await a.t.locator("#rail-btn-time").boundingBox(), ab = await a.t.locator("#rail-btn-assets").boundingBox();
+    await a.t.mouse.move(ab.x + ab.width / 2, ab.y + ab.height / 2); await frame();
+    await a.t.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2); await frame();
+    const sw = await a.t.evaluate(() => ({ time: document.getElementById("rail-fly-time")?.hidden === false, assets: document.getElementById("rail-fly-assets")?.hidden === false, swap: document.getElementById("rail-fly-time")?.classList.contains("rail-fly--swap"), anim: getComputedStyle(document.getElementById("rail-fly-time")).animationName }));
+    check("R14", "moving from one icon to another swaps the panel at once, with no fade", sw.time && !sw.assets && sw.swap && sw.anim === "none", j(sw));
+    await a.ctx.close();
+    const s = await make("admin", { width: 1440, height: 520 }); await go(s, HOME.admin, 1200);
+    await s.t.click("#rail-btn-assets"); await sleep(s.t, 200);
+    const sc = await s.t.evaluate(() => { const f = document.getElementById("rail-fly-assets"), l = f.querySelector(".rail-fly__scroll"), t = f.querySelector(".rail-fly__title"); const r = f.getBoundingClientRect();
+      const before = { scrolls: l.scrollHeight > l.clientHeight + 4, fade: l.hasAttribute("data-below"), inside: r.top >= 0 && r.bottom <= innerHeight };
+      l.scrollTop = l.scrollHeight; return new Promise((res) => requestAnimationFrame(() => res({ ...before, titleTop: Math.round(t.getBoundingClientRect().top - r.top), fadeAtEnd: l.hasAttribute("data-below") }))); });
+    check("R15", "520 px tall: the list scrolls inside the panel, the title stays at its top, a fade shows while more is below and goes at the end", sc.scrolls && sc.fade && sc.inside && sc.titleTop < 20 && !sc.fadeAtEnd, j(sc));
+    await s.ctx.close();
+  }
   await e.ctx.close();
 }
 
@@ -299,13 +335,20 @@ if (ONLY.includes("H")) {
 // ---------------------------------------------------------------- K. the Admin home ----------------------------------------------------------------
 if (ONLY.includes("K")) {
   console.log("\n--- K. The Admin home ---");
-  const n = await make("admin", { width: 1440 });
+  const n = await make("admin", { width: 1440, height: 900 });
   await go(n, HOME.admin, 1400);
-  const k = await n.t.evaluate(() => { const day = document.getElementById("your-day"), grid = document.querySelector(".rd-grid--top"), hello = document.getElementById("dash-hello");
-    return { strip: day?.classList.contains("rd-day--strip"), order: Boolean(day && grid && hello && (hello.compareDocumentPosition(day) & 4) && (day.compareDocumentPosition(grid) & 4)), banner: Boolean(document.getElementById("arrivals-behind")),
-      notin: Boolean(document.getElementById("not-in-yet")), h: Math.round(day?.getBoundingClientRect().height ?? 0) }; });
-  check("K1", "Your day is a strip between the greeting and the cards; no \"N behind expected\" banner; Not in yet stays", k.strip && k.order && !k.banner && k.notin && k.h < 320, j(k));
+  const k = await n.t.evaluate(() => { const R = (id) => { const e = document.getElementById(id); if (!e) return null; const r = e.getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top + window.scrollY), r: Math.round(r.right), b: Math.round(r.bottom + window.scrollY) }; };
+    return { rhythm: R("rhythm"), day: R("your-day"), notin: R("not-in-yet"), strip: Boolean(document.querySelector(".rd-day--strip")), banner: Boolean(document.getElementById("arrivals-behind")), vh: innerHeight }; });
+  // ADMIN-HOME-FIX: f3a7570's desktop layout again (POLISH-1 D14's full-width Your day strip undone)
+  check("K1", "1440 x 900: Today's rhythm comes before Your day (left, wide) and starts inside the first screen; Your day is the narrower right-hand card with Not in yet under it",
+    k.rhythm && k.day && k.notin && !k.strip && k.rhythm.l < k.day.l && k.rhythm.r <= k.day.l && k.rhythm.t < k.vh - 200 && Math.abs(k.rhythm.t - k.day.t) <= 4 && (k.rhythm.r - k.rhythm.l) > (k.day.r - k.day.l) && k.notin.t >= k.day.b && Math.abs(k.notin.l - k.day.l) <= 2, j(k));
+  check("K2", "no \"N behind expected\" banner (POLISH-1, kept)", !k.banner);
   await n.ctx.close();
+  const p = await make("admin", { width: 390, height: 844 });
+  await go(p, HOME.admin, 1400);
+  const ph = await p.t.evaluate(() => { const t = (id) => Math.round((document.getElementById(id)?.getBoundingClientRect().top ?? 9e9) + window.scrollY); return { day: t("your-day"), rhythm: t("rhythm") }; });
+  check("K3", "390: Your day still comes first, above Today's rhythm (the phone order RD2 addendum 4 set)", ph.day < ph.rhythm, j(ph));
+  await p.ctx.close();
 }
 
 await browser.close();

@@ -235,7 +235,7 @@ export function Rhythm({ userId, tick }) {
 }
 
 // ---------- Your day ----------
-export function YourDay({ userId, tick, strip = false }) {   // POLISH-1 (D14): strip, the Admin home's compact row at the top
+export function YourDay({ userId, tick }) {
   const canMark = useCan("attendance:mark");
   const d = useData(() => { const now = officeNow(); const day = shiftDayFor(userId, now.date); return { now, day, words: todayWords(day), needed: markNeeded(day) || Boolean(day?.checkIn && day?.checkOut) }; }, [userId, tick]);
   const day = d.day;
@@ -245,21 +245,6 @@ export function YourDay({ userId, tick, strip = false }) {   // POLISH-1 (D14): 
   const [sh, sm] = String(start ?? "0:0").split(":").map(Number), [eh, em] = String(end ?? "0:0").split(":").map(Number);
   const s = sh * 60 + sm, e = (eh * 60 + em) + (eh * 60 + em < s ? 1440 : 0);
   const pct = e > s ? Math.max(0, Math.min(100, Math.round(((d.now.minutes - s) / (e - s)) * 100))) : 0;
-  if (strip) {
-    return (
-      <Card id="your-day" className="rd-day rd-day--strip" title="Your day" link={pageUrl(MY_ATT)} linkText="Timesheet">
-        <div className="rd-day__row">
-          <div className="rd-day__clock" aria-label={`Office time ${c.hm} ${c.ap}`}>{c.hm}<small>{c.ap}</small></div>
-          <div className="rd-day__mid">
-            <p className="rd-day__shift" id="your-day-shift">{day.shiftName} shift · {start} – {end}</p>
-            <ProgressBar value={pct} label={`${pct}% of the shift`} id="your-day-progress" />
-            {d.words && <p className="rd-day__today" id="dash-today" role="status" data-tone={d.words.tone}>{d.words.text}</p>}
-          </div>
-          {d.needed && <div className="rd-day__panel"><CheckInPanel userId={userId} /></div>}
-        </div>
-      </Card>
-    );
-  }
   return (
     <Card id="your-day" className="rd-day" title="Your day" link={pageUrl(MY_ATT)} linkText="Timesheet">
       <div className="rd-day__clock" aria-label={`Office time ${c.hm} ${c.ap}`}>{c.hm}<small>{c.ap}</small></div>
@@ -470,9 +455,9 @@ export default function AdminHome({ actions, attention = [] }) {
         </div>
         <div className="rd-hello__actions">{actions}</div>
       </header>
-      <YourDay userId={userId} tick={tick} strip />{/* POLISH-1 (D14): Your day, a compact strip under the greeting */}
-      <div className="rd-grid rd-grid--top m-stagger">{/* RD2 (addendum 4): the day's column first, so a phone shows it right under the greeting; rd2.css keeps the desktop's places */}
+      <div className="rd-grid rd-grid--top m-stagger">{/* RD2 (addendum 4): Your day's column first, so a phone shows it right under the greeting; rd2.css keeps the desktop's places */}
         <div className="rd-col rd-col--day">
+          <YourDay userId={userId} tick={tick} />{/* ADMIN-HOME-FIX: back in the right-hand column (POLISH-1 D14's full-width strip undone) */}
           <NotInYet userId={userId} tick={tick} />
         </div>
         <Rhythm userId={userId} tick={tick} />

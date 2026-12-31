@@ -150,14 +150,15 @@ if (ONLY.includes("A")) {
   check("A1", "collapsed: every rail button and link has a name (the brand: OfficeOS, to the Dashboard)", names.length >= 7 /* POLISH-1: section buttons (was > 8 items) */ && names.every(Boolean) && /^Northwind Technologies.*, go to Home$/.test(names[0]) /* RD1: the company's mark, to Home (design-ref) */, j(names));
   const chip = (sel, i = 0) => n.t.evaluate(([sel, i]) => getComputedStyle(document.querySelectorAll(sel)[i], "::before").content, [sel, i]);
   await n.t.locator("#sidebar__nav .rail__btn").nth(1).hover(); await settle(n.t, 80);   // POLISH-1 (D6): a section button (the flyout opens only after a rest)
-  const hoverChip = await chip("#sidebar__nav .rail__btn", 1);
+  const hoverChip = await n.t.evaluate(() => { const b = document.querySelectorAll("#sidebar__nav .rail__btn")[1], f = document.getElementById(b.getAttribute("aria-controls"));   // ADMIN-HOME-FIX 5b: pointing opens the flyout at once; its title is the label
+    return f && !f.hidden ? `"${f.querySelector(".rail-fly__title")?.textContent}"` : "none"; });
   await n.t.mouse.move(900, 600); await settle(n.t, 400);
   await n.t.evaluate(() => document.activeElement?.blur());
   await n.t.focus("#sidebar-toggle"); await n.t.keyboard.press("Tab");
   const focused = await n.t.evaluate(() => document.activeElement?.getAttribute("data-label"));
   const focusChip = await n.t.evaluate(() => getComputedStyle(document.activeElement, "::before").content);
   const toggleChip = await (async () => { await n.t.hover("#sidebar-toggle"); await settle(n.t, 80); return chip("#sidebar-toggle"); })();
-  check("A2", "collapsed: the label shows as a chip on hover (\"Attendance\"), on keyboard focus (the first item), and on the toggle", hoverChip !== "none" && hoverChip.length > 2 && focused && focusChip === `"${focused}"` && toggleChip === "\"Expand sidebar\"", j([hoverChip, focused, focusChip, toggleChip]));
+  check("A2", "collapsed: the label shows on hover (the flyout's title, ADMIN-HOME-FIX 5b; was a chip), on keyboard focus (the first item), and on the toggle", hoverChip !== "none" && hoverChip.length > 2 && focused && focusChip === `"${focused}"` && toggleChip === "\"Expand sidebar\"", j([hoverChip, focused, focusChip, toggleChip]));
   const marks = await n.t.evaluate(() => { const a = document.querySelector("#sidebar__nav .rail__item.is-current .rail__btn"), o = document.querySelector("#sidebar__nav .rail__item:not(.is-current) .rail__btn");   // POLISH-1 (D6): the section of the page shown
     return { current: a?.getAttribute("aria-current"), activeBg: getComputedStyle(a).backgroundColor, otherBg: getComputedStyle(o).backgroundColor }; });
   check("A3", "collapsed: the active section is marked (aria-current, its own background)", marks.current === "true" /* POLISH-1: a section (was the item, "page") */ && marks.activeBg !== marks.otherBg && marks.activeBg !== "rgba(0, 0, 0, 0)", j(marks));

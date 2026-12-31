@@ -284,7 +284,7 @@ if (ONLY.includes("N")) {
   const n = await make("emp", { width: 1280 });
   await go(n, LANDING.emp, "emp");
   const fab = await n.t.evaluate(() => { const r = document.querySelector("#nova-open").getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), !!document.querySelector("#nova-open .nova-mark"), !!document.querySelector("#nova-open .nova-fab__dot"), document.querySelector(".nova-launch__label")?.getAttribute("data-label") ?? null]; });
-  check("N1", "the launcher: a 72 px NovaMark (RT4a: no online dot; a badge only for an unread reply), and \"Ask Nova\" beside it the first time", j(fab) === j([72, 72, true, false, "Ask Nova"]), j(fab));
+  check("N1", "the launcher: a 52 px NovaMark (POLISH-1 D5: compact; was 72) (RT4a: no online dot; a badge only for an unread reply), and \"Ask Nova\" beside it the first time", j(fab) === j([52, 52, true, false, "Ask Nova"]) /* ADMIN-HOME-FIX: pin missed in POLISH-1 */, j(fab));
   await n.t.click("#nova-open"); await sleep(n.t, 300);
   const panel = await n.t.evaluate(() => { const r = document.querySelector("#nova-panel").getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), document.querySelector("#nova-title").textContent, document.querySelector(".nova-head__status").textContent.trim()]; });
   check("N2", "the panel: about 440 x 720 (no taller than 88% of the window), \"Nova\", \"Online · answers from your office data\"", panel[0] === 440 && panel[1] <= 0.88 * 900 && panel[1] >= 600 && panel[2] === "Nova" && panel[3] === "Online · answers from your office data", j(panel));

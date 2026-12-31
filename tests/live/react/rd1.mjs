@@ -394,7 +394,7 @@ const ADMIN_HOME = "dashboard/admin.html";
   const per = await a.t.evaluate(() => ({ mine: localStorage.getItem("officeos:sidebar:EMP-1001"), html: document.documentElement.hasAttribute("data-nav-wide") }));
   const item = a.t.locator("#rail-btn-pay");   // POLISH-1 (D6): the rail is a button per section (its pages in a flyout); was the Payroll run item
   await item.hover(); await sleep(a.t, 80);   // the chip shows at once; the flyout waits for a rest
-  const chip = await item.evaluate((e) => getComputedStyle(e, "::before").content);
+  const chip = await a.t.evaluate(() => { const f = document.getElementById("rail-fly-pay"); return f && !f.hidden ? `"${f.querySelector(".rail-fly__title")?.textContent}"` : "none"; });   // ADMIN-HOME-FIX 5b: pointing opens the flyout at once, titled with the label (was a chip)
   const dot = await a.t.evaluate(() => { const c = document.querySelector("#sidebar .rail__dot") /* POLISH-1 (D6): the rail's dot; was [data-count-waiting] .nav__count */; const s = c && getComputedStyle(c); return s ? { w: s.width, bg: s.backgroundColor } : null; });
   await shot(a, "sidebar-light-rail");
   await a.t.keyboard.press("Escape"); await sleep(a.t, 200);

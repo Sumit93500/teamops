@@ -353,10 +353,12 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
 - **rd2d (RD2-D, the punch rules):** A one toggle button and today's sessions; B the location on every punch (denied, off, outside:
   refused in words with the regularisation link, nothing stored); C before the window and after the shift's end, the Admin too; D a
   session open at the end; E the phone; `tests/live/react/rd2d.mjs`. The data layer's cases: `tests/live/rd2d.mjs` (3 time zones).
-- **polish1 (POLISH-1):** N Nova covers no control at 390 and 859; R the rail, its flyouts, keys and reachability per role; I one icon per
+- **polish1 (POLISH-1):** N Nova covers no control at 390 and 859; R the rail, its flyouts (every page, no Show all; open at once, a safe
+  path to the panel, the list scrolling under its title: ADMIN-HOME-FIX 5b), keys and reachability per role; I one icon per
   item; D sign-in states (attempts left, the lock's countdown, caps lock, resend timer); A the Demo tools reset (typed RESET); E the
-  error boundary (sessionStorage officeos:test-crash); S the phone filters; T the date picker; B the workspace tabs; F the Admin home's
-  Your day strip; H Settings' sections and dropdown; K Needs you's Overdue; `tests/live/react/polish1.mjs`. In the CI set.
+  error boundary (sessionStorage officeos:test-crash); F the phone filters; T the date picker; B the workspace tabs; H Settings' sections
+  and dropdown; K the Admin home (ADMIN-HOME-FIX: Today's rhythm first and inside the first screen at 1440 x 900, Your day the right-hand
+  card, Your day first at 390; no "N behind expected" banner); `tests/live/react/polish1.mjs`. In the CI set.
 - **a11y (POLISH-1):** the axe-core scan (tests/package.json) of 6 pages in light and dark at 1440 and sign-in at 390; fails on any
   serious or critical finding and writes a11y.json; `tests/live/react/a11y.mjs`, [accessibility.md](accessibility.md). In the CI set.
 - **RD2 files.** `ui/RoleHome.jsx` (the role homes), `data/homeData.js` (their reads), `design/rd2.css` (the look, after rd1.css); the
