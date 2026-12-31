@@ -43,13 +43,14 @@ const EDGE = path.join(HERE, "..", "edge");
 const { chromium } = createRequire(path.join(EDGE, "x.js"))("playwright-core");
 const { useLocalFonts } = await import(new URL("file:///" + path.join(EDGE, "lib", "local-fonts.mjs").replace(/\\/g, "/")).href);
 const [DIST, , SHOTS] = process.argv.slice(2);
+const PORT = Number(process.env.PORT ?? 9972), PORT2 = PORT + 1;   // POLISH-2 (D2): its ports can move, so it runs beside others
 const ONLY = process.env.ONLY ?? "LNFRDPMATKEWXGB";
 fs.mkdirSync(SHOTS, { recursive: true });
 const t0 = Date.now();
-const srvN = spawn("python", [path.join(HERE, "spa-serve.py"), "9972", DIST], { stdio: "ignore" });
+const srvN = spawn("python", [path.join(HERE, "spa-serve.py"), String(PORT), DIST], { stdio: "ignore" });
 const stop = () => { try { srvN.kill(); } catch {} };
 process.on("exit", stop); process.on("uncaughtException", (e) => { console.error(e); stop(); process.exit(1); });
-const N = "http://127.0.0.1:9972";
+const N = `http://127.0.0.1:${PORT}`;
 for (let i = 0; i < 60; i++) { try { if ((await fetch(N + "/")).ok) break; } catch {} await new Promise((r) => setTimeout(r, 500)); }
 const WHO = { admin: ["Aarav Mehta", "EMP-1001"], hr: ["Priya Nair", "EMP-1003"], fin: ["Kabir Shah", "EMP-1008"], emp: ["Arjun Kapoor", "EMP-1105"], mgr: ["Sneha Rao", "EMP-1029"], ananya: ["Ananya Iyer", "EMP-1017"] };
 const UA = "Mozilla/5.0 (Linux; Android 14; Pixel 6a) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36";
@@ -507,18 +508,18 @@ if (ONLY.includes("G")) {
   const offDist = path.join(appDir, "dist-demo-off");
   const built = spawnSync("npx", ["vite", "build", "--outDir", offDist, "--emptyOutDir"], { cwd: appDir, shell: true, env: { ...process.env, OFFICEOS_DEMO_OFF: "1" }, encoding: "utf8" });
   check("G0", "a build with demo mode off", built.status === 0 && fs.existsSync(path.join(offDist, "index.html")), (built.stderr ?? "").slice(-200));
-  const srvOff = spawn("python", [path.join(HERE, "spa-serve.py"), "9973", offDist], { stdio: "ignore" });
-  for (let i = 0; i < 60; i++) { try { if ((await fetch("http://127.0.0.1:9973/")).ok) break; } catch {} await new Promise((r) => setTimeout(r, 500)); }
+  const srvOff = spawn("python", [path.join(HERE, "spa-serve.py"), String(PORT2), offDist], { stdio: "ignore" });
+  for (let i = 0; i < 60; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT2}/`)).ok) break; } catch {} await new Promise((r) => setTimeout(r, 500)); }
   const ctx = await browser.newContext({ ...size(1280), timezoneId: "Asia/Kolkata" });
   await ctx.clock.setFixedTime(new Date(NOW));
   const t = await ctx.newPage();
   t.on("pageerror", (e) => errs.push(`demo-off: ${e.message}`));
-  await t.goto("http://127.0.0.1:9973/pages/auth/login.html"); await t.waitForLoadState("load"); await t.waitForTimeout(500);
+  await t.goto(`http://127.0.0.1:${PORT2}/pages/auth/login.html`); await t.waitForLoadState("load"); await t.waitForTimeout(500);
   const off = await t.evaluate(() => ({ demo: !!document.getElementById("demo-title"), buttons: document.querySelectorAll("[data-demo-role]").length, text: /Northwind@2026|demo/i.test(document.body.innerText) }));
   check("G1", "off: the sign-in page has no demo hint, no role buttons and never names the demo password", !off.demo && off.buttons === 0 && !off.text, j(off));
   await t.fill("#email", "arjun.kapoor@northwind.com"); await t.fill("#password", DEMO); await t.click('form button[type="submit"]'); await t.waitForTimeout(900);
   check("G2", "off: the demo password signs nobody in (the usual words, still on the sign-in page)", (await text(t, "#auth-message")) === INVALID && new URL(t.url()).pathname.endsWith("auth/login.html"), await text(t, "#auth-message"));
-  await t.goto("http://127.0.0.1:9973/pages/dashboard/admin.html"); await t.waitForTimeout(600);
+  await t.goto(`http://127.0.0.1:${PORT2}/pages/dashboard/admin.html`); await t.waitForTimeout(600);
   check("G3", "off: with nobody signed in the app still sends you to sign in", new URL(t.url()).pathname.endsWith("auth/login.html"));
   await ctx.close();
   try { srvOff.kill(); } catch {}
