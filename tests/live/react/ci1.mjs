@@ -119,6 +119,7 @@ async function make(who, { scene = "base", width = 1280, height = 900, theme = "
     if (globalThis.Permissions) { const q = Permissions.prototype.query; Permissions.prototype.query = function (d, ...a) { if (d?.name === "geolocation") window.__geo += 1; return q.call(this, d, ...a); }; }
     if (localStorage.getItem("ci1:seeded")) return;
     localStorage.clear();
+    localStorage.setItem("officeos:sidebar", JSON.stringify("expanded"));   // POLISH-1: the rail is the default now; these checks read the wide menu
     for (const [k, v] of Object.entries(st)) localStorage.setItem(k, v);
     localStorage.setItem("ci1:seeded", "1");
     localStorage.setItem("officeos:prefs", JSON.stringify({ theme: th }));

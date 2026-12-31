@@ -79,7 +79,7 @@ if (ONLY.includes("C")) {
       if (p.split("?")[0] !== page) { redirects.push(`${page} > ${p}`); opened = "redirect"; break; }   // an old URL that opens another page
       opened = true;
       const b = await backInfo(n.t);
-      ok = b && b.visible && /^Back to \S/.test(b.label) && b.h >= 44 && b.first ? true : `${page} as ${who}: ${j(b)}`;
+      ok = b && b.visible && (/^Back to \S/.test(b.label) || b.label === "All masters" /* POLISH-1 (D7): a master list goes back to All masters */) && b.h >= 44 && b.first ? true : `${page} as ${who}: ${j(b)}`;
       break;
     }
     if (!opened) unopened.push(page);
@@ -112,19 +112,19 @@ if (ONLY.includes("C")) {
 // ---------------------------------------------------------------- J. dashboard -> detail -> Back ----------------------------------------------------------------
 if (ONLY.includes("J")) {
   console.log("\n--- J. A dashboard tile to a detail page, then Back ---");
-  const n = await make("hr"); await go(n, HOME.hr);
+  const n = await make("admin"); await go(n, HOME.admin);   // POLISH-2 (H2): HR's home links only to sidebar pages now; the Admin's has Add employee
   const link = await n.t.evaluate(() => {
     const top = new Set((window.__officeosPages?.() ?? []).filter((p) => p.top).map((p) => p.page));
     const a = [...document.querySelectorAll("#main a[href^='/pages/']")].find((x) => !top.has(x.getAttribute("href").replace("/pages/", "").split(/[?#]/)[0]) && x.getClientRects().length);
     return a ? a.getAttribute("href") : null;
   });
-  check("J0", `the HR dashboard links to a detail page (${link})`, Boolean(link), link);
+  check("J0", `the Admin dashboard links to a detail page (${link})`, Boolean(link), link);
   if (link) {
     await n.t.locator(`#main a[href='${link}']`).first().click(); await sleep(n.t, 700);
     const b = await backInfo(n.t);
     check("J1", "the detail page's Back names the dashboard", b && /^Back to /.test(b.label), j(b));
     await clickBack(n);
-    check("J2", "Back returns to the dashboard", (await here(n)) === HOME.hr, await here(n));
+    check("J2", "Back returns to the dashboard", (await here(n)) === HOME.admin, await here(n));
   }
   await n.ctx.close();
 }

@@ -269,7 +269,7 @@ if (ONLY.includes("O")) {
   await n.t.fill("#one-agenda-text", "The release plan"); await n.t.keyboard.press("Enter"); await sleep(n.t, 400);
   await n.t.fill("#one-notes", "Rohan joins the testing group"); await clip(n.t, "#one-notes-save");
   await n.t.fill("#one-private-text", "Ready for a lead role soon"); await clip(n.t, "#one-private-text-save");
-  await n.t.fill("#action-title", "Share the release notes"); await n.t.selectOption("#action-ownerId", SNEHA); await clip(n.t, "#one-actions form button");
+  await n.t.fill("#action-title", "Share the release notes"); await n.t.selectOption("#action-ownerId", SNEHA); await clip(n.t, '#one-actions form button[type="submit"]' /* POLISH-1 (T): the date field has its own button */);
   const rec = (await listOf(n.t, "perf-oneonones")).find((x) => x.id === I.O2), box = await store(n.t, `perf-private:${SNEHA}`);
   check("O3", "agenda, shared notes and an action are saved", rec.agenda.length === 2 && rec.notes === "Rohan joins the testing group" && rec.actions[0]?.ownerId === SNEHA);
   check("O4", "the private note is in her own box, not in the shared record", box.notes[I.O2].text === "Ready for a lead role soon" && !j(rec).includes("lead role"));

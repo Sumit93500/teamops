@@ -439,8 +439,9 @@ if (ONLY.includes("B")) {
   await as(n, "mgr"); await go(n, PROFILE, `?id=${ROHAN}`); const pr = await say(n.t, "#profile-reviews");
   check("B12", "their manager of each time sees them on the profile", /January to June 2026/.test(pr) && /July to December 2026/.test(pr));
   for (const w of ["emp", "fin", "sales"]) { await as(n, w); await go(n, PROFILE, `?id=${ROHAN}`); check(`B13${w}`, `${WHO[w][0]} doesn't`, !(await has(n.t, "#profile-reviews, #past-reviews")) && !/Exceeds expectations/.test(await html(n.t))); }
-  await as(n, "admin"); await go(n, "dashboard/admin.html"); const card = await main(n.t);
-  check("B14", "the Admin's approvals card counts the appeal, without a word of it", !/moved by the client/.test(await html(n.t)) && /Appeal/.test(card));
+  await as(n, "admin"); await go(n, "dashboard/admin.html"); const words = await html(n.t);   // POLISH-2 (H11): the home shows the four oldest and counts them all; the list names the kind
+  await go(n, "requests/approvals-inbox.html"); const card = await main(n.t);
+  check("B14", "the Admin's home has no word of the appeal, and Approvals lists it", !/moved by the client/.test(words) && /Appeal/i.test(card));
   await n.ctx.close();
   n = await make("hr", { stage: "calib" }); await go(n, PERF, "?tab=cycles"); await n.t.locator(`[data-close-cycle="${I.C}"]`).click(); await sleep(n.t); const cq = await asked(n.t);
   check("B15", "closing a cycle that isn't released says what is lost", /result|release/i.test(cq), cq);

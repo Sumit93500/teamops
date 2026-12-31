@@ -163,6 +163,7 @@ function compare(n, label, a0, b0, skip = []) {
 const homePast = (r, who, page) => {
   if (!r) return r;
   if (page === "admin" && who === "admin") return { ...r, metas: r.metas.filter((m) => !/ of \d+ shown$/.test(m)), cards: r.cards.filter(([id]) => id !== "list"), links: r.links.filter(([w]) => w !== "Review") };
+  if (page === "hr" && who === "hr") return { ...r, metas: r.metas.filter((m) => !/ of \d+ shown$/.test(m)), cards: r.cards.filter(([id]) => id !== "approvals-list"), links: r.links.filter(([, p]) => !/\/(leave-approvals|regularization)\.html/.test(p)) };
   if (page === "employee" && (who === "emp" || who === "mgr")) return { ...r, notes: r.notes.filter((x) => !/^Casual leave is /.test(x)), cards: r.cards.filter(([id]) => id !== "my-requests-list"), links: r.links.filter(([, p]) => !/my-(requests|leave)\.html$/.test(p)) };
   return r;
 };
@@ -250,7 +251,7 @@ if (ONLY.includes("H")) {
   console.log("\n--- H. HR dashboard ---");
   for (const who of ["hr", "admin", "fin", "emp", "mgr"]) {
     const x = await both(who, "dashboard/hr.html", `H.${who}`); if (!x) continue;
-    compare(`H1.${who}`, `${who}: the page as it opens`, await read(x.o.t), await read(x.n.t));
+    compare(`H1.${who}`, `${who}: the page as it opens`, homePast(await read(x.o.t), who, "hr"), homePast(await read(x.n.t), who, "hr"));
     const steps = async (t) => {
       const out = [];
       await t.fill("#leave-search", "a"); await t.waitForTimeout(120); out.push(await t.evaluate(() => [document.getElementById("leave-rows-meta").textContent, document.querySelectorAll("#leave-rows tr").length]));
@@ -263,8 +264,9 @@ if (ONLY.includes("H")) {
     if (x.o.errs.length || x.n.errs.length) check(`H9.${who}`, "no page errors", false, j([x.o.errs, x.n.errs]));
     await x.o.ctx.close(); await x.n.ctx.close();
   }
-  // decisions as HR: Approve (the question, then the toast and the page), Reject (no reason refused, then a reason)
-  const o = await open(O, "hr", "dashboard/hr.html"), n = await open(N, "hr", "dashboard/hr.html");
+  // POLISH-2 (H2): decided as the Admin on HR's dashboard, where the Pending approvals card stands; HR's own home lists them once, in Needs you
+  // decisions: Approve (the question, then the toast and the page), Reject (no reason refused, then a reason)
+  const o = await open(O, "admin", "dashboard/hr.html"), n = await open(N, "admin", "dashboard/hr.html");
   const firstApprove = "#approvals-list .list__item:first-child .btn--primary";
   for (const x of [o, n]) await ask(x, firstApprove, false);
   check("H3", "Approve, then No: the same question, nothing changes", o.msg === n.msg && /^Approve this request\?\n/.test(n.msg ?? ""), j([o.msg, n.msg]));

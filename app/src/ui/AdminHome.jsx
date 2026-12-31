@@ -175,7 +175,7 @@ function WeekChart({ week, id = "week-chart", compact = false }) {
             <span className="rd-week__stack" style={{ height: `${((d.onTime + d.late + d.leave) / max) * 100}%` }}>
               {!compact && <i className="is-leave" style={{ flex: d.leave }} />}{!compact && <i className="is-late" style={{ flex: d.late }} />}<i className="is-on" style={{ flex: compact ? d.onTime + d.late : d.onTime }} />
             </span>
-            <small>{d.label}</small>
+            <small>{compact ? d.label.slice(0, 1) : d.label}</small>{/* POLISH-2: seven names do not fit a tile beside the wide menu */}
           </li>
         ))}
       </ul>

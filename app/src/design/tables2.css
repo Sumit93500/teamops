@@ -34,3 +34,10 @@
 html[data-scrolled] #open-tabs.otabs { background: color-mix(in srgb, var(--card) 45%, var(--bg)); }
 /* a page with a table and a side column: the table gets the room, the side what a card needs */
 @media (min-width: 1440px) { #main .grid-main-aside--wide { grid-template-columns: minmax(0, 1fr) clamp(340px, 29%, 400px); } }
+
+/* a table in a home's card beside the rail (the card under 1,000 px, HomeLayout's data-w): it fits instead of scrolling sideways; the
+   whole email stays on the person's page */
+@media (min-width: 821px) {
+  .hl-item[data-w="m"] .table--tight :is(th, td) { padding-left: 5px; padding-right: 5px; }
+  .hl-item[data-w="m"] .table--tight .table__user-sub { max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

@@ -241,7 +241,7 @@ if (ONLY.includes("B")) {
 const tableOf = (t, id) => t.evaluate((id) => [...document.querySelectorAll(`#${id} .ds-chart__table tbody tr`)].map((r) => [...r.children].map((c) => c.textContent.trim())), id);
 const barsOf = (t, id) => t.evaluate((id) => [...document.querySelectorAll(`#${id} .ds-plot__bar`)]   /* ROUNDC: CH2 */.filter((p) => p.getBoundingClientRect().height > 0.5 && p.getBoundingClientRect().width > 0.5).length, id);
 // ROUNDC (block 3): a FlowArea draws a line (its width read), a DonutList its slices; the calm note of an all-zero flow
-const flowOf = (t, id) => t.evaluate((id) => { const l = document.querySelector(`#${id} .ds-plot__line`); return l ? Math.round(l.getBoundingClientRect().width) : 0; }, id);
+const flowOf = (t, id) => t.evaluate((id) => { return Math.round([...document.querySelectorAll(`#${id} .ds-plot__line`)].reduce((n, l) => n + l.getBoundingClientRect().width, 0)); }, id);   // POLISH-2 (H11): every piece of the line (days off break it); the card is narrower
 const slicesOf = (t, id) => t.evaluate((id) => document.querySelectorAll(`#${id} .ds-donut__slice`).length, id);
 const calmOf = (t, id) => t.evaluate((id) => document.querySelector(`#${id} .ds-plot__calm`)?.textContent ?? null, id);
 const emptyOf = (t, id) => t.evaluate((id) => !!document.querySelector(`#${id}.ds-chart--empty, #${id} .ds-chart__empty`), id);

@@ -44,3 +44,5 @@ html[data-motion="reduce"] .hl[data-ready] > .hl-item, html[data-motion="off"] .
   .hl-item .rd-rows--needs .rd-row__acts { gap: 6px; }
   .hl-item .rd-rows--needs .rd-btn--primary, .hl-item .rd-rows--needs .rd-btn--sm { padding: 0 11px; }
 }
+/* two stat tiles side by side in a narrow card: the figure stays inside its tile ("Dec 2026") */
+.hl .hl-item[data-w="s"] .stat__value { font-size: 28px; }

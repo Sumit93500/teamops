@@ -217,7 +217,7 @@ function Profile({ initial }) {
   if (!relation) {
     return (
       <>
-        <PageHeader title="Employee profile" breadcrumb={[{ label: "Users", to: LIST }, { label: user.name }]} />
+        <PageHeader title="Employee profile" subtitle="What the company has on file about one person" breadcrumb={[{ label: "Users", to: LIST }, { label: user.name }]} />
         <Card id="not-yours"><EmptyState title="You can't see this profile" text="You can open your direct reports' profiles. Ask HR for anyone else's details." /></Card>
       </>
     );
@@ -230,7 +230,7 @@ function Profile({ initial }) {
     approverRow(user.id), ["People manager", isPeopleManager(user.id) ? "Yes" : "No"]];   // MG1
   return (
     <>
-      <PageHeader title="Employee profile" breadcrumb={[{ label: "Users", to: LIST }, { label: user.name }]}
+      <PageHeader title="Employee profile" subtitle="What the company has on file about one person" breadcrumb={[{ label: "Users", to: LIST }, { label: user.name }]}
         actions={(can.edit || can.status || can.del) && <div className="ds-stack" style={{ gap: 6, justifyItems: "end" }}>
           <div className="ds-form-actions__buttons">
             {can.edit && <Link className="ds-btn" to={pageUrl(`users/user-form.html?id=${encodeURIComponent(user.id)}`)}>Edit</Link>}

@@ -296,7 +296,7 @@ export function MasterListPage({ list }) {
     <OwnPage page={masterListPage(list)} title={title} allowed={mayOpenHub(userId)}>
       {card && (
         <div className="a2-page md-page md-page--list" data-list={list}>
-          <PageHeader title={card.label} back={{ to: pageUrl(MASTER_DATA), label: "Master data", text: "All masters" }}
+          <PageHeader title={card.label} subtitle={card.about} back={{ to: pageUrl(MASTER_DATA), label: "Master data", text: "All masters" }}
             breadcrumb={[{ label: "Masters", to: pageUrl(MASTER_DATA) }, { label: card.label }]} />
           <p className="md-list-meta" id="md-list-meta"><Pill tone={card.fixed ? "" : "success"}>{card.fixed ? "Built in" : "Editable"}</Pill>
             <span>{lastText(card)}</span><span>{usedText(card.uses)}</span></p>

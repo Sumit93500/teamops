@@ -180,7 +180,7 @@ if (ONLY.includes("W")) {
   await go(h, INBOX);
   const card = h.t.locator("#approval-rules");
   if (await h.t.evaluate(() => { const d = document.querySelector("#approval-rules details"); if (d) d.open = true; return Boolean(d); })) await sleep(h.t);
-  check("W11", "the inbox card: the longest delegation, no days of its own", (await card.locator("#max-delegation").count()) === 1 && (await card.locator('[id^="sla-"]').count()) === 0 && /set by an Admin/.test(await card.evaluate((e) => e.textContent)));
+  check("W11", "the inbox card: the longest delegation, no days of its own", (await card.locator("#max-delegation").count()) === 1 && (await card.locator('[id^="sla-"]').count()) === 0 && /set by an Admin|An Admin sets/ /* POLISH-2 F: shorter words */.test(await card.evaluate((e) => e.textContent)));
   await h.ctx.close();
 }
 

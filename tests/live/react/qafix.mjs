@@ -215,9 +215,9 @@ console.log("\n--- B. Pages ---");
   const n = await make("emp");
   await go(n, "dashboard/employee.html", 900);
   const dash = await text(n), updates = await text(n, "#updates");
-  const waits = /(\d+) of your requests wait/.exec(dash)?.[1];
+  const waits = /(\d+) requests? waiting on others/.exec(dash)?.[1];   // POLISH-2 (H2): the line under the greeting; the reminder that said it a third time is gone
   const openN = /Open requests\s*(\d+)/.exec(dash)?.[1];
-  check("B36", "Open requests = Needs you: the same count, from the same list", openN != null && waits != null && openN === waits && Number(openN) === FX.open, j({ openN, waits, open: FX.open }));
+  check("B36", "Open requests = the line under the greeting: the same count, from the same list", openN != null && waits != null && openN === waits && Number(openN) === FX.open, j({ openN, waits, open: FX.open }));
   check("B39", "the Updates panel shows the cancellation decision, as the bell does", /cancellation/i.test(updates) && /Priya Nair/.test(updates), updates.slice(0, 400));
   const num = (re, t) => { const m = re.exec(t); return m ? Number(m[1]) : null; };
   const nums = { dashboard: num(/Earned (\d+(?:\.\d+)?)/, dash) };

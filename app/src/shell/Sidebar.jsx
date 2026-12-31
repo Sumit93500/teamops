@@ -206,6 +206,7 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
   const pickOpen = () => (currentGroup && !fixedGroup(currentGroup) ? currentGroup : (() => { const r = rememberedOpen(userId); return r && sections.some((s) => s.group.group === r && !s.group.fixed) ? r : null; })());
   const [acc, setAcc] = useState(pickOpen);
   useEffect(() => { setAcc(pickOpen()); }, [currentGroup, page, userId]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (acc && acc === currentGroup) revealActive(sidebarRef.current); }, [acc, page]);   // eslint-disable-line react-hooks/exhaustive-deps -- POLISH-2: the page's group has just opened: only now is its item there to show
   // POLISH-2 F: Home folds too, outside the accordion (it starts open); showing one of its pages opens it again
   const homeGroup = currentGroup && fixedGroup(currentGroup) ? currentGroup : null;
   useEffect(() => { if (homeGroup) setFolded(userId, homeGroup, false); }, [homeGroup, page, userId]);

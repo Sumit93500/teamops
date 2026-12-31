@@ -46,7 +46,7 @@ function Content({ id }) {
   if (!r) {
     return (
       <>
-        <PageHeader title="IT request" breadcrumb={[{ label: "IT desk", to: pageUrl(IT_MINE) }, { label: "Request" }]} />
+        <PageHeader title="IT request" subtitle="One request to the IT desk and its steps" breadcrumb={[{ label: "IT desk", to: pageUrl(IT_MINE) }, { label: "Request" }]} />
         <EmptyState title="You can't open this request." text="There is no request with that number that you can see. You can open the ones you raised; IT and the Admin open every one." to={pageUrl(IT_MINE)} linkText="My IT requests" />
       </>
     );

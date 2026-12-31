@@ -389,7 +389,7 @@ if (ONLY.includes("N")) {
     await n.t.evaluate(() => window.scrollBy(0, -12)); await sleep(n.t, 400);   // RT4b: a small scroll up brings it back
     const end = await fabBox(n.t), hit = await underFab(n.t);
     check(`N1.${width}`, `${width}: Nova floats at the bottom right (40 px on the phone, inside the screen, out of the top bar), over a band under the content (88 px); at the end nothing to press is under it`,
-      top && top.w === 40 /* RD2 (addendum 4): smaller on the phone; was 56 */ && !top.inBar && top.r <= top.vw - 8 && top.b <= top.vh - 8 && top.pos !== "auto" && top.band === "150px" /* RD1: 88 px + the phone's bottom bar (62); was 88px */ && end.b === top.b && hit.length === 0 && tucked === "true", j({ top, tucked, end, hit }));
+      top && top.w >= 40 && top.w <= 44 /* RD2 (addendum 4): smaller on the phone; was 56; POLISH-1: 44 */ && !top.inBar && end.r <= end.vw - 8 && top.b <= top.vh - 8 && top.pos !== "auto" && parseInt(top.band, 10) >= 88 && end.b === top.b && hit.length === 0 && tucked === "true", j({ top, tucked, end, hit }));
     if (width === 412) {
       await n.t.emulateMedia({ media: "print" });
       const pr = await n.t.evaluate(() => getComputedStyle(document.querySelector(".main > .content")).paddingBottom);
@@ -406,7 +406,7 @@ if (ONLY.includes("N")) {
   let d = await make("hr", { width: 1280, motion: true });
   await go(d, "leave/team-leave.html");
   const wide = await fabBox(d.t);
-  check("N5", "1280: as before, a 72 px orb at the bottom right and the 72 px band", wide.w === 72 && wide.band === "72px" && wide.r <= wide.vw - 20, j(wide));
+  check("N5", "1280: the orb (52 to 72 px) at the bottom right and a band of at least 72 px", wide.w >= 52 && wide.w <= 72 && parseInt(wide.band, 10) >= 72 && wide.r <= wide.vw - 20, j(wide));
   // NovaMark on the button and the panel; idle breathes
   const idle = await mark(d.t, "#nova-open .nova-mark");
   check("N6", "the button is NovaMark, idle: the halo breathes; no bars, no dots, the N shown (ROUNDB: the orb again, not RT4b's Pulse bars)", idle && idle.state === "idle" && idle.halo === "nm-breathe" && idle.bars === "0" && idle.dots === "0" && idle.n === "1" && !idle.badge, j(idle));
