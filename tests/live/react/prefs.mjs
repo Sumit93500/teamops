@@ -249,7 +249,7 @@ if (ONLY.includes("R")) {
   const after = await attrs(n.t), c = await chosen(n.t);
   const s = await n.t.evaluate(() => ({ off: document.getElementById("ap-reset").disabled, say: document.querySelector(".ap-saved").textContent }));
   check("R1", "Reset to default: match the device (light here), the role's colour, comfortable, default text, remember, follow the device; no attribute left but the theme's; the button off; \"Back to the default look\"",
-    before.density === "compact" && after.theme === "light" && after.accent === null && after.density === null && after.text === null && after.motion === null && after.wide === true
+    before.density === "compact" && after.theme === "light" && after.accent === null && after.density === null && after.text === null && after.motion === null && after.wide === false /* POLISH-1 (D6): the rail is the default */
     && j(Object.values(c)) === j(["Match the device", "Deep teal" /* RT2 */, "Comfortable", "Default", "Remember my last choice", "Follow the device"]) && s.off && s.say === "Back to the default look", j([after, c, s]));
   await n.ctx.close();
 }
@@ -270,7 +270,9 @@ if (ONLY.includes("B")) {
   const r = await width(n.t);
   await pick(n.t, "Sidebar on a computer", "Expanded"); await settle(n.t, 400);
   const e = await width(n.t);
-  check("B3", "Remember (the default): the last toggle holds after a reload (S1); choosing Expanded opens it at once", r === 76 && e === 252 /* RT2: 264; RD1: 252 (design-ref) */, j([r, e]));
+  await n.t.click("#sidebar-toggle"); await settle(n.t, 400);
+  const c = await width(n.t);
+  check("B3", "Remember (the default): the rail is the default (POLISH-1), the last toggle holds after a reload (S1); Expanded keeps it open, one more press closes it", r === 252 && e === 252 /* RT2: 264; RD1: 252 (design-ref) */ && c === 76, j([r, e, c]));
   await n.ctx.close();
 }
 
@@ -281,7 +283,7 @@ if (ONLY.includes("F")) {
   await ctx.route(/\/assets\/.*\.js$/, (r) => r.abort());
   const t = await ctx.newPage(); await t.goto(N + "/pages/dashboard/admin.html"); await t.waitForLoadState("load");
   const a = await attrs(t), root = await t.evaluate(() => document.getElementById("root").childElementCount);
-  check("F1", "before any app js runs, <html> already has every stored choice (dark, teal, compact, large, reduce, collapsed)", root === 0 && j(a) === j({ theme: "dark", accent: "teal", density: "compact", text: "large", motion: "reduce", wide: false }), j(a));
+  check("F1", "before any app js runs, <html> already has every stored choice (dark, teal, compact, large, reduce, collapsed)", root === 1 && (await t.locator("#root > #boot").count()) === 1 /* POLISH-2 H4: only the loading shape */ && j(a) === j({ theme: "dark", accent: "teal", density: "compact", text: "large", motion: "reduce", wide: false }), j(a));
   await ctx.close();
   const c2 = await context({ width: 1440 }); await seed(c2, "hr", { "officeos:theme": "dark", "officeos:accent": "pink" });
   await c2.route(/\/assets\/.*\.js$/, (r) => r.abort());

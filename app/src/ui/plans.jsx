@@ -144,7 +144,7 @@ export function PersonPlans({ personId, onOpen }) {
   const list = useData(() => plansOf(userId, personId), [userId, personId]), live = list.some((p) => ["proposed", "active"].includes(p.status)), hr = mayManagePerformance(userId);
   return (
     <Card id="person-plans" title="Improvement plan" meta="Only the person, their manager and HR can see one" actions={!live && <button type="button" className="ds-btn ds-btn--sm" id="plan-propose" onClick={() => setAdding(true)}>{hr ? "Start a plan" : "Propose a plan"}</button>}>
-      {list.length ? <PlanRows list={list} onOpen={onOpen} /> : <p className="ds-hint">None.</p>}
+      {list.length ? <PlanRows list={list} onOpen={onOpen} /> : <EmptyLine className="ds-hint">None.</EmptyLine>}
       {adding && <PlanForm personId={personId} onClose={() => setAdding(false)} />}
     </Card>
   );

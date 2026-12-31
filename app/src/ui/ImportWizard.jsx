@@ -12,6 +12,7 @@
 //   doneLink     { to, text }  the Done step's main link
 //   madeTitle, madeNoun, madeCols   the table of what was made
 //   errorBase    the error report's file name, before the date
+import { grouped } from "./number.js";   // POLISH-2 (H6)
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { checkImport, applyImport, templateFor, refuseUnread, columnsFor, summaryText, errorReport, IMPORT_LIMITS, TOKEN_MINUTES } from "../../../assets/js/data/import-engine.js";
@@ -152,7 +153,7 @@ export default function ImportWizard({ spec }) {
                 onDragOver={(e) => { e.preventDefault(); if (!busy) setOver(true); }} onDragLeave={() => setOver(false)} onDrop={onDrop}>
                 <Icon d={UPLOAD} />
                 <span className="ix-drop__main">Drag your file here, or <span className="ix-drop__pick">choose a file</span></span>
-                <span className="ix-drop__hint">CSV (saved as "CSV UTF-8") or Excel .xlsx; at most 2 MB and {IMPORT_LIMITS.rows.toLocaleString("en-IN")} rows</span>
+                <span className="ix-drop__hint">CSV (saved as "CSV UTF-8") or Excel .xlsx; at most 2 MB and {grouped(IMPORT_LIMITS.rows)} rows</span>
                 <input ref={input} className="ix-input" type="file" id="import-file" accept={ACCEPT} disabled={Boolean(busy)} onChange={(e) => choose(e.target.files?.[0])} />
               </label>
               {file && (

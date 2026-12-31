@@ -27,6 +27,7 @@ import { rupees } from "../ui/payroll.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { StatusPill } from "../components/StatusPill.jsx";
+import Clamp from "../components/Clamp.jsx";   // POLISH-2 (H5)
 import { useUrlFollow } from "../components/TileLink.jsx";   // QA-FIX2: ?tab= (pending, approved, paid, rejected), a stat tile's view
 import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
@@ -46,7 +47,7 @@ const claimsText = (n) => plural(n, "claim", "claims");
 const lastAt = (claim) => claim.history.at(-1)?.at ?? "";
 const entryOf = (claim, decision) => [...claim.history].reverse().find((h) => h.decision === decision) ?? null;
 const names = (ids) => ids.map(nameOf).join(", ");
-const Muted = ({ children }) => <span className="text-sm text-muted">{children}</span>;
+const Muted = ({ children }) => <span className="text-sm text-muted te-who">{children}</span>;
 function tabClaims(claims, which) {
   const list = claims.filter((c) => c.status === which);
   if (which === "pending" || which === "approved") return list.sort((a, b) => a.appliedOn.localeCompare(b.appliedOn) || a.id.localeCompare(b.id, "en", { numeric: true }));
@@ -147,8 +148,8 @@ export default function Expenses() {
   };
   const columns = [
     { key: "employee", label: "Employee", render: (c) => { const p = getUser(c.userId); return <PersonCell userId={c.userId} name={p?.name ?? nameOf(c.userId) ?? c.userId} sub={departmentName(p?.department)} />; } },
-    { key: "category", label: "Category", render: (c) => <><div>{categoryLabel(c.category)}</div><div className="text-sm text-muted">{c.reason}</div></> },
-    { key: "date", label: "Date", render: (c) => formatDay(c.date), cellProps: (c) => ({ "data-csv": c.date }) },
+    { key: "category", label: "Category", render: (c) => <><div>{categoryLabel(c.category)}</div><div className="text-sm text-muted"><Clamp>{c.reason}</Clamp></div></> },
+    { key: "date", label: "Date", className: "te-nowrap", render: (c) => formatDay(c.date), cellProps: (c) => ({ "data-csv": c.date }) },
     { key: "amount", label: "Amount", num: true, render: (c) => <span className="expense-amount">{rupees(c.amount)}</span>, cellProps: (c) => ({ "data-csv": String(c.amount) }) },
     { key: "receipt", label: "Receipt", render: (c) => <Receipt claim={c} />, cellProps: (c) => ({ "data-csv": c.receipt || (needsReceipt(c.amount) ? "No receipt" : "Not needed") }) },   // FS1: the CSV as before
     { key: "stage", label: "Stage", render: (c) => <StageBadge claim={c} /> },

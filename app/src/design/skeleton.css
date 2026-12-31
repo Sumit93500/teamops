@@ -1,0 +1,36 @@
+/* POLISH-2 (H4): the one loading look (components/Skeleton.jsx, the charts' waiting shapes, index.html's #boot). Theme tokens only. The shimmer moves a
+   layer (transform), rests with the tab and is off under reduced motion. */
+.sk { display: block; }
+.sk, .ds-skeleton { position: relative; overflow: hidden; border-radius: 6px; background: color-mix(in srgb, var(--tx) 8%, transparent); }
+.sk::after, .ds-skeleton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--card) 62%, transparent), transparent);
+  transform: translateX(-100%); animation: sk-shimmer 1500ms ease-in-out infinite; }
+[data-theme="dark"] .sk::after, [data-theme="dark"] .ds-skeleton::after { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--tx) 9%, transparent), transparent); }
+@keyframes sk-shimmer { 0% { transform: translateX(-100%); } 60%, 100% { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .sk::after, .ds-skeleton::after { animation: none !important; content: none; } }
+html[data-motion="reduce"] .sk::after, html[data-motion="off"] .sk::after, html[data-motion="reduce"] .ds-skeleton::after, html[data-motion="off"] .ds-skeleton::after { animation: none !important; content: none; }
+.sk-lines { display: grid; gap: 10px; width: 100%; }
+.sk-lines > .sk { height: 12px; }
+.sk-lines > .sk:nth-child(2n) { width: 70%; }
+.sk--title { height: 16px; width: 40%; }
+.sk--dot { flex: none; width: 36px; height: 36px; border-radius: 50%; }
+.sk-card, .sk-stat { display: grid; gap: 16px; align-content: start; padding: 18px; border: 1px solid var(--ln); border-radius: 18px; background: var(--card); }
+.sk-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+.sk-stat { grid-template-columns: 36px minmax(0, 1fr); align-items: center; }
+.sk-person { display: flex; align-items: center; gap: 10px; }
+.sk-person > .sk--dot { width: 32px; height: 32px; }
+.tx-skel.sk { height: 12px; width: 70%; }
+.tx-skel.sk--num { width: 48px; margin-left: auto; }
+/* the page before the app has started (index.html): the shell's own places and sizes, so the app lands on it */
+#boot { position: fixed; inset: 0; z-index: 0; display: none; background: var(--bg, var(--ds-bg)); }
+html[data-boot] #boot { display: block; }
+#boot .boot__side { position: absolute; inset: 0 auto 0 0; width: 76px; padding: 18px 20px; border-right: 1px solid var(--ln); background: color-mix(in srgb, var(--card) 70%, transparent); display: grid; gap: 14px; align-content: start; }
+html[data-nav-wide] #boot .boot__side { width: 252px; }
+#boot .boot__side .sk { height: 36px; border-radius: 12px; }
+#boot .boot__top { position: absolute; inset: 0 0 auto 76px; height: 56px; border-bottom: 1px solid var(--ln); background: color-mix(in srgb, var(--card) 80%, transparent); display: flex; align-items: center; justify-content: space-between; padding: 0 28px; }
+html[data-nav-wide] #boot .boot__top { left: 252px; }
+#boot .boot__top .sk { width: 220px; height: 14px; }
+#boot .boot__main { position: absolute; inset: 127px 0 auto 76px; width: min(100vw - 208px, 1560px); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; }
+html[data-nav-wide] #boot .boot__main { left: 252px; width: min(100vw - 300px, 1560px); }
+#boot .boot__main > :first-child { grid-column: 1 / -1; min-height: 78px; }
+@media (max-width: 1024px) { #boot .boot__side { display: none; } #boot .boot__top, html[data-nav-wide] #boot .boot__top { left: 0; padding: 0 16px; } #boot .boot__main, html[data-nav-wide] #boot .boot__main { inset: 72px 16px auto; width: auto; grid-template-columns: minmax(0, 1fr); } }
+@media print { #boot { display: none !important; } }

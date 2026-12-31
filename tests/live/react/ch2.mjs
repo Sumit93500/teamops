@@ -55,8 +55,8 @@ const j = JSON.stringify;
 const WHO = { admin: ["Aarav Mehta", "EMP-1001"], hr: ["Priya Nair", "EMP-1003"], fin: ["Kabir Shah", "EMP-1008"], emp: ["Arjun Kapoor", "EMP-1105"], mgr: ["Sneha Rao", "EMP-1029"] };   // ROUNDC: + a manager (Q)
 const PAGES = { admin: "/pages/dashboard/admin.html", fin: "/pages/dashboard/finance.html", hr: "/pages/dashboard/hr.html", att: "/pages/attendance/my-attendance.html", gallery: "/gallery", items: "/pages/inventory/items.html" };
 
-async function open(who, url, { width = 1280, theme = "light", motion = false, reduced = false, accent = null, route = null, date = "2026-09-28T10:00:00+05:30" } = {}) {
-  const ctx = await browser.newContext({ ...size(width), timezoneId: "Asia/Kolkata", colorScheme: theme, acceptDownloads: true, ...(reduced ? { reducedMotion: "reduce" } : {}) });
+async function open(who, url, { width = 1280, theme = "light", motion = false, reduced = false, accent = null, route = null, height = 0, date = "2026-09-28T10:00:00+05:30" } = {}) {
+  const ctx = await browser.newContext({ ...size(width), ...(height ? { viewport: { width, height } } : {}), timezoneId: "Asia/Kolkata", colorScheme: theme, acceptDownloads: true, ...(reduced ? { reducedMotion: "reduce" } : {}) });
   await useLocalFonts(ctx, { motion });
   await ctx.clock.setFixedTime(new Date(date));
   if (route) await route(ctx);
@@ -178,7 +178,7 @@ if (ONLY.includes("T")) {
     const hit = `#${id} .ds-plot__hit, #${id} .ds-donut__row`;   // ROUNDC (block 3): a DonutList's rows pick its slices
     const n = await t.locator(hit).count();
     for (let i = 0; i < n; i++) {
-      await t.locator(hit).nth(i).hover({ force: true }); await t.waitForTimeout(40);
+      await t.locator(hit).nth(i).evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" })); await t.locator(hit).nth(i).hover({ force: true }); await t.waitForTimeout(40);
       const x = await tipText(t, id);
       const row = tb.find((r) => r[0] === x?.[0]);
       if (!x || !row || !x[1].every((v, k) => row.slice(1).includes(v) || (row.length === 2 && k === 0 && v === row[1]) || (k === 1 && /^\d+%$|^<1%$/.test(v)))) bad.push([id, i, x, row]);
@@ -243,7 +243,7 @@ if (ONLY.includes("D")) {
   const below0 = await t.evaluate(() => document.querySelector("#g-long-cols-chart .ds-plot")?.classList.contains("is-drawing"));
   check("D3", "once per chart per session: coming back does not draw again", again === false, j(again));
   await ctx.close();
-  const f = await open("fin", PAGES.fin, { motion: true });
+  const f = await open("fin", PAGES.fin, { motion: true, height: 420 });   // POLISH-2 H11: the card stands in the first screen at 900 px
   const fb = await f.t.evaluate(() => document.querySelector("#fin-dept-bars .ds-plot")?.classList.contains("is-drawing"));
   await f.t.locator("#fin-dept-bars").scrollIntoViewIfNeeded(); await f.t.waitForTimeout(120);
   const fa = await f.t.evaluate(() => document.querySelector("#fin-dept-bars .ds-plot")?.classList.contains("is-drawing"));

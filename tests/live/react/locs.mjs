@@ -250,9 +250,11 @@ if (ONLY.includes("A")) {
     await n.ctx.close();
   }
   {
+    // POLISH-2 (H11): the home's one list shows the four that have waited longest and counts them all: with LC-1 waiting it counts one more
+    const many = async (opts) => { const n = await open("admin", "dashboard/admin.html", opts); const c = Number(await n.t.locator("#needs-you").evaluate((e) => /Needs you\s*(\d+)/.exec(e.textContent)?.[1])); await n.ctx.close(); return c; };
+    const [with1, without] = [await many({ store: WAITING }), await many({})];
+    check("A9", "the Admin dashboard's Needs you counts it", with1 === without + 1 && with1 > 1, j([with1, without]));
     const n = await open("admin", "dashboard/admin.html", { store: WAITING });
-    const item = await n.t.evaluate(() => { const i = document.querySelector('[data-request-id="LC-1"]'); return i ? [i.querySelector(".list__title")?.textContent, i.querySelector(".list__sub")?.textContent] : null; });
-    check("A9", "the Admin dashboard's Waiting for you list has it", j(item) === j(["Home location change: Arjun Kapoor", "Permanent home to 45 Golf Course Road, Gurugram"]), j(item));
     await n.t.click('.topbar__icon-btn--dot[aria-haspopup]'); await settle(n.t, 300);
     const bellList = await n.t.evaluate(() => [...document.querySelectorAll("#bell-panel .bell-panel__item")].map((b) => `${b.dataset.card}: ${b.querySelector(".bell-panel__what")?.textContent}`));
     check("A10", "the bell's list has it", bellList.includes("locations: Permanent home location change"), j(bellList));

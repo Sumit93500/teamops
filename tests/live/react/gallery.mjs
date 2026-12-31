@@ -157,6 +157,8 @@ for (const width of [1280, 412]) for (const theme of ["light", "dark"]) {
 
   // N (D2a): the design foundation's components, drawn
   await t.evaluate(() => document.querySelectorAll(".toast").forEach((x) => x.remove()));
+  const phone = width === 412;   // POLISH-1: on a phone the filters fold behind a Filters button, the search stays beside it; opened here
+  if (phone) { await t.click("[data-filter-toggle]"); await t.waitForTimeout(80); }
   const nd = await t.evaluate(() => {
     const q = (s) => document.querySelector(s), qa = (s) => [...document.querySelectorAll(s)];
     const txt = (e) => e?.innerText.replace(/\s+/g, " ").trim() ?? null;
@@ -181,7 +183,7 @@ for (const width of [1280, 412]) for (const theme of ["light", "dark"]) {
     && j(nd.changes) === j([["▲ Up: 3.4% vs last month", "ds-kpi__change--good"], ["▲ Up: 2 more than last week", "ds-kpi__change--bad"], ["▼ Down: 1 fewer than yesterday", "ds-kpi__change--good"], ["■ No change: Same as last week", ""]])
     && j(nd.trends) === j(["Trend over 13 weeks: rising", "Trend over 6 weeks: rising"])
     && nd.hero.title === "Performance" && j(nd.hero.pills) === j(["In progress", "Due in 3 days"]) && nd.hero.value === "67%" && nd.hero.band === "Holiday week" && j(nd.hero.legend) === j(["This quarter", "Last quarter"]) && nd.hero.hatch && nd.hero.dashed === "6 4" && /holiday week is marked/.test(nd.hero.plot)
-    && j(nd.filters) === j(["Date range", "Department", "Search people"]) && j(nd.clear) === j(["Clear All", true]) && nd.summary === "Showing all dates"
+    && j(nd.filters) === j(phone ? ["Date range", "Department"] : ["Date range", "Department", "Search people"]) && j(nd.clear) === j(["Clear All", true]) && nd.summary === "Showing all dates"
     && j(nd.pills) === j(["Live", "Pending", "Overdue", "New", "This month"]) && nd.seg[0] === "radiogroup" && j(nd.seg[1]) === j(["Volume:true:0", "Value:false:-1", "Count:false:-1"])
     && j(nd.toggle) === j(["switch", "true", "Live updates On"]) && j(nd.field) === j(["Check-In From", "Head Office", "Where you're working today (sample: the location rules come later)", "Online, 47 m from the office", 2])
     && j(nd.icons) === j(["Refresh:Refresh", "Download:Download"]) && nd.scroll;
@@ -197,14 +199,14 @@ for (const width of [1280, 412]) for (const theme of ["light", "dark"]) {
   for (let i = 0; i < 3; i++) { await t.keyboard.press("Tab"); order.push(await active()); }
   await t.selectOption(".ds-filterbar select", "7d"); await t.waitForTimeout(80);
   const k7 = await t.evaluate(() => [document.querySelector(".ds-date-range__summary").textContent, document.querySelector(".ds-filterbar .ds-btn").disabled, document.getElementById("g-filter-state").textContent]);
-  await t.focus(".ds-field--search input"); await t.keyboard.press("Tab");
+  await t.focus(phone ? ".ds-filterbar select >> nth=1" : ".ds-field--search input"); await t.keyboard.press("Tab");
   const toClear = await active();
   await t.selectOption(".ds-filterbar select", "custom"); await t.waitForTimeout(80);
   const kc = await t.evaluate(() => [[...document.querySelectorAll(".ds-date-range__custom label")].map((l) => l.textContent), [...document.querySelectorAll(".ds-date-range__custom input")].map((i) => i.value), document.querySelector(".ds-date-range__summary").textContent]);
   await t.fill(".ds-field--search input", "Arjun");
   await t.focus(".ds-filterbar .ds-btn"); await t.keyboard.press("Enter"); await t.waitForTimeout(80);
   const kx = await t.evaluate(() => [document.querySelector(".ds-filterbar select").value, document.querySelector(".ds-field--search input").value, document.querySelector(".ds-date-range__summary").textContent, document.querySelector(".ds-filterbar .ds-btn").disabled, document.getElementById("g-filter-state").textContent]);
-  check(`K1.${tag}`, "FilterBar by keyboard: tab order, a preset in words, Custom's dates, Clear All resets", j(order) === j(["Date range", "Department", "Search people", "Volume"]) && j(k7) === j(["22 Sep to 28 Sep 2026", false, "Filters: 22 Sep to 28 Sep 2026; all departments; no search"])
+  check(`K1.${tag}`, "FilterBar by keyboard: tab order, a preset in words, Custom's dates, Clear All resets", j(phone ? order.slice(0, 2) : order) === j(phone ? ["Date range", "Department"] : ["Date range", "Department", "Search people", "Volume"]) && j(k7) === j(["22 Sep to 28 Sep 2026", false, "Filters: 22 Sep to 28 Sep 2026; all departments; no search"])
     && toClear === "Clear All" && j(kc) === j([["From", "To"], ["2026-09-22", "2026-09-28"], "22 Sep to 28 Sep 2026"]) && j(kx) === j(["", "", "Showing all dates", true, "Filters: all dates; all departments; no search"]), j({ order, k7, toClear, kc, kx }));
 
   await t.focus(".tabs__tab:nth-child(1)");

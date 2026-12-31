@@ -64,7 +64,7 @@ export function KnowledgeBase() {
             <FilterSelect label="Category" value={category} onChange={setCategory} options={HELPDESK_CATEGORIES} allLabel="All categories" />
           </FilterBar>
         )}
-        {!all.length ? <p className="ds-hint">HR hasn't written an article yet.</p> : !shown.length ? <EmptyLine className="ds-hint">No article matches.</EmptyLine> : (
+        {!all.length ? <EmptyLine className="ds-hint">HR hasn't written an article yet.</EmptyLine> : !shown.length ? <EmptyLine className="ds-hint">No article matches.</EmptyLine> : (
           <ul className="help-faq hd-articles">
             {shown.map((a) => (
               <li key={a.id} data-article={a.id} data-status={a.status}>

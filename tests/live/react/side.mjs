@@ -122,7 +122,7 @@ if (ONLY.includes("T")) {
   await n.ctx.close();
   for (const [w, side, wide] of [[1440, null, false /* POLISH-1 (D6): the rail by default */], [1440, "collapsed", false], [1024, null, false], [1024, "expanded", true]]) {
     n = await open("admin", PAGE, { width: w, side, blockJs: true });
-    const before = await n.t.evaluate(() => ({ wide: document.documentElement.hasAttribute("data-nav-wide"), app: typeof window.__vite_plugin_react_preamble_installed__, root: document.getElementById("root").childElementCount,
+    const before = await n.t.evaluate(() => ({ wide: document.documentElement.hasAttribute("data-nav-wide"), app: typeof window.__vite_plugin_react_preamble_installed__, root: document.querySelectorAll("#root > :not(#boot)").length /* POLISH-2 H4: the loading shape may stand there */,
       width: getComputedStyle(document.documentElement).getPropertyValue("--sidebar-width").trim() }));
     check(`T6.${w}.${side ?? "none"}`, `before any app js runs (${w}, ${side ?? "no choice"}): <html> is already ${wide ? "expanded" : "collapsed"} (no flash)`, before.wide === wide && before.root === 0, j(before));
     await n.ctx.close();

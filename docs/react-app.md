@@ -359,7 +359,20 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
   item; D sign-in states (attempts left, the lock's countdown, caps lock, resend timer); A the Demo tools reset (typed RESET); E the
   error boundary (sessionStorage officeos:test-crash); F the phone filters; T the date picker; B the workspace tabs; H Settings' sections
   and dropdown; K the Admin home (ADMIN-HOME-FIX: Today's rhythm first and inside the first screen at 1440 x 900, Your day the right-hand
-  card, Your day first at 390; no "N behind expected" banner); `tests/live/react/polish1.mjs`. In the CI set.
+  card, Your day first at 390; no "N behind expected" banner); `tests/live/react/polish1.mjs`. In the CI set. POLISH-2 added, in the same
+  file: C contrast in both themes; S the workspace's tabs; E also the error log; U old addresses still open; L small text; J the home layout
+  (every role at 390, 1024, 1440 and 1920: the order of priorities, no card over another, no gap over 48 px, columns level, no jump while it
+  loads); P one check for each item of part H (demo data, one empty state, loading shapes, compact rows, notes, receipts, numbers, the page
+  header, red and amber, the skip link, the focus ring, the tour).
+- **POLISH-2 files.** `ui/HomeLayout.jsx` + `design/homelayout.css`: the one layout of every role home; a home gives a list of cards with a
+  priority, a size and maybe a pin, and `place()` (pure) puts them in a main area and a right rail. `ui/number.js`: the one way to write a
+  number (`grouped` 9,62,717; `rupees`, `rupeesWhole`, `rupeesShort` ₹9.6 L and ₹3.4 Cr); never `toLocaleString` or a new `Intl.NumberFormat`
+  in a page. `components/Skeleton.jsx` + `design/skeleton.css`: the loading shapes, also `#boot` in `index.html`. `components/Clamp.jsx`: a
+  note in two lines, all of it in its title. `ui/rowDensity.js` + `design/tables2.css`: Compact rows, the header that stays in view.
+  `design/pagehead.css`: the page header, the quiet Overdue chip, amber and red. `ui/tour.js` + `ui/Tour.jsx`: the first-visit tour (it does
+  not open by itself in an automated browser). `components/EmptyState.jsx` (`EmptyState`, `EmptyLine`): the only two ways to say "nothing here".
+  `pages/ErrorLog.jsx` + `assets/js/data/error-log.js`: what went wrong in this browser, for the Admin. `tools/typecheck.py` refuses a name that does not
+  exist in `app/src`.
 - **a11y (POLISH-1):** the axe-core scan (tests/package.json) of 6 pages in light and dark at 1440 and sign-in at 390; fails on any
   serious or critical finding and writes a11y.json; `tests/live/react/a11y.mjs`, [accessibility.md](accessibility.md). In the CI set.
 - **RD2 files.** `ui/RoleHome.jsx` (the role homes), `data/homeData.js` (their reads), `design/rd2.css` (the look, after rd1.css); the

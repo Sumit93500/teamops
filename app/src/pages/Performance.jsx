@@ -6,6 +6,7 @@
 //   Plans           performance:manage (PM2): improvement plans (ui/plans.jsx)
 // The address holds where you are: ?tab=team|cycles|calibration|plans, ?section=goals|review|results|ones|feedback|plan, ?person=<id>, ?one=<1:1>,
 // ?review=<id>&cycle=<cycle> a review to write, ?appeal=, ?plan= and ?goal=<goal> (or ?id= from the header search) open one. The data functions decide what each person may see; a wrong address shows nothing more.
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { allCycles, getCycle, cycleFor, saveCycle, openCycle, closeCycle, deleteCycle, participantsOf, goalSettingOpen, goalWindow, phaseOn, PHASES, CYCLE_STATUS, DEFAULT_SCALE, DEFAULT_COMPETENCIES, RATING_STEPS, COMPETENCY_MAX, NAME_MAX, LABEL_MAX, DESC_MAX } from "../../../assets/js/data/perf-cycles.js";
@@ -163,7 +164,7 @@ function Team({ params, go }) {
       {d.cycle && <TeamsBelow cycleId={d.cycle.id} />}
       <ReviewsGiven list={d.given} />
       {d.people.length > 0 && <Card id="team-goals" title="Team goals" meta="Your direct reports see these" actions={d.cycle && <button type="button" className="ds-btn ds-btn--sm" id="team-goal-new" onClick={() => setAdding(true)}>Add a team goal</button>}>
-        {!d.cycle ? <p className="ds-hint">Team goals need an open review cycle.</p> : !d.shared.length ? <p className="ds-hint">None yet. People can align their own goals to these.</p> : <ul className="perf-rows">{d.shared.map((g) => <li key={g.id}><GoalRow goal={g} onOpen={open} /></li>)}</ul>}
+        {!d.cycle ? <EmptyLine className="ds-hint">Team goals need an open review cycle.</EmptyLine> : !d.shared.length ? <EmptyLine className="ds-hint">None yet. People can align their own goals to these.</EmptyLine> : <ul className="perf-rows">{d.shared.map((g) => <li key={g.id}><GoalRow goal={g} onOpen={open} /></li>)}</ul>}
       </Card>}
       {d.people.length > 0 && <TeamFeedback />}
       {adding && <GoalForm type="team" cycleId={d.cycle.id} onClose={() => setAdding(false)} />}
@@ -261,7 +262,7 @@ function Cycles({ params, go }) {
       )}
       {chosen && chosen.status !== "draft" && <>
         <Card id="company-goals" title="Company goals" meta="Everyone sees these" actions={chosen.status === "open" && <button type="button" className="ds-btn ds-btn--sm" id="company-goal-new" onClick={() => setAdding(chosen.id)}>Add a company goal</button>}>
-          {!company.length ? <p className="ds-hint">None yet. Team goals and people's goals can be aligned to these.</p> : <ul className="perf-rows">{company.map((g) => <li key={g.id}><GoalRow goal={g} onOpen={(goal) => go({ goal })} /></li>)}</ul>}
+          {!company.length ? <EmptyLine className="ds-hint">None yet. Team goals and people's goals can be aligned to these.</EmptyLine> : <ul className="perf-rows">{company.map((g) => <li key={g.id}><GoalRow goal={g} onOpen={(goal) => go({ goal })} /></li>)}</ul>}
         </Card>
         <People key={chosen.id} cycle={chosen} onPerson={(person) => go({ person })} />
       </>}

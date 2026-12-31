@@ -2,6 +2,7 @@
 // ledgers and cost centres, shown first and kept only on Apply, and the Day Book compared with our own vouchers. ReconcileSheet is also opened from the
 // Export range Preview (whoever may export). The file is read in this browser and never kept: Apply stores names only, and a comparison leaves one line
 // of counts in the history. Reading: data/tally-import.js; storing and who may: data/tally-store.js, which checks again.
+import { grouped } from "./number.js";   // POLISH-2 (H6)
 import { useMemo, useState } from "react";
 import { applyTallyMasters, compareWithTally, mayExportTally, tallyMasters, tallySpan } from "../../../assets/js/data/tally-store.js";
 import { COMPARE_STATE, CSV_HEADINGS, FILE_MAX, compareRows, parseTally } from "../../../assets/js/data/tally-import.js";
@@ -21,7 +22,7 @@ import { Period, inrPaise } from "./tally.jsx";
 import "../design/tl2.css";
 
 export const IMPORT_NOTE = "Import is by file. Live sync arrives with the Tally connector in the backend phase.";
-const many = (n, one, more = `${one}s`) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : more}`;
+const many = (n, one, more = `${one}s`) => `${grouped(n)} ${n === 1 ? one : more}`;
 const FIRST = 10;   // ledgers shown before Apply
 const TONE = { differs: "warning", missing: "danger", matched: "success", only: "" };
 const LEDGER_COLUMNS = [
@@ -73,15 +74,15 @@ function MastersSheet({ onClose }) {
       {some && (
         <div className="ti-read" id="tally-masters-read" role="status">
           <div className="tl-sum">
-            <div><small>Ledgers</small><strong id="tally-masters-ledgers">{read.ledgers.length.toLocaleString("en-IN")}</strong></div>
-            <div><small>Cost centres</small><strong id="tally-masters-centres">{read.costCentres.length.toLocaleString("en-IN")}</strong></div>
+            <div><small>Ledgers</small><strong id="tally-masters-ledgers">{grouped(read.ledgers.length)}</strong></div>
+            <div><small>Cost centres</small><strong id="tally-masters-centres">{grouped(read.costCentres.length)}</strong></div>
             <span className="tl-chips"><Pill>{`${read.format}, ${read.encoding}`}</Pill><Pill tone="info">Not stored yet</Pill></span>
           </div>
           {read.company && <p className="tl-company">From the Tally company <strong>{read.company}</strong></p>}
           {replaced && <p className="ds-note" id="tally-masters-replaces">{`This replaces the ${replaced} read before.`}</p>}
           <Warnings list={read.warnings} id="tally-masters-warnings" />
           {read.ledgers.length > 0 && <Table bare pager={false} columnsExempt exportExempt="the first rows of a file being read, shown only to check it" filterExempt="the first rows of a file being read, shown only to check it" tableId="tally-masters-first" tableClass="table ti-first" columns={LEDGER_COLUMNS} rows={read.ledgers.slice(0, FIRST)} rowKey={(l) => l.name} />}
-          {read.ledgers.length > FIRST && <p className="ds-field__helper">{`The first ${FIRST} of ${read.ledgers.length.toLocaleString("en-IN")} ledgers.`}</p>}
+          {read.ledgers.length > FIRST && <p className="ds-field__helper">{`The first ${FIRST} of ${grouped(read.ledgers.length)} ledgers.`}</p>}
           {read.costCentres.length > 0 && <p className="ti-centres" id="tally-masters-names"><strong>Cost centres: </strong>{read.costCentres.slice(0, 20).join(", ")}{read.costCentres.length > 20 ? ` and ${read.costCentres.length - 20} more` : ""}</p>}
         </div>
       )}
@@ -118,7 +119,7 @@ export function ReconcileSheet({ onClose, start = null }) {
         <div className="ti-read" id="tally-compare-result">
           <div className="ti-tiles" role="group" aria-label="Show one result">
             {Object.entries(COMPARE_STATE).map(([k, label]) => (
-              <button key={k} type="button" className="ti-tile" data-tile={k} aria-pressed={only === k} disabled={!result.counts[k]} onClick={() => setOnly(only === k ? null : k)}><small>{label}</small><strong>{result.counts[k].toLocaleString("en-IN")}</strong></button>
+              <button key={k} type="button" className="ti-tile" data-tile={k} aria-pressed={only === k} disabled={!result.counts[k]} onClick={() => setOnly(only === k ? null : k)}><small>{label}</small><strong>{grouped(result.counts[k])}</strong></button>
             ))}
           </div>
           <p className="ti-total" role="status" id="tally-compare-total">{result.counts.differs + result.counts.missing === 0 && result.counts.matched > 0 ? "Everything exported here is in Tally with the same amount. " : ""}HRMS <strong>{inrPaise(result.ours)}</strong>, Tally <strong>{inrPaise(result.theirs)}</strong>{result.ours !== result.theirs && <>, a difference of <strong>{inrPaise(Math.abs(result.ours - result.theirs))}</strong></>}.

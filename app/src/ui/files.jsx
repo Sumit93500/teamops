@@ -144,7 +144,7 @@ export function Attachment({ linkTo, oldText, empty = null }) {
   const d = useData(() => ({ files: listFilesFor(userId, linkTo), any: hasFileOn(linkTo) }), [userId, linkTo.type, linkTo.id, linkTo.slot]);
   if (d.files.length) return <span className="fv-list">{d.files.map((m) => <StoredFile key={m.id} meta={m} />)}</span>;
   if (d.any) return <span className="fv-none" data-no-access="">{NO_ACCESS}</span>;
-  if (oldText) return <span className="fv-old"><span className="fp__name" title={oldText}>{oldText}</span><span className="fv-old__tag">Entered as text</span></span>;
+  if (oldText) return <span className="fv-old" title={`${oldText} (entered as text, no file)`}><svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7zM14 3v4h4M9 12h6M9 16h6" /></svg><span className="fp__name">{oldText}</span><span className="visually-hidden"> Entered as text</span></span>;   // POLISH-2 (H5): the icon and the name
   return empty;
 }
 

@@ -2,6 +2,7 @@
 // list; open one to see its entries, how many records use each, and add, rename, switch off, import, export), Data quality (HR and Admin: what is missing on
 // the active employees; read only) and Seed pack (Admin: the company's setup as one file). Data: data/master-data.js, md-quality.js, md-seedpack.js, which
 // check everything again. Lists that records keep by name are fixed in the app and shown read only.
+import { rupees } from "../ui/number.js";   // POLISH-2 (H6)
 import { useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";   // RT3: ?list= (RD2-fix: now redirects to the list's own page)
 import { getAllUsers } from "../../../assets/js/data/store.js";
@@ -34,7 +35,7 @@ const lastText = (c) => (c.lastChange ? `Last change: ${dayText(localDayOf(c.las
 // QA-FIX2 (D1): a card opens its list; RD2-fix (item 4): the list's own page, system/master-data/<key>.html, where the role may open it
 const cardHref = (key) => tileTarget(pageUrl(masterListHref(key)));
 const usedText = (n) => `Used by ${n} ${n === 1 ? "record" : "records"}`;
-const money = (n) => (n == null ? "" : `₹${Number(n).toLocaleString("en-IN")}`);
+const money = (n) => (n == null ? "" : rupees(n));
 const linkOf = (href) => { const [path, query] = href.split("?"); return pageUrl(path) + (query ? `?${query}` : ""); };
 const GROUPS = [["people", "People lists"], ["company", "Company lists"]];
 // RD2-fix: the two lists that also have a page of their own (before RD2-fix the card and the sidebar opened those); the list's page links to it

@@ -162,7 +162,7 @@ function ManageList() {
   return (
     <Card id="pl1-manage" title="Every policy" meta={String(list.length)} actions={<button type="button" className="ds-btn ds-btn--primary ds-btn--sm" id="pl1-new" onClick={() => setAdding(true)}>New policy</button>}>
       <Tabs pill active={tab} onChange={setTab} tabs={keys.map((k) => ({ label: POLICY_STATUS[k], count: String(list.filter((p) => p.status === k).length) }))} />
-      {!shown.length ? <p className="ds-hint">None.</p> : (
+      {!shown.length ? <EmptyLine className="ds-hint">None.</EmptyLine> : (
         <ul className="pl1-rows" id="pl1-rows">
           {shown.map((p) => (
             <li key={p.id} className="pl1-row" data-manage={p.id} data-status={p.status} data-dom={AREA_DOM[p.area] ?? "neutral"}>

@@ -201,9 +201,8 @@
 
 /* ---------- 9. the densest pages (D8): sticky table headers, roomier rows (no data removed); on screen only, print keeps its own layout ---------- */
 @media screen and (min-width: 821px) {
-  html[data-dense] #main .table-wrap { max-height: min(72vh, 760px); overflow: auto; overscroll-behavior: contain; }
-  html[data-dense] #main .table-wrap > table > thead th { position: sticky; top: 0; z-index: 2; background: var(--ds-surface-2, var(--ds-surface-1));
-    box-shadow: inset 0 -1px 0 var(--ds-border); }
+  html[data-dense] #main .table-wrap:is(.has-scroll, .tx-wrap--tall) { max-height: min(72vh, 760px); overflow: auto; overscroll-behavior: contain; }
+  html[data-dense] #main .table-wrap > table > thead th { box-shadow: inset 0 -1px 0 var(--ds-border); }   /* POLISH-2 (H5): design/tables2.css keeps every header in view */
 }
 @media screen {
   html[data-dense] #main .table-wrap > table > tbody td { padding-top: 12px; padding-bottom: 12px; line-height: 1.45; }

@@ -1,6 +1,7 @@
 // PM1: the goal pieces of the Performance page (data/perf-goals.js and perf-cycles.js decide everything): the state and colour chips, the
 // meters, the cycle's line of phases, the goal rows and tree, and one goal's dialog (read, change, send, decide, suggest, update, comment).
 // The colour of a goal is worked out when read (healthOf); nothing here stores it. A screen reader gets every meter in words.
+import { grouped } from "./number.js";   // POLISH-2 (H6)
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { getGoal, goalsOf, alignChoices, createGoal, changeGoal, sendGoal, recallGoal, decideGoal, suggestChange, answerSuggestion, changeAfterClose, addProgress, addGoalComment, completeGoal, dropGoal, goalAttachment,
@@ -43,7 +44,7 @@ export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many
 // ---------- chips and meters ----------
 export const Health = ({ health }) => (health ? <span className="perf-health" data-dom={HEALTH_DOM[health]} data-health={health}><span className="perf-dot" aria-hidden="true" />{HEALTH[health]}</span> : null);
 export const GoalStatus = ({ goal }) => <Pill tone={STATUS_TONE[goal.status]}>{goal.proposal ? "Change suggested" : GOAL_STATUS[goal.status]}</Pill>;
-export const measureWords = (g) => (g.measure.kind === "number" ? `${(g.current ?? 0).toLocaleString("en-IN")} of ${g.measure.target.toLocaleString("en-IN")} ${g.measure.unit}` : g.measure.kind === "milestone" ? (g.percent >= 100 ? "Done" : "Not done yet") : `${g.percent}% by judgement`);
+export const measureWords = (g) => (g.measure.kind === "number" ? `${grouped(g.current ?? 0)} of ${grouped(g.measure.target)} ${g.measure.unit}` : g.measure.kind === "milestone" ? (g.percent >= 100 ? "Done" : "Not done yet") : `${g.percent}% by judgement`);
 // the bar is the progress; the thin mark is how much of the time has gone
 export function Meter({ goal }) {
   return (
@@ -209,7 +210,7 @@ function WordsDialog({ title, label, button, danger = false, required = true, on
 // ---------- one goal ----------
 const WHAT = { created: "wrote it", changed: "changed it", "changed-sent-again": "changed it; it waits for approval again", sent: "sent it for approval", recalled: "took it back", approved: "approved it", "changes-asked": "asked for changes",
   "change-suggested": "suggested a change", "change-agreed": "agreed to the change; it is approved", "change-declined": "declined the change", "changed-after-close": "changed it after goal setting closed", completed: "marked it complete", dropped: "dropped it" };
-const measureText = (m) => (m.kind === "number" ? `Reach ${m.target.toLocaleString("en-IN")} ${m.unit}` : MEASURES[m.kind]);
+const measureText = (m) => (m.kind === "number" ? `Reach ${grouped(m.target)} ${m.unit}` : MEASURES[m.kind]);
 function Proposal({ goal, onAnswer }) {
   const p = goal.proposal, rows = [["Goal", goal.title, p.values.title], ["Description", goal.description || "None", p.values.description || "None"], ["Weight", goal.weight, p.values.weight], ["Measured by", measureText(goal.measure), measureText(p.values.measure)], ["Starts", day(goal.startOn), day(p.values.startOn)], ["Due", day(goal.dueOn), day(p.values.dueOn)]].filter(([, a, b]) => a !== b);
   return (
@@ -258,7 +259,7 @@ export function GoalDialog({ id, onClose }) {
         {g.proposal && <Proposal goal={g} onAnswer={(yes) => done(answerSuggestion(userId, id, yes), yes ? "Agreed. The goal is approved." : "Declined. Your goal waits as it was.")} />}
         <Kv id="goal-facts" rows={[!g.own && ["Owner", g.ownerName], ["Measured by", measureText(g.measure)], g.weight && ["Weight", `${g.weight} of 100`], ["Starts", day(g.startOn)], ["Due", day(g.dueOn)], g.aligned && ["Aligned to", `${GOAL_TYPES[g.aligned.type]}: ${g.aligned.title}`], g.decidedBy && ["Approved by", nameOf(g.decidedBy)], ["Cycle", g.cycleName]]} />
         {g.updates.length > 0 && <section><h3 className="perf-h3">Progress</h3><ul className="perf-log" id="goal-updates">{g.updates.map((u) => (
-          <li key={u.id}><strong>{`${day(u.on)}: ${g.measure.kind === "number" ? `${u.value.toLocaleString("en-IN")} ${g.measure.unit}` : g.measure.kind === "milestone" ? (u.value ? "done" : "not done yet") : `${u.value}%`}`}</strong>
+          <li key={u.id}><strong>{`${day(u.on)}: ${g.measure.kind === "number" ? `${grouped(u.value)} ${g.measure.unit}` : g.measure.kind === "milestone" ? (u.value ? "done" : "not done yet") : `${u.value}%`}`}</strong>
             {u.says && <span className="perf-says">{`${u.by === userId ? "You" : nameOf(u.by)} said: ${HEALTH[u.says].toLowerCase()}`}</span>}
             {u.note && <p className="perf-body">{u.note}</p>}
             {u.attachment && <button type="button" className="perf-file" onClick={() => file(u)}>{`${u.attachment.name} (${formatSize(u.attachment.size)})`}</button>}</li>

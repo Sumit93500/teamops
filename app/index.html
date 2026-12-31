@@ -11,7 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 </head>
 <body>
-  <div id="root"></div>
+  <div id="root"><div id="boot" aria-hidden="true"><div class="boot__side"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div><div class="boot__top"><i class="sk"></i></div><div class="boot__main"><div class="sk-card"><i class="sk sk--title"></i></div><div class="sk-card"><i class="sk sk--title"></i><div class="sk-lines"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div></div><div class="sk-card"><i class="sk sk--title"></i><div class="sk-lines"><i class="sk"></i><i class="sk"></i><i class="sk"></i></div></div></div></div></div>
+  <script>/* POLISH-2 (H4): the waiting shape (design/skeleton.css #boot) only for someone signed in, on a page of the app; React replaces it */try{if(JSON.parse(localStorage.getItem("officeos:session")||"null")&&!/\/pages\/(auth|errors)\//.test(location.pathname))document.documentElement.setAttribute("data-boot","")}catch(e){}</script>
   <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

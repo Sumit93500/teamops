@@ -202,7 +202,10 @@ if (ONLY.includes("U")) {
   check("U3", "Unlock now asks \"Unlock this account now?\", then unlocks (no lock, the count cleared) and the row is gone", /Unlock this account now\?/.test(ask) && !acc.lockedUntil && !acc.failedCount && (await n.t.$("[data-unlock]")) === null, `${ask} ${j(acc).slice(0, 200)}`);
   await n.ctx.close();
   n = await open("admin", "dashboard/admin.html", { lock: true });
-  check("U4", "the Admin's dashboard lists it with the other approvals", /Locked account: Arjun Kapoor/.test(await text(n.t, "#main")));
+  // POLISH-2 (H11): the home's one list shows the four that have waited longest and counts them all: the lock is one more; its row is in Approvals (U1)
+  const many = async (x) => Number(/Needs you\s*(\d+)/.exec(await text(x.t, "#needs-you"))?.[1]), free = await open("admin", "dashboard/admin.html"), counts = [await many(n), await many(free)];
+  await free.ctx.close();
+  check("U4", "the Admin's home counts it with the other approvals", counts[0] === counts[1] + 1 && counts[0] > 1, j(counts));
   await n.ctx.close();
   n = await open("admin", "users/users-list.html", { lock: true });
   check("U5", "the users list: a Locked badge on Arjun's row", (await n.t.$$("[data-locked='EMP-1105']")).length === 1);

@@ -1,5 +1,6 @@
 // One candidate (RC1): /pages/recruitment/candidate.html?id=CN-n (&opening=RQ-n: the application to start on). Recruiters see all of it, the opening's hiring
 // manager their own opening's part, an interviewer the card, the resume and their own interviews (data/rec-candidates.js candidateFor, data/rec-interviews.js).
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { candidateFor, SOURCES } from "../../../assets/js/data/rec-candidates.js";
@@ -85,7 +86,7 @@ function Content() {
             {a ? <Application key={a.requisitionId} c={c} a={a} recruiter={recruiter} offers={d.offers} /> : c.relation !== "interviewer" && <Card><EmptyState title="No opening yet" text="Add them to an opening to start." /></Card>}
             {(interviews.length > 0 || a?.stage === "interview") && (
               <Card id="cand-interviews" title={c.relation === "interviewer" ? "Your interviews with them" : "Interviews"} meta={interviews.length ? String(interviews.length) : undefined}>
-                {interviews.length ? <ul className="rc-list">{interviews.map((i, n) => <InterviewItem key={i.id} i={i} n={n} recruiter={recruiter} />)}</ul> : <p className="ds-hint">None scheduled yet.</p>}
+                {interviews.length ? <ul className="rc-list">{interviews.map((i, n) => <InterviewItem key={i.id} i={i} n={n} recruiter={recruiter} />)}</ul> : <EmptyLine className="ds-hint">None scheduled yet.</EmptyLine>}
               </Card>
             )}
             {d.offers.length > 0 && <Card id="cand-offers" title="Offers"><ul className="rc-list">{d.offers.map((o) => <OfferRow key={o.id} o={o} />)}</ul></Card>}

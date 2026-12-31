@@ -4,6 +4,7 @@
 //             direct reports), with their name and department read through the profile's own field rules (exportReader); never an id
 //   requests  the person's own: leave, attendance corrections, expense claims, asset requests (data/own-requests.js) and IT requests,
 //             in words with readable dates ("Casual leave, 3–5 Dec 2026"), matched on those words and the kind ("leave", "claim" ...)
+import { rupees } from "../ui/number.js";   // POLISH-2 (H6)
 import { getUser } from "../../../assets/js/data/store.js";
 import { ownRequests } from "../../../assets/js/data/own-requests.js";
 import { requestsFor as itRequestsFor } from "../../../assets/js/data/it-desk.js";
@@ -52,7 +53,7 @@ export function requestWords({ kind, request: r, status }) {
   const s = STATUS[status] ?? STATUS[r.status] ?? status;
   if (kind === "leave") return { label: `${typeLabel(r.type)}, ${requestDates(r)}`, meta: `My leave request, ${s}`, words: "leave request" };
   if (kind === "attendance") return { label: `Attendance correction, ${formatDay(r.date, true)}`, meta: `My request, ${s}`, words: "attendance correction regularization request" };
-  if (kind === "expense") return { label: `${CATEGORIES[r.category]?.label ?? "Expense"} claim, ₹${Number(r.amount).toLocaleString("en-IN")}, ${formatDay(r.date, true)}`, meta: `My claim, ${s}`, words: "expense claim request" };
+  if (kind === "expense") return { label: `${CATEGORIES[r.category]?.label ?? "Expense"} claim, ${rupees(r.amount)}, ${formatDay(r.date, true)}`, meta: `My claim, ${s}`, words: "expense claim request" };
   return { label: `${assetTypeLabel(r.assetType)} request`, meta: `My request, ${s}`, words: "asset request" };
 }
 

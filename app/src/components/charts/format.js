@@ -1,25 +1,18 @@
-// CH2: the chart layer's words for numbers, shared by the frame (Charts.jsx) and the drawings (plots.jsx). No imports, so the
-// drawing chunk stays free of the app's modules.
+// CH2: the chart layer's words for numbers, shared by the frame (Charts.jsx) and the drawings (plots.jsx). It imports only
+// ui/number.js, which imports nothing, so the drawing chunk stays free of the app's modules.
 //   money    full Indian grouping in tooltips, readouts and tables: ₹1,23,456 (whole rupees)
 //   axis     compact Indian on a money axis: ₹0, ₹50,000, ₹1.2 L, ₹3.4 Cr (one style per axis, picked by its top tick)
 //   percent  one decimal in tooltips, readouts and tables: 12.5%; round ticks on the axis: 25%
 //   dates    short: "28 Sep", months "Sep 2026" (labelText in Charts.jsx)
-const group = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
-const one = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const upTo2 = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
-const upTo1 = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 });
+import { grouped, rupeesWhole, rupeesShort } from "../../ui/number.js";   // POLISH-2 (H6): the app's one number formatter
+const group = { format: (v) => grouped(v, 0) }, upTo2 = { format: (v) => grouped(v, 2) }, upTo1 = { format: (v) => grouped(v, 1) };
 
 const sign = (v) => (v < 0 ? "-" : "");
-export const inr = (v) => `${sign(v)}₹${group.format(Math.abs(Math.round(Number(v) || 0)))}`;
-export const percent1 = (v) => `${one.format(Number(v) || 0)}%`;
+export const inr = rupeesWhole;
+export const percent1 = (v) => `${grouped(Number(v) || 0, 1, 1)}%`;
 
 // ₹1.2 L / ₹3.4 Cr for one value (a direct label, a KPI tile): lakhs from 1,00,000, crores from 1,00,00,000; full below a lakh
-export function inrCompact(v) {
-  const n = Number(v) || 0, a = Math.abs(n);
-  if (a >= 1e7) return `${sign(n)}₹${upTo1.format(a / 1e7)} Cr`;
-  if (a >= 1e5) return `${sign(n)}₹${upTo1.format(a / 1e5)} L`;
-  return inr(n);
-}
+export const inrCompact = rupeesShort;
 
 // An axis's tick words: the style is the top tick's (L or Cr from a lakh, else full grouping), so one axis never mixes styles.
 export function axisFormat(unit, ticks) {

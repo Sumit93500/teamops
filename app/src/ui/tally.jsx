@@ -2,6 +2,7 @@
 // (payroll:export; export:expenses for claims). The sheet shows every voucher as debits and credits, the totals per ledger to hold against Tally's trial
 // balance, what stops a download (a ledger with no name, a voucher that doesn't balance) and, when something exported before has changed or gone, the
 // file that alters or cancels it. Nothing is sent: the files are downloaded and imported in Tally by hand. Data: data/tally-store.js, which checks again.
+import { rupeesFromPaise } from "./number.js";   // POLISH-2 (H6)
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { makeTallyFile, mayTally, maySetTally, tallyPreview, tallySpan } from "../../../assets/js/data/tally-store.js";
@@ -23,7 +24,7 @@ import Table from "../components/Table.jsx";
 import { pageUrl } from "../routes.js";
 import "../design/tl1.css";
 
-export const inrPaise = (paise) => `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export const inrPaise = (paise) => rupeesFromPaise(paise);
 const dayWords = (day) => formatDay(day, true);
 const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 const STATE_TONE = { new: "info", same: "", changed: "warning" };

@@ -7,6 +7,7 @@
 // Components: Badge, NotBuilt. Written as JSX from the old page (tools/react/html2jsx.py).
 // L2: two cards in the side column: Check-in places (your office and homes, a link to My locations) and My devices (the
 // devices your check-ins registered, at most 2, this one marked, and the honest note that a browser can't prove who uses it).
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { getUser, getAllDepartments, reportingManagerName, updateOwnContact } from "../../../assets/js/data/store.js";
@@ -106,7 +107,7 @@ function MyDevices({ userId }) {
     <section className="card" id="my-devices">
       <div className="card__header"><h3 className="card__title">My devices</h3><span className="card__meta">{`${mine.length} of ${MAX_DEVICES}`}</span></div>
       <div className="card__body stack">
-        {mine.length === 0 ? <p className="text-sm text-muted">No devices yet. Your first check-in registers the device it comes from.</p> : (
+        {mine.length === 0 ? <EmptyLine className="text-sm text-muted">No devices yet. Your first check-in registers the device it comes from.</EmptyLine> : (
           <ul className="list" aria-label="Registered devices">
             {mine.map((d) => (
               <li className="list__item" key={d.id} data-device-id={d.id}>

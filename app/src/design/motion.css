@@ -84,10 +84,6 @@
 .ds-kpi__trend path { transform-origin: left; transform-box: fill-box; animation: m-grow-x var(--dur-slow) var(--ease-out) both; }
 .dh-ring__arc { transform-origin: center; transform-box: fill-box; animation: m-ring-in var(--dur-slow) var(--ease-out) both; }
 
-/* ---------- loading: a shimmer that stops by itself (five passes) ---------- */
-.ds-skeleton { position: relative; overflow: hidden; border-radius: var(--ds-radius-sm); background: var(--ds-surface-3); }
-.ds-skeleton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45), transparent); transform: translateX(-100%); animation: m-shimmer 600ms var(--ease-in-out) 5; }
-[data-theme="dark"] .ds-skeleton::after { background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.08), transparent); }
 
 /* ---------- a list row leaving: the strike draws, the row slides out ---------- */
 .m-leaving { animation: m-leave var(--dur) var(--ease-in-out) both; animation-delay: var(--dur-fast); }

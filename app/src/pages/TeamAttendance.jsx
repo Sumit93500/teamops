@@ -277,7 +277,7 @@ export default function TeamAttendance() {
       <div className="stack">
         <StatStrip label="Key numbers">
           {[["present", "Present", s.present, presentNote(s, d.rows.map((r) => r.day)), ""], ["late", "Late arrivals", s.late, "Included in present", ""],
-            ["on-leave", "On leave", s.onLeave, "Not counted in expected", ""], ["absent", "Absent", absent, absentNote, absent ? "down" : ""]].map(([key, label, value, note, tone]) => (
+            ["on-leave", "On leave", s.onLeave, "Not counted in expected", ""], ["absent", "Absent", absent, absentNote, /overdue/.test(absentNote ?? "") ? "bad" : absent ? "down" : ""]].map(([key, label, value, note, tone]) => (
             noData
               ? <StatCard key={key} id={key} icon={ICONS[key][0]} tone={ICONS[key][1]} label={label} value="–" note={NO_DATA} />
               : <StatCard key={key} id={key} icon={ICONS[key][0]} tone={ICONS[key][1]} label={label} value={String(value)} note={note} noteTone={tone} to={`${pageUrl("attendance/team-attendance.html")}?tab=${key}`} />

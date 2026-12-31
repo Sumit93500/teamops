@@ -3,6 +3,7 @@
 // manager sees the team reports for their direct reports. Open one (?id=) for its filters, the result table (the Table component), a CSV of the same
 // columns in the same order, and "Save these filters" (kept per person). AD1: the Admin's catalog can turn a report off, mark it recommended (a
 // star here) or rename a group; a view (chosen columns and filters, shareable with a role) is picked in the filters card (ui/reportviews.jsx).
+import { rupees } from "../ui/number.js";   // POLISH-2 (H6)
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { reportsFor, runReport, reportCsvFrom, savedFilters, saveFilters, clearSavedFilters, cleanFilters } from "../../../assets/js/data/reports.js";
@@ -30,7 +31,7 @@ import { storageKey } from "../ui/tableFilters.js";
 import { load, save, remove } from "../../../assets/js/core/storage.js";
 
 const TONE_DOM = { good: "money", warn: "leave", bad: "alert" };   // PM1
-const cell = (type, v) => (v === "" || v == null ? "" : type === "money" ? `₹${Number(v).toLocaleString("en-IN")}` : type === "minutes" ? minutesText(v) : type === "date" ? formatDay(v, true) : String(v));
+const cell = (type, v) => (v === "" || v == null ? "" : type === "money" ? rupees(v) : type === "minutes" ? minutesText(v) : type === "date" ? formatDay(v, true) : String(v));
 
 function Run({ id }) {
   const { userId } = useSession();

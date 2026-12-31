@@ -135,7 +135,7 @@ export function Popover({ trigger, label, children, className = "" }) {
 }
 
 export const EmptyState = (props) => <SharedEmpty {...props} card />;   // POLISH-2 (H3): the shared one, in its card form
-export const Skeleton = ({ lines = 3 }) => <div className="rd-skel" aria-hidden="true">{Array.from({ length: lines }, (_, i) => <i key={i} />)}</div>;
+export { default as Skeleton, SkeletonCard, SkeletonStats } from "./Skeleton.jsx";   // POLISH-2 (H4)
 
 // RD2 (addendum 3): the one shared Select is the field select (ui/Select.jsx): a native select's props and children (or options + allLabel),
 // a label inside the pill, search from 7 options, a bottom sheet on a phone. The real native select stays under it for forms, labels and tests.

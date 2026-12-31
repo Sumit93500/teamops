@@ -29,7 +29,7 @@ import { STAGE_NAME as EXPENSE_STAGE, categoryLabel } from "../../../assets/js/u
 import { STAGE_NAME as ASSET_STAGE, requestTitle as assetRequestTitle } from "../../../assets/js/ui/asset-request-view.js";
 import { assetTypeLabel, movementTypeLabel, officeDate } from "../../../assets/js/ui/inventory-view.js";
 import { attendanceRateChart, headcountChart, valuesOf } from "../../../assets/js/data/chart-data.js";
-import { rupees } from "../../../assets/js/ui/money.js";
+import { rupees } from "../ui/number.js";   // POLISH-2 (H6)
 import { csvColumns, csvRows, csvStat, initExports } from "../../../assets/js/ui/csv-export.js";
 import { waitingFor } from "../data/waiting.js";
 import { changeText } from "../../../assets/js/data/employee-record.js";
@@ -87,7 +87,7 @@ const APPROVAL_TEXT = {
   tickets: (t) => [`Helpdesk: ${t.requesterName}`, `${ticketLabel(t.id)}, ${t.subject}`],   // HD1
   goals: (g) => [`Goal: ${nameOf(g.userId)}`, g.title], reviewReopens: (r) => [`Self-review: ${nameOf(r.userId)}`, "Asks to reopen it"],   // PM1
   appeals: (a) => [`Appeal: ${nameOf(a.userId)}`, `Disagrees with the result of ${a.cycleName}`], plans: (p) => [`Improvement plan: ${nameOf(p.userId)}`, `Proposed by ${p.proposedByName}`],   // PM2
-  requisitions: (r) => [`Opening: ${r.designation}`, `${r.headcount} ${r.headcount === 1 ? "person" : "people"}, ${r.departmentName}`], settlements: (s) => [`Final settlement: ${s.name}`, `₹${s.statement.net.toLocaleString("en-IN")}, last day ${formatDay(s.lastDay)}`], payitems: (i) => [`${i.label}: ${i.name}`, `₹${i.amount.toLocaleString("en-IN")}, added by ${i.addedByName}`], offers: (o) => [`Offer: ${o.candidate}`, `${o.designation}, joins ${formatDay(o.joiningDate)}`],   // RC1
+  requisitions: (r) => [`Opening: ${r.designation}`, `${r.headcount} ${r.headcount === 1 ? "person" : "people"}, ${r.departmentName}`], settlements: (s) => [`Final settlement: ${s.name}`, `${rupees(s.statement.net)}, last day ${formatDay(s.lastDay)}`], payitems: (i) => [`${i.label}: ${i.name}`, `${rupees(i.amount)}, added by ${i.addedByName}`], offers: (o) => [`Offer: ${o.candidate}`, `${o.designation}, joins ${formatDay(o.joiningDate)}`],   // RC1
   exits: (r) => [exitTitle(r), exitDetails(r)], exitWithdrawals: (r) => [withdrawalTitle(r), withdrawalDetails(r)], planTasks: (t) => [taskTitle(t), taskDetails(t)],   // OX1
   visits: (v) => [`Visit: ${nameOf(v.userId)}`, `${v.siteName}, ${formatDay(v.date)}${v.toDate && v.toDate !== v.date ? ` to ${formatDay(v.toDate)}` : ""}${v.sameDay ? " (same day)" : ""}`],   // CV1
 };

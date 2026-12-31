@@ -2,6 +2,7 @@
 // (the state machine's own moves, asset-rules.js TRANSITIONS, and the permission for each), and the dialogs that carry those moves out:
 // Add / Edit, Issue, Return, Retire, Dispose, and open / close maintenance. Every dialog calls the AS1 data functions, which check the
 // permission, the state machine, the person and the dates again and say why in plain words; those words are shown as they are.
+import { grouped } from "./number.js";   // POLISH-2 (H6)
 import { useMemo, useState } from "react";
 import { getAllUsers } from "../../../assets/js/data/store.js";
 import { getOffices } from "../../../assets/js/data/offices-store.js";
@@ -57,7 +58,7 @@ export function ConditionBadge({ condition }) {
 }
 
 // ---------- small helpers ----------
-export const inr = (n) => (n == null ? "—" : `₹${Number(n).toLocaleString("en-IN", { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`);
+export const inr = (n) => (n == null ? "—" : `₹${grouped(n, 2, Number(n) % 1 ? 2 : 0)}`);
 export const dayText = (iso) => (iso ? formatDay(iso, true) : "Not recorded");
 export const categoryLabel = (k) => ASSET_CATEGORIES[k]?.label ?? k;
 export const CATEGORY_OPTIONS = Object.entries(ASSET_CATEGORIES).map(([k, c]) => [k, c.label]);

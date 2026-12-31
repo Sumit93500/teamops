@@ -94,7 +94,7 @@ const RC1_OWN = /^\/pages\/recruitment\/(job-openings|my-openings|my-interviews|
 // AD2: Approval workflows, Notifications and Attendance sources are the app's own pages too (checked in react/ad2.mjs)
 const AD2_OWN = /^\/pages\/(access\/approval-workflows|system\/notifications|system\/master-data|attendance\/attendance-sources|account\/notifications)\.html/;
 // AD1: the Report catalog and the Audit log are the app's own pages too (checked in react/ad1.mjs); the old site's Audit log is a sample page
-const AD1_OWN = /^\/pages\/system\/(report-catalog|audit-log)\.html/;
+const AD1_OWN = /^\/pages\/system\/(report-catalog|audit-log|error-log)\.html/;   // error-log: POLISH-2 E (polish1.mjs E)
 // PM1: Performance too (checked in react/pm1.mjs)
 const PM1_OWN = /^\/pages\/performance\/performance\.html/;
 // FT1: Connected apps is the app's own Admin page (checked in react/ft1.mjs)
@@ -155,7 +155,7 @@ const readShell = (t) => t.evaluate(() => {
     })),
     signout: tx(sb.querySelector(".nav__signout")), footer: sb.querySelector(".sidebar__footer") ? [sb.querySelector(".sidebar__footer").getAttribute("aria-label"), tx(sb.querySelector(".sidebar__footer-text"))] : null,
     crumbs: tx(top.querySelector(".topbar__left")), actions,
-    avatar: [tx(top.querySelector(".avatar")), top.querySelector(".avatar").getAttribute("title")],
+    avatar: [tx(top.querySelector(".avatar")) || top.querySelector(".avatar").dataset.initials /* POLISH-1 (D16): initials by CSS */, top.querySelector(".avatar").getAttribute("title")],
     account: [...top.querySelectorAll(".dropdown:last-child .dropdown__item")].map((a) => [tx(a), a.href ? path(a) : null]),
     search: [top.querySelector(".topbar__search input").getAttribute("placeholder"), tx(top.querySelector(".topbar__search kbd"))],
   };
@@ -186,13 +186,13 @@ if (ONLY.includes("R")) {
   // label in a chip beside it on hover or keyboard focus, Esc hides the chip. R1 and R2 check that on the new app (the old rail's flyout
   // steps are no longer compared).
   if (await n.t.evaluate(() => document.documentElement.hasAttribute("data-nav-wide"))) { await n.t.click("#sidebar-toggle"); await n.t.waitForTimeout(300); }
-  const first = n.t.locator("#sidebar__nav .nav__section:not(.nav__recent) a.nav__item").first();
+  const first = n.t.locator("#sidebar__nav .rail__btn").first();   // POLISH-1 (D6), POLISH-2: the rail's icons are its sections (polish1.mjs checks the flyouts)
   await first.focus(); await n.t.waitForTimeout(150);
   const chip = await first.evaluate((e) => [e.dataset.label, getComputedStyle(e, "::before").content, document.activeElement === e]);
   await n.t.keyboard.press("Escape"); await n.t.waitForTimeout(150);
   const gone = await first.evaluate((e) => getComputedStyle(e, "::before").content);
   await n.t.keyboard.press("Tab"); await n.t.waitForTimeout(150);
-  const next = await n.t.evaluate(() => [document.activeElement?.classList.contains("nav__item"), getComputedStyle(document.activeElement, "::before").content]);
+  const next = await n.t.evaluate(() => [document.activeElement?.matches(".rail__btn, .rail__pin"), getComputedStyle(document.activeElement, "::before").content]);
   check("R1", "RD1: the rail's items are links reached by Tab, each with its label chip on focus; Esc hides it until focus moves", chip[2] && chip[1] === `"${chip[0]}"` && (gone === "none" || gone === "normal") && next[0] && next[1] !== "none", j({ chip, gone, next }));
   const head = await n.t.evaluate(() => { const s = document.querySelector("#sidebar__nav .nav__section:not(.nav__recent)"); return [s?.dataset.group, s?.querySelector("a.nav__item")?.dataset.label]; });
   check("R2", "RT3: the rail's first group is Home and it starts with Dashboard", head[0] === "Home" && head[1] === "Dashboard", j(head));
@@ -412,7 +412,7 @@ if (ONLY.includes("S")) {
     k++; await x.ctx.close();
   }
   const n = await open(N, "admin", "leave/my-leave.html");
-  await n.t.hover("#sidebar__nav a.nav__item >> nth=2"); await n.t.waitForTimeout(150);   // RD1: no section buttons (no accordion): an item's hover
+  await n.t.hover("#sidebar__nav .rail__btn >> nth=2" /* POLISH-1 (D6): the rail's icons open a flyout */); await n.t.waitForTimeout(150);   // RD1: no section buttons (no accordion): an item's hover
   await n.t.screenshot({ path: path.join(SHOTS, "shell-admin-flyout-1280-new.png") });
   await n.t.click('button[aria-label="Appearance"]'); await n.t.waitForTimeout(150);
   await n.t.screenshot({ path: path.join(SHOTS, "shell-admin-theme-menu-1280-new.png") });

@@ -1,0 +1,36 @@
+/* POLISH-2 (H5): comfort for every table: a header that stays in view, compact rows on request, notes in two lines, a file name with its icon.
+   On screen only; the export files and the print keep every word. */
+@media screen and (min-width: 821px) {
+  /* a table that fits its card scrolls with the page, so its header can stay under the top bar and the tab strip; one wider than its card keeps its own
+     box (wide-tables.css) and the header stays inside it when the box is tall */
+  html { --head-top: 56px; }
+  html:has(#open-tabs) { --head-top: 103px; }
+  #main .table-wrap:not(.has-scroll):not(.tx-wrap--tall) { overflow: visible; }
+  #main .table-wrap:not(.has-scroll):not(.tx-wrap--tall) > table.table > thead th { position: sticky; top: var(--head-top); z-index: 3; }
+  #main .table-wrap.has-scroll { max-height: min(78vh, 820px); overflow: auto; }
+  #main .table-wrap:is(.has-scroll, .tx-wrap--tall) > table.table > thead th { position: sticky; top: 0; z-index: 3; }
+  #main .table-wrap > table.table > thead th { background-color: var(--th-bg, color-mix(in srgb, var(--tx) 3%, var(--card))); }
+  .modal .table-wrap > table.table > thead th { position: static; }
+  html[data-rows] .table-wrap > table.table > tbody > tr > td { padding-top: 5px; padding-bottom: 5px; line-height: 1.35; }
+  html[data-rows] .table-wrap > table.table > thead > tr > th { padding-top: 7px; padding-bottom: 7px; }
+  html[data-rows] .table-wrap > table.table > tbody .avatar { width: 26px; height: 26px; font-size: 10px; }
+  html[data-rows] .table-wrap > table.table > tbody :is(.btn, .ds-btn) { min-height: 30px; height: auto; padding-top: 3px; padding-bottom: 3px; }
+}
+@media screen { .tx-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; } tr.is-open .tx-clamp { display: block; } }
+.tx-rowsopt { display: flex; align-items: center; gap: 8px; min-height: 34px; margin-top: 8px; padding: 10px 6px 0; border-top: 1px solid var(--ds-border); color: var(--ds-text); font-size: 13px; cursor: pointer; }
+.tx-rowsopt input { width: 16px; height: 16px; accent-color: var(--ds-primary); }
+/* who a claim waits for: its lines wrap, so the column is not wider than the card */
+.table td.table__actions .te-who { display: inline-block; max-width: 170px; white-space: normal; text-align: left; }
+.table td.te-nowrap { white-space: nowrap; }
+/* the receipt: an icon and the file's name on one line */
+.fv-old, .table .fv-old { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 7px; min-width: 0; max-width: 220px; }
+.fv-old > .icon { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: var(--tx2); }
+.fv-old .fp__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a side column's card: a long title keeps its line, its note goes under it */
+#main .grid-main-aside--wide > aside .card__header { flex-wrap: wrap; row-gap: 2px; }
+#main .grid-main-aside--wide > aside .card__header > .card__title { flex: 0 0 auto; max-width: 100%; }
+#main .grid-main-aside--wide > aside .card__header > .card__meta { flex: 0 1 auto; }
+/* rows that scroll under the tab strip do not show through it */
+html[data-scrolled] #open-tabs.otabs { background: color-mix(in srgb, var(--card) 45%, var(--bg)); }
+/* a page with a table and a side column: the table gets the room, the side what a card needs */
+@media (min-width: 1440px) { #main .grid-main-aside--wide { grid-template-columns: minmax(0, 1fr) clamp(340px, 29%, 400px); } }

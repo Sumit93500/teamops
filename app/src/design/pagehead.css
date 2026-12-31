@@ -1,0 +1,37 @@
+/* POLISH-2 (H6): one page header everywhere: the area's icon tile, the title, one line about the page, the main action at the right end. PageHeader
+   (components/Layout.jsx) draws it; the older pages' .page-header gets the same look here, its tile from --page-icon (shell/Shell.jsx). */
+.page-header h1, .page-header .page-header__title, .ds-page-header .ds-page-header__title { font-size: var(--ds-text-2xl); line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; }
+@media screen {
+  .page-header:not(.rt2-band) { flex-direction: row; align-items: center; gap: 14px; padding: 18px 22px; }
+  .page-header:not(.rt2-band)::before { content: ""; flex: none; width: 48px; height: 48px; border-radius: 16px; background: var(--page-dom);
+    -webkit-mask: var(--page-icon) center / 24px 24px no-repeat, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: var(--page-icon) center / 24px 24px no-repeat, linear-gradient(#000 0 0); mask-composite: exclude; }
+  .page-header:not(.rt2-band) > div:not(.page-header__actions) { flex: 1 1 260px; min-width: 0; }
+  .page-header:not(.rt2-band) > .page-header__actions { margin-left: auto; }
+  .page-header:not(.rt2-band) > .page-header__actions:empty { display: none; }
+}
+@media screen and (max-width: 820px) {
+  .page-header:not(.rt2-band) > div:not(.page-header__actions) { flex-basis: calc(100% - 70px); }
+  .page-header:not(.rt2-band) > .page-header__actions { flex: 1 1 100%; margin-left: 0; }
+}
+/* colours that mean something: red is for a danger or something overdue; what only waits, runs low or ran late is amber (H6 c) */
+.stat__delta--down { color: var(--wa-ink); }
+.stat__delta--bad { color: var(--bad-ink); }
+.rd-need .rd-row__when--bad { color: var(--tx2); }   /* the chip beside it says Overdue */
+.rd-chip--bad[data-overdue] { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 45%, transparent); font-weight: 600; }   /* quieter than the button beside it */
+/* "Skip to main content" (H7): the first Tab stop of every page, out of sight until it has the focus */
+.skip-link { position: fixed; left: 12px; top: 8px; z-index: 1300; padding: 10px 16px; border-radius: 10px; background: var(--ds-primary); color: var(--ds-on-primary); font-weight: 650; text-decoration: none; transform: translateY(-72px); }
+.skip-link:focus, .skip-link:focus-visible { transform: none; outline: 2px solid var(--ds-focus-color); outline-offset: 2px; }
+#main:focus { outline: none; }
+.ks:has(> select.ks__native:focus-visible) .ks__box { outline: 2px solid var(--ds-focus-color); outline-offset: 1px; }   /* the filter pill: its select is see-through, so the pill wears the ring */
+/* the first-visit tour (H8, ui/Tour.jsx) */
+.tour { position: fixed; z-index: 90; width: 340px; padding: 16px 18px; border: 1px solid var(--ln); border-radius: 16px; background: var(--card); color: var(--tx); box-shadow: 0 18px 44px -18px color-mix(in srgb, var(--tx) 45%, transparent); }
+.tour__n { margin: 0 0 4px; color: var(--tx2); font-size: 12px; font-weight: 600; }
+.tour__title { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.3; }
+.tour__text { margin: 6px 0 0; color: var(--tx2); font-size: 13.5px; line-height: 1.5; }
+.tour__acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.tour__acts > [data-tour="skip"] { margin-right: auto; }
+.tour-ring { position: fixed; z-index: 89; border-radius: 14px; box-shadow: 0 0 0 2px var(--ac); pointer-events: none; }
+@media (max-width: 639px) { .tour { left: 12px; right: 12px; bottom: 92px; width: auto; } }
+@media print { .tour, .tour-ring, .skip-link { display: none !important; } }
+/* a date in a page header is as wide as a date (Team attendance) */
+.page-header__actions > :has(> input[type="date"]) { flex: 0 0 auto; width: 168px; }

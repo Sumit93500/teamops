@@ -26,9 +26,10 @@
 //   totals     true (every number column) or [keys]: a totals row under the rows shown; loading: placeholder rows while the data comes
 //   Bare tables get the two buttons in a strip of their own above the table; a titled table in its toolbar (Filters before Export).
 // Round B (RT4c): Columns ("Columns 8": a checkbox per column, Reset, at least one stays; per person per table in officeos:cols:<employeeId>:<table>;
-//   the exports and the totals follow the columns shown; columnsExempt turns it off), between Filters and Export; and quick status chips above
+//   the exports and the totals follow the columns shown; columnsExempt turns it off; POLISH-2 (H5): its panel also has "Compact rows"), between Filters and Export; and quick status chips above
 //   a table with a Status column (one per status with its count, StatusPill's colours; a press filters through the Filters' status field, another
 //   clears it; a column may say statusChips: false).
+import { grouped } from "../ui/number.js";   // POLISH-2 (H6)
 import { createContext, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
@@ -43,9 +44,19 @@ import { kindOf, cellText, optionsFor, applyFilters, chipsOf, activeCount, stora
 import { exportTable, moneyValue, INR } from "../ui/tableExport.js";
 import { useSession } from "../data/hooks.js";
 import { EmptyLine } from "./EmptyState.jsx";   // POLISH-2 (H3)
+import { SkeletonRows } from "./Skeleton.jsx";   // POLISH-2 (H4)
+import Clamp from "./Clamp.jsx";   // POLISH-2 (H5)
+import { compactRows, setCompactRows, applyRows } from "../ui/rowDensity.js";
+import "../design/tables2.css";
 import { logEvent } from "../../../assets/js/data/audit-trail.js";
 
 const text = (v) => (v == null ? "" : String(v));
+// POLISH-2 (H5): a notes-like column's plain words stand in two lines (Clamp); clamp: true | false on a column says it outright
+const NOTES = /reason|note|descri|purpose|message|comment|remark|detail|summary|justif/i;
+function cellNode(c, row) {
+  const v = c.render ? c.render(row) : text(row[c.key]);
+  return typeof v === "string" && v.length > 40 && c.clamp !== false && !c.actions && (c.clamp || NOTES.test(`${c.key} ${typeof c.label === "string" ? c.label : ""}`)) ? <Clamp>{v}</Clamp> : v;
+}
 const tdClass = (c) => [(c.num || c.autoNum) && "table__num", c.actions && "table__actions", c.className].filter(Boolean).join(" ") || undefined;
 const slug = (s) => String(s ?? "").toLowerCase().replace(/\d+/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 // RT4b: what an export writes from a drawn cell: the page's data-csv, else its visible text (avatars, icons and hidden parts left out)
@@ -76,7 +87,7 @@ function Row({ row, columns, cols, rowProps, onRowOpen, rowLabel }) {
     <tr {...cols.row()} {...extra} {...opens} className={[extra.className, open && cols.moreAt >= 0 && "is-open", onRowOpen && "tx-row--open"].filter(Boolean).join(" ") || undefined}>
       {columns.map((c, i) => (
         <td key={c.key} className={tdClass(c)} hidden={c.hidden || undefined} {...cols.cell(i)} {...(c.cellProps ? c.cellProps(row) : {})}>
-          {c.render ? c.render(row) : text(row[c.key])}
+          {cellNode(c, row)}
           {i === cols.moreAt && <MoreButton open={open} onToggle={() => setOpen(!open)} />}
         </td>
       ))}
@@ -167,6 +178,8 @@ export default function Table({ title, columns, rows, rowKey = (r) => r.id, filt
   const [offCols, setOffCols] = useColumnChoice(key, userId, choosable);
   const colsShown = useMemo(() => (offCols.length ? cols2.map((c) => (offCols.includes(c.key) ? { ...c, hidden: true } : c)) : cols2), [cols2, offCols]);
   const canChoose = !columnsExempt && choosable.length >= 2;
+  const [compact, setCompact] = useState(() => compactRows(userId));   // POLISH-2 (H5): compact rows, one choice for every table
+  useEffect(() => { setCompact(compactRows(userId)); applyRows(userId); }, [userId]);
 
   const filtered = useMemo(() => (active ? applyFilters(rows, columns, fstate) : rows), [rows, columns, fstate, active]);
   const shown = useMemo(() => {
@@ -229,7 +242,7 @@ export default function Table({ title, columns, rows, rowKey = (r) => r.id, filt
         const t = shown.map((r) => cellText(c, r));
         const money = t.some((x) => moneyValue(x) !== null);
         const sum = t.reduce((s, x) => s + (numOf(x) ?? 0), 0);
-        return <td key={c.key} className="table__num" hidden={c.hidden || undefined} data-total={c.key}>{money ? INR(Math.round(sum * 100) / 100) : sum.toLocaleString("en-IN")}</td>;
+        return <td key={c.key} className="table__num" hidden={c.hidden || undefined} data-total={c.key}>{money ? INR(Math.round(sum * 100) / 100) : grouped(sum)}</td>;
       })}</tr>
     </tfoot>
   );
@@ -251,7 +264,7 @@ export default function Table({ title, columns, rows, rowKey = (r) => r.id, filt
     <>
       {canFilter && <FiltersButton fields={fields} state={fstate} setOne={setOne} clear={clearAll} active={active} total={rows.length} shownCount={shown.length} />}
       {phone && sortable.length > 0 && <SortControl list={columns.filter((c) => c.sort && !offCols.includes(c.key)).map((c) => ({ key: c.key, label: labelText(c) }))} sort={sort} onSort={(s) => { setSort(s); setPage(1); }} />}
-      {canChoose && <ColumnsButton list={colList} onToggle={toggleCol} onReset={() => setOffCols([])} changed={offCols.length > 0} />}
+      {canChoose && <ColumnsButton list={colList} onToggle={toggleCol} onReset={() => setOffCols([])} changed={offCols.length > 0} compact={compact} onCompact={(on) => { setCompact(on); setCompactRows(userId, on); }} />}
       {canExport && <ExportMenu onExport={doExport} count={shown.length} disabled={loading} csvId={csvExport?.id} />}
     </>
   );
@@ -285,7 +298,7 @@ export default function Table({ title, columns, rows, rowKey = (r) => r.id, filt
           </thead>
           <tbody id={tbodyId}>
             {loading
-              ? [0, 1, 2].map((i) => <tr key={`sk${i}`} className="tx-skeleton" aria-hidden="true">{colsShown.map((c) => <td key={c.key} hidden={c.hidden || undefined}><span className="tx-skel" /></td>)}</tr>)
+              ? <SkeletonRows columns={colsShown} rows={Math.min(5, pageSize)} />
               : visible.length
                 ? visible.map((r) => <Row key={rowKey(r)} row={r} columns={colsShown} cols={cols} rowProps={rowProps} onRowOpen={onRowOpen} rowLabel={rowLabel} />)
                 : empty === null && !query && !active ? null : <tr className="tx-empty-row"><td className="text-muted" colSpan={columns.length}>{typeof emptyText === "string" && emptyText ? <EmptyLine as="div" to={emptyTo?.to} linkText={!query && !active ? emptyTo?.label : undefined} action={active > 0 && !shown.length && rows.length > 0 ? <button type="button" className="tx-clear tx-clear--inline" onClick={clearAll}>Clear filters</button> : null}>{emptyText}</EmptyLine> : emptyText}</td></tr>}

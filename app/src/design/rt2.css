@@ -21,8 +21,6 @@
 [data-theme="dark"] .dh-hero .ci-panel, [data-theme="dark"] .dh-hero .ci-card { background-color: var(--ds-surface-1); color: var(--ds-text); }
 /* the old avatar's violet initials (assets/css #7c3aed) read 4.45:1 on their tint over cream: the deeper violet, light theme only */
 html:not([data-theme="dark"]) .avatar--4 { color: var(--c-6D28D9); }
-.ds-skeleton::after { background: linear-gradient(90deg, transparent, rgb(255 250 240 / 0.5), transparent); }
-[data-theme="dark"] .ds-skeleton::after { background: linear-gradient(90deg, transparent, rgb(255 250 240 / 0.08), transparent); }
 /* inputs, selects, tables, modals, toasts, dropdowns, the top bar and the sidebar sit on the cream surfaces (through the tokens) */
 .input, .select, .textarea, .ds-control, .ds-control select, .ds-control input, .table, .table-wrap, .modal__dialog, .toast, .dropdown__menu,
 .topbar, .sidebar, .ds-filterbar, .card, .ds-card, .ui-select__list, .ds-select__list { background-color: var(--ds-surface-1); }

@@ -3,6 +3,7 @@
 // flagReasons). The derived days don't carry them, so the attendance pages read them here, from the saved records, in one
 // read: stampsBy() -> Map("<userId>|<date>" -> stamp). A record without a stamp (the seed, a check-in before L3) isn't in it.
 // Reads only: storage that was never written gives an empty map (nothing is seeded by looking).
+import { grouped } from "../ui/number.js";   // POLISH-2 (H6)
 import { load } from "../../../assets/js/core/storage.js";
 import { getOffice } from "../../../assets/js/data/offices-store.js";
 import { allSavedPlaces } from "../../../assets/js/data/saved-places.js";   // CI2
@@ -42,7 +43,7 @@ export function flaggedCell(stamp) {
   const why = (stamp.reasons ?? []).map((r) => FLAG_EXPORT[r] ?? r).join("; ");
   return why ? `Yes: ${why}` : "Yes";
 }
-const metres = (m) => (m == null ? null : `${Number(m).toLocaleString("en-IN")} m`);
+const metres = (m) => (m == null ? null : `${grouped(m)} m`);
 
 // FIN (C17): a check-out away from where the person checked in: both points recorded and farther apart than the check-in place's radius
 // (Settings > Places: home and temporary places; an office's own radius; 200 m when none is known). A flag only: it never blocks a check-out.
@@ -63,7 +64,7 @@ export function awayOf(r, settings) {
   return metresApart > radius ? { metresApart, radius } : null;
 }
 export const AWAY_LABEL = "Checked out away";
-export const awayText = (a) => (a ? `${AWAY_LABEL}: ${a.metresApart.toLocaleString("en-IN")} m from the check-in point (more than ${a.radius} m)` : "");
+export const awayText = (a) => (a ? `${AWAY_LABEL}: ${grouped(a.metresApart)} m from the check-in point (more than ${a.radius} m)` : "");
 
 export function stampsBy() {
   let records = [];

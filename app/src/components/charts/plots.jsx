@@ -14,6 +14,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PatternDefs, colorVar, dashFor } from "./patterns.jsx";
 import { axisFormat, niceScale, motionOff } from "./format.js";
+import { grouped } from "../../ui/number.js";   // POLISH-2 (H6)
 
 const CH = 7;          // a 12px label's average character width
 const cut = (s, n) => (s.length > n ? `${s.slice(0, Math.max(1, n - 1))}…` : s);
@@ -348,8 +349,8 @@ const slotColor = (i) => (i < 6 ? colorVar(i) : "var(--ds-text-3)");
 // the middle's number and its scale word: ₹12.4 + "lakh", ₹1.2 + "crore"; a count as it is
 function centreWords(v, unit, withUnit) {
   const n = Math.round(Number(v) || 0);
-  if (unit === "₹" && Math.abs(n) >= 1e7) return [`₹${(n / 1e7).toFixed(1).replace(/\.0$/, "")}`, "crore"];
-  if (unit === "₹" && Math.abs(n) >= 1e5) return [`₹${(n / 1e5).toFixed(1).replace(/\.0$/, "")}`, "lakh"];
+  if (unit === "₹" && Math.abs(n) >= 1e7) return [`₹${grouped(n / 1e7, 1)}`, "crore"];
+  if (unit === "₹" && Math.abs(n) >= 1e5) return [`₹${grouped(n / 1e5, 1)}`, "lakh"];
   return [withUnit(n, unit === "₹" ? "₹" : ""), ""];
 }
 export const wholeShare = (p) => (p > 0 && p < 1 ? "<1%" : `${Math.round(p)}%`);

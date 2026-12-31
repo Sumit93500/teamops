@@ -12,6 +12,7 @@
 // nothing until a reload. Now the host registers in a layout effect and an unmount clears it only if it is still its
 // own; the list's open state is one small store (useBellOpen) that the bell's aria-expanded and the host both read; the
 // list closes on Esc anywhere, a press outside, a new width and a page change, and focus goes back to the bell.
+import { rupees } from "./number.js";   // POLISH-2 (H6)
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, Link } from "react-router-dom";
@@ -42,7 +43,6 @@ import { overtimeItem } from "../../../assets/js/data/overtime-store.js";
 import { getVisit } from "../../../assets/js/data/visits-store.js";   // CV1
 import { pendingVisitItems } from "../../../assets/js/data/visits.js";
 import { correctionContext } from "../../../assets/js/data/night-fix.js";
-import { rupees } from "./payroll.jsx";
 import { Attachment } from "./files.jsx";   // FS1
 import { useData } from "../data/hooks.js";
 import { getItRequest, needsBreakGlass, itNoticesFor, markNoticeRead } from "../../../assets/js/data/it-desk.js";   // IT2
@@ -133,8 +133,8 @@ const STAGE = {
 };
 const SINCE = { settlements: (s) => s.requestedAt, payitems: (i) => i.requestedAt, requisitions: (r) => r.requestedAt, offers: (o) => o.requestedAt, appeals: (a) => a.requestedAt, plans: (p) => p.requestedAt, goals: (g) => g.requestedAt ?? g.submittedAt, reviewReopens: (r) => r.requestedAt, tickets: (t) => t.requestedAt, exits: (r) => r.history.filter((h) => h.what === "approved-manager").at(-1)?.at ?? r.requestedAt, exitWithdrawals: (r) => r.withdrawal.askedAt, planTasks: (t) => t.requestedAt, itApprovals: (r) => r.createdAt, leave: (r) => r.history[0].at, corrections: (r) => r.history[0].at, expenses: (r) => r.history.at(-1).at, assets: (r) => r.history.at(-1).at, salary: (p) => p.enteredAt, locations: (r) => r.requestedAt, profile: (r) => r.requestedAt, overtime: (o) => o.requestedAt, unlock: (q) => q.requestedAt, visits: (v) => v.requestedAt ?? v.createdAt, visitLocations: (v) => v.requestedAt, shiftChanges: (r) => r.history[0].at, swapConsents: (r) => r.history[0].at, places: (p) => p.requestedAt, trips: (t) => t.requestedAt, advances: (a) => a.requestedAt };
 const ROWS = {
-  settlements: (s) => [["Net payable", `₹${s.statement.net.toLocaleString("en-IN")}`], ...(s.statement.toRecover ? [["To recover", `₹${s.statement.toRecover.toLocaleString("en-IN")}`]] : []), ["Last day", formatDay(s.lastDay, true)], ["Built by", s.preparedByName], ...(s.late ? [["Late", "Yes"]] : [])],   // PY2
-  payitems: (i) => [["Amount", `${i.side === "earning" ? "" : "−"}₹${i.amount.toLocaleString("en-IN")}`], ["Month", monthWords(i.month)], ["Added by", i.addedByName], ...(i.late ? [["Late", "Yes"]] : [])],   // PY1
+  settlements: (s) => [["Net payable", rupees(s.statement.net)], ...(s.statement.toRecover ? [["To recover", rupees(s.statement.toRecover)]] : []), ["Last day", formatDay(s.lastDay, true)], ["Built by", s.preparedByName], ...(s.late ? [["Late", "Yes"]] : [])],   // PY2
+  payitems: (i) => [["Amount", `${i.side === "earning" ? "" : "−"}${rupees(i.amount)}`], ["Month", monthWords(i.month)], ["Added by", i.addedByName], ...(i.late ? [["Late", "Yes"]] : [])],   // PY1
   requisitions: (r) => [["How many", String(r.headcount)], ["Department", r.departmentName], ["Office", r.office], ["Start by", formatDay(r.startDate, true)]],   // RC1
   offers: (o) => [["Designation", o.designation], ["Joins", formatDay(o.joiningDate, true)], ...(o.late ? [["Late", "Yes"]] : [])],
   itApprovals: itRows,

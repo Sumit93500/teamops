@@ -2,6 +2,16 @@
 
 [![CI](https://github.com/Sumit93500/teamops/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Sumit93500/teamops/actions/workflows/ci.yml)
 
+**[Live demo](https://teamops-eh3c.onrender.com/)**: press a role card on the sign-in page (the first load can take a moment). It serves the static
+site from this repo; the React app in `app/` draws the same pages at the same addresses and runs locally ([Run it](#run-it)) until the
+[cutover](docs/cutover-checklist.md).
+
+| Roles | Permissions | Modules | Test suites | Checks in their last runs |
+|---|---|---|---|---|
+| 5: Admin, HR Manager, Finance Manager, Employee, IT (and Manager, for anyone with a team) | 173 | 67 | 300 | 36,949 |
+
+(Roles and permissions: [docs/rbac.md](docs/rbac.md). Suites and checks: [tests/TEST-CATALOG.md](tests/TEST-CATALOG.md), written by `tools/gen-docs.py`.)
+
 TeamOps is an internal operations app for a small company: people records, attendance, leave, payroll, expenses, assets and the IT desk,
 approvals, reports and access control, in one place, with each role seeing only what it needs. Inside the app it calls itself OfficeOS.
 It exists to show how these everyday HR and operations jobs can feel calm and quick to use. Today it is a **front-end demo**: every record
@@ -42,7 +52,7 @@ lives in your browser, seeded with a fictional company (Northwind Technologies),
 | **HR Manager** (Priya Nair) | HR home | People records, onboarding and exits, attendance and leave for everyone, leave policy, documents, the help desk |
 | **Finance Manager** (Kabir Shah) | Finance home | Payroll runs and payslips, expenses and petty cash, tax, the Tally-compatible export and import |
 | **Employee** (Arjun Kapoor) | Employee home | Their own attendance, leave, payslips, expenses, assets, requests and profile |
-| **IT** (Kunal Bhatia, added when picked) | Employee home with the IT desk | IT requests, access, assets, offboarding tasks |
+| **IT** (Kunal Bhatia, added when picked) | IT home | IT requests, access, assets, licences, offboarding tasks |
 
 "Manager" is not a role: anyone with people reporting to them (Sneha Rao, the **Manager** card) also decides their team's requests and
 sees their team's attendance. In the code there are five roles and 173 permissions in 67 modules: [docs/rbac.md](docs/rbac.md).

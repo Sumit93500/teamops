@@ -3,6 +3,7 @@
 // and the employee list: its details, who holds it (inactive people included), and every permission in the app by module,
 // ticked where the role has it. Nothing is editable. The matrix is drawn from PERMISSIONS, so a new permission shows here
 // with no change to this page; a module the groups don't name shows under "Other". Components: EmptyState.
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { AutoBackLink } from "../shell/BackLink.jsx";   // CI1: "Back to <parent>" on a child page
@@ -115,7 +116,7 @@ export default function RoleEditor() {
             <section className="card">
               <div className="card__header"><h3 className="card__title">Users with this role</h3>{" "}<span className="card__meta" id="role-user-count">{String(holders.length)}</span></div>
               <div className="list" id="role-users">
-                {holders.length ? holders.map((u) => <Holder key={u.id} user={u} />) : <div className="list__item text-muted">Nobody holds this role.</div>}
+                {holders.length ? holders.map((u) => <Holder key={u.id} user={u} />) : <EmptyLine as="div" className="list__item text-muted">Nobody holds this role.</EmptyLine>}
               </div>
               <div className="card__footer"><Link to={pageUrl("users/users-list.html")} className="link text-sm">Manage users</Link></div>
             </section>

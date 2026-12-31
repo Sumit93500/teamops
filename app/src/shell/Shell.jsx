@@ -8,6 +8,7 @@ import { useBlocker, useNavigate } from "react-router-dom";
 import { useConfirm } from "../components/Confirm.jsx";   // RT2
 import { isTopLevel } from "./backNav.js";
 import { pageLook } from "./pageLook.js";
+import Tour from "../ui/Tour.jsx";   // POLISH-2 (H8)
 import { useMedia } from "./media.js";
 import Sidebar from "./Sidebar.jsx";
 import { useSession } from "../data/hooks.js";
@@ -94,7 +95,12 @@ export function ShellFrame({ page, title, back, children }) {
   }, []);
   useLayoutEffect(() => { document.documentElement.toggleAttribute("data-has-back", Boolean(backTo)); }, [backTo]);
   // RT2: the page's area colour, for its header band, row hover and section dots (design/rt2.css)
-  useLayoutEffect(() => { document.documentElement.setAttribute("data-page-dom", pageLook(page).dom); }, [page]);
+  // POLISH-2 (H6): and its icon, for the headers of the older pages (design/pagehead.css draws the same tile as PageHeader's)
+  useLayoutEffect(() => {
+    const look = pageLook(page), html = document.documentElement;
+    html.setAttribute("data-page-dom", look.dom);
+    html.style.setProperty("--page-icon", `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${look.icon}"/></svg>`)}")`);
+  }, [page]);
 
   // The bell's list and card (old ui/approval-card.js, drawn on <body>): their inbox links go through the router, and a
   // new page closes them.
@@ -134,6 +140,8 @@ export function ShellFrame({ page, title, back, children }) {
 
   return (
     <div className="app">
+      <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); const m = document.getElementById("main"); m.tabIndex = -1; m.focus(); m.scrollIntoView({ block: "start" }); }}>Skip to main content</a>{/* POLISH-2 (H7) */}
+      <Tour page={page} />
       <Sidebar page={page} drawerOpen={drawerOpen} closeDrawer={() => setDrawerOpen(false)} />
       <div className="main">
         <Topbar title={title} back={backTo} drawerOpen={drawerOpen} toggleDrawer={() => setDrawerOpen((o) => !o)} toggleRef={toggleRef} />

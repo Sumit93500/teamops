@@ -15,6 +15,7 @@ import { isManager } from "../../../assets/js/data/reporting.js";
 import { can } from "../../../assets/js/core/rbac.js";
 import { pageUrl, HELP, MY_TODO, TEAM_TASKS, IT_NEW, IT_MINE, IT_REQUESTS, IT_LICENCES, IT_OFFBOARDING, ANNOUNCEMENTS, APPEARANCE, IMPORT_EMPLOYEES, EXPORT_DATA } from "../routes.js";
 import "../design/posts.css";
+import { askTour } from "../ui/tour.js";   // POLISH-2 (H8)
 import { KnowledgeBase } from "../ui/knowledge.jsx";   // HD1
 
 const P = (label, href) => ({ label, href });
@@ -143,12 +144,13 @@ function Guides() {
 }
 
 function Content() {
-  const { userId } = useSession();
+  const { userId, role } = useSession();
   const groups = useData(() => helpFor(openable, can), [userId]);
   const manager = useData(() => isManager(userId), [userId]);
   return (
     <>
-      <PageHeader title="Help" subtitle={`Short answers for what you can do here${manager ? ", your team included" : ""}`} />
+      <PageHeader title="Help" subtitle={`Short answers for what you can do here${manager ? ", your team included" : ""}`}
+        actions={role?.landing ? <Link className="btn" id="help-tour" to={pageUrl(role.landing)} onClick={askTour}>Show the quick tour</Link> : null} />
       <AskNova />
       <Guides />
       <KnowledgeBase />

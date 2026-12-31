@@ -127,7 +127,7 @@ export default function LeaveApprovals() {
                 </Select>
               </div>
             </div>
-            <Table bare oldExport exportName="leave-requests" exportWhen={canExport} columns={columns} rows={rows} page={page} onPageChange={setPage}
+            <Table bare tableClass="table table--tight" oldExport exportName="leave-requests" exportWhen={canExport} columns={columns} rows={rows} page={page} onPageChange={setPage}
               empty={which === "pending" && !search && !type ? "Nothing is waiting for a decision." : "No requests match these filters."} />
           </section>
           <aside className="stack">

@@ -14,11 +14,13 @@
 //   - draws in once, the first time it comes into view in a session (bars grow, lines draw, the donut sweeps); never under
 //     reduced motion; the formats are Indian (format.js): ₹1,23,456 in words and tables, ₹1.2 L / ₹3.4 Cr on a money axis.
 import { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { FilterBar, DateRange } from "../Controls.jsx";
 import { ICON, Icon } from "../icons.jsx";
 import { formatDay, monthShort } from "../../../../assets/js/ui/leave-view.js";
 import { Swatch, cleanId } from "./patterns.jsx";
 import { inr, inrCompact, percent1, motionOff } from "./format.js";
+import { grouped } from "../../ui/number.js";
 import "./charts.css";
 
 const AreaPlot = lazy(() => import("./plots.jsx").then((m) => ({ default: m.AreaPlot })));
@@ -32,13 +34,12 @@ const NEXT_DEFAULT = "Try another period, or check back once records are added."
 const NEXT_RANGE = "Pick a longer date range, or press Clear All.";
 
 // ---------- words for numbers and labels ----------
-const nf = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 });
 // compact: a money value as ₹1.2 L / ₹3.4 Cr (a direct label); otherwise money in full Indian grouping and percent to one decimal
 export function withUnit(v, unit, compact = false) {
   if (v == null || Number.isNaN(v)) return "no value";
   if (unit === "%") return percent1(v);
   if (unit === "₹") return compact ? inrCompact(v) : inr(v);
-  const n = nf.format(v);
+  const n = grouped(v, 1);
   if (!unit) return n;
   return `${n} ${Math.abs(v) !== 1 ? unit : unit === "people" ? "person" : unit.endsWith("s") ? unit.slice(0, -1) : unit}`;   // Round C: 1 person
 }
@@ -62,12 +63,15 @@ function useDrawIn(ref, key, ready) {
     const el = ref.current;
     if (!el) return undefined;
     const go = () => { SEEN.add(key); setState("go"); };
-    const r = el.getBoundingClientRect();
-    if (r.width > 0 && r.bottom > 0 && r.top < window.innerHeight) { go(); return undefined; }
-    if (typeof IntersectionObserver === "undefined") { go(); return undefined; }
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); go(); } }, { threshold: 0.25 });
-    io.observe(el);
-    return () => io.disconnect();
+    let io = null, gone = false;
+    queueMicrotask(() => {   // POLISH-2 (H11): after the home layout has placed the card (its effect runs after this one), still before the paint
+      if (gone) return;
+      const r = el.getBoundingClientRect();
+      if ((r.width > 0 && r.bottom > 0 && r.top < window.innerHeight) || typeof IntersectionObserver === "undefined") { flushSync(go); return; }
+      io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); go(); } }, { threshold: 0.25 });
+      io.observe(el);
+    });
+    return () => { gone = true; io?.disconnect(); };
   }, [state, key, ready, ref]);
   useEffect(() => {
     if (state !== "go") return undefined;
@@ -259,7 +263,7 @@ export function IndiaMap({ chart, id, label = chart.title, labelHeader = "State"
       summary={`${label}: map of India, ${byName.size} ${byName.size === 1 ? "state" : "states"} with data. Tab to a state, then the arrow keys move between states.`}
       describe={words} footnote="Map shapes: MapSVG, CC BY 4.0 (the @svg-maps/india package)."
       legend={(p) => [
-        ...bands.map(([lo, hi], i) => <li key={i}><span className="ds-chart__band" style={{ background: `var(--ds-seq-${i + 1})` }} aria-hidden="true" />{`${nf.format(lo)}–${nf.format(hi)}`}</li>),
+        ...bands.map(([lo, hi], i) => <li key={i}><span className="ds-chart__band" style={{ background: `var(--ds-seq-${i + 1})` }} aria-hidden="true" />{`${grouped(lo, 1)}–${grouped(hi, 1)}`}</li>),
         <li key="none"><span className="ds-chart__band ds-chart__band--none" aria-hidden="true" />No data</li>,
       ]}
       table={{ head: [labelHeader, chart.unit && chart.unit !== "%" && chart.unit !== "₹" ? `${chart.series[0]?.name ?? "Value"} (${chart.unit})` : chart.series[0]?.name ?? "Value"],

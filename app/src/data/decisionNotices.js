@@ -9,6 +9,7 @@
 // Kinds: leave, attendance corrections, expense claims, advances, trips, shift changes and swaps, temporary places, resignations (and
 // HR's answer to a withdrawal), the cancellation of an approved leave or claim (FIN C15). IT requests, helpdesk tickets and settlements keep
 // their own notices (data/helpdesk.js, data/payNews.js); the bell shows them in the same feed.
+import { rupees } from "../ui/number.js";   // POLISH-2 (H6)
 import { getUser } from "../../../assets/js/data/store.js";
 import { noticesRead } from "../../../assets/js/data/approvers.js";
 import { requestsFor as leaveOf } from "../../../assets/js/data/leave-store.js";
@@ -33,7 +34,6 @@ const VERB = {
   "withdrawal-declined": "declined the withdrawal of", agreed: "agreed to", done: "completed", recorded: "recorded",
 };
 const nameOf = (id) => getUser(id)?.name ?? "Someone";
-const rupees = (n) => `₹${Number(n ?? 0).toLocaleString("en-IN")}`;
 // one history entry, whatever its module calls its fields
 const norm = (h) => ({ by: h.byUserId ?? h.by ?? h.actorId ?? null, verb: String(h.decision ?? h.what ?? h.action ?? ""), at: h.at ?? null, note: String(h.note ?? "") });
 

@@ -1,0 +1,6 @@
+{
+  "//": "POLISH-2 (H): the React app read only for names that do not exist (tools/typecheck.py names()); its other type errors are not looked at.",
+  "extends": "./tsconfig.check.json",
+  "compilerOptions": { "jsx": "preserve" },
+  "include": ["../app/src/**/*.js", "../app/src/**/*.jsx"]
+}

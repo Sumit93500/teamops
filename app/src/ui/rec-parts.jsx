@@ -1,5 +1,6 @@
 // RC1: recruitment's small shared pieces (docs/recruitment.md): the stage colours, always with the stage's word, the resume button, a dialog that asks
 // for a reason, the steps of an approval, the history list. The data modules (data/rec-*.js) decide what may be read and done; nothing here filters.
+import { rupees } from "./number.js";   // POLISH-2 (H6)
 import { useState } from "react";
 import { stageLabel } from "../../../assets/js/data/rec-settings.js";
 import { resumeFor } from "../../../assets/js/data/rec-candidates.js";
@@ -20,7 +21,7 @@ export const STATE_DOM = { draft: "neutral", "waiting-manager": "leave", "waitin
 export const candidateUrl = (id, requisitionId) => `${pageUrl(CANDIDATE)}?id=${id}${requisitionId ? `&opening=${requisitionId}` : ""}`;
 export const openingUrl = (id) => `${pageUrl(OPENING)}?id=${id}`;
 export const offerUrl = (id) => `${pageUrl(OFFER)}?id=${id}`;
-export const rupees = (n) => `₹${Number(n).toLocaleString("en-IN")}`;
+export { rupees };
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 export const dayOf = (at) => formatDay(localDateOf(at), true);
 export const dayTime = (at) => `${dayOf(at)}, ${new Date(at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`;

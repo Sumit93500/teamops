@@ -176,7 +176,7 @@ html .card, html .ds-card, html .ds-kpi, .dh-panel, .balance, .dh .stat-strip { 
 /* ============================================ EMPTY STATES AND LOADING ============================================ */
 .empty__icon { background: var(--ds-primary-soft); color: var(--ds-primary); border-radius: 50%; }
 .empty__title { font-weight: 700; color: var(--ds-text); }
-.skeleton, .ds-skeleton { background: var(--ds-surface-3); border-radius: 10px; }
+.skeleton { background: var(--ds-surface-3); border-radius: 10px; }
 
 /* ===================================================== DASHBOARDS ===================================================== */
 /* the welcome banner: one big primary-blue block (RT4b: the day arc and roster dots in place of the drifting mesh). It is

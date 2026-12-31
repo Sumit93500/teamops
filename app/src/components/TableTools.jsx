@@ -116,7 +116,7 @@ export function FiltersButton({ fields, state, setOne, clear, active, total, sho
 // stays on (its box can't be cleared). The choice is kept per person per table (Table.jsx: officeos:cols:<employeeId>:<tableKey>); the exports
 // follow the columns shown. A bottom sheet on a phone, as Filters.
 const COLS_ICON = "M4 5h16v14H4zM9.5 5v14M14.5 5v14";
-export function ColumnsButton({ list, onToggle, onReset, changed }) {
+export function ColumnsButton({ list, onToggle, onReset, changed, compact = false, onCompact }) {
   const [open, setOpen, box] = usePop();
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const panel = useRef(null);
@@ -141,6 +141,12 @@ export function ColumnsButton({ list, onToggle, onReset, changed }) {
                 ))}
               </div>
               {on === 1 && <p className="tx-none" role="status">At least one column stays shown.</p>}
+              {onCompact && (
+                <label className="tx-rowsopt" data-compact-rows="">{/* POLISH-2 (H5): for every table, kept for this person */}
+                  <input type="checkbox" checked={compact} onChange={(e) => onCompact(e.target.checked)} />
+                  <span>Compact rows, in every table</span>
+                </label>
+              )}
             </div>
             <footer className="tx-panel__foot">
               <button type="button" className="tx-btn tx-btn--ghost" data-cols-reset="" onClick={onReset} disabled={!changed || undefined}>Reset</button>

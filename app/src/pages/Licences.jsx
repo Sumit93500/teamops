@@ -3,6 +3,7 @@
 // functions leave it out for anyone without it:licences-view-costs, and the page draws no cost column, cell or word for them (so nothing is
 // hidden by css: it is not in the page). Renewals in the next 30, 60 or 90 days, seats held by people who have left, licences with seats
 // nobody uses. Components: Table, KpiCard, Tabs, Modal (through AskDialog).
+import { rupees } from "../ui/number.js";   // POLISH-2 (H6)
 import { useState } from "react";
 import { licencesFor, seatsOf, expiringRenewals, underUsedLicences, seatsOfLeavers, addLicence, updateLicence, assignSeat, revokeSeat } from "../../../assets/js/data/licences.js";
 import { vendorsFor } from "../../../assets/js/data/asset-register.js";
@@ -25,7 +26,7 @@ import { PATH } from "../ui/assets.jsx";
 import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const TITLE = "Licences";
-const inr = (n) => `₹${Number(n).toLocaleString("en-IN")}`;
+const inr = (n) => rupees(n);
 const WINDOWS = [30, 60, 90];
 
 function SeatsDialog({ licence, onClose }) {

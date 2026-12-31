@@ -8,6 +8,7 @@
 // Excel: ui/xlsxWrite.js (numbers and dates are real cells, Indian money format, the header frozen). PDF: jsPDF and jspdf-autotable, loaded
 // only when PDF is pressed, with Inter (ui/pdfFont.js, OFL) so the rupee sign prints: the title, the filters in use, the date and who
 // exported it, the header row repeated on every page, "Page x of y" and a (c) line at the foot.
+import { grouped, rupeesExact } from "./number.js";   // POLISH-2 (H6)
 import { csvCell } from "../../../assets/js/ui/csv-export.js";
 import { logEvent } from "../../../assets/js/data/audit-trail.js";
 import { COMPANY, PRODUCT } from "../data/company.js";
@@ -61,9 +62,9 @@ export function typedTable(header, rows, declared = []) {
   return { types, values: rows.map((r) => r.map((t, i) => valueFor(types[i], t))) };
 }
 
-export const INR = (n) => `${n < 0 ? "-" : ""}₹${Math.abs(n).toLocaleString("en-IN", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
+export const INR = rupeesExact;
 const dayText = (iso) => { const [y, m, d] = iso.split("-").map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
-const shown = (type, v) => (v === "" ? "" : type === "money" && typeof v === "number" ? INR(v) : type === "number" && typeof v === "number" ? v.toLocaleString("en-IN") : type === "date" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? dayText(v) : String(v));
+const shown = (type, v) => (v === "" ? "" : type === "money" && typeof v === "number" ? INR(v) : type === "number" && typeof v === "number" ? grouped(v) : type === "date" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? dayText(v) : String(v));
 
 const slug = (s) => String(s ?? "table").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "table";
 function download(name, mime, data) {

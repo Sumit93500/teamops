@@ -7,6 +7,7 @@
 //                       removed when it ends, so no in-between value is ever left in the page and nothing moves.
 // It also marks <html data-tab-hidden> while the tab is hidden, which rests the ambient loops (Nova's glow, the live dot, RT2's
 // empty-state float), <html data-scrolled> for the top bar's shadow, and (RT2) draws a button's ripple.
+import { grouped } from "./number.js";   // POLISH-2 (H6)
 import { createElement, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export function motionOn() {
@@ -70,7 +71,7 @@ export function partway(text, p) {
     const decimals = m.includes(".") ? m.split(".")[1].length : 0;
     const x = v * p;
     const r = decimals ? x.toFixed(decimals) : String(Math.round(x));
-    return m.includes(",") ? Number(r).toLocaleString("en-IN", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) : r;
+    return m.includes(",") ? grouped(r, decimals, decimals) : r;
   });
 }
 

@@ -22,7 +22,7 @@ read its shape in that module.
 | appearance | `assets/js/ui/theme.js` | literal |  |
 | approval-notices | `assets/js/data/approvers.js` | storage.js |  |
 | approval-rules | `assets/js/data/approvers.js` | storage.js |  |
-| asset-register | `assets/js/data/asset-register.js`, `assets/js/data/places.js` | storage.js |  |
+| asset-register | `assets/js/data/asset-register.js`, `assets/js/data/asset-register/box.js`, `assets/js/data/places.js` | storage.js |  |
 | asset-requests | `assets/js/data/asset-requests-store.js`, `assets/js/data/store.js` | collection | { version, nextNum, records }; each of records: { id, userId, assetType, reason, replacesTag, status, stage, managerId, ... } |
 | assets | `assets/js/data/inventory-import.js`, `assets/js/data/inventory-store.js` | collection | { version, nextNum, records }; each of records: { id, sku, condition, status, holderId, since, location, history } |
 | attendance | `app/src/data/stamps.js`, `assets/js/data/attendance-store.js`, `assets/js/data/leave-store.js` | collection | { version, nextNum, records }; each of records: { userId, date, checkIn, checkOut, mode, source, originalCheckIn, originalCheckOut, ... } |
@@ -67,6 +67,7 @@ read its shape in that module.
 | engagement-suggestions | `assets/js/data/engagement-common.js`, `assets/js/data/pay-inputs-store.js`, `assets/js/data/suggestions.js` | storage.js |  |
 | engagement-surveys | `assets/js/data/engagement-common.js`, `assets/js/data/pay-inputs-store.js`, `assets/js/data/surveys.js` | storage.js |  |
 | engagement-values | `assets/js/data/company-values.js`, `assets/js/data/engagement-common.js`, `assets/js/data/pay-inputs-store.js` | storage.js |  |
+| error-log | `assets/js/data/error-log.js` | collection |  |
 | exit-asset-recovery | `assets/js/data/exit-recovery.js` | storage.js |  |
 | exit-interviews | `assets/js/data/exits.js`, `assets/js/data/master-data.js` | storage.js |  |
 | exit-notice-actions | `assets/js/data/exit-notice.js` | storage.js |  |
@@ -180,6 +181,7 @@ read its shape in that module.
 | requisitions | `assets/js/data/engagement-common.js`, `assets/js/data/pay-inputs-store.js` | storage.js |  |
 | rhythm-chart:<id> | `app/src/ui/AdminHome.jsx` | literal |  |
 | rhythm:<id> | `app/src/ui/AdminHome.jsx` | literal |  |
+| rows:<id> | `app/src/ui/rowDensity.js` | storage.js |  |
 | salaries | `assets/js/data/payroll-store.js` | collection | { version, nextNum, records }; each of records: { id, userId, gross, effectiveFrom, regime } |
 | salary-proposals | `assets/js/data/payroll-store.js`, `assets/js/data/store.js` | collection |  |
 | saved-places | `assets/js/data/places.js`, `assets/js/data/reports-ft1.js`, `assets/js/data/saved-places.js` | storage.js |  |
@@ -204,6 +206,8 @@ read its shape in that module.
 | tasks | `assets/js/data/tasks-store.js` | storage.js |  |
 | test-crash | `app/src/components/ErrorBoundary.jsx` | literal |  |
 | theme | `app/src/data/prefs.js`, `assets/js/ui/theme.js` | storage.js |  |
+| tour-now | `app/src/ui/tour.js` | literal |  |
+| tour:<id> | `app/src/ui/tour.js` | storage.js |  |
 | training-records | `assets/js/data/feedback.js`, `assets/js/data/learning.js` | storage.js |  |
 | trips | `assets/js/data/travel.js` | storage.js |  |
 | unlock-requests | `assets/js/data/places.js`, `assets/js/data/unlock-requests.js` | storage.js |  |
@@ -223,6 +227,7 @@ read its shape in that module.
 | officeos:rhythm:<id> | `app/src/ui/AdminHome.jsx` |
 | officeos:tabs:<id> | `app/src/data/hooks.js`, `app/src/shell/openTabs.js` |
 | officeos:test-crash | `app/src/components/ErrorBoundary.jsx` |
+| officeos:tour-now | `app/src/ui/tour.js` |
 
 ## The audit trail's kinds
 

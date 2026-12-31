@@ -2,6 +2,7 @@
 // openOffboarding) and its words are shown at the field they name; the priority shows the due time the desk's response times give it.
 // A new-account request is not raised here: it opens when HR adds the employee (IT then prepares it on the request's page). A manager
 // raises for their direct reports; IT and HR (users:edit) for anyone still working here.
+import { grouped } from "../ui/number.js";   // POLISH-2 (H6)
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { createRequest, openOffboarding, slaHours } from "../../../assets/js/data/it-desk.js";
@@ -110,7 +111,7 @@ function Form() {
               {f.type !== "offboarding" && (
                 <>
                   <Field id="nr-title" label="Title" required error={fe("title")} full hint={`3 to ${TITLE_MAX} characters.`}><Input id="nr-title" type="text" maxLength={TITLE_MAX} value={f.title} error={fe("title")} onChange={set("title")} /></Field>
-                  <Field id="nr-details" label="Details" error={fe("details")} full hint={`Optional, up to ${DETAILS_MAX.toLocaleString("en-IN")} characters.`}><TextArea id="nr-details" rows={4} maxLength={DETAILS_MAX} value={f.details} error={fe("details")} onChange={set("details")} /></Field>
+                  <Field id="nr-details" label="Details" error={fe("details")} full hint={`Optional, up to ${grouped(DETAILS_MAX)} characters.`}><TextArea id="nr-details" rows={4} maxLength={DETAILS_MAX} value={f.details} error={fe("details")} onChange={set("details")} /></Field>
                   <Field id="nr-priority" label="How soon" error={fe("priority")} hint={`IT aims to answer within ${d.sla[f.priority]} h: by ${stamp(due)}.`} full><Select id="nr-priority" options={PRIORITIES.map((p) => [p, PRIORITY_LABEL[p]])} value={f.priority} error={fe("priority")} onChange={set("priority")} /></Field>
                 </>
               )}

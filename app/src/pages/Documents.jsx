@@ -233,7 +233,7 @@ function ManageTab() {
   const TITLE = { new: "Add a document", edit: "Edit the document", version: `New version: ${open?.doc?.title ?? ""}` };
   return (
     <Card id="manage-docs" title="All company documents" meta={String(d.length)} actions={<button type="button" className="ds-btn ds-btn--primary ds-btn--sm" id="cdoc-add" onClick={() => setOpen({ mode: "new" })}>Add a document</button>}>
-      {!d.length ? <p className="ds-hint">None yet. Add a policy, the handbook or a form.</p> : (
+      {!d.length ? <EmptyLine className="ds-hint">None yet. Add a policy, the handbook or a form.</EmptyLine> : (
         <ul className="ox-list">
           {d.map((x) => (
             <li className="ox-row ox-row--doc" key={x.id} data-manage={x.id}>

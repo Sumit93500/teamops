@@ -1,5 +1,6 @@
 // PM2: the recommendation attached to a review after the calibration is locked (data/pay-recommendations.js decides): the manager's form and HR's decision.
 // A record only: nothing here reads or changes a salary or a job. recommendationFor gives null to the person themself, so nothing is drawn for them.
+import { grouped } from "./number.js";   // POLISH-2 (H6)
 import { useState } from "react";
 import { recommendationFor, saveRecommendation, decideRecommendation, RECOMMEND, RECOMMEND_STATUS, RECOMMEND_NOTE_MAX } from "../../../assets/js/data/pay-recommendations.js";
 import { Card, Pill } from "../components/Layout.jsx";
@@ -13,7 +14,7 @@ import "../design/perf2.css";
 import { StatusPill } from "../components/StatusPill.jsx";
 
 export const REC_TONE = { sent: "warning", approved: "success", changed: "info", rejected: "danger" };
-const n = (x) => Number(x).toLocaleString("en-IN");
+const n = (x) => grouped(x);
 // "Increment, 8 to 12%", "Bonus, 25,000", "Promotion", "No change"
 export const recWords = (r) => [RECOMMEND[r.kind], r.percentFrom != null ? (r.percentFrom === r.percentTo ? `${n(r.percentFrom)}%` : `${n(r.percentFrom)} to ${n(r.percentTo)}%`) : r.amount != null ? n(r.amount) : ""].filter(Boolean).join(", ");
 const blank = (r) => ({ kind: r?.kind ?? "increment", percentFrom: r?.percentFrom ?? "", percentTo: r?.percentTo ?? "", amount: r?.amount ?? "" });

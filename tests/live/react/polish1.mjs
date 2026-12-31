@@ -1,5 +1,5 @@
 // POLISH-1: the round's own checks (presentation and safety; no feature changes).
-//   usage: node polish1.mjs <app dist> <repo root> <shots dir>   [ONLY=NRCIDAESTBFHKULJ] [PART=1440+1920 | data, for J] [PORT=9962]
+//   usage: node polish1.mjs <app dist> <repo root> <shots dir>   [ONLY=NRCIDAESTBFHKULJP] [PART=1440+1920 | data, for J; look | keys, for P] [PORT=9962]
 //   N  Nova never covers a control: at 390 and 859 on Settings, the Admin home and Users, top and bottom of the page, no button, link or
 //      field under the Nova button
 //   R  the desktop rail (the default; 76 px): one icon per section, a flyout on press with the section's pages and the page shown highlighted,
@@ -19,6 +19,7 @@
 //   K  the Admin home: Today's rhythm first and inside the first screen, Your day the right-hand card, Not in yet under it (ADMIN-HOME-FIX), no "N behind expected" banner
 //   L  the Error log (POLISH-2 E): the boundary, a script error and a rejected promise each write a row; the page (Admin only), copy, filter, typed Clear; no request
 //   J  the home layout (POLISH-2 H11), six roles at 390, 768, 1280, 1440, 1600 and 1920: Check in high up, the hero first, no blank blocks, order, no shift, the same places twice, other data
+//   P  POLISH-2 H, a check per item: demo data, a request once per home, empty states, the loading shape, tables, numbers, header and colours, keyboard, tour
 //   U  every old address still works (POLISH-2 A2): each page of the old site's pages/, the old query forms and moved pages, and an unknown address
 import path from "node:path";
 import fs from "node:fs";
@@ -28,7 +29,7 @@ import { spawn } from "node:child_process";
 const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, "$1"));
 const EDGE = path.join(HERE, "..", "edge");
 const [DIST, ROOT, SHOTS] = process.argv.slice(2);
-const ONLY = process.env.ONLY ?? "NRCIDAESTBFHKULJ";
+const ONLY = process.env.ONLY ?? "NRCIDAESTBFHKULJP";
 const PORT = process.env.PORT ?? "9962";
 const urlOf = (root, p) => new URL("file:///" + path.resolve(root, p).replace(/\\/g, "/")).href;
 let passed = 0, failed = 0;
@@ -47,9 +48,9 @@ const errs = [];
 const WHO = { mgr: ["Sneha Rao", "EMP-1029"], emp: ["Arjun Kapoor", "EMP-1105"], hr: ["Priya Nair", "EMP-1003"], fin: ["Kabir Shah", "EMP-1008"], admin: ["Aarav Mehta", "EMP-1001"] };
 const HOME = { emp: "dashboard/employee.html", hr: "dashboard/hr.html", fin: "dashboard/finance.html", admin: "dashboard/admin.html" };
 const sleep = (t, ms = 350) => t.waitForTimeout(ms);
-async function make(who, { width = 1440, height = 900, theme = "light", side = null, init = null } = {}) {
+async function make(who, { width = 1440, height = 900, theme = "light", side = null, init = null, motion = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, timezoneId: "Asia/Kolkata", colorScheme: theme });
-  await useLocalFonts(ctx, { motion: false });
+  await useLocalFonts(ctx, { motion });
   await ctx.clock.setFixedTime(new Date("2026-12-30T12:14:00+05:30"));
   await ctx.addInitScript(([w, label, id, th, sd, extra]) => {
     try { if (localStorage.getItem("p1:seeded")) return; } catch { return; }
@@ -597,6 +598,132 @@ if (ONLY.includes("J")) {
   });
   await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) await jobs.shift()(); }));   // four pages at a time
   if (report.length) console.log(report.sort().join("\n"));
+}
+
+// ---------------------------------------------------------------- P. the polish items (POLISH-2 H) ----------------------------------------------------------------
+if (ONLY.includes("P")) {
+  console.log("\n--- P. demo data, empty states, loading, tables, numbers, colours, headers, keyboard, tour ---");
+  const SRC = path.join(ROOT, "app/src"), walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : /\.jsx?$/.test(e.name) ? [path.join(d, e.name)] : []));
+  const files = walk(SRC).map((f) => [path.relative(SRC, f).replace(/\\/g, "/"), fs.readFileSync(f, "utf8")]);
+  const code = (t) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
+  if (process.env.PART !== "keys") {
+  // H1: the seed holds no test leftovers
+  {
+    const n = await make("admin"); await go(n, HOME.admin); await go(n, "requests/approvals-inbox.html"); await go(n, "system/audit-log.html");
+    const bad = await n.t.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("officeos:")).flatMap((k) => (localStorage.getItem(k).match(/"[^"]*\b(QA|lorem|dummy|please ignore|test (data|entry|record|user|claim|leave))\b[^"]*"/gi) ?? []).map((w) => `${k}: ${w.slice(0, 80)}`)));
+    check("P1", "H1: the demo data holds no test leftovers (QA, lorem, dummy, please ignore, test entries)", bad.length === 0, j(bad.slice(0, 6)));
+    await n.ctx.close();
+  }
+  // H2: no request twice on one home
+  for (const who of ["admin", "hr", "fin", "mgr", "emp"]) {
+    const n = await make(who); await go(n, HOME[who === "mgr" ? "emp" : who], 1300);
+    const twice = await n.t.evaluate(() => { const ids = [...document.querySelectorAll("#main [data-need], #main [data-claim-id], #main [data-request-id]")].filter((e) => e.getClientRects().length).map((e) => (e.dataset.need ?? e.dataset.claimId ?? e.dataset.requestId).replace(/^[a-zA-Z]+-(?=[A-Z]+-)/, "")); return ids.filter((x, i) => ids.indexOf(x) !== i); });
+    check(`P2.${who}`, `H2: ${who}'s home names no request twice`, twice.length === 0, j(twice));
+    await n.ctx.close();
+  }
+  // H3: an empty state is the shared one
+  const raw = files.filter(([f]) => !/EmptyState|Gallery|ui\/pay-/.test(f))   /* ui/pay-*: payroll, frozen until the payroll test */.flatMap(([f, t]) => (code(t).match(/<(p|div) className="[^"]*(text-muted|ds-hint|ds-empty|empty)[^"]*"[^>]*>\s*(Nobody|Nothing|None\.(?=<)|None yet|No [a-z ]+ (yet|match))[^<]*/g) ?? []).map((m) => `${f}: ${m.slice(0, 90)}`));
+  check("P3", "H3: no page writes its own empty state (EmptyState or EmptyLine everywhere)", raw.length === 0, j(raw.slice(0, 6)));
+  // H4: the waiting shape before the app has started, and no jump when it arrives
+  {
+    const shape = async (who, p, opts = {}) => {
+      const n = await make(who, { motion: true }); if (opts.rm) await n.t.emulateMedia({ reducedMotion: "reduce" });
+      await n.t.route("**/assets/index-*.js", () => {}); await n.t.goto(`${N}/pages/${p}`, { waitUntil: "commit" }); await sleep(n.t, 1300);
+      const r = await n.t.evaluate(() => { const b = document.querySelector("#boot"), k = b?.querySelector(".sk"); return { shown: Boolean(b && getComputedStyle(b).display !== "none"), bones: b?.querySelectorAll(".sk").length ?? 0, hidden: b?.getAttribute("aria-hidden"), move: k ? getComputedStyle(k, "::after").animationName : null }; });
+      await n.ctx.close(); return r;
+    };
+    const a = await shape("admin", "users/users-list.html"), b = await shape("admin", "users/users-list.html", { rm: true }), c = await shape(null, "auth/login.html");
+    check("P4", "H4: while the app loads the page shows the shell's shape, shimmering, hidden from screen readers; still under reduced motion; not on the sign-in page", a.shown && a.bones >= 10 && a.hidden === "true" && a.move === "sk-shimmer" && b.shown && b.move === "none" && !c.shown, j([a, b, c]));
+    for (const [who, p] of [["admin", "users/users-list.html"], ["fin", "finance/expenses.html"], ["hr", "leave/leave-approvals.html"]]) {
+      const n = await make(who);
+      await n.t.addInitScript(() => { window.__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: "layout-shift", buffered: true }); });
+      await go(n, p, 1800);
+      const r = await n.t.evaluate(() => [window.__cls, Boolean(document.querySelector("#boot"))]);
+      check(`P5.${who}`, `H4: ${p}: the shape is gone and nothing jumped (layout shift ${r[0].toFixed(4)})`, r[0] < 0.02 && !r[1], j(r));
+      await n.ctx.close();
+    }
+  }
+  // H5: tables
+  {
+    const n = await make("admin"); await go(n, "users/users-list.html", 1300);
+    const rowH = () => n.t.evaluate(() => Math.round(document.querySelector("#main table.table tbody tr").getBoundingClientRect().height));
+    const roomy = await rowH();
+    await n.t.click(".tx-btn--columns"); await n.t.locator("[data-compact-rows] input").check(); await sleep(n.t, 250); const tight = await rowH();
+    await go(n, "system/audit-log.html"); const kept = await n.t.evaluate(() => [document.documentElement.hasAttribute("data-rows"), localStorage.getItem("officeos:rows:EMP-1001")]);
+    await n.t.evaluate(() => localStorage.setItem("officeos:session", JSON.stringify({ userLabel: "Priya Nair", employeeId: "EMP-1003", signedInAt: Date.now() })));
+    await go(n, "users/directory.html"); const other = await n.t.evaluate(() => document.documentElement.hasAttribute("data-rows"));
+    check("P6", `H5: Compact rows in the Columns panel (${roomy} px to ${tight} px), kept for this person on every table, not for the next person`, tight < roomy - 15 && tight >= 32 && kept[0] && kept[1] === '"compact"' && !other, j([roomy, tight, kept, other]));
+    await n.ctx.close();
+    for (const [who, p] of [["admin", "users/users-list.html"], ["hr", "requests/approvals-inbox.html"]]) {
+      const m = await make(who, { height: 700 }); await go(m, p, 1300);
+      await m.t.evaluate(() => { const t = [...document.querySelectorAll("#main table.table")].find((x) => x.offsetWidth); window.scrollTo({ top: t.getBoundingClientRect().top + scrollY + 120, behavior: "instant" }); }); await sleep(m.t, 300);
+      const r = await m.t.evaluate(() => { const th = [...document.querySelectorAll("#main table.table")].find((x) => x.offsetWidth).querySelector("th"), q = th.getBoundingClientRect(), hit = document.elementFromPoint(q.left + 12, q.top + q.height / 2); return { top: Math.round(q.top), bar: Math.round(document.querySelector("#open-tabs").getBoundingClientRect().bottom), hit: hit === th || th.contains(hit) }; });
+      check(`P7.${who}`, `H5: ${p}: the table's header stays under the tab strip while the rows scroll`, Math.abs(r.top - r.bar) <= 2 && r.hit, j(r));
+      await m.ctx.close();
+    }
+    const e = await make("fin"); await go(e, "finance/expenses.html", 1300);
+    const x = await e.t.evaluate(() => { const rows = [...document.querySelectorAll("#expense-rows tr")], c = rows.map((r) => r.querySelector(".tx-clamp")).filter(Boolean), w = document.querySelector("#expense-rows").closest(".table-wrap").getBoundingClientRect(), act = rows[0].querySelector(".table__actions button:last-of-type").getBoundingClientRect();
+      return { n: c.length, tall: c.filter((s) => s.getBoundingClientRect().height > parseFloat(getComputedStyle(s).lineHeight) * 2 + 2).length, cut: c.filter((s) => s.scrollHeight > s.clientHeight + 2 && s.title !== s.textContent).length, act: Math.round(w.right - act.right), rec: rows.map((r) => r.querySelector(".fv-old")).filter(Boolean).map((r) => [Boolean(r.querySelector("svg")), r.querySelector(".fp__name").textContent, Math.round(r.getBoundingClientRect().height)]) }; });
+    check("P8", "H5: Expenses: a long note is two lines at most with all of it in the tooltip; every action is inside the card; a receipt is an icon and a file name on one line", x.n >= 3 && x.tall === 0 && x.cut === 0 && x.act >= 0 && x.rec.length > 0 && x.rec.every(([i, nm, h]) => i && nm && h < 30), j(x));
+    await e.ctx.close();
+  }
+  // H6 b: one formatter (the payroll pages' own file is left out: frozen until the payroll test)
+  const hand = files.filter(([f]) => !["ui/number.js", "ui/payroll.jsx", "pages/RatesRules.jsx"].includes(f)).flatMap(([f, t]) => (code(t).match(/[^\n]*(NumberFormat\(|toLocaleString\("en-IN"\)|toLocaleString\("en-IN", \{ m(in|ax)imumFraction)[^\n]*/g) ?? []).map((m) => `${f}: ${m.trim().slice(0, 90)}`));
+  const num = await import(urlOf(ROOT, "app/src/ui/number.js")), fmt = await import(urlOf(ROOT, "app/src/components/charts/format.js")).catch(() => null);
+  const ax = fmt ? [fmt.axisFormat("₹", [0, 500000, 1000000])(500000), fmt.axisFormat("₹", [0, 20000000])(20000000)] : null;
+  check("P9", "H6: every number goes through ui/number.js: 9,62,717, ₹9.6 L, ₹3.4 Cr, and the chart axes read ₹5 L and ₹2 Cr", hand.length === 0 && num.grouped(962717) === "9,62,717" && num.rupees(962717) === "₹9,62,717" && num.rupeesShort(962717) === "₹9.6 L" && num.rupeesShort(34000000) === "₹3.4 Cr" && j(ax) === j(["₹5 L", "₹2 Cr"]), j([hand.slice(0, 5), num.grouped(962717), num.rupeesShort(962717), ax]));
+  // H6 c, d: the header block and what red means
+  {
+    const PAGES = [["admin", "users/users-list.html"], ["admin", "attendance/team-attendance.html"], ["fin", "finance/expenses.html"], ["hr", "leave/leave-approvals.html"], ["emp", "leave/my-leave.html"], ["emp", "requests/my-requests.html"], ["emp", "requests/claim-expense.html"], ["admin", "system/audit-log.html"], ["admin", "it/requests.html"], ["fin", "payroll/payroll-run.html"], ["hr", "documents/documents.html"], ["admin", "access/roles-list.html"]];
+    const got = [];
+    await Promise.all(["admin", "fin", "hr", "emp"].map(async (who) => { const n = await make(who); for (const [w, p] of PAGES) if (w === who) { await go(n, p, 1000);
+      got.push([p, await n.t.evaluate(() => { const h = document.querySelector("#main .page-header, #main .ds-page-header"), t = h?.querySelector("h1"); if (!h || !t) return null; const s = getComputedStyle(t), be = getComputedStyle(h, "::before"), tile = h.querySelector(".rt2-head__tile"), sub = h.querySelector(".page-header__subtitle, .ds-page-header__subtitle"), acts = [...h.querySelectorAll(".btn, .ds-btn")].filter((b) => b.getClientRects().length), pri = acts.filter((b) => /--primary/.test(b.className));
+        return { size: s.fontSize, tile: tile ? tile.offsetWidth : Math.round(parseFloat(be.width)), sub: Boolean(sub?.textContent.trim()), last: pri.length === 0 || acts.at(-1) === pri.at(-1), many: pri.length, right: acts.length ? Math.round(h.getBoundingClientRect().right - acts.at(-1).getBoundingClientRect().right) : 22 }; })]); } await n.ctx.close(); }));
+    const off = got.filter(([, r]) => !r || r.size !== got[0][1]?.size || r.tile !== 48 || !r.sub || !r.last || r.many > 1 || r.right > 40);
+    check("P10", `H6: ${got.length} pages share one header: the area's tile, a title of one size, a line about the page, one main action at the right end`, off.length === 0, j(off));
+    const n = await make("admin"); await go(n, HOME.admin, 1300);
+    const c = await n.t.evaluate(() => { const v = (name) => { const d = document.createElement("i"); d.style.color = `var(${name})`; document.body.append(d); const x = getComputedStyle(d).color; d.remove(); return x; };
+      const chip = document.querySelector("#needs-you [data-overdue]"), btn = document.querySelector("#needs-you [data-approve]"); return { ac: v("--ds-primary"), bad: v("--bad-ink"), btn: btn && getComputedStyle(btn).backgroundColor, chip: chip && [getComputedStyle(chip).backgroundColor, getComputedStyle(chip).color], notes: [...document.querySelectorAll("#main .stat__delta--down")].map((e) => getComputedStyle(e).color) }; });
+    check("P11", "H6: Approve wears the accent; the Overdue chip beside it has no fill; a note about what only waits or runs low is not red", c.btn === c.ac && c.chip?.[0] === "rgba(0, 0, 0, 0)" && c.chip[1] === c.bad && c.notes.length > 0 && c.notes.every((x) => x !== c.bad), j(c));
+    await n.ctx.close();
+  }
+  }
+  // H7: the skip link and the ring on every stop
+  if (process.env.PART !== "look") for (const [who, p, theme] of [["admin", HOME.admin, "light"], ["emp", HOME.emp, "dark"], ["fin", "finance/expenses.html", "dark"], ["hr", "leave/leave-approvals.html", "light"]]) {
+    const n = await make(who, { theme }); await go(n, p, 1500);
+    await n.t.keyboard.press("Tab");
+    const first = await n.t.evaluate(() => { const e = document.activeElement, r = e.getBoundingClientRect(); return [e.textContent, r.top >= 0 && r.left >= 0 && r.height > 20]; });
+    const bare = [];
+    for (let i = 0; i < 45; i++) {
+      await n.t.keyboard.press("Tab");
+      const r = await n.t.evaluate(() => { const e = document.activeElement; if (!e || e === document.body) return null; if (parseFloat(getComputedStyle(e, "::before").borderTopWidth) >= 2 && getComputedStyle(e, "::before").content !== "none") return null; let q = e.closest(".ks")?.querySelector(".ks__box") ?? e; for (let k = 0; k < 4 && q; k++, q = q.parentElement) { const s = getComputedStyle(q); if ((s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 1.5) || /0px 0px 0px [1-9]/.test(s.boxShadow)) return null; } return `${e.tagName}.${e.className}#${e.id}`.slice(0, 80); });
+      if (r) bare.push(r);
+    }
+    await n.t.evaluate(() => document.querySelector(".skip-link").focus()); await n.t.keyboard.press("Enter"); await sleep(n.t, 150);
+    const at = await n.t.evaluate(() => document.activeElement.id); await n.t.keyboard.press("Tab"); const inMain = await n.t.evaluate(() => Boolean(document.activeElement.closest("#main")));
+    check(`P12.${who}`, `H7: ${p}, ${theme}: the first Tab shows "Skip to main content", it goes to the page's content, and 45 more stops each show a focus ring`, first[0] === "Skip to main content" && first[1] && at === "main" && inMain && bare.length === 0, j([first, at, inMain, [...new Set(bare)]]));
+    await n.ctx.close();
+  }
+  // H8: the tour (not by itself in an automated browser: these pages say they are not one)
+  const person = async (who, opts) => { const n = await make(who, opts); await n.t.addInitScript(() => Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false })); return n; };
+  if (process.env.PART !== "look") for (const [who, width] of [["admin", 1440], ["hr", 1440], ["fin", 1440], ["mgr", 1440], ["emp", 1440], ["emp", 390]]) {
+    const n = await person(who, { width, height: width === 390 ? 844 : 900 }); await go(n, HOME[who === "mgr" ? "emp" : who], 400); await n.t.waitForSelector(".tour", { timeout: 6000 }).catch(() => {});
+    const seen = [];
+    for (let i = 0; i < 3; i++) { seen.push(await n.t.evaluate(() => { const e = document.querySelector(".tour"), r = e?.getBoundingClientRect(); return e && [e.dataset.step, e.querySelector("p").textContent, r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, Boolean(document.querySelector(".tour-ring")), document.elementFromPoint(innerWidth - 40, 28)?.closest(".topbar") !== null]; })); await n.t.locator('[data-tour="next"]').click({ timeout: 3000 }).catch(() => {}); await sleep(n.t, 200); }
+    const gone = await n.t.locator(".tour").count(); await go(n, HOME[who === "mgr" ? "emp" : who], 1900); const again = await n.t.locator(".tour").count();
+    check(`P13.${who}.${width}`, `H8: ${who} at ${width}: home, menu, search and Nova, inside the screen, the page still usable; done once, not shown again`, j(seen.map((s) => s?.[0])) === j(["home", "menu", "find"]) && seen.every((s, i) => s[1] === `${i + 1} of 3` && s[2] && s[3] && s[4]) && gone === 0 && again === 0, j([seen, gone, again]));
+    await n.ctx.close();
+  }
+  if (process.env.PART !== "look") {
+    const n = await make("emp"); await go(n, HOME.emp, 2000); const auto = await n.t.locator(".tour").count();
+    await go(n, "help/help.html"); await n.t.locator("#help-tour").focus(); await n.t.keyboard.press("Enter"); await n.t.waitForSelector(".tour", { timeout: 6000 }).catch(() => {}); await sleep(n.t, 200);
+    const f = await n.t.evaluate(() => document.activeElement.dataset.tour ?? null);
+    await n.t.keyboard.press("Enter"); await sleep(n.t, 150); const two = await n.t.evaluate(() => document.querySelector(".tour")?.dataset.step ?? null);
+    await n.t.keyboard.press("Tab"); const out = []; for (let i = 0; i < 3; i++) { out.push(await n.t.evaluate(() => Boolean(document.activeElement.closest(".tour")))); await n.t.keyboard.press("Tab"); }
+    await n.t.keyboard.press("Escape"); await sleep(n.t, 150); const left = await n.t.locator(".tour").count();
+    check("P14", "H8: Help opens it again with the keyboard, the focus on Next; Enter goes on, Tab leaves the card (no trap), Esc ends it; it never opens by itself in an automated browser", auto === 0 && f === "next" && two === "menu" && out.includes(false) && left === 0, j([auto, f, two, out, left]));
+    await n.ctx.close();
+  }
 }
 
 await browser.close();

@@ -12,7 +12,23 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TESTS = os.path.join(ROOT, "tests")
 TSC = os.path.join(TESTS, "node_modules", "typescript", "bin", "tsc")
 BASE = os.path.join(TESTS, "typecheck-baseline.json")
+# Also (POLISH-2 H): the React app is read once for names that do not exist (a leftover after a rename throws only when that line runs, and the build
+# does not notice). No baseline: none is allowed.
+NAMES = {"TS2304", "TS2552", "TS2305", "TS2300", "TS2451", "TS2614", "TS2724"}
+GIVEN = {"__APP_BUILD__"}   # put in by the build (app/vite.config.js)
 LINE = re.compile(r"^(?:\.\./)*(\S+?)\((\d+),\d+\): error (TS\d+): (.*)$")
+
+def names():
+    r = subprocess.run(["node", TSC, "-p", "tsconfig.names.json", "--pretty", "false"], cwd=TESTS, capture_output=True, text=True, encoding="utf-8")
+    bad = [m for m in map(LINE.match, r.stdout.splitlines()) if m and m[3] in NAMES and not any(g in m[4] for g in GIVEN)]
+    if r.returncode and not LINE.search(r.stdout.split("\n")[0] or ""):
+        sys.exit("typecheck: TypeScript itself failed on the app\n" + r.stdout[-500:] + r.stderr[-500:])
+    for m in bad:
+        print(f"{m[1]}:{m[2]} {m[3]} {m[4]}")
+        if os.environ.get("GITHUB_ACTIONS"):
+            print(f"::error file={m[1]},line={m[2]},title=A name that does not exist::{m[3]} {m[4][:200]}")
+    print(f"typecheck: app/src, {len(bad)} name(s) that do not exist")
+    return len(bad)
 
 def main():
     if not os.path.exists(TSC):
@@ -47,7 +63,7 @@ def main():
                 m = LINE.match(l)
                 print(f"::error file={m[1]},line={m[2]},title=New type error::{m[3]} {m[4][:200]}")
     print(f"typecheck: {sum(found.values())} errors, {sum((base or {}).values())} known, {sum(new.values())} new, {gone} fixed" + (" (python tools/typecheck.py --update lowers the baseline)" if gone and not new else ""))
-    sys.exit(1 if new else 0)
+    sys.exit(1 if names() + len(new) else 0)
 
 if __name__ == "__main__":
     main()

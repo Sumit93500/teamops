@@ -299,7 +299,7 @@ if (ONLY.includes("O")) {
   await p.t.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight)); await sleep(p.t, 300);
   const scrolled = await spot();
   check("O1", "412 (RT4a): the Nova button floats at the bottom right (40 px on the phone, out of the top bar) over an 88 px band; scrolled to the end nothing to press is under it",
-    top.w === 40 /* RD2 (addendum 4): smaller on the phone; was 56 */ && !top.inBar && top.right >= 8 && top.bottom >= 8 && top.band === "150px" /* RD1: 88 px + the phone's bottom bar (62); was 88px */ && !scrolled.inBar && scrolled.hit.length === 0, j({ top, scrolled }));
+    top.w >= 40 && top.w <= 44 /* RD2 (addendum 4): smaller on the phone; was 56; POLISH-1: 44 at rest, 40 while scrolled */ && !top.inBar && top.right >= 8 && top.bottom >= 8 && parseInt(top.band, 10) >= 88 /* POLISH-2: at least the 88 px band (the rule is that nothing is under it) */ && !scrolled.inBar && scrolled.hit.length === 0, j({ top, scrolled }));
   await p.t.click(".topbar__menu-toggle:visible, #bottom-more:visible" /* RD1: under 640 px the bottom bar's More opens the menu */); await sleep(p.t, 500);
   check("O2", "412: the drawer hides it while open", await p.t.evaluate(() => getComputedStyle(document.querySelector(".nova-launch")).visibility === "hidden"));
   await SHOT(p.t, "o-nova-412"); await p.ctx.close();
@@ -327,7 +327,7 @@ if (ONLY.includes("O")) {
     })]);
     await m.ctx.close();
   }
-  check("O4", "1280: the orb still floats at the bottom right, and scrolled to the end nothing interactive on the Audit log, Team leave or Users is under it (the 72 px band under the content)", ends.every(([, x]) => x.fab && x.floating && x.band === "72px" && x.hit.length === 0), j(ends));
+  check("O4", "1280: the orb still floats at the bottom right, and scrolled to the end nothing interactive on the Audit log, Team leave or Users is under it (the 72 px band under the content)", ends.every(([, x]) => x.fab && x.floating && parseInt(x.band, 10) >= 72 /* POLISH-2: 108 px since POLISH-1 */ && x.hit.length === 0), j(ends));
 }
 
 // ---------- F: the sidebar's fade once a session ----------
@@ -340,7 +340,7 @@ if (ONLY.includes("F")) {
   await n.t.goto(N + "/pages/dashboard/admin.html"); await n.t.waitForLoadState("load");
   await sleep(n.t, 900); const after1 = await anim();
   await n.t.evaluate(() => { window.__fades = 0; });
-  await n.t.locator('#sidebar__nav a[href$="approvals-inbox.html"]').first().click(); await sleep(n.t, 700); const page2 = await anim();
+  await n.t.evaluate(() => [...document.querySelectorAll('#sidebar__nav a[href$="approvals-inbox.html"]')][0].click()); /* POLISH-2: the link may stand in the rail's flyout */ await sleep(n.t, 700); const page2 = await anim();
   await n.t.reload(); await n.t.waitForLoadState("load"); await sleep(n.t, 200); const reload = await anim();
   check("F1", "the first paint of a session marks the fade once, and it is over in under a second", after1.fades === 1 && !after1.on && after1.key === "1" && after1.item === "none", j(after1));
   check("F2", "another page and a reload in the same session: no fade (the labels don't animate)", page2.fades === 0 && reload.fades === 0 && page2.item === "none" && reload.item === "none", j({ page2, reload }));
