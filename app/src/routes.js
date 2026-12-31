@@ -94,6 +94,7 @@ export const ORG_CHART = "users/org-chart.html";
 export const REPORTS_PAGE = "reports/reports.html";
 // AD1: the Admin's report catalog (settings:edit; shell/ad1Access.js). The audit log is the old route system/audit-log.html
 export const REPORT_CATALOG = "system/report-catalog.html";
+export const ERROR_LOG = "system/error-log.html";   // POLISH-2 (E): what went wrong in this browser, for an Admin
 // AD2 (shell/ad2Access.js): Approval workflows and My notifications take back the old routes; Notifications (the Admin's) and Attendance sources are new
 export const WORKFLOWS = "access/approval-workflows.html";
 export const MY_NOTIFICATIONS = "account/notifications.html";

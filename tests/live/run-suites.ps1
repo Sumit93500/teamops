@@ -164,6 +164,8 @@ foreach ($tz in "Asia/Kolkata", "UTC", "America/Los_Angeles") {
   if (Test-Path "admdash.mjs") { Run "admdash-$t" @("admdash.mjs", $Pages) }
   # Round 14: offices, locations, devices and the company profile (data only)
   if (Test-Path "company.mjs") { Run "company-$t" @("company.mjs") }
+  # POLISH-2: the in-app error log (data only)
+  if (Test-Path "errlog.mjs") { Run "errlog-$t" @("errlog.mjs") }
   if (Test-Path "offices.mjs") { Run "offices-$t" @("offices.mjs") }
   if (Test-Path "homes.mjs") { Run "homes-$t" @("homes.mjs") }
   if (Test-Path "devices.mjs") { Run "devices-$t" @("devices.mjs") }

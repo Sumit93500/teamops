@@ -33,8 +33,10 @@ import "./design/tiles.css";   // QA-FIX2: stat tiles that open their records (c
 import "./design/rd1.css";   // RD1: the redesign's tokens (light, dark), the sidebar and rail, workspace tabs, bottom bar, Kit and the Admin home
 import "./design/rd2.css";   // RD2: the role homes, light mode's accent touch, the standard page and table, forms and dialogs
 import "./design/polish1.css";   // POLISH-1: Nova's clearance, the sidebar's rail, sign-in states, list pages; last
+import { startErrorLog } from "./data/reportError.js";   // POLISH-2 (E): the in-app error log
 import { startTabStrips } from "./ui/tabStrips.js";   // RT3: a scrolling tab strip's edge fade and its picked tab in view
 
+startErrorLog();   // first, so a fault in anything below is written down
 initPrefs();
 startNovaFavicon();   // RT4a: the tab's icon is NovaMark in the accent
 initScrollHints();

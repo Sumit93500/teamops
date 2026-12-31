@@ -63,6 +63,7 @@ employment,rbac,live,F2: employment period (data/employment-period.js) and the n
 emprecord,rbac,live,"E1's employee record (data/employee-record.js, config/employee-fields.js, data/store.js setPayDetails)",3,156,0,QA-FIX
 emptyrange,charts,live,"(run through PowerShell with $env:TZ set for the time-zone runs) React round 5 (D: Empty ranges), from round Empty ra…",3,48,0,QA-FIX
 en1,rbac,live,"EN1: pulse surveys, polls, company values and the recognition wall, the suggestion box, company events (docs/engageme…",3,237,0,QA-FIX
+errlog,rbac,live,"POLISH-2: data/error-log.js, the in-app error log: a row's fields, no personal data, 200 kept, Admins only, clear",3,75,0,POLISH-2
 expclaim,expenses,live,(run through PowerShell with $env:TZ set for the time-zone runs) Round 5D: employees send expense claims,3,207,0,QA-FIX
 expenses,expenses,live,(run through PowerShell with $env:TZ set for the time-zone runs) Round 5B: the expenses data layer,3,243,0,QA-FIX
 expinbox,expenses,live,(run through PowerShell with $env:TZ set for the time-zone runs) Round 5E: expense claims in requests/approvals-inbox…,3,240,0,QA-FIX

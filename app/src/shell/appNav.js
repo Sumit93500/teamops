@@ -27,7 +27,7 @@ import { MD1_ITEMS, isMd1Page, mayOpenMd1Page } from "./md1Access.js";   // MD1
 import { FT1_ITEMS, isFt1Page, mayOpenFt1Page } from "./ft1Access.js";   // FT1
 import { PL1_NAV, isPl1Page, mayOpenPl1Page } from "./pl1Access.js";   // PL1
 import { POLICIES } from "../routes.js";   // PL1
-import { REPORT_CATALOG, WORKFLOWS, NOTIFICATIONS_ADMIN, ATTENDANCE_SOURCES, MY_NOTIFICATIONS, MASTER_DATA, CONNECTED_APPS, masterListPage, masterListOf } from "../routes.js";
+import { REPORT_CATALOG, ERROR_LOG, WORKFLOWS, NOTIFICATIONS_ADMIN, ATTENDANCE_SOURCES, MY_NOTIFICATIONS, MASTER_DATA, CONNECTED_APPS, masterListPage, masterListOf } from "../routes.js";
 import { CALENDAR, DIRECTORY, ORG_CHART, REPORTS_PAGE, ONBOARDING, MY_ONBOARDING, EXITS, DOCUMENTS } from "../routes.js";
 import { OX1_ITEMS, isOx1Page, mayOpenOx1Page } from "./ox1Access.js";   // OX1
 import { HD1_ITEMS, isHd1Page, mayOpenHd1Page } from "./hd1Access.js";   // HD1
@@ -80,10 +80,10 @@ export const SD1_GROUPS = [
   { group: "People", icon: "people", hrefs: [DIRECTORY, ORG_CHART, "users/users-list.html", "users/departments.html", "access/designations.html", "access/roles-list.html", LETTERS, RECRUITMENT, MY_OPENINGS, ONBOARDING, EXITS, HELPDESK_QUEUE, LEARNING, PERFORMANCE, IMPORT_EMPLOYEES, IMPORT_HISTORY] },   // CH1: Letters; OX1: Onboarding, Exit; HD1: Helpdesk, Learning; PM1: Performance; RC1: Recruitment, My openings
   { group: "IT & Assets", icon: "assets", hrefs: [IT_DASHBOARD, IT_REQUESTS, IT_LICENCES, IT_OFFBOARDING, IT_REVIEW, "inventory/items.html", "inventory/asset-assignment.html",
     "inventory/stock-movements.html", "inventory/vendors.html", COMPLETE_DETAILS, IMPORT_ASSETS, IMPORT_STOCK, IMPORT_LICENCES] },
-  { group: "System", icon: "system", hrefs: ["system/settings.html", MASTER_DATA, CONNECTED_APPS, WORKFLOWS, NOTIFICATIONS_ADMIN, EXPORT_DATA, REPORT_CATALOG, "system/audit-log.html"] },   // AD1; AD2: Approval workflows, Notifications; MD1: Master data
+  { group: "System", icon: "system", hrefs: ["system/settings.html", MASTER_DATA, CONNECTED_APPS, WORKFLOWS, NOTIFICATIONS_ADMIN, EXPORT_DATA, REPORT_CATALOG, "system/audit-log.html", ERROR_LOG] },   // AD1; AD2: Approval workflows, Notifications; MD1: Master data
 ];
 const BASE_ITEMS = BASE_NAV.flatMap((g) => g.items);
-const itemFor = (href) => PL1_NAV[href] ?? (isFt1Page(href) ? FT1_ITEMS[0] : isMd1Page(href) ? MD1_ITEMS[0] : isRc1Page(href) ? RC1_ITEMS.find((i) => i.href === href) : isAd2Page(href) ? AD2_ITEMS.find((i) => i.href === href) : isAd1Page(href) ? AD1_ITEMS[0] : isEn1Page(href) ? EN1_ITEMS.find((i) => i.href === href) : isPm1Page(href) ? PM1_ITEMS[0] : isHd1Page(href) ? HD1_ITEMS.find((i) => i.href === href) : isOx1Page(href) ? OX1_ITEMS.find((i) => i.href === href) : isCd1Page(href) ? CD1_ITEMS.find((i) => i.href === href) : href === ANNOUNCEMENTS ? ANNOUNCEMENTS_ITEM : href === HELP ? HELP_ITEM : href === MY_LOCATIONS ? MY_LOCATIONS_ITEM : ATT_ITEMS.find((i) => i.href === href) ?? MONEY_ITEMS.find((i) => i.href === href) ?? PEOPLE_PAGE_ITEMS.find((i) => i.href === href) ?? BASE_ITEMS.find((i) => i.href === href));   // AT1: its own pages; TE1 the Money ones; CH1 Letters
+const itemFor = (href) => PL1_NAV[href] ?? (isFt1Page(href) ? FT1_ITEMS[0] : isMd1Page(href) ? MD1_ITEMS[0] : isRc1Page(href) ? RC1_ITEMS.find((i) => i.href === href) : isAd2Page(href) ? AD2_ITEMS.find((i) => i.href === href) : isAd1Page(href) ? AD1_ITEMS.find((i) => i.href === href) : isEn1Page(href) ? EN1_ITEMS.find((i) => i.href === href) : isPm1Page(href) ? PM1_ITEMS[0] : isHd1Page(href) ? HD1_ITEMS.find((i) => i.href === href) : isOx1Page(href) ? OX1_ITEMS.find((i) => i.href === href) : isCd1Page(href) ? CD1_ITEMS.find((i) => i.href === href) : href === ANNOUNCEMENTS ? ANNOUNCEMENTS_ITEM : href === HELP ? HELP_ITEM : href === MY_LOCATIONS ? MY_LOCATIONS_ITEM : ATT_ITEMS.find((i) => i.href === href) ?? MONEY_ITEMS.find((i) => i.href === href) ?? PEOPLE_PAGE_ITEMS.find((i) => i.href === href) ?? BASE_ITEMS.find((i) => i.href === href));   // AT1: its own pages; TE1 the Money ones; CH1 Letters
 // RT3: SD1's areas stay for each page's colour and icon (shell/pageLook.js), so no page changes colour with the sidebar
 export const LOOK_NAV = SD1_GROUPS.map(({ hrefs, ...g }) => ({ ...g, items: hrefs.map(itemFor).filter(Boolean) })).filter((g) => g.items.length > 0);
 export const UNPLACED = BASE_ITEMS.filter((i) => !SD1_GROUPS.some((g) => g.hrefs.includes(i.href))).map((i) => i.href);
@@ -121,7 +121,7 @@ export const RT3_GROUPS = [
   { group: "Help", iconPath: LEARN_ICON, hrefs: [HELP, HELPDESK_QUEUE, ABOUT] },   // RD2: was "Help and Learning"; Policies and Learning moved to Company; About (everyone)
   { group: "Reports", iconPath: REPORT_ICON, hrefs: [REPORTS_PAGE, REPORT_CATALOG, EXPORT_DATA] },
   { group: "Masters", iconPath: MASTER_ICON, hrefs: [MASTER_DATA] },   // POLISH-1 (D7): the 17 lists open from the hub's cards (and search), not one by one here
-  { group: "Setup", iconPath: SETUP_ICON, hrefs: ["users/users-list.html", "access/roles-list.html", "system/audit-log.html", CONNECTED_APPS, "system/settings.html", WORKFLOWS, NOTIFICATIONS_ADMIN] },   // Policies join later
+  { group: "Setup", iconPath: SETUP_ICON, hrefs: ["users/users-list.html", "access/roles-list.html", "system/audit-log.html", ERROR_LOG, CONNECTED_APPS, "system/settings.html", WORKFLOWS, NOTIFICATIONS_ADMIN] },   // Policies join later
 ];
 // POLISH-1 (D7): every sidebar item its own line icon (24 px, stroke): the pages that shared one with another item get their own here
 export const ITEM_ICONS = {

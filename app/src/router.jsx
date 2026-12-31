@@ -128,7 +128,8 @@ import ConnectedApps from "./pages/ConnectedApps.jsx";   // FT1
 import ConnectedApp from "./pages/ConnectedApp.jsx";
 import { CONNECTED_APPS, CONNECTED_APP } from "./routes.js";
 import AuditLog from "./pages/AuditLog.jsx";
-import { REPORT_CATALOG } from "./routes.js";
+import { REPORT_CATALOG, ERROR_LOG } from "./routes.js";
+import ErrorLog from "./pages/ErrorLog.jsx";   // POLISH-2 (E)
 import { CALENDAR, DIRECTORY, ORG_CHART, REPORTS_PAGE } from "./routes.js";
 import TeamTasks from "./pages/TeamTasks.jsx";
 import CompleteDetails from "./pages/CompleteDetails.jsx";
@@ -272,6 +273,7 @@ export const router = createBrowserRouter([{ element: <AccountGate />, children:
   { path: pageUrl(ORG_CHART), element: <OrgChart /> },
   { path: pageUrl(REPORTS_PAGE), element: <Reports /> },
   { path: pageUrl(REPORT_CATALOG), element: <ReportCatalog /> },   // AD1
+  { path: pageUrl(ERROR_LOG), element: <ErrorLog /> },   // POLISH-2 (E): the page carries its own guard
   { path: pageUrl(NOTIFICATIONS_ADMIN), element: <NotificationSettings /> },   // AD2
   { path: pageUrl(ATTENDANCE_SOURCES), element: <AttendanceSources /> },
   { path: pageUrl(MASTER_DATA), element: <MasterData /> },

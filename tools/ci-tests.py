@@ -17,7 +17,7 @@ SET = [  # harness, ONLY letters ("" = its own default); longest first, so the l
     ("e1.mjs", "LNFRDP"),
     ("e1.mjs", "MATKEWXGB"),
     ("polish1.mjs", "NRIDAU"),
-    ("polish1.mjs", "CESTBFHK"),
+    ("polish1.mjs", "CESTBFHKL"),
     ("a11y.mjs", ""),
     ("rd2fix.mjs", "A"),
 ]

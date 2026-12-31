@@ -4,6 +4,7 @@
 // throw once drawn (tests/live/react/polish1.mjs E); it is never set by the app.
 import { Component } from "react";
 import { DEMO } from "../../../assets/js/config/demo.js";
+import { reportError } from "../data/reportError.js";   // POLISH-2 (E)
 
 const CRASH_KEY = "officeos:test-crash";
 function CrashForTests({ path }) {
@@ -16,7 +17,7 @@ function CrashForTests({ path }) {
 export default class ErrorBoundary extends Component {
   constructor(props) { super(props); this.state = { error: null }; }
   static getDerivedStateFromError(error) { return { error }; }
-  componentDidCatch(error, info) { console.warn("A page failed to draw:", error?.message ?? error, info?.componentStack?.split("\n")[1]?.trim() ?? ""); }
+  componentDidCatch(error, info) { reportError(error, { source: "page", route: this.props.path }); console.warn("A page failed to draw:", error?.message ?? error, info?.componentStack?.split("\n")[1]?.trim() ?? ""); }
   render() {
     if (!this.state.error) return <><CrashForTests path={this.props.path} />{this.props.children}</>;
     return (

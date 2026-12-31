@@ -38,3 +38,5 @@
   .al-detail, .al-report { max-width: 100%; min-width: 0; }
   .al-when { white-space: normal; }
 }
+/* POLISH-2 (E): the Error log's stack, in its dialog */
+.el-stack { margin: var(--ds-space-3, 12px) 0 0; padding: 12px; max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8125rem; border-radius: 10px; background: var(--chip); color: var(--tx); }

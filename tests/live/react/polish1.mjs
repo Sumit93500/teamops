@@ -1,5 +1,5 @@
 // POLISH-1: the round's own checks (presentation and safety; no feature changes).
-//   usage: node polish1.mjs <app dist> <repo root> <shots dir>   [ONLY=NRCIDAESTBFHKU] [PORT=9962]
+//   usage: node polish1.mjs <app dist> <repo root> <shots dir>   [ONLY=NRCIDAESTBFHKUL] [PORT=9962]
 //   N  Nova never covers a control: at 390 and 859 on Settings, the Admin home and Users, top and bottom of the page, no button, link or
 //      field under the Nova button
 //   R  the desktop rail (the default; 76 px): one icon per section, a flyout on press with the section's pages and the page shown highlighted,
@@ -17,6 +17,7 @@
 //   F  list pages on a phone: the filters behind one Filters button with the number in use
 //   H  Settings: a vertical section list on a wide screen, a dropdown on a phone, no sideways scroll
 //   K  the Admin home: Today's rhythm first and inside the first screen, Your day the right-hand card, Not in yet under it (ADMIN-HOME-FIX), no "N behind expected" banner
+//   L  the Error log (POLISH-2 E): the boundary, a script error and a rejected promise each write a row; the page (Admin only), copy, filter, typed Clear; no request
 //   U  every old address still works (POLISH-2 A2): each page of the old site's pages/, the old query forms and moved pages, and an unknown address
 import path from "node:path";
 import fs from "node:fs";
@@ -26,7 +27,7 @@ import { spawn } from "node:child_process";
 const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, "$1"));
 const EDGE = path.join(HERE, "..", "edge");
 const [DIST, ROOT, SHOTS] = process.argv.slice(2);
-const ONLY = process.env.ONLY ?? "NRCIDAESTBFHKU";
+const ONLY = process.env.ONLY ?? "NRCIDAESTBFHKUL";
 const PORT = process.env.PORT ?? "9962";
 const urlOf = (root, p) => new URL("file:///" + path.resolve(root, p).replace(/\\/g, "/")).href;
 let passed = 0, failed = 0;
@@ -467,6 +468,52 @@ if (ONLY.includes("U")) {
   for (const u of ["/pages/users/users-list.html", "/pages/access/roles-list.html", "/pages/system/master-data.html?list=grades", "/pages/attendance/mark-attendance.html"]) f.push((await visit(e.t, u)).at);
   check("U4", "an Employee's old bookmark of an Admin page still ends at 403, and Mark attendance at their own dashboard", j(f) === j([...Array(3).fill("/pages/errors/403.html"), "/pages/dashboard/employee.html"]), j(f));
   await e.ctx.close();
+}
+
+// ---------------------------------------------------------------- L. The Error log ----------------------------------------------------------------
+if (ONLY.includes("L")) {
+  console.log("\n--- L. The Error log (POLISH-2 E) ---");
+  const LOG = "system/error-log.html", box = (n) => n.t.evaluate(() => JSON.parse(localStorage.getItem("officeos:error-log") ?? '{"records":[]}').records);
+  const n = await make("admin", { init: { "officeos:test-crash": "/pages/leave/my-leave.html" } });
+  await n.ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const sent = []; n.t.on("request", (r) => { if (r.method() !== "GET") sent.push(`${r.method()} ${r.url()}`); });
+  await go(n, LOG);
+  const empty = await n.t.evaluate(() => ({ h: document.querySelector("main h1")?.textContent, text: document.querySelector("#el-table")?.closest(".card, section, div")?.innerText ?? "", clear: Boolean(document.querySelector("#el-clear")) }));
+  check("L1", "an empty log says so, with no Clear or Copy to press", empty.h === "Error log" && /No errors recorded/.test(empty.text) && !empty.clear && (await box(n)).length === 0, j(empty));
+  await go(n, "leave/my-leave.html?month=2026-12");
+  let rows = await box(n);
+  check("L2", "a page that fails to draw writes one row: its page without the query, the person's id, the build, a short stack", rows.length === 1 && rows[0].source === "page" && rows[0].route === "/pages/leave/my-leave.html" && rows[0].userId === "EMP-1001" && rows[0].build && rows[0].stack.split("\n").length <= 6 && /Test crash on/.test(rows[0].message), j(rows));
+  await n.t.evaluate(() => { sessionStorage.removeItem("officeos:test-crash"); Promise.reject(new Error("Test crash on promise")); });
+  await n.t.addScriptTag({ content: 'throw new Error("Test crash on window")' });   // a real script: the harness's own timers would swallow it
+  await sleep(n.t, 400);
+  rows = await box(n);
+  check("L3", "a script error and a rejected promise each write a row", rows.some((r) => r.source === "window" && /on window/.test(r.message)) && rows.some((r) => r.source === "promise" && /on promise/.test(r.message)), j(rows.map((r) => [r.source, r.message])));
+  await go(n, "dashboard/admin.html");
+  const link = await n.t.evaluate(() => { const a = document.querySelector('a[href="/pages/system/error-log.html"]'); return a ? a.textContent.trim() : null; });
+  await go(n, LOG);
+  const shown = await n.t.evaluate(() => [...document.querySelectorAll("#el-table tbody tr[data-error]")].map((r) => r.innerText.replace(/\s+/g, " ")));
+  check("L4", "the page lists them, newest first, each with its kind, page and person", shown.length === 3 && shown.some((s) => /A page failed to draw/.test(s) && /my-leave/.test(s) && /Aarav Mehta/.test(s)), j({ shown, link }));
+  await n.t.click(".el-open"); await sleep(n.t);
+  await n.t.click("#el-copy-one"); await sleep(n.t);
+  const clip = await n.t.evaluate(() => navigator.clipboard.readText()).catch((e) => e.message);
+  check("L5", "Open shows a row whole and Copy puts it on the clipboard as text", /ER-\d+/.test(clip) && /Page: \/pages\//.test(clip) && /Build: /.test(clip) && await n.t.locator("#el-panel-kv").isVisible(), clip);
+  await n.t.keyboard.press("Escape"); await sleep(n.t);
+  await n.t.locator("#el-filters input").last().fill("promise"); await sleep(n.t, 500);
+  check("L6", "the words filter narrows the list", await n.t.locator("#el-table tbody tr[data-error]").count() === 1);
+  await n.t.locator("#el-filters input").last().fill(""); await sleep(n.t);
+  await n.t.click("#el-clear"); await sleep(n.t);
+  const off = await n.t.locator("#el-clear-go").isDisabled();
+  await n.t.fill("#el-clear-word", "clear"); const still = await n.t.locator("#el-clear-go").isDisabled();
+  await n.t.fill("#el-clear-word", "CLEAR"); await n.t.click("#el-clear-go"); await sleep(n.t, 500);
+  check("L7", "Clear asks for the word CLEAR, then the log is empty", off && still && (await box(n)).length === 0 && await n.t.locator("#el-table tbody tr[data-error]").count() === 0);
+  check("L8", "with no endpoint set nothing was sent anywhere", sent.length === 0, j(sent));
+  await n.ctx.close();
+  for (const who of ["hr", "fin", "mgr", "emp"]) {
+    const o = await make(who); await go(o, LOG, 700);
+    const s = await o.t.evaluate(() => ({ at: location.pathname, link: Boolean(document.querySelector('a[href="/pages/system/error-log.html"]')) }));
+    check(`L9.${who}`, `${who}: the page goes to 403 and no menu links to it`, s.at === "/pages/errors/403.html" && !s.link, j(s));
+    await o.ctx.close();
+  }
 }
 
 await browser.close();
