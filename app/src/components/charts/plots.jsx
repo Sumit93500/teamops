@@ -87,9 +87,22 @@ function monotone(pts) {
 // The tooltip: what the active point holds, in words, from the shown rows only
 // dark (Round C, block 3): the dark bubble with a pointer at the point (FlowArea, DonutList), one line of words
 function Tip({ x, y, w, title, lines, below = false, dark = false }) {
-  const left = Math.min(Math.max(x, 84), Math.max(84, w - 84));
+  // kept inside the plot by its own measured width (POLISH-2 finish: a bubble wider than the 168 px assumed before ran past its card)
+  const ref = useRef(null);
+  const [half, setHalf] = useState(84);
+  const words = `${title}|${lines.map((l) => `${l.name ?? ""} ${l.value}`).join("|")}`;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const set = () => setHalf(Math.max(84, Math.ceil(el.offsetWidth / 2)));
+    set();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(set);   // the web font can arrive after the words
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [words]);
+  const left = Math.min(Math.max(x, half), Math.max(half, w - half));
   return (
-    <div className={`ds-plot__tip${dark ? " ds-plot__tip--dark" : ""}${below ? " ds-plot__tip--below" : ""}`} style={{ left, top: y, "--tip-dx": `${rounded(x - left)}px` }} aria-hidden="true" data-tip="">
+    <div ref={ref} className={`ds-plot__tip${dark ? " ds-plot__tip--dark" : ""}${below ? " ds-plot__tip--below" : ""}`} style={{ left, top: y, "--tip-dx": `${rounded(x - left)}px` }} aria-hidden="true" data-tip="">
       <strong className="ds-plot__tip-title">{title}</strong>
       {lines.map((l, i) => (
         <span className="ds-plot__tip-row" key={i}>

@@ -597,6 +597,12 @@ if (ONLY.includes("J")) {
     await n.ctx.close();
   });
   await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) await jobs.shift()(); }));   // four pages at a time
+  if (!process.env.PART || process.env.PART.split("+").includes("1280")) {   // POLISH-2 finish: the chart's resting label beside the wide menu
+    const n = await make("admin", { width: 1280, height: 720, side: "expanded" }); await go(n, HOME.admin, 2200);
+    const r = await n.t.evaluate(() => { const tip = document.querySelector("[data-tip]"), box = (e) => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.right)]; }; return tip && { words: tip.textContent, tip: box(tip), plot: box(tip.closest(".ds-plot")), menu: Math.round(document.querySelector(".sidebar").getBoundingClientRect().width) }; });
+    check("J10", "at 1280 beside the wide menu the Attendance rate chart's label stays inside its plot", Boolean(r) && r.menu > 200 && r.tip[0] >= r.plot[0] - 1 && r.tip[1] <= r.plot[1] + 1, j(r));
+    await n.ctx.close();
+  }
   if (report.length) console.log(report.sort().join("\n"));
 }
 

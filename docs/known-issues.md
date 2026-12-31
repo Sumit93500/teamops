@@ -13,7 +13,6 @@ Open items that are known and written down instead of fixed. Each line says what
 - **The payroll pages keep their own number code** (`ui/payroll.jsx`, `pages/RatesRules.jsx`). Payroll files are frozen until the payroll test of 8 January; after it they move to `ui/number.js`.
 - **`store.js` is not split.** A payroll suite pins its import lines; same date.
 - **No bulk-action bar was added.** No table selects rows today; Bulk attendance and Shifts keep their own.
-- **At 1280 px beside the wide menu, the Attendance rate chart's resting label can stand a few pixels over its card's right edge.** Nothing is hidden by it.
 
 ## Old test failures (Part C)
 
