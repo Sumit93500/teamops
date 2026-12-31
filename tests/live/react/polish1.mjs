@@ -33,12 +33,13 @@ const ONLY = process.env.ONLY ?? "NRCIDAESTBFHKULJP";
 const PORT = process.env.PORT ?? "9962";
 const urlOf = (root, p) => new URL("file:///" + path.resolve(root, p).replace(/\\/g, "/")).href;
 let passed = 0, failed = 0;
-const check = (n, label, cond, detail = "") => { cond ? passed++ : failed++; console.log(`${cond ? "PASS" : "FAIL"}  ${String(n).padEnd(10)} ${label}${!cond && detail !== "" ? `  -> ${String(detail).slice(0, 500)}` : ""}`); };
+const check = (n, label, cond, detail = "") => { cond ? passed++ : failed++; console.log(`${cond ? "PASS" : "FAIL"}  ${String(n).padEnd(10)} ${label}${!cond && detail !== "" ? `  -> ${String(detail).slice(0, 4000)}` : ""}`); };
 const j = JSON.stringify;
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
 const { chromium } = createRequire(path.join(EDGE, "x.js"))("playwright-core");
 const { useLocalFonts } = await import(urlOf(EDGE, "lib/local-fonts.mjs"));
+const { settled, until } = await import(urlOf(HERE, "../../lib/settled.mjs"));   // CI-FIX 2: wait for the page to come to rest, not a fixed time
 const srv = spawn("python", [path.join(HERE, "spa-serve.py"), PORT, DIST], { stdio: "ignore" });
 process.on("exit", () => { try { srv.kill(); } catch {} });
 const N = `http://127.0.0.1:${PORT}`;
@@ -48,9 +49,9 @@ const errs = [];
 const WHO = { mgr: ["Sneha Rao", "EMP-1029"], emp: ["Arjun Kapoor", "EMP-1105"], hr: ["Priya Nair", "EMP-1003"], fin: ["Kabir Shah", "EMP-1008"], admin: ["Aarav Mehta", "EMP-1001"] };
 const HOME = { emp: "dashboard/employee.html", hr: "dashboard/hr.html", fin: "dashboard/finance.html", admin: "dashboard/admin.html" };
 const sleep = (t, ms = 350) => t.waitForTimeout(ms);
-async function make(who, { width = 1440, height = 900, theme = "light", side = null, init = null, motion = false } = {}) {
+async function make(who, { width = 1440, height = 900, theme = "light", side = null, init = null, motion = false, fonts } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, timezoneId: "Asia/Kolkata", colorScheme: theme });
-  await useLocalFonts(ctx, { motion });
+  await useLocalFonts(ctx, { motion, fonts });
   await ctx.clock.setFixedTime(new Date("2026-12-30T12:14:00+05:30"));
   await ctx.addInitScript(([w, label, id, th, sd, extra]) => {
     try { if (localStorage.getItem("p1:seeded")) return; } catch { return; }
@@ -63,7 +64,7 @@ async function make(who, { width = 1440, height = 900, theme = "light", side = n
   t.on("pageerror", (e) => errs.push(`${who}: ${e.message}`));
   return { ctx, t, who };
 }
-const go = async (n, p, ms = 900) => { await n.t.goto(`${N}/pages/${p}`); await sleep(n.t, ms); };
+const go = async (n, p, ms = 900) => { await n.t.goto(`${N}/pages/${p}`); await sleep(n.t, ms); await settled(n.t); };
 
 // ---------------------------------------------------------------- N. Nova ----------------------------------------------------------------
 if (ONLY.includes("N")) {
@@ -357,7 +358,7 @@ if (ONLY.includes("B")) {
   const n = await make("admin", { width: 1440 });
   await go(n, HOME.admin, 1200);
   for (const p of ["users/users-list.html", "leave/leave-approvals.html", "attendance/team-attendance.html"]) {
-    await n.t.evaluate((h) => document.querySelector(`#sidebar a[href="/pages/${h}"]`)?.click(), p); await sleep(n.t, 800);
+    await n.t.evaluate((h) => document.querySelector(`#sidebar a[href="/pages/${h}"]`)?.click(), p); await sleep(n.t, 800); await settled(n.t);   // CI-FIX 2
     if (!(await n.t.evaluate((h) => location.pathname.endsWith(h), p))) await go(n, p, 900);
   }
   const t = await n.t.evaluate(() => ({ list: document.querySelector("#open-tabs .otabs__list")?.getAttribute("role"), tabs: [...document.querySelectorAll("#open-tabs .otab__link")].map((l) => [l.getAttribute("role"), l.getAttribute("aria-current"), l.tabIndex, l.getAttribute("aria-selected"), l.tagName]),
@@ -384,7 +385,7 @@ if (ONLY.includes("B")) {
   check("B2", "Alt+Left moves the focused tab one place left (Home stays first), the page unchanged", after[0] === before[0] && after.indexOf("attendance/team-attendance.html") === before.indexOf("attendance/team-attendance.html") - 1 && (await n.t.evaluate(() => location.pathname.endsWith("attendance/team-attendance.html"))), j({ before, after }));
   await n.t.click('#open-tabs .otab[data-tab="users/users-list.html"] .otab__link', { button: "right" }); await sleep(n.t, 300);
   const items = await n.t.evaluate(() => [...document.querySelectorAll("#tab-menu .otabs-menu__item")].map((b) => b.textContent));
-  await n.t.click("#tab-menu-right"); await sleep(n.t, 900);
+  await n.t.click("#tab-menu-right"); await sleep(n.t, 900); await until(n.t, () => location.pathname.endsWith("users-list.html")); await settled(n.t);   // CI-FIX 2
   const left = await order();
   check("B3", "the tab's menu has Close tabs to the right, which closes them (and shows the tab it was opened from)", items.includes("Close tabs to the right") && j(left) === j(["dashboard/admin.html", "users/users-list.html"]) && (await n.t.evaluate(() => location.pathname.endsWith("users/users-list.html"))), j({ items, left }));
   const x = await n.t.evaluate(() => { const a = document.querySelector("#open-tabs .otab.is-active .otab__x"); return a ? getComputedStyle(a).opacity : null; });
@@ -550,8 +551,8 @@ if (ONLY.includes("J")) {
       first: items.find((i) => i.col === "0" && i.t < 2) ?? null, rail: items.filter((i) => i.col === "rail").sort((a, b) => a.t - b.t)[0]?.id ?? null, dom1: items[0]?.id, wide: Math.max(0, ...items.filter((i) => i.col !== "rail" && i.size !== "full").map((i) => i.r)) - box.left,
       side: [Math.round(box.left - document.querySelector("#sidebar").getBoundingClientRect().right), Math.round(innerWidth - box.right)], over: document.documentElement.scrollWidth - innerWidth, places: items.map((i) => `${i.id}:${i.col}:${Math.round(i.t)}`).join(" "), cls: window.__cls ?? 0, needs: document.querySelectorAll("[data-need]").length, claims: document.querySelectorAll("#fin-approvals [data-claim-id]").length };
   });
-  const open = async (who, width, height, change = null) => {
-    const n = await make(who === "it" ? "emp" : who, { width, height });
+  const open = async (who, width, height, change = null, fonts = undefined) => {
+    const n = await make(who === "it" ? "emp" : who, { width, height, fonts });
     await n.t.addInitScript(() => { window.__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: "layout-shift", buffered: true }); });
     if (who === "it" || change) {
       await go(n, "dashboard/employee.html", 500);
@@ -563,6 +564,7 @@ if (ONLY.includes("J")) {
     }
     await go(n, HOME[who === "mgr" || who === "it" ? "emp" : who], 400); await n.t.waitForSelector(".hl[data-cols]"); await sleep(n.t, 1900);
     await n.t.waitForFunction(() => ![...document.querySelectorAll(".hl-item")].some((e) => e.getAnimations().length), null, { timeout: 5000 }).catch(() => {});   // no card still sliding to its place
+    await settled(n.t);   // CI-FIX 2: the fonts are there and nothing has moved for 300 ms
     return n;
   };
   const SIZES = [[390, 844], [768, 1024], [1280, 720], [1440, 900], [1600, 900], [1920, 1080]].filter(([w]) => !process.env.PART || process.env.PART.split("+").includes(String(w)));
@@ -578,7 +580,20 @@ if (ONLY.includes("J")) {
     check(`J5.${tag}`, "the DOM (Tab) order is the priority order; no sideways scroll", r.order && r.over <= 0, j([r.order, r.over]));
     check(`J7.${tag}`, `layout shift ${r.cls.toFixed(4)} (under 0.02)`, r.cls < 0.02, r.cls);
     if (width === 1920) check(`J8.${tag}`, `the page is at most 1560 px wide, centred, with ${r.side.join(" and ")} px beside it (at most 180)`, r.side.every((s) => s <= 180) && Math.abs(r.side[0] - r.side[1]) <= 2, j(r.side));
-    if (width === 1440) { await n.t.reload(); await n.t.waitForSelector(".hl[data-cols]"); await sleep(n.t, 1900); const again = await read(n.t); check(`J6.${tag}`, "a second load puts every card in the same place", again.places === r.places, j([r.places, again.places])); }
+    if (width === 1440) {
+      await n.t.reload(); await n.t.waitForSelector(".hl[data-cols]"); await sleep(n.t, 1900); await settled(n.t); const again = await read(n.t);
+      check(`J6.${tag}`, "a second load puts every card in the same place", again.places === r.places, j([r.places, again.places]));   // CI-FIX 2: both loads read at rest
+      const f = await open(who, width, height, null, "delay:1500"), late = await read(f.t); await f.ctx.close();
+      check(`J6b.${tag}`, "CI-FIX 2: with the web fonts 1.5 s late every card ends in the same place", late.places === r.places, j([r.places, late.places]));
+      // CI-FIX 2: what went wrong on the slow runner: a card whose content comes late left the cards in other places for good
+      const moved = await n.t.evaluate(async () => {
+        const wait = (ms) => new Promise((x) => setTimeout(x, ms)), hl = document.querySelector(".hl"), at = () => [...hl.children].map((e) => `${e.dataset.card}:${e.dataset.col ?? 0}:${Math.round(e.offsetTop)}`).join(" "), was = at(), bad = [];
+        const cards = [...hl.children].filter((e) => e.offsetHeight > 0 && e.firstElementChild.lastElementChild); let changed = 0;
+        for (const e of cards) { const part = e.firstElementChild.lastElementChild; part.style.setProperty("display", "none", "important"); await wait(90); if (at() !== was) changed++; part.style.removeProperty("display"); await wait(150); if (at() !== was) bad.push([e.dataset.card, at()]); }
+        return { cards: cards.length, changed, bad };
+      });
+      check(`J6c.${tag}`, `CI-FIX 2: a card whose content comes late (each of ${moved.cards} in turn; ${moved.changed} move others) leaves every card where it was`, moved.changed > 0 && moved.bad.length === 0, j(moved.bad.slice(0, 2)));
+    }
     report.push(`${tag}: check-in ${r.mark}, blank ${r.blank}%, CLS ${r.cls.toFixed(4)}`);
     await n.ctx.close();
   };

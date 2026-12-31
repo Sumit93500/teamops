@@ -7,7 +7,7 @@
 # usage: python tools/graph.py [path ...]     (default: app/src assets/js tools; a path is relative to the repo root)
 # Graphify is looked for in this order: GRAPHIFY=<graphify executable>; the workspace's permanent venv beside the repo
 # (../tools/graph/venv, set up in O2: its README has the reinstall command); a `graphify` on PATH.
-import os, re, shutil, subprocess, sys, tempfile
+import os, re, shutil, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "docs", "graph")
@@ -29,6 +29,8 @@ with tempfile.TemporaryDirectory() as tmp:
     report = open(os.path.join(gout, "GRAPH_REPORT.md"), encoding="utf-8").read()
     for prefix in (src + os.sep, src.replace("\\", "/") + "/", src):
         report = report.replace(prefix, "")
+    # CI-FIX 2: the time too: a second refresh on one day could give the same text, and check-docs then took the report for an old one
+    report = re.sub(r"\A(# .*\(\d{4}-\d\d-\d\d)\)", lambda m: m[1] + time.strftime(" %H:%M") + ")", report)
     open(os.path.join(OUT, "GRAPH_REPORT.md"), "w", encoding="utf-8", newline="\n").write(report)
     hubs = subprocess.run([exe, "god-nodes", "--top", "25", "--graph", os.path.join(gout, "graph.json")], cwd=tmp, env=env,
                           capture_output=True, text=True, encoding="utf-8", check=True).stdout

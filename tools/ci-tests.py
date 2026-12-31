@@ -39,13 +39,16 @@ def first_failure(text, code):
         if x.strip().startswith("^"): return (lines[i + 1].strip() + (f" ({at})" if at else ""))[:300]
     return (lines[-1] if lines else f"no output (exit {code})")[:300]
 
-def summary(rows, total_p, total_f, secs):
+def summary(rows, total_p, total_f, secs, fails):
     path = os.environ.get("GITHUB_STEP_SUMMARY")
     if not path: return
     with open(path, "a", encoding="utf-8") as f:
         f.write("### CI test set\n\n| harness | passed | failed | seconds |\n|---|---:|---:|---:|\n")
         for h, p, fl, took in rows: f.write(f"| {h} | {p} | {fl} | {took:.0f} |\n")
         f.write(f"| **total** | **{total_p}** | **{total_f}** | **{secs:.0f}** |\n")
+        # CI-FIX 2: every failing check in full (up to 4000 characters a line), a block per harness; the ::error annotation is cut short
+        for name, lines in fails:
+            f.write(f"\n#### {name}\n\n~~~~text\n" + "\n".join(x[:4000].replace("~~~~", "~ ~ ~ ~") for x in lines) + "\n~~~~\n")
 
 def main():
     actions = bool(os.environ.get("GITHUB_ACTIONS"))
@@ -60,7 +63,7 @@ def main():
     out = os.path.join(ROOT, "tests", ".out", "ci")
     os.makedirs(out, exist_ok=True)
     total_p = total_f = 0
-    bad = []
+    bad, fails = [], []
     t_all = time.time()
     lock = threading.Lock()
     names = [h for h, _ in jobs]
@@ -91,12 +94,15 @@ def main():
             if fl and actions: print(f"::error title={name}::{escaped(first_failure(text, r.returncode))}", flush=True)
             if fl:
                 bad.append(name)
+                lines = [re.sub(r"\x1b\[[0-9;]*m", "", x).rstrip() for x in text.splitlines()]
+                crash = [x for x in lines if x.strip()][-15:]   # no FAIL line: it stopped by itself; the end of its output
+                fails.append((name, [x for x in lines if x.startswith("FAIL")] or crash or [f"no output (exit {r.returncode})"]))
                 for line in text.splitlines():
                     if line.startswith("FAIL"): print("    " + line[:300], flush=True)
     with cf.ThreadPoolExecutor(max(1, a.workers)) as ex:
         list(ex.map(one, enumerate(jobs)))
     print(f"\nCI set: {total_p} passed, {total_f} failed in {time.time() - t_all:.0f} s{'  (failed: ' + ', '.join(bad) + ')' if bad else ''}")
-    summary(rows, total_p, total_f, time.time() - t_all)
+    summary(rows, total_p, total_f, time.time() - t_all, sorted(fails))
     sys.exit(1 if total_f else 0)
 
 if __name__ == "__main__":

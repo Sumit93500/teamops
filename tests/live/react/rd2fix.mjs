@@ -20,12 +20,13 @@ const ONLY = process.env.ONLY ?? "ACLM";
 const PORT = process.env.PORT ?? "9958";
 const urlOf = (root, p) => new URL("file:///" + path.resolve(root, p).replace(/\\/g, "/")).href;
 let passed = 0, failed = 0;
-const check = (n, label, cond, detail = "") => { cond ? passed++ : failed++; console.log(`${cond ? "PASS" : "FAIL"}  ${String(n).padEnd(10)} ${label}${!cond && detail !== "" ? `  -> ${String(detail).slice(0, 400)}` : ""}`); };
+const check = (n, label, cond, detail = "") => { cond ? passed++ : failed++; console.log(`${cond ? "PASS" : "FAIL"}  ${String(n).padEnd(10)} ${label}${!cond && detail !== "" ? `  -> ${String(detail).slice(0, 4000)}` : ""}`); };
 const j = JSON.stringify;
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
 const { chromium } = createRequire(path.join(EDGE, "x.js"))("playwright-core");
 const { useLocalFonts } = await import(urlOf(EDGE, "lib/local-fonts.mjs"));
+const { settled, until } = await import(urlOf(HERE, "../../lib/settled.mjs"));   // CI-FIX 2: wait for the page to come to rest, not a fixed time
 const { SWATCHES } = await import(urlOf(ROOT, "app/src/design/accent.js"));
 const srv = spawn("python", [path.join(HERE, "spa-serve.py"), PORT, DIST], { stdio: "ignore" });
 process.on("exit", () => { try { srv.kill(); } catch {} });
@@ -58,7 +59,7 @@ async function make(who, { width = 1440, height = 900, theme = "light", accent =
   t.on("console", (m) => { if (m.type() === "error" && !/storage: failed|favicon/.test(m.text())) errs.push(`${who}: console ${m.text()}`); });
   return { ctx, t, who };
 }
-async function go(n, page, ms = 900) { await n.t.goto(N + (page.startsWith("/") ? page : "/pages/" + page)); await n.t.waitForLoadState("load"); await n.t.evaluate(() => document.fonts.ready).catch(() => {}); await sleep(n.t, ms); }
+async function go(n, page, ms = 900) { await n.t.goto(N + (page.startsWith("/") ? page : "/pages/" + page)); await n.t.waitForLoadState("load"); await n.t.evaluate(() => document.fonts.ready).catch(() => {}); await sleep(n.t, ms); await settled(n.t); }
 const forbidden = (n) => n.t.evaluate(() => location.pathname.includes("errors/403") || /You don't have access to this page|You can't see /.test(document.querySelector("main")?.innerText ?? ""));
 const where = (n) => n.t.evaluate(() => location.pathname);
 const shot = async (n, name, full = false) => { if (SHOTS) await n.t.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: full }); };
@@ -111,25 +112,27 @@ if (ONLY.includes("A")) {
     const payLink = n.t.locator('.nav__section[data-group="Pay"] .nav__items .nav__item:visible').first();
     const payHref = await payLink.getAttribute("href");
     await payLink.click();
-    await n.t.waitForFunction((h) => document.querySelector("#sidebar .nav__item.is-active:not(.nav__pin)")?.getAttribute("href") === h, payHref, { timeout: 8000 }).catch(() => {}); await sleep(n.t, 300);
+    // CI-FIX 2: the page itself can take over 8 s to change on a slow machine (Payroll run works out the month): wait for it, then for rest
+    const lit = ([h, g]) => { const a = document.querySelector("#sidebar .nav__item.is-active:not(.nav__pin)"), open = [...document.querySelectorAll("#sidebar__nav > .nav__section[data-group]")].filter((s) => s.dataset.group !== "Home" && s.querySelector("button.nav__fold")?.getAttribute("aria-expanded") === "true").map((s) => s.dataset.group); return (!h || a?.getAttribute("href") === h) && a?.closest(".nav__section")?.dataset.group === g && open.join() === g; };
+    await until(n.t, lit, [payHref, "Pay"]); await settled(n.t);
     const s4 = { ...(await st(n)), payHref, path: await where(n) };
     check("A5", "after navigating by the sidebar the new page's group is the open one", j(s4.open) === j(["Pay"]) && s4.activeGroup === "Pay", j(s4));
     // a tab switch: the roster's tab again -> Time opens
     const rosterTab = n.t.locator('#open-tabs .otab[data-page*="attendance/roster"] .otab__link');
     if (await rosterTab.count()) {
-      await rosterTab.first().click(); await sleep(n.t, 900);
+      await rosterTab.first().click(); await until(n.t, lit, ["", "Time"]); await sleep(n.t, 900);   // CI-FIX 2
       const s5 = await st(n);
       check("A6", "a tab switch opens the shown page's group (Time) and shuts Pay", j(s5.open) === j(["Time"]), j(s5));
     } else check("A6", "a tab switch opens the shown page's group (the roster's tab exists)", false, "no roster tab");
     // persistence: on the Home page the group last opened by hand comes back after a reload, per person
     await go(n, "dashboard/admin.html", 900);
     await n.t.click('.nav__section[data-group="Reports"] button.nav__fold'); await sleep(n.t, 250);
-    await n.t.reload(); await n.t.waitForLoadState("load"); await sleep(n.t, 900);
+    await n.t.reload(); await n.t.waitForLoadState("load"); await sleep(n.t, 900); await settled(n.t);
     const s6 = await st(n);
     const stored = await n.t.evaluate(() => localStorage.getItem("officeos:nav-open:EMP-1001"));
     check("A7", "after a reload the group opened by hand is open again (officeos:nav-open:<id>, as RT3)", j(s6.open) === j(["Reports"]) && /Reports/.test(stored ?? ""), j({ s6, stored }));
     await n.t.click('.nav__section[data-group="Reports"] button.nav__fold'); await sleep(n.t, 250);
-    await n.t.reload(); await n.t.waitForLoadState("load"); await sleep(n.t, 900);
+    await n.t.reload(); await n.t.waitForLoadState("load"); await sleep(n.t, 900); await settled(n.t);
     const s7 = await st(n);
     check("A8", "shut by hand, it stays shut after a reload", s7.open.length === 0, j(s7));
     // keyboard: the heading is a real button, Enter toggles it
@@ -286,7 +289,8 @@ if (ONLY.includes("M")) {
   }
   // the back link
   await go(adm, OWN("grades"), 800);
-  await adm.t.locator("main a", { hasText: "All masters" }).first().click(); await sleep(adm.t, 800);
+  const arrived = async (p) => { await until(adm.t, (x) => location.pathname === x, p); await settled(adm.t); };   // CI-FIX 2
+  await adm.t.locator("main a", { hasText: "All masters" }).first().click(); await arrived(HUB);
   const back = await read(adm);
   check("M4", "\"All masters\" goes back to the hub (cards drawn, Masters highlighted: POLISH-2 F sidebar consistency)", back.path === HUB && back.active === "Masters" && !back.panel, j(back));
   // the old ?list= links redirect, in place
@@ -312,13 +316,13 @@ if (ONLY.includes("M")) {
   }
   // tabs: each list page its own workspace tab, keyed by its path
   await go(adm, HUB, 800);
-  await adm.t.click(`main a[href="${OWN("grades")}"]`); await sleep(adm.t, 800);
-  await adm.t.locator("main a", { hasText: "All masters" }).first().click(); await sleep(adm.t, 700);
-  await adm.t.click(`main a[href="${OWN("offices")}"]`); await sleep(adm.t, 800);
+  await adm.t.click(`main a[href="${OWN("grades")}"]`); await arrived(OWN("grades"));
+  await adm.t.locator("main a", { hasText: "All masters" }).first().click(); await arrived(HUB);
+  await adm.t.click(`main a[href="${OWN("offices")}"]`); await arrived(OWN("offices"));
   const tabs = await adm.t.evaluate(() => [...document.querySelectorAll("#open-tabs .otab")].map((t) => ({ key: t.dataset.tab, page: t.dataset.page, on: t.classList.contains("is-active"), text: t.textContent.replace(/[×\s]+/g, " ").trim() })));
   const tg = tabs.find((t) => /master-data\/grades\.html/.test(t.page ?? "")), to = tabs.find((t) => /master-data\/offices\.html/.test(t.page ?? ""));
   check("M8", "each list page is its own tab, keyed by its path: Grades and Offices side by side, Offices the active one", tg && to && tg.key !== to.key && /grades/.test(tg.key) && /offices/.test(to.key) && to.on && !tg.on, j(tabs));
-  if (tg) { await adm.t.locator(`#open-tabs .otab[data-tab="${tg.key}"] .otab__link`).click(); await sleep(adm.t, 800); }
+  if (tg) { await adm.t.locator(`#open-tabs .otab[data-tab="${tg.key}"] .otab__link`).click(); await arrived(OWN("grades")); }
   const sw = await read(adm);
   check("M9", "switching to the Grades tab shows Grades, highlighted in the sidebar under an open Masters", sw.path === OWN("grades") && sw.active === "Masters" /* POLISH-2 F sidebar consistency; was "All masters" */ /* POLISH-1 (D7): was "Grades" */ && sw.table, j(sw));
   await adm.ctx.close(); await hr.ctx.close();

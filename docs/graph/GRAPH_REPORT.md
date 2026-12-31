@@ -1,10 +1,10 @@
-# Graph Report - officeos  (2027-01-01)
+# Graph Report - officeos  (2027-01-01 02:11)
 
 ## Corpus Check
 - cluster-only mode — file stats not available
 
 ## Summary
-- 9664 nodes · 49683 edges · 169 communities (166 shown, 3 thin omitted)
+- 9664 nodes · 49684 edges · 169 communities (166 shown, 3 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 706 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 

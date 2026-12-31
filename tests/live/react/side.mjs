@@ -26,6 +26,7 @@ const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, 
 const EDGE = path.join(HERE, "..", "edge");
 const { chromium } = createRequire(path.join(EDGE, "x.js"))("playwright-core");
 const { useLocalFonts } = await import(new URL("file:///" + path.join(EDGE, "lib", "local-fonts.mjs").replace(/\\/g, "/")).href);
+const { settled, until } = await import(new URL("file:///" + path.join(EDGE, "..", "..", "lib", "settled.mjs").replace(/\\/g, "/")).href);   // CI-FIX 2: wait for the page to come to rest, not a fixed time
 const [DIST, , SHOTS] = process.argv.slice(2);
 const ONLY = process.env.ONLY ?? "DTARKLCMWE";   // RT3: M
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -63,7 +64,7 @@ async function open(who, page, { width = 1280, theme = "light", side = null, mot
     t.on("console", (m) => { if (m.type() === "error") errs.push(`${who} ${page}: console ${m.text()}`); });
   }
   await t.goto(N + "/pages/" + page); await t.waitForLoadState("load");
-  if (!blockJs) { await t.evaluate(() => document.fonts.ready); await t.waitForTimeout(400); }
+  if (!blockJs) { await t.evaluate(() => document.fonts.ready); await t.waitForTimeout(400); await settled(t); }
   return { ctx, t };
 }
 const settle = (t, ms = 350) => t.waitForTimeout(ms);
@@ -105,7 +106,7 @@ if (ONLY.includes("T")) {
   // POLISH-1 (D6): the rail is the default, so the toggle first expands it, then collapses it (was: collapses, then expands)
   check("T1", "1280: the toggle expands the rail (252 px), says \"Collapse sidebar\", aria-expanded true; stored \"expanded\"; focus on the toggle",
     s.wide && s.width === 252 && s.label === "Collapse sidebar" && s.expanded === "true" && s.stored === "expanded" && s.focus === "sidebar-toggle", j(s));
-  await n.t.reload(); await n.t.waitForLoadState("load"); await settle(n.t, 400);
+  await n.t.reload(); await n.t.waitForLoadState("load"); await settle(n.t, 400); await settled(n.t);
   s = await state(n.t);
   check("T2", "after a reload: still expanded", s.wide && s.width === 252 && s.stored === "expanded", j(s));
   await n.t.click("#sidebar-toggle"); await settle(n.t);
@@ -306,24 +307,24 @@ if (ONLY.includes("M")) {
     check(`M4.${who}`, `${who}: no group has a colour of its own (RD1: no per-module colours; RT3: no two neighbours alike)`, g.every((x) => x.colour === null), j(g.map((x) => [x.group, x.dom, x.colour])));
     if (who === "admin" || who === "hr") {
       const m = g.find((x) => x.group === "Masters");
-      await n.t.goto(N + "/pages/system/master-data.html"); await n.t.waitForLoadState("load"); await settle(n.t, 600);
+      await n.t.goto(N + "/pages/system/master-data.html"); await n.t.waitForLoadState("load"); await settle(n.t, 600); await settled(n.t);
       const lists = [...new Set(await n.t.evaluate((re) => [...document.querySelectorAll("#main a[href]")].map((a) => new RegExp(re).exec(a.getAttribute("href"))?.[1]).filter(Boolean), LIST_PAGE.source))];
       check(`M5.${who}`, `${who}: Masters holds All masters only (POLISH-1 D7: the 17 lists left the sidebar); the hub page links every list (17) to its own page`,
         Boolean(m) && m.items.length === 1 && m.items[0].href === MASTERS[0] && m.items[0].label === "Masters" /* POLISH-2 F sidebar consistency; was "All masters" */ && lists.length === 17, j({ items: m?.items, lists }));
       if (who === "admin") {
         let opened = 0, bad = [];
-        await n.t.goto(N + "/pages/system/master-data.html"); await n.t.waitForLoadState("load"); await settle(n.t, 600);   // the Masters group opens on its own page
+        await n.t.goto(N + "/pages/system/master-data.html"); await n.t.waitForLoadState("load"); await settle(n.t, 600); await settled(n.t);   // the Masters group opens on its own page
         for (const key of lists) {
-          await n.t.goto(N + "/pages/system/master-data.html"); await n.t.waitForLoadState("load"); await settle(n.t, 400);
-          await n.t.locator(`#main a[href="/pages/system/master-data/${key}.html"]`).first().click(); await settle(n.t, 500);   // POLISH-1 (D7): from the hub page (was the sidebar)
+          await n.t.goto(N + "/pages/system/master-data.html"); await n.t.waitForLoadState("load"); await settle(n.t, 400); await settled(n.t);
+          await n.t.locator(`#main a[href="/pages/system/master-data/${key}.html"]`).first().click(); await until(n.t, (k) => location.pathname === `/pages/system/master-data/${k}.html` && document.getElementById("md-panel"), key); await settled(n.t);   // POLISH-1 (D7): from the hub page (was the sidebar)
           const r = await n.t.evaluate((k) => ({ path: location.pathname, list: new URLSearchParams(location.search).get("list"), pressed: document.querySelector(`.md-card[data-list="${k}"]`)?.classList.contains("is-open") ? "true" : "false" /* RD2: QA-FIX2 D1 made the cards links; the open one is .is-open, no aria-pressed */,
             panel: Boolean(document.getElementById("md-panel")), active: document.querySelector("#sidebar__nav a.is-active")?.getAttribute("href") ?? "" }), key);
           if (r.path === `/pages/system/master-data/${key}.html` && r.panel && r.active === MASTERS[0] /* POLISH-1 (D7): All masters stays lit on a list's page */) opened++; else bad.push([key, r]);   // RD2-fix: the list's own page, its link highlighted (was the hub with ?list= and the card open)
         }
         check("M6", "every master list link on the hub opens the list's own page, with All masters highlighted in the sidebar (POLISH-1 D7)", opened === 17, j(bad.slice(0, 3)));
         for (const href of MOVED) {   // RD2-fix: the Departments and Designations pages are one link away on their list's page (were in Masters)
-          await n.t.goto(N + MASTERS[href.includes("depart") ? 1 : 2]); await n.t.waitForLoadState("load"); await settle(n.t, 500);
-          await n.t.locator(`#md-full-page a[href="${href}"]`).click(); await settle(n.t, 500);
+          await n.t.goto(N + MASTERS[href.includes("depart") ? 1 : 2]); await n.t.waitForLoadState("load"); await settle(n.t, 500); await settled(n.t);
+          await n.t.locator(`#md-full-page a[href="${href}"]`).click(); await until(n.t, (h) => location.pathname === h, href);
           check(`M7${href.includes("depart") ? "a" : "b"}`, `the ${href.includes("depart") ? "Departments" : "Designations"} page opens from its master list's page (RD2-fix)`, new URL(n.t.url()).pathname === href, n.t.url());
         }
       }
@@ -334,11 +335,11 @@ if (ONLY.includes("M")) {
   {
     const n = await open("admin", "dashboard/admin.html", { width: 1280, side: "expanded" });
     await n.t.locator('#sidebar__nav .nav__section[data-group="Pay"] .nav__fold').click(); await settle(n.t, 450);   // RD2-fix: RT3's accordion again (RD1 had none)
-    await n.t.goto(N + "/pages/requests/approvals-inbox.html"); await n.t.waitForLoadState("load"); await settle(n.t, 600);
+    await n.t.goto(N + "/pages/requests/approvals-inbox.html"); await n.t.waitForLoadState("load"); await settle(n.t, 600); await settled(n.t);
     const open1 = await n.t.evaluate(() => [...document.querySelectorAll(`#sidebar__nav .nav__section:not([data-folded]):not(.nav__recent):not([data-group="Pinned"])`)].map((s) => s.dataset.group));
-    await n.t.reload(); await n.t.waitForLoadState("load"); await settle(n.t, 600);
+    await n.t.reload(); await n.t.waitForLoadState("load"); await settle(n.t, 600); await settled(n.t);
     const open2 = await n.t.evaluate(() => [...document.querySelectorAll(`#sidebar__nav .nav__section:not([data-folded]):not(.nav__recent):not([data-group="Pinned"])`)].map((s) => s.dataset.group));
-    await n.t.goto(N + "/pages/attendance/roster.html"); await n.t.waitForLoadState("load"); await settle(n.t, 600);
+    await n.t.goto(N + "/pages/attendance/roster.html"); await n.t.waitForLoadState("load"); await settle(n.t, 600); await settled(n.t);
     const open3 = await n.t.evaluate(() => [...document.querySelectorAll(`#sidebar__nav .nav__section:not([data-folded]):not(.nav__recent):not([data-group="Pinned"])`)].map((s) => s.dataset.group));
     const stored = await n.t.evaluate(() => localStorage.getItem("officeos:nav-open:EMP-1001"));
     check("M8", "the group a person opens stays open on a Home page and after a reload; another group's page opens its own group (RD2-fix: RT3's rule again)", j(open1.filter((g) => g !== "Masters")) === j(["Home", "Pay"]) && j(open2.filter((g) => g !== "Masters")) === j(["Home", "Pay"]) && j(open3.filter((g) => g !== "Masters")) === j(["Home", "Time"]) /* POLISH-1 (D7): Masters holds one item (All masters), and a one-item group never folds */ && /Pay/.test(stored ?? ""), j({ open1, open2, open3, stored }));

@@ -25,6 +25,7 @@ const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, 
 const EDGE = path.join(HERE, "..", "edge");
 const { chromium } = createRequire(path.join(EDGE, "x.js"))("playwright-core");
 const { useLocalFonts } = await import(new URL("file:///" + path.join(EDGE, "lib", "local-fonts.mjs").replace(/\\/g, "/")).href);
+const { settled } = await import(new URL("file:///" + path.join(EDGE, "..", "..", "lib", "settled.mjs").replace(/\\/g, "/")).href);   // CI-FIX 2: wait for the page to come to rest, not a fixed time
 const [DIST, ROOT, SHOTS] = process.argv.slice(2);
 const ONLY = process.env.ONLY ?? "ACGKMNXZ";
 const PORT = process.env.PORT ?? "9966";
@@ -74,7 +75,7 @@ async function make(who, { width = 1280, theme = "light", motion = false, reduce
 async function go(n, page, who) {
   if (who) await n.t.evaluate((w) => { localStorage.setItem("officeos:session", JSON.stringify({ userLabel: w[0], employeeId: w[1], signedInAt: 1790000000000 })); }, WHO[who]);
   await n.t.goto(N + (page.startsWith("/") ? page : "/pages/" + page)); await n.t.waitForLoadState("load");
-  await n.t.evaluate(() => document.fonts.ready); await sleep(n.t, 450);
+  await n.t.evaluate(() => document.fonts.ready); await sleep(n.t, 450); await settled(n.t);
 }
 async function addIt(n) {
   await go(n, "dashboard/employee.html", "emp");

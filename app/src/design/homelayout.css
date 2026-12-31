@@ -5,7 +5,7 @@
 .hl-item { min-width: 0; }
 .hl:not([data-cols="1"]) > .hl-item { position: absolute; display: flex; flex-direction: column; }
 .hl:not([data-cols="1"]) > .hl-item > * { flex: 1 1 auto; min-width: 0; }
-.hl:not([data-cols]) { visibility: hidden; }   /* until the first placement, which is before the first paint */
+.hl:not([data-shown]) { visibility: hidden; }   /* until the first placement with the web fonts, 500 ms at most (CI-FIX 2; the app's own fonts are there after the first page) */
 .hl[data-ready] > .hl-item { transition: left 180ms ease, top 180ms ease; }
 .hl-item:empty, .hl-item:has(> [hidden]:only-child), .hl-item:has(> .fin-open:empty) { display: none !important; }
 .hl-item > .card, .hl-item > .ds-card, .hl-item > .dh-panel, .hl-item > .fin-open > * { margin: 0; }

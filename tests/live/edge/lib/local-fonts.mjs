@@ -39,14 +39,26 @@ async function get(route) {
 }
 // SD2: motion off unless asked for ({ motion: true } or HARNESS_MOTION=on): the app's motion system (design/motion.css) then runs
 // no animation at all, so every screenshot and read is deterministic
-export async function useLocalFonts(ctx, { motion = process.env.HARNESS_MOTION === "on" } = {}) {
+//
+// CI-FIX 2: a slow machine on request, for any harness (off by default; GitHub's runner is slower than a laptop):
+//   HARNESS_CPU=4               every page runs with the processor slowed 4 times (Chromium's Emulation.setCPUThrottlingRate)
+//   HARNESS_FONTS=delay:1500    the font files arrive 1.5 s late (the fallback font first, then the swap);  HARNESS_FONTS=block: they never arrive
+// or per context: useLocalFonts(ctx, { cpu: 4, fonts: "delay:1500" })
+export async function useLocalFonts(ctx, { motion = process.env.HARNESS_MOTION === "on", cpu = Number(process.env.HARNESS_CPU ?? 1), fonts = process.env.HARNESS_FONTS ?? "" } = {}) {
+  if (cpu > 1) {
+    const open = ctx.newPage.bind(ctx);
+    ctx.newPage = async () => { const page = await open(); await (await ctx.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: cpu }); return page; };
+  }
   if (!motion) await ctx.addInitScript(() => {
     // <html> may not exist yet when this runs: set it as soon as it does (before the page's own scripts and its first paint)
     const off = () => { try { document.documentElement.setAttribute("data-motion", "off"); return true; } catch { return false; } };
     if (!(document.documentElement && off())) new MutationObserver((_, o) => { if (document.documentElement && off()) o.disconnect(); }).observe(document, { childList: true, subtree: true });
   });
   await ctx.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, async (route) => {
+    const file = route.request().url().includes("gstatic");   // the font files; the css always comes
+    if (file && fonts === "block") return route.abort().catch(() => {});
     const e = await get(route); fontStats.served++;
+    if (file && fonts.startsWith("delay:")) { await new Promise((r) => setTimeout(r, Number(fonts.slice(6)))); return route.fulfill({ status: e.status, headers: e.headers, body: e.body }).catch(() => {}); }   // the page may have gone
     await route.fulfill({ status: e.status, headers: e.headers, body: e.body });
   });
 }

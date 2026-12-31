@@ -18,13 +18,13 @@ playwright-core), build the React app (`npx vite build`), then `python tools/ci-
 Why these: they cover the most used paths and the newest changes, need no old-site tree or frozen baseline, use a fixed clock and
 fresh storage, and run in a few minutes. Outputs go to `tests/.out/ci/` (kept 7 days as the run's artifact on GitHub).
 
-**Timing with the lanes (POLISH-2, same laptop):** 509 checks, 0 failed, in 275 s, three at a time (the home layout and part H were added; the set as it was took
+**Timing with the lanes (CI-FIX 2, same laptop):** 521 checks, 0 failed, in 301 s, three at a time (the home layout and part H were added; the set as it was took
 160 s).
 
 **Timing before the lanes (POLISH-1, measured 2026-12-31, local Windows laptop, built app):** 175 checks, 0 failed, in 333 s (polish1 86 s, a11y 33 s, e1 188 s, rd2fix A 26 s). On GitHub add about 2 to 3 minutes for the install and
 the build, so about 8 to 9 minutes in all; the job's limit is 15 minutes and the target under 10. Not yet timed on GitHub itself (nothing is pushed in POLISH-1).
 
-**When CI fails:** the run's page shows, without a login, an annotation naming the failed step, and for the test step one per failing
+**When CI fails:** the run's Summary page holds every failing check in full (up to 4000 characters each, a block per harness: CI-FIX 2). The run's page also shows, without a login, an annotation naming the failed step, and for the test step one per failing
 harness with its first FAIL line (or the crash's message and line), plus a results table on the run's summary. The full output is the
 `ci-out` artifact.
 
@@ -49,6 +49,10 @@ checks). Before POLISH-2 it took about 4.5 hours, one React harness after anothe
 **Run once more, only for infrastructure.** A harness that stopped because the browser, the page load or a port never came up runs once more
 (`tools/infra.py`), and the line says so; the first output is kept as `react-<name>.first.txt`. A FAIL line, or a wait for something on the page,
 is never run again.
+
+**A slow machine on request (CI-FIX 2).** Any React harness runs as on a slow runner with `HARNESS_CPU=4` (the processor slowed 4 times) or
+`HARNESS_FONTS=delay:1500` / `block` (the web fonts late, or never): `tests/live/edge/lib/local-fonts.mjs`. After a load or a click that opens a
+page, wait with `settled(page)` and `until(page, fn)` from `tests/lib/settled.mjs` before measuring, not with a fixed time alone.
 
 **Clocks.** Every React harness fixes the browser's clock. An old suite that reads "today" imports `tests/live/clock.js` first (8 October 2026,
 10:00 in India, still ticking), so its numbers do not change with the day it runs.

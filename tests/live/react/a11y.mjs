@@ -17,7 +17,7 @@ const [DIST, ROOT, OUT] = process.argv.slice(2);
 const PORT = process.env.PORT ?? "9963", ONLY = process.env.ONLY ?? "SA";
 const urlOf = (root, p) => new URL("file:///" + path.resolve(root, p).replace(/\\/g, "/")).href;
 let passed = 0, failed = 0;
-const check = (n, label, cond, detail = "") => { cond ? passed++ : failed++; console.log(`${cond ? "PASS" : "FAIL"}  ${String(n).padEnd(10)} ${label}${!cond && detail !== "" ? `  -> ${String(detail).slice(0, 600)}` : ""}`); };
+const check = (n, label, cond, detail = "") => { cond ? passed++ : failed++; console.log(`${cond ? "PASS" : "FAIL"}  ${String(n).padEnd(10)} ${label}${!cond && detail !== "" ? `  -> ${String(detail).slice(0, 4000)}` : ""}`); };
 if (OUT) fs.mkdirSync(OUT, { recursive: true });
 
 const req = createRequire(path.join(EDGE, "x.js"));
