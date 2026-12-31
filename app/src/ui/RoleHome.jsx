@@ -22,6 +22,7 @@ import { myBalances, nextHolidays, myPending, managerOneOnOnes, reviewCycle, peo
 import { pageUrl, ANNOUNCEMENTS, RECOGNITION, ENGAGEMENT, PERFORMANCE, ONBOARDING, EXITS, IT_REQUESTS, IT_LICENCES, IT_OFFBOARDING } from "../routes.js";
 import { Card, StatTile, Chip, Avatar, ProgressBar, Steps, EmptyState, MaybeLink } from "../components/Kit.jsx";
 import { useLiveTick, Rhythm, YourDay, NotInYet, NeedsYou, PayrollAndStock } from "./AdminHome.jsx";
+import HomeLayout from "./HomeLayout.jsx";   // POLISH-2 (H11)
 import { greetingFor, AnnouncementsCard, TeamToday, Tiles } from "./DashFrame.jsx";
 import { CardOpen } from "./cardOpen.jsx";
 import { RecognitionCard } from "./feedback.jsx";   // the Wall's recognition (shown when the person has praise to read)
@@ -259,7 +260,7 @@ function Access({ c }) {
 }
 
 // ---------- the homes ----------
-export default function RoleHome({ kind, actions, plan, c, cel, burst }) {
+export default function RoleHome({ kind, actions, plan, c, cel, burst, rest = [] }) {
   const { role, userId } = useSession();
   const tick = useLiveTick();
   const now = useMemo(() => officeNow(), [tick]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -281,73 +282,33 @@ export default function RoleHome({ kind, actions, plan, c, cel, burst }) {
   }[variant];
   const needs = <NeedsYou userId={userId} role={role} attention={plan.items} />;
   const tiles = plan.tiles.length > 0 ? <div className="rd-next"><Tiles tiles={plan.tiles} /></div> : null;
-  const quick = (
-    <div className="rd-col rd-quickcol" aria-label="Quick access">
-      <YourDay userId={userId} tick={tick} />
-      <Balances userId={userId} today={today} />
-      <Holidays today={today} />
-    </div>
-  );
+  // POLISH-2 (H11): each home is an ordered list of cards; the order is the priority, the DOM and the reading order, ui/HomeLayout.jsx places them.
+  // Your day is pinned to the top of the last column and comes first on a phone.
+  const at = { userId, today };
+  const CARDS = {
+    day: { id: "your-day", pin: "end", el: <YourDay userId={userId} tick={tick} /> },
+    needs: { id: "needs-you", el: needs },
+    tiles: { id: "do-next", el: tiles },
+    pending: { id: "my-requests", el: <MyPending userId={userId} tick={tick} /> },
+    balances: { id: "balances", el: <Balances {...at} /> },
+    holidays: { id: "holidays", el: <Holidays today={today} /> },
+    wall: { id: "wall", el: <Wall today={today} cel={cel} burst={burst} /> },
+    notIn: { id: "not-in-yet", el: <NotInYet userId={userId} tick={tick} /> },
+    cycle: { id: "review-cycle", el: <Cycle {...at} /> },
+  };
+  const cards = {
+    emp: () => [CARDS.day, (sum.waiting > 0 || plan.items.length > 0) && CARDS.needs, CARDS.tiles, CARDS.pending, CARDS.balances, CARDS.holidays, CARDS.wall],
+    manager: () => [CARDS.day, { id: "team", size: "wide", el: <CardOpen to={pageUrl(TEAM)} label="Team attendance"><TeamToday taskOverdue={c.tasks?.team?.overdue ?? 0} /></CardOpen> }, CARDS.needs, CARDS.tiles, CARDS.notIn,
+      { id: "one-on-ones", el: <OneOnOnes {...at} /> }, CARDS.cycle, CARDS.pending, CARDS.balances, CARDS.holidays, CARDS.wall],
+    hr: () => [CARDS.day, { id: "rhythm", size: "wide", el: <Rhythm userId={userId} tick={tick} /> }, CARDS.notIn, CARDS.needs, { id: "movements", el: <Moves {...at} /> }, CARDS.cycle, CARDS.tiles],
+    fin: () => [CARDS.day, { id: "expenses", size: "wide", el: <Claims userId={userId} role={role} /> }, { id: "payroll", el: <PayrollAndStock {...at} show={{ pay: true, low: false }} /> }, { id: "tally", el: <Tally /> }, CARDS.needs, CARDS.tiles],
+    it: () => [CARDS.day, { id: "it-requests", size: "wide", el: <ItRequests c={c} /> }, { id: "assets", size: "wide", el: <Assets userId={userId} /> }, { id: "stock", el: <PayrollAndStock {...at} show={{ pay: false, low: true }} /> },
+      CARDS.tiles, { id: "access", el: <Access c={c} /> }, CARDS.needs, CARDS.pending, CARDS.balances, CARDS.wall],
+  }[variant]().filter(Boolean);
   return (
     <div className={`rd-home rd-home--${variant}`} id="rd-home" data-home="" data-variant={variant}>
       <Hello now={now} summary={summary} actions={actions} />
-      {variant === "emp" && (
-        <div className="rd-grid rd-grid--emp m-stagger">
-          {quick}
-          <div className="rd-col rd-wallcol">{(sum.waiting > 0 || plan.items.length > 0) && needs}{tiles}<MyPending userId={userId} tick={tick} /><Wall today={today} cel={cel} burst={burst} /></div>
-        </div>
-      )}
-      {variant === "manager" && (
-        <>
-          <div className="rd-grid rd-grid--top m-stagger">
-            <div className="rd-col rd-col--day"><YourDay userId={userId} tick={tick} />{tiles}<NotInYet userId={userId} tick={tick} /></div>{/* RD2 (addendum 4): first, for the phone */}
-            <div className="rd-col rd-col--wide"><CardOpen to={pageUrl(TEAM)} label="Team attendance"><TeamToday taskOverdue={c.tasks?.team?.overdue ?? 0} /></CardOpen>{needs}</div>
-          </div>
-          <div className="rd-grid rd-grid--three m-stagger">
-            <OneOnOnes userId={userId} today={today} />
-            <Cycle userId={userId} today={today} />
-            <MyPending userId={userId} tick={tick} />
-          </div>
-          <div className="rd-grid rd-grid--emp m-stagger">
-            <div className="rd-col rd-quickcol"><Balances userId={userId} today={today} /><Holidays today={today} /></div>
-            <div className="rd-col rd-wallcol"><Wall today={today} cel={cel} burst={burst} /></div>
-          </div>
-        </>
-      )}
-      {variant === "hr" && (
-        <>
-          <div className="rd-grid rd-grid--top m-stagger">
-            <div className="rd-col rd-col--day"><YourDay userId={userId} tick={tick} /><NotInYet userId={userId} tick={tick} /></div>{/* RD2 (addendum 4): first, for the phone */}
-            <Rhythm userId={userId} tick={tick} />
-          </div>
-          <div className="rd-grid rd-grid--mid m-stagger">
-            {needs}
-            <div className="rd-col rd-col--side"><Moves userId={userId} today={today} /><Cycle userId={userId} today={today} /></div>
-          </div>
-          {tiles}
-        </>
-      )}
-      {variant === "fin" && (
-        <>
-          <div className="rd-grid rd-grid--top m-stagger">
-            <div className="rd-col rd-col--day"><YourDay userId={userId} tick={tick} /><Tally /></div>{/* RD2 (addendum 4): first, for the phone */}
-            <div className="rd-col rd-col--wide"><Claims userId={userId} role={role} /><PayrollAndStock userId={userId} today={today} show={{ pay: true, low: false }} /></div>
-          </div>
-          <div className="rd-grid rd-grid--mid m-stagger">{needs}{tiles ? <div className="rd-col rd-col--side">{tiles}</div> : null}</div>
-        </>
-      )}
-      {variant === "it" && (
-        <>
-          <div className="rd-grid rd-grid--top m-stagger">
-            <div className="rd-col rd-col--day"><YourDay userId={userId} tick={tick} />{tiles}<Access c={c} /></div>{/* RD2 (addendum 4): first, for the phone */}
-            <div className="rd-col rd-col--wide"><ItRequests c={c} /><Assets userId={userId} /><PayrollAndStock userId={userId} today={today} show={{ pay: false, low: true }} /></div>
-          </div>
-          <div className="rd-grid rd-grid--emp m-stagger">
-            <div className="rd-col rd-quickcol">{needs}<MyPending userId={userId} tick={tick} /><Balances userId={userId} today={today} /></div>
-            <div className="rd-col rd-wallcol"><Wall today={today} cel={cel} burst={burst} /></div>
-          </div>
-        </>
-      )}
+      <HomeLayout className="dh-more" items={[...cards, ...rest]} />
     </div>
   );
 }

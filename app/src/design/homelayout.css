@@ -1,0 +1,40 @@
+/* POLISH-2 (H11): the role homes' shared layout (ui/HomeLayout.jsx sets each card's left, top and width; [data-w] is the card's own width:
+   s under 520 px, m under 760, l). One column, and paper: the cards follow each other. Theme tokens only. */
+.hl { position: relative; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.hl:not([data-cols="1"]) { display: block; }
+.hl-item { min-width: 0; }
+.hl:not([data-cols="1"]) > .hl-item { position: absolute; display: flex; flex-direction: column; }
+.hl:not([data-cols="1"]) > .hl-item > * { flex: 1 1 auto; min-width: 0; }
+.hl:not([data-cols]) { visibility: hidden; }   /* until the first placement, which is before the first paint */
+.hl[data-ready] > .hl-item { transition: left 180ms ease, top 180ms ease; }
+.hl-item:empty, .hl-item:has(> [hidden]:only-child), .hl-item:has(> .fin-open:empty) { display: none !important; }
+.hl-item > .card, .hl-item > .ds-card, .hl-item > .dh-panel, .hl-item > .fin-open > * { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .hl[data-ready] > .hl-item { transition: none; } }
+html[data-motion="reduce"] .hl[data-ready] > .hl-item, html[data-motion="off"] .hl[data-ready] > .hl-item { transition: none; }
+@media (max-width: 639px) { .hl { gap: 14px; } }
+@media print { .hl, .hl-item { position: static !important; display: block !important; width: auto !important; height: auto !important; } .hl-item { margin-bottom: 14px; break-inside: avoid; } }
+
+/* the page's width on a home: fluid up to 1560 px of cards, centred beyond; at 1440 and below the same as every other page (1280) */
+.content:has(> .dh--home) { max-width: clamp(var(--content-max), calc(100vw - 160px), 1608px); }
+
+/* a card reads its own width, not the window's */
+.hl-item:not([data-w="l"]) .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hl-item:not([data-w="l"]) .stat-strip > .stat + .stat { border-left: 0; }
+.hl-item:not([data-w="l"]) .stat-strip > .stat:nth-child(even) { border-left: 1px solid var(--ds-border); }
+.hl-item:not([data-w="l"]) .stat-strip > .stat:nth-child(n + 3) { border-top: 1px solid var(--ds-border); }
+.hl-item:not([data-w="l"]) .stat-strip > .stat:nth-last-child(1 of :not([hidden])):nth-child(odd of :not([hidden])) { grid-column: 1 / -1; border-left: 0; }
+.hl-item[data-w="s"] .rd-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hl-item[data-w="s"] .rd-small { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hl-item[data-w="s"] .rd-small > #tile-week { grid-column: 1 / -1; order: 0; }
+.hl-item[data-w="s"] .rd-rhythm .rd-card__head { flex-wrap: wrap; }
+.hl-item .dh-posts { grid-template-columns: minmax(0, 1fr); max-height: none; overflow: visible; }
+.hl-item .card, .hl-item .ds-card { height: auto; }
+
+/* Needs you: a row stays on one line down to a card of about 460 px (tighter from 520 px of list), then the buttons go under the name (H11, rule 2) */
+@container (max-width: 520px) and (min-width: 412px) {
+  .hl-item .rd-rows--needs .rd-row { display: flex; gap: 9px; }
+  .hl-item .rd-rows--needs .rd-av { align-self: center; }
+  .hl-item .rd-rows--needs .rd-row__when { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+  .hl-item .rd-rows--needs .rd-row__acts { gap: 6px; }
+  .hl-item .rd-rows--needs .rd-btn--primary, .hl-item .rd-rows--needs .rd-btn--sm { padding: 0 11px; }
+}

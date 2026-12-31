@@ -19,6 +19,7 @@ import { rhythmToday, payrollState, peopleNow, offToday } from "../data/rhythmDa
 import { clockOf, expectedAt } from "../data/rhythm.js";
 import { pageUrl, DIRECTORY } from "../routes.js";
 import { Card, StatTile, Chip, Avatar, AvatarStack, ProgressBar, Steps, Popover, EmptyState, Select, MaybeLink, Icon, Segmented, useToast, useConfirm } from "../components/Kit.jsx";
+import HomeLayout from "./HomeLayout.jsx";   // POLISH-2 (H11)
 import { TileLink, tileTarget } from "../components/TileLink.jsx";
 import { openApprovalCard } from "./ApprovalCard.jsx";
 import { useDecision, LEAVE_FLOW, CORRECTION_FLOW, EXPENSE_FLOW, ASSET_FLOW, SALARY_FLOW, LOCATION_FLOW, PROFILE_FLOW, OVERTIME_FLOW, VISIT_FLOW } from "../components/Decision.jsx";
@@ -429,7 +430,7 @@ function SmallTiles({ userId, today, tick }) {
   );
 }
 
-export default function AdminHome({ actions, attention = [] }) {
+export default function AdminHome({ actions, attention = [], rest = [] }) {
   const { user, role, userId } = useSession();
   const tick = useLiveTick();
   const now = useMemo(() => officeNow(), [tick]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -455,18 +456,16 @@ export default function AdminHome({ actions, attention = [] }) {
         </div>
         <div className="rd-hello__actions">{actions}</div>
       </header>
-      <div className="rd-grid rd-grid--top m-stagger">{/* RD2 (addendum 4): Your day's column first, so a phone shows it right under the greeting; rd2.css keeps the desktop's places */}
-        <div className="rd-col rd-col--day">
-          <YourDay userId={userId} tick={tick} />{/* ADMIN-HOME-FIX: back in the right-hand column (POLISH-1 D14's full-width strip undone) */}
-          <NotInYet userId={userId} tick={tick} />
-        </div>
-        <Rhythm userId={userId} tick={tick} />
-      </div>
-      <div className="rd-grid rd-grid--mid m-stagger">
-        <NeedsYou userId={userId} role={role} attention={attention} />
-        <PayrollAndStock userId={userId} today={today} />
-      </div>
-      <div className="m-stagger"><SmallTiles userId={userId} today={today} tick={tick} /></div>
+      {/* POLISH-2 (H11): the cards in priority order; ui/HomeLayout.jsx places them. Your day is pinned to the last column's top and is first on a phone */}
+      <HomeLayout className="dh-more" items={[
+        { id: "your-day", pin: "end", el: <YourDay userId={userId} tick={tick} /> },
+        { id: "rhythm", size: "wide", el: <Rhythm userId={userId} tick={tick} /> },
+        { id: "not-in-yet", el: <NotInYet userId={userId} tick={tick} /> },
+        { id: "needs-you", el: <NeedsYou userId={userId} role={role} attention={attention} /> },
+        { id: "payroll-stock", el: <PayrollAndStock userId={userId} today={today} /> },
+        { id: "people", size: "wide", el: <SmallTiles userId={userId} today={today} tick={tick} /> },
+        ...rest,
+      ]} />
     </div>
   );
 }

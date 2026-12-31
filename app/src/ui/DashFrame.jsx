@@ -46,6 +46,7 @@ import { PollCard } from "./polls.jsx";   // EN1
 import { dashboardPoll } from "../../../assets/js/data/polls.js";
 import { recognition } from "../../../assets/js/data/feedback.js";
 import { CelebrationsCard, CelebrationBanner, Confetti, useCelebrationBurst, useCelebrationState } from "./celebrations.jsx";   // CE1 (Round B)
+import HomeLayout from "./HomeLayout.jsx";   // POLISH-2 (H11): the one layout of every home
 import AdminHome from "./AdminHome.jsx";
 import RoleHome from "./RoleHome.jsx";   // RD2-A: the HR, Finance, Employee, Manager and IT homes   // RD1: the Admin's home (greeting, Today's rhythm, Your day, Not in yet, Needs you, payroll, stock, tiles)
 import "../design/dash.css";
@@ -254,8 +255,9 @@ export function TeamToday({ taskOverdue }) {
 }
 
 // kind: admin | hr | fin | emp; numbers: the page's StatStrip (or null); actions: the page's own buttons (Export, Add employee);
-// title / subtitle: the PageHeader's when this isn't the person's home; children: the page's own cards
-export default function DashFrame({ kind, numbers = null, actions = null, title = "Dashboard", subtitle = "", children }) {
+// title / subtitle: the PageHeader's when this isn't the person's home; cards: the page's own cards, an ordered list for ui/HomeLayout.jsx
+// (POLISH-2 H11: on the person's home they join the home's cards in ONE layout; elsewhere they have a layout of their own under the grid)
+export default function DashFrame({ kind, numbers = null, actions = null, title = "Dashboard", subtitle = "", cards = [], children = null }) {
   const { userId, role } = useSession();
   const home = useHome();
   const { today, words, showPanel, day } = useToday(userId);
@@ -270,14 +272,25 @@ export default function DashFrame({ kind, numbers = null, actions = null, title 
   const rd1 = home && kind === "admin";
   const rd2 = home && kind !== "admin";   // RD2-A: every other role's home is ui/RoleHome.jsx (its own layout)
   const wall = rd2 && kind === "emp";   // the employee homes' Wall holds the announcements, celebrations, recognition and poll   // RD1: the Admin's home is ui/AdminHome.jsx in place of the hero, the numbers, Needs you and Do next
+  // POLISH-2 (H11): what stands under a home's own cards, in priority order
+  const rest = !home ? [] : [
+    { id: "celebration-banner", el: <CelebrationBanner today={today} /> },
+    numbers && { id: "numbers", size: "wide", cls: "dh-cell--kpis", el: numbers },
+    { id: "reminders", el: <CardOpen label="Reminders"><RemindersCard /></CardOpen> },
+    !wall && { id: "announcements", el: <CardOpen to={pageUrl(ANNOUNCEMENTS)} label="Announcements"><AnnouncementsCard /></CardOpen> },
+    { id: "visits", el: <CardOpen label="Visits"><VisitsToday /></CardOpen> },
+    praise && !wall && { id: "recognition", el: <CardOpen to={pageUrl(RECOGNITION)} label="Recognition"><RecognitionCard /></CardOpen> },
+    poll && !wall && { id: "poll", el: <CardOpen to={`${pageUrl(ENGAGEMENT)}?tab=polls`} label="Polls"><PollCard /></CardOpen> },
+    cel.card && !wall && { id: "celebrations", cls: "dh-cell--celebrate", el: <CelebrationsCard today={today} sparkle={burst === "sparkle"} /> },
+    ...cards,
+  ].filter(Boolean);
   return (
     <div className={`dh${home ? " dh--home" : ""}${rd1 || rd2 ? " dh--rd1" : ""}`} data-dash={kind} data-home={home ? "" : undefined}>
-      {rd1 ? <AdminHome actions={actions} attention={plan.items} /> : rd2 ? <RoleHome kind={kind} actions={actions} plan={plan} c={c} cel={{ card: cel.card, praise, poll }} burst={burst} /> : home ? <Hero actions={actions} today={today} words={words} showPanel={showPanel} day={day} />
+      {rd1 ? <AdminHome actions={actions} attention={plan.items} rest={rest} /> : rd2 ? <RoleHome kind={kind} actions={actions} plan={plan} c={c} cel={{ card: cel.card, praise, poll }} burst={burst} rest={rest} /> : home ? <Hero actions={actions} today={today} words={words} showPanel={showPanel} day={day} />
         : <PageHeader title={title} subtitle={subtitle} actions={actions} />}
       {waitTop && !rd1 && !rd2 && <WaitingTop inbox={pageUrl(INBOX_PAGE)} />}
-      {home && <CelebrationBanner today={today} />}
       {burst === "confetti" && <Confetti mode="confetti" />}
-      <div className={`dh-grid m-stagger${team ? " dh-grid--team" : ""}`}>
+      {!home && <><div className={`dh-grid m-stagger${team ? " dh-grid--team" : ""}`}>
         {numbers && <div className="dh-cell dh-cell--kpis">{numbers}</div>}{/* RD1: kept on the Admin home too (Export reads its .stat cards) */}
         {!rd1 && !rd2 && <div className="dh-cell dh-cell--needs"><Attention items={plan.items} /></div>}
         {plan.tiles.length > 0 && !rd1 && !rd2 && <div className="dh-cell dh-cell--next"><Tiles tiles={plan.tiles} /></div>}{/* RT4a: no card when nothing is left */}
@@ -292,7 +305,8 @@ export default function DashFrame({ kind, numbers = null, actions = null, title 
         {poll && !wall && <div className="dh-cell dh-cell--praise"><CardOpen to={`${pageUrl(ENGAGEMENT)}?tab=polls`} label="Polls"><PollCard /></CardOpen></div>}
         {cel.card && !wall && <div className="dh-cell dh-cell--celebrate"><CelebrationsCard today={today} sparkle={burst === "sparkle"} /></div>}
       </div>
-      <div className="dh-more m-stagger">{children}</div>
+      <HomeLayout className="dh-more" items={cards} /></>}
+      {children && <div className="dh-more m-stagger">{children}</div>}{/* the pages that still give their cards as children (until H11 is finished) */}
     </div>
   );
 }
