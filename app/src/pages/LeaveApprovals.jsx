@@ -18,6 +18,7 @@ import { useData, useSession, useCan } from "../data/hooks.js";
 import { pageUrl } from "../routes.js";
 import { useUrlFollow } from "../components/TileLink.jsx";   // QA-FIX2: ?tab= (pending, approved, rejected), a stat tile's view
 import { outcomeOf, leavePolicyOn } from "../ui/leaveband.jsx";
+import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 csvColumns("leave-requests", { Employee: { split: "Department" }, Days: { number: true } });   // Round Data export (part 2: the split)
 
@@ -120,10 +121,10 @@ export default function LeaveApprovals() {
                   <input className="input input--sm input--search" type="search" placeholder="Search employees" aria-label="Search requests" data-table-filter="off"
                     value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
                 </div>
-                <select className="select select--sm" aria-label="Filter by leave type" value={type} onChange={(e) => { setType(e.target.value); setPage(1); }}>
+                <Select className="select select--sm" aria-label="Filter by leave type" value={type} onChange={(e) => { setType(e.target.value); setPage(1); }}>
                   <option value="">All types</option>
                   {Object.keys(LEAVE_POLICY).map((t) => <option key={t} value={t}>{typeLabel(t)}</option>)}
-                </select>
+                </Select>
               </div>
             </div>
             <Table bare oldExport exportName="leave-requests" exportWhen={canExport} columns={columns} rows={rows} page={page} onPageChange={setPage}

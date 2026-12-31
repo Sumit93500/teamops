@@ -24,6 +24,7 @@ import { FilterBar, FilterSelect, FilterSearch } from "../components/Controls.js
 import { Field, Input, Select, Person } from "../components/Form.jsx";
 import { ICON, Icon } from "../components/icons.jsx";
 import { PlaceSettingsCard } from "../ui/places.jsx";   // CI2: HR's check-in settings
+import { Select as KitSelect } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 export const PRIVACY = "Your location is read only when you press Check in, Check out or Use my location, never in the background.";   // QF1; CI1: the check-in and check-out presses read it once
 const formatJoin = (iso) => `${Number(iso.slice(8))} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
@@ -151,7 +152,7 @@ function Content() {
   const peopleColumns = [
     { key: "name", label: "Employee", sort: (p) => p.name, render: (p) => <Person name={p.name} sub={p.joins ? `${p.designation}, joins on ${formatJoin(p.joins)}` : p.designation} /> },
     { key: "office", label: "Office", render: (p) => (canManage
-      ? <div className="ds-control ds-control--select"><select aria-label={`Office for ${p.name}`} value={p.office ?? ""} onChange={(e) => move(p, e.target.value)}>{active.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></div>
+      ? <div className="ds-control ds-control--select"><KitSelect aria-label={`Office for ${p.name}`} value={p.office ?? ""} onChange={(e) => move(p, e.target.value)}>{active.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</KitSelect></div>
       : offices.find((o) => o.id === p.office)?.name ?? "—") },
   ];
 

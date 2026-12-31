@@ -69,6 +69,7 @@ import { countText } from "../data/counts.js";   // F2: one counter wording
 import { bump } from "../data/bus.js";
 import { pageUrl } from "../routes.js";
 import { useUrlFollow } from "../components/TileLink.jsx";   // QA-FIX2: ?tab= and ?type= (a dashboard tile's view)
+import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 const PAGE = "requests/approvals-inbox.html";
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -488,10 +489,10 @@ export default function ApprovalsInbox() {
           <section className="card">
             <div className="table__toolbar">
               <Tabs pill active={tabs.indexOf(tabs.find((t) => t[0] === which))} onChange={setTab} tabs={tabs.map(([k, label]) => ({ label, count: k === LOC_TAB[0] ? null : String(listOf(k).length) }))} />
-              <select className="select select--sm" aria-label="Filter by type" value={type} onChange={(e) => setType(e.target.value)} hidden={viewing || undefined}>
+              <Select className="select select--sm" aria-label="Filter by type" value={type} onChange={(e) => setType(e.target.value)} hidden={viewing || undefined}>
                 <option value="">All types</option>
                 {TYPES.map((t) => <option key={t} value={t.toLowerCase()}>{t}</option>)}
-              </select>
+              </Select>
             </div>
             {!viewing && <CategoryTabs rows={all} value={cat} onChange={setCat} />}
             {which === "pending" && <FlagChips value={flag} onChange={setFlag} delegated={nDelegated} escalated={nEscalated} />}

@@ -28,6 +28,7 @@ import { useData, useSession, useCan } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { StatusPill } from "../components/StatusPill.jsx";
 import { useUrlFollow } from "../components/TileLink.jsx";   // QA-FIX2: ?tab= (pending, approved, paid, rejected), a stat tile's view
+import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 csvColumns("expense-claims", { Employee: { split: "Department" }, Amount: { number: true, header: "Amount (₹)" } });   // Round Data export
 
@@ -181,10 +182,10 @@ export default function Expenses() {
                   <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
                   <input className="input input--sm input--search" type="search" placeholder="Search employees" aria-label="Search claims" id="expense-search" data-table-filter="off" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
                 </div>
-                <select className="select select--sm" aria-label="Filter by category" id="expense-category" value={category} onChange={(e) => { setCategory(e.target.value); setPage(1); }}>
+                <Select className="select select--sm" aria-label="Filter by category" id="expense-category" value={category} onChange={(e) => { setCategory(e.target.value); setPage(1); }}>
                   <option value="">All categories</option>
                   {CATEGORY_KEYS.map((k) => <option key={k} value={k}>{categoryLabel(k)}</option>)}
-                </select>
+                </Select>
               </div>
             </div>
             <Table bare tableClass="table table--tight" oldExport exportName="expense-claims" tbodyId="expense-rows" columns={columns} rows={rows} page={page} onPageChange={setPage} rowProps={(c) => ({ "data-claim-id": c.id })}

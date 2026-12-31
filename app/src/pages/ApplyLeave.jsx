@@ -23,6 +23,7 @@ import { leaveBalances } from "../../../assets/js/data/leave-balance.js";   // Q
 import { bump } from "../data/bus.js";
 import { pageUrl } from "../routes.js";
 import { returnTo } from "../shell/backNav.js";   // RT2: after a save, back to where the person came from (replacing the form)
+import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 const PAGE = "leave/apply-leave.html";
 const ERROR_ID = { type: "leave-type-error", from: "from-date-error", to: "to-date-error", duration: "duration-error", reason: "leave-reason-error", date: "from-date-error", part: "short-part-error" };
@@ -208,10 +209,10 @@ export default function ApplyLeave() {
               {short && (
                 <div className="form-field">
                   <label className="form-label form-label--required" htmlFor="short-part">When</label>
-                  <select className="select" id="short-part" name="part" required value={form.part ?? ""} onChange={set("part")} aria-describedby={described("part")}>
+                  <Select className="select" id="short-part" name="part" required value={form.part ?? ""} onChange={set("part")} aria-describedby={described("part")}>
                     <option value="">Choose</option>
                     {Object.entries(SHORT_PARTS).map(([k, label]) => <option key={k} value={k}>{`${label} (${d.rules.shortLeave.hours} hours)`}</option>)}
-                  </select>
+                  </Select>
                   {err("part")}
                 </div>
               )}
@@ -222,9 +223,9 @@ export default function ApplyLeave() {
               </div>}
               {!short && halfDay && <div className="form-field">
                 <label className="form-label" htmlFor="duration">Duration</label>
-                <select className="select" id="duration" name="duration" value={form.duration} onChange={set("duration")} aria-describedby={described("duration")}>
+                <Select className="select" id="duration" name="duration" value={form.duration} onChange={set("duration")} aria-describedby={described("duration")}>
                   <option value="full">Full day</option><option value="first-half">First half</option><option value="second-half">Second half</option>
-                </select>
+                </Select>
                 {err("duration")}
               </div>}
               {!short && <div className="form-field">

@@ -17,6 +17,7 @@ import { TaxExplain } from "../ui/paycards.jsx";
 import { MyDeclaration } from "../ui/declarations.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { pageUrl } from "../routes.js";
+import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 const PAGE = "payroll/payslips.html";
 const STATUS = {
@@ -131,9 +132,9 @@ export default function Payslips() {
           <PolicyLink policyKey="payroll" place="head" />
         </div>
         <div className="page-header__actions">
-          <select className="select select--sm" id="payslip-year" aria-label="Choose financial year" value={String(fy)} disabled={!d || undefined} onChange={(e) => setFy(Number(e.target.value))}>
+          <Select className="select select--sm" id="payslip-year" aria-label="Choose financial year" value={String(fy)} disabled={!d || undefined} onChange={(e) => setFy(Number(e.target.value))}>
             {years.map((y) => <option key={y} value={String(y)}>{`Financial year ${yearLabel(y)}`}</option>)}
-          </select>
+          </Select>
           {dl("Download all", "btn")}
         </div>
       </div>

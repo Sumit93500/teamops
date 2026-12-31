@@ -3,6 +3,7 @@
 // "12 of 87" and one Clear, and "Export" (Excel, PDF, CSV; ui/tableExport.js). Colours come from the accent (design/rt4b.css); the panel
 // opens in 160 ms, with no motion under reduced motion.
 import { useEffect, useId, useRef, useState } from "react";
+import { FieldSelect } from "../ui/Select.jsx";   // RD2 (addendum 3): the one field select
 import { fLabel } from "../ui/tableFilters.js";
 
 const FILTER_ICON = "M3 5h18M6 12h12M10 19h4";
@@ -192,13 +193,13 @@ export function SortControl({ list, sort, onSort }) {
   return (
     <label className="tx-sort" htmlFor={id} data-tx-sort="">
       <span className="tx-sort__label">Sort</span>
-      <select id={id} className="tx-sort__select" value={value} onChange={(e) => { const [key, dir] = e.target.value.split("|"); onSort(key ? { key, dir } : null); }}>
+      <FieldSelect id={id} className="tx-sort__select" value={value} onChange={(e) => { const [key, dir] = e.target.value.split("|"); onSort(key ? { key, dir } : null); }}>
         <option value="">Not sorted</option>
         {list.flatMap((c) => [
           <option key={`${c.key}-a`} value={`${c.key}|ascending`}>{c.label} ▲</option>,
           <option key={`${c.key}-d`} value={`${c.key}|descending`}>{c.label} ▼</option>,
         ])}
-      </select>
+      </FieldSelect>
     </label>
   );
 }

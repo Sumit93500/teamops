@@ -3,9 +3,36 @@
 What each round ran, and its result. The full catalog of cases is tests/TEST-CATALOG.md and tests/cases/*.csv
 (`python tools/gen-docs.py`); the history of full runs is tests/RESULTS.csv.
 
+## RD2 addenda 3 and 4 (2026-12-31): one dropdown, the phone home order
+
+**rd2.mjs gains two parts** (ONLY=VAHSCTFDMWPK): P the phone home order at 390 x 844 for Admin, HR, Manager, Finance, IT and Employee,
+light and dark (Check in / Check out in the first screen above the bottom bar; Your day the first card after the greeting in the DOM and
+on screen; Nova's button not over it; no sideways scroll; the Admin / HR rhythm compact, the chart opening on a tap and kept for the
+person in sessionStorage, Filters opening Today / Week; Nova hidden under the menu's sheet; the desktop unchanged at 1440); K the
+dropdowns (a grep: no native select outside ui/Select.jsx; the coverage line; the 40 px pill; open, tick, Esc and focus back; keys and
+type-ahead; the search from 7 options and "No matches"; flip up near the bottom; a page scroll closes it; a form's value and FormData;
+selectOption still drives it; inside a dialog and a scrolling table, never clipped; the bottom sheet at 390; contrast in light and dark
+with two accents).
+
+**Results (2026-12-31, the time cut's one combined pass, 4 lanes in parallel on ports 9940-9955):**
+
+- Every React harness in run-tests' list (82; the shared Select reaches every page, so "the touched pages" were all of them):
+  first pass 5,596 passed, 91 failed; after the fixes and a rebuild, the 12 failing harnesses rerun: 5,878 passed, 2 failed (finr B8
+  and ad2 S2, which also fail before RD2). rd2 194 / 0, rd2d 15 / 0.
+- Found by the pass and fixed in the component (not pins): the pill wrote the chosen label as text, so the page's text read it twice
+  beside the select's own options (fin, leave, pay, req: the label is now drawn by CSS from data-label); a hidden select kept its own
+  hidden property false (locs V6: hidden now reaches the native select).
+- Moved pins (each marked RD2; notes/rd2-wip/pins.md rows 31-38): gallery D2.412, p5's carry-over setup, rt4a N1 and rt3 O1 (Nova
+  40 px on the phone), clip2 W4 (a dropdown's value may end in an ellipsis), forms-guard's shared sheets (rd1.css, rd2.css; rt3 H4,
+  finr G1 / G3), sd2 G6 (the phone follows the DOM: the team before Needs you), finr F1 (the select's radius read on the pill).
+- The sweep (every route, light and dark, 1440 and 390 px, two accents): 123 routes, 984 shots; first 8 flagged (the Admin and HR
+  phone rhythm's insight clamped to two lines, so cut: now the headline alone on the phone, the detail one tap away), then the two
+  homes swept again: 0 flagged, hex 0 (test-artifacts/rd2/summary.json). rd1 91 / 0 and rd2 A, P 91 / 0 after that change.
+- The traced gate once at the end (202 live suites, Asia/Kolkata, UTC, America/Los_Angeles, 601 runs): 29,315 passed, 0 failed.
+
 ## RD2 (2026-12-31): the redesign on every other page
 
-**New harness `tests/live/react/rd2.mjs`** (`node rd2.mjs <app dist> <repo> <shots>`, ONLY=VAHSCTFDMW, port 9964; with `rd2-more.mjs` and `rd2-forms.json`):
+**New harness `tests/live/react/rd2.mjs`** (`node rd2.mjs <app dist> <repo> <shots>`, ONLY=VAHSCTFDMWPK, port 9964; with `rd2-more.mjs` and `rd2-forms.json`):
 
 | part | what |
 |---|---|
@@ -19,6 +46,8 @@ What each round ran, and its result. The full catalog of cases is tests/TEST-CAT
 | D | a destructive confirm; the idle warning |
 | M | months as "Dec 2026", never "2026-12" |
 | W | the sweep's summary (test-artifacts/rd2/summary.json): nothing flagged |
+| P | addendum 4: the phone home order at 390 x 844 per role, light and dark |
+| K | addendum 3: the one dropdown (grep, open / close, keys, search, tick, form value, flip up, sheet, dialog, table, contrast) |
 
 **The sweep:** every route, light and dark, 1440 and 390 px, two accents: 123 routes, 984 shots, 0 flagged (overflow, clipped text,
 contrast, hard-coded hex 0); screenshots in test-artifacts/rd2/ (not in git).

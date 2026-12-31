@@ -478,7 +478,7 @@ if (ONLY.includes("F")) {
         const sc = sel ? getComputedStyle(sel) : null;
         return { id: m.id, vh: innerHeight, header: [r(hd).top, r(hd).bottom], footer: ft ? [r(ft).top, r(ft).bottom, body.contains(ft)] : null, body: [bb.top, bb.bottom],
           ring: rb ? [rb.top - 3 >= bb.top - 0.5, rb.left - 3 >= bb.left - 0.5, rb.right + 3 <= bb.right + 0.5] : null,
-          select: sel ? [sc.backgroundColor, sc.borderRadius] : null, lock: document.documentElement.classList.contains("has-modal") && getComputedStyle(document.documentElement).overflow === "hidden",
+          select: sel ? [sc.backgroundColor, getComputedStyle(sel.closest(".ks")?.querySelector(".ks__box") ?? sel).borderRadius /* RD2 (addendum 3): the rounded box is the dropdown's pill over the see-through select */] : null, lock: document.documentElement.classList.contains("has-modal") && getComputedStyle(document.documentElement).overflow === "hidden",
           onBody: m.parentElement === document.body };
       });
       seen += 1;

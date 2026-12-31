@@ -34,6 +34,7 @@ import { monthWords } from "../../../assets/js/data/pay-inputs-store.js";
 import { pageUrl, PAYROLL_INPUTS } from "../routes.js";
 import "../design/travel.css";
 import { StatusPill } from "../components/StatusPill.jsx";
+import { Select as KitSelect } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 const today = () => officeNow().date;
 const datesOf = (t) => (t.start === t.end ? formatDay(t.start) : `${formatDay(t.start)} to ${formatDay(t.end)}`);
@@ -293,25 +294,25 @@ export function ClaimExtras({ value, onChange, amount, error, date }) {
     <div className="form-grid te-extras" id="claim-extras">
       <div className="form-field">
         <label className="form-label form-label--required" htmlFor="claim-kind">What you claim</label>
-        <select className="select" id="claim-kind" value={value.kind} onChange={set("kind")}>{Object.entries(CLAIM_KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        <KitSelect className="select" id="claim-kind" value={value.kind} onChange={set("kind")}>{Object.entries(CLAIM_KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</KitSelect>
         {err("kind") && <span className="form-error" id="claim-kind-error">{err("kind")}</span>}
       </div>
       <div className="form-field">
         <label className="form-label" htmlFor="claim-trip">For a trip</label>
-        <select className="select" id="claim-trip" value={value.tripId} onChange={set("tripId")}><option value="">No trip</option>{d.trips.map((t) => <option key={t.id} value={t.id}>{`${t.id}: ${t.from} to ${t.to}, ${formatDay(t.start)}`}</option>)}</select>
+        <KitSelect className="select" id="claim-trip" value={value.tripId} onChange={set("tripId")}><option value="">No trip</option>{d.trips.map((t) => <option key={t.id} value={t.id}>{`${t.id}: ${t.from} to ${t.to}, ${formatDay(t.start)}`}</option>)}</KitSelect>
         {err("trip") && <span className="form-error" id="claim-trip-error">{err("trip")}</span>}
       </div>
       {d.advances.length > 0 && (
         <div className="form-field">
           <label className="form-label" htmlFor="claim-advance">Against an advance</label>
-          <select className="select" id="claim-advance" value={value.advanceId} onChange={set("advanceId")}><option value="">{trip?.advanceId ? "The trip's advance" : "No advance"}</option>{d.advances.map((a) => <option key={a.id} value={a.id}>{`${a.id}, ${rupees(a.amount)}${a.tripId ? ` (${a.tripId})` : ""}`}</option>)}</select>
+          <KitSelect className="select" id="claim-advance" value={value.advanceId} onChange={set("advanceId")}><option value="">{trip?.advanceId ? "The trip's advance" : "No advance"}</option>{d.advances.map((a) => <option key={a.id} value={a.id}>{`${a.id}, ${rupees(a.amount)}${a.tripId ? ` (${a.tripId})` : ""}`}</option>)}</KitSelect>
           <span className="form-hint">Once the claim is approved, the advance is set against it.</span>
         </div>
       )}
       {value.kind === "mileage" && (
         <>
           <div className="form-field"><label className="form-label form-label--required" htmlFor="claim-vehicle">Vehicle</label>
-            <select className="select" id="claim-vehicle" value={value.vehicle} onChange={set("vehicle")}>{Object.entries(VEHICLES).map(([k, l]) => <option key={k} value={k}>{`${l}, ${rupees(d.s.mileageRate[k])} a km`}</option>)}</select></div>
+            <KitSelect className="select" id="claim-vehicle" value={value.vehicle} onChange={set("vehicle")}>{Object.entries(VEHICLES).map(([k, l]) => <option key={k} value={k}>{`${l}, ${rupees(d.s.mileageRate[k])} a km`}</option>)}</KitSelect></div>
           <div className="form-field"><label className="form-label form-label--required" htmlFor="claim-km">Distance (km)</label>
             <input className="input" id="claim-km" type="text" inputMode="decimal" value={value.km} onChange={set("km")} aria-describedby={err("km") ? "claim-km-error" : "claim-km-amount"} />
             <span className="form-hint" id="claim-km-amount">{mileage ? `${rupees(mileage)} at ${rupees(d.s.mileageRate[value.vehicle])} a km` : "km × the rate for the vehicle"}</span>

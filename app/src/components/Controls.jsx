@@ -14,6 +14,7 @@ import { addDays } from "../../../assets/js/data/holidays.js";
 import { formatDay } from "../../../assets/js/ui/leave-view.js";
 import { ICON, Icon } from "./icons.jsx";
 import "./ds.css";
+import { FieldSelect } from "../ui/Select.jsx";   // RD2 (addendum 3): the one field select (Kit exports it as Select)
 
 // ---------- DateRange ----------
 // F1: Last month in; Last 30 days out of the list (no page offered it but the gallery; rangeFor still knows "30d").
@@ -52,11 +53,10 @@ export function DateRange({ value, onChange, today, label = "Date range" }) {
       <div className="ds-field">
         <label className="ds-field__label" htmlFor={`${id}-preset`}>{label}</label>
         <div className="ds-control ds-control--select">
-          <Icon d={ICON.calendar} />
-          <select id={`${id}-preset`} value={preset} onChange={(e) => set(e.target.value)} aria-describedby={`${id}-sum`}>
+          <FieldSelect id={`${id}-preset`} icon={ICON.calendar} value={preset} onChange={(e) => set(e.target.value)} aria-describedby={`${id}-sum`}>
             <option value="">All dates</option>
             {PRESETS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-          </select>
+          </FieldSelect>
         </div>
       </div>
       {preset === "custom" && (
@@ -82,10 +82,10 @@ export function FilterSelect({ label, value, onChange, options, allLabel = "All"
     <div className="ds-field">
       <label className="ds-field__label" htmlFor={id}>{label}</label>
       <div className="ds-control ds-control--select">
-        <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+        <FieldSelect id={id} value={value} onChange={(e) => onChange(e.target.value)}>
           <option value="">{allLabel}</option>
           {options.map((o) => (typeof o === "string" ? <option key={o} value={o}>{o}</option> : <option key={o.value} value={o.value}>{o.label}</option>))}
-        </select>
+        </FieldSelect>
       </div>
     </div>
   );
@@ -125,10 +125,9 @@ export function SelectField({ label, value, onChange, options, icon, helper, sta
     <div className="ds-field ds-select-field">
       <label className="ds-field__label" htmlFor={id}>{label}</label>
       <div className="ds-control ds-control--select">
-        {icon && <Icon d={icon} />}
-        <select id={id} value={value} onChange={(e) => onChange(e.target.value)} aria-describedby={described}>
+        <FieldSelect id={id} icon={icon} value={value} onChange={(e) => onChange(e.target.value)} aria-describedby={described}>
           {options.map((o) => (typeof o === "string" ? <option key={o} value={o}>{o}</option> : <option key={o.value} value={o.value}>{o.label}</option>))}
-        </select>
+        </FieldSelect>
       </div>
       {helper && <span className="ds-field__helper" id={`${id}-help`}>{helper}</span>}
       {status && <span className={`ds-status${status.tone ? ` ds-status--${status.tone}` : ""}`} id={`${id}-status`} aria-live="polite">{status.text}</span>}

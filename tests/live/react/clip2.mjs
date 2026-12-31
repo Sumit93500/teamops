@@ -226,6 +226,7 @@ const INTENT = [
   [/topbar__company/, "the top bar's company name at 900 and 1024: one line, the name is the link's label"],
   [/dh-post__title/, "an announcement's title on the dashboard: one line each in a list, the page it opens has it whole"],
   [/ds-donut__name/, "a donut's slice name beside its figure: one line each; the tooltip has the name whole"],
+  [/ks__now/, "a dropdown's chosen value (RD2, addendum 3): one line, as the native select it draws cut it; the open list shows every option whole"],
 ];
 
 // ---------------------------------------------------------------- the screens ----------------------------------------------------------------

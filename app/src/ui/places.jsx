@@ -36,6 +36,7 @@ import { useToast } from "./Toast.jsx";
 import { lookOf, TYPE_WORDS } from "./placeLook.js";
 import "../design/places.css";
 import { StatusPill, DecisionLine } from "../components/StatusPill.jsx";
+import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 const localDay = (iso) => (iso ? officeNow(Date.parse(iso)).date : "");
 const point = (p) => (p && p.lat !== null && p.lat !== undefined ? `${p.lat}, ${p.lng}` : "Not saved");
@@ -152,9 +153,9 @@ export function PlaceSettingsCard() {
                   {err(`radius-${type}`)}
                 </td>
                 <td data-label="Outside the radius">
-                  <select className="select select--sm" id={`pls-mode-${type}`} aria-label={`${label}: outside the radius`} value={v.mode[type]} onChange={(e) => set(["mode", type], e.target.value)}>
+                  <Select className="select select--sm" id={`pls-mode-${type}`} aria-label={`${label}: outside the radius`} value={v.mode[type]} onChange={(e) => set(["mode", type], e.target.value)}>
                     {MODES_OF_PLACE.map((m) => <option key={m} value={m}>{MODE_LABEL[m]}</option>)}
-                  </select>
+                  </Select>
                   <span className="form-hint pl-mode-what" id={`pls-mode-${type}-what`}>{MODE_WHAT[v.mode[type]] ?? ""}</span>{/* RT4a */}
                   {err(`mode-${type}`)}
                 </td>
@@ -165,10 +166,10 @@ export function PlaceSettingsCard() {
         <ul className="form-hint pl-modes" id="pls-modes">{MODES_OF_PLACE.map((m) => <li key={m} data-mode={m}>{MODE_WHAT[m]}</li>)}</ul>{/* RT4a: one plain line a mode */}
         <div className="form-field">
           <label className="form-label" htmlFor="pls-manageDepartment">Who sets a new location after a change is approved</label>
-          <select className="select" id="pls-manageDepartment" value={v.manageDepartment} onChange={(e) => set(["manageDepartment"], e.target.value)}>
+          <Select className="select" id="pls-manageDepartment" value={v.manageDepartment} onChange={(e) => set(["manageDepartment"], e.target.value)}>
             <option value="">IT (on the IT desk)</option>
             {departmentChoices().filter((d) => d.code !== "IT" && d.active !== false).map((d) => <option key={d.code} value={d.code}>{`IT, and ${d.name}`}</option>)}
-          </select>
+          </Select>
           {err("manageDepartment")}
         </div>
         <div className="btn-group"><button className="btn btn--primary" type="submit" id="pls-save">Save settings</button>{f && <button className="btn" type="button" onClick={() => { setF(null); setError(null); }}>Undo changes</button>}</div>

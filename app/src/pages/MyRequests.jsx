@@ -38,6 +38,7 @@ import { useUrlFollow } from "../components/TileLink.jsx";   // QA-FIX2: ?tab=pe
 import { ResignationCard } from "../ui/resignation.jsx";   // OX1
 import { MyTickets } from "../ui/helpdesk.jsx";   // HD1
 import { ticketsFor } from "../../../assets/js/data/helpdesk.js";
+import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 const PAGE = "requests/my-requests.html";
 const TABS = [["all", "All"], ["pending", "Pending"], ["approved", "Approved"], ["rejected", "Denied"]];   // RT2: Denied
@@ -199,9 +200,9 @@ export default function MyRequests() {
             <div className="rq-tabs" ref={tabBar}>
               <Tabs pill active={tab} onChange={setTab} tabs={[...TABS.map(([k, label]) => ({ label, count: String(counts[k]) })), { label: "Helpdesk", count: String(tickets) }]} />
             </div>
-            <select className="select select--sm" hidden={helpdesk || undefined} aria-label="Filter by type" value={type} onChange={(e) => setType(e.target.value)}>
+            <Select className="select select--sm" hidden={helpdesk || undefined} aria-label="Filter by type" value={type} onChange={(e) => setType(e.target.value)}>
               {TYPES.map(([v, label]) => <option key={label} value={v}>{label}</option>)}
-            </select>
+            </Select>
           </div>
           {!helpdesk && <CategoryTabs rows={inTab} value={cat} onChange={setCat} typeOf={catOf} />}
           {helpdesk ? <div className="card__body"><MyTickets /></div> : <>

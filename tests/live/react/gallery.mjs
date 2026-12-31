@@ -137,7 +137,8 @@ for (const width of [1280, 412]) for (const theme of ["light", "dark"]) {
   await t.click(".confirm-dialog [data-confirm-ok]"); await t.waitForTimeout(150);
   const m6 = await modalState();
   await t.click("[data-open-modal]"); await t.waitForTimeout(150); await t.fill("#g-name", "x");
-  await t.mouse.click(5, 300); await t.waitForTimeout(150);
+  if (width === 412) await t.click(".modal.is-open:not(.confirm-dialog) .modal__close"); else await t.mouse.click(5, 300);   // RD2: at 412 the form dialog fills the phone (no backdrop shows), so its close button asks
+  await t.waitForTimeout(150);
   const m7 = await modalState();
   await t.keyboard.press("Escape"); await t.waitForTimeout(150);   // Esc on the question: keep editing
   const m8 = await modalState();

@@ -33,6 +33,7 @@ import { usesNewRules } from "../../../assets/js/data/pay-settings.js";
 import TemplateEditor from "../ui/templates.jsx";
 import { SalaryPlan } from "../ui/paycards.jsx";
 import { bump } from "../data/bus.js";
+import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 csvColumns("employee-salaries", { Employee: { split: "Employee ID" }, "Gross per month": { number: true, header: "Gross per month (₹)" }, "Annual cost": { number: true, header: "Annual cost (₹)" } });   // Round Data export
 
@@ -235,10 +236,10 @@ export default function SalaryStructure() {
                 <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
                 <input className="input input--sm input--search" type="search" placeholder="Search employees" aria-label="Search employees" id="salary-search" data-table-filter="off" value={search} onChange={(e) => setSearch(e.target.value)} />
               </div>
-              <select className="select select--sm" aria-label="Filter by department" id="salary-department" value={dept} onChange={(e) => setDept(e.target.value)}>
+              <Select className="select select--sm" aria-label="Filter by department" id="salary-department" value={dept} onChange={(e) => setDept(e.target.value)}>
                 <option value="">All departments</option>
                 {d.departments.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}
-              </select>
+              </Select>
             </div>
           </div>
           <Table bare tableClass="table table--tight" pager={false} oldExport exportName="employee-salaries" tbodyId="salary-rows" columns={salaryColumns} rows={shown} rowKey={(r) => r.user.id} rowProps={(r) => ({ "data-user-id": r.user.id })} empty="No employees match these filters." />

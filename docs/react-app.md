@@ -342,13 +342,14 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
 - **rd2 (RD2, the redesign on every other page):** V the coverage file against the router; A the role homes from real data; H every
   link on a home opens for that role, a tile a link only where it may; S the sidebar's groups, renames and folds; C light mode's accent
   touch for six accents (4.5:1) and dark as RD1; T the table pattern on 5 pages; F the validation messages unchanged; D a destructive
-  confirm and the idle warning; M "Dec 2026" months; W the sweep's summary; `tests/live/react/rd2.mjs` (with `rd2-more.mjs`,
-  `rd2-forms.json`).
+  confirm and the idle warning; M "Dec 2026" months; W the sweep's summary; P the phone home order at 390 x 844 per role (addendum 4);
+  K the dropdowns (addendum 3: no native select outside ui/Select.jsx, open / close, keys, search, tick, form value, flip up, sheet,
+  in a dialog and a table, light / dark / two accents); `tests/live/react/rd2.mjs` (with `rd2-more.mjs`, `rd2-forms.json`).
 - **rd2d (RD2-D, the punch rules):** A one toggle button and today's sessions; B the location on every punch (denied, off, outside:
   refused in words with the regularisation link, nothing stored); C before the window and after the shift's end, the Admin too; D a
   session open at the end; E the phone; `tests/live/react/rd2d.mjs`. The data layer's cases: `tests/live/rd2d.mjs` (3 time zones).
 - **RD2 files.** `ui/RoleHome.jsx` (the role homes), `data/homeData.js` (their reads), `design/rd2.css` (the look, after rd1.css); the
-  sidebar's groups in `shell/appNav.js` and `shell/Sidebar.jsx`. RD2-D: `assets/js/data/punch-window.js` (new), `data/check-in.js`,
+  sidebar's groups in `shell/appNav.js` and `shell/Sidebar.jsx`; the one dropdown, FieldSelect in `ui/Select.jsx` (Kit's Select). RD2-D: `assets/js/data/punch-window.js` (new), `data/check-in.js`,
   `data/saved-places.js`, `ui/CheckInPanel.jsx`. See [design.md](design.md) RD2 and [check-in.md](check-in.md).
 - **QA-FIX decisions.** "Open" on the employee dashboard means exactly My requests' Pending tab (leave, corrections, claims, asset and IT
   requests still waiting for a decision), read from one list (`app/src/data/myRequests.js`) by the Open requests card, Needs you and the

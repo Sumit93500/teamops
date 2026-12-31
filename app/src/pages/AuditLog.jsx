@@ -19,6 +19,7 @@ import { useData, useSession } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { ticketLabel } from "../../../assets/js/data/helpdesk.js";
 import "../design/ad1.css";
+import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 const PAGE = "system/audit-log.html";
 // each area's colour, the app's domain colours (design/surface.css)
@@ -33,7 +34,7 @@ function KindSelect({ value, onChange, kinds }) {
   return (
     <Field id="al-kind" label="Kind">
       <div className="ds-control ds-control--select">
-        <select id="al-kind" value={value} onChange={(e) => onChange(e.target.value)}>
+        <Select id="al-kind" value={value} onChange={(e) => onChange(e.target.value)}>
           <option value="">All kinds</option>
           {AREAS.filter((a) => kinds.some((k) => k.area === a)).map((a) => (
             <optgroup key={a} label={a}>
@@ -41,7 +42,7 @@ function KindSelect({ value, onChange, kinds }) {
               {kinds.filter((k) => k.area === a).map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
             </optgroup>
           ))}
-        </select>
+        </Select>
       </div>
     </Field>
   );

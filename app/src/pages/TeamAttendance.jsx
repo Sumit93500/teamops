@@ -52,6 +52,7 @@ import { overtimeFor } from "../../../assets/js/data/overtime.js";   // RS1: ove
 import { officeNow } from "../../../assets/js/data/shift-engine.js";
 import { otRegionCell, flagChips, OT_CSV_HEADERS, otCsv } from "../ui/overtime.js";
 import { withSessions } from "../ui/sessionsList.js";   // CI2: a day's sessions in the Hours cell
+import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 csvColumns("team-attendance", { Employee: { split: "Employee ID" } });   // Round Data export part 2
 
@@ -299,23 +300,23 @@ export default function TeamAttendance() {
                   <input className="input input--sm input--search" id="team-search" type="search" placeholder="Search by name" aria-label="Search employees by name" data-table-filter="off"
                     value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
                 </div>
-                <select className="select select--sm" id="team-dept" aria-label="Filter by department" value={dept} onChange={(e) => { setDept(e.target.value); setPage(1); }}>
+                <Select className="select select--sm" id="team-dept" aria-label="Filter by department" value={dept} onChange={(e) => { setDept(e.target.value); setPage(1); }}>
                   <option value="">All departments</option>
                   {d.departments.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}
-                </select>
-                <select className="select select--sm" id="team-shift" aria-label="Filter by shift" value={shiftF} onChange={(e) => { setShiftF(e.target.value); setPage(1); }}>
+                </Select>
+                <Select className="select select--sm" id="team-shift" aria-label="Filter by shift" value={shiftF} onChange={(e) => { setShiftF(e.target.value); setPage(1); }}>
                   <option value="">All shifts</option>
                   {d.shifts.filter((x) => x.active || d.rows.some((r) => r.day.shiftId === x.id)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-                </select>
-                <select className="select select--sm" id="team-office" aria-label="Filter by office" value={office} onChange={(e) => { setOffice(e.target.value); setPage(1); }}>
+                </Select>
+                <Select className="select select--sm" id="team-office" aria-label="Filter by office" value={office} onChange={(e) => { setOffice(e.target.value); setPage(1); }}>
                   <option value="">All offices</option>
                   {d.offices.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-                </select>
-                <select className="select select--sm" id="team-flag" aria-label="Filter by flag" value={flag} onChange={(e) => { setFlag(e.target.value); setPage(1); }}>
+                </Select>
+                <Select className="select select--sm" id="team-flag" aria-label="Filter by flag" value={flag} onChange={(e) => { setFlag(e.target.value); setPage(1); }}>
                   <option value="">All check-ins</option>
                   <option value="flagged">{`Flagged only (${d.rows.filter((r) => r.stamp?.flagged).length})`}</option>
                   <option value="away">{`Checked out away (${d.rows.filter((r) => r.stamp?.away).length})`}</option>
-                </select>
+                </Select>
               </div>
             </div>
             <div className="table-wrap">

@@ -38,6 +38,7 @@ import { useData, useCan } from "../data/hooks.js";
 import { countText } from "../data/counts.js";   // F2: one counter wording
 import { bump } from "../data/bus.js";
 import { pageUrl } from "../routes.js";
+import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 const PAGE = "payroll/payroll-run.html";
 const RUN_URL = pageUrl(PAGE);
@@ -311,9 +312,9 @@ function Run({ asked }) {
                   <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
                   <input className="input input--sm input--search" id="run-search" type="search" placeholder="Search employees" aria-label="Search employees" data-table-filter="off" value={search} onChange={(e) => setSearch(e.target.value)} />
                 </div>
-                <select className="select select--sm" id="run-status-filter" aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)}>
+                <Select className="select select--sm" id="run-status-filter" aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)}>
                   <option value="">All statuses</option><option value="draft">{st.label}</option><option value="on-hold">On hold</option>
-                </select>
+                </Select>
               </div>
             </div>
             <Table bare tableClass="table table--tight" pager={false} tbodyId="run-rows" columns={columns} rows={shown} rowKey={(r) => r.userId} rowProps={(r) => ({ "data-user-id": r.userId })} empty="No employees match these filters." />

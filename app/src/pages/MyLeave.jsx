@@ -26,6 +26,7 @@ import {
   todayIso, formatDay, requestDates, requestTitle, typeLabel, monthName, monthShort, dayOfMonth, weekdayName,
   rejectionNote, newestPending, byNewest,
 } from "../../../assets/js/ui/leave-view.js";
+import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 const PAGE = "leave/my-leave.html";
 const PAGE_SIZE = 10;
@@ -165,10 +166,10 @@ export default function MyLeave() {
           <Table title="Leave history" filterKey="my-leave-history" exportName="my-leave" columns={historyColumns(canCancel, cancelRequest, (r) => setAsk({ kind: "leave", id: r.id, title: requestTitle(r) }))} rows={rows} pageSize={PAGE_SIZE}
             page={currentPage} onPageChange={setCurrentPage} empty={`No leave requests in ${year}.`}
             tools={(
-              <select className="select select--sm" aria-label="Filter by year" value={String(year)}
+              <Select className="select select--sm" aria-label="Filter by year" value={String(year)}
                 onChange={(e) => { setYear(Number(e.target.value)); setCurrentPage(1); }}>
                 {years.map((y) => <option key={y} value={String(y)}>{String(y)}</option>)}
-              </select>
+              </Select>
             )} />
           {shorts.length > 0 && (
             <Table title="Short leave" filterKey="my-short-leave" exportName="my-short-leave" tableId="short-leave-table" rows={shorts} rowKey={(r) => r.id} empty="No short leave yet."

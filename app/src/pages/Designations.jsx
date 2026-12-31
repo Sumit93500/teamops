@@ -17,6 +17,7 @@ import { Badge, NotBuilt } from "../components/Basics.jsx";
 import { useData, useSession } from "../data/hooks.js";
 import { usePerm } from "../ui/perm.js";
 import { pageUrl } from "../routes.js";
+import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 const PAGE = "access/designations.html";
 const ROLE_ORDER = ["emp", "hr", "fin", "admin"];
@@ -61,10 +62,10 @@ export default function Designations() {
         <section className="card">
           <div className="table__toolbar">
             <h3 className="card__title">All designations</h3>
-            <select className="select select--sm" aria-label="Filter by department" value={dept} onChange={(e) => setDept(e.target.value)}>
+            <Select className="select select--sm" aria-label="Filter by department" value={dept} onChange={(e) => setDept(e.target.value)}>
               <option value="">All departments</option>
               {d.departments.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}
-            </select>
+            </Select>
           </div>
           <Table bare pager={false} columns={columns} rows={rows} rowKey={(r) => r.title} empty="No designations in this department." />
         </section>
@@ -79,17 +80,17 @@ export default function Designations() {
                 </div>
                 <div className="form-field">
                   <label className="form-label form-label--required" htmlFor="d-dept">Department</label>
-                  <select className="select" id="d-dept" required defaultValue="">
+                  <Select className="select" id="d-dept" required defaultValue="">
                     <option value="">Select department</option>
                     {d.departments.filter((x) => x.active !== false).map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}
-                  </select>
+                  </Select>
                 </div>
                 <div className="form-field">
                   <label className="form-label form-label--required" htmlFor="d-role">Default role</label>
-                  <select className="select" id="d-role" required defaultValue="">
+                  <Select className="select" id="d-role" required defaultValue="">
                     <option value="">Select role</option>
                     {grantable.map((key) => <option key={key} value={key}>{ROLES[key].label}</option>)}
-                  </select>
+                  </Select>
                   <span className="form-hint">New employees with this title get this role automatically.</span>
                 </div>
                 <NotBuilt what="Add designation" className="btn btn--primary btn--block" {...perm("designations:create")} />

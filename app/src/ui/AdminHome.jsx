@@ -42,6 +42,10 @@ const daysBetween = (a, b) => Math.max(0, Math.round((Date.parse(`${b}T00:00:00Z
 // F5: the person's view and filters, for this session (sessionStorage; blocked storage keeps them in memory)
 function readPrefs(id) { try { const v = JSON.parse(window.sessionStorage.getItem(PREF_KEY(id)) ?? "null"); return v && typeof v === "object" ? v : {}; } catch { return {}; } }
 function writePrefs(id, v) { try { window.sessionStorage.setItem(PREF_KEY(id), JSON.stringify(v)); } catch { /* blocked */ } }
+// RD2 (addendum 4): on a phone the arrivals chart is behind "Show arrivals chart", closed at first, remembered per person for the session
+const CHART_KEY = (id) => `officeos:rhythm-chart:${id}`;
+function readChart(id) { try { return window.sessionStorage.getItem(CHART_KEY(id)) === "open"; } catch { return false; } }
+function writeChart(id, open) { try { window.sessionStorage.setItem(CHART_KEY(id), open ? "open" : "closed"); } catch { /* blocked */ } }
 
 // F6: recompute every 60 s, on window focus and on another tab's change (the bus already bumps on a storage event); paused while hidden,
 // refreshed on return
@@ -147,6 +151,9 @@ function WeekChart({ week, id = "week-chart", compact = false }) {
 export function Rhythm({ userId, tick }) {
   const [prefs, setPrefs] = useState(() => ({ view: "today", office: "", dept: "", ...readPrefs(userId) }));
   const [asTable, setAsTable] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);   // RD2 (addendum 4): a phone folds Today / Week and the filters into one Filters button
+  const [chartOpen, setChartOpen] = useState(() => readChart(userId));
+  const flipChart = () => setChartOpen((v) => { writeChart(userId, !v); return !v; });
   const set = (k, v) => setPrefs((p) => { const n = { ...p, [k]: v }; writePrefs(userId, n); return n; });
   const r = useData(() => ({ ...rhythmToday(userId, { office: prefs.office, dept: prefs.dept }), at: officeNow().minutes }), [userId, prefs.office, prefs.dept, tick]);
   const c = r.chips, t = r.trends;
@@ -155,11 +162,12 @@ export function Rhythm({ userId, tick }) {
   return (
     <Card id="rhythm" className="rd-rhythm" title="Today's rhythm" link={team("all")}
       extra={(
-        <div className="rd-rhythm__tools">
+        <div className="rd-rhythm__tools" id="rhythm-tools" data-open={toolsOpen ? "" : undefined}>
+          <button type="button" className="rd-linkbtn rd-rhythm__filters" id="rhythm-filters" aria-expanded={String(toolsOpen)} aria-controls="rhythm-tools" onClick={() => setToolsOpen((v) => !v)}>Filters</button>
           <span className="rd-live" id="rhythm-live" role="status"><i aria-hidden="true" />Live · updated {clockOf(r.at)}</span>
           <Segmented label="Show" value={prefs.view} onChange={(v) => set("view", v)} options={[{ value: "today", label: "Today" }, { value: "week", label: "Week" }]} />
-          {r.offices.length > 1 && <Select id="rhythm-office" label="Office" value={prefs.office} onChange={(v) => set("office", v)} options={r.offices} allLabel="All offices" />}
-          {r.departments.length > 1 && <Select id="rhythm-dept" label="Department" value={prefs.dept} onChange={(v) => set("dept", v)} options={r.departments} allLabel="All departments" />}
+          {r.offices.length > 1 && <Select id="rhythm-office" label="Office" value={prefs.office} onChange={(e) => set("office", e.target.value)} options={r.offices} allLabel="All offices" />}
+          {r.departments.length > 1 && <Select id="rhythm-dept" label="Department" value={prefs.dept} onChange={(e) => set("dept", e.target.value)} options={r.departments} allLabel="All departments" />}
         </div>
       )}>
       <p className="rd-rhythm__scope" id="rhythm-scope">{prefs.view === "week" ? "This week" : "Today"}{where ? ` · ${where}` : r.scopeAll ? " · everyone" : " · your team"}</p>
@@ -169,6 +177,8 @@ export function Rhythm({ userId, tick }) {
         <div role="listitem"><StatTile id="chip-leave" label="On leave" tone="lv" value={c.onLeave} to={team("on-leave")} spark={t.onLeave.series} sub={{ text: t.onLeave.words, good: null }} /></div>
         <div role="listitem"><StatTile id="chip-notin" label="Not in yet" tone="mut" value={c.notInYet} to={team("not-in")} spark={t.notInYet.series} sub={c.overdue ? { text: `${c.overdue} overdue`, good: false } : { text: t.notInYet.words, good: t.notInYet.good }} /></div>
       </div>
+      <button type="button" className="rd-linkbtn rd-rhythm__chart-btn" id="rhythm-chart-toggle" aria-expanded={String(chartOpen)} aria-controls="rhythm-chart" onClick={flipChart}>{chartOpen ? "Hide arrivals chart" : "Show arrivals chart"}</button>
+      <div className="rd-rhythm__chart" id="rhythm-chart" data-open={chartOpen ? "" : undefined}>
       {prefs.view === "week" ? <WeekChart week={r.week} /> : r.arrivals.empty ? <EmptyState id="arrivals-empty" title="No shifts today" text="Nobody is scheduled to work today (a holiday, a weekly off or everyone on leave)." /> : (
         <>
           <div className="rd-rhythm__sub"><span className="rd-eyebrow">Arrivals · people in</span>
@@ -181,12 +191,13 @@ export function Rhythm({ userId, tick }) {
           {r.arrivals.behind > 0 && (
             <div className="rd-alert" id="arrivals-behind" role="note">
               <span className="rd-alert__mark" aria-hidden="true">!</span>
-              <p><strong>Arrivals are {r.arrivals.behind} behind expected.</strong> {overdueLanes.length ? `Nobody from the ${overdueLanes.map((l) => l.name).join(" or ")} shift has checked in. ` : ""}{plural(c.overdue, "person is", "people are")} past their start.</p>
+              <p><strong>Arrivals are {r.arrivals.behind} behind expected.</strong><span className="rd-alert__more"> {overdueLanes.length ? `Nobody from the ${overdueLanes.map((l) => l.name).join(" or ")} shift has checked in. ` : ""}{plural(c.overdue, "person is", "people are")} past their start.</span></p>
               <MaybeLink to={team("not-in")} className="rd-alert__go">See who is missing →</MaybeLink>
             </div>
           )}
         </>
       )}
+      </div>
     </Card>
   );
 }
@@ -411,12 +422,12 @@ export default function AdminHome({ actions, attention = [] }) {
         </div>
         <div className="rd-hello__actions">{actions}</div>
       </header>
-      <div className="rd-grid rd-grid--top m-stagger">
-        <Rhythm userId={userId} tick={tick} />
-        <div className="rd-col">
+      <div className="rd-grid rd-grid--top m-stagger">{/* RD2 (addendum 4): Your day's column first, so a phone shows it right under the greeting; rd2.css keeps the desktop's places */}
+        <div className="rd-col rd-col--day">
           <YourDay userId={userId} tick={tick} />
           <NotInYet userId={userId} tick={tick} />
         </div>
+        <Rhythm userId={userId} tick={tick} />
       </div>
       <div className="rd-grid rd-grid--mid m-stagger">
         <NeedsYou userId={userId} role={role} attention={attention} />

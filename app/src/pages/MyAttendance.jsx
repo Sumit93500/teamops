@@ -51,6 +51,7 @@ import { withSessions } from "../ui/sessionsList.js";   // CI2: a day's sessions
 import { overtimeForRange } from "../../../assets/js/data/overtime.js";   // RS1
 import { officeNow } from "../../../assets/js/data/shift-engine.js";
 import { otRegionCell, flagChips, nightDate } from "../ui/overtime.js";
+import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 const PAGE = "attendance/my-attendance.html";
 const PAGE_SIZE = 10, MONTHS_BACK = 3;
@@ -273,10 +274,10 @@ export default function MyAttendance() {
           <PolicyLink policyKey="attendance-wfh" place="head" />
         </div>
         <div className="page-header__actions">
-          <select className="select select--sm" id="month-select" aria-label="Choose month" value={`${year}-${pad(month)}`}
+          <Select className="select select--sm" id="month-select" aria-label="Choose month" value={`${year}-${pad(month)}`}
             onChange={(e) => { setMonth(e.target.value.split("-").map(Number)); setPage(1); }}>
             {months.map(([y, m]) => <option key={`${y}-${m}`} value={`${y}-${pad(m)}`}>{`${monthName(m)} ${y}`}</option>)}
-          </select>
+          </Select>
           <button className="btn" type="button" id="request-btn" data-permission="attendance:regularize" hidden={!canFix || undefined} onClick={() => on.current.open()}>Request regularization</button>
         </div>
       </div>
@@ -354,17 +355,17 @@ export default function MyAttendance() {
                 </div>
                 <div className="form-field">
                   <label className="form-label form-label--required" htmlFor="reg-issue">What went wrong?</label>
-                  <select className="select" id="reg-issue" required value={modal.issue} onChange={set("issue")} aria-describedby={error?.field === "issue" ? "reg-issue-error" : undefined}>
+                  <Select className="select" id="reg-issue" required value={modal.issue} onChange={set("issue")} aria-describedby={error?.field === "issue" ? "reg-issue-error" : undefined}>
                     <option value="">Select</option><option value="late-arrival">Late arrival (wrong check-in time)</option><option value="missed-check-in">Missed check-in</option><option value="missed-check-out">Missed check-out</option><option value="missed-both">Missed check-in and check-out</option>
-                  </select>
+                  </Select>
                   {fieldError("issue")}
                 </div>
                 {modal.issue === "late-arrival" && modal.date && sessionChoices(userId, modal.date).length > 1 && (   /* CI2 */
                   <div className="form-field">
                     <label className="form-label form-label--required" htmlFor="reg-session">Which check-in?</label>
-                    <select className="select" id="reg-session" value={modal.session} onChange={set("session")} aria-describedby={error?.field === "session" ? "reg-session-error" : undefined}>
+                    <Select className="select" id="reg-session" value={modal.session} onChange={set("session")} aria-describedby={error?.field === "session" ? "reg-session-error" : undefined}>
                       {sessionChoices(userId, modal.date).map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-                    </select>
+                    </Select>
                     {fieldError("session")}
                   </div>
                 )}

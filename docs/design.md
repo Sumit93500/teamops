@@ -492,6 +492,23 @@ RD1's tokens and Kit pieces only, on every route (`design/rd2.css`, imported aft
   status badge with its word and an icon, the empty and loading rows, phone cards with a rule between.
 - **Forms, dialogs, sign-in (RD2-C):** fields, errors, the step list, Confirm, toasts and the idle warning on the same tokens; text is never
   cut (it wraps, or keeps its one line with the whole text in the title); a month is shown as "Dec 2026".
+- **Dropdowns (addendum 3, `ui/Select.jsx` FieldSelect, exported by Kit as Select and used by Form, Controls and TableTools):** every
+  native select of the app is drawn through this one component. The real select stays, invisible over the pill, so its id, name,
+  label, required / disabled state, default, form value and onChange event are the browser's own (a test's selectOption still works).
+  The pill is 40 px with 12 px corners, an optional small label and a chevron that turns when open, the focus ring in `--tint`. The
+  panel is a portal on the page (above dialogs, never clipped by a table or a dialog), 14 px corners, 6 px padding, 36 px rows with
+  9 px corners; the chosen row in `--tint` with `--ac-ink` text and a tick, the active row on `--chip`; a search from 7 options (live,
+  "No matches"); it opens below and turns up when there is no room, and closes on an outside click, a page scroll or a resize. Keys:
+  Enter / Space / Down open, Up / Down / Home / End move, Enter picks, Esc closes and gives focus back, Tab closes, letters jump.
+  ARIA: the select is the combobox, the panel a listbox. Under 640 px it is a bottom sheet (a handle, the search on top, 44 px rows).
+  Date, time and number inputs keep the browser's own picker, only the box is rounded. No animation under reduced motion. There is no
+  multi-select in the app. design-ref/dropdown-light.png and dropdown-dark.png did not exist: the look follows the brief's words.
+- **Phone home order (addendum 4):** under 640 px every home with attendance reads greeting, then Your day (its Check in / Check out
+  button in the first screen at 390 x 844), then the rest; Your day's column is first in the DOM, and wider screens place it on the
+  right (from 1101 px) or under the main card (640 to 1100 px) with grid placement, so nothing is drawn twice. The Admin and HR
+  rhythm card is compact on the phone: the four tiles, a one-line insight (the headline; who is missing is one tap away), one Filters button for Today / Week and the filters, and the
+  arrivals chart behind "Show arrivals chart" (closed by default, kept per person in sessionStorage). Nova's button is smaller on the
+  phone, above the bottom bar, and hidden while a dialog, the menu's sheet or a dropdown sheet is open.
 
 ## RD2-D: the attendance punch rules (2026-12-31)
 

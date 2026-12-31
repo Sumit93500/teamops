@@ -178,6 +178,7 @@ read its shape in that module.
 | report-filters:<id> | `assets/js/data/reports.js` | storage.js |  |
 | report-views | `assets/js/data/report-views.js` | storage.js |  |
 | requisitions | `assets/js/data/engagement-common.js`, `assets/js/data/pay-inputs-store.js` | storage.js |  |
+| rhythm-chart:<id> | `app/src/ui/AdminHome.jsx` | literal |  |
 | rhythm:<id> | `app/src/ui/AdminHome.jsx` | literal |  |
 | salaries | `assets/js/data/payroll-store.js` | collection | { version, nextNum, records }; each of records: { id, userId, gross, effectiveFrom, regime } |
 | salary-proposals | `assets/js/data/payroll-store.js`, `assets/js/data/store.js` | collection |  |
@@ -217,6 +218,7 @@ read its shape in that module.
 |---|---|
 | officeos:<id> | `app/src/ui/tableFilters.js` |
 | officeos:nav-faded | `app/src/shell/navWide.js` |
+| officeos:rhythm-chart:<id> | `app/src/ui/AdminHome.jsx` |
 | officeos:rhythm:<id> | `app/src/ui/AdminHome.jsx` |
 | officeos:tabs:<id> | `app/src/data/hooks.js`, `app/src/shell/openTabs.js` |
 

@@ -2,7 +2,7 @@
    value): no hex here, the accent only through --ac / --act / --tint / --ac-ink, no per-module colours.
      1. the role homes (ui/RoleHome.jsx)                 2. light mode's touch of colour (the addendum; dark is unchanged)
      3. the sidebar's folding headings                   4. pages: the page header and the standard table (RD2-B)
-     5. forms, dialogs, toasts, sign-in (RD2-C) */
+     5. forms, dialogs, toasts, sign-in (RD2-C)          6. the field select (addendum 3: every select of the app) */
 
 /* ---------- 1. the role homes ---------- */
 .rd-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
@@ -65,16 +65,33 @@ a.rd-row__go:hover strong { color: var(--ac-ink); text-decoration: underline; }
   .rd-home .dh-panel { padding: 16px; }
   .rd-next .dh-tiles--grid, .rd-grid--mid .rd-next .dh-tiles--grid, .rd-home--hr > .rd-next .dh-tiles--grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rd-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* the phone's order (design-ref/phone-home-*): Your day, the shortcuts, Needs you, then the rest */
-  .rd-grid--emp > .rd-col { display: contents; }
-  .rd-grid--emp #your-day { order: 1; } .rd-grid--emp .rd-next { order: 2; } .rd-grid--emp #needs-you { order: 3; } .rd-grid--emp #home-requests { order: 4; }
-  .rd-grid--emp #home-wall { order: 5; } .rd-grid--emp #home-balances { order: 6; } .rd-grid--emp #home-holidays { order: 7; }
-  .rd-grid--emp > .rd-col > * { grid-column: 1 / -1; }
-  /* every role's top grid the same way: Your day, the shortcuts, Needs you, then the rest in their order (Today at work, the team, ...) */
-  .rd-grid--top > .rd-col { display: contents; }
-  .rd-grid--top > .rd-col > * { order: 10; grid-column: 1 / -1; }
-  .rd-grid--top > .rd-col > #your-day { order: 1; } .rd-grid--top > .rd-col > .rd-next { order: 2; } .rd-grid--top > .rd-col > #needs-you { order: 3; }
+  /* addendum 4: a phone shows the DOM order, nothing is reordered: the greeting, Your day (its column comes first in every home's top grid,
+     ui/AdminHome.jsx and ui/RoleHome.jsx), then the rest */
+  .rd-small { grid-template-columns: minmax(0, 1fr); }
+  .rd-small > #tile-week { order: 0; }
+  /* the Admin's Today's rhythm, compact: the four tiles and the one-line insight; Today / Week and the filters behind Filters; the arrivals
+     chart and the shift lanes behind "Show arrivals chart" (closed at first, remembered per person for the session) */
+  .rd-rhythm .rd-rhythm__filters, .rd-rhythm .rd-rhythm__chart-btn { display: inline-flex; }
+  .rd-rhythm__tools:not([data-open]) > :not(.rd-rhythm__filters) { display: none; }
+  .rd-rhythm__tools[data-open] { flex-basis: 100%; }
+  .rd-rhythm__chart-btn { margin: 10px 0 0 -6px; }
+  .rd-rhythm__chart:not([data-open]) > :not(.rd-alert):not(#arrivals-empty) { display: none; }
+  .rd-rhythm .rd-alert__more { display: none; }   /* one line on the phone: the headline; who is missing is one tap away */
+  /* Nova: smaller, above the bottom bar; hidden while a dialog, the menu's sheet or a select's sheet is open */
+  .nova-launch { transform: scale(0.72); transform-origin: bottom right; right: 10px; }
+  html.has-modal .nova-launch, html:has(#sidebar.is-open) .nova-launch, html:has(.ks-sheet) .nova-launch, html:has(.sel-sheet) .nova-launch { display: none; }
 }
+/* the desktop keeps its places: the main column left (8 of 12), Your day's column right (4), whatever the DOM order */
+@media (min-width: 1101px) {
+  .rd-grid--top > .rd-col--day { grid-column: 9 / span 4; grid-row: 1; }
+  .rd-grid--top > .rd-col--day ~ * { grid-column: 1 / span 8; grid-row: 1; }
+}
+/* 640 to 1100 px: stacked as before, the main card above Your day's column */
+@media (min-width: 640px) and (max-width: 1100px) {
+  .rd-grid--top > .rd-col--day ~ * { grid-row: 1; }
+  .rd-grid--top > .rd-col--day { grid-row: 2; }
+}
+.rd-rhythm__filters, .rd-rhythm__chart-btn { display: none; }
 
 /* ---------- 2. light mode: a little colour, all from the accent (rd1.css holds the tokens; dark keeps its values) ---------- */
 :root:not([data-theme="dark"]) .main { background: linear-gradient(180deg, var(--page-wash), transparent 320px) no-repeat; }
@@ -141,4 +158,71 @@ a.rd-row__go:hover strong { color: var(--ac-ink); text-decoration: underline; }
   .bbar__tab { gap: 2px; }
   .bbar__label { max-width: 72px; white-space: normal; overflow: visible; text-overflow: clip; text-align: center; font-size: 10px; line-height: 1; }
 }
+/* ---------- 6. the field select (addendum 3: ui/Select.jsx FieldSelect, Kit's Select). RD1 tokens only; the accent through --ac / --tint ---------- */
+/* the pill: 40 px, 12 px corners; the real native select lies over it, invisible, and takes the presses, the focus and the keys */
+.ks { position: relative; display: inline-flex; min-width: 0; max-width: 100%; vertical-align: middle; }
+span.ks.ks { min-height: 0; height: auto; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }   /* a caller's old .select / .input box classes stay for the layout only */
+.ks[hidden] { display: none; }
+.ks__box { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; height: 40px; padding: 0 12px 0 14px; border: 1px solid var(--ln); border-radius: 12px;
+  background: var(--card); color: var(--tx); font-size: 14px; line-height: 1.2; transition: border-color var(--rd-hover) ease, box-shadow var(--rd-hover) ease, background-color var(--rd-hover) ease; }
+.ks:hover:not(.is-disabled) .ks__box { border-color: var(--ctl); }
+.ks:focus-within .ks__box, .ks.is-open .ks__box { border-color: var(--ac); box-shadow: 0 0 0 3px var(--tint); }
+.ks.is-disabled .ks__box { background: var(--chip); color: var(--tx2); }
+.ks__icon { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--mut); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ks__label { flex: none; font-size: 12px; font-weight: 650; color: var(--tx2); }
+.ks__value { display: grid; flex: 1 1 auto; min-width: 0; }
+.ks__now, .ks__sizer > span { grid-area: 1 / 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
+.ks__now::before { content: attr(data-label); }   /* drawn, not written: the page's text keeps the select's own options once, as before */
+.ks__sizer { display: grid; grid-area: 1 / 1; visibility: hidden; height: 0; overflow: hidden; }   /* the pill is as wide as its longest option, as a select was */
+.ks__chevron { flex: none; width: 16px; height: 16px; margin-left: auto; fill: none; stroke: var(--tx2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--rd-hover) var(--rd-ease); }
+.ks.is-open .ks__chevron { transform: rotate(180deg); }
+.ks > select.ks__native { position: absolute !important; inset: 0 !important; z-index: 1; width: 100% !important; height: 100% !important; min-width: 0 !important; min-height: 0 !important; margin: 0 !important;
+  padding: 0 !important; border: 0 !important; opacity: 0 !important; appearance: none; background: none !important; box-shadow: none !important; font-size: 16px; cursor: pointer; }
+.ks > select.ks__native:disabled { cursor: not-allowed; }
+.ks > select.ks__native:focus { outline: none; }
+/* inside the older wrappers (Form's and the filter bar's .ds-control--select) the pill is the box: theirs draws nothing more */
+.ds-control--select:has(> .ks), .ds-control:has(> .ks) { min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.ds-control--select:has(> .ks)::after { content: none; }
+.ds-control--select:has(> .ks) > .ks, .ds-field .ks, .ap-row .ks { display: flex; width: 100%; }
+.ds-control--invalid > .ks .ks__box, .ks:has(> select[aria-invalid="true"]) .ks__box { border-color: var(--bad-ink); }
+
+/* the panel: on document.body, under (or over) the pill; over every dialog, sheet and bar (a select inside a dialog opens on top of it) */
+.ks-pop { position: fixed; z-index: calc(var(--z-modal, 200) + 200); display: flex; flex-direction: column; min-width: 200px; max-width: min(420px, calc(100vw - 16px)); padding: 6px; overflow: hidden;
+  border: 1px solid var(--ln); border-radius: 14px; background: var(--card); box-shadow: var(--sh), 0 18px 40px -24px color-mix(in srgb, var(--tx) 40%, transparent); color: var(--tx);
+  font-family: var(--ds-font, inherit); transform-origin: top center; animation: m-drop var(--dur-fast) var(--ease-out) both; }
+.ks-pop--up { transform-origin: bottom center; }
+.ks-pop.is-closing { animation: m-drop-out var(--dur-fast) var(--ease-in-out) both; }
+.ks-list { flex: 1 1 auto; min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; overscroll-behavior: contain; }
+.ks-list:focus { outline: none; }
+.ks-opt { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px; border-radius: 9px; font-size: 14px; color: var(--tx); cursor: pointer; }
+.ks-opt.is-active { background: var(--chip); }
+.ks-opt[aria-selected="true"] { background: var(--tint); color: var(--ac-ink); font-weight: 600; }
+.ks-opt__label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ks-opt__count { flex: none; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--tx2); }
+.ks-opt[aria-selected="true"] .ks-opt__count { color: var(--ac-ink); }
+.ks-opt__tick { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; visibility: hidden; }
+.ks-opt[aria-selected="true"] .ks-opt__tick { visibility: visible; }
+.ks-opt.is-disabled { color: var(--mut); cursor: not-allowed; }
+.ks-group { padding: 8px 10px 4px; font-size: 11px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tx2); }
+.ks-empty { padding: 10px; font-size: 13.5px; color: var(--tx2); }
+.ks-find { position: relative; flex: none; margin: 0 0 6px; }
+.ks-find__icon { position: absolute; left: 10px; top: 50%; width: 15px; height: 15px; margin-top: -7.5px; fill: none; stroke: var(--mut); stroke-width: 2; stroke-linecap: round; }
+.ks-find__input { width: 100%; height: 36px; padding: 0 10px 0 32px; border: 1px solid var(--ln); border-radius: 9px; background: var(--bg); color: var(--tx); font: inherit; font-size: 14px; }
+.ks-find__input:focus { outline: none; border-color: var(--ac); box-shadow: 0 0 0 3px var(--tint); }
+
+/* the phone: a bottom sheet */
+.ks-sheet { position: fixed; inset: 0; z-index: calc(var(--z-modal, 200) + 200); display: flex; flex-direction: column; justify-content: flex-end; }
+.ks-sheet__backdrop { position: absolute; inset: 0; background: color-mix(in srgb, var(--tx) 38%, transparent); animation: m-fade var(--dur-fast) var(--ease-out) both; }
+.ks-sheet__panel { position: relative; display: flex; flex-direction: column; max-height: 75vh; padding: 8px 12px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-radius: 18px 18px 0 0; background: var(--card); color: var(--tx); box-shadow: var(--sh); animation: m-rise var(--dur) var(--ease-out) both; }
+.ks-sheet.is-closing .ks-sheet__backdrop { animation: m-fade-out var(--dur-fast) var(--ease-in-out) both; }
+.ks-sheet.is-closing .ks-sheet__panel { animation: m-pop-out var(--dur-fast) var(--ease-in-out) both; }
+.ks-sheet__handle { align-self: center; width: 40px; height: 4px; margin: 2px 0 10px; border-radius: 4px; background: var(--ln); }
+.ks-sheet__title { margin: 0 4px 8px; font-size: 14px; font-weight: 650; color: var(--tx); }
+.ks-sheet .ks-find__input { height: 44px; }
+.ks-sheet .ks-opt { min-height: 44px; }
+
+/* the native date, time and number boxes: the same rounded look; the browser's own date popup stays */
+input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"], input[type="number"] { border-radius: 12px; }
+.ds-control:has(> input[type="date"]), .ds-control:has(> input[type="time"]), .ds-control:has(> input[type="number"]) { border-radius: 12px; }
 

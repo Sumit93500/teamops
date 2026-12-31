@@ -28,6 +28,7 @@ import { can } from "../../../assets/js/core/rbac.js";
 import "../design/todo2.css";
 import "../design/perf2.css";
 import { motionMs } from "../ui/motion.js";   // SD2
+import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 // FIN (D18): Done holds only what was completed; a cancelled task is not finished, so it has its own section
 export const SECTIONS = [["overdue", "Overdue"], ["today", "Today"], ["upcoming", "Upcoming"], ["nodate", "No date"], ["done", "Done"], ["cancelled", "Cancelled"]];
@@ -67,10 +68,10 @@ function QuickAdd() {
       <label className="visually-hidden" htmlFor="qa-due">Due date</label>
       <input className="tq__due ds-input" id="qa-due" type="date" value={f.dueDate} onChange={set("dueDate")} />
       <label className="visually-hidden" htmlFor="qa-kind">Kind</label>
-      <select className="tq__kind ds-input" id="qa-kind" value={f.kind} onChange={set("kind")}>
+      <Select className="tq__kind ds-input" id="qa-kind" value={f.kind} onChange={set("kind")}>
         <option value="personal">Personal</option>
         <option value="work">Work, for me</option>
-      </select>
+      </Select>
       <button type="submit" className="ds-btn ds-btn--primary" id="qa-add" disabled={!f.title.trim()}>Add</button>
       {error && <p className="tq__error" id="qa-error" role="alert">{error}</p>}
     </form>

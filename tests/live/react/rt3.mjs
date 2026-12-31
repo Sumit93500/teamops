@@ -298,8 +298,8 @@ if (ONLY.includes("O")) {
   const top = await spot();
   await p.t.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight)); await sleep(p.t, 300);
   const scrolled = await spot();
-  check("O1", "412 (RT4a): the Nova button floats at the bottom right (56 px, out of the top bar) over an 88 px band; scrolled to the end nothing to press is under it",
-    top.w === 56 && !top.inBar && top.right >= 8 && top.bottom >= 8 && top.band === "150px" /* RD1: 88 px + the phone's bottom bar (62); was 88px */ && !scrolled.inBar && scrolled.hit.length === 0, j({ top, scrolled }));
+  check("O1", "412 (RT4a): the Nova button floats at the bottom right (40 px on the phone, out of the top bar) over an 88 px band; scrolled to the end nothing to press is under it",
+    top.w === 40 /* RD2 (addendum 4): smaller on the phone; was 56 */ && !top.inBar && top.right >= 8 && top.bottom >= 8 && top.band === "150px" /* RD1: 88 px + the phone's bottom bar (62); was 88px */ && !scrolled.inBar && scrolled.hit.length === 0, j({ top, scrolled }));
   await p.t.click(".topbar__menu-toggle:visible, #bottom-more:visible" /* RD1: under 640 px the bottom bar's More opens the menu */); await sleep(p.t, 500);
   check("O2", "412: the drawer hides it while open", await p.t.evaluate(() => getComputedStyle(document.querySelector(".nova-launch")).visibility === "hidden"));
   await SHOT(p.t, "o-nova-412"); await p.ctx.close();

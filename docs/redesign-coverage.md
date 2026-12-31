@@ -8,6 +8,12 @@ Statuses: **todo**, **done**, **exempt** (with the reason), **not done** (with t
 
 Counts: done 123, exempt 4 (of 127).
 
+Addendum 3 (the field select, ui/Select.jsx, Kit's Select): native select count before = 50, after = 0 (the one left is the Select
+component's own, under its pill).
+
+Addendum 4 (the phone home order): on every role's home with attendance, Your day is the first card after the greeting at 390 x 844 (DOM order =
+what a phone shows), Check in / Check out in the first screen; the Admin's Today's rhythm compact on a phone; Nova smaller, above the bar.
+
 | route | page | area | status | notes |
 |---|---|---|---|---|
 | `/` | Home | - | exempt (a redirect to the role's landing page; nothing drawn) |  |

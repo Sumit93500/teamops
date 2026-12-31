@@ -40,6 +40,7 @@ import { useVoiceInput, useSpeaking, speak, stopSpeaking, replyWords, synth, pic
 import NovaMark from "./NovaMark.jsx";   // RT4a
 import { useVoicePrefs, setVoicePrefs, LANGS, noticeSeen, markNoticeSeen } from "./voicePrefs.js";   // FX1
 import "../design/nova.css";
+import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 const CLOSE = "M6 6l12 12M18 6L6 18";
 const SEND = "M5 12h13M12 5l7 7-7 7";
@@ -343,7 +344,7 @@ export default function Nova() {
               {micShown && <label className="nova-vset__row"><input type="checkbox" id="nova-send-on-stop" checked={prefs.sendOnStop} onChange={(e) => setVoicePrefs(userId, { sendOnStop: e.target.checked })} />Send when I stop speaking</label>}
               {(micShown || canListen) && (
                 <label className="nova-vset__row nova-vset__row--field" htmlFor="nova-voice-lang">Voice language
-                  <select id="nova-voice-lang" className="nova-select" value={prefs.lang} onChange={(e) => setVoicePrefs(userId, { lang: e.target.value })}>{LANGS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+                  <Select id="nova-voice-lang" className="nova-select" value={prefs.lang} onChange={(e) => setVoicePrefs(userId, { lang: e.target.value })}>{LANGS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>
                 </label>
               )}
               {!voice.supported && <p className="nova-vset__note" id="nova-voice-no-mic">This browser can't turn speech into text, so the microphone is hidden.{synth() ? " Listen still works here." : ""}</p>}

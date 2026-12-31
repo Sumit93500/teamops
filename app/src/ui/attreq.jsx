@@ -24,6 +24,7 @@ import { useToast } from "./Toast.jsx";
 import { ICONS } from "../../../assets/js/ui/icons.js";
 import { sessionChoices } from "../ui/sessionsList.js";   // CI2: which check-in a fix is for
 import { StatusPill } from "../components/StatusPill.jsx";
+import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 const fieldError = (error, field, id) => (error?.field === field ? <span className="form-error" id={`${id}-error`}>{error.message}</span> : null);
 const described = (error, field, id) => (error?.field === field ? `${id}-error` : undefined);
@@ -63,18 +64,18 @@ export function DayFixDialog({ open, onClose, initial = {} }) {
           </div>
           <div className="form-field">
             <label className="form-label form-label--required" htmlFor="fix-kind">What went wrong?</label>
-            <select className="select" id="fix-kind" value={f.kind} onChange={set("kind")} aria-describedby={described(error, "kind", "fix-kind")}>
+            <Select className="select" id="fix-kind" value={f.kind} onChange={set("kind")} aria-describedby={described(error, "kind", "fix-kind")}>
               <option value="">Select</option>
               {DAY_FIX_KINDS.map((k) => <option key={k} value={k}>{KIND_WORDS[k]}</option>)}
-            </select>
+            </Select>
             {fieldError(error, "kind", "fix-kind")}
           </div>
           {which.length > 1 && (
             <div className="form-field">
               <label className="form-label form-label--required" htmlFor="fix-session">Which check-in?</label>
-              <select className="select" id="fix-session" value={f.session} onChange={set("session")} aria-describedby={described(error, "session", "fix-session")}>
+              <Select className="select" id="fix-session" value={f.session} onChange={set("session")} aria-describedby={described(error, "session", "fix-session")}>
                 {which.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-              </select>
+              </Select>
               {fieldError(error, "session", "fix-session")}
             </div>
           )}
@@ -143,19 +144,19 @@ export function ShiftChangeDialog({ open, onClose }) {
           {f.type === "change" ? (
             <div className="form-field">
               <label className="form-label form-label--required" htmlFor="sc-shift">Shift</label>
-              <select className="select" id="sc-shift" value={f.shiftId} onChange={set("shiftId")} aria-describedby={described(error, "shiftId", "sc-shift")}>
+              <Select className="select" id="sc-shift" value={f.shiftId} onChange={set("shiftId")} aria-describedby={described(error, "shiftId", "sc-shift")}>
                 <option value="">Select</option>
                 {getShifts().map((s) => <option key={s.id} value={s.id}>{`${s.name}, ${clockWords(s.start)} to ${clockWords(s.end)}`}</option>)}
-              </select>
+              </Select>
               {fieldError(error, "shiftId", "sc-shift")}
             </div>
           ) : (
             <div className="form-field">
               <label className="form-label form-label--required" htmlFor="sc-mate">Teammate</label>
-              <select className="select" id="sc-mate" value={f.colleagueId} onChange={set("colleagueId")} aria-describedby={described(error, "colleagueId", "sc-mate") ?? "sc-mate-hint"}>
+              <Select className="select" id="sc-mate" value={f.colleagueId} onChange={set("colleagueId")} aria-describedby={described(error, "colleagueId", "sc-mate") ?? "sc-mate-hint"}>
                 <option value="">{mates.length ? "Select" : "No teammates"}</option>
                 {mates.map((u) => <option key={u.id} value={u.id}>{f.date ? `${u.name}, on ${getShift(shiftIdOn(u.id, f.date))?.name ?? "their shift"}` : u.name}</option>)}
-              </select>
+              </Select>
               <span className="form-hint" id="sc-mate-hint">They agree first; you then work each other's shift that day.</span>
               {fieldError(error, "colleagueId", "sc-mate")}
             </div>

@@ -130,7 +130,7 @@ if (ONLY.includes("L")) {
   await a.t.click('button:has-text("Send request")'); await settle(a.t); await a.t.click("[data-confirm-ok]"); await settle(a.t, 1800);
   const rec = await a.t.evaluate(() => JSON.parse(localStorage.getItem("officeos:leave-requests")).records.find((r) => r.userId === "EMP-1017" && r.from === "2026-12-14"));
   check("L3", "Apply anyway: stored under the policy with 2 days of loss of pay", rec?.underPolicy === true && rec.lopDays === 2, j(rec));
-  const store = await a.t.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith("officeos:") && k !== "officeos:session").map((k) => [k, JSON.parse(localStorage.getItem(k))])));
+  const store = await a.t.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith("officeos:") && k !== "officeos:session" && k !== "officeos:last-activity" /* RD2 (RD1's setup rule): an old last-activity signs the next context out */).map((k) => [k, JSON.parse(localStorage.getItem(k))])));
   await a.ctx.close();
   const h = await open("hr", "leave/leave-approvals.html", { store });
   const row = (await all(h.t, "main table tbody tr")).find((r) => /Ananya Iyer/.test(r) && /Sick leave/.test(r));
@@ -158,7 +158,7 @@ if (ONLY.includes("D")) {
   check("D3", "the module's checks in words under the field", /whole rupees/.test(await txt(e.t, "#my-rent-error") ?? ""));
   await e.t.fill("#my-rent", "20000"); await e.t.click("#my-submit"); await settle(e.t, 500);
   check("D4", "Submit: Submitted; the old regime applies", /Submitted/.test(await txt(e.t, "#my-declaration-status") ?? "") && /the old regime/.test(await txt(e.t, "#my-declaration-status") ?? ""));
-  const store = await e.t.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith("officeos:") && k !== "officeos:session").map((k) => [k, JSON.parse(localStorage.getItem(k))])));
+  const store = await e.t.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith("officeos:") && k !== "officeos:session" && k !== "officeos:last-activity" /* RD2 (RD1's setup rule): an old last-activity signs the next context out */).map((k) => [k, JSON.parse(localStorage.getItem(k))])));
   await e.ctx.close();
   const f = await open("fin", "finance/tax-deductions.html", { store });
   const r = (await all(f.t, "#declarations-review tbody tr")).find((x) => x.startsWith("Arjun Kapoor"));
@@ -169,7 +169,7 @@ if (ONLY.includes("D")) {
   check("D7", "locked: the row says Verified and locked, with Unlock", /Verified and locked/.test((await all(f.t, "#declarations-review tbody tr")).find((x) => x.startsWith("Arjun Kapoor"))) && (await f.t.locator('[data-unlock-decl="EMP-1105"]').count()) === 1);
   await f.t.fill("#decl-cutoff", "2027-01-31"); await f.t.click("#decl-cutoff-save"); await settle(f.t, 500);
   check("D8", "the cutoff saves", /close after 31 Jan 2027/.test(await txt(f.t, ".toast-container") ?? ""));
-  const after = await f.t.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith("officeos:") && k !== "officeos:session").map((k) => [k, JSON.parse(localStorage.getItem(k))])));
+  const after = await f.t.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith("officeos:") && k !== "officeos:session" && k !== "officeos:last-activity" /* RD2 (RD1's setup rule): an old last-activity signs the next context out */).map((k) => [k, JSON.parse(localStorage.getItem(k))])));
   await f.ctx.close();
   const e2 = await open("emp", "payroll/payslips.html", { store: after });
   check("D9", "the employee sees it locked, with the note to ask Finance, and no form", (await txt(e2.t, "#my-declaration-locked")) === "Your declaration is verified and locked. To change it, ask Finance." && (await e2.t.locator("#my-submit").count()) === 0 && /31 Jan 2027/.test(await txt(e2.t, "#my-declaration-status") ?? ""));

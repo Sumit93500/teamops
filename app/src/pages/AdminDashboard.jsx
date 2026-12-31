@@ -52,6 +52,7 @@ import { withSessions } from "../ui/sessionsList.js";   // CI2: a day's sessions
 import { tripDetails, advanceDetails } from "../ui/travel.jsx";   // TE1
 import { exitTitle, exitDetails, withdrawalTitle, withdrawalDetails, taskTitle, taskDetails } from "../ui/exitflow.jsx";   // OX1
 import DashFrame from "../ui/DashFrame.jsx";   // SD1: the shared dashboard (TD1's My tasks card is now its tiles and attention list)
+import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 csvColumns("admin-dashboard-attendance", { Employee: { split: "Work email" } });   // Round Data export part 2
 
@@ -292,10 +293,10 @@ export default function AdminDashboard() {
                   <input className="input input--sm input--search" id="admin-search" type="search" placeholder="Search employees" aria-label="Search employees" data-table-filter="off"
                     value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
                 </div>
-                <select className="select select--sm" id="admin-dept" aria-label="Filter by department" value={dept} onChange={(e) => { setDept(e.target.value); setPage(1); }}>
+                <Select className="select select--sm" id="admin-dept" aria-label="Filter by department" value={dept} onChange={(e) => { setDept(e.target.value); setPage(1); }}>
                   <option value="">All departments</option>
                   {d.departments.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}
-                </select>
+                </Select>
               </div>
             </div>
             <div className="table-wrap">

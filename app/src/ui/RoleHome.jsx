@@ -300,8 +300,8 @@ export default function RoleHome({ kind, actions, plan, c, cel, burst }) {
       {variant === "manager" && (
         <>
           <div className="rd-grid rd-grid--top m-stagger">
+            <div className="rd-col rd-col--day"><YourDay userId={userId} tick={tick} />{tiles}<NotInYet userId={userId} tick={tick} /></div>{/* RD2 (addendum 4): first, for the phone */}
             <div className="rd-col rd-col--wide"><CardOpen to={pageUrl(TEAM)} label="Team attendance"><TeamToday taskOverdue={c.tasks?.team?.overdue ?? 0} /></CardOpen>{needs}</div>
-            <div className="rd-col"><YourDay userId={userId} tick={tick} />{tiles}<NotInYet userId={userId} tick={tick} /></div>
           </div>
           <div className="rd-grid rd-grid--three m-stagger">
             <OneOnOnes userId={userId} today={today} />
@@ -317,8 +317,8 @@ export default function RoleHome({ kind, actions, plan, c, cel, burst }) {
       {variant === "hr" && (
         <>
           <div className="rd-grid rd-grid--top m-stagger">
+            <div className="rd-col rd-col--day"><YourDay userId={userId} tick={tick} /><NotInYet userId={userId} tick={tick} /></div>{/* RD2 (addendum 4): first, for the phone */}
             <Rhythm userId={userId} tick={tick} />
-            <div className="rd-col"><YourDay userId={userId} tick={tick} /><NotInYet userId={userId} tick={tick} /></div>
           </div>
           <div className="rd-grid rd-grid--mid m-stagger">
             {needs}
@@ -330,8 +330,8 @@ export default function RoleHome({ kind, actions, plan, c, cel, burst }) {
       {variant === "fin" && (
         <>
           <div className="rd-grid rd-grid--top m-stagger">
+            <div className="rd-col rd-col--day"><YourDay userId={userId} tick={tick} /><Tally /></div>{/* RD2 (addendum 4): first, for the phone */}
             <div className="rd-col rd-col--wide"><Claims userId={userId} role={role} /><PayrollAndStock userId={userId} today={today} show={{ pay: true, low: false }} /></div>
-            <div className="rd-col"><YourDay userId={userId} tick={tick} /><Tally /></div>
           </div>
           <div className="rd-grid rd-grid--mid m-stagger">{needs}{tiles ? <div className="rd-col rd-col--side">{tiles}</div> : null}</div>
         </>
@@ -339,8 +339,8 @@ export default function RoleHome({ kind, actions, plan, c, cel, burst }) {
       {variant === "it" && (
         <>
           <div className="rd-grid rd-grid--top m-stagger">
+            <div className="rd-col rd-col--day"><YourDay userId={userId} tick={tick} />{tiles}<Access c={c} /></div>{/* RD2 (addendum 4): first, for the phone */}
             <div className="rd-col rd-col--wide"><ItRequests c={c} /><Assets userId={userId} /><PayrollAndStock userId={userId} today={today} show={{ pay: false, low: true }} /></div>
-            <div className="rd-col"><YourDay userId={userId} tick={tick} />{tiles}<Access c={c} /></div>
           </div>
           <div className="rd-grid rd-grid--emp m-stagger">
             <div className="rd-col rd-quickcol">{needs}<MyPending userId={userId} tick={tick} /><Balances userId={userId} today={today} /></div>

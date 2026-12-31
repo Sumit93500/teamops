@@ -22,6 +22,7 @@ import { DateRange } from "../components/Controls.jsx";
 import { EmptyState, NO_DATA } from "../components/Basics.jsx";
 import "../design/shifts.css";
 import "../design/visits.css";   // CV1
+import { Select as KitSelect } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 export const MOON = "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z";
 export const SUN = "M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4";
@@ -235,7 +236,7 @@ export function AssignShiftModal({ open, onClose, userIds = null }) {
               <span className="ds-field__label ds-field__label--required" id="assign-people-label">People</span>
               <div className="assign-people__tools">
                 <div className="ds-control"><input aria-label="Search people" placeholder="Search by name" value={f.q} onChange={set("q")} /></div>
-                <div className="ds-control ds-control--select"><select aria-label="Department" value={f.dept} onChange={set("dept")}><option value="">All departments</option>{depts.map((d) => <option key={d.code} value={d.code}>{d.name}</option>)}</select></div>
+                <div className="ds-control ds-control--select"><KitSelect aria-label="Department" value={f.dept} onChange={set("dept")}><option value="">All departments</option>{depts.map((d) => <option key={d.code} value={d.code}>{d.name}</option>)}</KitSelect></div>
                 <button className="ds-btn ds-btn--sm" type="button" onClick={() => setF((s) => ({ ...s, picked: [...new Set([...s.picked, ...list.map((u) => u.id)])] }))}>Select all shown</button>
                 {f.picked.length > 0 && <button className="ds-btn ds-btn--sm ds-btn--ghost" type="button" onClick={() => setF((s) => ({ ...s, picked: [] }))}>Clear</button>}
               </div>

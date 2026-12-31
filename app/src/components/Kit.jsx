@@ -10,7 +10,7 @@
 //   Sparkline      a 7-point line; a missing day is a gap, never a zero
 //   Popover        a small panel on hover, keyboard focus and a tap; Esc closes
 //   EmptyState     a calm line and the next step;  Skeleton: the loading shape
-//   Select         a labelled native select styled as a pill (keyboard and screen readers as any select)
+//   Select         RD2 (addendum 3): the field select (ui/Select.jsx FieldSelect): every select of the app; the native one lies under it
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { TileLink, tileTarget } from "./TileLink.jsx";
@@ -138,14 +138,6 @@ export function EmptyState({ title, text, id }) {
 }
 export const Skeleton = ({ lines = 3 }) => <div className="rd-skel" aria-hidden="true">{Array.from({ length: lines }, (_, i) => <i key={i} />)}</div>;
 
-export function Select({ id, label, value, onChange, options, allLabel }) {
-  return (
-    <label className="rd-select">
-      <span className="visually-hidden">{label}</span>
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">{allLabel}</option>
-        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
-    </label>
-  );
-}
+// RD2 (addendum 3): the one shared Select is the field select (ui/Select.jsx): a native select's props and children (or options + allLabel),
+// a label inside the pill, search from 7 options, a bottom sheet on a phone. The real native select stays under it for forms, labels and tests.
+export { FieldSelect as Select } from "../ui/Select.jsx";

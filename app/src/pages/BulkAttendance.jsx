@@ -19,6 +19,7 @@ import { BULK_ATTENDANCE } from "../routes.js";
 import { mayOpenAttPage } from "../shell/attendanceAccess.js";
 import { useToast } from "../ui/Toast.jsx";
 import "../design/at1.css";
+import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 const MARK_WORDS = { present: "present", absent: "absent", leave: "on leave" };
 const RANK = { mark: 0, refused: 1, same: 2 };
@@ -103,9 +104,9 @@ function Content() {
             {f.mark === "leave" && (
               <div className="form-field">
                 <label className="form-label form-label--required" htmlFor="bk-type">Leave type</label>
-                <select className="select" id="bk-type" value={f.leaveType} onChange={set("leaveType")}>
+                <Select className="select" id="bk-type" value={f.leaveType} onChange={set("leaveType")}>
                   {BULK_LEAVE_TYPES.map((t) => <option key={t} value={t}>{LEAVE_POLICY[t].label}</option>)}
-                </select>
+                </Select>
                 {err("leaveType", "bk-type")}
               </div>
             )}
@@ -114,16 +115,16 @@ function Content() {
             <legend className="form-label form-label--required">Who</legend>
             <Segmented label="Choose people by" value={f.who} onChange={set("who")} options={[{ value: "department", label: "Department" }, { value: "office", label: "Office" }, { value: "people", label: "People" }]} />
             {f.who === "department" && (
-              <select className="select bk-pick" id="bk-dept" aria-label="Department" value={f.department} onChange={set("department")}>
+              <Select className="select bk-pick" id="bk-dept" aria-label="Department" value={f.department} onChange={set("department")}>
                 <option value="">Choose a department</option>
                 {getAllDepartments().map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}
-              </select>
+              </Select>
             )}
             {f.who === "office" && (
-              <select className="select bk-pick" id="bk-office" aria-label="Office" value={f.office} onChange={set("office")}>
+              <Select className="select bk-pick" id="bk-office" aria-label="Office" value={f.office} onChange={set("office")}>
                 <option value="">Choose an office</option>
                 {getOffices().map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-              </select>
+              </Select>
             )}
             {f.who === "people" && (
               <div className="bk-people">

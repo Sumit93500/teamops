@@ -190,7 +190,8 @@ if (ONLY.includes("G")) {
   const near = (a, b) => Math.abs(a - b) <= 2;
   check("G5", "768 (RD2): hello, then the team beside Needs you, then Your day beside Do next, then announcements", o768.tops[0] < o768.tops[4] && near(o768.tops[3], o768.tops[4]) && o768.tops[4] < o768.tops[1]
     && near(o768.tops[1], o768.tops[2]) && o768.tops[2] < o768.tops[5] && near(o768.lefts[0], o768.lefts[2]) && near(o768.lefts[2], o768.lefts[3]) && o768.lefts[1] > o768.lefts[2] + 100, j(o768));
-  check("G6", "412 (RD2, design-ref/phone-home-*): one column in priority order (hello, Your day, Do next, Needs you, the team, announcements)", new Set(o412.lefts).size === 1 && o412.tops.every((v, i, a) => i === 0 || v > a[i - 1]), j(o412));
+  const p412 = [0, 1, 2, 4, 3, 5].map((i) => o412.tops[i]);   // RD2 (addendum 4): the phone follows the DOM (the team before Needs you, as on wider screens); was hello, Your day, Do next, Needs you, the team
+  check("G6", "412 (RD2, design-ref/phone-home-*): one column in DOM order (hello, Your day, Do next, the team, Needs you, announcements)", new Set(o412.lefts).size === 1 && p412.every((v, i, a) => i === 0 || v > a[i - 1]), j(o412));
 }
 
 // ---------- K ----------

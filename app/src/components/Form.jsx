@@ -1,11 +1,12 @@
 // The design system's form pieces (L1), drawn by design/forms.css from the tokens. Native elements, so the keyboard,
 // screen readers and phones behave as usual; each field's label names its control, its hint and error describe it.
 //   Field      a label, the control (children), an optional hint and error; required marks the label
-//   Input      <input> in a .ds-control; Select <select> in one (options: [value, label] or strings); TextArea
+//   Input      <input> in a .ds-control; Select: the field select in one (RD2 addendum 3; options: [value, label] or strings); TextArea
 //   Switch     a checkbox drawn as a switch, its label beside it
 //   Kv         a definition list: [[term, value, { muted }], ...]
 //   Person     initials, a name (a link when `to` is given) and a line under it
 import { useState } from "react";   // RT3: PersonSub
+import { FieldSelect } from "../ui/Select.jsx";   // RD2 (addendum 3): the one field select
 import { Link } from "react-router-dom";
 import "../design/forms.css";
 
@@ -33,10 +34,10 @@ export function Input({ id, hint, error, ...props }) {
 export function Select({ id, options, placeholder, hint, error, ...props }) {
   return (
     <div className={`ds-control ds-control--select${error ? " ds-control--invalid" : ""}`}>
-      <select id={id} aria-invalid={error ? "true" : undefined} aria-describedby={described(id, hint, error)} {...props}>
+      <FieldSelect id={id} aria-invalid={error ? "true" : undefined} aria-describedby={described(id, hint, error)} {...props}>{/* RD2 (addendum 3) */}
         {placeholder != null && <option value="">{placeholder}</option>}
         {options.map((o) => (Array.isArray(o) ? <option key={o[0]} value={o[0]}>{o[1]}</option> : <option key={o} value={o}>{o}</option>))}
-      </select>
+      </FieldSelect>
     </div>
   );
 }

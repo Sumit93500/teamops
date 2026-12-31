@@ -21,6 +21,7 @@ import { Link } from "react-router-dom";
 import "../design/places.css";
 import { StatusPill } from "../components/StatusPill.jsx";
 import Table from "../components/Table.jsx";   // Round B: Your requests on the shared Table
+import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 const TEMP_WORDS = { pending: "Waiting for your manager", approved: "Approved: saved at your first check-in there", saved: "Approved and saved", voided: "Location rejected by HR: ask for a change", declined: "Not approved", cancelled: "Cancelled" };
 const dates = (p) => (p.from === p.to ? formatDay(p.from) : `${formatDay(p.from)} to ${formatDay(p.to)}`);
@@ -43,9 +44,9 @@ function ChangeForm({ places }) {
       {places.length === 0 ? <p className="text-muted" id="pc-none">No saved place to change yet. A place is saved the first time you check in there.</p> : (
         <form noValidate onSubmit={send} className="form">
           <div className="form-field"><label className="form-label form-label--required" htmlFor="pc-place">Place</label>
-            <select className="select" id="pc-place" value={chosen} onChange={(e) => { setPlaceId(e.target.value); setError(null); }} aria-describedby={error?.field === "placeId" ? "pc-place-error" : undefined}>
+            <Select className="select" id="pc-place" value={chosen} onChange={(e) => { setPlaceId(e.target.value); setError(null); }} aria-describedby={error?.field === "placeId" ? "pc-place-error" : undefined}>
               {places.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-            </select>
+            </Select>
             {error?.field === "placeId" && <span className="form-error" id="pc-place-error">{error.error}</span>}</div>
           <div className="form-field"><label className="form-label form-label--required" htmlFor="pc-reason">Reason</label>
             <textarea className="textarea" id="pc-reason" maxLength={300} placeholder="e.g. I moved house" value={reason} onChange={(e) => { setReason(e.target.value); setError(null); }} aria-describedby={error?.field === "reason" ? "pc-reason-error" : "pc-reason-hint"} />

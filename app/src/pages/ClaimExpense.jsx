@@ -27,6 +27,7 @@ import { useData, useSession, useCan } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { pageUrl } from "../routes.js";
 import { returnTo } from "../shell/backNav.js";   // RT2: after a save, back to where the person came from (replacing the form)
+import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 const PAGE = "requests/claim-expense.html";
 const FIELD_ID = { category: "expense-category", amount: "expense-amount", date: "expense-date", reason: "expense-reason" };
@@ -135,10 +136,10 @@ export default function ClaimExpense() {
             <div className="form-grid">
               <div className="form-field" hidden={mileage || fuel || undefined}>
                 <label className="form-label form-label--required" htmlFor="expense-category">Category</label>
-                <select className="select" id="expense-category" name="category" value={form.category} onChange={set("category")} aria-describedby={described("category")}>
+                <Select className="select" id="expense-category" name="category" value={form.category} onChange={set("category")} aria-describedby={described("category")}>
                   <option value="">Choose a category</option>
                   {CATEGORY_KEYS.map((k) => <option key={k} value={k}>{categoryLabel(k)}</option>)}
-                </select>
+                </Select>
                 {err("category")}
               </div>
               <div className="form-field" hidden={mileage || undefined}>

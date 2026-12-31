@@ -18,6 +18,7 @@ import { Badge } from "../components/Basics.jsx";
 import { useData, useCan } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { pageUrl } from "../routes.js";
+import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 const PAGE = "leave/holidays.html";
 const pad = (n) => String(n).padStart(2, "0");
@@ -114,10 +115,10 @@ export default function Holidays() {
           <p className="page-header__subtitle">{`Company holiday calendar for ${year}`}</p>
         </div>
         <div className="page-header__actions">
-          <select className="select select--sm" aria-label="Choose year" value={String(year)}
+          <Select className="select select--sm" aria-label="Choose year" value={String(year)}
             onChange={(e) => { const y = Number(e.target.value); setView([y, defaultMonth(d.all, y, thisYear)]); }}>
             {years.map((y) => <option key={y} value={String(y)}>{String(y)}</option>)}
-          </select>
+          </Select>
           <button className="btn btn--primary" type="button" data-permission="holidays:manage" hidden={!canManage || undefined} onClick={open}>
             <Icon d="M12 5v14M5 12h14" />{" "}Add holiday
           </button>
@@ -186,9 +187,9 @@ export default function Holidays() {
                 </div>
                 <div className="form-field">
                   <label className="form-label form-label--required" htmlFor="holiday-kind">Kind</label>
-                  <select className="select" id="holiday-kind" required value={modal.kind} onChange={set("kind")} aria-describedby={described("kind")}>
+                  <Select className="select" id="holiday-kind" required value={modal.kind} onChange={set("kind")} aria-describedby={described("kind")}>
                     <option value="">Select</option><option value="national">National</option><option value="company">Company</option><option value="optional">Optional</option>
-                  </select>
+                  </Select>
                   {fieldError("kind")}
                 </div>
                 <div className="form-field form-field--full">

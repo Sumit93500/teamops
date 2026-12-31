@@ -52,4 +52,8 @@ layout: each role has its own (docs/design.md RD2).
 the year of a work anniversary (never shown), a separate "access request" kind (the IT request types stand for it).
 
 **Not in the spec folder:** design-ref/light-with-colour.png (named by addendum 1) was missing; light mode's colour follows the brief's
-words, all mixed from the accent.
+words, all mixed from the accent. design-ref/dropdown-light.png and dropdown-dark.png (named by addendum 3) were missing too; the
+dropdown follows the brief's measures.
+
+**Addenda 3 and 4:** every native select (50 before, 0 after) is drawn by one component, FieldSelect in `ui/Select.jsx`; on the phone
+every home with attendance reads greeting, Your day, then the rest (docs/design.md RD2).

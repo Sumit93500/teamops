@@ -1,4 +1,4 @@
-// RD2: the redesign on every other page. usage: node rd2.mjs <app dist> <repo root> <shots dir>   [ONLY=VAHSCTFDMW] [PORT=9964]
+// RD2: the redesign on every other page. usage: node rd2.mjs <app dist> <repo root> <shots dir>   [ONLY=VAHSCTFDMWPK] [PORT=9964]
 //   V  the coverage file (docs/redesign-coverage.md): every route of the router listed once, with a valid status; the sweep's summary
 //   A  the role homes (ui/RoleHome.jsx): Employee, Manager, IT, HR, Finance each draw their own layout from real data, no console errors
 //   H  tile clickability, the role matrix: every link on a home opens for that role; a tile is a link only where the role may open it
@@ -9,6 +9,8 @@
 //   D  dialogs: a destructive confirm, the idle warning                                 (RD2-C)
 //   M  months shown as "Dec 2026", never "2026-12"                                      (RD2-C)
 //   W  the sweep's summary (test-artifacts/rd2/summary.json): nothing flagged           (the sweep)
+//   P  the phone home order at 390 x 844 (addendum 4): Check in / out in the first screen, Your day first, the compact rhythm, Nova clear
+//   K  the field select (addendum 3): no native select left, open / close, keys, type-ahead, search, tick, forms, flip up, dialog, table, sheet, contrast
 import path from "node:path";
 import fs from "node:fs";
 import { createRequire } from "node:module";
@@ -17,7 +19,7 @@ import { spawn } from "node:child_process";
 const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, "$1"));
 const EDGE = path.join(HERE, "..", "edge");
 const [DIST, ROOT, SHOTS] = process.argv.slice(2);
-const ONLY = process.env.ONLY ?? "VAHSCTFDMW";
+const ONLY = process.env.ONLY ?? "VAHSCTFDMWPK";
 const PORT = process.env.PORT ?? "9964";
 const urlOf = (root, p) => new URL("file:///" + path.resolve(root, p).replace(/\\/g, "/")).href;
 let passed = 0, failed = 0;
@@ -43,7 +45,7 @@ if (ONLY.includes("V")) {
   check("V3", "every status is todo, done, exempt (why) or not done (why)", bad.length === 0, j(bad.slice(0, 5)));
 }
 
-if (!/[AHSCTFDMW]/.test(ONLY)) { console.log(`\npassed ${passed}, failed ${failed}`); process.exit(failed ? 1 : 0); }
+if (!/[AHSCTFDMWPK]/.test(ONLY)) { console.log(`\npassed ${passed}, failed ${failed}`); process.exit(failed ? 1 : 0); }
 const { chromium } = createRequire(path.join(EDGE, "x.js"))("playwright-core");
 const { useLocalFonts } = await import(urlOf(EDGE, "lib/local-fonts.mjs"));
 const { SWATCHES } = await import(urlOf(ROOT, "app/src/design/accent.js"));
@@ -243,6 +245,216 @@ if (ONLY.includes("C")) {
   const nameDark = await d.t.evaluate(() => getComputedStyle(document.querySelector("#dash-greeting .rd-hello__name, #dash-greeting")).color);
   check("C4", "dark: the greeting's name is the text colour, not the accent", nameDark === "rgb(238, 241, 246)", nameDark);
   await d.ctx.close();
+}
+
+// ---------------------------------------------------------------- P. the phone home order (addendum 4) ----------------------------------------------------------------
+if (ONLY.includes("P")) {
+  console.log("\n--- P. Phone home order (390 x 844) ---");
+  for (const theme of ["light", "dark"]) for (const who of ["admin", "hr", "mgr", "fin", "it", "emp"]) {
+    const n = await make(who, { width: 390, height: 844, theme });
+    await go(n, HOME[who], 1100);
+    const g = await n.t.evaluate(() => {
+      const r = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left), right: Math.round(b.right) }; };
+      const btn = document.querySelector("#check-in-btn, #check-out-btn");
+      const bar = document.getElementById("bottom-bar");
+      const hello = document.getElementById("dash-hello");
+      const cards = [...document.querySelectorAll("#rd-home .rd-card, #rd-home .dh-panel")].filter((c) => c.offsetParent !== null && !hello?.contains(c));
+      const byTop = [...cards].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+      const fab = document.getElementById("nova-open");
+      return { scrollY: Math.round(window.scrollY), btn: r(btn), btnId: btn?.id ?? null, bar: r(bar), firstDom: cards[0]?.id ?? null, firstSeen: byTop[0]?.id ?? null, fab: r(fab), fabShown: Boolean(fab && fab.offsetParent !== null),
+        over: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+    });
+    const tag = `${who}.${theme}`;
+    const bottomLimit = g.bar ? g.bar.top : 844;
+    check(`P1.${tag}`, `${who} ${theme}: the Check in / Check out button is in the first screen at 390 x 844, above the bottom bar, without scrolling`, g.scrollY === 0 && g.btn && g.btn.top >= 0 && g.btn.bottom <= bottomLimit, j({ btn: g.btn, id: g.btnId, bar: g.bar, scrollY: g.scrollY }));
+    check(`P2.${tag}`, `${who} ${theme}: Your day is the first card after the greeting, in the DOM and on the screen (no reordering)`, g.firstDom === "your-day" && g.firstSeen === "your-day", j([g.firstDom, g.firstSeen]));
+    const overlap = (a, b) => a && b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    check(`P3.${tag}`, `${who} ${theme}: Nova's button sits above the bottom bar and does not cover the Check in / Check out button`, !overlap(g.fab, g.btn) && (!g.fab || !g.bar || g.fab.bottom <= g.bar.top), j({ fab: g.fab, btn: g.btn, bar: g.bar }));
+    check(`P4.${tag}`, `${who} ${theme}: no sideways scroll`, g.over <= 0, g.over);
+    if (theme === "light") await shot(n, `p-home-${who}-390-${theme}`);
+    if (who === "admin" || who === "hr") {
+      const c0 = await n.t.evaluate(() => { const b = document.getElementById("rhythm-chart-toggle"); const chart = document.querySelector("#rhythm-chart .rd-chart, #rhythm-chart svg, #rhythm-chart table, #rhythm-chart .rd-week"); const tools = document.getElementById("rhythm-tools");
+        return { exp: b?.getAttribute("aria-expanded"), shown: Boolean(b && b.offsetParent !== null), chart: Boolean(chart?.checkVisibility()), seg: Boolean(tools?.querySelector('[role="radiogroup"], .seg, button[aria-pressed]')?.offsetParent), filters: document.getElementById("rhythm-filters")?.offsetParent !== null }; });
+      check(`P5.${tag}`, `${who} ${theme}: Today's rhythm is compact: the arrivals chart is closed ("Show arrivals chart"), Today / Week and the filters are behind Filters`, c0.exp === "false" && c0.shown && !c0.chart && !c0.seg && c0.filters, j(c0));
+      await n.t.click("#rhythm-chart-toggle"); await sleep(n.t, 400);
+      const c1 = await n.t.evaluate((id) => { const chart = document.querySelector("#rhythm-chart .rd-chart, #rhythm-chart svg, #rhythm-chart table, #rhythm-chart .rd-week"); let kept = null; try { kept = sessionStorage.getItem(`officeos:rhythm-chart:${id}`); } catch { /* */ }
+        return { exp: document.getElementById("rhythm-chart-toggle")?.getAttribute("aria-expanded"), chart: Boolean(chart?.checkVisibility()), kept, label: document.getElementById("rhythm-chart-toggle")?.textContent }; }, WHO[who][1]);
+      await go(n, HOME[who], 900);
+      const c2 = await n.t.evaluate(() => document.getElementById("rhythm-chart-toggle")?.getAttribute("aria-expanded"));
+      check(`P6.${tag}`, `${who} ${theme}: a tap opens the chart ("Hide arrivals chart"), and it stays open for that person on the next visit (sessionStorage)`, c1.exp === "true" && c1.chart && c1.kept === "open" && c1.label === "Hide arrivals chart" && c2 === "true", j({ c1, c2 }));
+      await n.t.click("#rhythm-filters"); await sleep(n.t, 300);
+      const f1 = await n.t.evaluate(() => ({ exp: document.getElementById("rhythm-filters")?.getAttribute("aria-expanded"), seg: Boolean(document.querySelector("#rhythm-tools .rd-live")?.offsetParent) }));
+      check(`P7.${tag}`, `${who} ${theme}: Filters opens Today / Week and the filters`, f1.exp === "true" && f1.seg, j(f1));
+      if (theme === "light") await shot(n, `p-rhythm-open-${who}-390`);
+    }
+    await n.ctx.close();
+  }
+  // Nova hides while a dialog or a sheet is open (the More menu's sheet)
+  {
+    const n = await make("emp", { width: 390, height: 844 });
+    await go(n, HOME.emp, 900);
+    await n.t.click("#bottom-more"); await sleep(n.t, 500);
+    const hid = await n.t.evaluate(() => ({ sheet: Boolean(document.querySelector("#sidebar.is-open")), fab: document.getElementById("nova-open")?.offsetParent !== null }));
+    check("P8", "with the menu's sheet open, Nova's button is hidden", hid.sheet && !hid.fab, j(hid));
+    await n.ctx.close();
+  }
+  // the desktop is unchanged: Your day's column to the right of the main card, on the same row
+  for (const who of ["admin", "hr", "fin", "it", "mgr"]) {
+    const n = await make(who, { width: 1440, height: 900 });
+    await go(n, HOME[who], 900);
+    const d = await n.t.evaluate(() => { const day = document.querySelector(".rd-grid--top > .rd-col--day")?.getBoundingClientRect(); const main = document.querySelector(".rd-grid--top > .rd-col--day ~ *")?.getBoundingClientRect();
+      return day && main ? { dayLeft: Math.round(day.left), mainRight: Math.round(main.right), dayTop: Math.round(day.top), mainTop: Math.round(main.top) } : null; });
+    check(`P9.${who}`, `${who} at 1440: the desktop layout is unchanged (Your day's column on the right, the main card left, one row)`, d && d.dayLeft > d.mainRight && Math.abs(d.dayTop - d.mainTop) <= 1, j(d));
+    await n.ctx.close();
+  }
+}
+
+// ---------------------------------------------------------------- K. the field select (addendum 3) ----------------------------------------------------------------
+if (ONLY.includes("K")) {
+  console.log("\n--- K. Dropdowns ---");
+  // the grep: no native select outside the one Select component
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : /\.(jsx?|tsx?)$/.test(e.name) ? [path.join(d, e.name)] : []);
+  const files = walk(path.join(ROOT, "app", "src"));
+  const natives = files.flatMap((f) => (fs.readFileSync(f, "utf8").match(/<select\b/g) ?? []).map(() => path.relative(path.join(ROOT, "app", "src"), f).replace(/\\/g, "/")));
+  check("K0", "no native select is written anywhere but the one Select component (ui/Select.jsx)", natives.length > 0 && natives.every((f) => f === "ui/Select.jsx"), j(natives));
+  const cov = fs.readFileSync(path.join(ROOT, "docs", "redesign-coverage.md"), "utf8");
+  check("K0b", "the coverage file says native select count before = 50, after = 0", /native select count before = 50, after = 0/.test(cov));
+
+  const ks = (n, id) => n.t.evaluate((id) => {
+    const s = document.getElementById(id); const pop = document.querySelector(`.ks-pop[data-ks-for="${id}"]`) ?? document.querySelector(".ks-sheet");
+    const opts = pop ? [...pop.querySelectorAll('[role="option"]')] : [];
+    const sel = opts.find((o) => o.getAttribute("aria-selected") === "true");
+    return { open: s?.getAttribute("aria-expanded") === "true", pop: Boolean(pop), sheet: Boolean(document.querySelector(".ks-sheet")), up: Boolean(pop?.classList.contains("ks-pop--up")), value: s?.value ?? null, shown: s?.closest(".ks")?.querySelector(".ks__now")?.dataset.label ?? null,
+      focus: document.activeElement?.id ?? null, active: s?.getAttribute("aria-activedescendant") ?? null, count: opts.length, labels: opts.slice(0, 12).map((o) => o.textContent.trim()), empty: Boolean(pop?.querySelector(".ks-empty")),
+      tick: sel ? getComputedStyle(sel.querySelector(".ks-opt__tick")).visibility : null, find: document.activeElement?.classList.contains("ks-find__input") ?? false, rowH: opts[0] ? Math.round(opts[0].getBoundingClientRect().height) : 0,
+      rect: pop ? (() => { const b = (pop.querySelector(".ks-sheet__panel") ?? pop).getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left), right: Math.round(b.right) }; })() : null,
+      pill: (() => { const b = s?.closest(".ks")?.getBoundingClientRect(); return b ? { top: Math.round(b.top), bottom: Math.round(b.bottom), h: Math.round(b.height) } : null; })() };
+  }, id);
+  // a short list, a long list: Team attendance's filters (HR)
+  {
+    const n = await make("hr", { width: 1440, height: 900 });
+    await go(n, "attendance/team-attendance.html", 1000);
+    const before = await ks(n, "team-dept");
+    check("K1", "the pill is 40 px high and shows the chosen option; no popup until pressed", before.pill?.h === 40 && before.shown === "All departments" && !before.pop, j(before));
+    await n.t.click("#team-dept"); await sleep(n.t, 300);
+    const o1 = await ks(n, "team-dept");
+    check("K2", "a press opens the panel under the pill (combobox expanded); the chosen row is ticked", o1.open && o1.pop && !o1.up && o1.rect.top >= before.pill.bottom && o1.tick === "visible", j(o1));
+    await n.t.keyboard.press("Escape"); await sleep(n.t, 250);
+    const o2 = await ks(n, "team-dept");
+    check("K3", "Esc closes it and the focus is back on the field", !o2.open && !o2.pop && o2.focus === "team-dept", j(o2));
+    // keyboard on a short list: Down opens, Down moves, Enter chooses (the filter applies, as with a select)
+    await n.t.focus("#team-shift"); await n.t.keyboard.press("ArrowDown"); await sleep(n.t, 250);
+    const k1 = await ks(n, "team-shift");
+    await n.t.keyboard.press("ArrowDown"); await sleep(n.t, 150);
+    const k2 = await ks(n, "team-shift");
+    await n.t.keyboard.press("Enter"); await sleep(n.t, 400);
+    const k3 = await ks(n, "team-shift");
+    check("K4", "keyboard: Down opens, Down moves the active option (aria-activedescendant), Enter chooses it: the select's value and the pill change, the panel closes",
+      k1.open && k1.active && k2.active !== k1.active && !k3.open && k3.value !== "" && k3.shown === k2.labels[Number(k2.active.split("-").pop())] && k3.focus === "team-shift", j({ k1: [k1.open, k1.active], k2: k2.active, k3: [k3.value, k3.shown, k3.focus] }));
+    // type-ahead on the closed field
+    await n.t.focus("#team-flag"); const flagBefore = await ks(n, "team-flag");
+    const letters = await n.t.evaluate(() => [...document.getElementById("team-flag").options].map((o) => o.textContent.trim()));
+    const target = letters.find((l, i) => i > 0 && l !== flagBefore.shown);
+    await n.t.keyboard.press(target[0]); await sleep(n.t, 400);
+    const ta = await ks(n, "team-flag");
+    check("K5", "type-ahead: a letter on the field jumps to the first option starting with it", ta.shown.toLowerCase().startsWith(target[0].toLowerCase()) && ta.shown !== flagBefore.shown, j({ target, got: ta.shown }));
+    // search: 7 or more options (the departments)
+    const many = await n.t.evaluate(() => document.getElementById("team-dept").options.length);
+    await n.t.click("#team-dept"); await sleep(n.t, 300);
+    const s0 = await ks(n, "team-dept");
+    await n.t.keyboard.type("eng"); await sleep(n.t, 250);
+    const s1 = await ks(n, "team-dept");
+    await n.t.keyboard.type("zzqq"); await sleep(n.t, 250);
+    const s2 = await ks(n, "team-dept");
+    check("K6", "7 or more options: the panel opens with its search box focused; typing filters live; nothing found says No matches", many >= 7 && s0.find && s1.count >= 1 && s1.count < s0.count && s1.labels.every((l) => /eng/i.test(l)) && s2.count === 0 && s2.empty, j({ many, s0: s0.count, s1: s1.labels, s2: [s2.count, s2.empty] }));
+    await n.t.keyboard.press("Escape"); await sleep(n.t, 250);
+    // flip up near the bottom: a short window, the field at its foot
+    await n.t.setViewportSize({ width: 1440, height: 420 });
+    await n.t.evaluate(() => { const b = document.getElementById("team-dept").getBoundingClientRect(); window.scrollBy(0, b.bottom - window.innerHeight + 20); });
+    await sleep(n.t, 300);
+    await n.t.click("#team-office"); await sleep(n.t, 300);
+    const up = await ks(n, "team-office");
+    check("K7", "near the bottom of the window the panel opens upwards, above the pill, inside the window", up.open && up.up && up.rect.bottom <= up.pill.top && up.rect.top >= 0, j(up));
+    await n.t.mouse.wheel(0, 200); await sleep(n.t, 300);
+    check("K8", "a scroll of the page closes it", !(await ks(n, "team-office")).open);
+    await shot(n, "k-team-filters-1440");
+    await n.ctx.close();
+  }
+  // a form: Claim expense's Category; the form's value is the select's
+  {
+    const n = await make("emp", { width: 1440, height: 900 });
+    await go(n, "requests/claim-expense.html", 1000);
+    const opts = await n.t.evaluate(() => [...document.getElementById("expense-category").options].map((o) => [o.value, o.textContent.trim()]));
+    await n.t.click("#expense-category"); await sleep(n.t, 300);
+    const pick = opts[opts.length - 1];
+    await n.t.click(`.ks-pop [role="option"][data-value="${pick[0]}"]`); await sleep(n.t, 400);
+    const f = await n.t.evaluate(() => { const s = document.getElementById("expense-category"); return { value: s.value, form: s.form ? new FormData(s.form).get(s.name) : null, shown: s.closest(".ks").querySelector(".ks__now").dataset.label }; });
+    check("K9", "a form: choosing in the panel sets the select's own value, the form submits it, the pill shows its label", f.value === pick[0] && f.form === pick[0] && f.shown === pick[1], j({ f, pick }));
+    await n.t.selectOption("#expense-category", opts[0][0]); await sleep(n.t, 300);
+    const g = await n.t.evaluate(() => { const s = document.getElementById("expense-category"); return [s.value, s.closest(".ks").querySelector(".ks__now").dataset.label]; });
+    check("K10", "a test's selectOption still drives the field (the change event), and the pill follows", g[0] === opts[0][0] && g[1] === opts[0][1], j(g));
+    await n.ctx.close();
+  }
+  // in a dialog: Holidays' Add holiday (HR), the Type field
+  {
+    const n = await make("hr", { width: 1440, height: 900 });
+    await go(n, "leave/holidays.html", 1000);
+    await n.t.getByRole("button", { name: /Add holiday/ }).click(); await sleep(n.t, 400);
+    await n.t.click("#holiday-kind"); await sleep(n.t, 300);
+    const d = await ks(n, "holiday-kind");
+    const onTop = await n.t.evaluate(() => { const p = document.querySelector('.ks-pop[data-ks-for="holiday-kind"] [role="option"]'); if (!p) return false; const b = p.getBoundingClientRect(); const at = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return Boolean(at && p.contains(at)); });
+    check("K11", "inside a dialog the panel is drawn over the dialog, not clipped or covered", d.open && d.count >= 2 && onTop, j({ d, onTop }));
+    await shot(n, "k-dialog-1440");
+    await n.ctx.close();
+  }
+  // in a table that scrolls: HR's check-in settings on Offices (a select in each row)
+  {
+    const n = await make("hr", { width: 1440, height: 900 });
+    await go(n, "company/offices.html", 1200);
+    const there = await has(n, "#pls-mode-office");
+    if (there) {
+      await n.t.evaluate(() => document.getElementById("pls-mode-office").scrollIntoView({ block: "center" })); await sleep(n.t, 300);
+      await n.t.click("#pls-mode-office"); await sleep(n.t, 300);
+      const t = await ks(n, "pls-mode-office");
+      const all = await n.t.evaluate(() => [...document.querySelectorAll('.ks-pop [role="option"]')].every((o) => { const b = o.getBoundingClientRect(); const at = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return Boolean(at && o.contains(at)); }));
+      check("K12", "inside a table the panel shows every option in full (a portal: no overflow clips it)", t.open && t.count === 3 && all, j({ t, all }));
+    } else check("K12", "the check-in settings table is on Offices for HR", false, "no #pls-mode-office");
+    await n.ctx.close();
+  }
+  // the phone: a bottom sheet with 44 px rows (and its search on top for a long list)
+  {
+    const n = await make("hr", { width: 390, height: 844 });
+    await go(n, "attendance/team-attendance.html", 1000);
+    await n.t.evaluate(() => document.getElementById("team-dept").scrollIntoView({ block: "center" })); await sleep(n.t, 200);
+    await n.t.click("#team-dept"); await sleep(n.t, 400);
+    const p = await ks(n, "team-dept");
+    const parts = await n.t.evaluate(() => ({ handle: Boolean(document.querySelector(".ks-sheet .ks-sheet__handle")), findFirst: document.querySelector(".ks-sheet__panel > .ks-find") !== null, nova: document.getElementById("nova-open")?.offsetParent !== null }));
+    check("K13", "390 px: it opens as a bottom sheet (a handle, the search on top for a long list, 44 px rows), Nova hidden meanwhile", p.open && p.sheet && parts.handle && parts.findFirst && p.rowH >= 44 && p.rect.bottom >= 840 && !parts.nova, j({ p: [p.open, p.sheet, p.rowH, p.rect], parts }));
+    await shot(n, "k-sheet-390");
+    await n.t.keyboard.press("Escape"); await sleep(n.t, 300);
+    check("K14", "Esc closes the sheet", !(await ks(n, "team-dept")).open);
+    await n.ctx.close();
+  }
+  // light, dark and two accents: the pill's text, the chosen row (accent ink on the tint) and a hovered row, 4.5:1 or more
+  const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  for (const theme of ["light", "dark"]) for (const accent of [SWATCHES[0][0], SWATCHES[3][0]]) {
+    const n = await make("hr", { width: 1440, height: 900, theme, accent: typeof accent === "string" ? accent : "" });
+    await go(n, "attendance/team-attendance.html", 900);
+    await n.t.click("#team-shift"); await sleep(n.t, 300);
+    const c = await n.t.evaluate(() => {
+      const cv = document.createElement("canvas").getContext("2d");
+      const rgb = (s) => { cv.fillStyle = "#000"; cv.fillStyle = s; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+      const bgOf = (e) => { for (let x = e; x; x = x.parentElement) { const b = getComputedStyle(x).backgroundColor; if (b && !/rgba\(0, 0, 0, 0\)|transparent/.test(b)) return b; } return "rgb(255,255,255)"; };
+      const pill = document.querySelector("#team-shift")?.closest(".ks")?.querySelector(".ks__now");
+      const sel = document.querySelector('.ks-pop [aria-selected="true"]');
+      return { pill: [rgb(getComputedStyle(pill).color), rgb(bgOf(pill))], sel: sel ? [rgb(getComputedStyle(sel).color), rgb(bgOf(sel))] : null };
+    });
+    const r1 = ratio(...c.pill), r2 = c.sel ? ratio(...c.sel) : 0;
+    check(`K15.${theme}.${typeof accent === "string" ? accent : "a"}`, `${theme}, accent ${typeof accent === "string" ? accent : "?"}: the pill's text and the chosen row (accent ink on the tint) are 4.5:1 or more`, r1 >= 4.5 && r2 >= 4.5, j({ r1: r1.toFixed(2), r2: r2.toFixed(2) }));
+    if (theme === "dark") await shot(n, `k-panel-1440-dark-${typeof accent === "string" ? accent : "a"}`);
+    await n.ctx.close();
+  }
 }
 
 for (const n of Object.values(homes)) await n.ctx.close().catch(() => {});

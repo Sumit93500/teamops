@@ -388,8 +388,8 @@ if (ONLY.includes("N")) {
     const tucked = await n.t.evaluate(() => document.querySelector(".nova-launch")?.dataset.tucked ?? null);   // RT4b: scrolling down, Nova steps aside
     await n.t.evaluate(() => window.scrollBy(0, -12)); await sleep(n.t, 400);   // RT4b: a small scroll up brings it back
     const end = await fabBox(n.t), hit = await underFab(n.t);
-    check(`N1.${width}`, `${width}: Nova floats at the bottom right (56 px, inside the screen, out of the top bar), over a band under the content (88 px); at the end nothing to press is under it`,
-      top && top.w === 56 && !top.inBar && top.r <= top.vw - 8 && top.b <= top.vh - 8 && top.pos !== "auto" && top.band === "150px" /* RD1: 88 px + the phone's bottom bar (62); was 88px */ && end.b === top.b && hit.length === 0 && tucked === "true", j({ top, tucked, end, hit }));
+    check(`N1.${width}`, `${width}: Nova floats at the bottom right (40 px on the phone, inside the screen, out of the top bar), over a band under the content (88 px); at the end nothing to press is under it`,
+      top && top.w === 40 /* RD2 (addendum 4): smaller on the phone; was 56 */ && !top.inBar && top.r <= top.vw - 8 && top.b <= top.vh - 8 && top.pos !== "auto" && top.band === "150px" /* RD1: 88 px + the phone's bottom bar (62); was 88px */ && end.b === top.b && hit.length === 0 && tucked === "true", j({ top, tucked, end, hit }));
     if (width === 412) {
       await n.t.emulateMedia({ media: "print" });
       const pr = await n.t.evaluate(() => getComputedStyle(document.querySelector(".main > .content")).paddingBottom);

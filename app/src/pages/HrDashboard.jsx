@@ -45,6 +45,7 @@ import { PlaceCell } from "../ui/attendance.jsx";
 import DashFrame from "../ui/DashFrame.jsx";   // SD1: the shared dashboard (TD1's My tasks card is now its tiles and attention list)
 import { dayNumber, isoFromDayNumber } from "../../../assets/js/data/holidays.js";
 import { statusPillEl } from "../components/StatusPill.jsx";
+import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 
 csvColumns("hr-dashboard-leave-requests", { Days: { number: true } });   // Round Data export
 
@@ -264,9 +265,9 @@ export default function HrDashboard() {
                 <input className="input input--sm input--search" id="leave-search" type="search" placeholder="Search employees" aria-label="Search employees" data-table-filter="off"
                   value={search} onChange={(e) => setSearch(e.target.value)} />
               </div>
-              <select className="select select--sm" id="leave-status" aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)}>
+              <Select className="select select--sm" id="leave-status" aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)}>
                 <option value="">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Denied</option>
-              </select>
+              </Select>
             </div>
           </div>
           <div className="table-wrap">
