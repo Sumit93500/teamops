@@ -217,7 +217,7 @@ export function Rhythm({ userId, tick }) {
       </div>
       <button type="button" className="rd-linkbtn rd-rhythm__chart-btn" id="rhythm-chart-toggle" aria-expanded={String(chartOpen)} aria-controls="rhythm-chart" onClick={flipChart}>{chartOpen ? "Hide arrivals chart" : "Show arrivals chart"}</button>
       <div className="rd-rhythm__chart" id="rhythm-chart" data-open={chartOpen ? "" : undefined}>
-      {prefs.view === "week" ? <WeekChart week={r.week} /> : r.arrivals.empty ? <EmptyState id="arrivals-empty" title="No shifts today" text="Nobody is scheduled to work today (a holiday, a weekly off or everyone on leave)." /> : (
+      {prefs.view === "week" ? <WeekChart week={r.week} /> : r.arrivals.empty ? <EmptyState id="arrivals-empty" title="No shifts today" text="Nobody is scheduled to work today (a holiday, a weekly off or everyone on leave)." to={pageUrl("attendance/roster.html")} linkText="Roster" /> : (
         <>
           <div className="rd-rhythm__sub"><span className="rd-eyebrow">Arrivals · people in</span>
             <button type="button" className="rd-linkbtn" id="arrivals-as-table" aria-pressed={String(asTable)} onClick={() => setAsTable((v) => !v)}>{asTable ? "View as chart" : "View as table"}</button></div>
@@ -309,7 +309,8 @@ export function NotInYet({ userId, tick }) {
 const INLINE = new Set(["leave", "corrections", "expenses", "assets", "salary", "locations", "profile", "overtime", "visits"]);
 // the plan's other Needs you rows (dashConfig attentionItems: an overdue or due-today task, ...), as the old home listed them; approvals are the rows above
 const ALSO_TONE = { danger: "bad", warning: "wa", info: "info", success: "ok" };
-export function NeedsYou({ userId, role, attention = [] }) {
+// POLISH-2 (H2): except names the kinds another card of the same home lists (the Finance home's Pending expense approvals), so no request stands twice
+export function NeedsYou({ userId, role, attention = [], except = null }) {
   const also = attention.filter((a) => a.href.split("?")[0] !== INBOX);
   // the Approvals page's own decision flows (components/Decision.jsx useDecision): the same store write, permission check, audit and toast
   const flows = { leave: useDecision(LEAVE_FLOW), corrections: useDecision(CORRECTION_FLOW), expenses: useDecision(EXPENSE_FLOW), assets: useDecision(ASSET_FLOW), salary: useDecision(SALARY_FLOW),
@@ -318,8 +319,8 @@ export function NeedsYou({ userId, role, attention = [] }) {
   const [leaving, setLeaving] = useState([]);
   const today = officeNow().date;
   const list = useData(() => Object.entries(waitingFor(userId, role?.key)).flatMap(([kind, reqs]) => reqs.map((request) => ({ kind, request })))
-    .map((w) => { const sent = sentOn(w.request); const flags = itemFlags(w.kind, w.request, userId); return { ...w, key: `${w.kind}-${w.request.id}`, sent, days: sent ? daysBetween(sent, today) : null, escalated: Boolean(flags?.escalated) }; })
-    .sort((a, b) => (b.days ?? 0) - (a.days ?? 0)), [userId, role?.key, today]);
+    .filter((w) => !except?.includes(w.kind)).map((w) => { const sent = sentOn(w.request); const flags = itemFlags(w.kind, w.request, userId); return { ...w, key: `${w.kind}-${w.request.id}`, sent, days: sent ? daysBetween(sent, today) : null, escalated: Boolean(flags?.escalated) }; })
+    .sort((a, b) => (b.days ?? 0) - (a.days ?? 0)), [userId, role?.key, today, except?.join()]);
   const rows = [...list, ...leaving.filter((g) => !list.some((w) => w.key === g.key))].sort((a, b) => (b.days ?? 0) - (a.days ?? 0)).slice(0, 4);
   const approve = (w) => {
     if (pending) return;
@@ -334,7 +335,7 @@ export function NeedsYou({ userId, role, attention = [] }) {
   const toInbox = list.length > 0 || !["emp", "it"].includes(role?.key);
   return (
     <Card id="needs-you" className="rd-needs" title="Needs you" count={list.length || null} link={toInbox ? pageUrl(INBOX) : null} linkText="All approvals →">
-      {rows.length === 0 && also.length === 0 ? <EmptyState id="needs-none" title="Nothing needs you right now" /> : rows.length === 0 ? null : (
+      {rows.length === 0 && also.length === 0 ? <EmptyState id="needs-none" title={except ? "Nothing else needs you right now" : "Nothing needs you right now"} /> : rows.length === 0 ? null : (
         <ul className="rd-rows rd-rows--needs">
           {rows.map((w) => {
             const who = nameOf(w.request.userId ?? w.request.requesterId ?? w.request.hiringManagerId ?? w.request.ownerId);
@@ -456,14 +457,14 @@ export default function AdminHome({ actions, attention = [], rest = [] }) {
         </div>
         <div className="rd-hello__actions">{actions}</div>
       </header>
-      {/* POLISH-2 (H11): the cards in priority order; ui/HomeLayout.jsx places them. Your day is pinned to the last column's top and is first on a phone */}
+      {/* POLISH-2 (H11): the cards with their priority; ui/HomeLayout.jsx places them. Your day tops the right rail and is first on a phone */}
       <HomeLayout className="dh-more" items={[
-        { id: "your-day", pin: "end", el: <YourDay userId={userId} tick={tick} /> },
-        { id: "rhythm", size: "wide", el: <Rhythm userId={userId} tick={tick} /> },
-        { id: "not-in-yet", el: <NotInYet userId={userId} tick={tick} /> },
-        { id: "needs-you", el: <NeedsYou userId={userId} role={role} attention={attention} /> },
-        { id: "payroll-stock", el: <PayrollAndStock userId={userId} today={today} /> },
-        { id: "people", size: "wide", el: <SmallTiles userId={userId} today={today} tick={tick} /> },
+        { id: "your-day", priority: 5, pin: "rail", el: <YourDay userId={userId} tick={tick} /> },
+        { id: "rhythm", priority: 10, size: "wide", el: <Rhythm userId={userId} tick={tick} /> },
+        { id: "not-in-yet", priority: 15, rail: true, el: <NotInYet userId={userId} tick={tick} /> },
+        { id: "needs-you", priority: 20, el: <NeedsYou userId={userId} role={role} attention={attention} /> },
+        { id: "payroll-stock", priority: 25, el: <PayrollAndStock userId={userId} today={today} /> },
+        { id: "people", priority: 30, size: "wide", el: <SmallTiles userId={userId} today={today} tick={tick} /> },
         ...rest,
       ]} />
     </div>

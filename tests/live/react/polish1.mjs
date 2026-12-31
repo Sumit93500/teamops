@@ -1,5 +1,5 @@
 // POLISH-1: the round's own checks (presentation and safety; no feature changes).
-//   usage: node polish1.mjs <app dist> <repo root> <shots dir>   [ONLY=NRCIDAESTBFHKUL] [PORT=9962]
+//   usage: node polish1.mjs <app dist> <repo root> <shots dir>   [ONLY=NRCIDAESTBFHKULJ] [PART=1440+1920 | data, for J] [PORT=9962]
 //   N  Nova never covers a control: at 390 and 859 on Settings, the Admin home and Users, top and bottom of the page, no button, link or
 //      field under the Nova button
 //   R  the desktop rail (the default; 76 px): one icon per section, a flyout on press with the section's pages and the page shown highlighted,
@@ -13,11 +13,12 @@
 //   E  a page that throws shows "Something went wrong" with Reload, inside the shell (the sidebar stays)
 //   S  sign-in: the email focused, a wrong password says "Email or password is incorrect." with the attempts left, initials on the role cards
 //   T  the date field: the calendar opens from its button, arrows and Enter pick, Esc closes and gives focus back, typing still works
-//   B  the workspace tabs: links (the shown one aria-current), each with its icon, Alt+Left moves a tab, the menu has Close tabs to the right
+//   B  the workspace tabs: ARIA tabs that are links (POLISH-2 F1; the shown one aria-selected and aria-current), each with its icon, Alt+Left moves a tab, the menu has Close tabs to the right
 //   F  list pages on a phone: the filters behind one Filters button with the number in use
 //   H  Settings: a vertical section list on a wide screen, a dropdown on a phone, no sideways scroll
 //   K  the Admin home: Today's rhythm first and inside the first screen, Your day the right-hand card, Not in yet under it (ADMIN-HOME-FIX), no "N behind expected" banner
 //   L  the Error log (POLISH-2 E): the boundary, a script error and a rejected promise each write a row; the page (Admin only), copy, filter, typed Clear; no request
+//   J  the home layout (POLISH-2 H11), six roles at 390, 768, 1280, 1440, 1600 and 1920: Check in high up, the hero first, no blank blocks, order, no shift, the same places twice, other data
 //   U  every old address still works (POLISH-2 A2): each page of the old site's pages/, the old query forms and moved pages, and an unknown address
 import path from "node:path";
 import fs from "node:fs";
@@ -27,7 +28,7 @@ import { spawn } from "node:child_process";
 const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, "$1"));
 const EDGE = path.join(HERE, "..", "edge");
 const [DIST, ROOT, SHOTS] = process.argv.slice(2);
-const ONLY = process.env.ONLY ?? "NRCIDAESTBFHKUL";
+const ONLY = process.env.ONLY ?? "NRCIDAESTBFHKULJ";
 const PORT = process.env.PORT ?? "9962";
 const urlOf = (root, p) => new URL("file:///" + path.resolve(root, p).replace(/\\/g, "/")).href;
 let passed = 0, failed = 0;
@@ -358,10 +359,23 @@ if (ONLY.includes("B")) {
     await n.t.evaluate((h) => document.querySelector(`#sidebar a[href="/pages/${h}"]`)?.click(), p); await sleep(n.t, 800);
     if (!(await n.t.evaluate((h) => location.pathname.endsWith(h), p))) await go(n, p, 900);
   }
-  const t = await n.t.evaluate(() => ({ list: document.querySelector("#open-tabs .otabs__list")?.getAttribute("role"), tabs: [...document.querySelectorAll("#open-tabs .otab__link")].map((l) => [l.getAttribute("role"), l.getAttribute("aria-current"), l.tabIndex]),
+  const t = await n.t.evaluate(() => ({ list: document.querySelector("#open-tabs .otabs__list")?.getAttribute("role"), tabs: [...document.querySelectorAll("#open-tabs .otab__link")].map((l) => [l.getAttribute("role"), l.getAttribute("aria-current"), l.tabIndex, l.getAttribute("aria-selected"), l.tagName]),
     icons: document.querySelectorAll("#open-tabs .otab:not(.is-pinned) .otab__icon svg").length, hint: Boolean(document.querySelector(".otabs__hint")), home: document.querySelector("#open-tabs .otab--home .otab__link")?.title }));
   const roving = t.tabs.filter((x) => x[2] === 0).length === 1;
-  check("B1", "links, not ARIA tabs (one aria-current, one in the Tab order), each with an icon; Home's tooltip says it stays (no text beside the row)", t.list === null && t.tabs.every((x) => x[0] === null) && t.tabs.filter((x) => x[1] === "page").length === 1 && roving && t.icons === t.tabs.length - 1 && !t.hint && /pinned/.test(t.home ?? ""), j(t));
+  check("B1", "a tablist of links with role=tab (one aria-selected, the aria-current one; one in the Tab order), each with an icon; Home's tooltip is \"Home\" (POLISH-2 F1; was links without tab roles)", t.list === "tablist" && t.tabs.every((x) => x[0] === "tab" && x[4] === "A") && t.tabs.filter((x) => x[1] === "page").length === 1 && t.tabs.every((x) => (x[3] === "true") === (x[1] === "page")) && roving && t.icons === t.tabs.length - 1 && !t.hint && t.home === "Home", j(t));
+  // POLISH-2 (F1): the arrows, Home and End move the focus and never the page; Enter follows the link; a fresh page doesn't start with the focus on a tab
+  const at = () => n.t.evaluate(() => ({ tab: document.activeElement?.closest(".otab")?.dataset.tab ?? null, page: location.pathname }));
+  await go(n, "attendance/team-attendance.html", 900);
+  const fresh = await at(), all = await n.t.evaluate(() => [...document.querySelectorAll("#open-tabs .otab")].map((e) => e.dataset.tab)), here = fresh.page;
+  await n.t.focus("#open-tabs .otab.is-active .otab__link");
+  const seen = []; for (const k of ["Home", "ArrowRight", "End", "ArrowRight", "ArrowLeft", "Home", "ArrowRight"]) { await n.t.keyboard.press(k); seen.push(await at()); }
+  await n.t.keyboard.press("Enter"); await sleep(n.t, 900);
+  check("B1b", "arrows, Home and End move between the tabs without leaving the page, Enter opens the focused one; a fresh page keeps the focus at its start",
+    fresh.tab === null && j(seen.map((x) => all.indexOf(x.tab))) === j([0, 1, all.length - 1, 0, all.length - 1, 0, 1]) && seen.every((x) => x.page === here) && (await at()).page.endsWith(all[1]), j({ fresh, all, seen, end: await at() }));
+  const look = await n.t.evaluate(() => { const a = document.querySelector("#open-tabs .otab.is-active"), s = getComputedStyle(a, "::before"), w = [...document.querySelectorAll("#open-tabs .otab:not(.is-pinned)")].map((e) => Math.round(e.getBoundingClientRect().width));
+    return { w, line: s.backgroundColor, left: s.left, ac: (() => { const p = document.createElement("i"); p.style.color = "var(--ds-primary)"; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; })() }; });
+  check("B1c", "each tab is as wide as its title, 200 px at most; the accent line sits inside the shown tab", new Set(look.w).size > 1 && look.w.every((x) => x <= 200) && look.line === look.ac && look.left === "10px", j(look));
+  await go(n, "attendance/team-attendance.html", 900);
   const order = () => n.t.evaluate(() => [...document.querySelectorAll("#open-tabs .otab")].map((e) => e.dataset.tab));
   const before = await order();
   await n.t.focus('#open-tabs .otab[data-tab="attendance/team-attendance.html"] .otab__link'); await n.t.keyboard.press("Alt+ArrowLeft"); await sleep(n.t, 400);
@@ -492,6 +506,10 @@ if (ONLY.includes("L")) {
   const link = await n.t.evaluate(() => { const a = document.querySelector('a[href="/pages/system/error-log.html"]'); return a ? a.textContent.trim() : null; });
   await go(n, LOG);
   const shown = await n.t.evaluate(() => [...document.querySelectorAll("#el-table tbody tr[data-error]")].map((r) => r.innerText.replace(/\s+/g, " ")));
+  const h = await make("hr", { side: "expanded" }); await go(h, HOME.hr, 1200);
+  const hl = await h.t.evaluate(() => [...document.querySelectorAll("#sidebar a")].map((a) => a.getAttribute("href")).filter((x) => /-log\.html/.test(x)));
+  await h.ctx.close();
+  check("L4b", "HR (the audit log without the whole log) has the Audit log in the sidebar and no link to the Error log, which it can't open", j(hl) === j(["/pages/system/audit-log.html"]) && link === "Error log", j({ hl, link }));
   check("L4", "the page lists them, newest first, each with its kind, page and person", shown.length === 3 && shown.some((s) => /A page failed to draw/.test(s) && /my-leave/.test(s) && /Aarav Mehta/.test(s)), j({ shown, link }));
   await n.t.click(".el-open"); await sleep(n.t);
   await n.t.click("#el-copy-one"); await sleep(n.t);
@@ -514,6 +532,71 @@ if (ONLY.includes("L")) {
     check(`L9.${who}`, `${who}: the page goes to 403 and no menu links to it`, s.at === "/pages/errors/403.html" && !s.link, j(s));
     await o.ctx.close();
   }
+}
+
+// ---------------------------------------------------------------- J. the home layout (POLISH-2 H11) ----------------------------------------------------------------
+if (ONLY.includes("J")) {
+  console.log("\n--- J. one home layout: the main area and the right rail ---");
+  const ROLES = ["admin", "hr", "fin", "mgr", "emp", "it"], HERO = { admin: "rhythm", hr: "rhythm", fin: "expenses", mgr: "team", it: "it-requests", emp: "needs-you|do-next" };   // an employee with nothing waiting: Do next leads
+  // what the page shows, read from the drawn boxes; blank: the part of the layout above each column's last card that no card covers (the gaps between cards aside)
+  const read = (t) => t.evaluate(() => {
+    const hl = document.querySelector(".hl"), box = hl.getBoundingClientRect(), top0 = box.top + scrollY;
+    const items = [...hl.children].filter((e) => e.offsetHeight > 0).map((e) => { const q = e.getBoundingClientRect(), i = e.firstElementChild.getBoundingClientRect(); return { id: e.dataset.card, size: e.dataset.size, col: e.dataset.col ?? "0", span: e.dataset.span ?? "1", x: q.left, r: q.right, t: q.top + scrollY - top0, b: i.bottom + scrollY - top0 }; });
+    const lanes = [...new Map(items.filter((i) => i.span === "1").map((i) => [Math.round(i.x), [i.x, i.r]])).values()], holes = []; let area = 0;
+    for (const [l, r] of lanes) { let end = 0; for (const i of items.filter((q) => q.x < (l + r) / 2 && q.r > (l + r) / 2).sort((a, b) => a.t - b.t)) { const gap = i.t - end; if (gap > 48) holes.push(`${Math.round(gap)} px before ${i.id}`); if (gap > 18) area += (gap - 18) * (r - l); end = Math.max(end, i.b); } }
+    const mark = [...document.querySelectorAll("#your-day button")].find((b) => /check (in|out)/i.test(b.textContent)), p = [...hl.children].map((e) => Number(e.dataset.priority));
+    return { cols: hl.dataset.cols, mark: mark ? Math.round(mark.getBoundingClientRect().bottom + scrollY) : null, holes, blank: Math.round((area / (box.width * document.documentElement.scrollHeight)) * 1000) / 10, order: p.every((x, i) => !i || x >= p[i - 1]),
+      first: items.find((i) => i.col === "0" && i.t < 2) ?? null, rail: items.filter((i) => i.col === "rail").sort((a, b) => a.t - b.t)[0]?.id ?? null, dom1: items[0]?.id, wide: Math.max(0, ...items.filter((i) => i.col !== "rail" && i.size !== "full").map((i) => i.r)) - box.left,
+      side: [Math.round(box.left - document.querySelector("#sidebar").getBoundingClientRect().right), Math.round(innerWidth - box.right)], over: document.documentElement.scrollWidth - innerWidth, places: items.map((i) => `${i.id}:${i.col}:${Math.round(i.t)}`).join(" "), cls: window.__cls ?? 0, needs: document.querySelectorAll("[data-need]").length, claims: document.querySelectorAll("#fin-approvals [data-claim-id]").length };
+  });
+  const open = async (who, width, height, change = null) => {
+    const n = await make(who === "it" ? "emp" : who, { width, height });
+    await n.t.addInitScript(() => { window.__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: "layout-shift", buffered: true }); });
+    if (who === "it" || change) {
+      await go(n, "dashboard/employee.html", 500);
+      if (who === "it") await n.t.evaluate(() => {   // the IT person, as rd2.mjs adds her: a copy of Arjun with the role it
+        const b = JSON.parse(localStorage.getItem("officeos:users")); b.records.push({ ...b.records.find((x) => x.id === "EMP-1105"), id: "EMP-1106", name: "Isha Kulkarni", email: "isha.kulkarni@northwind.com", department: "IT", designation: "IT Engineer", role: "it", reportingManagerId: null, reportingManager: "", dateOfJoining: "1 Apr 2024" });
+        b.nextIdNum = 1107; localStorage.setItem("officeos:users", JSON.stringify(b)); localStorage.setItem("officeos:session", JSON.stringify({ userLabel: "Isha Kulkarni", employeeId: "EMP-1106", signedInAt: Date.now() }));
+      });
+      if (change) await n.t.evaluate(change);
+    }
+    await go(n, HOME[who === "mgr" || who === "it" ? "emp" : who], 400); await n.t.waitForSelector(".hl[data-cols]"); await sleep(n.t, 1900);
+    await n.t.waitForFunction(() => ![...document.querySelectorAll(".hl-item")].some((e) => e.getAnimations().length), null, { timeout: 5000 }).catch(() => {});   // no card still sliding to its place
+    return n;
+  };
+  const SIZES = [[390, 844], [768, 1024], [1280, 720], [1440, 900], [1600, 900], [1920, 1080]].filter(([w]) => !process.env.PART || process.env.PART.split("+").includes(String(w)));
+  const report = [];
+  const one = async (who, width, height) => {
+    const n = await open(who, width, height), r = await read(n.t), tag = `${who}.${width}`;
+    check(`J1.${tag}`, `${who} at ${width}: the Check in button ends inside the first ${height === 720 ? 720 : 900} px (${r.mark})`, r.mark !== null && r.mark <= (height === 720 ? 720 : 900), r.mark);
+    if (width >= 1280) {
+      check(`J2.${tag}`, `the hero card stands first in the main area${who === "emp" ? "" : " and spans it"}, Your day tops the rail`, HERO[who].split("|").includes(r.first?.id) && (who === "emp" || Math.abs(r.first.r - r.first.x - r.wide) < 2) && r.rail === "your-day", j([r.first, r.rail]));
+      check(`J3.${tag}`, "no blank block over 48 px between cards in any column", r.holes.length === 0, j([r.holes, r.places]));
+      check(`J4.${tag}`, `blank space inside the page flow: ${r.blank}% of the page (at most ${width >= 1600 ? 12 : 8}%)`, r.blank <= (width >= 1600 ? 12 : 8), r.blank);
+    } else check(`J2.${tag}`, "one column, Your day first", r.cols === "1" && r.dom1 === "your-day", j([r.cols, r.dom1]));
+    check(`J5.${tag}`, "the DOM (Tab) order is the priority order; no sideways scroll", r.order && r.over <= 0, j([r.order, r.over]));
+    check(`J7.${tag}`, `layout shift ${r.cls.toFixed(4)} (under 0.02)`, r.cls < 0.02, r.cls);
+    if (width === 1920) check(`J8.${tag}`, `the page is at most 1560 px wide, centred, with ${r.side.join(" and ")} px beside it (at most 180)`, r.side.every((s) => s <= 180) && Math.abs(r.side[0] - r.side[1]) <= 2, j(r.side));
+    if (width === 1440) { await n.t.reload(); await n.t.waitForSelector(".hl[data-cols]"); await sleep(n.t, 1900); const again = await read(n.t); check(`J6.${tag}`, "a second load puts every card in the same place", again.places === r.places, j([r.places, again.places])); }
+    report.push(`${tag}: check-in ${r.mark}, blank ${r.blank}%, CLS ${r.cls.toFixed(4)}`);
+    await n.ctx.close();
+  };
+  const jobs = SIZES.flatMap(([w, h]) => ROLES.map((who) => () => one(who, w, h)));
+  // (viii) other data: the layout holds with nothing to show and with more
+  const CASES = [
+    ["mgr", "0 approvals", () => { for (const k of ["leave-requests", "regularizations", "expense-claims", "asset-requests"]) { const b = JSON.parse(localStorage.getItem(`officeos:${k}`)); for (const r of b.records) if (r.status === "pending") r.status = "cancelled"; localStorage.setItem(`officeos:${k}`, JSON.stringify(b)); } }, (r) => r.needs === 0],
+    ["mgr", "6 approvals", () => { const b = JSON.parse(localStorage.getItem("officeos:leave-requests")), one = b.records.find((x) => x.status === "pending" && x.managerId === "EMP-1029" && x.stage === "manager"); const had = b.records.filter((x) => x.status === "pending" && x.managerId === "EMP-1029" && x.stage === "manager").length;
+      for (let i = had; i < 6; i++) b.records.push({ ...one, id: `LV-${9000 + i}`, from: `2027-02-0${i + 1}`, to: `2027-02-0${i + 1}`, days: 1 }); localStorage.setItem("officeos:leave-requests", JSON.stringify(b)); }, (r) => r.needs === 4],
+    ["mgr", "no team", () => { const b = JSON.parse(localStorage.getItem("officeos:users")); for (const u of b.records) if (u.reportingManagerId === "EMP-1029") u.reportingManagerId = "EMP-1001"; localStorage.setItem("officeos:users", JSON.stringify(b)); }, (r) => !r.places.includes("team:")],
+    ["fin", "no claims", () => { const b = JSON.parse(localStorage.getItem("officeos:expense-claims")); b.records = []; localStorage.setItem("officeos:expense-claims", JSON.stringify(b)); }, (r) => r.claims === 0],
+  ];
+  if (!process.env.PART || process.env.PART.includes("data")) for (const [who, words, change, is] of CASES) for (const [w, h] of [[1440, 900], [1920, 1080]]) jobs.push(async () => {
+    const n = await open(who, w, h, change), r = await read(n.t);
+    check(`J9.${who}.${w}`, `${who}, ${words}, at ${w}: the case is on the page, no blank block, in order, no shift`, is(r) && r.holes.length === 0 && r.order && r.cls < 0.02 && r.mark !== null, j([r.needs, r.claims, r.holes, r.order, r.cls, r.mark, r.places]));
+    await n.ctx.close();
+  });
+  await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) await jobs.shift()(); }));   // four pages at a time
+  if (report.length) console.log(report.sort().join("\n"));
 }
 
 await browser.close();

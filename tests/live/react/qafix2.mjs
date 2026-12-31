@@ -66,9 +66,9 @@ if (ONLY.includes("D")) {
   check("D50e", "the data layer's messages: no ${date}, ${lastDay}, ${effective}, ${start}… printed raw (dayText)", real.length === 0, j(real.slice(0, 8)));
   // C: the tile's line, every branch (AdminDashboard.jsx waitingNote, read from the source)
   const m = /export const waitingNote = (\(n\) => [^;]+);/.exec(src("app/src/pages/AdminDashboard.jsx"));
-  const wn = m ? new Function(`return ${m[1]}`)() : null;
-  check("DC", "Waiting for approval's line: 0 Nothing waiting, 1-3 \"All N shown above\", 4+ \"Top 3 shown above\"",
-    wn && [0, 1, 2, 3, 4, 9].map(wn).join("|") === "Nothing waiting|All 1 shown above|All 2 shown above|All 3 shown above|Top 3 shown above|Top 3 shown above", m ? [0, 1, 2, 3, 4].map(wn).join("|") : "waitingNote not found");
+  const wn = m ? new Function("SHOWN_APPROVALS", `return ${m[1]}`)(4) : null;
+  check("DC", "Waiting for approval's line: 0 Nothing waiting, 1-4 \"All N listed on this page\", 5+ \"4 of N listed on this page\" (POLISH-2 H11)",
+    wn && [0, 1, 2, 3, 4, 9].map(wn).join("|") === "Nothing waiting|All 1 listed on this page|All 2 listed on this page|All 3 listed on this page|All 4 listed on this page|4 of 9 listed on this page", m ? [0, 1, 2, 3, 4].map(wn).join("|") : "waitingNote not found");
   globalThis.Date = RealDate;
 }
 
@@ -388,7 +388,7 @@ for (const [label, opts] of [["light", {}], ["dark", { theme: "dark" }], ["reduc
   const n = await make("admin");
   await go(n, "dashboard/admin.html", 1200);
   const s = await n.t.evaluate(() => ({ v: Number((document.querySelector('[data-stat="approvals"] .stat__value')?.innerText ?? "").replace(/\D/g, "")), note: document.querySelector('[data-stat="approvals"] .stat__delta')?.innerText.trim() }));
-  const want = !s.v ? "Nothing waiting" : s.v <= 3 ? `All ${s.v} shown above` : "Top 3 shown above";
+  const want = !s.v ? "Nothing waiting" : s.v <= 4 ? `All ${s.v} listed on this page` : `4 of ${s.v} listed on this page`;
   check("BC", `Admin dashboard: Waiting for approval says "${want}" for ${s.v}`, s.note === want, j(s));
   await n.ctx.close();
 }
@@ -458,14 +458,14 @@ if (ONLY.includes("M")) {
   // M7: Data quality and Seed pack: no raw ids, no ISO days, no empty or "undefined" cells
   await go(a, HUB, 900);
   const bad = (s) => [s.match(/\b\d{4}-\d{2}-\d{2}\b/)?.[0], s.match(/\b(EMP|GR|CC|AU|EX|OO|DG)-\d+\b/)?.[0], s.match(/\b(undefined|null|NaN)\b/)?.[0]].filter(Boolean);
-  await a.t.getByRole("tab", { name: "Data quality" }).click(); await sleep(a.t, 600);
+  await a.t.locator("#main").getByRole("tab", { name: "Data quality" }).click(); await sleep(a.t, 600);
   await a.t.evaluate(() => document.querySelectorAll("#md-quality details").forEach((d) => { d.open = true; }));
   const qText = await a.t.evaluate(() => document.getElementById("md-quality")?.innerText ?? "");
   const qEmpty = await a.t.evaluate(() => [...document.querySelectorAll("#md-quality li, #md-quality td")].filter((e) => !e.innerText.trim()).length);
   const qIds = await a.t.evaluate(() => [...document.querySelectorAll("#md-quality [data-q]")].map((e) => e.dataset.q));
   check("MD7a", "Data quality: no raw id, ISO day, undefined or empty cell; the new stored-value checks are listed", qText.length > 0 && bad(qText).length === 0 && qEmpty === 0
     && ["bad-pan", "bad-account", "bad-ifsc", "bank-incomplete", "bad-aadhaar", "bad-phone", "bad-dob", "bad-joining"].every((id) => qIds.includes(id)), j({ bad: bad(qText), qEmpty, qIds }));
-  await a.t.getByRole("tab", { name: "Seed pack" }).click(); await sleep(a.t, 500);
+  await a.t.locator("#main").getByRole("tab", { name: "Seed pack" }).click(); await sleep(a.t, 500);
   const [dl] = await Promise.all([a.t.waitForEvent("download", { timeout: 5000 }).catch(() => null), a.t.click("#md-seed-make")]); await sleep(a.t, 500);
   await a.t.click("#md-seed-check-last").catch(() => {}); await sleep(a.t, 400);
   const sText = await a.t.evaluate(() => document.getElementById("md-seed")?.innerText ?? "");
@@ -548,7 +548,7 @@ if (ONLY.includes("I")) {
   await ff(a.t, 13 * MIN + 58 * 1000); const at1358 = await dlg(a.t);
   await ff(a.t, 2 * 1000); const at1400 = await dlg(a.t);
   check("I1", "15 minutes (nothing set): no warning at 13:58; at 14:00 the dialog \"You will be signed out in 60 s because of no activity\"",
-    !at1358.open && at1400.open && at1400.text === "You will be signed out in 60 s because of no activity.", j({ at1358, at1400 }));
+    !at1358.open && at1400.open && /^You will be signed out in (60|59) s because of no activity\.$/.test(at1400.text) /* POLISH-2 D: the page clock also runs in real time, so the 1 s tick can be on 59 */, j({ at1358, at1400 }));
   await ff(a.t, 20 * 1000); const counting = await dlg(a.t);
   await a.t.mouse.move(400, 300); await a.t.mouse.move(420, 320); await settle(a.t); const moved = await dlg(a.t);
   await ff(a.t, 13 * MIN + 50 * 1000); const after = await dlg(a.t);
@@ -589,7 +589,7 @@ if (ONLY.includes("I")) {
   const c = await idleCtx("hr", { idle: 30 });
   await ff(c.t, 14 * MIN); const c14 = await dlg(c.t);
   await ff(c.t, 15 * MIN); const c29 = await dlg(c.t);
-  check("I8", "Settings says 30 minutes: no warning at 14:00, the 60 s warning at 29:00", !c14.open && c29.open && /60 s/.test(c29.text), j({ c14, c29 }));
+  check("I8", "Settings says 30 minutes: no warning at 14:00, the 60 s warning at 29:00", !c14.open && c29.open && /(60|59) s/.test(c29.text), j({ c14, c29 }));
   await c.ctx.close();
 
   // I9: unsaved form data is named in the dialog, and nothing typed is kept after the sign-out

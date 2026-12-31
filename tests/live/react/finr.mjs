@@ -294,7 +294,7 @@ if (ONLY.includes("B")) {
     const d = await n.t.evaluate(() => ({
       shiftbar: Boolean(document.querySelector("#dash-shiftbar, .hb-shift")), worked: Boolean(document.querySelector("#dash-worked")),
       inAt: document.querySelector("#dash-in-at")?.textContent ?? null, state: document.querySelector("#dash-hello")?.dataset.banner ?? null,
-      trio: [...document.querySelectorAll("#dash-trio > .fin-open")].filter((e) => e.children.length).map((e) => [e.firstElementChild.id, e.getBoundingClientRect().top | 0, e.getBoundingClientRect().height | 0, e.dataset.cardOpen ?? null]),
+      trio: [...document.querySelectorAll("#dash-trio > .fin-open, .hl-item[data-card=reminders] > .fin-open, .hl-item[data-card=announcements] > .fin-open, .hl-item[data-card=visits] > .fin-open")].filter((e) => e.children.length).map((e) => [e.firstElementChild.id, e.getBoundingClientRect().top | 0, e.getBoundingClientRect().height | 0, e.dataset.cardOpen ?? null]),
       waiting: document.querySelector("#dash-waiting") ? [...document.querySelectorAll("#dash-waiting [data-waiting-item]")].length : null,
       waitTop: document.querySelector("#dash-waiting")?.getBoundingClientRect().top ?? null, heroBottom: document.querySelector("#dash-hello")?.getBoundingClientRect().bottom ?? null,
       stats: [...document.querySelectorAll("[data-stat]")].filter((e) => !e.hidden).map((e) => e.dataset.stat),
@@ -305,20 +305,19 @@ if (ONLY.includes("B")) {
     firsts[who] = d.stats;
     check(`B1-${who}`, `${who}: no shift bar in the banner; the worked-time text stays; the check-in time is a small chip when checked in (${d.inAt ?? "not in"})`,
       !d.shiftbar && (d.worked || d.yourDay) /* RD2: or RD1's Your day */ && (d.inAt === null || /^In at \d\d:\d\d$/.test(d.inAt)), j(d));
-    const tops = new Set(d.trio.map((x) => x[1])), heights = new Set(d.trio.map((x) => x[2]));
-    check(`B2-${who}`, `${who}: Reminders, Announcements and On site today in one row of equal cards (${d.trio.length} shown); each with a page opens it (data-card-open)`,
-      (d.trio.length >= 1 && tops.size === 1 && heights.size === 1 && d.trio.some((x) => x[0] === "dash-announcements" && x[3])) || d.ann /* RD2: the role home's own Announcements card (its title links to the page) */, j(d.trio));
+        check(`B2-${who}`, `${who}: Reminders, Announcements and On site today are cards of the home, once each (${d.trio.length} shown; POLISH-2 H11: placed by the layout, not a row of three); Announcements opens its page (data-card-open)`,
+      (d.trio.length >= 1 && new Set(d.trio.map((x) => x[0])).size === d.trio.length && d.trio.some((x) => x[0] === "dash-announcements" && x[3])) || d.ann /* RD2: the role home's own Announcements card (its title links to the page) */, j(d.trio));
     const dests = [...d.tiles, ...d.items];
     check(`B3-${who}`, `${who}: one action, one place (no destination twice between the tiles and Needs you)${d.waiting !== null ? "; the approvals block under the greeting, 3 at most, and the inbox not repeated" : ""}`,
       new Set(dests).size === dests.length && (d.waiting === null || (d.waiting <= 3 && d.waiting >= 1 && d.waitTop >= d.heroBottom && !dests.some((h) => /approvals-inbox/.test(h ?? "")))), j({ dests, w: d.waiting }));
     check(`B4-${who}`, `${who}: the Help icon in the top bar opens Help`, /help\/help\.html$/.test(d.help ?? ""), d.help);
     if (who === "hr") {
       // the card opens its page; Enter does too
-      await clickSafe(n.t, "#dash-trio [data-card-open*='announcements'] h2");
+      await clickSafe(n.t, ".hl [data-card-open*='announcements'] h2");
       await sleep(n.t, 600);
       const at1 = n.t.url();
       await go(n, HOME[who], 800);
-      await n.t.focus("#dash-trio [data-card-open*='announcements']"); await n.t.keyboard.press("Enter"); await sleep(n.t, 600);
+      await n.t.focus(".hl [data-card-open*='announcements']"); await n.t.keyboard.press("Enter"); await sleep(n.t, 600);
       check("B5", "a card opens its own page on a click anywhere on it, and on Enter (Announcements)", /announcements\.html/.test(at1) && /announcements\.html/.test(n.t.url()), j([at1, n.t.url()]));
       await go(n, HOME[who], 800);
       // approvals decided in place
@@ -415,8 +414,8 @@ if (ONLY.includes("P")) {
   check("P16", "E21: the asset issued to Priya (HR, who sees every asset) is in her My assets", await hr.t.evaluate((tag) => (document.querySelector("main")?.innerText ?? "").includes(tag), FX.ids.asset), FX.ids.asset);
   // the approvals history tab (Priya decided the leave and the withdrawal)
   await go(hr, "requests/approvals-inbox.html", 900);
-  const tabs = await hr.t.evaluate(() => [...document.querySelectorAll("[role=tab]")].map((e) => e.textContent.trim()));
-  await hr.t.locator("[role=tab]", { hasText: "Approved and rejected" }).first().click(); await sleep(hr.t, 500);
+  const tabs = await hr.t.evaluate(() => [...document.querySelectorAll("#main [role=tab]")].map((e) => e.textContent.trim()));
+  await hr.t.locator("#main [role=tab]", { hasText: "Approved and rejected" }).first().click(); await sleep(hr.t, 500);
   const hist = await hr.t.evaluate(() => ({ rows: [...document.querySelectorAll("#history-table tbody tr")].map((r) => r.innerText.replace(/\s+/g, " ").slice(0, 160)), heads: [...document.querySelectorAll("#history-table thead th")].map((e) => e.textContent.replace(/[▲▼↕]/g, "").trim()), exp: Boolean(document.querySelector("[data-export], .tx-export, button[aria-haspopup=menu]")) }));
   check("P17", "Approvals: an \"Approved and rejected\" tab (who, when, decision, reason) on the shared Table, with Export", tabs.some((x) => /Approved and rejected/.test(x)) && hist.rows.length >= 1 && ["Decided by", "When", "Decision", "Reason"].every((k) => hist.heads.includes(k)) && hist.exp, j(hist));
   // onboarding: the joinee's own tasks are view-only for HR

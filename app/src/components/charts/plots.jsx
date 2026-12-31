@@ -158,6 +158,8 @@ export function AreaPlot({ data, series, unit, active, onActive, onTip = () => {
   const base = y(Math.max(0, scale.min));
   const longest = Math.max(1, ...data.map((r) => labelText(r.label).length));
   const shows = everyNth(n, n > 1 ? (box.right - box.left) / (n - 1) : 999, longest);
+  // POLISH-2 (H11): the first and last labels stand under their points like the others (they ran into their neighbours); only one with no room beside the plot turns inward
+  const half = longest * 3.3, anchorAt = (i) => (n > 1 && i === 0 && half > box.left ? "start" : n > 1 && i === n - 1 && half > 34 ? "end" : "middle");
   const lines = series.map((_, k) => {
     // a gap in the values breaks the line into runs
     const runs = [];
@@ -191,7 +193,7 @@ export function AreaPlot({ data, series, unit, active, onActive, onTip = () => {
           <Grid scale={scale} fmt={fmt} box={box} pos={y} />
           <line className="ds-plot__axis ds-plot__baseline" x1={box.left} x2={box.right} y1={base} y2={base} />
           {data.map((r, i) => ((shows(i) && (p == null || Math.abs(i - p) >= shows.k)) || i === p ? (   /* RD2: a label closer than a step to the peak's gives way */
-            <text key={i} className={`ds-plot__tick ds-plot__tick--cat${i === p ? " is-peak" : ""}`} x={x(i)} y={box.bottom + 20} textAnchor={n > 1 && i === 0 ? "start" : n > 1 && i === n - 1 ? "end" : "middle"}>{cut(labelText(r.label), 12)}</text>
+            <text key={i} className={`ds-plot__tick ds-plot__tick--cat${i === p ? " is-peak" : ""}`} x={x(i)} y={box.bottom + 20} textAnchor={anchorAt(i)}>{cut(labelText(r.label), 12)}</text>
           ) : null))}
           {series.map((s, k) => lines[k].map((r, j) => (
             <g key={`${k}-${j}`} className="ds-plot__series" data-series={k}>

@@ -13,6 +13,9 @@ import { listAssets, assetsNotReturned } from "../../../assets/js/data/asset-reg
 import { lowStock } from "../../../assets/js/data/stock-ledger.js";
 import { allExpenses, pendingFor, payableFor, expenseTotals } from "../../../assets/js/data/expenses-store.js";
 import { can } from "../../../assets/js/core/rbac.js";
+import { currentApproverName } from "../../../assets/js/data/leave-store.js";
+import { waitingOn as assetWaitingOn } from "../../../assets/js/data/asset-requests-store.js";
+import { getUser } from "../../../assets/js/data/store.js";
 import { peopleNow } from "./rhythmData.js";
 
 const OPTIONAL = "optional";
@@ -32,9 +35,11 @@ export function nextHolidays(today, n = 3) {
 }
 
 // My requests still waiting (the Pending tab of My requests: data/myRequests.js), newest first
+// (POLISH-2 H2: with who it waits for, as the page's own second My requests card said)
+const waitsFor = (x) => (["leave", "attendance"].includes(x.kind) ? currentApproverName(x.r) : x.kind === "asset" ? assetWaitingOn(x.r).map((id) => getUser(id)?.name ?? id).join(", ") : "") || "";
 export function myPending(userId, n = 4) {
   const all = openMyRequests(userId);
-  return { total: all.length, rows: all.slice(0, n).map((x) => ({ key: `${x.kind}-${x.id}`, kind: x.kind, words: REQUEST_WORDS[x.kind] ?? x.kind, sent: x.sent ?? null,
+  return { total: all.length, rows: all.slice(0, n).map((x) => ({ key: `${x.kind}-${x.id}`, kind: x.kind, words: REQUEST_WORDS[x.kind] ?? x.kind, sent: x.sent ?? null, waits: waitsFor(x),
     detail: x.kind === "leave" ? typeLabel(x.r?.type) : x.kind === "it" ? x.r?.title ?? "" : x.kind === "expense" ? x.r?.description ?? "" : "" })) };
 }
 

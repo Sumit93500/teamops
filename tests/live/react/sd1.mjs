@@ -211,7 +211,7 @@ if (ONLY.includes("C")) {
     for (const [k, href] of tl) { await n.t.goto(N + href); await n.t.waitForLoadState("load"); await sleep(n.t, 250); if (/403|login/.test(path_(n.t))) bad.push(k); }
     check(`C3.${who}`, `${WHO[who][0]}: each tile opens its page in one click (no 403)`, bad.length === 0, j(bad));
     await go(n, LANDING[who], who);
-    check(`C4.${who}`, `${WHO[who][0]}: Needs you and Announcements are drawn`, await n.t.evaluate(() => !!document.querySelector("#needs-you") /* RD2: RD1's Needs you card (was #dash-attention) */ && document.querySelectorAll("#dash-announcements .dh-post").length > 0));
+    check(`C4.${who}`, `${WHO[who][0]}: Needs you (POLISH-2 H2: not on an employee's home when only their own requests wait; My requests lists them) and Announcements are drawn`, await n.t.evaluate(() => (!!document.querySelector("#needs-you") || (document.querySelector("#rd-home")?.dataset.variant === "emp" && !!document.querySelector("#home-requests"))) /* RD2: RD1's Needs you card (was #dash-attention) */ && document.querySelectorAll("#dash-announcements .dh-post").length > 0));
   }
   await go(n, LANDING.emp, "emp");
   check("C5", "today's attendance in words with the Check in / Check out button beside it (CI1)", /^(Not checked in yet|Checked in at \d\d:\d\d|Done for today)/.test(await text(n.t, "#dash-today") ?? "") && (await n.t.locator("#check-in-btn, #check-out-btn").count()) === 1, await text(n.t, "#dash-today"));

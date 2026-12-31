@@ -46,6 +46,8 @@ import DashFrame from "../ui/DashFrame.jsx";   // SD1: the shared dashboard (TD1
 import { dayNumber, isoFromDayNumber } from "../../../assets/js/data/holidays.js";
 import { statusPillEl } from "../components/StatusPill.jsx";
 import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
+import { emptyNode } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 csvColumns("hr-dashboard-leave-requests", { Days: { number: true } });   // Round Data export
 
@@ -94,7 +96,7 @@ function leaveRow(request) {
   tr.append(person, el("td", "", typeLabel(request.type)), csvValue(el("td", "", requestDates(request)), requestDatesIso(request)), el("td", "table__num", String(request.days)), status);
   return tr;
 }
-function emptyRow(text) { const td = el("td", "text-muted", text); td.colSpan = 5; const tr = el("tr"); tr.append(td); return tr; }
+function emptyRow(text) { const td = el("td", "text-muted"); td.append(emptyNode(text, "", "div")); td.colSpan = 5; const tr = el("tr"); tr.append(td); return tr; }
 
 // A pending request's title opens its approval card (round 14G): the old cardOpener on the drawn span.
 function CardTitle({ kind, id, children }) {
@@ -164,14 +166,16 @@ export default function HrDashboard() {
             <StatCard id="exceptions" dom="attendance" icon={ICONS.mark} tone={1} label="Attendance exceptions today" value={String((d.summary.late ?? 0) + (d.summary.absent ?? 0))} to={`${pageUrl("attendance/team-attendance.html")}?tab=exceptions`}
               note={`${d.summary.late ?? 0} late, ${d.summary.absent ?? 0} absent`} noteTone={(d.summary.late ?? 0) + (d.summary.absent ?? 0) ? "down" : ""} />{/* FIN A5 */}
           </StatStrip>
-        }>
-        <VisitsNoCheckIn />
-
-        <div className="grid grid-main-aside">
+        }
+        cards={[   // POLISH-2 (H11): ui/HomeLayout.jsx places them by priority
+          { id: "visits-no-checkin", priority: 22, el: <VisitsNoCheckIn /> },
+          { id: "leave-chart", priority: 100, el: (
           <ChartCard title="Leave requests, last 6 months" metaId="leave-range" subtitle={chartSpan} chart={d.chart} labelHeader="Month" exportName="leave-requests-per-month"
             foot={<p className="text-xs text-muted mt-2" id="leave-note">Each request counts in the month it was sent, whatever its status. This month is still filling in.</p>}>
             <FlowArea id="leave-chart" chart={d.chart} label={`Leave requests sent per month, ${chartSpan}`} labelHeader="Month" calm="No leave requests in these 6 months." emptyNext="Leave requests appear here as people send them." />
           </ChartCard>
+          ) },
+          { id: "approvals", priority: 105, home: false, el: (   // H2: the home's Needs you lists them
           <section className="card">
             <div className="card__header">
               <h3 className="card__title">Pending approvals</h3>
@@ -194,7 +198,7 @@ export default function HrDashboard() {
                   </div>
                 );
               }) : (
-                <div className="list__item"><div className="list__content"><span className="list__sub">Nothing is waiting for your decision.</span></div></div>
+                <div className="list__item"><div className="list__content"><EmptyLine as="span" className="list__sub">Nothing is waiting for your decision.</EmptyLine></div></div>
               )}
             </div>
             <div className="card__footer">
@@ -202,9 +206,8 @@ export default function HrDashboard() {
               <Link className="link text-sm" to={pageUrl("attendance/regularization.html")} data-permission="attendance:approve" hidden={!canCorrect || undefined}>Regularization</Link>
             </div>
           </section>
-        </div>
-
-        <div className="stack">   {/* F2: the recruitment sample card is gone; Recent activity takes the row */}
+          ) },
+          { id: "activity", priority: 108, el: (   // F2: the recruitment sample card is gone
           <section className="card">
             <div className="card__header">
               <h3 className="card__title">Recent activity</h3>
@@ -212,9 +215,8 @@ export default function HrDashboard() {
             </div>
             <Nodes className="activity" id="activity" build={() => activityNodes(d.decided, today)} deps={[d, today]} />
           </section>
-        </div>
-
-        {canAll && (
+          ) },
+          canAll && { id: "shifts", priority: 110, rail: false, el: (
           <section className="card" id="shifts-today">
             <div className="card__header">
               <h3 className="card__title">Shifts today</h3>
@@ -227,14 +229,13 @@ export default function HrDashboard() {
                   {d.byShift.length ? d.byShift.map((s) => (
                     <tr key={s.id} data-shift={s.id}><td><span className="shift-cell__name">{s.crossesMidnight && <svg className="icon shift-cell__icon" viewBox="0 0 24 24" aria-hidden="true"><path d={MOON} /></svg>}{s.name}</span></td><td>{shiftHours(s)}</td>
                       <td className="table__num">{s.on}</td><td className="table__num">{s.expected ? `${s.inNow} of ${s.expected}` : "Off today"}</td><td className="table__num">{s.incomplete || "–"}</td></tr>
-                  )) : <tr><td className="text-muted" colSpan={5}>No data in this range.</td></tr>}
+                  )) : <tr><td className="text-muted" colSpan={5}><EmptyLine as="div">No data in this range.</EmptyLine></td></tr>}
                 </tbody>
               </table>
             </div>
           </section>
-        )}
-
-        {canAll && (
+          ) },
+          canAll && { id: "flagged", priority: 120, rail: false, el: (
           <section className="card" id="flagged-card">
             <div className="card__header">
               <h3 className="card__title">Flagged check-ins</h3>
@@ -246,16 +247,19 @@ export default function HrDashboard() {
                 <tbody>
                   {d.flagged.length ? d.flagged.map((x) => (
                     <tr key={`${x.userId}-${x.date}`}><td>{nameOf(x.userId)}</td><td>{formatDay(x.date)}</td><td><PlaceCell stamp={x.stamp} /></td><td>{flagText(x.stamp.reasons)}</td></tr>
-                  )) : <tr><td className="text-muted" colSpan={4}>No flagged check-ins in the last 7 days.</td></tr>}
+                  )) : <tr><td className="text-muted" colSpan={4}><EmptyLine as="div">No flagged check-ins in the last 7 days.</EmptyLine></td></tr>}
                 </tbody>
               </table>
             </div>
           </section>
-        )}
-        {/* CH2: approved leave across the company, month by day (counts only) */}
+          ) },
+          // CH2: approved leave across the company, month by day (counts only)
+          { id: "leave-heat", priority: 140, rail: false, el: (
         <ChartCard id="leave-heat-card" title="Who is on leave, day by day" subtitle="Approved leave, the last 6 months" period="6 months">
           <HeatGrid id="leave-heat" label="People on approved leave each day, the last 6 months" months={leaveHeat(today)} unitWords="people on leave" />
         </ChartCard>
+          ) },
+          { id: "leave-requests", priority: 200, size: "full", el: (
         <section className="card">
           <div className="table__toolbar">
             <h3 className="card__title">Leave requests</h3>
@@ -281,7 +285,8 @@ export default function HrDashboard() {
             <Link className="btn btn--sm" to={pageUrl("leave/leave-approvals.html")}>View all</Link>
           </div>
         </section>
-      </DashFrame>
+          ) },
+        ]} />
       {leaveDecision.modal}
       {correctionDecision.modal}
     </Frame>

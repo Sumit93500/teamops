@@ -34,6 +34,7 @@ import { withSessions } from "../ui/sessionsList.js";   // CI2: a day's sessions
 
 const PAGE = "dashboard/employee.html";
 import { statusPillEl } from "../components/StatusPill.jsx";
+import { emptyNode } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 const CHART_DAYS = 14, RECENT_DAYS = 5, LOOK_BACK = 31, SHOWN_DECISIONS = 3;
 const SHORT = { casual: "Casual", sick: "Sick", earned: "Earned", wfh: "WFH" };
 const ICONS = {
@@ -99,7 +100,7 @@ function recentRows(days) {
 
 const assetApprovers = (r) => assetWaitingOn(r).map(nameOf).join(", ");
 // F2b: an empty card says so instead of showing a blank box
-const emptyNote = (text) => { const box = el("div", "card__body"); box.append(el("p", "text-sm text-muted", text)); return box; };
+const emptyNote = (text) => { const box = el("div", "card__body"); box.append(emptyNode(text, "text-sm text-muted")); return box; };
 
 function requestItems(leave, corrections, assets) {
   const request = newestPending([...leave, ...corrections, ...assets]);
@@ -216,9 +217,9 @@ export default function EmployeeDashboard() {
             <StatCard id="present" dom="attendance" ring={present.ring} icon={ICONS.present} tone={1} label="Days present" to={pageUrl("attendance/my-attendance.html")} value={present.value} note={present.note} noteTone={present.tone} />
             <StatCard id="payslip" dom="money" icon={ICONS.payslip} tone={3} label="Next payslip" to={pageUrl("payroll/payslips.html")} value={slip.value} note={slip.note} />
           </StatStrip>
-        }>
-
-        <div className="grid grid-main-aside">
+        }
+        cards={[   // POLISH-2 (H11): ui/HomeLayout.jsx places them by priority
+          { id: "hours", priority: 100, el: (
           <section className="card">
             <div className="card__header">
               <h3 className="card__title">My working hours, last 14 days</h3>
@@ -231,6 +232,8 @@ export default function EmployeeDashboard() {
                 : "Attendance isn't tracked."}</p>
             </div>
           </section>
+          ) },
+          { id: "requests", priority: 102, home: false, el: (   // H2: the home has its own My requests and Leave balance
           <section className="card">
             <div className="card__header">
               <h3 className="card__title">My requests</h3>
@@ -238,9 +241,8 @@ export default function EmployeeDashboard() {
             </div>
             <Nodes className="list" id="my-requests-list" build={() => requestItems(d.leave, d.corrections, d.assets)} deps={[d]} />
           </section>
-        </div>
-
-        <div className="grid grid-2">
+          ) },
+          { id: "balance", priority: 105, home: false, el: (
           <section className="card">
             <div className="card__header">
               <h3 className="card__title">Leave balance</h3>
@@ -250,14 +252,16 @@ export default function EmployeeDashboard() {
               <ModernBars id="balance-bars" chart={b.chart} horizontal labelHeader="Leave type" emptyNext="Your leave types appear here once they are set." />
               <p className="text-xs text-muted mt-4">{b.words}</p></>); })()}</div>
           </section>
+          ) },
+          { id: "updates", priority: 110, el: (
           <section className="card">
             <div className="card__header">
               <h3 className="card__title">Updates</h3>
             </div>
             <Nodes className="activity" id="updates" build={() => updateNodes(d.notices, today)} deps={[d, today]} />
           </section>
-        </div>
-
+          ) },
+          { id: "my-attendance", priority: 200, size: "full", el: (
         <section className="card">
           <div className="card__header">
             <h3 className="card__title">My attendance</h3>
@@ -272,7 +276,8 @@ export default function EmployeeDashboard() {
             </table>
           </div>
         </section>
-      </DashFrame>
+          ) },
+        ]} />
     </Frame>
   );
 }

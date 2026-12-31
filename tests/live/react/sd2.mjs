@@ -137,6 +137,8 @@ if (ONLY.includes("C")) {
     const twice = all.filter((h, i) => all.indexOf(h) !== i);
     check(`C1.${who}`, `${WHO[who][0]}: no destination twice across the hero, Needs you, the cards and the tiles`, twice.length === 0, j(twice));
     const reach = new Set(all.map((h) => h.split("?")[0]));
+    // POLISH-2 H2: a card's own rows count too (IT's Access card lists the leavers with no offboarding, so Needs you doesn't)
+    for (const h of await n.t.evaluate(() => [...document.querySelectorAll("#home-access a")].map((a) => a.getAttribute("href").split("?")[0]))) reach.add(h);
     // RD1: the Admin home has no Do next (design-ref): its top pages are one click away in the sidebar
     if (who === "admin") for (const h of await n.t.evaluate(() => [...document.querySelectorAll("#sidebar__nav a.nav__item")].map((a) => a.getAttribute("href").split("?")[0]))) reach.add(h);
     const missing = TOP[who].filter((h) => !reach.has(h));
@@ -171,11 +173,12 @@ if (ONLY.includes("G")) {
   // FIN (A3): the team card has its own row; Reminders, Announcements and On site today share the next one, equal height (finr B2)
   const trio = await n.t.evaluate(() => [...document.querySelectorAll("#dash-trio > .fin-open")].filter((e) => e.children.length).map((e) => [Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().height)]));
   const three = await n.t.evaluate(() => [...document.querySelectorAll(".rd-grid--three > *")].map((e) => Math.round(e.getBoundingClientRect().top)));
-  check("G2", "1280 (RD2): 1:1s, the review cycle and my requests share a row under the top grid; the Wall's announcements under them", team && posts && three.length >= 1 && new Set(three).size === 1 && three[0] > needs[1] && posts[1] > three[0], j([team, posts, three, trio]));
+  const once = await n.t.evaluate(() => ["#home-ones", "#home-requests", "#home-wall", "#your-day", "#needs-you"].map((s) => document.querySelectorAll(s).length));
+  check("G2", "1280 (POLISH-2 H11): 1:1s, my requests, the Wall, Your day and Needs you stand once each, the Wall under the team; no old rows of three", team && posts && once.every((x) => x === 1) && posts[1] > team[1] && three.length === 0 && trio.length === 0, j([team, posts, once, three, trio]));
   const kp = await box(n.t, ".dh-cell--kpis");
-  check("G3", "1280 (RD2): the numbers span the home's width (the team's left edge to Do next's right edge)", kp && Math.abs(kp[0] - team[0]) <= 1 && Math.abs(kp[0] + kp[2] - (next[0] + next[2])) <= 1, j([kp, team, next]));
-  const rows = await n.t.evaluate(() => [...document.querySelectorAll(".dh-more > .grid")].map((g) => [...g.children].filter((c) => !c.hidden).map((c) => { const r = c.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; })));
-  check("G4", "1280: the page's own cards, row by row, start level and end level (equal height)", rows.length > 0 && rows.every((r) => r.every((c) => Math.abs(c[0] - r[0][0]) <= 1 && Math.abs(c[1] - r[0][1]) <= 1)), j(rows));
+  check("G3", "1280 (POLISH-2 H11): the numbers span the main area, as the team does", kp && Math.abs(kp[0] - team[0]) <= 1 && Math.abs(kp[2] - team[2]) <= 1, j([kp, team]));
+  const over = await n.t.evaluate(() => { const c = [...document.querySelectorAll(".hl > .hl-item")].filter((e) => e.offsetHeight > 0).map((e) => [e.dataset.card, e.getBoundingClientRect()]); return { n: c.length, hits: c.flatMap(([a, p], i) => c.slice(i + 1).filter(([, q]) => p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1).map(([b]) => `${a}/${b}`)) }; });
+  check("G4", "1280 (POLISH-2 H11): every card of the home and the page is placed, and none lies over another (polish1 J: no blank blocks)", over.n >= 10 && over.hits.length === 0, j(over));
   await n.ctx.close();
   const order = async (w) => {
     const m = await make("mgr", { width: w });
@@ -186,12 +189,10 @@ if (ONLY.includes("G")) {
     return { tops, lefts };
   };
   const o768 = await order(768), o412 = await order(412);
-  // RD2: 761-1100 px is RD1's two-up rule (rd1.css): the team beside Needs you, then Your day beside Do next, then the posts
-  const near = (a, b) => Math.abs(a - b) <= 2;
-  check("G5", "768 (RD2): hello, then the team beside Needs you, then Your day beside Do next, then announcements", o768.tops[0] < o768.tops[4] && near(o768.tops[3], o768.tops[4]) && o768.tops[4] < o768.tops[1]
-    && near(o768.tops[1], o768.tops[2]) && o768.tops[2] < o768.tops[5] && near(o768.lefts[0], o768.lefts[2]) && near(o768.lefts[2], o768.lefts[3]) && o768.lefts[1] > o768.lefts[2] + 100, j(o768));
-  const p412 = [0, 1, 2, 4, 3, 5].map((i) => o412.tops[i]);   // RD2 (addendum 4): the phone follows the DOM (the team before Needs you, as on wider screens); was hello, Your day, Do next, Needs you, the team
-  check("G6", "412 (RD2, design-ref/phone-home-*): one column in DOM order (hello, Your day, Do next, the team, Needs you, announcements)", new Set(o412.lefts).size === 1 && p412.every((v, i, a) => i === 0 || v > a[i - 1]), j(o412));
+  // POLISH-2 H11: under 960 px of cards one column in priority order: hello, Your day, the team, Needs you, Do next, announcements
+  const inOrder = (o) => [0, 1, 4, 3, 2, 5].map((i) => o.tops[i]), p768 = inOrder(o768), p412 = inOrder(o412);
+  check("G5", "768 (POLISH-2 H11): one column in priority order (hello, Your day, the team, Needs you, Do next, announcements)", new Set(o768.lefts).size === 1 && p768.every((v, i, a) => i === 0 || v > a[i - 1]), j(o768));
+  check("G6", "412 (POLISH-2 H11): one column in the same order,", new Set(o412.lefts).size === 1 && p412.every((v, i, a) => i === 0 || v > a[i - 1]), j(o412));
 }
 
 // ---------- K ----------
@@ -248,9 +249,9 @@ if (ONLY.includes("M")) {
   await n.ctx.addInitScript(() => { window.__layoutShift = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__layoutShift += e.value; }).observe({ type: "layout-shift", buffered: true }); });
   await n.t.goto(N + "/pages/" + LANDING.emp); await n.t.waitForLoadState("load");
   const early = await n.t.evaluate(() => document.getAnimations().length);
-  await sleep(n.t, 900);
+  await sleep(n.t, 1700);   // POLISH-2 H11: was 900; the hours chart is in the first screen now, and it draws once (640 ms) when its file has come
   const left = await n.t.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").map((a) => [a.animationName, a.effect.getTiming().iterations]));
-  check("M4", "motion on: the page animates as it enters, and 900 ms later only ambient loops still run (ROUNDB: the banner's aurora, the Check in button's breathe, NovaMark's halo)", early > 0 && left.length > 0 /* RT4b: before a check-in nothing loops at all (the banner is quiet) */ && left.every(([name, it]) => ["m-glow", "nm-breathe", "m-live", "hb-flow-a", "hb-flow-b", "hb-flow-c", "hb-breathe", "hb-glow", "rt2-float", "hb-rise", "hb-now", "hf-fall", "hf-twinkle", "hf-flicker", "hf-puff", "hf-wave", "hf-burst", "hf-drift", "hf-spin", "ds-halo"].includes(name) && it === Infinity /* ROUNDC (block 3): a FlowArea's peak halo (2.4 s, on its own layer) is ambient too */ /* ROUNDC (block 2): the festival looks' loops (snow, lights, diyas, powder, bands, fireworks, kites, dandiya, sparkles) are ambient too */ /* ROUNDC: banner v3's rising sparkles (hb-rise) loop too; block 1: the shift bar's NOW ring (hb-now) in place of the clock's second hand (hb-sec) */ /* ROUNDB: NovaMark idle breathes again (nm-breathe); the banner's aurora (hb-flow-a, -b, -c) and the Check in button's breathe (hb-breathe, hb-glow) replace b4-wave */ /* RT1: the banner's drifting shapes loop too; RT2: an empty state's icon floats; RT4b: the drift (m-drift-a, m-drift-b, m-spin-slow) became the roster dots' wave (b4-wave), NovaMark idle is still (nm-breathe went) */), j([early, left]));
+  check("M4", "motion on: the page animates as it enters, and 1.7 s later only ambient loops still run (ROUNDB: the banner's aurora, the Check in button's breathe, NovaMark's halo)", early > 0 && left.length > 0 /* RT4b: before a check-in nothing loops at all (the banner is quiet) */ && left.every(([name, it]) => ["m-glow", "nm-breathe", "m-live", "hb-flow-a", "hb-flow-b", "hb-flow-c", "hb-breathe", "hb-glow", "rt2-float", "hb-rise", "hb-now", "hf-fall", "hf-twinkle", "hf-flicker", "hf-puff", "hf-wave", "hf-burst", "hf-drift", "hf-spin", "ds-halo"].includes(name) && it === Infinity /* ROUNDC (block 3): a FlowArea's peak halo (2.4 s, on its own layer) is ambient too */ /* ROUNDC (block 2): the festival looks' loops (snow, lights, diyas, powder, bands, fireworks, kites, dandiya, sparkles) are ambient too */ /* ROUNDC: banner v3's rising sparkles (hb-rise) loop too; block 1: the shift bar's NOW ring (hb-now) in place of the clock's second hand (hb-sec) */ /* ROUNDB: NovaMark idle breathes again (nm-breathe); the banner's aurora (hb-flow-a, -b, -c) and the Check in button's breathe (hb-breathe, hb-glow) replace b4-wave */ /* RT1: the banner's drifting shapes loop too; RT2: an empty state's icon floats; RT4b: the drift (m-drift-a, m-drift-b, m-spin-slow) became the roster dots' wave (b4-wave), NovaMark idle is still (nm-breathe went) */), j([early, left]));
   const shift = await n.t.evaluate(() => window.__layoutShift);
   check("M5", "no layout shift on the dashboard while it animates in (CLS under 0.01)", shift < 0.01, shift);
   // ROUNDB: the aurora always runs on the home dashboard (RT4b marked the banner checked in here to start its wave)

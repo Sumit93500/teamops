@@ -53,6 +53,7 @@ import { tripDetails, advanceDetails } from "../ui/travel.jsx";   // TE1
 import { exitTitle, exitDetails, withdrawalTitle, withdrawalDetails, taskTitle, taskDetails } from "../ui/exitflow.jsx";   // OX1
 import DashFrame from "../ui/DashFrame.jsx";   // SD1: the shared dashboard (TD1's My tasks card is now its tiles and attention list)
 import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
+import { emptyNode } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 csvColumns("admin-dashboard-attendance", { Employee: { split: "Work email" } });   // Round Data export part 2
 
@@ -92,7 +93,7 @@ const APPROVAL_TEXT = {
 };
 function approvalItems(waiting, refresh) {
   const shown = waiting.slice(0, SHOWN_APPROVALS);
-  if (!shown.length) return [el("p", "card__body text-sm text-muted", "Nothing is waiting for you.")];
+  if (!shown.length) return [emptyNode("Nothing is waiting for you.", "card__body text-sm text-muted")];
   return shown.map(({ kind, request }) => {
     const [title, sub] = APPROVAL_TEXT[kind](request);
     const item = el("div", "list__item");
@@ -133,7 +134,7 @@ const listText = (names) => {
 };
 function activityItems(sources) {
   const events = sources.flatMap((source) => source.events()).sort((a, b) => b.at.localeCompare(a.at)).slice(0, SHOWN_ACTIVITY);
-  if (!events.length) return [el("p", "card__body text-sm text-muted", sources.length ? "No activity yet." : "Nothing here you have access to.")];
+  if (!events.length) return [emptyNode(sources.length ? "No activity yet." : "Nothing here you have access to.", "card__body text-sm text-muted")];
   return events.map((event) => {
     const item = el("div", "activity__item");
     const text = el("div", "activity__text", event.text);
@@ -154,7 +155,8 @@ function row({ person, day }) {
   return tr;
 }
 function emptyRow(text) {
-  const td = el("td", "text-muted", text);
+  const td = el("td", "text-muted");
+  td.append(emptyNode(text, "", "div"));
   td.colSpan = 7;
   const tr = el("tr");
   tr.append(td);
@@ -162,8 +164,8 @@ function emptyRow(text) {
 }
 
 const Icon = ({ d }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
-// QA-FIX2 (C): the Waiting for approval tile's line counts what is shown above: all of them up to three, else the top three
-export const waitingNote = (n) => (!n ? "Nothing waiting" : n <= 3 ? `All ${n} shown above` : "Top 3 shown above");
+// QA-FIX2 (C): the Waiting for approval tile's line counts what the page lists (POLISH-2 H11: the home's Needs you, or Pending approvals): all of them up to four, else the first four
+export const waitingNote = (n) => (!n ? "Nothing waiting" : n <= SHOWN_APPROVALS ? `All ${n} listed on this page` : `${SHOWN_APPROVALS} of ${n} listed on this page`);
 
 export default function AdminDashboard() {
   const { userId, role } = useSession();
@@ -244,10 +246,10 @@ export default function AdminDashboard() {
               <StatCard id="stock" dom="it" permission="inventory:view" hidden={!canStock} icon={ICONS.stock} tone={4} label="Items to reorder" to={`${pageUrl("inventory/stock-movements.html")}?stock=low`}
                 value={d.alerts ? String(d.alerts.length) : "—"} note={d.alerts ? stockNote : ""} noteTone={d.alerts?.length ? "down" : ""} />
             </StatStrip>
-          }>
-        <VisitsNoCheckIn />
-
-          <div className="grid grid-main-aside">
+          }
+          cards={[   // POLISH-2 (H11): ui/HomeLayout.jsx places them by priority
+            { id: "visits-no-checkin", priority: 22, el: <VisitsNoCheckIn /> },
+            { id: "attendance-rate", priority: 100, el: (
             <section className="card">
               <div className="card__header">
                 <h3 className="card__title">Attendance rate, last 14 days</h3>
@@ -260,6 +262,8 @@ export default function AdminDashboard() {
                   : "Present out of expected. Weekends and holidays leave a gap."}</p>
               </div>
             </section>
+            ) },
+            { id: "approvals", priority: 105, home: false, el: (   // H2: the home's Needs you lists them
             <section className="card" id="admin-approvals">
               <div className="card__header">
                 <h3 className="card__title">Pending approvals</h3>
@@ -267,14 +271,15 @@ export default function AdminDashboard() {
               </div>
               <Nodes className="list" build={() => approvalItems(d.waiting, bump)} deps={[d]} />
             </section>
-          </div>
-
-          <ItReviewCard />
-          <div className="grid grid-2">
-            {/* D2b's proof chart: the same headcountChart() numbers, drawn by the design system's DonutList (Round C, block 3; CH2: in the shared ChartCard) */}
+            ) },
+            { id: "it-review", priority: 110, el: <ItReviewCard /> },
+            // D2b's proof chart: the same headcountChart() numbers, drawn by the design system's DonutList (Round C, block 3; CH2: in the shared ChartCard)
+            { id: "headcount", priority: 120, el: (
             <ChartCard title="Headcount by department" metaId="headcount-meta" subtitle={`${d.heads.total} total`} chart={d.heads} labelHeader="Department" exportName="headcount-by-department">
               <DonutList id="headcount-bars" chart={{ ...d.heads, unit: "people" }} labelHeader="Department" caption="people" emptyTitle="No people yet" emptyNext="Add people to departments to see them here." />
             </ChartCard>
+            ) },
+            { id: "activity", priority: 130, el: (
             <section className="card">
               <div className="card__header">
                 <h3 className="card__title">Recent activity</h3>
@@ -282,8 +287,8 @@ export default function AdminDashboard() {
               </div>
               <Nodes className="activity" id="admin-activity" build={() => activityItems(d.sources)} deps={[d]} />
             </section>
-          </div>
-
+            ) },
+            { id: "today", priority: 200, size: "full", el: (
           <section className="card">
             <div className="table__toolbar">
               <h3 className="card__title">Today's attendance</h3>
@@ -315,7 +320,8 @@ export default function AdminDashboard() {
               </div>
             </div>
           </section>
-        </DashFrame>
+            ) },
+          ]} />
       </>
     </Frame>
   );

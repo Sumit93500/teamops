@@ -30,6 +30,7 @@ import { useData, useSession, useCan } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { pageUrl } from "../routes.js";
 import { statusPillEl } from "../components/StatusPill.jsx";
+import { emptyNode } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 csvColumns("finance-dashboard-payroll", { Employee: { split: "Department" }, Gross: { number: true, header: "Gross (₹)" }, Deductions: { number: true, header: "Deductions (₹)" }, "Net pay": { number: true, header: "Net pay (₹)" } });   // Round Data export
 
@@ -68,7 +69,7 @@ function buildRow(row) {
   return tr;
 }
 function claimItems(claims) {
-  if (!claims.length) return [el("p", "card__body text-sm text-muted", "No expense claims are waiting for you.")];
+  if (!claims.length) return [emptyNode("No expense claims are waiting for you.", "card__body text-sm text-muted")];
   return claims.map((claim) => {
     const item = el("div", "list__item");
     item.dataset.claimId = claim.id;
@@ -91,7 +92,7 @@ const EVENT = {
 };
 function activityItems(expenses) {
   const events = expenses.flatMap((claim) => claim.history.filter((h) => EVENT[h.decision]).map((h) => ({ claim, h }))).sort((a, b) => b.h.at.localeCompare(a.h.at)).slice(0, 5);
-  if (!events.length) return [el("p", "card__body text-sm text-muted", "No expense activity yet.")];
+  if (!events.length) return [emptyNode("No expense activity yet.", "card__body text-sm text-muted")];
   return events.map(({ claim, h }) => {
     const item = el("div", "activity__item");
     const text = el("div", "activity__text", EVENT[h.decision].text(claim, h));
@@ -161,14 +162,16 @@ export default function FinanceDashboard() {
                 { key: "cat", label: "Category", render: (c) => categoryLabel(c.category) }, { key: "amount", label: "Amount", type: "money", render: (c) => rupees(c.amount) }, { key: "sent", label: "Sent", type: "date", render: (c) => formatDay(c.appliedOn) }] }}
               note={d.claims.length ? `Oldest sent ${formatDay(d.claims[0].appliedOn)}` : "Nothing waiting"} noteTone={d.claims.length ? "down" : ""} />
           </StatStrip>
-        }>
-
-        <div className="grid grid-main-aside">
+        }
+        cards={[   // POLISH-2 (H11): ui/HomeLayout.jsx places them by priority
+          { id: "monthly-cost", priority: 100, el: (
           <ChartCard id="fin-monthly" permission="payroll:view" hidden={!canPay} title="Monthly payroll cost" metaId="fin-monthly-meta" subtitle={d.monthly ? `Gross pay, ${costSpan}` : "Gross pay"}
             chart={d.monthly} labelHeader="Month" exportName="monthly-payroll-cost"
             foot={<p className="text-xs text-muted mt-2" id="fin-monthly-note">Months with an approved run use its saved figures; the others are worked out from attendance and leave, as drafts.</p>}>
             {d.monthly && <FlowArea id="fin-monthly-chart" chart={d.monthly} label={`Payroll cost per month, ${costSpan}`} labelHeader="Month" calm="No gross pay in these months." emptyNext="Figures appear once salaries are set and a month has attendance." />}
           </ChartCard>
+          ) },
+          { id: "claims-waiting", priority: 105, home: 12, el: (   // H2: the claims stand here only; the home's Needs you lists the other requests
           <section className="card" id="fin-approvals">
             <div className="card__header">
               <h3 className="card__title">Pending expense approvals</h3>
@@ -176,13 +179,14 @@ export default function FinanceDashboard() {
             </div>
             <Nodes className="list" build={() => claimItems(d.claims)} deps={[d]} />
           </section>
-        </div>
-
-        <div className="grid grid-2">
+          ) },
+          { id: "dept-cost", priority: 110, el: (
           <ChartCard permission="payroll:view" hidden={!canPay} title="Payroll cost by department" metaId="fin-dept-meta" subtitle={d.depts ? `Gross pay, ${shortWithYear(d.depts.period)}` : "Gross pay"}
             chart={depts} labelHeader="Department" exportName="payroll-cost-by-department">
             {depts && <DonutList id="fin-dept-bars" chart={depts} label={`Payroll cost by department, ${shortWithYear(d.depts.period)}`} labelHeader="Department" caption="gross pay" emptyNext="Figures appear once this month's payroll has gross pay." />}
           </ChartCard>
+          ) },
+          { id: "expense-activity", priority: 120, el: (
           <section className="card" data-permission="expenses:view" hidden={!canExp || undefined}>
             <div className="card__header">
               <h3 className="card__title">Recent expense activity</h3>
@@ -190,8 +194,8 @@ export default function FinanceDashboard() {
             </div>
             <Nodes className="activity" id="fin-activity" build={() => (d.expenses ? activityItems(d.expenses) : [])} deps={[d]} />
           </section>
-        </div>
-
+          ) },
+          { id: "payroll-run", priority: 200, size: "full", el: (
         <section className="card" data-permission="payroll:view" hidden={!canPay || undefined}>
           <div className="table__toolbar">
             <h3 className="card__title" id="fin-run-title">{d.run ? `Payroll run, ${shortWithYear(d.run)}` : "Payroll run"}</h3>
@@ -213,7 +217,8 @@ export default function FinanceDashboard() {
             <Link className="btn btn--sm" to={pageUrl("payroll/payroll-run.html")}>Open payroll run</Link>
           </div>
         </section>
-      </DashFrame>
+          ) },
+        ]} />
     </Frame>
   );
 }

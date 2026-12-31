@@ -433,7 +433,7 @@ if (ONLY.includes("F")) {
   const trail = await text(t, "#trail-list");
   check("F24", "the review trail lists the approval and the credential issue, 'not reviewed', and never the secret", /Approved new account/.test(trail) && /Sign-in details made for Meghna Rao and handed over \(not kept\)/.test(trail) && !trail.includes(pw), trail.slice(0, 300));
   await go(n, P.mine, "hr");
-  await t.locator('[role="tab"]', { hasText: "All" }).click(); await sleep(t, 250);
+  await t.locator('#main [role="tab"]', { hasText: "All" }).click(); await sleep(t, 250);
   check("F25", "HR, who raised it, sees it finished in My IT requests, and was told three times (assigned, approved, done)", (await text(t, "#mine-card")).includes("Sign-in for Meghna Rao") && (await itBox(t)).notices.filter((x) => x.personId === ID.hr).length >= 3);
   await n.ctx.close();
 }
@@ -447,9 +447,9 @@ if (ONLY.includes("M")) {
   await seed(t, [...SEEDS, { id: "ITR-7", title: "Mouse", type: "it-issue", requesterId: ID.emp, status: "open", createdAt: ago(1), notices: [[ID.emp, "assigned"], [ID.emp, "approved", true]] }]);
   await go(n, P.mine, "emp");
   check("M1", "only their own: 3 (laptop, figma seat, mouse), none of HR's reset about them, none of Rohan's", (await t.locator("#mine-list > li").count()) === 2 && (await text(t, "#mine-count")) === "Showing 2 of 3 requests", await text(t, "#mine-count"));
-  const tabs = await t.locator('[role="tab"]').allTextContents();
+  const tabs = await t.locator('#main [role="tab"]').allTextContents();
   check("M2", "tabs: Open 2, Finished 1, All 3", j(tabs.map((x) => x.replace(/\s+/g, " ").trim())) === j(["Open 2", "Finished 1", "All 3"]), j(tabs));
-  await t.locator('[role="tab"]', { hasText: "All" }).click(); await sleep(t, 250);
+  await t.locator('#main [role="tab"]', { hasText: "All" }).click(); await sleep(t, 250);
   const ids = await t.evaluate(() => [...document.querySelectorAll("#mine-list > li")].map((li) => li.dataset.requestId));
   check("M3", "All: ITR-7, ITR-5, ITR-1 (newest first); never ITR-2 (about them, raised by HR) or ITR-6 (Rohan's)", j(ids) === j(["ITR-7", "ITR-1", "ITR-5"]) || j([...ids].sort()) === j(["ITR-1", "ITR-5", "ITR-7"]), j(ids));
   await t.locator("#mine-list li", { hasText: "Laptop won't boot" }).locator("summary").click(); await sleep(t, 250);
@@ -527,11 +527,10 @@ if (ONLY.includes("W")) {
     await go(n, "dashboard/admin.html", who);
     const side = Number((await text(t, '[data-count-waiting] .nav__count')) ?? 0);
     const bell = Number((/Waiting for you: (\d+)/.exec(await t.locator('button[aria-label^="Waiting for you"]').getAttribute("aria-label")) ?? [])[1]);
-    const dash = (await text(t, "#admin-approvals .card__meta")) ?? "";
-    const meta = dash === "None" ? 0 : Number((/of (\d+) shown/.exec(dash) ?? [])[1] ?? (/^(\d+) of/.exec(dash) ?? [])[1]);
+    const dash = Number((await text(t, "#needs-you .rd-badge")) ?? 0);   // POLISH-2 H11: the Admin home lists what waits once, in Needs you (was the Pending approvals card)
     await go(n, "requests/approvals-inbox.html", who);
     const stat = Number(await text(t, '.stat-strip .stat:first-child .stat__value'));
-    return { side, bell, dash: meta, stat, rows: await t.locator("#inbox-table [data-it-request]").count() };
+    return { side, bell, dash, stat, rows: await t.locator("#inbox-table [data-it-request]").count() };
   };
   const base = await count("admin");
   check("W0", "before: the four surfaces agree (sidebar, bell, dashboard, inbox stat) and the inbox has no IT rows", base.side === base.bell && base.bell === base.stat && base.rows === 0, j(base));
@@ -545,7 +544,14 @@ if (ONLY.includes("W")) {
   const rows = await t.evaluate(() => [...document.querySelectorAll("#inbox-table [data-it-request]")].map((r) => r.innerText.replace(/\s+/g, " ").trim()));
   check("W2", "the inbox rows: 'IT: Access for Arjun' and 'IT: Reset Kabir's password', type IT, by whoever raised it, Approve and Reject on each", rows.length === 2 && rows.every((r) => /IT:/.test(r) && /Priya Nair/.test(r)) && (await t.locator("#inbox-table [data-it-request] button", { hasText: "Approve" }).count()) === 2, j(rows));
   await go(n, "dashboard/admin.html", "admin");
-  check("W3", "the dashboard's approvals list has each once ('IT request: ...'), with Review", (await t.locator('#admin-approvals [data-request-id="ITR-1"]').count()) === 1 && (await t.locator('#admin-approvals [data-request-id="ITR-2"]').count()) === 1 && (await text(t, '#admin-approvals [data-request-id="ITR-1"]')).includes("IT request: Access for Arjun"));
+  // POLISH-2 H11: Needs you shows the four oldest: for this check the two requests are made the oldest, then put back
+  const own = await t.evaluate(() => { const k = "officeos:it-desk", was = localStorage.getItem(k), b = JSON.parse(was);
+    for (const r of b.requests) if (["ITR-1", "ITR-2"].includes(r.id)) r.createdAt = "2026-01-05T04:30:00.000Z"; localStorage.setItem(k, JSON.stringify(b)); return [k, was]; });
+  await go(n, "dashboard/admin.html", "admin");
+  const needs = await t.evaluate(() => [...document.querySelectorAll('#needs-you [data-need^="itApprovals-"]')].map((r) => ({ key: r.dataset.need, words: r.innerText.replace(/\s+/g, " "), review: Boolean(r.querySelector("[data-review]")) })));
+  check("W3", "the home's Needs you has each once, as an IT request, with Review", j(needs.map((r) => r.key).sort()) === j(["itApprovals-ITR-1", "itApprovals-ITR-2"]) && needs.every((r) => r.words.includes("IT request") && r.review), j(needs));
+  await t.evaluate(([k, was]) => localStorage.setItem(k, was), own);
+  await go(n, "dashboard/admin.html", "admin");
   await t.locator('button[aria-label^="Waiting for you"]').click(); await sleep(t, 350);
   check("W4", "the bell lists each IT request once, as 'IT request: <type>'", (await t.locator('#bell-panel [data-card="itApprovals"]').count()) === 2 && (await text(t, "#bell-panel")).includes("IT request: Access request"), await text(t, "#bell-panel"));
   await t.locator('#bell-panel [data-card="itApprovals"]').first().click(); await sleep(t, 400);
@@ -555,7 +561,7 @@ if (ONLY.includes("W")) {
   await t.getByRole("button", { name: "Approve", exact: true }).last().click(); await sleep(t, 600);
   const done = await count("admin");
   check("W7", "approved: every surface drops by one; the approved request is in the Approved tab as 'IT: ...'", done.side === after.side - 1 && done.bell === after.bell - 1 && done.stat === after.stat - 1 && done.rows === 1 && (await itBox(t)).requests.some((r) => r.status === "approved"), j(done));
-  await t.getByRole("tab", { name: /^Approved \d/ }) /* FIN (B9): "Approved and rejected" is a tab too */.click(); await sleep(t, 300);
+  await t.locator("#main").getByRole("tab", { name: /^Approved \d/ }) /* FIN (B9): "Approved and rejected" is a tab too */.click(); await sleep(t, 300);
   check("W8", "...and in Recently decided", (await text(t, "#inbox-table")).includes("IT:") && (await text(t, "#decided-table")).includes("IT:"));
   await go(n, "dashboard/admin.html", "hr");
   check("W9", "the requester (HR) is told: the bell says 1 new update on their IT requests", /, 1 new update on your IT requests$/.test(await t.locator('button[aria-label^="Waiting for you"]').getAttribute("aria-label")), await t.locator('button[aria-label^="Waiting for you"]').getAttribute("aria-label"));
@@ -579,7 +585,7 @@ if (ONLY.includes("K")) {
   const adminRows = await t.evaluate(() => [...document.querySelectorAll("#inbox-table tbody tr")].map((r) => r.innerText.replace(/\s+/g, " ").trim()));
   check("K2", "nor does the Admin (Ananya's old request was waiting at the Admin stage): no Asset rows", !adminRows.some((r) => /Asset: /.test(r)), j(adminRows));
   await go(n, "dashboard/admin.html", "admin");
-  check("K3", "the Admin dashboard's approvals list has no old asset request", !(await text(t, "#admin-approvals")).includes("Asset request:"), await text(t, "#admin-approvals"));
+  check("K3", "the Admin dashboard's approvals list has no old asset request", !(await text(t, "#needs-you")).includes("Asset request"), await text(t, "#needs-you"));
   await go(n, "requests/my-requests.html", "emp");
   const old = await t.locator('tr[data-request-id="ARQ-1"]').innerText();
   check("K4", "Arjun's old request is still readable in My requests (history), with no Cancel and a note that the process is closed", /replaces AST-0188|Asset|laptop/i.test(old) && /closed/i.test(old) && (await t.locator('tr[data-request-id="ARQ-1"] button').count()) === 0, old.replace(/\s+/g, " "));

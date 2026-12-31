@@ -79,7 +79,7 @@ function useDrawIn(ref, key, ready) {
 
 // ---------- the frame ----------
 // keyed: the active point is an index (arrow keys step through 0..count-1); a map passes keyed={false} and moves focus itself.
-function Frame({ id, label, summary, empty, emptyTitle, emptyNext, above, legend, table, describe, initial, initialWord, count, keyed = true, footnote, className = "", children }) {
+function Frame({ id, label, summary, empty, emptyTitle, emptyNext, above, legend, table, describe, initial, initialWord, count, keyed = true, footnote, className = "", room = null, children }) {   // POLISH-2: room, the plot's height while its code loads (the card keeps its size)
   const rid = cleanId(useId());
   const plotRef = useRef(null);
   const [active, setActive] = useState(null);
@@ -114,7 +114,7 @@ function Frame({ id, label, summary, empty, emptyTitle, emptyNext, above, legend
         tabIndex={keyed ? 0 : undefined} onKeyDown={onKeyDown}
         onFocus={(e) => { if (keyed && e.target === e.currentTarget) { if (active == null) setActive(initial ?? 0); setTip(true); } }}
         onBlur={(e) => { if (e.target === e.currentTarget) setTip(false); }}>
-        <Suspense fallback={<div className="ds-chart__loading ds-skeleton" role="status"><span className="visually-hidden">Loading the chart…</span><span className="ds-chart__skel" aria-hidden="true"><i /><i /><i /><i /><i /></span></div>}>
+        <Suspense fallback={room && typeof room === "object" ? room : <div className="ds-chart__loading ds-skeleton" role="status" style={room ? { height: room, minHeight: 0 } : undefined}><span className="visually-hidden">Loading the chart…</span><span className="ds-chart__skel" aria-hidden="true"><i /><i /><i /><i /><i /></span></div>}>
           {children({ active, setActive, prefix: rid, tip, onTip: setTip, draw })}
         </Suspense>
       </div>
@@ -176,7 +176,7 @@ export function FlowArea({ chart, id, label = chart.title, height = 260, dateFil
     <Frame id={id} label={label} empty={empty} emptyNext={emptyNext ?? (range.preset ? NEXT_RANGE : chart.emptyReason || NEXT_DEFAULT)} above={above}
       className={`ds-chart--area ds-chart--flow${line ? " ds-chart--line" : ""}`} count={data.length} initial={peak ?? last} initialWord={peak != null ? "Peak" : "Latest"}
       summary={`${label}: ${line ? "line" : "area"} chart, ${data.length} ${data.length === 1 ? "point" : "points"}${span ? `, ${span}` : ""}; ${chart.series.map((s) => s.name).join(" and ")}. Arrow keys read each point.`}
-      describe={(i) => pointWords(chart, data[i])} legend={lineLegend(chart)} table={seriesTable(chart, data, labelHeader)}>
+      describe={(i) => pointWords(chart, data[i])} room={height} legend={lineLegend(chart)} table={seriesTable(chart, data, labelHeader)}>
       {({ active, setActive, prefix, tip, onTip, draw }) => <AreaPlot data={data} series={chart.series} unit={chart.unit} active={active} onActive={setActive} tip={tip} onTip={onTip} draw={draw}
         height={height} prefix={prefix} labelText={labelText} withUnit={withUnit} line={line} peak={peak} calm={calm} />}
     </Frame>
@@ -200,7 +200,7 @@ export function ModernBars({ chart, id, label = chart.title, height, horizontal 
       initial={latest ? last ?? null : top >= 0 ? top : null} initialWord={latest ? "Latest" : "Highest"}
       summary={`${label}: ${stacked ? "stacked " : n > 1 ? "grouped " : ""}bar chart, ${data.length} ${data.length === 1 ? "bar" : "bars"}${n > 1 ? ` of ${chart.series.map((s) => s.name).join(" and ")}` : ""}. Arrow keys read each bar.`}
       describe={(i) => pointWords(chart, data[i]) + (stacked && n > 1 ? `; total ${withUnit(totals[i], chart.unit)}` : "")}
-      legend={fillLegend(chart)} table={seriesTable(chart, data, labelHeader)}>
+      room={h} legend={fillLegend(chart)} table={seriesTable(chart, data, labelHeader)}>
       {({ active, setActive, prefix, tip, onTip, draw }) => <BarPlot data={data} series={chart.series} unit={chart.unit} active={active} onActive={setActive} tip={tip} onTip={onTip} draw={draw}
         height={h} horizontal={horizontal} stacked={stacked} prefix={prefix} labelText={labelText} withUnit={withUnit} labelAt={latest ? "latest" : "top"} />}
     </Frame>
@@ -226,6 +226,8 @@ export function DonutList({ chart, id, label = chart.title, labelHeader = "Item"
     <Frame id={id} label={label} empty={empty} emptyTitle={emptyTitle} emptyNext={emptyNext ?? (chart.emptyReason || NEXT_DEFAULT)} className="ds-chart--donutlist" count={data.length} initial={empty ? null : 0} initialWord="Largest"
       summary={`${label}: donut chart, ${data.length} ${data.length === 1 ? "part" : "parts"}, ${withUnit(total, chart.unit)} in all. Arrow keys read each part.`}
       describe={words}
+      room={<div className="ds-chart__loading ds-chart__loading--donut ds-plot--donutlist" role="status"><span className="visually-hidden">Loading the chart…</span><span className="ds-donut__ring ds-skeleton" aria-hidden="true" />
+        <ul className="ds-donut__list" aria-hidden="true">{data.map((d) => <li key={d.label} className="ds-donut__row"><i className="ds-donut__dot ds-skeleton" /><span className="ds-donut__name ds-skeleton">&nbsp;</span></li>)}</ul></div>}
       table={{ head: [labelHeader, chart.unit && chart.unit !== "%" && chart.unit !== "₹" ? chart.unit[0].toUpperCase() + chart.unit.slice(1) : chart.series[0]?.name ?? "Value", "Share"],
         rows: rowsAll.map((d) => [d.labelWords, withUnit(d.value, chart.unit === "₹" ? "₹" : ""), percent1(pct(d.value, total))]) }}>
       {({ active, setActive, prefix, tip, onTip, draw }) => <DonutListPlot data={data} total={total} unit={chart.unit} active={active} onActive={setActive} tip={tip} onTip={onTip} draw={draw}

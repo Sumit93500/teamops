@@ -5,7 +5,11 @@
 .ds-chart__plot svg { overflow: visible; }
 .ds-chart__defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 .ds-chart__loading { display: grid; align-items: end; min-height: 160px; padding: var(--ds-space-4); color: var(--ds-text-2); font-size: var(--ds-text-sm); }
-.ds-chart__skel { display: flex; align-items: flex-end; gap: 12px; height: 120px; }
+.ds-chart__loading { box-sizing: border-box; }
+.ds-chart__loading--donut { min-height: 0; padding: 0; }   /* as .ds-plot--donutlist: the ring and a row a part, so the card keeps its height when the chart arrives */
+.ds-chart__loading--donut.ds-plot--donutlist { display: flex; }
+.ds-chart__loading--donut .ds-donut__ring { border-radius: 50%; }
+.ds-chart__skel { display: flex; align-items: flex-end; gap: 12px; height: min(120px, 100%); }
 .ds-chart__skel i { flex: 1; border-radius: 4px 4px 0 0; background: var(--ds-surface-2); }
 .ds-chart__skel i:nth-child(1) { height: 45%; } .ds-chart__skel i:nth-child(2) { height: 70%; } .ds-chart__skel i:nth-child(3) { height: 55%; }
 .ds-chart__skel i:nth-child(4) { height: 85%; } .ds-chart__skel i:nth-child(5) { height: 62%; }

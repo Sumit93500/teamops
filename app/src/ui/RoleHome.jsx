@@ -99,7 +99,7 @@ function MyPending({ userId, tick }) {
         <ul className="rd-rows">
           {d.rows.map((r) => (
             <li key={r.key} className="rd-row" data-request={r.key}>
-              <span className="rd-row__text"><strong>{r.words}</strong>{r.detail ? <small>{r.detail}</small> : null}</span>
+              <span className="rd-row__text"><strong>{r.words}</strong>{r.detail || r.waits ? <small>{[r.detail, r.waits && `Waiting for ${r.waits}`].filter(Boolean).join(" · ")}</small> : null}</span>
               <span className="rd-row__when">{r.sent ? `Sent ${formatDay(r.sent)}` : ""}</span>
               <Chip tone="wa" icon="M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z">Pending</Chip>
             </li>
@@ -128,7 +128,7 @@ function OneOnOnes({ userId, today }) {
   const d = useData(() => managerOneOnOnes(userId, today), [userId, today]);
   return (
     <Card id="home-ones" className="rd-ones" title="1:1s" count={d.due.length || null} link={`${pageUrl(PERFORMANCE)}?section=ones`} linkText="All 1:1s →">
-      {d.planned.length === 0 && d.due.length === 0 ? <EmptyState title="No 1:1s planned" text="Plan one with a report from Performance." /> : (
+      {d.planned.length === 0 && d.due.length === 0 ? <EmptyState title="No 1:1s planned" text="Plan one with a report from Performance." to={`${pageUrl(PERFORMANCE)}?section=ones`} linkText="Plan a 1:1" /> : (
         <ul className="rd-rows">
           {d.due.slice(0, 3).map((x) => (
             <li key={`due-${x.reportId}`} className="rd-row" data-one-due={x.reportId}>
@@ -280,31 +280,35 @@ export default function RoleHome({ kind, actions, plan, c, cel, burst, rest = []
     fin: <>{decisions}{sum.money?.toPay ? <> · <b>{rupees(sum.money.toPay.amount)}</b> to pay</> : null}</>,
     it: <>{decisions}{c.it ? <> · <b>{plural(c.it.open, "IT request", "IT requests")}</b> open</> : null}</>,
   }[variant];
-  const needs = <NeedsYou userId={userId} role={role} attention={plan.items} />;
+  // H2: a reminder whose rows stand in a card of the same home is left to that card: My requests (Employee, Manager, IT), Access (IT)
+  const shown = { emp: ["my-pending"], manager: ["my-pending"], it: ["my-pending", "exits", "licences"] }[variant] ?? [];
+  const attention = plan.items.filter((a) => !shown.includes(a.id));
+  const needs = <NeedsYou userId={userId} role={role} attention={attention} except={variant === "fin" ? ["expenses"] : null} />;
   const tiles = plan.tiles.length > 0 ? <div className="rd-next"><Tiles tiles={plan.tiles} /></div> : null;
-  // POLISH-2 (H11): each home is an ordered list of cards; the order is the priority, the DOM and the reading order, ui/HomeLayout.jsx places them.
-  // Your day is pinned to the top of the last column and comes first on a phone.
+  // POLISH-2 (H11): each home is a list of cards with a priority (the DOM and the reading order); ui/HomeLayout.jsx places them: the hero across the
+  // main area, Your day at the top of the right rail (first on a phone), the side cards (rail) under it, the rest where there is room.
   const at = { userId, today };
   const CARDS = {
-    day: { id: "your-day", pin: "end", el: <YourDay userId={userId} tick={tick} /> },
+    day: { id: "your-day", pin: "rail", el: <YourDay userId={userId} tick={tick} /> },
     needs: { id: "needs-you", el: needs },
     tiles: { id: "do-next", el: tiles },
     pending: { id: "my-requests", el: <MyPending userId={userId} tick={tick} /> },
     balances: { id: "balances", el: <Balances {...at} /> },
     holidays: { id: "holidays", el: <Holidays today={today} /> },
     wall: { id: "wall", el: <Wall today={today} cel={cel} burst={burst} /> },
-    notIn: { id: "not-in-yet", el: <NotInYet userId={userId} tick={tick} /> },
+    notIn: { id: "not-in-yet", rail: true, el: <NotInYet userId={userId} tick={tick} /> },
     cycle: { id: "review-cycle", el: <Cycle {...at} /> },
   };
-  const cards = {
-    emp: () => [CARDS.day, (sum.waiting > 0 || plan.items.length > 0) && CARDS.needs, CARDS.tiles, CARDS.pending, CARDS.balances, CARDS.holidays, CARDS.wall],
+  const at10 = (list) => list.map((x, i) => (x ? { ...x, priority: (i + 1) * 5 } : null)).filter(Boolean);   // the place in a role's list is its priority: 5, 10, 15 ... (what every home shares starts at 80, the page's own cards at 100)
+  const cards = at10({
+    emp: () => [CARDS.day, (sum.waiting > 0 || attention.length > 0) && CARDS.needs, CARDS.tiles, CARDS.pending, CARDS.balances, CARDS.holidays, CARDS.wall],
     manager: () => [CARDS.day, { id: "team", size: "wide", el: <CardOpen to={pageUrl(TEAM)} label="Team attendance"><TeamToday taskOverdue={c.tasks?.team?.overdue ?? 0} /></CardOpen> }, CARDS.needs, CARDS.tiles, CARDS.notIn,
       { id: "one-on-ones", el: <OneOnOnes {...at} /> }, CARDS.cycle, CARDS.pending, CARDS.balances, CARDS.holidays, CARDS.wall],
     hr: () => [CARDS.day, { id: "rhythm", size: "wide", el: <Rhythm userId={userId} tick={tick} /> }, CARDS.notIn, CARDS.needs, { id: "movements", el: <Moves {...at} /> }, CARDS.cycle, CARDS.tiles],
-    fin: () => [CARDS.day, { id: "expenses", size: "wide", el: <Claims userId={userId} role={role} /> }, { id: "payroll", el: <PayrollAndStock {...at} show={{ pay: true, low: false }} /> }, { id: "tally", el: <Tally /> }, CARDS.needs, CARDS.tiles],
+    fin: () => [CARDS.day, { id: "expenses", size: "wide", el: <Claims userId={userId} role={role} /> }, { id: "payroll", el: <PayrollAndStock {...at} show={{ pay: true, low: false }} /> }, { id: "tally", rail: true, el: <Tally /> }, CARDS.needs, CARDS.tiles],
     it: () => [CARDS.day, { id: "it-requests", size: "wide", el: <ItRequests c={c} /> }, { id: "assets", size: "wide", el: <Assets userId={userId} /> }, { id: "stock", el: <PayrollAndStock {...at} show={{ pay: false, low: true }} /> },
-      CARDS.tiles, { id: "access", el: <Access c={c} /> }, CARDS.needs, CARDS.pending, CARDS.balances, CARDS.wall],
-  }[variant]().filter(Boolean);
+      CARDS.tiles, { id: "access", rail: true, el: <Access c={c} /> }, CARDS.needs, CARDS.pending, CARDS.balances, CARDS.wall],
+  }[variant]());
   return (
     <div className={`rd-home rd-home--${variant}`} id="rd-home" data-home="" data-variant={variant}>
       <Hello now={now} summary={summary} actions={actions} />

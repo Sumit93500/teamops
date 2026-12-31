@@ -1,6 +1,8 @@
 /* ---------- the shell: 252 px wide, a 76 px rail (above 820 px), the drawer at 820 and below ---------- */
 html[data-nav-wide] { --sidebar-width: 252px; }
-@media (min-width: 821px) { html[data-nav-drawn]:not([data-nav-wide]), html[data-nav-pending]:not([data-nav-wide]) { --sidebar-width: 76px; } }
+/* POLISH-2 (H11): the rail's width needs no attribute: between the page's load event (data-nav-pending goes) and the shell's first draw
+   (data-nav-drawn comes) the column used to be full width for a moment, and every page slid 176 px */
+@media (min-width: 821px) { html:not([data-nav-wide]) { --sidebar-width: 76px; } }
 
 /* ---------- the sidebar, full (and the drawer) ---------- */
 #sidebar.sidebar--rd1 { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 16px 14px 12px; background: var(--card); color: var(--tx2);
@@ -150,4 +152,4 @@ html[data-scrolled] .topbar { background-color: color-mix(in srgb, var(--card) 8
 .topbar .topbar__icon-btn { width: 34px; height: 34px; border: 1px solid var(--ln); border-radius: 10px; background: var(--card); color: var(--tx2); transition: background-color var(--rd-hover) ease, color var(--rd-hover) ease; }
 .topbar .topbar__icon-btn:hover { background: var(--chip); color: var(--tx); }
 .topbar .topbar__icon-btn--dot::after { background: var(--bad); box-shadow: 0 0 0 2px var(--card); }
-#topbar-search input { border-color: var(--ln); border-radius: 10px; background: var(--card); color: var(--tx); }
+#topbar-search input { border-color: transparent; border-radius: 10px; background: transparent; color: var(--tx); }   /* POLISH-2 (H6): the pill around it is the field; its own white box inside the pill is gone */

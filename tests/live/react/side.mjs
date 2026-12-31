@@ -234,7 +234,7 @@ if (ONLY.includes("L")) {
     check(`L1.${w}.${side}`, `${w}, ${side}: no sideways scroll on ${PAGES.length} wide pages`, bad.length === 0, j(bad));
   }
   const n = await open("admin", PAGE, { width: 1280, side: "expanded" });   // POLISH-1 (D6): start expanded, as before the rail default
-  const measure = () => n.t.evaluate(() => { const svg = document.querySelector("main .ds-plot__svg")   /* ROUNDC: CH2 */, card = svg?.closest(".ds-card, .card, section");
+  const measure = () => n.t.evaluate(() => { const svg = document.querySelector("#arrivals-chart .rd-arrivals__plot svg") /* POLISH-2 H11: a chart of the main area (Today's rhythm); the rail keeps its width */ ?? document.querySelector("main .ds-plot__svg")   /* ROUNDC: CH2 */, card = svg?.closest(".ds-card, .card, section");
     const tb = [...document.querySelectorAll("main table:not(.ds-chart__table)")].filter((x) => x.getBoundingClientRect().width > 0).at(-1), tw = tb.parentElement;
     return { chart: Math.round(svg.getBoundingClientRect().width), card: Math.round(card.getBoundingClientRect().width), table: Math.round(tb.getBoundingClientRect().width), wrap: Math.round(tw.getBoundingClientRect().width), main: Math.round(document.getElementById("main").getBoundingClientRect().width) }; });
   const a = await measure();
@@ -293,8 +293,9 @@ if (ONLY.includes("M")) {
   for (const who of Object.keys(WHO)) {
     const n = await open(who, home(who), { width: 1280, side: "expanded" });
     const g = await read(n.t);
-    const PL1_ADDED = ["/pages/help/policies.html", "/pages/company/about.html"];   // PL1: Policies and About join Help and Learning, for everyone
-    const want = { ...FROZEN[who], links: [...FROZEN[who].links, ...PL1_ADDED].filter((h) => !MOVED.includes(h)).sort() };   // RD2-fix: MOVED
+    const PL1_ADDED = ["/pages/help/policies.html", "/pages/company/about.html"], E_ADDED = { admin: ["/pages/system/error-log.html"] };   // POLISH-2 E: the Error log, beside the Audit log, for an Admin
+      // PL1: Policies and About join Help and Learning, for everyone
+    const want = { ...FROZEN[who], links: [...FROZEN[who].links, ...PL1_ADDED, ...(E_ADDED[who] ?? [])].filter((h) => !MOVED.includes(h)).sort() };   // RD2-fix: MOVED
     const pages = [...new Set(g.flatMap((x) => x.items.map((i) => i.href.split("?")[0].replace(LIST_PAGE, "/pages/system/master-data.html") /* RD2-fix: a list's page counts as the hub, as ?list= did */)))].sort();
     const groupsRD2 = want.groups.flatMap((x) => (x === "People" ? ["People", "Company"] : x === "Help and Learning" ? ["Help"] : [x]));   // RD2 addendum: the new Company group after People; "Help and learning" is "Help"
     check(`M1.${who}`, `${who}: the groups, in module order (${groupsRD2.length})`, j(g.map((x) => x.group)) === j(groupsRD2), j(g.map((x) => x.group)));

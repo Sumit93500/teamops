@@ -157,6 +157,16 @@ function compare(n, label, a0, b0, skip = []) {
   check(n, label, diff.length === 0, diff.length ? diff.map((k) => `${k}: old ${j(a[k])} new ${j(b[k])}`).join(" ; ") : `${a.stats.length} stats, ${a.bars?.length ?? 0} bars, ${a.tables.map((x) => x[1].length).join("+")} rows`);
 }
 
+// POLISH-2 (H2, the brief: nothing stands twice on one home): on the person's own home the Admin's Pending approvals is Needs you, and the employee's
+// second My requests and Leave balance are the home's own cards (rd2.mjs, polish1 W), so the old page's three cards are read past there. On a
+// dashboard that isn't the viewer's home every card still compares.
+const homePast = (r, who, page) => {
+  if (!r) return r;
+  if (page === "admin" && who === "admin") return { ...r, metas: r.metas.filter((m) => !/ of \d+ shown$/.test(m)), cards: r.cards.filter(([id]) => id !== "list"), links: r.links.filter(([w]) => w !== "Review") };
+  if (page === "employee" && (who === "emp" || who === "mgr")) return { ...r, notes: r.notes.filter((x) => !/^Casual leave is /.test(x)), cards: r.cards.filter(([id]) => id !== "my-requests-list"), links: r.links.filter(([, p]) => !/my-(requests|leave)\.html$/.test(p)) };
+  return r;
+};
+
 async function both(who, page, n) {
   const o = await open(O, who, page), nw = await open(N, who, page);
   if (o.at !== nw.at || !o.at.endsWith(page)) { check(n, `${who} on ${page}: lands where the old site does`, o.at === nw.at, `${o.at} | ${nw.at}`); await o.ctx.close(); await nw.ctx.close(); return null; }
@@ -168,7 +178,7 @@ if (ONLY.includes("A")) {
   for (const who of ["admin", "hr", "fin", "emp", "mgr"]) {
     const x = await both(who, "dashboard/admin.html", `A.${who}`); if (!x) continue;
     const [a, b] = [await read(x.o.t), await read(x.n.t)];
-    compare(`A1.${who}`, `${who}: the page as it opens`, a, b);
+    compare(`A1.${who}`, `${who}: the page as it opens`, homePast(a, who, "admin"), homePast(b, who, "admin"));
     // search, department, Next
     const steps = async (t) => {
       const out = [];
@@ -214,7 +224,7 @@ if (ONLY.includes("E")) {
     // QA-FIX 35, 39 (behaviour): the leave balance is the one the policy gives (data/leave-balance.js, as My leave) and Updates are the
     // bell's notices; both read past here on both sides, checked in qafix.mjs B35 and B39
     const qaCut = (r) => r && { ...r, cards: r.cards.filter(([id]) => id !== "balance-card" && id !== "updates") };
-    compare(`E1.${who}`, `${who}: the page as it opens`, qaCut(await read(x.o.t)), qaCut(await read(x.n.t)));
+    compare(`E1.${who}`, `${who}: the page as it opens`, homePast(qaCut(await read(x.o.t)), who, "employee"), homePast(qaCut(await read(x.n.t)), who, "employee"));
     if (x.o.errs.length || x.n.errs.length) check(`E9.${who}`, "no page errors", false, j([x.o.errs, x.n.errs]));
     await x.o.ctx.close(); await x.n.ctx.close();
   }
@@ -369,7 +379,7 @@ const NEW_JOINER = () => {
 
 if (ONLY.includes("Z")) {
   console.log("\n--- Z. Empty states (new only) ---");
-  for (const [n, who, page, prep, keep] of [["Z1", "admin", "dashboard/admin.html", JOIN_TOMORROW, "headcount-bars"], ["Z2", "emp", "dashboard/employee.html", NEW_JOINER, "balance-card"]]) {
+  for (const [n, who, page, prep, keep] of [["Z1", "admin", "dashboard/admin.html", JOIN_TOMORROW, "headcount-bars"], ["Z2", "emp", "dashboard/employee.html", NEW_JOINER, "updates"]]) {
     const live = await open(N, who, page);
     const before = await read(live.t);
     const z = await open(N, who, page, { prep });

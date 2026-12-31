@@ -37,6 +37,8 @@ import { startErrorLog } from "./data/reportError.js";   // POLISH-2 (E): the in
 import { startTabStrips } from "./ui/tabStrips.js";   // RT3: a scrolling tab strip's edge fade and its picked tab in view
 
 startErrorLog();   // first, so a fault in anything below is written down
+// POLISH-2 (H11): the weights a page uses are asked for now, not at the first text drawn in them, so lines rarely wrap again after the first paint
+if (document.fonts?.load) for (const w of [400, 500, 600, 700]) document.fonts.load(`${w} 14px Inter`).catch(() => {});
 initPrefs();
 startNovaFavicon();   // RT4a: the tab's icon is NovaMark in the accent
 initScrollHints();

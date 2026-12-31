@@ -50,6 +50,7 @@ import HomeLayout from "./HomeLayout.jsx";   // POLISH-2 (H11): the one layout o
 import AdminHome from "./AdminHome.jsx";
 import RoleHome from "./RoleHome.jsx";   // RD2-A: the HR, Finance, Employee, Manager and IT homes   // RD1: the Admin's home (greeting, Today's rhythm, Your day, Not in yet, Needs you, payroll, stock, tiles)
 import "../design/dash.css";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const Icon = ({ d }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 export const greetingFor = (minutes) => (minutes < 12 * 60 ? "Good morning" : minutes < 17 * 60 ? "Good afternoon" : "Good evening");
@@ -198,7 +199,7 @@ export function AnnouncementsCard({ limit = POSTS_MAX }) {
         <h2 className="dh-h2" id="dash-announcements-title">Announcements</h2>
         <Link className="dh-panel__link" to={pageUrl(ANNOUNCEMENTS)} id="dash-announcements-all">{d.poster ? "Post or view all" : "View all"}</Link>
       </header>
-      {d.posts.length === 0 ? <p className="dh-empty">No announcements right now.</p> : (
+      {d.posts.length === 0 ? <EmptyLine className="dh-empty">No announcements right now.</EmptyLine> : (
         <ul className="dh-posts">
           {d.posts.map((p) => (
             <li key={p.id} className={`dh-post${p.pinned ? " is-pinned" : ""}`} data-importance={p.importance ?? "normal"}>
@@ -257,7 +258,7 @@ export function TeamToday({ taskOverdue }) {
 // kind: admin | hr | fin | emp; numbers: the page's StatStrip (or null); actions: the page's own buttons (Export, Add employee);
 // title / subtitle: the PageHeader's when this isn't the person's home; cards: the page's own cards, an ordered list for ui/HomeLayout.jsx
 // (POLISH-2 H11: on the person's home they join the home's cards in ONE layout; elsewhere they have a layout of their own under the grid)
-export default function DashFrame({ kind, numbers = null, actions = null, title = "Dashboard", subtitle = "", cards = [], children = null }) {
+export default function DashFrame({ kind, numbers = null, actions = null, title = "Dashboard", subtitle = "", cards = [] }) {
   const { userId, role } = useSession();
   const home = useHome();
   const { today, words, showPanel, day } = useToday(userId);
@@ -272,17 +273,18 @@ export default function DashFrame({ kind, numbers = null, actions = null, title 
   const rd1 = home && kind === "admin";
   const rd2 = home && kind !== "admin";   // RD2-A: every other role's home is ui/RoleHome.jsx (its own layout)
   const wall = rd2 && kind === "emp";   // the employee homes' Wall holds the announcements, celebrations, recognition and poll   // RD1: the Admin's home is ui/AdminHome.jsx in place of the hero, the numbers, Needs you and Do next
-  // POLISH-2 (H11): what stands under a home's own cards, in priority order
+  // POLISH-2 (H11): what every home shares, after its own cards (their priorities are 5 to 70), then the page's cards (100 up, or the place they ask for)
   const rest = !home ? [] : [
-    { id: "celebration-banner", el: <CelebrationBanner today={today} /> },
-    numbers && { id: "numbers", size: "wide", cls: "dh-cell--kpis", el: numbers },
-    { id: "reminders", el: <CardOpen label="Reminders"><RemindersCard /></CardOpen> },
-    !wall && { id: "announcements", el: <CardOpen to={pageUrl(ANNOUNCEMENTS)} label="Announcements"><AnnouncementsCard /></CardOpen> },
-    { id: "visits", el: <CardOpen label="Visits"><VisitsToday /></CardOpen> },
-    praise && !wall && { id: "recognition", el: <CardOpen to={pageUrl(RECOGNITION)} label="Recognition"><RecognitionCard /></CardOpen> },
-    poll && !wall && { id: "poll", el: <CardOpen to={`${pageUrl(ENGAGEMENT)}?tab=polls`} label="Polls"><PollCard /></CardOpen> },
-    cel.card && !wall && { id: "celebrations", cls: "dh-cell--celebrate", el: <CelebrationsCard today={today} sparkle={burst === "sparkle"} /> },
-    ...cards,
+    { id: "celebration-banner", priority: 12, size: "wide", el: <CelebrationBanner today={today} /> },
+    numbers && { id: "numbers", priority: 75, size: "wide", cls: "dh-cell--kpis", el: numbers },
+    { id: "reminders", priority: 80, el: <CardOpen label="Reminders"><RemindersCard /></CardOpen> },
+    !wall && { id: "announcements", priority: 81, el: <CardOpen to={pageUrl(ANNOUNCEMENTS)} label="Announcements"><AnnouncementsCard /></CardOpen> },
+    { id: "visits", priority: 82, el: <CardOpen label="Visits"><VisitsToday /></CardOpen> },
+    praise && !wall && { id: "recognition", priority: 83, el: <CardOpen to={pageUrl(RECOGNITION)} label="Recognition"><RecognitionCard /></CardOpen> },
+    poll && !wall && { id: "poll", priority: 84, el: <CardOpen to={`${pageUrl(ENGAGEMENT)}?tab=polls`} label="Polls"><PollCard /></CardOpen> },
+    cel.card && !wall && { id: "celebrations", priority: 85, cls: "dh-cell--celebrate", el: <CelebrationsCard today={today} sparkle={burst === "sparkle"} /> },
+    // H2: home: false is a card whose rows the home already shows (Needs you, My requests, Leave balance); a number is its priority on the home
+    ...cards.filter((x) => x && x.home !== false).map((x) => (typeof x.home === "number" ? { ...x, priority: x.home } : x)),
   ].filter(Boolean);
   return (
     <div className={`dh${home ? " dh--home" : ""}${rd1 || rd2 ? " dh--rd1" : ""}`} data-dash={kind} data-home={home ? "" : undefined}>
@@ -305,8 +307,7 @@ export default function DashFrame({ kind, numbers = null, actions = null, title 
         {poll && !wall && <div className="dh-cell dh-cell--praise"><CardOpen to={`${pageUrl(ENGAGEMENT)}?tab=polls`} label="Polls"><PollCard /></CardOpen></div>}
         {cel.card && !wall && <div className="dh-cell dh-cell--celebrate"><CelebrationsCard today={today} sparkle={burst === "sparkle"} /></div>}
       </div>
-      <HomeLayout className="dh-more" items={cards} /></>}
-      {children && <div className="dh-more m-stagger">{children}</div>}{/* the pages that still give their cards as children (until H11 is finished) */}
+      <HomeLayout className="dh-more" items={cards.filter(Boolean)} /></>}
     </div>
   );
 }

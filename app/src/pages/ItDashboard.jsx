@@ -19,6 +19,7 @@ import { ICON } from "../components/icons.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { pageUrl, IT_DASHBOARD, IT_REQUESTS, IT_REQUEST, IT_LICENCES, IT_OFFBOARDING } from "../routes.js";
 import { StatusChip, PriorityChip, DueCell, typeLabel, PRIORITY_LABEL } from "../ui/it.jsx";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const TITLE = "IT desk";
 const view = (v) => `${pageUrl(IT_REQUESTS)}?view=${v}`;
@@ -81,7 +82,7 @@ function Content() {
         </Card>
       </div>
       <Card id="recent-card" title="Latest changes" meta={d.recent.length ? `${d.recent.length} shown` : "None"}>
-        {d.recent.length === 0 ? <p className="text-muted text-sm">Nothing has happened yet.</p> : (
+        {d.recent.length === 0 ? <EmptyLine className="text-muted text-sm">Nothing has happened yet.</EmptyLine> : (
           <ul className="dh-list" id="it-recent">
             {d.recent.map((r) => (
               <li key={r.id} className="dh-list__item"><Link to={`${pageUrl(IT_REQUEST)}?id=${encodeURIComponent(r.id)}`}>{r.title}: {STATUSES[r.status]?.label ?? r.status}, {formatDay(localDayOf(latest(r)), true)}</Link></li>

@@ -1,96 +1,122 @@
-// POLISH-2 (H11): the one layout of every role home (Admin, HR, Finance, Manager, Employee, IT) and of the cards under a dashboard. A home gives
-// its cards as an ordered list; no page places a card by hand.
-//   <HomeLayout items={[{ id, el, size, pin, cls }]} />      the order of the list is the priority, the DOM order, the Tab and the reading order
-//     size  "narrow" (the default: one column) | "wide" (two columns when there are three; at two columns one, the wider) | "full" (every column)
-//     pin   "end": the top of the last column (Your day); at one column it stands where the list has it, first
-// Columns come from the layout's own width (never the window's): one under TWO px, two from TWO (the first a little wider), three from THREE.
-// Placement (place(), below): the cards in order, each into the column that is shortest so far, by their measured heights. A wide card spans two
-// neighbouring columns only where they end level (LEVEL px), or a hole would open under the shorter one; else it takes one column. The same cards,
-// heights and width always give the same places. It runs before the first paint, and again when the width or a card's height changes
-// (ResizeObserver, also before paint). The last card of a column grows by up to FILL px when that makes the columns end level.
-// A card that draws nothing (a role without it) takes no place. At one column, and on paper, the cards simply follow each other.
+// POLISH-2 (H11): the one layout of every role home (Admin, HR, Finance, Manager, Employee, IT) and of the cards under a dashboard: a main area
+// with a fixed right rail. A home gives its cards as a list; no page places a card by hand.
+//   <HomeLayout items={[{ id, priority, el, size, pin, rail, cls }]} />
+//     priority  a number, lowest first: the DOM order, the Tab order and the reading order
+//     size      "normal" (the default: one column) | "wide" (the whole main area) | "full" (main area and rail: the tables, after every other card)
+//     pin       "rail": the top of the right rail (Your day); on a phone it stands where its priority puts it, first
+//     rail      true: a side card, always in the rail; false: never in it (a card with a table); left out: it goes where there is room
+// Columns come from the layout's own width, never the window's: under SIDE px one column; from SIDE a main column and the rail; from TWO two main
+// columns and the rail. place() below is pure: the cards in priority order, each into the shortest column so far; a wide card waits until the main
+// columns end level; at the end single cards change column when that closes a gap. The same heights and width always give the same places.
+// It runs before the first paint, and again when the width or a card's height changes (ResizeObserver, also before paint).
+// A card that draws nothing (a role without it) takes no place. In one column, and on paper, the cards simply follow each other.
 import { useLayoutEffect, useRef } from "react";
 import "../design/homelayout.css";
 
-const GAP = 18, TWO = 720, THREE = 1500, LEVEL = 24, FILL = 140;
-export const columnsFor = (width) => (width >= THREE ? 3 : width >= TWO ? 2 : 1);
+const GAP = 18, SIDE = 960, TWO = 1300, LEVEL = 48, KEEP = 3, HOLD = 240, WIDER = 12;
+/** The columns at a width: main columns (0: one column, no rail) and each column's left edge and width, the rail last. */
+export function columnsFor(width, gap = GAP) {
+  if (width < SIDE) return { main: 0, tracks: [{ x: 0, w: width }] };
+  const main = width >= TWO ? 2 : 1, rail = width >= TWO ? 400 : 380, room = width - rail - gap * main, w = Math.floor(room / main);
+  return { main, tracks: [...Array.from({ length: main }, (_, k) => ({ x: k * (w + gap), w })), { x: width - rail, w: rail }] };
+}
+
+// one arrangement: `col` names each normal card's column (null: the shortest so far); returns the places, the holes left between cards and the ends
+function arrange(cards, main, gap, col) {
+  const rail = main, at = Array(main + 1).fill(0), stack = Array.from({ length: main + 1 }, () => []), out = cards.map(() => null);   // stack: each column's cards since the last card across it
+  let holes = 0;
+  const span = (i, n) => {   // across the first n columns: a shorter one ends level when its last card grows by up to LEVEL px and its gaps open by up to WIDER px each
+    const top = Math.max(...at.slice(0, n));
+    for (let c = 0; c < n; c++) {
+      const need = top - at[c], cs = stack[c], grow = Math.min(need, LEVEL), rest = need - grow, from = cs.length && out[cs[0]].top === 0 ? 1 : 0, gaps = Math.max(1, cs.length - from);   // the column's first card stays at the top
+      if (need > 0 && cs.length && rest <= WIDER * (cs.length - from)) { out[cs.at(-1)].fill = grow; cs.forEach((k, q) => { out[k].top += (rest * (q + 1 - from)) / gaps; }); } else if (at[c] > 0) holes += need;
+      at[c] = top + cards[i].h.span + gap; stack[c] = [];
+    }
+    out[i] = { col: 0, span: n, top, fill: 0, h: cards[i].h.span };
+  };
+  const one = (i, c) => { const h = c === rail ? cards[i].h.rail : cards[i].h.main; out[i] = { col: c, span: 1, top: at[c], fill: 0, h }; at[c] += h + gap; stack[c].push(i); };
+  const uneven = () => { const m = at.slice(0, main); return Math.max(...m) - Math.min(...m); };
+  const draws = (c) => (c.h.main || c.h.rail || c.h.span) > 0;
+  cards.forEach((c, i) => { if (draws(c) && c.pin === "rail") one(i, rail); });
+  const waiting = [];
+  // at the end a waiting wide card (never the first, the hero) stands in the shorter main column where the columns are still uneven
+  const settle = (all) => { while (waiting.length && (all || uneven() <= LEVEL)) { const i = waiting.shift(); if (uneven() > LEVEL && cards[i].h.main) one(i, at.slice(0, main).indexOf(Math.min(...at.slice(0, main)))); else span(i, main); } };
+  cards.forEach((c, i) => {
+    if (!draws(c) || out[i] || c.size === "full") return;
+    if (c.size === "wide") { waiting.push(i); settle(false); return; }
+    let to = col?.[i] ?? (c.rail ? rail : 0);
+    if (col?.[i] == null && !c.rail) for (let k = 1; k <= (c.rail === false ? main - 1 : rail); k++) if (at[k] < at[to] - 0.5) to = k;
+    one(i, to);
+    settle(false);
+  });
+  settle(true);
+  // the tables: across everything where the columns end level, else across the main area with the rail beside them
+  cards.forEach((c, i) => { if (draws(c) && c.size === "full") span(i, Math.max(...at) - Math.min(...at) <= LEVEL ? main + 1 : main); });
+  return { out, at, holes, off: Math.max(...at) - Math.min(...at), uneven: uneven() };
+}
 
 /**
- * Where each card goes: pure, so the same input always gives the same places.
- * @param {{ h: number, size?: string, pin?: string }[]} cards  the measured heights, in priority order (0: draws nothing)
- * @param {number} cols
+ * Where each card goes. Pure: the same input always gives the same places.
+ * @param {{ h: { main: number, rail: number, span: number }, size?: string, pin?: string, rail?: boolean }[]} cards  heights at each width, in priority order (0: draws nothing)
+ * @param {number} main  the number of main columns (1 or 2)
+ * @param {(number | null)[] | null} held  the columns the same cards have now: kept while that opens no gap and the ends stay about as level (a line that
+ *   wraps, a chart that arrives: no card changes column for it)
  */
-export function place(cards, cols, gap = GAP) {
-  const at = Array(cols).fill(0), last = Array(cols).fill(-1), out = cards.map(() => null);
-  const put = (i, col, span) => {
-    const top = Math.max(...at.slice(col, col + span));
-    out[i] = { col, span, top, fill: 0 };
-    for (let c = col; c < col + span; c++) { at[c] = top + cards[i].h + gap; last[c] = i; }
-  };
-  // the columns end level where the difference is small: the last card of each shorter one grows to the longest
-  const level = () => {
-    const end = Math.max(...at);
-    for (let c = 0; c < cols; c++) {
-      const i = last[c], need = end - at[c];
-      if (i >= 0 && out[i].span === 1 && need > 0 && need <= FILL) { out[i].fill = need; at[c] = end; }
-    }
-  };
-  cards.forEach((c, i) => { if (c.h && c.pin === "end") put(i, cols - 1, 1); });
-  cards.forEach((c, i) => {
-    if (!c.h || out[i]) return;
-    if (c.size === "full") { level(); put(i, 0, cols); return; }
-    if (c.size === "wide" && cols > 2) {   // never the whole width: at most all the columns but one
-      const pairs = at.slice(0, -1).map((h, k) => ({ k, top: Math.max(h, at[k + 1]), off: Math.abs(h - at[k + 1]) })).filter((p) => p.off <= LEVEL).sort((a, b) => a.top - b.top || a.k - b.k);
-      if (pairs.length) { put(i, pairs[0].k, 2); return; }
-    }
-    let col = 0;
-    for (let k = 1; k < cols; k++) if (at[k] < at[col] - 0.5) col = k;
-    put(i, col, 1);
-  });
-  level();
-  return { out, height: Math.max(0, Math.max(...at) - gap) };
-}
-// each column's left edge and width: two columns are 6 : 5 (a wide card has the wider one), three are equal
-export function tracks(width, cols, gap = GAP) {
-  const parts = cols === 2 ? [6, 5] : Array(cols).fill(1), sum = parts.reduce((a, b) => a + b, 0), room = width - gap * (cols - 1);
-  let x = 0;
-  return parts.map((p) => { const w = Math.floor((room * p) / sum), t = { x, w }; x += w + gap; return t; });
+export function place(cards, main, gap = GAP, held = null) {
+  const cost = (r) => r.holes * 4 + r.off + r.uneven;
+  const done = (r) => ({ out: r.out, height: Math.max(0, Math.max(...r.at) - gap) });
+  const now = held && arrange(cards, main, gap, held);
+  if (now && now.holes <= LEVEL && now.uneven <= HOLD) return done(now);
+  let best = arrange(cards, main, gap, null);
+  const free = cards.map((c, i) => i).filter((i) => best.out[i] && best.out[i].span === 1 && !cards[i].pin && !cards[i].rail);
+  const col = cards.map((c, i) => (free.includes(i) ? best.out[i].col : null)), late = free.slice(KEEP);   // the first few stay where their priority put them
+  const fits = (i, c) => c !== main || cards[i].rail !== false;
+  for (let round = 0; round < 4 && (best.holes > 0 || best.off > LEVEL); round++) {
+    let pick = null;
+    const consider = (changes) => {
+      const next = col.slice(); for (const [i, c] of changes) next[i] = c;
+      const r = arrange(cards, main, gap, next);
+      if (cost(r) < cost(pick?.r ?? best) - 24) pick = { r, next };
+    };
+    for (const i of late) for (let c = 0; c <= main; c++) if (c !== col[i] && fits(i, c)) consider([[i, c]]);
+    for (let a = 0; a < late.length; a++) for (let b = a + 1; b < late.length; b++) if (col[late[a]] !== col[late[b]] && fits(late[a], col[late[b]]) && fits(late[b], col[late[a]])) consider([[late[a], col[late[b]]], [late[b], col[late[a]]]]);
+    if (!pick) break;
+    best = pick.r; pick.next.forEach((c, i) => { col[i] = c; });
+  }
+  return done(best);
 }
 
+const band = (w) => (w < 520 ? "s" : w < 1000 ? "m" : "l");
 export default function HomeLayout({ items, className = "", label }) {
-  const ref = useRef(null);
-  const run = useRef(null);
+  const ref = useRef(null), run = useRef(null), held = useRef({ key: "", col: null });
+  const list = items.filter((x) => x.el).sort((a, b) => (a.priority ?? 500) - (b.priority ?? 500));
   run.current = () => {
-    const box = ref.current;
-    if (!box) return;
-    const width = box.clientWidth, cols = columnsFor(width), els = [...box.children];
+    const box = ref.current, width = box?.clientWidth;
     if (!width) return;
-    box.dataset.cols = String(cols);
-    if (cols === 1) {
-      if (box.style.height) box.style.height = "";
-      for (const e of els) { e.style.cssText = ""; e.dataset.w = width < 520 ? "s" : "m"; delete e.dataset.col; }
+    const { main, tracks } = columnsFor(width), els = [...box.children];
+    box.dataset.cols = String(main ? main + 1 : 1);
+    if (!main) {
+      box.style.height = "";
+      for (const e of els) { e.style.cssText = ""; e.dataset.w = band(width); delete e.dataset.col; delete e.dataset.span; }
       return;
     }
-    const t = tracks(width, cols), list = items.filter((x) => x.el);
-    // widths first (a card's height depends on its own), then every height in one read
-    const size = (e, w) => { const s = `${w}px`; if (e.style.width !== s) e.style.width = s; e.dataset.w = w < 520 ? "s" : w < 760 ? "m" : "l"; };
-    els.forEach((e, i) => { size(e, list[i].size === "full" ? width : list[i].pin === "end" ? t[cols - 1].w : t[0].w); if (e.style.height) e.style.height = ""; });
-    let cards = els.map((e, i) => ({ h: e.offsetHeight, size: list[i].size, pin: list[i].pin })), r = null;
-    // a card's height changes with its column's width, so place, size to the place, measure and place again until nothing moves (three rounds at most)
-    for (let round = 0; round < 3; round++) {
-      r = place(cards, cols);
-      els.forEach((e, i) => { const p = r.out[i]; if (p) size(e, t[p.col + p.span - 1].x + t[p.col + p.span - 1].w - t[p.col].x); });
-      const next = els.map((e, i) => ({ ...cards[i], h: e.offsetHeight }));
-      if (next.every((c, i) => c.h === cards[i].h)) break;
-      cards = next;
-      r = place(cards, cols);
-    }
+    const size = (e, w) => { e.style.width = `${w}px`; e.dataset.w = band(w); };
+    const mainW = tracks[main].x - GAP, railW = tracks[main].w, colW = tracks[0].w;
+    // every height in three reads: as a rail card, as a card of a main column, across the main area (a card's height depends on its own width)
+    els.forEach((e) => { e.style.height = ""; });
+    const read = (w, only) => { els.forEach((e, i) => { if (only(list[i])) size(e, w); }); return els.map((e, i) => (only(list[i]) ? e.offsetHeight : 0)); };
+    const normal = (x) => x.size !== "wide" && x.size !== "full", asRail = read(railW, normal), asMain = read(colW, (x) => x.size !== "full" && !x.pin && !x.rail), across = read(mainW, (x) => !normal(x));
+    const key = `${main}|${list.map((x, i) => (asRail[i] || asMain[i] || across[i] ? x.id : "")).join()}`;   // the cards that draw something, and the number of columns
+    const r = place(list.map((x, i) => ({ h: { rail: asRail[i], main: asMain[i], span: across[i] }, size: x.size, pin: x.pin, rail: x.rail })), main, GAP, held.current.key === key ? held.current.col : null);
+    held.current = { key, col: r.out.map((p) => (p?.span === 1 ? p.col : null)) };
     els.forEach((e, i) => {
       const p = r.out[i];
       if (!p) { delete e.dataset.col; e.style.left = ""; e.style.top = ""; return; }
-      e.dataset.col = String(p.col); e.dataset.span = String(p.span);
-      e.style.left = `${t[p.col].x}px`; e.style.top = `${p.top}px`;
-      if (p.fill) e.style.height = `${cards[i].h + p.fill}px`;
+      const end = tracks[p.col + p.span - 1];
+      size(e, end.x + end.w - tracks[p.col].x);
+      e.dataset.col = p.col === main ? "rail" : String(p.col); e.dataset.span = String(p.span);
+      e.style.left = `${tracks[p.col].x}px`; e.style.top = `${p.top}px`;
+      e.style.height = p.fill ? `${p.h + p.fill}px` : "";
     });
     box.style.height = `${r.height}px`;
   };
@@ -98,25 +124,20 @@ export default function HomeLayout({ items, className = "", label }) {
   useLayoutEffect(() => {
     const box = ref.current;
     let seen = "";
-    const ro = new ResizeObserver(() => {
-      // what this layout set itself (a filled card) must not set it off again: only a new width or a card's own new height counts
-      const now = `${box.clientWidth}|${[...box.children].map((e) => e.firstElementChild?.offsetHeight ?? 0).join()}`;
-      if (now === seen) return;
-      run.current();
-      seen = `${box.clientWidth}|${[...box.children].map((e) => e.firstElementChild?.offsetHeight ?? 0).join()}`;
-    });
+    const sizes = () => `${box.clientWidth}|${[...box.children].map((e) => e.firstElementChild?.scrollHeight ?? 0).join()}`;
+    // what this layout set itself (a grown card) must not set it off again: only a new width or a card's own new height counts
+    const ro = new ResizeObserver(() => { if (sizes() === seen) return; run.current(); seen = sizes(); });
     ro.observe(box);
     const watch = () => { for (const e of box.children) if (e.firstElementChild) ro.observe(e.firstElementChild); };
     watch();
     const mo = new MutationObserver(watch);   // a card that starts to draw something later
-    for (const e of box.children) mo.observe(e, { childList: true });
-    mo.observe(box, { childList: true });
+    mo.observe(box, { childList: true, subtree: true });
     const ready = window.setTimeout(() => { box.dataset.ready = ""; }, 900);   // a later move slides; the first places never do
     return () => { ro.disconnect(); mo.disconnect(); window.clearTimeout(ready); };
   }, []);
   return (
     <div className={`hl m-stagger${className ? ` ${className}` : ""}`} ref={ref} aria-label={label}>
-      {items.filter((x) => x.el).map((x, i) => <div key={x.id} className={`hl-item${x.cls ? ` ${x.cls}` : ""}`} data-card={x.id} data-order={i} data-size={x.size ?? "narrow"} data-pin={x.pin}>{x.el}</div>)}
+      {list.map((x) => <div key={x.id} className={`hl-item${x.cls ? ` ${x.cls}` : ""}`} data-card={x.id} data-priority={x.priority} data-size={x.size ?? "normal"} data-pin={x.pin}>{x.el}</div>)}
     </div>
   );
 }

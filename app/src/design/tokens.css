@@ -204,3 +204,7 @@
 body { background: var(--ds-bg); }
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--ds-focus-color); outline-offset: 2px; }
 .card { border-radius: var(--ds-radius-lg); box-shadow: var(--ds-shadow-1); }
+
+/* POLISH-2 (H11): until Inter arrives (a first visit), text is drawn in Arial at Inter's own widths and line box, so few lines wrap again when it does */
+@font-face { font-family: "Inter fallback"; src: local("Arial"), local("ArialMT"), local("Liberation Sans"); size-adjust: 107.4%; ascent-override: 90.2%; descent-override: 22.5%; line-gap-override: 0%; }
+:root { --font-sans: "Inter", "Inter fallback", system-ui, -apple-system, "Segoe UI", sans-serif; }

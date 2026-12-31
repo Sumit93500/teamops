@@ -304,9 +304,9 @@ if (ONLY.includes("P")) {
   for (const who of ["admin", "hr", "fin", "it", "mgr"]) {
     const n = await make(who, { width: 1440, height: 900 });
     await go(n, HOME[who], 900);
-    const d = await n.t.evaluate(() => { const day = document.querySelector(".rd-grid--top > .rd-col--day")?.getBoundingClientRect(); const main = document.querySelector(".rd-grid--top > .rd-col--day ~ *")?.getBoundingClientRect();
+    const d = await n.t.evaluate(() => { const day = document.querySelector(".hl-item[data-card='your-day']")?.getBoundingClientRect(); const main = document.querySelector(".hl-item[data-size='wide']")?.getBoundingClientRect();   /* POLISH-2 H11: the rail's top card and the hero */
       return day && main ? { dayLeft: Math.round(day.left), mainRight: Math.round(main.right), dayTop: Math.round(day.top), mainTop: Math.round(main.top) } : null; });
-    check(`P9.${who}`, `${who} at 1440: the desktop layout is unchanged (Your day's column on the right, the main card left, one row)`, d && d.dayLeft > d.mainRight && Math.abs(d.dayTop - d.mainTop) <= 1, j(d));
+    check(`P9.${who}`, `${who} at 1440: on a desktop Your day tops the right rail, the main card on its left, one row (POLISH-2 H11)`, d && d.dayLeft > d.mainRight && Math.abs(d.dayTop - d.mainTop) <= 1, j(d));
     await n.ctx.close();
   }
 }
