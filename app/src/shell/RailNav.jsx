@@ -26,6 +26,7 @@ export const RAIL = [
 export const EVERYDAY = 2;   // six groups x 2 = the Employee's twelve everyday pages
 const MORE_ICON = "M5 12h.01M12 12h.01M19 12h.01M4 4h16v16H4z";
 const HOVER_CLOSE_MS = 150;   // ADMIN-HOME-FIX 5b: opening is at once (was 280 ms); closing waits 150 ms (was 320)
+const REST_MS = 100;          // CI-FIX: an icon crossed on the way to the panel opens once the pointer has rested this long on it
 
 const Svg = ({ d }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
@@ -103,7 +104,7 @@ function Flyout({ sec, open, swap, btn, activeHref, hrefOf, countOf, iconOfItem,
   );
 }
 
-function RailSection({ sec, open, swap, setOpen, openKey, intent, inTri, activeHref, hrefOf, countOf, iconOfItem }) {
+function RailSection({ sec, open, swap, setOpen, openKey, intent, inTri, heading, activeHref, hrefOf, countOf, iconOfItem }) {
   const btn = useRef(null), timer = useRef(0), byHover = useRef(false), hovering = useRef(false);
   const current = sec.parts.some((p) => p.items.some((i) => hrefOf(i) === activeHref));
   const count = sec.parts.reduce((n, p) => n + p.items.reduce((m, i) => m + (Number(countOf(i)) || 0), 0), 0);
@@ -112,24 +113,31 @@ function RailSection({ sec, open, swap, setOpen, openKey, intent, inTri, activeH
     if (focusFirst) window.requestAnimationFrame(() => document.querySelector(`#rail-fly-${sec.key} a[href]:not([hidden] *)`)?.focus());
   };
   // closed by a key (Esc, Left): the icon's label chip stays quiet until the pointer leaves or the focus moves (the popup was dismissed)
-  const close = (focusBack) => { setOpen(null); byHover.current = false; if (focusBack) { if (btn.current) btn.current.dataset.quiet = ""; btn.current?.focus(); } };
+  // CI-FIX: only ever this section's own panel (the close timer of the icon just left used to close the panel that had replaced it)
+  const close = (focusBack) => { if (openKey() === sec.key) setOpen(null); byHover.current = false; if (focusBack) { if (btn.current) btn.current.dataset.quiet = ""; btn.current?.focus(); } };
   // ADMIN-HOME-FIX 5b: open at once; from another open panel it swaps without a fade, except while the pointer is on its way to that
-  // panel (inside the "safe triangle" from where it left its icon to the panel's left edge): then this icon waits until the pointer stops
-  // heading there. Closing waits HOVER_CLOSE_MS, and longer while the pointer is still heading for the panel.
+  // panel (moving toward it, inside the "safe triangle" from where it left its icon to the panel's left edge): then this icon waits, and
+  // opens as soon as the pointer rests or turns away (CI-FIX). Closing waits HOVER_CLOSE_MS, and longer while the pointer is heading there.
   const hover = (inside) => {
     window.clearTimeout(timer.current);
     hovering.current = inside;
     if (inside && !open) {
       const go = () => { byHover.current = true; setOpen(sec.key); };
-      if (openKey() && openKey() !== sec.key && inTri()) {
-        const again = () => { if (!hovering.current) return; if (inTri()) timer.current = window.setTimeout(again, 60); else go(); };
-        timer.current = window.setTimeout(again, 60);
+      if (openKey() && openKey() !== sec.key && heading()) {
+        let seen = intent.current.moves;
+        const again = () => {
+          if (!hovering.current) return;
+          if (intent.current.moves === seen || !heading()) { go(); return; }   // at rest, or turned away
+          seen = intent.current.moves; timer.current = window.setTimeout(again, REST_MS);
+        };
+        timer.current = window.setTimeout(again, REST_MS);
       } else go();
     } else if (!inside && open && byHover.current) {
-      const t0 = Date.now();
+      let waits = 20;   // at most about 1.2 s of grace while the pointer is in the triangle
       const tryClose = () => {
+        if (openKey() !== sec.key) return;   // another panel has taken its place
         if (document.querySelector(`#rail-fly-${sec.key}`)?.contains(document.activeElement)) return;
-        if (inTri() && Date.now() - t0 < 1200) { timer.current = window.setTimeout(tryClose, 60); return; }
+        if (inTri() && waits-- > 0) { timer.current = window.setTimeout(tryClose, 60); return; }
         close(false);
       };
       timer.current = window.setTimeout(tryClose, HOVER_CLOSE_MS);
@@ -158,7 +166,7 @@ export default function RailNav({ rail, pins, byHref, activeHref, hrefOf, countO
   const root = useRef(null), was = useRef(null), swapped = useRef(false);
   const setOpen = (k) => { swapped.current = Boolean(was.current && k && was.current !== k); was.current = k; intent.current.exit = null; setOpenRaw(k); };   // one panel to another: no fade
   // the pointer's way to the open panel: the triangle from where it left its icon to the panel's left edge (a little taller than the panel)
-  const intent = useRef({ exit: null, last: null });
+  const intent = useRef({ exit: null, last: null, moves: 0 });
   const inTri = () => {
     const { exit: a, last: p } = intent.current, k = was.current;
     const f = k && document.getElementById(`rail-fly-${k}`);
@@ -168,12 +176,19 @@ export default function RailNav({ rail, pins, byHref, activeHref, hrefOf, countO
     const d1 = side(p, a, b), d2 = side(p, b, c), d3 = side(p, c, a);
     return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
   };
+  // CI-FIX: on the way to the panel = inside the triangle AND moving toward it (straight up or down to another icon is not)
+  const heading = () => {
+    const { exit: a, last: p } = intent.current;
+    if (!a || !p) return false;
+    const dx = p.x - a.x, dy = Math.abs(p.y - a.y);
+    return dx >= 3 && dx >= dy * 0.1 && inTri();
+  };
   useEffect(() => { setOpen(null); }, [activeHref]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!open) return undefined;
     const away = (e) => { if (!root.current?.contains(e.target)) setOpen(null); };
     const esc = (e) => { if (e.key === "Escape" && !e.defaultPrevented) { const b = document.getElementById(`rail-btn-${open}`); setOpen(null); if (b) b.dataset.quiet = ""; b?.focus(); } };   // eslint-disable-line react-hooks/exhaustive-deps
-    const move = (e) => { if (e.pointerType === "mouse") intent.current.last = { x: e.clientX, y: e.clientY }; };
+    const move = (e) => { if (e.pointerType === "mouse") { intent.current.last = { x: e.clientX, y: e.clientY }; intent.current.moves++; } };
     document.addEventListener("pointerdown", away);
     document.addEventListener("keydown", esc);
     document.addEventListener("pointermove", move, { passive: true });
@@ -204,7 +219,7 @@ export default function RailNav({ rail, pins, byHref, activeHref, hrefOf, countO
       )}
       <ul className="rail__list" aria-label="Sections">
         {rail.map((sec) => (
-          <RailSection key={sec.key} sec={sec} open={open === sec.key} swap={open === sec.key && swapped.current} setOpen={setOpen} openKey={() => was.current} intent={intent} inTri={inTri} activeHref={activeHref} hrefOf={hrefOf} countOf={countOf} iconOfItem={iconOfItem} />
+          <RailSection key={sec.key} sec={sec} open={open === sec.key} swap={open === sec.key && swapped.current} setOpen={setOpen} openKey={() => was.current} intent={intent} inTri={inTri} heading={heading} activeHref={activeHref} hrefOf={hrefOf} countOf={countOf} iconOfItem={iconOfItem} />
         ))}
       </ul>
     </nav>

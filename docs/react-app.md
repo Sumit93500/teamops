@@ -354,7 +354,8 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
   refused in words with the regularisation link, nothing stored); C before the window and after the shift's end, the Admin too; D a
   session open at the end; E the phone; `tests/live/react/rd2d.mjs`. The data layer's cases: `tests/live/rd2d.mjs` (3 time zones).
 - **polish1 (POLISH-1):** N Nova covers no control at 390 and 859; R the rail, its flyouts (every page, no Show all; open at once, a safe
-  path to the panel, the list scrolling under its title: ADMIN-HOME-FIX 5b), keys and reachability per role; I one icon per
+  path to the panel, the list scrolling under its title: ADMIN-HOME-FIX 5b; icon to icon swaps and stays, and a pointer at rest on an icon gets
+  its panel: CI-FIX R16, R17), keys and reachability per role; I one icon per
   item; D sign-in states (attempts left, the lock's countdown, caps lock, resend timer); A the Demo tools reset (typed RESET); E the
   error boundary (sessionStorage officeos:test-crash); F the phone filters; T the date picker; B the workspace tabs; H Settings' sections
   and dropdown; K the Admin home (ADMIN-HOME-FIX: Today's rhythm first and inside the first screen at 1440 x 900, Your day the right-hand

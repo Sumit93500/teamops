@@ -2,6 +2,8 @@
 # It runs the React harnesses below one after another against a built app (app/dist), each on its own port, and prints each one's
 # passed / failed count and time, then the total. Exit 1 on any failure. The set and its timing are recorded in docs/testing.md.
 #   usage: python tools/ci-tests.py [--dist app/dist] [--only polish1,a11y]
+# On GitHub Actions (GITHUB_ACTIONS set) each failing harness also prints one ::error:: annotation with its first FAIL line, and a
+# results table is added to the run's summary page ($GITHUB_STEP_SUMMARY).
 # Why these: they cover the round's own changes and the app's most used paths (sign-in and its states, the shell, the rail and its
 # reachability per role, Nova's clearance, forms and the date field, tables and the phone filters, the accessibility scan), they need no
 # old-site tree or frozen baseline, they use a fixed clock and fresh storage, and together they finish in a few minutes.
@@ -18,7 +20,30 @@ SET = [  # harness, ONLY letters ("" = its own default)
 COUNT = re.compile(r"(\d+) passed, (\d+) failed")
 COUNT2 = re.compile(r"passed (\d+), failed (\d+)")   # the harnesses' own summary line ("<name>: passed N, failed M")
 
+def escaped(s):   # a workflow command's message: % and line breaks must be encoded
+    return s.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+def first_failure(text, code):
+    lines = [re.sub(r"\x1b\[[0-9;]*m", "", x).rstrip() for x in text.splitlines() if x.strip()]
+    for x in lines:
+        if x.startswith("FAIL"): return x[:300]
+    # a crash before any FAIL line: Node prints the source line, a caret, then the error; add the harness line it came from
+    at = next((m.group(1) for m in (re.search(r"([\w.-]+\.mjs:\d+)", x) for x in lines if x.lstrip().startswith("at ")) if m), "")
+    for i, x in enumerate(lines[:-1]):
+        if x.strip().startswith("^"): return (lines[i + 1].strip() + (f" ({at})" if at else ""))[:300]
+    return (lines[-1] if lines else f"no output (exit {code})")[:300]
+
+def summary(rows, total_p, total_f, secs):
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not path: return
+    with open(path, "a", encoding="utf-8") as f:
+        f.write("### CI test set\n\n| harness | passed | failed | seconds |\n|---|---:|---:|---:|\n")
+        for h, p, fl, took in rows: f.write(f"| {h} | {p} | {fl} | {took:.0f} |\n")
+        f.write(f"| **total** | **{total_p}** | **{total_f}** | **{secs:.0f}** |\n")
+
 def main():
+    actions = bool(os.environ.get("GITHUB_ACTIONS"))
+    rows = []
     ap = argparse.ArgumentParser()
     ap.add_argument("--dist", default=os.path.join(ROOT, "app", "dist"))
     ap.add_argument("--only", default="")
@@ -44,11 +69,14 @@ def main():
         total_p += p; total_f += fl
         took = time.time() - t0
         print(f"  {h:<14} {p:>4} passed, {fl} failed  ({took:.0f} s)", flush=True)
+        rows.append((h, p, fl, took))
+        if fl and actions: print(f"::error title={h}::{escaped(first_failure(text, r.returncode))}", flush=True)
         if fl:
             bad.append(h)
             for line in text.splitlines():
                 if line.startswith("FAIL"): print("    " + line[:300])
     print(f"\nCI set: {total_p} passed, {total_f} failed in {time.time() - t_all:.0f} s{'  (failed: ' + ', '.join(bad) + ')' if bad else ''}")
+    summary(rows, total_p, total_f, time.time() - t_all)
     sys.exit(1 if total_f else 0)
 
 if __name__ == "__main__":

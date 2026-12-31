@@ -151,7 +151,7 @@ if (ONLY.includes("R")) {
     const last = await a.t.locator("#rail-fly-assets a.nav__item").last().boundingBox();
     const [x0, y0, x1, y1] = [b.x + b.width / 2, b.y + b.height / 2, last.x + 30, last.y + last.height / 2];
     let stayed = true;
-    for (let i = 1; i <= 12; i++) { await a.t.mouse.move(x0 + ((x1 - x0) * i) / 12, y0 + ((y1 - y0) * i) / 12); await sleep(a.t, 25); if (!(await isOpen("assets"))) stayed = false; }
+    for (let i = 1; i <= 12; i++) { await a.t.mouse.move(x0 + ((x1 - x0) * i) / 12, y0 + ((y1 - y0) * i) / 12); await sleep(a.t, 10);   /* CI-FIX: was 25; the pointer must not count as at rest (100 ms) on a slow runner */ if (!(await isOpen("assets"))) stayed = false; }
     await sleep(a.t, 300);
     check("R12", "moving the pointer straight from the icon to the panel's last page does not close it", stayed && (await isOpen("assets")));
     await a.t.mouse.move(900, 600); await sleep(a.t, 350);
@@ -169,6 +169,38 @@ if (ONLY.includes("R")) {
       l.scrollTop = l.scrollHeight; return new Promise((res) => requestAnimationFrame(() => res({ ...before, titleTop: Math.round(t.getBoundingClientRect().top - r.top), fadeAtEnd: l.hasAttribute("data-below") }))); });
     check("R15", "520 px tall: the list scrolls inside the panel, the title stays at its top, a fade shows while more is below and goes at the end", sc.scrolls && sc.fade && sc.inside && sc.titleTop < 20 && !sc.fadeAtEnd, j(sc));
     await s.ctx.close();
+  }
+  {   // CI-FIX: icon to icon. B opens within one frame and A closes, and B is STILL open after A's close timer has had its turn
+    const a = await make("admin", { width: 1440 }); await go(a, HOME.admin, 1200);
+    const frame = () => a.t.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const openNow = () => a.t.evaluate(() => [...document.querySelectorAll(".rail-fly")].filter((f) => !f.hidden).map((f) => f.id.replace("rail-fly-", "")));
+    const box = async (k) => a.t.locator(`#rail-btn-${k}`).boundingBox();
+    const mid = (b) => [b.x + b.width / 2, b.y + b.height / 2];
+    const away = async () => { await a.t.mouse.move(900, 600); await sleep(a.t, 500); };
+    const swap = async (from, to, p0, p1, steps) => {
+      await away(); await a.t.mouse.move(...p0); await sleep(a.t, 300);
+      const first = await openNow();
+      await a.t.mouse.move(...p1, { steps }); await frame();
+      const soon = await openNow();
+      await sleep(a.t, 500); const later = await openNow();
+      await sleep(a.t, 1200); const late = await openNow();
+      return { from, to, first, soon, later, late, ok: j(first) === j([from]) && [soon, later, late].every((x) => j(x) === j([to])) };
+    };
+    const A = "time", UP = "me", DOWN = "assets";
+    const ab = await box(A), ub = await box(UP), db = await box(DOWN);
+    const got = [];
+    for (const [to, b] of [[UP, ub], [DOWN, db]]) for (const steps of [1, 8]) got.push(await swap(A, to, mid(ab), mid(b), steps));
+    // diagonal, but not toward the panel (leftward): from A's right part to the other icon's left part
+    for (const [to, b] of [[UP, ub], [DOWN, db]]) got.push(await swap(A, to, [ab.x + ab.width - 6, mid(ab)[1]], [b.x + 6, mid(b)[1]], 1));
+    check("R16", "moving from one rail icon to another (above and below, one jump and in steps, straight and away from the panel): the new panel within one frame, the old one gone, and it stays open",
+      got.every((g) => g.ok), j(got.filter((g) => !g.ok).slice(0, 3)));
+    // rightward onto the next icon (the direction of the panel): it may wait while the pointer is heading there, but not once the pointer rests
+    await away(); const tb = await box("pay");
+    await a.t.mouse.move(ab.x + 8, mid(ab)[1]); await sleep(a.t, 300);
+    await a.t.mouse.move(tb.x + tb.width - 4, tb.y + 4, { steps: 3 }); await sleep(a.t, 600);
+    const rest = await openNow(); await sleep(a.t, 1200); const restLate = await openNow();
+    check("R17", "a pointer that comes to rest on another icon after moving toward the panel gets that icon's panel, and keeps it", j(rest) === j(["pay"]) && j(restLate) === j(["pay"]), j({ rest, restLate }));
+    await a.ctx.close();
   }
   await e.ctx.close();
 }

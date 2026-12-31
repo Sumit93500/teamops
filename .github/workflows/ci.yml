@@ -1,4 +1,5 @@
 # POLISH-1: the fast test set on every push and pull request to main (free GitHub-hosted runner, nothing else).
+# A failing run step names itself in an ::error:: annotation (shown on the run's page without a login; CI-FIX).
 # install -> build the React app -> python tools/ci-tests.py (docs/testing.md lists the set and its timing; about 8 to 9 minutes in all)
 name: CI
 
@@ -20,9 +21,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -30,32 +31,34 @@ jobs:
             app/package-lock.json
             tests/package-lock.json
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
       - name: Install the app's packages
         working-directory: app
-        run: npm ci --no-audit --no-fund
+        run: |
+          npm ci --no-audit --no-fund || { echo "::error title=CI step::Install the app's packages failed"; exit 1; }
 
       - name: Install the test packages and Chromium
         working-directory: tests
         run: |
-          npm ci --no-audit --no-fund
-          npx playwright-core install --with-deps chromium
+          { npm ci --no-audit --no-fund && npx playwright-core install --with-deps chromium; } || { echo "::error title=CI step::Install the test packages and Chromium failed"; exit 1; }
 
       - name: Build the React app
         working-directory: app
-        run: npx vite build
+        run: |
+          npx vite build || { echo "::error title=CI step::Build the React app failed"; exit 1; }
 
       - name: Run the fast test set
         env:
           TZ: Asia/Kolkata
-        run: python tools/ci-tests.py
+        run: |
+          python tools/ci-tests.py || { echo "::error title=CI step::Run the fast test set failed"; exit 1; }
 
       - name: Keep the outputs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ci-out
           path: tests/.out/ci/
