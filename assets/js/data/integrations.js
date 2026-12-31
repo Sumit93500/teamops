@@ -52,6 +52,7 @@ export const looksSecret = (name, value) => {
   return /^[A-Za-z0-9_+/=.-]{24,}$/.test(v) && /[A-Za-z]/.test(v) && /[0-9]/.test(v);
 };
 
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const iso = () => new Date().toISOString();

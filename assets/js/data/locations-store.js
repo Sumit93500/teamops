@@ -62,6 +62,7 @@ const NAME_OF_KIND = { permanent: "your permanent home", temporary: "your tempor
 const homes = pureBox("home-locations", 1, () => ({ people: {} }), (b) => b.people && typeof b.people === "object");
 const changes = pureBox("location-changes", 1, () => ({ nextNum: 1, records: [] }), (b) => Number.isInteger(b.nextNum) && Array.isArray(b.records));
 const copy = (value) => JSON.parse(JSON.stringify(value));
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
 const blank = () => ({ homeEligible: false, permanent: null, temporary: null, history: [] });

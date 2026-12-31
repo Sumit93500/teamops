@@ -10,6 +10,7 @@
 import { Inflate, zipSync, strToU8 } from "fflate";
 
 export const XLSX_LIMITS = Object.freeze({ entries: 200, part: 8 * 1024 * 1024, total: 20 * 1024 * 1024, ratio: 100, cols: 60 });
+/** @returns {import("./types.js").Fail} */
 const fail = (error, code = "bad-xlsx") => ({ ok: false, error, code });
 const BAD = "This Excel file can't be read. Open it in Excel and save it again as .xlsx, or save it as \"CSV UTF-8\".";
 const BOMB = "This Excel file unpacks to far more than it should, so it isn't read. Save the sheet again, or as \"CSV UTF-8\".";

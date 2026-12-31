@@ -29,6 +29,7 @@ export const ADVANCE_MAX = 500000;
 export const PAY_MODES = { cash: "Cash", bank: "Bank transfer" };
 export const ADVANCE_STATUS = { "waiting-manager": "Waiting for manager", "waiting-finance": "Waiting for Finance", approved: "Approved, to pay out", paid: "Paid out", rejected: "Rejected", cancelled: "Cancelled" };
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const clean = (s) => String(s ?? "").replace(/\s+/g, " ").trim();

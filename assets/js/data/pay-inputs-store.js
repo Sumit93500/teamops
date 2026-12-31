@@ -17,6 +17,7 @@ import { hasPermission } from "../config/roles.js";
 import { statutoryFrom } from "./pay-settings.js";
 
 export const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
+/** @returns {import("./types.js").Fail} */
 export const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 export const copy = (v) => JSON.parse(JSON.stringify(v));
 export const clean = (s) => String(s ?? "").replace(/\s+/g, " ").trim();

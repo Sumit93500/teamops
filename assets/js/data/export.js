@@ -27,6 +27,7 @@ import { RECORD_MODULES, isRecordModule } from "./export-records.js";   // I2: l
 export const EXPORT_LIMIT = 5000;
 const STATUS = { active: "Active", "on-leave": "On leave", inactive: "Inactive" };
 const DATE_KEYS = new Set(["dob", "dateOfJoining"]);
+/** @returns {import("./types.js").Fail} */
 const fail = (error, code) => ({ ok: false, error, code });
 const active = (id) => { const u = id ? getUser(String(id)) : null; return u && u.status !== "inactive" ? u : null; };
 

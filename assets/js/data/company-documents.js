@@ -22,6 +22,7 @@ import { logEvent } from "./audit-trail.js";
 
 const KEY = "company-documents", AKEY = "doc-acknowledgements";
 export const DOC_CATEGORIES = ["Policy", "Handbook", "Form", "Guide", "Other"];
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const clean = (s) => String(s ?? "").replace(/\s+/g, " ").trim();

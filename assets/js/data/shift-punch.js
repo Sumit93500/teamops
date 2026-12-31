@@ -30,6 +30,7 @@ import { officeNow, addDays, toMin, hhmm, shiftShape, DAY } from "./shift-engine
 import { shiftRulesApply } from "./shift-settings.js";
 import { shiftDayFor } from "./shift-days.js";
 
+/** @returns {import("./types.js").Fail} */
 const fail = (error, code) => ({ ok: false, error, ...(code ? { code } : {}) });
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
 const WEEKDAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];

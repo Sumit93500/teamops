@@ -42,6 +42,7 @@ import { parseCsv, toCsv } from "./csv.js";
 import { seedGrades, seedDesignationGrades } from "./grade-seed.js";
 
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const clean = (s) => String(s ?? "").replace(/\s+/g, " ").trim();

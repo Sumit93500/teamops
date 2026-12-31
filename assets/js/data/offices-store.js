@@ -47,6 +47,7 @@ const seed = () => ({
 const store = pureBox(KEY, 1, seed, (b) => Number.isInteger(b.nextNum) && Array.isArray(b.records) && b.assignments && typeof b.assignments === "object");
 
 const copy = (value) => JSON.parse(JSON.stringify(value));
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 const saved = (box, record) => (store.write(box) ? { ok: true, record: copy(record) } : fail("Couldn't save. Browser storage may be full or disabled."));
 const manager = (actorUserId) => {

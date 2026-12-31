@@ -295,8 +295,8 @@ export function dayFor(userId, date) {
 // (round 11Y), for payroll and payslips; the attendance pages list active
 // people only.
 /**
- * One person's days in a month.
- * @returns {AttendanceRecord[]}
+ * One person's month: its days, how many of each kind, and what they add up to (null for an unknown person or month).
+ * @returns {{ userId: string, year: number, month: number, days: AttendanceRecord[], counts: Object<string, number>, lateMarks: number, penaltyHalfDays: number, workingDays: number } & Object<string, any>}
  */
 export function monthFor(userId, year, month) {
   const user = getUser(userId);

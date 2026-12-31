@@ -13,6 +13,7 @@ import { hasPermission } from "../config/roles.js";
 import { accountOf, unlockAccount } from "./credentials.js";
 import { allUnlockRequests, unlockRequest, closeUnlockRequest } from "./unlock-requests.js";
 
+/** @returns {import("./types.js").Fail} */
 const fail = (error, code) => ({ ok: false, error, code });
 const mayUnlock = (actorId, userId) => {
   const a = actorId ? getUser(actorId) : null;

@@ -41,6 +41,7 @@ export const SALARY_CATEGORY = "Payslip and pay";
 export const SALARY_REASONS = ["Wrong amount", "Missing allowance", "Wrong deduction", "Late payment", "Tax/TDS query", "Arrears", "Other"];
 export const ownPayslipMonths = (userId, today = todayLocal()) => (active(userId) ? payslipsFor(userId, today).map((p) => p.month) : []);
 
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const iso = () => new Date().toISOString();

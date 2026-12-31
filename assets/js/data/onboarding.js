@@ -20,6 +20,7 @@ import { getChecklist, tasksFrom, changeTask, visibleTasks, requiredOpen, owners
 const KEY = "onboarding-plans", KIND = "onboarding";
 export const RECENT_DAYS = 60;
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const box = () => { const b = load(KEY); return b && b.version === 1 && Array.isArray(b.list) && Number.isInteger(b.next) ? b : { version: 1, next: 1, list: [] }; };

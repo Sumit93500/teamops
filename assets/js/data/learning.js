@@ -26,6 +26,7 @@ export const COURSE_CATEGORIES = ["Compliance", "Safety", "Security", "Skills", 
 export const RENEWAL_DAYS = 30, HOURS_MAX = 500, VALID_MAX = 60;
 export const LEARNING_STATE = { assigned: "To do", "in-progress": "In progress", submitted: "Waiting for HR", done: "Done", lapsed: "Lapsed" };
 
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const iso = () => new Date().toISOString();

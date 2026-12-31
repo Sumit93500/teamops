@@ -31,6 +31,7 @@ export const LINE_WORDS = { travel: "Travel", stay: "Stay", allowance: "Daily al
 export const TRIP_STATUS = { "waiting-manager": "Waiting for manager", "waiting-finance": "Waiting for Finance", approved: "Approved", "in-trip": "On the trip", rejected: "Rejected", cancelled: "Cancelled", closed: "Closed" };
 export const TRIP_DAYS_MAX = 90, LINE_MAX = 1000000;
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field, code) => ({ ok: false, error, ...(field ? { field } : {}), ...(code ? { code } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const clean = (s) => String(s ?? "").replace(/\s+/g, " ").trim();

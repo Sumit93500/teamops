@@ -86,6 +86,7 @@ const NOT_ALLOWED = "Only an Admin can change the leave policy or close a leave 
 const isObj = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 const store = pureBox(KEY, 1, () => ({ changes: {}, closes: {}, audit: [] }), (b) => isObj(b.changes) && isObj(b.closes) && Array.isArray(b.audit));
 const copy = (value) => JSON.parse(JSON.stringify(value));
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
 

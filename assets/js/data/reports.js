@@ -65,6 +65,7 @@ import { RT4B_DEFS } from "./reports-rt4b.js";   // RT4b: the reports that close
 
 export const REPORT_GROUPS = ["People", "Attendance", "Leave", "Money", "Documents", ...FT1_GROUPS];
 export const MAX_RANGE_DAYS = 366;
+/** @returns {import("./types.js").Fail} */
 const fail = (error) => ({ ok: false, error });
 const active = (id) => { const u = id ? getUser(id) : null; return u && u.status !== "inactive" ? u : null; };
 const monthStart = (d) => `${d.slice(0, 7)}-01`;

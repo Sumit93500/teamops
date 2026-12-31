@@ -33,6 +33,7 @@ const store = pureBox(KEY, 2, SAMPLE, (b) => b.next && Number.isInteger(b.next.l
 export function resetLicences() { remove(KEY); }
 
 const copy = (v) => JSON.parse(JSON.stringify(v));
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
 const officeDay = (now) => new Date(now + 330 * 60000).toISOString().slice(0, 10);

@@ -38,6 +38,7 @@ const RULES = [
 export const areaOf = (kind) => (AUDIT_KINDS.includes(kind) ? RULES.find(([, re]) => re.test(kind))?.[0] ?? "Other" : "Other");
 export const labelOf = (kind) => AUDIT_LABEL[kind] ?? kind;
 
+/** @returns {import("./types.js").Fail} */
 const fail = (error) => ({ ok: false, error });
 const active = (id) => { const u = id ? getUser(id) : null; return u && u.status !== "inactive" ? u : null; };
 export const mayOpenAuditLog = (actorId) => { const u = active(actorId); return Boolean(u && hasPermission(u, "audit:view")); };

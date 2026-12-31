@@ -17,6 +17,7 @@ import { submittedReviews, submittedReview, completionOf, reviewerOf, wasManager
 import { logEvent } from "./audit-trail.js";
 
 export const REASON_MAX = 500, SMALL_TEAM = 3;
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const iso = () => new Date().toISOString();
 const line = (s) => String(s ?? "").replace(/\s+/g, " ").trim();

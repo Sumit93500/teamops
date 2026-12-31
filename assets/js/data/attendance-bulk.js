@@ -36,6 +36,7 @@ export const BULK_MARKS = ["present", "absent", "leave"];
 export const BULK_LEAVE_TYPES = ["casual", "sick", "earned", "unpaid"];
 const KEY = "attendance-bulk";
 const store = pureBox(KEY, 1, () => ({ seq: 1, batches: [] }), (b) => Number.isInteger(b.seq) && Array.isArray(b.batches));
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const active = (id) => { const u = id ? getUser(id) : null; return u && u.status !== "inactive" ? u : null; };

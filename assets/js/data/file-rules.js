@@ -24,6 +24,7 @@ const EXT_TYPE = { pdf: "pdf", jpg: "jpg", jpeg: "jpg", png: "png" };
 const RISKY = new Set(["pdf", "jpg", "jpeg", "png", "gif", "svg", "html", "htm", "xhtml", "xml", "js", "mjs", "php", "asp", "aspx", "jsp", "exe", "dll", "bat", "cmd", "com", "scr", "msi", "ps1", "vbs", "sh", "jar", "py", "zip", "rar", "7z", "doc", "docx", "xls", "xlsx", "hta", "lnk"]);
 const MAX_NAME = 120;
 
+/** @returns {import("./types.js").Fail} */
 const fail = (code, error) => ({ ok: false, code, error });
 const starts = (b, sig) => sig.every((x, i) => b[i] === x);
 const latin1 = new TextDecoder("latin1");

@@ -220,6 +220,7 @@ export const PAY_RULE_KEYS = [...new Set(SEED.map((r) => r.key))];
 const seed = () => ({ added: [], verified: {}, settings: { pfOnFullWages: false }, audit: [] });
 const store = pureBox(KEY, 1, seed, (b) => Array.isArray(b.added) && b.verified && typeof b.verified === "object" && b.settings && typeof b.settings === "object" && Array.isArray(b.audit));
 const copy = (value) => JSON.parse(JSON.stringify(value));
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 
 // ---------- reads ----------

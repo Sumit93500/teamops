@@ -10,6 +10,7 @@ import { reportDefinitions, reportAccess, REPORT_GROUPS } from "./reports.js";
 import { catalogSettings, writeCatalog } from "./report-settings.js";
 
 export const MAX_LABEL = 40;
+/** @returns {import("./types.js").Fail} */
 const fail = (error) => ({ ok: false, error });
 const active = (id) => { const u = id ? getUser(id) : null; return u && u.status !== "inactive" ? u : null; };
 export const mayManageCatalog = (actorId) => { const u = active(actorId); return Boolean(u && hasPermission(u, "settings:edit")); };

@@ -36,6 +36,7 @@ import { workflowStamp, needsRejectNote } from "./workflow-settings.js";   // AD
 const KEY = "shift-requests";
 const store = pureBox(KEY, 1, () => ({ seq: 1, requests: [] }), (b) => Number.isInteger(b.seq) && Array.isArray(b.requests));
 const copy = (v) => JSON.parse(JSON.stringify(v));
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
 const active = (id) => { const u = id ? getUser(id) : null; return u && u.status !== "inactive" ? u : null; };

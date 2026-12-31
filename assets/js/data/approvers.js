@@ -73,6 +73,7 @@ export const VIA_WORDS = { manager: "manager", "skip-level": "next manager up", 
 
 const FLAGS = "manager-flags", DELEGATIONS = "delegations", RULES = "approval-rules";
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const pad = (n) => String(n).padStart(2, "0");

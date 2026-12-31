@@ -38,6 +38,7 @@ export const EXPENSE_DEFAULTS = Object.freeze({
 const RANGES = { financeLimit: [0, 10000000], overEstimatePct: [0, 100], advanceOldDays: [1, 365], fuelCap: [0, 1000000], pettyCap: [1, 1000000], pettyLowPct: [1, 90] };
 const RATE_RANGE = [1, 100], TIER_RANGE = [0, 1000000];
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const whole = (n, [lo, hi]) => Number.isInteger(n) && n >= lo && n <= hi;

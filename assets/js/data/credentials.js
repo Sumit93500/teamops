@@ -181,6 +181,7 @@ function newLink(account, kind, now) {
   });
 }
 const linkFor = (kind, token) => `/pages/auth/${kind === "invite" ? "set-password" : "reset-password"}.html?token=${encodeURIComponent(token)}`;
+/** @returns {import("./types.js").Fail} */
 const fail = (error, code) => ({ ok: false, error, code });
 
 // Sign-in details for someone new: a temporary password and a 48-hour set-password link, returned once (and never stored); status

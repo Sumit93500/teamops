@@ -32,6 +32,7 @@ export const GOAL_STATUS = { draft: "Draft", waiting: "Waiting for approval", ap
 export const MEASURES = { number: "A number to reach", milestone: "Yes or no", rating: "Judged, in percent" };
 export const HEALTH = { "on-track": "On track", "at-risk": "At risk", behind: "Behind" };
 export const TITLE_MAX = 120, DESC_MAX = 1000, UNIT_MAX = 20, NOTE_MAX = 500, WEIGHT_TOTAL = 100;
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const iso = () => new Date().toISOString();

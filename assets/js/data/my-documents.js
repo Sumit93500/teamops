@@ -15,6 +15,7 @@ import { logEvent } from "./audit-trail.js";
 const key = (userId) => `my-documents:${userId}`;
 export const MY_DOC_TYPES = ["ID proof", "Address proof", "Certificate", "Offer letter", "Bank proof", "Visa or work permit", "Other"];
 export const EXPIRING_DAYS = 30, DOCS_MAX = 20;
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const clean = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
 const active = (id) => { const u = id ? getUser(id) : null; return u && u.status !== "inactive" ? u : null; };

@@ -32,6 +32,7 @@ export const DEFAULT_COMPETENCIES = [
 export const RATING_STEPS = [1, 0.5, 0.1];   // PM2: whole numbers, halves or tenths
 export const NAME_MAX = 80, COMPETENCY_MAX = 12, LABEL_MAX = 40, DESC_MAX = 200, JOINER_DAYS = 30;
 export const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const iso = () => new Date().toISOString();

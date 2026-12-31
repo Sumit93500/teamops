@@ -21,6 +21,7 @@ import { logEvent } from "./audit-trail.js";
 
 export const APPEAL_STATUS = { waiting: "Waiting for HR", kept: "Rating kept", changed: "Rating changed" };
 export const APPEAL_MAX = 2000, ANSWER_MAX = 1000;
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const iso = () => new Date().toISOString();
 const isOut = (cycleId, today) => stageOf(getCycle(cycleId), today).released;

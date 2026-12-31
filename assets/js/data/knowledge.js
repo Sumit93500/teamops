@@ -14,6 +14,7 @@ import { logEvent } from "./audit-trail.js";
 
 const KEY = "kb-articles", DKEY = "kb-deflected";
 export const TITLE_MAX = 120, BODY_MAX = 6000, TAGS_MAX = 8, SUGGEST_MAX = 3;
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const iso = () => new Date().toISOString();

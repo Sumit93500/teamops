@@ -40,6 +40,7 @@ export const LAYER_WORDS = { leave: "Leave", holiday: "Holidays", birthday: "Bir
 export const MAX_DAYS = 62;
 const TYPE_WORDS = { casual: "Casual leave", sick: "Sick leave", earned: "Earned leave", wfh: "Work from home", unpaid: "Unpaid leave" };
 const LAYER_ORDER = Object.fromEntries(LAYERS.map((l, i) => [l, i]));
+/** @returns {import("./types.js").Fail} */
 const fail = (error) => ({ ok: false, error });
 const active = (id) => { const u = id ? getUser(id) : null; return u && u.status !== "inactive" ? u : null; };
 const box = () => { const b = load(KEY); return b && b.version === 1 && typeof b.showBirthdays === "boolean" ? b : null; };

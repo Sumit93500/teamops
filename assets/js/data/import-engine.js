@@ -27,6 +27,7 @@ import { addHistory, importedWithToken } from "./import-history.js";
 
 export const IMPORT_LIMITS = Object.freeze({ bytes: 2 * 1024 * 1024, rows: 1000, cell: 1000 });
 export const TOKEN_MINUTES = 30;
+/** @returns {import("./types.js").Fail} */
 const fail = (error, code, extra = {}) => ({ ok: false, error, code, ...extra });
 const active = (id) => { const u = id ? getUser(String(id)) : null; return u && u.status !== "inactive" ? u : null; };
 const can = (u, p) => Boolean(u) && hasPermission(u, p);

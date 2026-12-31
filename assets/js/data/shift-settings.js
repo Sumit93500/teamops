@@ -32,6 +32,7 @@ export const DEFAULT_LATE_POLICY = Object.freeze({ on: true, every: 3 });
 export const DEFAULT_COMP_OFF = Object.freeze({ on: false, minutesPerDay: 480, expiryDays: 90 });
 const store = pureBox(KEY, 1, () => ({ shiftRulesFrom: null, lateHistory: [], compOff: null, audit: [] }), (b) => Array.isArray(b.audit));
 const copy = (v) => JSON.parse(JSON.stringify(v));
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
 

@@ -54,6 +54,7 @@ const SECTIONS = {
     fields: { minPassword: whole(8, 64, "Shortest password"), passwordDays: oneOf(OPTIONS.passwordDays), idleMinutes: oneOf(OPTIONS.idleMinutes), lockAfter: oneOf(OPTIONS.lockAfter), twoFactor: (v) => (typeof v === "boolean" ? { value: v } : { error: "Choose on or off." }) } },
 };
 export const SECTION_KEYS = Object.keys(SECTIONS);
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const active = (id) => { const u = id ? getUser(id) : null; return u && u.status !== "inactive" ? u : null; };

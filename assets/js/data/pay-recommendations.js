@@ -22,6 +22,7 @@ const KEY = "perf-recommendations";
 export const RECOMMEND = { none: "No change", increment: "Increment", promotion: "Promotion", bonus: "Bonus" };
 export const RECOMMEND_STATUS = { sent: "Waiting for HR", approved: "Approved", changed: "Approved with changes", rejected: "Rejected" };
 export const PERCENT_MAX = 100, AMOUNT_MAX = 1e9, RECOMMEND_NOTE_MAX = 1000;
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const iso = () => new Date().toISOString();

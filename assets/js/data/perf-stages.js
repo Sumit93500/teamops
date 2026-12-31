@@ -19,6 +19,7 @@ import { getCycle, mayManagePerformance, SAVE_FAILED } from "./perf-cycles.js";
 import { logEvent } from "./audit-trail.js";
 
 const CKEY = "perf-calibration", RKEY = "perf-releases";
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const iso = () => new Date().toISOString();

@@ -25,6 +25,14 @@
  * @property {string} [reportingManager] the manager's name (older field, kept for the static pages)
  * @property {string} [location]
  * @property {string} [employmentType]  "Full-time" | "Part-time" | "Contract" | ...
+ * @property {string} [workPhone]
+ * @property {string} [employeeCode]    the company's own code, when it differs from the id
+ * @property {string} [dob]
+ * @property {string} [dateOfLeaving]   the last working day, set when someone is deactivated ("14 Nov 2026")
+ * @property {string[]} [extraRoles]
+ * @property {object[]} [leavingPeriods]  earlier times away: { dateOfLeaving, reactivatedOn }
+ * @property {string[]} [grantPermissions]  what an Admin added to the role
+ * @property {string[]} [denyPermissions]   what an Admin took away
  * @property {string} [bankAccount]
  * @property {string} [bankAccountLast4]
  * @property {string} [pan]
@@ -88,7 +96,10 @@
  * One person's line in a month's payroll run.
  * @typedef {object} PayrollRow
  * @property {string} userId
+ * @property {string} [name]
+ * @property {string} [department]
  * @property {string} month            "2026-11"
+ * @property {string} [runStatus]     "approved" when the figures come from an approved run
  * @property {string} salaryId
  * @property {"new"|"old"} regime
  * @property {number} monthlyGross
@@ -113,6 +124,7 @@
  * @property {"draft"|"prepared"|"approved"|"paid"|string} status
  * @property {string|null} preparedBy
  * @property {string|null} approvedBy
+ * @property {string|null} [approvedAt]
  * @property {PayrollRow[]} rows
  */
 
@@ -189,7 +201,12 @@
 
 /**
  * What a write returns: { ok: true, ... } or { ok: false, error, field? } (data/collection.js fail()).
- * @typedef {{ ok: true } & Object<string, any> | { ok: false, error: string, field?: string }} Result
+ * @typedef {{ ok: boolean, error?: string, field?: string } & Object<string, any>} Result
+ */
+
+/**
+ * A refusal, what each store's own fail() gives; the index lets a caller read a success's fields off the union without a cast.
+ * @typedef {{ ok: false, error: string, field?: string, code?: string } & Object<string, any>} Fail
  */
 
 export {};

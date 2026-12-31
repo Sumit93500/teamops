@@ -25,6 +25,7 @@ export const PLAN_DAYS = [30, 60, 90];
 export const OUTCOMES = { successful: "Successful", extended: "Extended", unsuccessful: "Unsuccessful" };
 export const CHECK_RESULT = { "on-track": "On track", "needs-work": "Needs more work" };
 export const PLAN_TEXT_MAX = 1500, PLAN_LINE_MAX = 160, PLAN_GOALS_MAX = 6, PLAN_CHECKS_MAX = 8;
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const iso = () => new Date().toISOString();

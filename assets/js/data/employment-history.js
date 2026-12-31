@@ -48,6 +48,7 @@ export const extrasNow = (user) => Object.fromEntries(Object.keys(EXTRA_JOB_FIEL
 export const EMPLOYMENT_TYPES = ["Full-time", "Contract", "Intern"];   // the employee form's list
 export const JOB_STATUS = { pending: "Takes effect later", applied: "Applied", cancelled: "Cancelled" };
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const clean = (s) => String(s ?? "").replace(/\s+/g, " ").trim();

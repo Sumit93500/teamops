@@ -31,6 +31,7 @@ import { officeNow, addDays, officeInstant, toMin } from "./shift-engine.js";
 const KEY = "overtime";
 const store = pureBox(KEY, 1, () => ({ decisions: [], seq: 1 }), (b) => Array.isArray(b.decisions));
 const copy = (v) => JSON.parse(JSON.stringify(v));
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
 export const PENDING_DAYS_BACK = 62;   // the inbox looks back about two months

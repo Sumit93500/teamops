@@ -32,6 +32,7 @@ function read() {
   return box && box.version === 1 && box.people && Array.isArray(box.history) && Array.isArray(box.requests) ? box : empty();
 }
 const write = (box) => save(KEY, box);
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const active = (id) => { const u = getUser(id); return u && u.status !== "inactive" ? u : null; };
 

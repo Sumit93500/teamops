@@ -27,6 +27,7 @@ export const DEFAULT_LEAVE_FROM = "2026-12-01";
 
 const store = pureBox(KEY, 1, () => ({ statutoryFrom: null, leaveFrom: null, audit: [] }), (b) => Array.isArray(b.audit));
 const copy = (v) => JSON.parse(JSON.stringify(v));
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 const isMonth = (s) => typeof s === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
 const isDay = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;

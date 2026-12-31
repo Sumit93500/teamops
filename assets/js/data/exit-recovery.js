@@ -22,6 +22,7 @@ import { logEvent } from "./audit-trail.js";
 const KEY = "exit-asset-recovery", KIND = "exit";
 export const RECOVERY_STATE = { returned: "Returned", "not-returned": "Not returned", damaged: "Damaged", lost: "Lost" };
 export const REASON_MIN = 5, REASON_MAX = 300, NOTE_MAX = 300, AMOUNT_MAX = 10000000;
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const clean = (s) => String(s ?? "").replace(/\s+/g, " ").trim();

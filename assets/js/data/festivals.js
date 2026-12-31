@@ -24,6 +24,7 @@ import { getAllHolidays, dayNumber, addDays, isValidDate } from "./holidays.js";
 export const LEAD_DAYS = 3;
 const KEY = "festival-themes";
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
+/** @returns {import("./types.js").Fail} */
 const fail = (error) => ({ ok: false, error });
 
 // banner, glow (two), accent: deep enough that white words keep 4.5:1 on them (festivals.mjs measures every one, light and dark)

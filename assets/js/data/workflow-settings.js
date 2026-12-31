@@ -21,6 +21,7 @@ export const WORKFLOW_LIMITS = { slaDays: [1, 15], reminderPct: [25, 90] };
 export const RULE_FIELDS = ["slaDays", "escalateTo", "reminderPct", "delegation", "rejectNeedsComment"];
 export const RULE_WORDS = { slaDays: "Working days to answer", escalateTo: "Then it goes to", reminderPct: "Reminder", delegation: "Can be delegated", rejectNeedsComment: "Comment when rejecting" };
 export const TARGET_WORDS = { manager: "Next manager up, then HR", hr: "HR", finance: "Finance", admin: "An Admin" };
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const active = (id) => { const u = id ? getUser(id) : null; return u && u.status !== "inactive" ? u : null; };

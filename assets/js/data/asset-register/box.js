@@ -73,6 +73,7 @@ export const registerBox = store;   // for data/inventory-migrate.js only (the i
 // ---------- small helpers ----------
 export const copy = (v) => JSON.parse(JSON.stringify(v));
 
+/** @returns {import("../types.js").Fail} */
 export const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 
 export const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";

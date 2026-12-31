@@ -28,6 +28,7 @@ import { openSessionOf } from "./day-sessions.js";   // CI2
 import { placeByRef } from "./saved-places.js";   // CI2
 
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
+/** @returns {import("./types.js").Fail} */
 const fail = (error, code) => ({ ok: false, error, code });
 
 // The place a check-in names: the chosen one (it must be one of the person's), else their first place, else none.

@@ -20,6 +20,7 @@ import { save, load, remove as removeKey } from "../core/storage.js";
 
 export const copy = (value) => JSON.parse(JSON.stringify(value));
 // `field` (optional) names the form field the error is about, so a page can show it there.
+/** @returns {import("./types.js").Fail} */
 export const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 
 /**

@@ -28,6 +28,7 @@ export const PLACEHOLDERS = {
 const PAY_WORDS = /salary|ctc|gross|net|pay|basic|hra|bonus|allowance|wage|stipend|amount/i;
 export const NAME_MIN = 3, NAME_MAX = 80, BODY_MIN = 20, BODY_MAX = 10000, REASON_MIN = 3;
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field, extra = {}) => ({ ok: false, error, ...(field ? { field } : {}), ...extra });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const clean = (s) => String(s ?? "").replace(/\s+/g, " ").trim();

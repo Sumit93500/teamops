@@ -24,6 +24,7 @@ export const BUDGET_CATEGORIES = { travel: "Travel", fuel: "Fuel and mileage", p
 export const BUDGET_KEYS = Object.keys(BUDGET_CATEGORIES);
 export const BUDGET_MAX = 100000000;
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const money = (n) => `₹${Number(n).toLocaleString("en-IN")}`;

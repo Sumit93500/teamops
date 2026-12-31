@@ -80,6 +80,7 @@ const seed = () => ({ templates: {}, people: {}, regimes: {}, declarations: {}, 
 const isObj = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 const store = pureBox(KEY, 1, seed, (b) => isObj(b.templates) && isObj(b.people) && isObj(b.regimes) && isObj(b.declarations) && Array.isArray(b.audit));
 const copy = (value) => JSON.parse(JSON.stringify(value));
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
 

@@ -37,6 +37,7 @@ export const HISTORY_MAX = 200;
 export const TALLY_KIND = { payroll: "Payroll run", settlement: "Settlement", advances: "Advances", claims: "Expense claims", range: "Date range", reconcile: "Compared with Tally" };
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
 const isObj = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const holds = (id, permission) => { const u = id ? getUser(id) : null; return Boolean(u && u.status !== "inactive" && hasPermission(u, permission)); };

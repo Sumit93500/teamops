@@ -41,6 +41,7 @@ export const PLAN_STATUS = { open: "In progress", scheduled: "Closes on the last
 export const RATINGS = { role: "The work itself", manager: "Support from the manager", growth: "Learning and growth", pay: "Pay and benefits", culture: "The company's culture" };
 export const NOTICE_DEFAULT = 30, NOTICE_MAX = 180, LAST_DAY_MAX = 365, TEXT_MAX = 1000;
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const clean = (s) => String(s ?? "").replace(/\s+/g, " ").trim();

@@ -23,6 +23,7 @@ export const CADENCES = { weekly: "Every week", fortnightly: "Every two weeks", 
 export const CADENCE_DAYS = { weekly: 7, fortnightly: 14, monthly: 30 };
 export const ONE_STATUS = { planned: "Planned", held: "Held", cancelled: "Cancelled" };
 export const ITEM_MAX = 200, NOTES_MAX = 4000, AHEAD_MAX = 180;
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const iso = () => new Date().toISOString();

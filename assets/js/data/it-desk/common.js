@@ -10,6 +10,7 @@ export const IT_WAITING_KIND = "itApprovals";   // the waiting kind the inbox, b
 
 export const copy = (v) => JSON.parse(JSON.stringify(v));
 
+/** @returns {import("../types.js").Fail} */
 export const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 
 export const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";

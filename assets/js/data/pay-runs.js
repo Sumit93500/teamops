@@ -24,6 +24,7 @@ import { snapshotMonth, writeSnapshot, freezeSnapshot, approvedRow } from "./pay
 import { inputsProblem, commitInputs } from "./pay-inputs.js";   // PY1
 
 const key = (y, m) => `${y}-${String(m).padStart(2, "0")}`;
+/** @returns {import("./types.js").Fail} */
 const fail = (error) => ({ ok: false, error });
 const liveRows = (run, y, m, options) => Object.fromEntries(run.rows.map((r) => [r.userId, payFor(r.userId, y, m, options)]));
 const CHANGED = "The figures have changed since this run was prepared: prepare it again.";

@@ -4,6 +4,7 @@ import { getUser } from "./store.js";
 import { hasPermission } from "../config/roles.js";
 
 export const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
+/** @returns {import("./types.js").Fail} */
 export const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 export const active = (id) => { const u = id ? getUser(id) : null; return u && u.status !== "inactive" ? u : null; };
 export const mayManageEngagement = (id) => { const a = active(id); return Boolean(a) && hasPermission(a, "engagement:manage"); };

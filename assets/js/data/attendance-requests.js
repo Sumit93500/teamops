@@ -38,6 +38,7 @@ export const DAY_FIX_KINDS = ["late-arrival", "missed-check-in", "missed-check-o
 export const KIND_WORDS = {
   "late-arrival": "Wrong check-in time", "missed-check-in": ISSUE_LABEL["missed-check-in"], "missed-check-out": ISSUE_LABEL["missed-check-out"], "missed-both": `${ISSUE_LABEL["missed-check-in"]} and check-out`,
 };
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const active = (id) => { const u = id ? getUser(id) : null; return u && u.status !== "inactive" ? u : null; };

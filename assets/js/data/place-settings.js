@@ -37,6 +37,7 @@ export const DEFAULT_SETTINGS = {
 
 const KEY = "place-settings";
 const store = pureBox(KEY, 1, () => ({ ...DEFAULT_SETTINGS, extras: {} }), (b) => b.radius && b.mode && b.extras && typeof b.extras === "object");
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
 const active = (id) => { const u = id ? getUser(id) : null; return u && u.status !== "inactive" ? u : null; };

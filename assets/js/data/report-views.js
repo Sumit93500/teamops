@@ -15,6 +15,7 @@ import { reportsFor } from "./reports.js";
 
 export const MAX_NAME = 40;
 const KEY = "report-views";
+/** @returns {import("./types.js").Fail} */
 const fail = (error) => ({ ok: false, error });
 const active = (id) => { const u = id ? getUser(id) : null; return u && u.status !== "inactive" ? u : null; };
 export const shareOptions = () => ROLE_KEYS.map((k) => ({ value: k, label: ROLES[k].label }));

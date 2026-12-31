@@ -42,6 +42,7 @@ export const REMINDER_RULES = {
 export const MANAGER_RULES = ["probationEnding", "contractEnding"];
 export const DEFAULT_RULES = { probationEnding: { on: true, days: 15 }, contractEnding: { on: true, days: 30 }, confirmationDue: { on: true, days: 7 }, birthday: { on: false }, workAnniversary: { on: false } };
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const iso = () => new Date().toISOString();

@@ -27,6 +27,7 @@ export const EMPLOYMENT_TYPES = ["Full-time", "Contract", "Intern"];
 export const MANAGE = { onboarding: "onboarding:manage", exit: "exit:manage" };
 export const TASKS_MAX = 40, OFFSET_MIN = -90, OFFSET_MAX = 180, NOTE_MIN = 3, NOTE_MAX = 300;
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const clean = (s) => String(s ?? "").replace(/\s+/g, " ").trim();

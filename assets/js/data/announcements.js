@@ -47,6 +47,7 @@ const SEED = () => ({
 });
 const store = pureBox(KEY, 1, SEED, (b) => Array.isArray(b.posts) && Array.isArray(b.notices) && b.next && Number.isInteger(b.next.post));
 const copy = (v) => JSON.parse(JSON.stringify(v));
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const active = (id) => { const u = id ? getUser(String(id)) : null; return u && u.status !== "inactive" ? u : null; };
 const can = (u, p) => Boolean(u) && hasPermission(u, p);

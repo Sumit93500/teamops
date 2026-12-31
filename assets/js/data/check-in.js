@@ -83,6 +83,7 @@ const extraFor = (reading, judged = null) => {
   return { source: "manual", location: { lat: l.lat, lng: l.lng, accuracyM: l.accuracyM, note: l.note }, ...(judged ? { ...judged, distanceM: judged.distanceM } : {}) };
 };
 
+/** @returns {import("./types.js").Fail} */
 const fail = (error, code) => ({ ok: false, error, code });
 const isHomeRef = (ref) => ref === "home" || ref === "homePermanent" || String(ref ?? "").startsWith("temp:");
 const officeType = (p) => (p.place === "head" || p.place === "branch" ? p.place : getOffice(String(p.place).slice(7))?.type ?? "branch");

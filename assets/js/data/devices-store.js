@@ -26,6 +26,7 @@ export const MAX_DEVICES = 2;
 const KEY = "devices", TOKEN_KEY = "device-token";
 const store = pureBox(KEY, 1, () => ({ nextNum: 1, records: [] }), (b) => Number.isInteger(b.nextNum) && Array.isArray(b.records));
 const copy = (value) => JSON.parse(JSON.stringify(value));
+/** @returns {import("./types.js").Fail} */
 const fail = (error, code) => (code ? { ok: false, error, code } : { ok: false, error });
 const TOKEN = /^[0-9a-f]{32}$/;
 

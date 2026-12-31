@@ -44,6 +44,7 @@ export const ACCURACY_FLAG_M = 100;     // worse than this (and not refused) is 
 export const SITE_MIN = 2, SITE_MAX = 80, PURPOSE_MIN = 5, PURPOSE_MAX = 300, ADDRESS_MAX = 200, NOTE_MIN = 3, NOTE_MAX = 200;
 
 const copy = (v) => JSON.parse(JSON.stringify(v));
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field, code) => ({ ok: false, error, ...(field ? { field } : {}), ...(code ? { code } : {}) });
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
 const active = (id) => { const u = id ? getUser(id) : null; return u && u.status !== "inactive" ? u : null; };

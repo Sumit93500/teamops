@@ -55,6 +55,7 @@ export const QUICK_WISHES = [
 export const quickWishesFor = (occasion) => QUICK_WISHES.filter((q) => q.for.includes(occasion));
 const quickById = (id) => QUICK_WISHES.find((q) => q.id === id) ?? null;
 
+/** @returns {import("./types.js").Fail} */
 const fail = (error) => ({ ok: false, error });
 const active = (id) => { const u = id ? getUser(id) : null; return u && u.status !== "inactive" ? u : null; };
 const isLeap = (y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;

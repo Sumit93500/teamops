@@ -58,6 +58,7 @@ const copy = (value) => JSON.parse(JSON.stringify(value));
 const idNum = (id) => Number(String(id).replace(/^EMP-/, ""));
 const formatId = (num) => `EMP-${num}`;
 // `field` (optional) names the form field the error is about, so a page can show it there.
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 
 // Only an Admin may give someone the Admin role, directly or through a designation that carries it. byRole is the

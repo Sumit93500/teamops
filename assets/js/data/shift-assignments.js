@@ -38,6 +38,7 @@ const KEY = "shift-assignments";
 const store = pureBox(KEY, 1, () => ({ people: [], departments: [], swaps: [], seq: 1, audit: [] }),
   (b) => Array.isArray(b.people) && Array.isArray(b.departments) && Array.isArray(b.swaps) && Array.isArray(b.audit));
 const copy = (v) => JSON.parse(JSON.stringify(v));
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
 const today0 = () => officeNow().date;

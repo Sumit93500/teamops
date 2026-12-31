@@ -37,6 +37,7 @@ export const IMPORT_TEMPLATE = "Employee,Date,Time,In/Out\r\nEMP-1042,2026-12-14
 export const WEB = Object.freeze({ id: "web", name: "Web check-in", kind: "web" });
 
 const KEY = "attendance-sources", SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const clean = (s) => String(s ?? "").replace(/\s+/g, " ").trim();

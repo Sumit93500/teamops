@@ -25,6 +25,7 @@ import { logEvent } from "./audit-trail.js";
 const KEY = "region-settings";
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
 const NOT_ALLOWED = "Only HR or an Admin can change the region rules.";
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const H = 60;

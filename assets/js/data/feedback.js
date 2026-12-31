@@ -21,6 +21,7 @@ const KEY = "perf-feedback", RKEY = "perf-feedback-requests";
 export const FEEDBACK_KINDS = { praise: "Praise", constructive: "Constructive" };
 export const VISIBILITIES = ["person", "manager", "public"];
 export const TEXT_MIN = 5, TEXT_MAX = 1000, ABOUT_MAX = 200, RECOGNITION_MAX = 3;
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const iso = () => new Date().toISOString();

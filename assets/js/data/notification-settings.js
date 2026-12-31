@@ -41,6 +41,7 @@ export const NOTIFICATION_EVENTS = Object.freeze([
 export const BELL_MODES = ["list", "count"];
 
 const KEY = "notification-settings", SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
+/** @returns {import("./types.js").Fail} */
 const fail = (error) => ({ ok: false, error });
 const active = (id) => { const u = id ? getUser(id) : null; return u && u.status !== "inactive" ? u : null; };
 const eventOf = (id) => NOTIFICATION_EVENTS.find((e) => e.id === id) ?? null;

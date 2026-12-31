@@ -12,6 +12,7 @@ import { logEvent } from "./audit-trail.js";
 
 const KEY = "nova-settings";
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
+/** @returns {import("./types.js").Fail} */
 const fail = (error) => ({ ok: false, error });
 
 export function novaVoiceEnabled() {

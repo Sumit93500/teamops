@@ -22,6 +22,7 @@ const GKEY = "notice-by-grade", AKEY = "exit-notice-actions";
 export const NOTICE_GRADE_MAX = 180, REASON_MIN = 5, REASON_MAX = 300;
 export const NOTICE_ACTION = { waiver: "Waived", buyout: "Bought out" };
 const LIVE = ["waiting-manager", "waiting-hr", "approved"];
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const clean = (s) => String(s ?? "").replace(/\s+/g, " ").trim();

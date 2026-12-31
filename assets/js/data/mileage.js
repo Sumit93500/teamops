@@ -18,6 +18,7 @@ const KEY = "mileage";
 export const VEHICLES = { car: "Car", bike: "Bike" };
 export const KM_MAX = 3000, LITRES_MAX = 500;
 const LIVE = ["pending", "approved", "paid"];
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field, code) => ({ ok: false, error, ...(field ? { field } : {}), ...(code ? { code } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const clean = (s) => String(s ?? "").replace(/\s+/g, " ").trim();

@@ -50,6 +50,10 @@ jobs:
         run: |
           npx vite build || { echo "::error title=CI step::Build the React app failed"; exit 1; }
 
+      - name: Check the types of the data layer (new errors only)
+        run: |
+          python tools/typecheck.py || { echo "::error title=CI step::Check the types of the data layer failed"; exit 1; }
+
       - name: Run the fast test set
         env:
           TZ: Asia/Kolkata

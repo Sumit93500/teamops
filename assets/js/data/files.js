@@ -38,6 +38,7 @@ import { checkFile, sha256Hex, readBytes, KINDS } from "./file-rules.js";
 const KEY = "files";
 const store = pureBox(KEY, 1, () => ({ seq: 1, files: [] }), (b) => Array.isArray(b.files) && Number.isInteger(b.seq));
 const copy = (v) => JSON.parse(JSON.stringify(v));
+/** @returns {import("./types.js").Fail} */
 const fail = (error, code, field) => ({ ok: false, error, ...(code ? { code } : {}), ...(field ? { field } : {}) });
 const active = (id) => { const u = id ? getUser(id) : null; return u && u.status !== "inactive" ? u : null; };
 const LINK_FOR = { "expense-payslip": "expense", "profile-photo": "user", "employee-document": "document" };

@@ -21,6 +21,7 @@ import { logEvent } from "./audit-trail.js";
 const KEY = "perf-self-reviews";
 export const REVIEW_STATUS = { none: "Not started", draft: "Draft", submitted: "Submitted" };
 export const COMMENT_MAX = 1000, LONG_MAX = 2000, DUE_DAYS = 7;
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const iso = () => new Date().toISOString();

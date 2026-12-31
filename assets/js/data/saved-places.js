@@ -41,6 +41,7 @@ export const NO_LOCATION_OUT = "Turn on location to check out, or ask for a regu
 const KEY = "saved-places";
 const store = pureBox(KEY, 1, () => ({ nextPlace: 1, nextChange: 1, places: [], changes: [] }), (b) => Array.isArray(b.places) && Array.isArray(b.changes));
 const copy = (v) => JSON.parse(JSON.stringify(v));
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field, code) => ({ ok: false, error, ...(field ? { field } : {}), ...(code ? { code } : {}) });
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
 const active = (id) => { const u = id ? getUser(id) : null; return u && u.status !== "inactive" ? u : null; };

@@ -45,6 +45,7 @@ const SEED = () => ({
 const store = pureBox(KEY, 1, SEED, (b) => Array.isArray(b.list) && Number.isInteger(b.next));
 const acks = pureBox(AKEY, 1, () => ({ list: [] }), (b) => Array.isArray(b.list));
 const copy = (v) => JSON.parse(JSON.stringify(v));
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const clean = (s) => String(s ?? "").replace(/[ \t]+/g, " ").trim();
 const body = (s) => String(s ?? "").replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();

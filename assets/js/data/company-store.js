@@ -22,6 +22,7 @@ const FIELDS = Object.keys(COMPANY_LIMITS);
 const SEED = { name: "Northwind Technologies Pvt. Ltd.", overview: "", mission: "", updatedAt: null, updatedBy: null };
 
 const copy = (value) => JSON.parse(JSON.stringify(value));
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 
 // A read never writes: with nothing saved (or an old or broken copy) it gives the seed, and storage gets a key only

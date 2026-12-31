@@ -26,6 +26,7 @@ import { logEvent } from "./audit-trail.js";
 const KEY = "perf-manager-reviews";
 export const READY_FOR = { none: "No change", promotion: "Promotion", "role-change": "Role change", pip: "Improvement plan to discuss" };
 export const REVIEW_TEXT_MAX = 2000, REVIEW_COMMENT_MAX = 1000;
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const iso = () => new Date().toISOString();

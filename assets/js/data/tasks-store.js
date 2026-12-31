@@ -38,6 +38,7 @@ const empty = () => ({ version: 1, nextPersonal: 1, nextWork: 1, nextNotice: 1, 
 const read = () => { const b = load(KEY); return b && b.version === 1 && Array.isArray(b.personal) && Array.isArray(b.work) && Array.isArray(b.notices) ? b : empty(); };
 const write = (b) => save(KEY, b);
 const copy = (v) => JSON.parse(JSON.stringify(v));
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
 const active = (id) => { const u = id ? getUser(String(id)) : null; return u && u.status !== "inactive" ? u : null; };

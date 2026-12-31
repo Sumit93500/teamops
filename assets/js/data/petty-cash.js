@@ -26,6 +26,7 @@ const KEY = "petty-cash";
 export const VOUCHER_CATEGORIES = { stationery: "Stationery", travel: "Local travel", food: "Food and refreshments", courier: "Courier and postage", repairs: "Repairs", other: "Other" };
 export const FLOAT_MAX = 1000000;
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field, code) => ({ ok: false, error, ...(field ? { field } : {}), ...(code ? { code } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const clean = (s) => String(s ?? "").replace(/\s+/g, " ").trim();

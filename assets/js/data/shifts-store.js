@@ -47,6 +47,7 @@ const seed = () => ({
 const store = pureBox(KEY, 1, seed, (b) => Array.isArray(b.shifts) && Array.isArray(b.audit));
 
 const copy = (v) => JSON.parse(JSON.stringify(v));
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 const SAVE_FAILED = "Couldn't save. Browser storage may be full or disabled.";
 const today0 = () => officeNow().date;

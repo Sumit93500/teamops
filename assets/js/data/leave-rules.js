@@ -28,6 +28,7 @@ const KEY = "leave-rules";
 const SL_KEY = "short-leave";
 export const LEAVE_RULE_DEFAULTS = Object.freeze({ version: 1, halfDay: false, shortLeave: Object.freeze({ perMonth: 1, hours: 2 }), claimBackDays: 60 });
 export const SHORT_PARTS = { start: "Start of the shift", end: "End of the shift" };
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 const intIn = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 

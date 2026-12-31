@@ -29,6 +29,7 @@ export const CLIENT_MIN = 2, CLIENT_MAX = 80;
 const store = pureBox("clients", 1, () => ({ seq: 1, clients: [] }), (b) => Array.isArray(b.clients));
 const clean = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
 const same = (a, b) => clean(a).toLowerCase() === clean(b).toLowerCase();
+/** @returns {import("./types.js").Fail} */
 const fail = (error) => ({ ok: false, error });
 
 export function clientsList() {

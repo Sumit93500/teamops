@@ -27,6 +27,7 @@ import { logEvent } from "./audit-trail.js";
 const KEY = "perf-360", WHO = "perf-360-responders";
 export const PEERS_MAX = 8, MIN_ANSWERS = 3, ANSWER_COMMENT_MAX = 600;
 export const LIST_STATUS = { waiting: "Waiting for the manager", approved: "Approved" };
+/** @returns {import("./types.js").Fail} */
 const fail = (error, field) => ({ ok: false, error, ...(field ? { field } : {}) });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const iso = () => new Date().toISOString();
