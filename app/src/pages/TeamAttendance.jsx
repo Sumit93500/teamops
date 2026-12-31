@@ -53,6 +53,7 @@ import { officeNow } from "../../../assets/js/data/shift-engine.js";
 import { otRegionCell, flagChips, OT_CSV_HEADERS, otCsv } from "../ui/overtime.js";
 import { withSessions } from "../ui/sessionsList.js";   // CI2: a day's sessions in the Hours cell
 import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
+import DateInput from "../ui/DateInput.jsx";   // POLISH-1 (D13): the one date field
 
 csvColumns("team-attendance", { Employee: { split: "Employee ID" } });   // Round Data export part 2
 
@@ -264,7 +265,7 @@ export default function TeamAttendance() {
           <p className="page-header__subtitle">Who is in, late, on leave or absent</p>
         </div>
         <div className="page-header__actions">
-          <input className="input input--sm" id="team-date" type="date" aria-label="Choose date" style={{ width: "auto" }} min={start && start <= today ? start : undefined} max={today} value={dateField} onChange={(e) => pick(e.target.value)} />
+          <DateInput className="input input--sm" id="team-date" type="date" aria-label="Choose date" style={{ width: "auto" }} min={start && start <= today ? start : undefined} max={today} value={dateField} onChange={(e) => pick(e.target.value)} />
           <Link className="btn" id="team-reg-link" to={pageUrl("attendance/regularization.html")} data-permission="attendance:approve" hidden={!canApprove || undefined}>
             Regularization{d.regCount ? <>{" "}<span className="badge badge--count">{String(d.regCount)}<span className="sr-only"> pending</span></span></> : null}
           </Link>

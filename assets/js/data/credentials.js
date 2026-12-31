@@ -279,6 +279,19 @@ export async function signInWithPassword(email, password, now = Date.now()) {
   return { ok: true, userId: user.id, mustChange: a.mustChange };
 }
 
+// POLISH-1: what the sign-in page may say about an email's attempts, the same for an email nobody has (the counter is kept
+// per email then), so it never says who has an account: { attemptsLeft, lockedUntil } (lockedUntil a time, or null).
+export function signInStatus(email, now = Date.now()) {
+  const key = String(email ?? "").trim().toLowerCase();
+  const user = userByEmail(key);
+  const box = read();
+  const known = user && (box.accounts[user.id] || seeded(user.id));
+  const slot = known ? box.accounts[user.id] : box.attempts[key];
+  const lockedUntil = slot && slot.lockedUntil && slot.lockedUntil > now ? slot.lockedUntil : null;
+  const failed = slot && !(slot.lockedUntil && slot.lockedUntil <= now) ? slot.failedCount ?? 0 : 0;
+  return { attemptsLeft: lockedUntil ? 0 : Math.max(0, LOCK_AFTER - failed), lockedUntil };
+}
+
 // Whether a signed-in person may stay signed in (false once their sign-in is disabled), and whether they must first set a
 // new password.
 export const sessionAllowed = (userId) => read().accounts[userId]?.status !== "disabled";

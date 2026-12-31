@@ -52,6 +52,7 @@ import { overtimeForRange } from "../../../assets/js/data/overtime.js";   // RS1
 import { officeNow } from "../../../assets/js/data/shift-engine.js";
 import { otRegionCell, flagChips, nightDate } from "../ui/overtime.js";
 import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
+import DateInput from "../ui/DateInput.jsx";   // POLISH-1 (D13): the one date field
 
 const PAGE = "attendance/my-attendance.html";
 const PAGE_SIZE = 10, MONTHS_BACK = 3;
@@ -349,7 +350,7 @@ export default function MyAttendance() {
               <div className="form-grid">
                 <div className="form-field">
                   <label className="form-label form-label--required" htmlFor="reg-date">Date</label>
-                  <input className="input" id="reg-date" type="date" required min={minDate} max={today} value={modal.date} onChange={set("date")} aria-describedby={error?.field === "date" ? "reg-date-error" : undefined} />
+                  <DateInput className="input" id="reg-date" type="date" required min={minDate} max={today} value={modal.date} onChange={set("date")} aria-describedby={error?.field === "date" ? "reg-date-error" : undefined} />
                   {ctx && <span className="form-hint" id="reg-shift">{`Shift that day: ${ctx.shiftName}, ${ctx.start} to ${ctx.end}${ctx.crossesMidnight ? " (next morning)" : ""}`}</span>}
                   {fieldError("date")}
                 </div>

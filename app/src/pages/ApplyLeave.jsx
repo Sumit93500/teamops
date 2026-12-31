@@ -24,6 +24,7 @@ import { bump } from "../data/bus.js";
 import { pageUrl } from "../routes.js";
 import { returnTo } from "../shell/backNav.js";   // RT2: after a save, back to where the person came from (replacing the form)
 import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
+import DateInput from "../ui/DateInput.jsx";   // POLISH-1 (D13): the one date field
 
 const PAGE = "leave/apply-leave.html";
 const ERROR_ID = { type: "leave-type-error", from: "from-date-error", to: "to-date-error", duration: "duration-error", reason: "leave-reason-error", date: "from-date-error", part: "short-part-error" };
@@ -202,7 +203,7 @@ export default function ApplyLeave() {
             <div className="form-grid">
               <div className="form-field">
                 <label className="form-label form-label--required" htmlFor="from-date">{short ? "Date" : "From"}</label>
-                <input className="input" id="from-date" name="from" type="date" required min={isoFromDayNumber(dayNumber(todayIso()) - PAST_DAY_WINDOW)} value={form.from} onChange={set("from")} aria-describedby={described("from")} />
+                <DateInput className="input" id="from-date" name="from" type="date" required min={isoFromDayNumber(dayNumber(todayIso()) - PAST_DAY_WINDOW)} value={form.from} onChange={set("from")} aria-describedby={described("from")} />
                 <span className="form-hint">Leave can be dated up to 7 days back.</span>
                 {err("from")}
               </div>
@@ -218,7 +219,7 @@ export default function ApplyLeave() {
               )}
               {!short && <div className="form-field">
                 <label className="form-label form-label--required" htmlFor="to-date">To</label>
-                <input className="input" id="to-date" name="to" type="date" required value={form.to} onChange={set("to")} aria-describedby={described("to")} />
+                <DateInput className="input" id="to-date" name="to" type="date" required value={form.to} onChange={set("to")} aria-describedby={described("to")} />
                 {err("to")}
               </div>}
               {!short && halfDay && <div className="form-field">

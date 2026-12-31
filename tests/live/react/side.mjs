@@ -78,7 +78,7 @@ const vis = (t, sel) => t.evaluate((sel) => [...document.querySelectorAll(sel)].
 // ---------- D ----------
 if (ONLY.includes("D")) {
   console.log("\n--- D. Defaults (no choice stored) ---");
-  for (const [w, wide] of [[1440, true], [1280, true], [1279, false], [1024, false]]) {
+  for (const [w, wide] of [[1440, false], [1280, false], [1279, false], [1024, false]]) {   // POLISH-1 (D6): the rail is the default at every width (was expanded from 1280)
     const n = await open("admin", PAGE, { width: w });
     const s = await state(n.t);
     check(`D1.${w}`, `${w}: ${wide ? "expanded (252 px, RD1; RT2: 264), \"Collapse sidebar\", aria-expanded true" : "collapsed (76 px, RT2), \"Expand sidebar\", aria-expanded false"}`,
@@ -102,14 +102,15 @@ if (ONLY.includes("T")) {
   let n = await open("admin", PAGE, { width: 1280 });
   await n.t.click("#sidebar-toggle"); await settle(n.t);
   let s = await state(n.t);
-  check("T1", "1280: the toggle collapses it (76 px, RT2), says \"Expand sidebar\", aria-expanded false; stored \"collapsed\"; focus on the toggle",
-    !s.wide && s.width === 76 && s.label === "Expand sidebar" && s.expanded === "false" && s.stored === "collapsed" && s.focus === "sidebar-toggle", j(s));
+  // POLISH-1 (D6): the rail is the default, so the toggle first expands it, then collapses it (was: collapses, then expands)
+  check("T1", "1280: the toggle expands the rail (252 px), says \"Collapse sidebar\", aria-expanded true; stored \"expanded\"; focus on the toggle",
+    s.wide && s.width === 252 && s.label === "Collapse sidebar" && s.expanded === "true" && s.stored === "expanded" && s.focus === "sidebar-toggle", j(s));
   await n.t.reload(); await n.t.waitForLoadState("load"); await settle(n.t, 400);
   s = await state(n.t);
-  check("T2", "after a reload: still collapsed", !s.wide && s.width === 76 && s.stored === "collapsed", j(s));
+  check("T2", "after a reload: still expanded", s.wide && s.width === 252 && s.stored === "expanded", j(s));
   await n.t.click("#sidebar-toggle"); await settle(n.t);
   s = await state(n.t);
-  check("T3", "the toggle expands it again; stored \"expanded\"", s.wide && s.width === 252 /* RD1: was 264 */ && s.label === "Collapse sidebar" && s.stored === "expanded", j(s));
+  check("T3", "the toggle collapses it again (76 px); stored \"collapsed\"", !s.wide && s.width === 76 && s.label === "Expand sidebar" && s.stored === "collapsed", j(s));
   await n.ctx.close();
   n = await open("admin", PAGE, { width: 1024, side: "expanded" });
   s = await state(n.t);
@@ -119,7 +120,7 @@ if (ONLY.includes("T")) {
   s = await state(n.t);
   check("T5", "1440 with \"collapsed\" chosen: collapsed", !s.wide && s.width === 76, j(s));
   await n.ctx.close();
-  for (const [w, side, wide] of [[1440, null, true], [1440, "collapsed", false], [1024, null, false], [1024, "expanded", true]]) {
+  for (const [w, side, wide] of [[1440, null, false /* POLISH-1 (D6): the rail by default */], [1440, "collapsed", false], [1024, null, false], [1024, "expanded", true]]) {
     n = await open("admin", PAGE, { width: w, side, blockJs: true });
     const before = await n.t.evaluate(() => ({ wide: document.documentElement.hasAttribute("data-nav-wide"), app: typeof window.__vite_plugin_react_preamble_installed__, root: document.getElementById("root").childElementCount,
       width: getComputedStyle(document.documentElement).getPropertyValue("--sidebar-width").trim() }));
@@ -131,8 +132,8 @@ if (ONLY.includes("T")) {
   const narrow = await state(n.t);
   await n.t.setViewportSize({ width: 1300, height: 900 }); await settle(n.t);
   const wider = await state(n.t);
-  check("T7", "no choice: the width follows the window (1100 collapsed, 1300 expanded), nothing stored", !narrow.wide && narrow.width === 76 && wider.wide && wider.width === 252 /* RD1: was 264 */ && wider.stored === null, j([narrow, wider]));
-  await n.t.click("#sidebar-toggle"); await settle(n.t); await n.t.click("#sidebar-toggle"); await settle(n.t);
+  check("T7", "no choice: the rail at any width (1100 and 1300; POLISH-1 D6: was expanded from 1280), nothing stored", !narrow.wide && narrow.width === 76 && !wider.wide && wider.width === 76 && wider.stored === null, j([narrow, wider]));
+  await n.t.click("#sidebar-toggle"); await settle(n.t);   // POLISH-1 (D6): one press expands the default rail (was two: collapse, expand)
   await n.t.setViewportSize({ width: 1100, height: 900 }); await settle(n.t);
   s = await state(n.t);
   check("T8", "once expanded by the person, it stays expanded at 1100", s.wide && s.width === 252 /* RD1: was 264 */ && s.stored === "expanded", j(s));
@@ -143,13 +144,13 @@ if (ONLY.includes("T")) {
 if (ONLY.includes("A")) {
   console.log("\n--- A. Collapsed and expanded, item by item ---");
   let n = await open("admin", PAGE, { width: 1280, side: "collapsed" });
-  const names = await n.t.evaluate(() => [...document.querySelectorAll(".sidebar__brand, #sidebar-toggle, #sidebar__nav a.nav__item" /* RD1: the rail shows every item (no section buttons) */)]
+  const names = await n.t.evaluate(() => [...document.querySelectorAll(".sidebar__brand, #sidebar-toggle, #sidebar__nav .rail__btn, #sidebar__nav .rail__pin" /* POLISH-1 (D6): a button per section, its pages in a flyout (RD1: every item) */)]
     .map((e) => (e.getAttribute("aria-label") || e.textContent || "").replace(/\s+/g, " ").trim()));
   // ROUNDB: the brand is OfficeOS's mark, a link to the Dashboard (the company's name left the sidebar)
-  check("A1", "collapsed: every rail button and link has a name (the brand: OfficeOS, to the Dashboard)", names.length > 8 && names.every(Boolean) && /^Northwind Technologies.*, go to Home$/.test(names[0]) /* RD1: the company's mark, to Home (design-ref) */, j(names));
-  const chip = (sel) => n.t.evaluate((sel) => getComputedStyle(document.querySelector(sel), "::before").content, sel);
-  await n.t.hover("#sidebar__nav a.nav__item >> nth=0"); await settle(n.t, 80);   // RD1: an item (no section buttons)
-  const hoverChip = await chip("#sidebar__nav a.nav__item");
+  check("A1", "collapsed: every rail button and link has a name (the brand: OfficeOS, to the Dashboard)", names.length >= 7 /* POLISH-1: section buttons (was > 8 items) */ && names.every(Boolean) && /^Northwind Technologies.*, go to Home$/.test(names[0]) /* RD1: the company's mark, to Home (design-ref) */, j(names));
+  const chip = (sel, i = 0) => n.t.evaluate(([sel, i]) => getComputedStyle(document.querySelectorAll(sel)[i], "::before").content, [sel, i]);
+  await n.t.locator("#sidebar__nav .rail__btn").nth(1).hover(); await settle(n.t, 80);   // POLISH-1 (D6): a section button (the flyout opens only after a rest)
+  const hoverChip = await chip("#sidebar__nav .rail__btn", 1);
   await n.t.mouse.move(900, 600); await settle(n.t, 400);
   await n.t.evaluate(() => document.activeElement?.blur());
   await n.t.focus("#sidebar-toggle"); await n.t.keyboard.press("Tab");
@@ -157,19 +158,19 @@ if (ONLY.includes("A")) {
   const focusChip = await n.t.evaluate(() => getComputedStyle(document.activeElement, "::before").content);
   const toggleChip = await (async () => { await n.t.hover("#sidebar-toggle"); await settle(n.t, 80); return chip("#sidebar-toggle"); })();
   check("A2", "collapsed: the label shows as a chip on hover (\"Attendance\"), on keyboard focus (the first item), and on the toggle", hoverChip !== "none" && hoverChip.length > 2 && focused && focusChip === `"${focused}"` && toggleChip === "\"Expand sidebar\"", j([hoverChip, focused, focusChip, toggleChip]));
-  const marks = await n.t.evaluate(() => { const a = document.querySelector("#sidebar__nav .nav__item.is-active"), o = [...document.querySelectorAll("#sidebar__nav .nav__section--single .nav__item:not(.is-active), #sidebar__nav .nav__item:not(.is-active)")][0];   // SD1: any other item
+  const marks = await n.t.evaluate(() => { const a = document.querySelector("#sidebar__nav .rail__item.is-current .rail__btn"), o = document.querySelector("#sidebar__nav .rail__item:not(.is-current) .rail__btn");   // POLISH-1 (D6): the section of the page shown
     return { current: a?.getAttribute("aria-current"), activeBg: getComputedStyle(a).backgroundColor, otherBg: getComputedStyle(o).backgroundColor }; });
-  check("A3", "collapsed: the active item is marked (aria-current, its own background)", marks.current === "page" && marks.activeBg !== marks.otherBg && marks.activeBg !== "rgba(0, 0, 0, 0)", j(marks));
+  check("A3", "collapsed: the active section is marked (aria-current, its own background)", marks.current === "true" /* POLISH-1: a section (was the item, "page") */ && marks.activeBg !== marks.otherBg && marks.activeBg !== "rgba(0, 0, 0, 0)", j(marks));
   const headings = await vis(n.t, "#sidebar__nav .nav__group-title");
   const brand = await n.t.evaluate(() => ({ name: Math.round(document.querySelector(".sidebar__brand-name").getBoundingClientRect().width), mark: Math.round(document.querySelector(".sidebar__brand .office-mark, .sidebar__brand .sidebar__logo" /* RD1: the company's mark */).getBoundingClientRect().width) }));   // ROUNDB: OfficeOS's mark
-  const count = await n.t.evaluate(() => { const c = document.querySelector("[data-count-waiting] .nav__count"), i = c?.closest("a").getBoundingClientRect(), r = c?.getBoundingClientRect();
-    return c ? { text: c.textContent, w: Math.round(r.width), inside: r.left >= i.left - 1 && r.right <= i.right + 1 && r.top >= i.top - 1 } : null; });
+  const count = await n.t.evaluate(() => { const c = document.querySelector("#sidebar__nav .rail__btn .rail__dot, #sidebar__nav .rail__pin .rail__dot"), b = c?.closest("button, a"), i = b?.getBoundingClientRect(), r = c?.getBoundingClientRect();   // POLISH-1 (D6): a dot on the section's icon; the number in its name
+    return c ? { text: (/(\d+)/.exec(b.getAttribute("aria-label") ?? "") ?? [])[1] ?? "", w: Math.round(r.width), inside: r.left >= i.left - 1 && r.right <= i.right + 1 && r.top >= i.top - 1 } : null; });
   const profile = await vis(n.t, ".sidebar__user-name, .sidebar__user-email, #sidebar-signout");   // ROUNDB: the user card's words and button (the rail: the face only)
   const avatar = await vis(n.t, ".topbar .avatar, .topbar [aria-haspopup] .avatar, .topbar__avatar");
   check("A4", "collapsed: no group headings; the brand is its mark only; the count is a small number on the icon; the person's avatar stays in the header",
     headings.every((v) => !v) && brand.name <= 1 && brand.mark >= 28 && count && Number(count.text) > 0 && count.w <= 24 && count.inside && profile.every((v) => !v) && avatar.some(Boolean), j([brand, count, profile, avatar]));
   await n.ctx.close();
-  n = await open("admin", PAGE, { width: 1280 });
+  n = await open("admin", PAGE, { width: 1280, side: "expanded" });   // POLISH-1 (D6): the rail is the default; this reads the expanded list
   const ex = await n.t.evaluate(() => {
     const shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1; };
     const items = [...document.querySelectorAll("#sidebar__nav a.nav__item")];
@@ -182,7 +183,7 @@ if (ONLY.includes("A")) {
       active: document.querySelector("#sidebar__nav [aria-current=page]")?.innerText.trim() };
   });
   check("A5", "expanded: every item of the open group shows its icon and label (RT2: the others are folded); the group headings; no section buttons; the brand's name; the avatar and name; the count; Dashboard current",
-    ex.items > 20 && ex.open > 0 && ex.folded > 0 /* RD2-fix: RT3's accordion again (RD1 had every group open) */ && ex.labelled === ex.open && ex.headings.length >= 4 && ex.triggers === 0 && ex.brand > 40 /* ROUNDB: "OfficeOS" (60 px), not the company's name */ && /^AM Aarav Mehta( aarav\.mehta@northwind\.com| Admin)$/.test(ex.person) /* RD1: the card shows the name and role (design-ref); the email is in its menu */ && ex.avatar && Number(ex.count) > 0 && /^(Dashboard|Home)$/.test(ex.active) /* RD1: the first item is Home */, j(ex));
+    ex.items > 20 && ex.open > 0 && ex.folded > 0 /* RD2-fix: RT3's accordion again (RD1 had every group open) */ && ex.labelled === ex.open && ex.headings.length >= 4 && ex.triggers === 0 && ex.brand > 40 /* ROUNDB: "OfficeOS" (60 px), not the company's name */ && /^(AM )?Aarav Mehta( aarav\.mehta@northwind\.com| Admin)$/.test(ex.person) /* POLISH-1 (D16): the initials are drawn by CSS (data-initials), not text */ /* RD1: the card shows the name and role (design-ref); the email is in its menu */ && ex.avatar && Number(ex.count) > 0 && /^(Dashboard|Home)$/.test(ex.active) /* RD1: the first item is Home */, j(ex));
   await n.ctx.close();
 }
 
@@ -195,7 +196,7 @@ if (ONLY.includes("R")) {
       await n.ctx.close(); return r; };
     const [wide, rail] = [await links("expanded"), await links("collapsed")];
     check(`R1.${who}`, `${who}: expanded shows every item of the role's nav, labelled (${wide.length}), the same links as collapsed`,
-      wide.length > 5 && wide.every((x) => x[1] && x[2]) && j(wide.map((x) => x[0])) === j(rail.map((x) => x[0])), j(wide.filter((x) => !x[2]).concat([[wide.length, rail.length]])));
+      wide.length > 5 && wide.every((x) => x[1] && x[2]) && j([...new Set(wide.map((x) => x[0]))].sort()) === j([...new Set(rail.map((x) => x[0]))].sort()) /* POLISH-1 (D6): the same pages; the rail's order is its sections' */, j(wide.filter((x) => !x[2]).concat([[wide.length, rail.length]])));
   }
 }
 
@@ -207,7 +208,7 @@ if (ONLY.includes("K")) {
     await n.t.evaluate(() => document.querySelector(".sidebar__brand").focus());
     const order = [await n.t.evaluate(() => document.activeElement.className)];
     for (let i = 0; i < 2; i++) { await n.t.keyboard.press("Tab"); order.push(await n.t.evaluate(() => document.activeElement.id || document.activeElement.getAttribute("aria-label") || document.activeElement.innerText.trim())); }
-    check(`K1.${side}`, `${side}: Tab goes brand, the toggle, then Find a page (expanded) or the first pinned page (collapsed) (SD1, RT2)`, order[0].includes("sidebar__brand") && order[1] === "sidebar-toggle" && (side === "expanded" ? order[2] === "menu-search" : /^(Home|Dashboard)( \d+)?$/.test(order[2]) /* RD1: no default pins; the rail starts with the Home group's first item */), j(order));   // RT2: in the rail the first pinned page (an admin's: Approvals) comes before the groups
+    check(`K1.${side}`, `${side}: Tab goes brand, the toggle, then Find a page (expanded) or the first pinned page (collapsed) (SD1, RT2)`, order[0].includes("sidebar__brand") && order[1] === "sidebar-toggle" && (side === "expanded" ? order[2] === "menu-search" : order[2] === "rail-btn-home" /* POLISH-1 (D6): the rail's first section button */ /* RD1: no default pins; the rail starts with the Home group's first item */), j(order));   // RT2: in the rail the first pinned page (an admin's: Approvals) comes before the groups
     await n.t.focus("#sidebar-toggle"); await n.t.keyboard.press("Enter"); await settle(n.t);
     const a = await state(n.t);
     await n.t.keyboard.press("Space"); await settle(n.t);
@@ -231,7 +232,7 @@ if (ONLY.includes("L")) {
     }
     check(`L1.${w}.${side}`, `${w}, ${side}: no sideways scroll on ${PAGES.length} wide pages`, bad.length === 0, j(bad));
   }
-  const n = await open("admin", PAGE, { width: 1280 });
+  const n = await open("admin", PAGE, { width: 1280, side: "expanded" });   // POLISH-1 (D6): start expanded, as before the rail default
   const measure = () => n.t.evaluate(() => { const svg = document.querySelector("main .ds-plot__svg")   /* ROUNDC: CH2 */, card = svg?.closest(".ds-card, .card, section");
     const tb = [...document.querySelectorAll("main table:not(.ds-chart__table)")].filter((x) => x.getBoundingClientRect().width > 0).at(-1), tw = tb.parentElement;
     return { chart: Math.round(svg.getBoundingClientRect().width), card: Math.round(card.getBoundingClientRect().width), table: Math.round(tb.getBoundingClientRect().width), wrap: Math.round(tw.getBoundingClientRect().width), main: Math.round(document.getElementById("main").getBoundingClientRect().width) }; });
@@ -253,7 +254,7 @@ if (ONLY.includes("L")) {
 if (ONLY.includes("C")) {
   console.log("\n--- C. Contrast ---");
   for (const theme of ["light", "dark"]) for (const who of ["admin", "hr", "fin", "emp"]) {
-    const n = await open(who, PAGE.replace("admin", { admin: "admin", hr: "hr", fin: "finance", emp: "employee" }[who]), { width: 1280, theme });
+    const n = await open(who, PAGE.replace("admin", { admin: "admin", hr: "hr", fin: "finance", emp: "employee" }[who]), { width: 1280, theme, side: "expanded" /* POLISH-1 (D6): toggled into the rail, as before */ });
     const r = await n.t.evaluate(() => {
       // rgb()/rgba(), or color(srgb r g b / a) with 0-1 channels (what color-mix() computes to)
       const rgb = (s) => { const n = (s.match(/[\d.]+/g) ?? []).map(Number); return s.startsWith("color(srgb") ? n.map((v, i) => (i < 3 ? v * 255 : v)) : n; };
@@ -302,19 +303,22 @@ if (ONLY.includes("M")) {
       j(g.map((x) => [x.group, x.items.length, x.fixed, x.fold])));
     check(`M4.${who}`, `${who}: no group has a colour of its own (RD1: no per-module colours; RT3: no two neighbours alike)`, g.every((x) => x.colour === null), j(g.map((x) => [x.group, x.dom, x.colour])));
     if (who === "admin" || who === "hr") {
-      const m = g.find((x) => x.group === "Masters"), lists = m ? m.items.map((i) => LIST_PAGE.exec(i.href)?.[1]).filter(Boolean) : [];   // RD2-fix: the lists' own pages (was ?list=)
-      check(`M5.${who}`, `${who}: Masters holds All masters and every master list (17), each one click away on its own page (RD2-fix)`,
-        Boolean(m) && j(m.items.slice(0, 3).map((i) => i.href)) === j(MASTERS) && m.items[0].label === "All masters" && lists.length === 17 && new Set(lists).size === 17, j(m?.items));
+      const m = g.find((x) => x.group === "Masters");
+      await n.t.goto(N + "/pages/system/master-data.html"); await n.t.waitForLoadState("load"); await settle(n.t, 600);
+      const lists = [...new Set(await n.t.evaluate((re) => [...document.querySelectorAll("#main a[href]")].map((a) => new RegExp(re).exec(a.getAttribute("href"))?.[1]).filter(Boolean), LIST_PAGE.source))];
+      check(`M5.${who}`, `${who}: Masters holds All masters only (POLISH-1 D7: the 17 lists left the sidebar); the hub page links every list (17) to its own page`,
+        Boolean(m) && m.items.length === 1 && m.items[0].href === MASTERS[0] && m.items[0].label === "All masters" && lists.length === 17, j({ items: m?.items, lists }));
       if (who === "admin") {
         let opened = 0, bad = [];
         await n.t.goto(N + "/pages/system/master-data.html"); await n.t.waitForLoadState("load"); await settle(n.t, 600);   // the Masters group opens on its own page
         for (const key of lists) {
-          await n.t.locator(`#sidebar__nav a[href="/pages/system/master-data/${key}.html"]`).click(); await settle(n.t, 500);   // RD2-fix
+          await n.t.goto(N + "/pages/system/master-data.html"); await n.t.waitForLoadState("load"); await settle(n.t, 400);
+          await n.t.locator(`#main a[href="/pages/system/master-data/${key}.html"]`).first().click(); await settle(n.t, 500);   // POLISH-1 (D7): from the hub page (was the sidebar)
           const r = await n.t.evaluate((k) => ({ path: location.pathname, list: new URLSearchParams(location.search).get("list"), pressed: document.querySelector(`.md-card[data-list="${k}"]`)?.classList.contains("is-open") ? "true" : "false" /* RD2: QA-FIX2 D1 made the cards links; the open one is .is-open, no aria-pressed */,
             panel: Boolean(document.getElementById("md-panel")), active: document.querySelector("#sidebar__nav a.is-active")?.getAttribute("href") ?? "" }), key);
-          if (r.path === `/pages/system/master-data/${key}.html` && r.panel && r.active === r.path) opened++; else bad.push([key, r]);   // RD2-fix: the list's own page, its link highlighted (was the hub with ?list= and the card open)
+          if (r.path === `/pages/system/master-data/${key}.html` && r.panel && r.active === MASTERS[0] /* POLISH-1 (D7): All masters stays lit on a list's page */) opened++; else bad.push([key, r]);   // RD2-fix: the list's own page, its link highlighted (was the hub with ?list= and the card open)
         }
-        check("M6", "every master list link opens the list's own page, and the link is the one highlighted (RD2-fix)", opened === 17, j(bad.slice(0, 3)));
+        check("M6", "every master list link on the hub opens the list's own page, with All masters highlighted in the sidebar (POLISH-1 D7)", opened === 17, j(bad.slice(0, 3)));
         for (const href of MOVED) {   // RD2-fix: the Departments and Designations pages are one link away on their list's page (were in Masters)
           await n.t.goto(N + MASTERS[href.includes("depart") ? 1 : 2]); await n.t.waitForLoadState("load"); await settle(n.t, 500);
           await n.t.locator(`#md-full-page a[href="${href}"]`).click(); await settle(n.t, 500);
@@ -335,14 +339,14 @@ if (ONLY.includes("M")) {
     await n.t.goto(N + "/pages/attendance/roster.html"); await n.t.waitForLoadState("load"); await settle(n.t, 600);
     const open3 = await n.t.evaluate(() => [...document.querySelectorAll(`#sidebar__nav .nav__section:not([data-folded]):not(.nav__recent):not([data-group="Pinned"])`)].map((s) => s.dataset.group));
     const stored = await n.t.evaluate(() => localStorage.getItem("officeos:nav-open:EMP-1001"));
-    check("M8", "the group a person opens stays open on a Home page and after a reload; another group's page opens its own group (RD2-fix: RT3's rule again)", j(open1) === j(["Home", "Pay"]) && j(open2) === j(["Home", "Pay"]) && j(open3) === j(["Home", "Time"]) && /Pay/.test(stored ?? ""), j({ open1, open2, open3, stored }));
+    check("M8", "the group a person opens stays open on a Home page and after a reload; another group's page opens its own group (RD2-fix: RT3's rule again)", j(open1.filter((g) => g !== "Masters")) === j(["Home", "Pay"]) && j(open2.filter((g) => g !== "Masters")) === j(["Home", "Pay"]) && j(open3.filter((g) => g !== "Masters")) === j(["Home", "Time"]) /* POLISH-1 (D7): Masters holds one item (All masters), and a one-item group never folds */ && /Pay/.test(stored ?? ""), j({ open1, open2, open3, stored }));
     await n.ctx.close();
   }
   // the rail (76 px): a group icon per group, each named, with its chip; the phone drawer: Home open with no fold button
   {
     const n = await open("admin", "dashboard/admin.html", { width: 1280, side: "collapsed" });
-    const r = await n.t.evaluate(() => [...document.querySelectorAll("#sidebar__nav a.nav__item")].map((b) => [b.dataset.label, (b.getAttribute("aria-label") ?? b.dataset.label).replace(/ \d+$/, ""), Boolean(b.querySelector("svg"))]));   // RD1: the rail shows every item (design-ref), not a button per group
-    check("M9", "the rail: every item a named link with an icon (RD1; RT3: a button per group)", r.length > 20 && r.every(([l, a, s]) => l && l === a && s), j(r.filter(([l, a, s]) => !(l && l === a && s)).concat([[r.length]])));
+    const r = await n.t.evaluate(() => [...document.querySelectorAll("#sidebar__nav .rail__btn, #sidebar__nav .rail__pin")].map((b) => [b.dataset.label, (b.getAttribute("aria-label") ?? b.dataset.label).replace(/(, \d+ waiting| \d+)$/, ""), Boolean(b.querySelector("svg"))]));   // POLISH-1 (D6): a button per section (design-ref sidebar-*-rail)
+    check("M9", "the rail: every section a named button with an icon, its pages in a flyout (POLISH-1 D6; RD1: every item)", r.length >= 5 && r.every(([l, a, s]) => l && l === a && s), j(r.filter(([l, a, s]) => !(l && l === a && s)).concat([[r.length]])));
     await n.ctx.close();
     const p = await open("emp", "dashboard/employee.html", { width: 412 });
     await p.t.click(".topbar__menu-toggle:visible, #bottom-more:visible" /* RD1: under 640 px the bottom bar's More opens the menu */); await settle(p.t, 600);

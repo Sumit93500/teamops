@@ -233,7 +233,7 @@ if (ONLY.includes("U")) {
   const card = await a.t.evaluate(() => {
     const c = document.querySelector("#sidebar-user"), f = c?.querySelector(".sidebar__user-face"), e = c?.querySelector("#sidebar-user-email");
     const outs = [...document.querySelectorAll(".sidebar button, .sidebar a")].filter((b) => b.getClientRects().length && /sign out/i.test(`${b.textContent} ${b.getAttribute("aria-label") ?? ""}`));
-    return { n: document.querySelectorAll("#sidebar-user").length, face: f?.textContent.trim(), bg: f ? getComputedStyle(f).backgroundColor : null, name: c?.querySelector(".sidebar__user-name")?.textContent.trim(),
+    return { n: document.querySelectorAll("#sidebar-user").length, face: (f?.textContent.trim() || f?.dataset.initials) /* POLISH-1 (D16): the initials are drawn by CSS from data-initials */, bg: f ? getComputedStyle(f).backgroundColor : null, name: c?.querySelector(".sidebar__user-name")?.textContent.trim(),
       email: e?.textContent.trim(), title: e?.getAttribute("title"), ell: e ? getComputedStyle(e).textOverflow : null, outLabel: c?.querySelector("#sidebar-signout")?.getAttribute("aria-label"), outs: outs.length };
   });
   // RD1 (design-ref): the card shows the face, the name and the role; pressing it opens the account menu, which has the email (whole) and Sign out
@@ -283,7 +283,7 @@ if (ONLY.includes("T")) {
   check("T4", "every page opened gets a tab, in order; the shown one is active (and the only aria-current)", j(tabs.map((x) => x.page)) === j(["dashboard/admin.html", ...PAGES.slice(0, 3)]) && tabs.filter((x) => x.active).length === 1 && tabs[3].active && tabs.filter((x) => x.cur === "page").length === 1, j(tabs));
   const look = await a.t.evaluate(() => { const t = document.querySelector("#open-tabs .otab.is-active"), x = t?.querySelector(".otab__x"), other = document.querySelector("#open-tabs .otab:not(.is-active):not(.is-pinned) .otab__x");
     const ti = t?.querySelector(".otab__title"); return { xVis: x ? getComputedStyle(x).opacity : null, otherX: other ? getComputedStyle(other).opacity : null, xLabel: x?.getAttribute("aria-label"), ell: ti ? getComputedStyle(ti).textOverflow : null, dom: t?.dataset.dom, side: document.querySelector(".sidebar [aria-current='page']")?.getAttribute("href") }; });
-  check("T5", "the active tab shows its close (\"Close <title>\"), the others only on hover/focus; the title cut with an ellipsis; the area's colour", look.xVis === "1" && look.otherX === "1" /* RD1 (F9): x on every tab but Home; was on hover/focus only */ && /^Close /.test(look.xLabel ?? "") && look.ell === "ellipsis" /* RD1: no area colour (no per-module colours); was Boolean(look.dom) */, j(look));
+  check("T5", "the active tab shows its close (\"Close <title>\"), the others only on hover/focus; the title cut with an ellipsis; the area's colour", look.xVis === "1" && look.otherX === "0" /* POLISH-1 (D21): the x shows on the active tab and on hover/focus again; RD1 (F9) had it on every tab but Home */ && /^Close /.test(look.xLabel ?? "") && look.ell === "ellipsis" /* RD1: no area colour (no per-module colours); was Boolean(look.dom) */, j(look));
   check("T6", "the sidebar's highlight and the active tab are in step", look.side === "/pages/leave/my-leave.html", j(look));
   // reopen: the address with its query, and where it was scrolled
   await go(a, "system/audit-log.html?probe=1", 600);

@@ -19,6 +19,7 @@ import { useData, useCan } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { pageUrl } from "../routes.js";
 import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
+import DateInput from "../ui/DateInput.jsx";   // POLISH-1 (D13): the one date field
 
 const PAGE = "leave/holidays.html";
 const pad = (n) => String(n).padStart(2, "0");
@@ -182,7 +183,7 @@ export default function Holidays() {
               <div className="form-grid">
                 <div className="form-field">
                   <label className="form-label form-label--required" htmlFor="holiday-date">Date</label>
-                  <input className="input" id="holiday-date" type="date" required value={modal.date} onChange={set("date")} aria-describedby={described("date")} />
+                  <DateInput className="input" id="holiday-date" type="date" required value={modal.date} onChange={set("date")} aria-describedby={described("date")} />
                   {fieldError("date")}
                 </div>
                 <div className="form-field">

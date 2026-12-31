@@ -39,6 +39,9 @@
 //   writes  addAsset  editAsset  setAssetDepreciation  setDepreciationDefault  issueAsset  returnAsset  openMaintenance  closeMaintenance
 //           retireAsset  disposeAsset  addVendor  updateVendor  setVendorActive  deleteVendor   (actorId first; now: ms, last)
 //   resetAssetRegister()
+// POLISH-1 (F19): the record shapes (data/types.js); comments only
+/** @typedef {import("./types.js").Asset} Asset */
+/** @typedef {import("./types.js").Result} Result */
 
 import { getUser, leavingDate } from "./store.js";
 import { hasPermission } from "../config/roles.js";
@@ -204,6 +207,12 @@ const maintView = (r, values) => {
 
 // ---------- reads ----------
 // Every asset the viewer may see, by tag; filters: status, category.
+/**
+ * The assets the viewer may see, by status and category.
+ * @param {string} viewerId
+ * @param {{ status?: string|null, category?: string|null }} [filter]
+ * @returns {Asset[]}
+ */
 export function listAssets(viewerId, { status = null, category = null } = {}) {
   const v = active(viewerId);
   const box = store.read();
@@ -451,6 +460,10 @@ function depFields(fields, price, base) {
 // Adds an asset to the store. fields: ASSET_FIELDS (name, category, purchaseDate, purchasePrice and locationId required); the tag is given
 // (AST-0013 ...). The method, life, rate and salvage come from the category's default (salvage: its percent of the price, to the paisa,
 // half up) unless named, which needs depreciation:configure.
+/**
+ * Adds an asset to the register.
+ * @returns {Result}
+ */
 export function addAsset(actorId, fields = {}, now = Date.now()) {
   const actor = holding(actorId, "assets:manage");
   if (!actor) return fail("You can't add assets.");
@@ -486,6 +499,10 @@ function pushEvent(box, assetId, kind, d, byId, from, to, extra, now) {
 
 // Edits an asset's own fields (ASSET_FIELDS, and the tag once). The price needs assets:view-values too; the purchase date can change only
 // until anything has happened to the asset. A disposed asset can't be edited.
+/**
+ * Changes an asset's details.
+ * @returns {Result}
+ */
 export function editAsset(actorId, assetId, changes = {}, now = Date.now()) {
   const actor = holding(actorId, "assets:manage");
   if (!actor) return fail("You can't edit assets.");
@@ -638,6 +655,10 @@ function step(actorId, permission, assetId, to, d, now, label) {
 const notesOf = (value, label = "Notes") => text(value, label, { max: NOTES_MAX });
 
 // Issues an asset in the store to a person. fields: { personId, date (default today), condition (good, fair or poor), notes }.
+/**
+ * Gives an asset to a person.
+ * @returns {Result}
+ */
 export function issueAsset(actorId, assetId, fields = {}, now = Date.now()) {
   const st = step(actorId, "assets:issue", assetId, "assigned", fields.date, now, "issue");
   if (!st.ok) return st;
@@ -654,6 +675,10 @@ export function issueAsset(actorId, assetId, fields = {}, now = Date.now()) {
 }
 
 // Takes an issued asset back into the store (also from someone who has left). fields: { date, condition, notes }.
+/**
+ * Takes an asset back into the store.
+ * @returns {Result}
+ */
 export function returnAsset(actorId, assetId, fields = {}, now = Date.now()) {
   const st = step(actorId, "assets:issue", assetId, "in-store", fields.date, now, "take back");
   if (!st.ok) return st;
@@ -738,6 +763,10 @@ export function closeMaintenance(actorId, recordId, fields = {}, now = Date.now(
 }
 
 // Retires an asset in the store. fields: { date, reason (3-200 characters) }.
+/**
+ * Retires an asset.
+ * @returns {Result}
+ */
 export function retireAsset(actorId, assetId, fields = {}, now = Date.now()) {
   const st = step(actorId, "assets:manage", assetId, "retired", fields.date, now, "retire");
   if (!st.ok) return st;

@@ -391,9 +391,8 @@ if (ONLY.includes("P")) {
   // the other three new stores get a marker too, so a reset that forgets one of them shows (a key never written is trivially gone)
   await t.evaluate(() => { for (const k of ["stock-ledger", "it-licences", "it-desk"]) localStorage.setItem("officeos:" + k, JSON.stringify({ version: 99, marker: true })); });
   const before = { reg: (await stored(t, "officeos:asset-register")) !== null, old: j(await stored(t, "officeos:assets")) };
-  await go(n, "users/users-list.html", "admin");
-  await t.click("text=Reset demo data"); await sleep(t, 300);
-  await t.locator(".confirm-dialog [data-confirm-ok]").click(); await t.waitForLoadState("load"); await sleep(t, 800);
+  await go(n, "system/settings.html", "admin");   // POLISH-1 (D10): Reset demo data is in Settings -> Demo tools now, behind a typed RESET (was the Users header + a confirm)
+  await t.fill("#demo-reset-word", "RESET"); await t.click("#demo-reset"); await t.waitForLoadState("load"); await sleep(t, 1200);
   const keys = await t.evaluate(() => Object.keys(localStorage).filter((k) => /asset-register|stock-ledger|it-licences|it-desk/.test(k)));
   const oldAfter = await t.evaluate(() => localStorage.getItem("officeos:assets"));
   check("P3", "Reset demo data clears the NEW stores (register, ledger, licences, IT desk) ...", before.reg && keys.length === 0, j(keys));

@@ -9,6 +9,7 @@ import { useState } from "react";   // RT3: PersonSub
 import { FieldSelect } from "../ui/Select.jsx";   // RD2 (addendum 3): the one field select
 import { Link } from "react-router-dom";
 import "../design/forms.css";
+import DateInput from "../ui/DateInput.jsx";   // POLISH-1 (D13): the one date field
 
 export function Field({ id, label, required = false, hint, error, full = false, children, hidden }) {
   return (
@@ -26,7 +27,9 @@ const described = (id, hint, error) => [hint && `${id}-hint`, error && `${id}-er
 export function Input({ id, hint, error, ...props }) {
   return (
     <div className={`ds-control${error ? " ds-control--invalid" : ""}`}>
-      <input id={id} aria-invalid={error ? "true" : undefined} aria-describedby={described(id, hint, error)} {...props} />
+      {props.type === "date"
+        ? <DateInput id={id} aria-invalid={error ? "true" : undefined} aria-describedby={described(id, hint, error)} {...props} />
+        : <input id={id} aria-invalid={error ? "true" : undefined} aria-describedby={described(id, hint, error)} {...props} />}
     </div>
   );
 }

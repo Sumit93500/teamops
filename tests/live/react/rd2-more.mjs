@@ -96,10 +96,11 @@ export async function run({ make, go, check, txt, has, sleep, j, ONLY, ROOT }) {
     const n = await make("admin"); await go(n, "users/users-list.html", 1100);
     const users = () => n.t.evaluate(() => localStorage.getItem("officeos:users"));
     const was = await users();
-    await n.t.getByRole("button", { name: "Reset demo data" }).click(); await sleep(n.t, 400);
+    await n.t.goto(new URL("/gallery", n.t.url()).href); await n.t.waitForLoadState("load"); await sleep(n.t, 500);   /* POLISH-1 (D10): Reset demo data has no dialog now (typed RESET in Settings); the gallery's Danger confirm is the sample */
+    await n.t.getByRole("button", { name: "Danger confirm" }).click(); await sleep(n.t, 400);
     const dlg = await n.t.evaluate(() => { const d = [...document.querySelectorAll("[role=dialog], [role=alertdialog], dialog[open]")].find((x) => x.getBoundingClientRect().width > 0);
       return d ? { text: d.textContent.replace(/\s+/g, " ").trim().slice(0, 160), danger: Boolean(d.querySelector(".ds-btn--danger, .btn--danger")), modal: d.getAttribute("aria-modal") ?? (d.tagName === "DIALOG" ? "true" : null), w: Math.round(d.getBoundingClientRect().width) } : null; });
-    check("D1", "Reset demo data asks first: a modal dialog with a danger button", Boolean(dlg) && dlg.danger && dlg.modal === "true", j(dlg));
+    check("D1", "a danger question asks first: a modal dialog with a danger button", Boolean(dlg) && dlg.danger && dlg.modal === "true", j(dlg));
     await n.t.getByRole("button", { name: "Cancel" }).last().click(); await sleep(n.t, 500);
     const gone = await n.t.evaluate(() => ![...document.querySelectorAll("[role=dialog], [role=alertdialog], dialog[open]")].some((x) => x.getBoundingClientRect().width > 0));
     check("D2", "Cancel closes it and changes nothing", gone && (await users()) === was, j({ gone }));
@@ -116,7 +117,8 @@ export async function run({ make, go, check, txt, has, sleep, j, ONLY, ROOT }) {
     // phone: a dialog (md, the default) fills the screen; a confirm (sm) stays a card inside it
     const p = await make("admin", { width: 390, height: 844, install: true }); await go(p, "users/users-list.html", 1100);
     const panel = (sel) => p.t.evaluate((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) } : null; }, sel);
-    await p.t.getByRole("button", { name: "Reset demo data" }).click(); await sleep(p.t, 500);
+    await p.t.goto(new URL("/gallery", p.t.url()).href); await p.t.waitForLoadState("load"); await sleep(p.t, 500);   // POLISH-1 (D10): see D1
+    await p.t.getByRole("button", { name: "Danger confirm" }).click(); await sleep(p.t, 500);
     const card = await panel(".confirm-dialog .modal__dialog");
     check("D5", "on a phone (390px) the confirm stays a card inside the screen", Boolean(card) && card.l >= 0 && card.l + card.w <= 390 && card.w < 390 && card.h < 844, j(card));
     await p.t.getByRole("button", { name: "Cancel" }).last().click(); await sleep(p.t, 500);

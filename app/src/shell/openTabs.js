@@ -74,6 +74,29 @@ export function closeOtherTabs(id, home, key) {
   if (keep.length !== tabs.length) write(id, strip(keep));
   return keep;
 }
+// POLISH-1 (D21): closes the tabs to the right of `key` (Home is first, so never)
+export function closeRightTabs(id, home, key) {
+  const tabs = readTabs(id, home);
+  const at = tabs.findIndex((t) => t.key === key);
+  if (at < 0 || at === tabs.length - 1) return tabs;
+  const keep = tabs.slice(0, at + 1);
+  write(id, strip(keep));
+  return keep;
+}
+// POLISH-1 (D21): moves a tab to another place (drag, or Alt+Left / Right); Home stays first
+export function moveTab(id, home, key, to) {
+  const tabs = readTabs(id, home);
+  const from = tabs.findIndex((t) => t.key === key);
+  if (from < 1) return tabs;
+  const at = Math.max(1, Math.min(tabs.length - 1, to));
+  if (at === from) return tabs;
+  const list = tabs.slice();
+  const [t] = list.splice(from, 1);
+  list.splice(at, 0, t);
+  write(id, strip(list));
+  return list;
+}
+
 // RD1: sign-out (and idle sign-out) clears the person's tabs
 export function clearTabs(id) {
   if (!id) return;

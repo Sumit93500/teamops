@@ -15,7 +15,7 @@
 import { COPYRIGHT } from "../data/legal.js";   // PL1
 import "../design/pl1.css";   // PL1: the copyright line
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { APP_NAV as NAV, APP_OTHER_PAGES, openable } from "./appNav.js";
 import { useFolded, setFolded, rememberedOpen, rememberOpen } from "./navFolds.js";   // RD2: a group folds by its heading, per person; RD2-fix: RT3's accordion
 import { can } from "../../../assets/js/core/rbac.js";
@@ -25,14 +25,15 @@ import { isManager as hasReports } from "../../../assets/js/data/reporting.js";
 import { officeOf } from "../../../assets/js/data/offices-store.js";
 import { waitingCount } from "../data/waiting.js";
 import { useData, useSession, signOutNow } from "../data/hooks.js";
-import { pageUrl, MASTER_DATA } from "../routes.js";
+import { pageUrl, MASTER_DATA, masterListOf } from "../routes.js";
 import { initialsFrom, useMedia } from "./media.js";
 import { useNavWide, setWide } from "./navWide.js";
 import { COMPANY } from "../data/company.js";
 import { CompanyMark } from "./Brand.jsx";
 import { avatarClass } from "../../../assets/js/ui/leave-view.js";
 import "../design/navfind.css";   // SD1
-import { recentPages } from "./backNav.js";   // RT2: the last 5 pages visited, first
+import { recentPages } from "./backNav.js";
+import RailNav, { railSections } from "./RailNav.jsx";   // POLISH-1 (D6): the slim rail's sections and flyouts   // RT2: the last 5 pages visited, first
 import { savedPins, togglePin, usePinsVersion } from "./navPins.js";   // RT2: the Pinned list (RD1: shown once the person pins a page)
 
 const EDGE = 8;
@@ -136,8 +137,8 @@ function UserCard({ user, userId, role, onSignOut }) {
   return (
     <div className="sidebar__user" id="sidebar-user">
       <button type="button" className="sidebar__user-card" ref={faceRef} aria-haspopup="menu" aria-expanded={String(menu)}
-        aria-controls={menu ? "sidebar-user-menu" : undefined} aria-label={`${user.name}, ${role?.label ?? ""}: account menu`} data-label={user.name} onClick={() => setMenu((m) => !m)}>
-        <span className={`${avatarClass(userId)} sidebar__user-face`} aria-hidden="true">{initialsFrom(user.name)}</span>
+        aria-controls={menu ? "sidebar-user-menu" : undefined} aria-label={`${user.name} ${role?.label ?? ""}, account menu`.replace(/\s+,/, ",")} data-label={user.name} onClick={() => setMenu((m) => !m)}>
+        <span className={`${avatarClass(userId)} sidebar__user-face`} aria-hidden="true" data-initials={initialsFrom(user.name)} />{/* POLISH-1 (D16): initials by CSS */}
         <span className="sidebar__user-text">
           <strong className="sidebar__user-name">{user.name}</strong>
           {role && <span className="sidebar__role" id="sidebar-role">{role.label}</span>}
@@ -163,8 +164,6 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
   const { user, role, userId } = useSession();
   const navigate = useNavigate();
   const wide = useNavWide();
-  // RT3: a master list opened from the sidebar (?list=) is the item highlighted, not the hub
-  const { search } = useLocation(), listParam = page === MASTER_DATA ? new URLSearchParams(search).get("list") : null;
   const sidebarRef = useRef(null), navRef = useRef(null), findRef = useRef(null);
   const [tipsOff, setTipsOff] = useState(false);   // RD1: Esc hides the rail's label chip until the pointer or focus moves
   useLayoutEffect(() => {   // CI1: restore the scroll, and keep remembering it
@@ -197,8 +196,7 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
   const folded = useFolded(userId);   // RD2: the groups this person folded (the current page's group stays open)
   const recent = useData(() => (user ? recentPages().map((h) => findablePages(userId, role).find((p) => p.href === h)).filter(Boolean).slice(0, 5) : []), [userId, role?.key, page]);
 
-  const listHref = listParam && sections.some((s) => s.items.some((i) => i.href === `${MASTER_DATA}?list=${listParam}`)) ? `${MASTER_DATA}?list=${listParam}` : null;
-  const activeHref = listHref ?? page;
+  const activeHref = masterListOf(page) ? MASTER_DATA : page;   // POLISH-1 (D7): a master list's own page lights "All masters" (the lists are not items)
   // RD2-fix: RT2 / RT3's accordion, as at 6c48a6b: one group open; the current page's group opens by itself; on a Home page (or one in no
   // group) the group last opened by hand, per person; Home is always open
   const currentGroup = sections.find((s) => s.items.some((i) => navItemHref(i, role) === activeHref))?.group.group ?? null;
@@ -230,6 +228,9 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
   }, []);
 
   const home = role?.landing ?? "auth/login.html";
+  const itemIcon = (item) => (item.href === "@landing" ? HOUSE : item.iconPath ?? ICONS[item.icon] ?? ICONS.default);
+  const countOf = (item) => (item?.countWaiting && waiting > 0 ? String(waiting) : null);
+  const rail = railOnly ? railSections(sections, role?.key, (g) => (g.fixed ? HOUSE : g.iconPath ?? ICONS[g.icon] ?? ICONS.default)) : null;
   return (
     <aside className={`sidebar sidebar--rd1${drawerOpen ? " is-open" : ""}${tipsOff ? " tips-off" : ""}`} id="sidebar" ref={sidebarRef}
       onClick={(e) => { if (e.target.closest("a")) closeDrawer(); }}
@@ -249,6 +250,7 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
         </button>
       </div>
       {user && <MenuSearch userId={userId} role={role} inputRef={findRef} />}
+      {rail ? <RailNav rail={rail} pins={pins} byHref={byHref} activeHref={activeHref} hrefOf={(i) => navItemHref(i, role)} countOf={countOf} iconOfItem={itemIcon} navRef={navRef} /> : (
       <nav className="sidebar__nav" id="sidebar__nav" aria-label="Main navigation" ref={navRef}>
         {phone && recent.length > 0 && (   /* RD1: in the phone's More sheet only; the desktop sidebar starts with Home */
           <div className="nav__section nav__recent" data-group="Recent">
@@ -288,7 +290,9 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
           <div key={index} data-section={index} data-group={group.group} className={`nav__section${current ? " is-current" : ""}${group.fixed ? " nav__section--fixed" : ""}`} data-folded={shut ? "" : undefined}>{/* RD2-fix: RT3's fixed mark again */}
             {group.fixed || (single && !phone) ? <div className="nav__group-title" id={`nav-title-${index}`}>{group.group}</div> : (
               <button type="button" className="nav__group-title nav__fold" id={`nav-title-${index}`} aria-expanded={String(!shut)} aria-controls={`nav-items-${index}`}
-                title={current ? "The page you are on is in this group" : undefined} onClick={() => (phone ? setFolded(userId, group.group, !shut) : unfold(group.group, !shut))}>{group.group}<Icon d={CHEVRON_DOWN} /></button>
+                title={current ? "The page you are on is in this group" : undefined} onClick={() => (phone ? setFolded(userId, group.group, !shut) : unfold(group.group, !shut))}>{group.group}
+                {shut && items.some((i) => countOf(i)) && <span className="nav__count nav__count--group" aria-label={`${items.reduce((n, i) => n + (Number(countOf(i)) || 0), 0)} waiting`}>{items.reduce((n, i) => n + (Number(countOf(i)) || 0), 0)}</span>}{/* POLISH-1: a folded group's count */}
+                <Icon d={CHEVRON_DOWN} /></button>
             )}
             <div className="nav__items" id={`nav-items-${index}`} role="group" aria-labelledby={`nav-title-${index}`} inert={(shut && !phone) || undefined}>{/* RD2-fix: RT3's folded links out of the Tab order */}
               {items.map((item) => {
@@ -312,6 +316,7 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
           );
         })}
       </nav>
+      )}
       {user && <UserCard user={user} userId={userId} role={role} onSignOut={() => { signOutNow(); navigate(pageUrl("auth/login.html")); }} />}
       <p className="sidebar__copy" id="sidebar-copyright">{COPYRIGHT}</p>
     </aside>

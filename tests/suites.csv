@@ -158,6 +158,7 @@ qf1,pages,live,"QF1: checking in and out with one press, without the device loca
 rail,guards,archived,(run through PowerShell with $env:TZ set for the time-zone runs) Round 14C (round-14c-scoping.md,3,297,0,React 5 full run (2026-11-11)
 rc1,rbac,live,"RC1: recruitment (docs/recruitment.md): openings, candidates, interviews and blind scorecards, offers, joiner drafts,…",3,297,0,QA-FIX
 rd2d,attendance,live,RD2-D: the attendance punch rules (approved by Sumit,,,,
+react-a11y,react,live,"POLISH-1 (D16): an axe-core scan (tests/node_modules/axe-core) of sign-in, the Employee home, the Admin home, a table…",,,,
 react-access,react,live,access.mjs: a page round's parity harness (built by mk-harness.py from att.mjs,1,73,0,FIN
 react-ad1,react,live,"AD1's harness (bundled Chromium, headless): the Report catalog, report views and the export row, the Audit log, the c…",1,53,0,QA-FIX
 react-ad2,react,live,"AD2's harness (bundled Chromium, headless): Approval workflows, Notifications, My notifications, the restored Setting…",1,53,0,FIN
@@ -210,6 +211,7 @@ react-pay4,react,live,"P4a's harness (msedge, headless): the pay screens under t
 react-pl1,react,live,"PL1's harness (bundled Chromium, headless): the Policy Library, its links on seven pages, the copyright and the About…",1,91,0,FIN
 react-pm1,react,live,"PM1's harness (bundled Chromium, headless): the Performance page (goals, cycles, 1:1s, feedback, self-reviews), the d…",1,92,0,QA-FIX
 react-pm2,react,live,"PM2's harness (bundled Chromium, headless): the Performance page after the self-review (manager reviews, calibration,…",1,123,0,FIN
+react-polish1,react,live,POLISH-1: the round's own checks (presentation and safety,,,,
 react-prefs,react,live,"A1's harness (msedge, headless): the one appearance store (app/src/data/prefs.js), the header's Appearance menu, the …",1,39,0,FIN
 react-py1,react,live,"PY1's harness (bundled Chromium, headless): Payroll inputs (PF and ESI, overtime, advances, one-time items, referral …",1,64,0,FIN
 react-py2,react,live,"PY2's harness (bundled Chromium, headless): the Payment tab of the run page, bank files, the payslip's ""Paid on"", fin…",1,66,0,FIN

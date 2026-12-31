@@ -16,6 +16,9 @@ export const COMPANY = {
   get financialYearStarts() { return optionWords("fyStart", sectionSettings("formats").fyStart); },
   get employeeIdPrefix() { return sectionSettings("details").idPrefix; },
   get logo() { return sectionSettings("details").logo?.data ?? null; },
+  // POLISH-1: the sign-in panel's line and its closing promise (name and logo above, tagline here: one config)
+  get tagline() { return sectionSettings("details").tagline || "People, attendance, leave and pay, in one calm place."; },
+  promise: "Your data stays inside your company workspace.",
 };
 
 export const PRODUCT = "OfficeOS";

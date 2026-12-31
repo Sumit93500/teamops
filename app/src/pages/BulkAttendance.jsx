@@ -20,6 +20,7 @@ import { mayOpenAttPage } from "../shell/attendanceAccess.js";
 import { useToast } from "../ui/Toast.jsx";
 import "../design/at1.css";
 import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
+import DateInput from "../ui/DateInput.jsx";   // POLISH-1 (D13): the one date field
 
 const MARK_WORDS = { present: "present", absent: "absent", leave: "on leave" };
 const RANK = { mark: 0, refused: 1, same: 2 };
@@ -92,7 +93,7 @@ function Content() {
           <div className="bk-grid">
             <div className="form-field">
               <label className="form-label form-label--required" htmlFor="bk-date">Date</label>
-              <input className="input" id="bk-date" type="date" max={f.mark === "leave" ? undefined : today} value={f.date} onChange={set("date")} aria-describedby={error?.field === "date" ? "bk-date-error" : undefined} />
+              <DateInput className="input" id="bk-date" type="date" max={f.mark === "leave" ? undefined : today} value={f.date} onChange={set("date")} aria-describedby={error?.field === "date" ? "bk-date-error" : undefined} />
               {err("date", "bk-date")}
             </div>
             <div className="form-field" id="bk-mark">

@@ -23,6 +23,8 @@
 //   offboarding  openOffboarding  tickChecklist  executeOffboardingDisable  waiveOffboardingItem  completeOffboarding
 //   reads      requestsFor  getItRequest  pendingItApprovals (IT_WAITING_KIND)  itQueue  overdueRequests  exitsWithoutOffboarding
 //              itActivity  unreviewedCount  itNoticesFor   writes: markReviewed  markNoticeRead  setSlaHours   slaHours
+// POLISH-1 (F19): the record shapes (data/types.js); comments only
+/** @typedef {import("./types.js").Result} Result */
 
 import { getUser, getAllUsers, updateUser, onDeactivated, leavingDate, departmentChoices } from "./store.js";
 import { hasPermission, permissionsOf, overridesOf, ROLES, ROLE_KEYS, OVERRIDABLE } from "../config/roles.js";
@@ -119,6 +121,10 @@ function addRequest(b, actor, { type, subject, title, details, priority, payload
 
 // Anyone (it:requests-create) raises a request for themself; for someone else only their manager, IT or HR / the Admin (users:edit).
 // fields: { type, subjectPersonId, title, details, priority, payload }. new-account and offboarding have their own ways in.
+/**
+ * Opens an IT request (access, hardware, software, an issue).
+ * @returns {Result} { ok: true, request } or { ok: false, error }
+ */
 export function createRequest(actorId, fields = {}, now = Date.now()) {
   const actor = active(actorId);
   if (!can(actor, "it:requests-create")) return fail("You can't raise IT requests.");
@@ -301,6 +307,10 @@ export function submitForApproval(actorId, requestId, note = "", now = Date.now(
 // IT2 (break-glass): when the request is about or raised by the only Admin there is, that Admin may approve it with `breakGlass`, a
 // written reason of at least 20 characters. It is flagged "break-glass" on the review trail and stays on the Admin dashboard until
 // someone else reviews it. With a second Admin, or for anyone else, the option does not exist.
+/**
+ * Approves an IT request.
+ * @returns {Result}
+ */
 export function approveRequest(actorId, requestId, note = "", now = Date.now(), { breakGlass = null } = {}) {
   const actor = active(actorId);
   const b = readItBox();
@@ -362,6 +372,10 @@ export function approveRequest(actorId, requestId, note = "", now = Date.now(), 
 }
 
 // The Admin rejects with a reason; the request goes back to IT (resumeRequest) or is cancelled.
+/**
+ * Rejects an IT request.
+ * @returns {Result}
+ */
 export function rejectRequest(actorId, requestId, reason, now = Date.now()) {
   const actor = active(actorId);
   const b = readItBox();
@@ -634,6 +648,12 @@ export function completeOffboarding(actorId, requestId, now = Date.now(), { over
 const withTimeline = (b, r) => ({ ...copy(r), timeline: copy(b.timeline.filter((t) => t.requestId === r.id)) });
 
 // The requests this person may see, newest first; filters: status, type, mine (raised by them).
+/**
+ * The IT requests the viewer may see.
+ * @param {string} viewerId
+ * @param {{ status?: string|null, type?: string|null, mine?: boolean }} [filter]
+ * @returns {object[]}
+ */
 export function requestsFor(viewerId, { status = null, type = null, mine = false } = {}) {
   const v = active(viewerId);
   if (!v) return [];
@@ -654,6 +674,11 @@ export function pendingItApprovals(viewerId) {
   return copy(readItBox().requests.filter((r) => r.status === "awaiting-approval" && !approvalPath(r, v, permissionsOf, admins).error)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 // IT's queue: every unfinished request, the soonest due first.
+/**
+ * The IT desk's open queue.
+ * @param {string} viewerId
+ * @returns {object[]}
+ */
 export function itQueue(viewerId) {
   const v = active(viewerId);
   if (!(isIT(v) || isApprover(v))) return [];

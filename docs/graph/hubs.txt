@@ -3,10 +3,10 @@ God nodes (most connected):
   2. getUser() - 610 edges
   3. useData() - 504 edges
   4. logEvent() - 403 edges
-  5. formatDay() - 397 edges
+  5. formatDay() - 398 edges
   6. useToast() - 362 edges
   7. bump() - 350 edges
-  8. pageUrl() - 330 edges
+  8. pageUrl() - 333 edges
   9. Card() - 323 edges
   10. save() - 284 edges
   11. hasPermission() - 262 edges
@@ -19,7 +19,7 @@ God nodes (most connected):
   18. Pill() - 210 edges
   19. Modal() - 196 edges
   20. Table() - 190 edges
-  21. Input() - 181 edges
+  21. Input() - 182 edges
   22. PageHeader() - 171 edges
   23. todayLocal() - 159 edges
   24. Select() - 158 edges

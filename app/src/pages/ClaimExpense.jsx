@@ -28,6 +28,7 @@ import { bump } from "../data/bus.js";
 import { pageUrl } from "../routes.js";
 import { returnTo } from "../shell/backNav.js";   // RT2: after a save, back to where the person came from (replacing the form)
 import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
+import DateInput from "../ui/DateInput.jsx";   // POLISH-1 (D13): the one date field
 
 const PAGE = "requests/claim-expense.html";
 const FIELD_ID = { category: "expense-category", amount: "expense-amount", date: "expense-date", reason: "expense-reason" };
@@ -150,7 +151,7 @@ export default function ClaimExpense() {
               </div>
               <div className="form-field">
                 <label className="form-label form-label--required" htmlFor="expense-date">Date of spending</label>
-                <input className="input" id="expense-date" name="date" type="date" value={form.date} onChange={set("date")} aria-describedby={described("date")} />
+                <DateInput className="input" id="expense-date" name="date" type="date" value={form.date} onChange={set("date")} aria-describedby={described("date")} />
                 <span className="form-hint" id="claim-back-hint">{`Claims can go back up to ${backDays} days. One older than 30 days is marked Late claim for the approver.`}</span>
                 {err("date")}
               </div>

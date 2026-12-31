@@ -60,6 +60,19 @@ Each chart's numbers come from one function in `data/chart-data.js` that returns
 Since CH2 (Round C) the React app draws every chart with its own shared components in `app/src/components/charts/` (no chart
 library in the drawing path), each with its table and accessible name.
 
+## The shell (POLISH-1)
+
+- **Sidebar:** the slim rail is the default on a computer (`shell/navWide.js`, `index.html`'s head script); the expanded list only when
+  the person chose it. `shell/RailNav.jsx` draws the rail's sections, flyouts and keyboard; `shell/appNav.js` keeps one icon per item
+  (`ITEM_ICONS`). Masters shows only the hub; the 17 list pages are reached from it and from Find a page.
+- **Errors:** `components/ErrorBoundary.jsx` wraps the page outlet in `ShellHost.jsx`: a page that throws shows a message and a Reload
+  button while the sidebar and top bar keep working.
+- **Demo switch:** one build-time switch, `app/vite.config.js`'s demoSwitch (`OFFICEOS_DEMO=off` or `OFFICEOS_DEMO_OFF=1`), sets
+  `config/demo.js` off: no role cards, no shared password, no Settings > Demo tools.
+- **Shared controls:** `ui/DateInput.jsx` (a calendar beside the real date input, which stays the value's owner); `FilterBar` folds its
+  filters behind one button on a phone; `html[data-dense]` gives eight dense pages a sticky table header.
+- **Types:** `assets/js/data/types.js` holds JSDoc typedefs for the main records; the stores reference them in comments only.
+
 ## Nova
 
 Nova, the assistant (`app/src/nova/`), has no network and no language model: `data/nova.js` answers by rules over the signed-in

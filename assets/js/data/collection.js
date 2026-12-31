@@ -13,6 +13,8 @@
 //     from JSON text, so each call works on a fresh copy.
 //   - Reads return deep copies too, so a page that edits the object it was
 //     given changes nothing until it calls update().
+// POLISH-1 (F19): the record shapes (data/types.js); comments only
+/** @typedef {import("./types.js").Result} Result */
 
 import { save, load, remove as removeKey } from "../core/storage.js";
 
@@ -20,6 +22,11 @@ export const copy = (value) => JSON.parse(JSON.stringify(value));
 // `field` (optional) names the form field the error is about, so a page can show it there.
 export const fail = (error, field) => (field ? { ok: false, error, field } : { ok: false, error });
 
+/**
+ * A stored list with ids, one version and a seed (localStorage key `key`).
+ * @param {{ key: string, version: number, seed: () => object[], idPrefix: string }} options
+ * @returns {object} the collection: all(), get(id), add(), update(), remove(), reset()
+ */
 export function createCollection({ key, version, seed, idPrefix }) {
   // The number after the prefix, e.g. "LV-2201" -> 2201. Anything else -> NaN.
   const idNum = (id) => (String(id).startsWith(idPrefix) ? Number(String(id).slice(idPrefix.length)) : NaN);

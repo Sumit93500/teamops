@@ -29,6 +29,7 @@ import "../design/todo2.css";
 import "../design/perf2.css";
 import { motionMs } from "../ui/motion.js";   // SD2
 import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
+import DateInput from "../ui/DateInput.jsx";   // POLISH-1 (D13): the one date field
 
 // FIN (D18): Done holds only what was completed; a cancelled task is not finished, so it has its own section
 export const SECTIONS = [["overdue", "Overdue"], ["today", "Today"], ["upcoming", "Upcoming"], ["nodate", "No date"], ["done", "Done"], ["cancelled", "Cancelled"]];
@@ -66,7 +67,7 @@ function QuickAdd() {
       <label className="visually-hidden" htmlFor="qa-title">New task</label>
       <input className="tq__title ds-input" id="qa-title" value={f.title} maxLength={120} placeholder="Add a task and press Enter" onChange={set("title")} aria-invalid={error ? "true" : undefined} aria-describedby={error ? "qa-error" : undefined} />
       <label className="visually-hidden" htmlFor="qa-due">Due date</label>
-      <input className="tq__due ds-input" id="qa-due" type="date" value={f.dueDate} onChange={set("dueDate")} />
+      <DateInput className="tq__due ds-input" id="qa-due" type="date" value={f.dueDate} onChange={set("dueDate")} />
       <label className="visually-hidden" htmlFor="qa-kind">Kind</label>
       <Select className="tq__kind ds-input" id="qa-kind" value={f.kind} onChange={set("kind")}>
         <option value="personal">Personal</option>

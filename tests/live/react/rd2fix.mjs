@@ -279,7 +279,7 @@ if (ONLY.includes("M")) {
     for (const h of hrefs) {
       await go(n, h, 700);
       const r = await read(n);
-      if (!(r.path === h && r.table && r.panel && r.h1 && r.meta && /Built in|Editable/.test(r.meta) && /Last change: |No changes yet/.test(r.meta) && /Used by/i.test(r.meta) && r.back === HUB && (r.crumb ?? "").includes("Masters") && (r.crumb ?? "").includes(r.h1) && r.active === r.h1))
+      if (!(r.path === h && r.table && r.panel && r.h1 && r.meta && /Built in|Editable/.test(r.meta) && /Last change: |No changes yet/.test(r.meta) && /Used by/i.test(r.meta) && r.back === HUB && (r.crumb ?? "").includes("Masters") && (r.crumb ?? "").includes(r.h1) && r.active === "All masters" /* POLISH-1 (D7): Masters shows only the hub; was r.h1 */))
         bad.push({ h, ...r });
     }
     check(`M3.${tag}`, `${tag}: every one of the 17 pages opens with its title, badge, last change, used by, breadcrumb, back link, table, and its sidebar item highlighted`, bad.length === 0, j(bad.slice(0, 3)));
@@ -320,7 +320,7 @@ if (ONLY.includes("M")) {
   check("M8", "each list page is its own tab, keyed by its path: Grades and Offices side by side, Offices the active one", tg && to && tg.key !== to.key && /grades/.test(tg.key) && /offices/.test(to.key) && to.on && !tg.on, j(tabs));
   if (tg) { await adm.t.locator(`#open-tabs .otab[data-tab="${tg.key}"] .otab__link`).click(); await sleep(adm.t, 800); }
   const sw = await read(adm);
-  check("M9", "switching to the Grades tab shows Grades, highlighted in the sidebar under an open Masters", sw.path === OWN("grades") && sw.active === "Grades" && sw.table, j(sw));
+  check("M9", "switching to the Grades tab shows Grades, highlighted in the sidebar under an open Masters", sw.path === OWN("grades") && sw.active === "All masters" /* POLISH-1 (D7): was "Grades" */ && sw.table, j(sw));
   await adm.ctx.close(); await hr.ctx.close();
   // phone 390 and the themes
   for (const theme of ["light", "dark"]) for (const width of [390, 1440]) {

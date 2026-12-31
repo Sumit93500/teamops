@@ -399,14 +399,14 @@ export function FieldSelect({ id: idProp, label, options, allLabel, icon, search
     <span ref={box} className={`ks${open ? " is-open" : ""}${disabled ? " is-disabled" : ""}${className ? ` ${className}` : ""}`} hidden={hidden} style={style} data-ks="">
       <span className="ks__box" aria-hidden="true">
         {icon && <Svg d={icon} className="ks__icon" />}
-        {label && <span className="ks__label">{label}</span>}
+        {label && <span className="ks__label" id={`${id}-ks-label`}>{label}</span>}{/* POLISH-1 (D16): the select is named by it (axe select-name) */}
         <span className="ks__value">
           <span className="ks__now" data-label={chosen ? chosen.label : ""} />
           <span className="ks__sizer">{list.map((o, i) => <span key={i}>{o.label}</span>)}</span>
         </span>
         <Svg d={CHEVRON} className="ks__chevron" />
       </span>
-      <select ref={sel} id={id} className="ks__native" {...native} hidden={hidden} aria-expanded={open} aria-controls={open ? listId : undefined} aria-haspopup="listbox"
+      <select ref={sel} id={id} className="ks__native" {...native} aria-labelledby={native["aria-labelledby"] ?? (label && !native["aria-label"] ? `${id}-ks-label` : undefined)} hidden={hidden} aria-expanded={open} aria-controls={open ? listId : undefined} aria-haspopup="listbox"
         aria-activedescendant={open && !searching && usable(active) ? optId(active) : undefined}
         onMouseDown={press} onTouchEnd={(e) => { if (e.cancelable) press(e); }} onKeyDown={(e) => { ownKeyDown?.(e); if (!e.defaultPrevented) keys(e); }}>
         {nativeOptions(list)}

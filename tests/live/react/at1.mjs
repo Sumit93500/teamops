@@ -92,6 +92,7 @@ async function make(who, { scene = "base", width = 1280, theme = "light" } = {})
     for (const [k, v] of Object.entries(fx)) localStorage.setItem(k, v);
     localStorage.setItem("at1:seeded", "1");
     localStorage.setItem("officeos:prefs", JSON.stringify({ theme: th }));
+    localStorage.setItem("officeos:sidebar", JSON.stringify("expanded"));   // POLISH-1: the rail is the default now; these checks read the expanded list
     for (const id of ["EMP-1001", "EMP-1003", "EMP-1008", "EMP-1105", "EMP-1029", "EMP-1042", "EMP-1088"]) localStorage.setItem(`officeos:prefs:${id}`, JSON.stringify({ theme: th }));
   }, [theme, fx]);
   const t = await ctx.newPage();

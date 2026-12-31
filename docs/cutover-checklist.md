@@ -8,11 +8,14 @@ backend. Each item says what to change, where, and how to check it. Do them in t
 
 - [ ] **Demo mode off.** `assets/js/config/demo.js`: `DEMO = { mode: false, ... }` (the one change; see [accounts.md](accounts.md),
       Demo mode). Check: the sign-in page has no demo password hint and no role buttons, and `Northwind@2026` signs nobody in. A build
-      with `OFFICEOS_DEMO_OFF=1` is the same as a test (`app/vite.config.js`).
+      with `OFFICEOS_DEMO_OFF=1` (or `OFFICEOS_DEMO=off`) is the same as a test (`app/vite.config.js`, the demoSwitch plugin; POLISH-1).
+- [ ] **Flip demo OFF and remove the demo cards and password when real login and sign-up work.** Until the server's sign-in and
+      sign-up exist the demo needs them; on that day build with the switch off, so the role cards, the shared password and
+      Settings > Demo tools (Reset demo data) are all gone.
 - [ ] **No demo people or records.** The seed (`assets/js/data/users.js` and each store's seed) is sample data: Northwind Technologies,
       its people, attendance, leave, pay. A live company starts from an empty store plus its own import (Imports: Import employees,
       Import leave balances and the rest). Do not run a
-      live company on a browser that ever held the demo: Reset demo data clears this browser only.
+      live company on a browser that ever held the demo: Reset demo data (Settings > Demo tools, Admin) clears this browser only.
 - [ ] **Policy templates are not published.** In the demo some of the ten starter policies (`assets/js/data/policy-templates.js`, for
       example Leave and Payroll) are seeded as `status: "published"` so the Policy Library and Nova have something to read. For live use
       seed every template as `"draft"` (the `status` field of each template), so nothing is shown to employees until HR has read it,

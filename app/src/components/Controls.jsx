@@ -14,7 +14,10 @@ import { addDays } from "../../../assets/js/data/holidays.js";
 import { formatDay } from "../../../assets/js/ui/leave-view.js";
 import { ICON, Icon } from "./icons.jsx";
 import "./ds.css";
+import { Children } from "react";
+import { usePhone } from "../ui/phone.jsx";   // POLISH-1 (D11)
 import { FieldSelect } from "../ui/Select.jsx";   // RD2 (addendum 3): the one field select (Kit exports it as Select)
+import DateInput from "../ui/DateInput.jsx";   // POLISH-1 (D13): the one date field
 
 // ---------- DateRange ----------
 // F1: Last month in; Last 30 days out of the list (no page offered it but the gallery; rangeFor still knows "30d").
@@ -63,11 +66,11 @@ export function DateRange({ value, onChange, today, label = "Date range" }) {
         <div className="ds-date-range__custom">
           <div className="ds-field">
             <label className="ds-field__label" htmlFor={`${id}-from`}>From</label>
-            <div className="ds-control"><input id={`${id}-from`} type="date" value={value.from} max={value.to || undefined} onChange={(e) => onChange({ ...value, from: e.target.value })} /></div>
+            <div className="ds-control"><DateInput id={`${id}-from`} type="date" value={value.from} max={value.to || undefined} onChange={(e) => onChange({ ...value, from: e.target.value })} /></div>
           </div>
           <div className="ds-field">
             <label className="ds-field__label" htmlFor={`${id}-to`}>To</label>
-            <div className="ds-control"><input id={`${id}-to`} type="date" value={value.to} min={value.from || undefined} onChange={(e) => onChange({ ...value, to: e.target.value })} /></div>
+            <div className="ds-control"><DateInput id={`${id}-to`} type="date" value={value.to} min={value.from || undefined} onChange={(e) => onChange({ ...value, to: e.target.value })} /></div>
           </div>
         </div>
       )}
@@ -104,14 +107,37 @@ export function FilterSearch({ label, value, onChange, placeholder }) {
   );
 }
 
-export function FilterBar({ label = "Filters", onClearAll, active, children, end }) {
-  return (
-    <div className="ds-filterbar" role="group" aria-label={label}>
-      {children}
+// POLISH-1 (D11): on a phone the search stays in view and the other filters fold behind one "Filters" button with the number in
+// use (count, else a dot while any is on); every page with a FilterBar gets it.
+const FILTER_D = "M3 5h18M6 12h12M10 19h4";
+export function FilterBar({ label = "Filters", onClearAll, active, children, end, count }) {
+  const phone = usePhone();
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const all = Children.toArray(children);
+  const search = phone ? all.filter((c) => c?.type === FilterSearch) : [];
+  const rest = phone ? all.filter((c) => c?.type !== FilterSearch) : all;
+  const bar = (
+    <div className="ds-filterbar" role="group" aria-label={label} id={phone ? `${id}-panel` : undefined} hidden={phone && !open ? true : undefined}>
+      {rest}
       <div className="ds-filterbar__end">
         {end}
         <button type="button" className="ds-btn" onClick={onClearAll} disabled={!active}><Icon d={ICON.close} />Clear All</button>
       </div>
+    </div>
+  );
+  if (!phone) return bar;
+  const n = typeof count === "number" ? count : null;
+  return (
+    <div className="ds-filterbar-fold">
+      <div className="ds-filterbar-fold__top">
+        {search}
+        <button type="button" className="ds-btn ds-filterbar-fold__toggle" aria-expanded={String(open)} aria-controls={`${id}-panel`} onClick={() => setOpen((o) => !o)}
+          aria-label={`Filters${n ? `, ${n} in use` : active ? ", some in use" : ""}`} data-filter-toggle="">
+          <Icon d={FILTER_D} />Filters{n ? <span className="ds-filterbar-fold__count">{n}</span> : active ? <span className="ds-filterbar-fold__dot" aria-hidden="true" /> : null}
+        </button>
+      </div>
+      {bar}
     </div>
   );
 }

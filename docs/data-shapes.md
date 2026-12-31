@@ -202,6 +202,7 @@ read its shape in that module.
 | tally-marks | `assets/js/data/tally-store.js` | storage.js |  |
 | tally-masters | `assets/js/data/tally-store.js` | storage.js |  |
 | tasks | `assets/js/data/tasks-store.js` | storage.js |  |
+| test-crash | `app/src/components/ErrorBoundary.jsx` | literal |  |
 | theme | `app/src/data/prefs.js`, `assets/js/ui/theme.js` | storage.js |  |
 | training-records | `assets/js/data/feedback.js`, `assets/js/data/learning.js` | storage.js |  |
 | trips | `assets/js/data/travel.js` | storage.js |  |
@@ -221,6 +222,7 @@ read its shape in that module.
 | officeos:rhythm-chart:<id> | `app/src/ui/AdminHome.jsx` |
 | officeos:rhythm:<id> | `app/src/ui/AdminHome.jsx` |
 | officeos:tabs:<id> | `app/src/data/hooks.js`, `app/src/shell/openTabs.js` |
+| officeos:test-crash | `app/src/components/ErrorBoundary.jsx` |
 
 ## The audit trail's kinds
 

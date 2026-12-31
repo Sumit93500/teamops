@@ -23,6 +23,7 @@ import { useConfirm } from "../components/Confirm.jsx";
 import Modal from "../components/Modal.jsx";
 import { initialsFrom } from "../shell/media.js";
 import { motionOn } from "./motion.js";   // design/roundb.css draws it (imported last by main.jsx)
+import DateInput from "./DateInput.jsx";   // POLISH-1 (D13): the one date field
 
 const first = (name) => String(name ?? "").trim().split(/\s+/)[0] ?? "";
 const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -245,7 +246,7 @@ export function CelebrationPrefs({ userId: personId }) {
         {!on && <p className="text-sm text-muted" id="cb-prefs-off">Birthdays and anniversaries are turned off for the company.</p>}
         <div className="form-field">
           <label className="form-label" htmlFor="cb-marriage">Wedding anniversary (optional)</label>
-          <input className="input" id="cb-marriage" type="date" max={todayIso()} value={f.marriageDate} onChange={(e) => setF({ ...f, marriageDate: e.target.value })} aria-describedby="cb-marriage-hint" />
+          <DateInput className="input" id="cb-marriage" type="date" max={todayIso()} value={f.marriageDate} onChange={(e) => setF({ ...f, marriageDate: e.target.value })} aria-describedby="cb-marriage-hint" />
           <span className="form-hint" id="cb-marriage-hint">Only the day and month are ever shown, and only if you share it.</span>
         </div>
         <label className="cb-check"><input type="checkbox" id="cb-share" checked={f.shareMarriage} onChange={(e) => setF({ ...f, shareMarriage: e.target.checked })} />Share my wedding anniversary with colleagues</label>

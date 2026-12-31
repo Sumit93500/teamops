@@ -366,8 +366,9 @@ function Form({ editing, editId, startAt, joiner = null }) {
             </div>
           </div>
           <div className="ds-form-grid">
-            <Field id="first-name" label="First name" required error={err("first-name")}><Input id="first-name" type="text" placeholder="Sneha" required value={f.first} error={err("first-name")} onChange={set("first")} /></Field>
-            <Field id="last-name" label="Last name" required error={err("last-name")}><Input id="last-name" type="text" placeholder="Rao" required value={f.last} error={err("last-name")} onChange={set("last")} /></Field>
+            {/* POLISH-1 (D12): no sample person as a placeholder: "Sneha" / "Rao" beside the next ID read as a pre-filled record */}
+            <Field id="first-name" label="First name" required error={err("first-name")}><Input id="first-name" type="text" required autoComplete="off" value={f.first} error={err("first-name")} onChange={set("first")} /></Field>
+            <Field id="last-name" label="Last name" required error={err("last-name")}><Input id="last-name" type="text" required autoComplete="off" value={f.last} error={err("last-name")} onChange={set("last")} /></Field>
             <Field id="dob" label="Date of birth" error={err("dob")}><Input id="dob" type="date" value={f.dob} error={err("dob")} onChange={set("dob")} /></Field>
             <Field id="emp-id" label="Employee ID" hint="Generated automatically."><Input id="emp-id" type="text" disabled value={editing ? editing.id : peekNextId()} hint="Generated automatically." /></Field>
             {/* CE1 (Round B): optional and personal; only the day and month are ever shown, and the anniversary only when shared */}
@@ -381,7 +382,7 @@ function Form({ editing, editId, startAt, joiner = null }) {
         </>)}
         {sectionCard("contact", (
           <div className="ds-form-grid">
-            <Field id="work-email" label="Work email" required error={err("work-email")}><Input id="work-email" type="email" placeholder="name@northwind.com" required value={f.email} error={err("work-email")} onChange={(e) => { set("email")(e); setEmailError(null); }} /></Field>
+            <Field id="work-email" label="Work email" required error={err("work-email")}><Input id="work-email" type="email" placeholder="e.g. name@northwind.com" required autoComplete="off" value={f.email} error={err("work-email")} onChange={(e) => { set("email")(e); setEmailError(null); }} /></Field>
             <Field id="phone" label="Phone" error={err("phone")} hint="10 digits; +91 and spaces are fine."><Input id="phone" type="tel" placeholder="+91 98765 43210" value={f.phone} error={err("phone")} onChange={set("phone")} /></Field>
             <Field id="work-phone" label="Work phone" hint="Shown in the Directory. The phone above stays private." error={err("work-phone")}><Input id="work-phone" type="tel" placeholder="+91 80 4567 8900" value={f.workPhone} hint="Shown in the Directory. The phone above stays private." error={err("work-phone")} onChange={set("workPhone")} /></Field>
           </div>

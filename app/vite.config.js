@@ -38,15 +38,18 @@ function pageMeta() {
   };
 }
 
-// E1b (tests only): with OFFICEOS_DEMO_OFF=1 a build has demo mode off (config/demo.js "mode: true" -> "mode: false"), so
-// the harness can check the switched-off sign-in page without editing the source. A normal build never sets it.
-function demoOffForTests() {
+// POLISH-1 (E17): demo mode is ONE build-time setting. OFFICEOS_DEMO=off (or E1b's OFFICEOS_DEMO_OFF=1, kept for the harnesses)
+// builds config/demo.js with "mode: false" and an empty password, so the demo role cards, the demo password text and Settings ->
+// Demo tools are not drawn and the password is not in the bundle. Unset (the default: local and the preview) = demo ON, nothing changes.
+// The static pages read config/demo.js as it is (always on); see README "What is demo and what is real".
+export const demoOff = () => process.env.OFFICEOS_DEMO === "off" || process.env.OFFICEOS_DEMO_OFF === "1";
+function demoSwitch() {
   return {
-    name: "demo-off-for-tests",
+    name: "demo-switch",
     enforce: "pre",
     transform(code, id) {
-      if (process.env.OFFICEOS_DEMO_OFF !== "1" || !/config[\\/]demo\.js$/.test(id)) return null;
-      return { code: code.replace("mode: true", "mode: false"), map: null };
+      if (!demoOff() || !/config[\\/]demo\.js$/.test(id)) return null;
+      return { code: code.replace("mode: true", "mode: false").replace(/password: "[^"]*"/, 'password: ""'), map: null };
     },
   };
 }
@@ -64,7 +67,7 @@ function buildId() {
 }
 
 export default defineConfig({
-  plugins: [react(), pageMeta(), demoOffForTests()],
+  plugins: [react(), pageMeta(), demoSwitch()],
   define: { __APP_BUILD__: JSON.stringify(buildId()) },   // PL1
   server: { fs: { allow: [".."] } },
   // I1: the shared data layer (../assets/js/data/xlsx.js) imports fflate, which is installed here (app/package.json): resolve it from here

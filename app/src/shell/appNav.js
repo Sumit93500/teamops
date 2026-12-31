@@ -120,13 +120,46 @@ export const RT3_GROUPS = [
     "inventory/stock-movements.html", "inventory/vendors.html", COMPLETE_DETAILS, IMPORT_ASSETS, IMPORT_STOCK, IMPORT_LICENCES] },
   { group: "Help", iconPath: LEARN_ICON, hrefs: [HELP, HELPDESK_QUEUE, ABOUT] },   // RD2: was "Help and Learning"; Policies and Learning moved to Company; About (everyone)
   { group: "Reports", iconPath: REPORT_ICON, hrefs: [REPORTS_PAGE, REPORT_CATALOG, EXPORT_DATA] },
-  { group: "Masters", iconPath: MASTER_ICON, hrefs: [MASTER_DATA, ...LIST_KEYS.map(masterListHref)] },
+  { group: "Masters", iconPath: MASTER_ICON, hrefs: [MASTER_DATA] },   // POLISH-1 (D7): the 17 lists open from the hub's cards (and search), not one by one here
   { group: "Setup", iconPath: SETUP_ICON, hrefs: ["users/users-list.html", "access/roles-list.html", "system/audit-log.html", CONNECTED_APPS, "system/settings.html", WORKFLOWS, NOTIFICATIONS_ADMIN] },   // Policies join later
 ];
-export const APP_NAV = RT3_GROUPS.map(({ hrefs, labels = {}, ...g }) => ({ ...g, items: hrefs.map(masterItem).filter(Boolean).map((i) => (labels[i.href] ? { ...i, label: labels[i.href] } : i)) })).filter((g) => g.items.length > 0);
+// POLISH-1 (D7): every sidebar item its own line icon (24 px, stroke): the pages that shared one with another item get their own here
+export const ITEM_ICONS = {
+  "it/review.html": "M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6zM9 12l2 2 4-4",
+  "it/new.html": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 8v8M8 12h8",
+  "attendance/team-attendance.html": "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-1a6 6 0 0 1 9-5.2M17 14v3l2 1M17 22a5 5 0 1 0 0-10 5 5 0 0 0 0 10",
+  "attendance/requests.html": "M12 21a9 9 0 1 1 9-9M12 7v5l3 2M16 21l5-5-2-2-5 5v2z",
+  "leave/team-leave.html": "M3 9h18M8 3v4M16 3v4M5 5h14a2 2 0 0 1 2 2v4M3 7v12a2 2 0 0 0 2 2h5M16 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4M13 21a3 3 0 0 1 6 0",
+  "leave/leave-approvals.html": "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4",
+  "account/my-locations.html": "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5",
+  "visits/team-visits.html": "M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4M18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4M8 17h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7",
+  "company/offices.html": "M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M2 21h20M8 7h4M8 11h4M8 15h4",
+  "it/mine.html": "M3 5h18v11H3zM8 20h8M12 16v4M9 10l2 2 4-4",
+  "engagement/engagement.html": "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10",
+  "finance/expenses.html": "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3",
+  "it/requests.html": "M3 13h5l1 3h6l1-3h5M5 5h14l2 8v6H3v-6z",
+  "system/audit-log.html": "M4 6h10M4 12h7M4 18h6M16.5 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M19 16l2.5 2.5",
+  "it/dashboard.html": "M4 19a9 9 0 1 1 16 0M12 14l4-5M12 15a1 1 0 1 0 0-2",
+  "inventory/asset-assignment.html": "M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8",
+  "tasks/team.html": "M3 6h9M3 12h7M3 18h5M17 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M13 20a4 4 0 0 1 8 0",
+  "attendance/bulk.html": "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 17l2 2 4-4",
+  "it/offboarding.html": "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M3 21v-1a6 6 0 0 1 12 0v1M16 11h6",
+  "recruitment/job-openings.html": "M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 7h18v6H3zM3 13v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6M12 12v2",
+  "help/policies.html": "M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5",
+  "attendance/import-corrections.html": "M21 12a9 9 0 1 1-9-9M12 7v5l3 2M17 3v6M14 6l3 3 3-3",
+  "leave/import-balances.html": "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2M3 10h18M12 13v5M9.5 15.5 12 18l2.5-2.5",
+  "inventory/import-assets.html": "M3 8l9-5 9 5v8l-9 5-9-5zM12 8v6M9 11l3 3 3-3",
+  "inventory/import-stock.html": "M4 4h16v4H4zM5 8v12h14V8M12 11v6M9.5 14.5 12 17l2.5-2.5",
+  "it/import-licences.html": "M15 7a2 2 0 1 1 4 0 2 2 0 0 1-4 0M17 9v4l-2 2 2 2-2 2M3 12h8M8 9l3 3-3 3",
+  "system/export-data.html": "M12 8c4.4 0 8-1.3 8-3s-3.6-3-8-3-8 1.3-8 3 3.6 3 8 3M4 5v14c0 1.7 3.6 3 8 3M20 5v7M17 19h6M20 16l3 3-3 3",
+  "inventory/complete-details.html": "M9 4h6v3H9zM9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3M9 14l2 2 4-4",
+};
+export const APP_NAV = RT3_GROUPS.map(({ hrefs, labels = {}, ...g }) => ({ ...g, items: hrefs.map(masterItem).filter(Boolean).map((i) => (labels[i.href] ? { ...i, label: labels[i.href] } : i)).map((i) => (ITEM_ICONS[i.href] ? { ...i, iconPath: ITEM_ICONS[i.href] } : i)) })).filter((g) => g.items.length > 0);
 // RT3: every page SD1 placed is in a module group (a check: empty)
 export const RT3_UNPLACED = SD1_GROUPS.flatMap((g) => g.hrefs).filter((h) => !RT3_GROUPS.some((g) => g.hrefs.includes(h)));
-export const APP_OTHER_PAGES = [...OTHER_PAGES.filter((p) => p.href !== WORKFLOWS && p.href !== MY_NOTIFICATIONS && p.href !== OLD_CANDIDATES), { label: "My notifications", group: "My account", href: MY_NOTIFICATIONS }, { label: "Appearance", group: "My account", href: APPEARANCE },   // MG1: My locations is in the sidebar now
+// POLISH-1 (D7): the master lists' own pages, found by the menu search and Ctrl K (openable: HR and Admin, as the hub)
+const MASTER_LIST_PAGES = LIST_KEYS.map((k) => ({ label: listLabel(k), group: "Masters", href: masterListHref(k) }));
+export const APP_OTHER_PAGES = [...MASTER_LIST_PAGES, ...OTHER_PAGES.filter((p) => p.href !== WORKFLOWS && p.href !== MY_NOTIFICATIONS && p.href !== OLD_CANDIDATES), { label: "My notifications", group: "My account", href: MY_NOTIFICATIONS }, { label: "Appearance", group: "My account", href: APPEARANCE },   // MG1: My locations is in the sidebar now
   { label: "Rates and rules", group: "Payroll", href: RATES_RULES }, { label: "Leave policy", group: "Leave", href: LEAVE_POLICY_PAGE },
   { label: "Mail outbox", group: "System", href: MAIL_OUTBOX }, { label: "Visit", group: "Attendance", href: VISIT_PAGE }, { label: "Petty cash", group: "Money", href: PETTY_CASH }, { label: "Budgets", group: "Money", href: BUDGETS }, { label: "Letters", group: "People", href: LETTERS }].filter((p) => !isPlaceholder(p.href));   // E1: found by search, linked from a profile's Account card; F2: no placeholder
 const APP_OWN = [OFFICES, MY_LOCATIONS, ABOUT, APPEARANCE, MY_VISITS, VISIT_PAGE, HELP, PLACE_REQUEST];   // SD1: Help; CI2: the place requests

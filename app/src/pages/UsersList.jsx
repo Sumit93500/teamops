@@ -11,7 +11,6 @@ import { useUrlFollow } from "../components/TileLink.jsx";   // QA-FIX2: ?status
 import { monthText } from "../../../assets/js/data/day-text.js";
 import { DEPARTMENTS } from "../../../assets/js/data/users.js";
 import { ROLES } from "../../../assets/js/config/roles.js";
-import { resetEverything } from "../../../assets/js/data/demo-reset.js";   // PY2
 import { accountOf } from "../../../assets/js/data/credentials.js";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { pageUrl, IMPORT_EMPLOYEES } from "../routes.js";
@@ -19,7 +18,6 @@ import { ExportDialog } from "../ui/impex.jsx";   // I1
 import { useToast } from "../ui/Toast.jsx";
 import Frame from "../ui/Frame.jsx";
 import Table from "../components/Table.jsx";
-import { useConfirm } from "../components/Confirm.jsx";
 import { PageHeader, Card, Pill } from "../components/Layout.jsx";
 import { FilterBar, FilterSearch, FilterSelect } from "../components/Controls.jsx";
 import { Person } from "../components/Form.jsx";
@@ -42,7 +40,6 @@ function Content() {
   const { role, userId } = useSession();
   const toast = useToast();
   const canEdit = useCan("users:edit"), canCreate = useCan("users:create");
-  const confirm = useConfirm();
   const [params] = useSearchParams();
   const users = useData(() => { const now = Date.now(); return getAllUsers().map((u) => ({ ...u, locked: accountOf(u.id, now).status === "locked" })); });   // F2: locked sign-ins
   const departments = useData(() => getAllDepartments());
@@ -72,11 +69,7 @@ function Content() {
   const canExport = useCan("export:employees"), canImport = useCan("import:employees");
   const filterWords = [status !== "all" && `Status: ${status === "current" ? "not inactive" : statusLabel(status)}`, joined && `Joined: ${monthText(joined)}`, dept && `Department: ${departmentName(dept)}`, roleKey && `Role: ${roleLabel(roleKey)}`,
     signIn && "Sign-in: locked", query.trim() && `Search: "${query.trim()}"`].filter(Boolean).join("; ");
-  const resetAll = async () => {
-    if (!(await confirm({ message: RESET_CONFIRM, confirmLabel: "Reset demo data", danger: true }))) return;
-    await resetEverything();   // PY2: every store, the ones added since too (data/demo-reset.js); it was a list here, and a comment in the middle of a line had switched six of its calls off
-    window.location.reload();
-  };
+  // POLISH-1 (D10): Reset demo data moved to Settings -> Demo tools (pages/DemoTools.jsx), behind a typed RESET, demo mode only
 
   const columns = [
     { key: "name", label: "Employee", render: (u) => <Person name={u.name} sub={u.email} to={pageUrl(`users/user-profile.html?id=${encodeURIComponent(u.id)}`)} /> },
@@ -84,7 +77,7 @@ function Content() {
     { key: "designation", label: "Designation", render: (u) => u.designation ?? "" },
     { key: "department", label: "Department", render: (u) => departmentName(u.department) },
     { key: "role", label: "Role", render: (u) => <Pill tone="info">{roleLabel(u.role)}</Pill> },
-    { key: "status", label: "Status", render: (u) => <span className="ds-chips"><Pill tone={STATUS[u.status]?.tone ?? ""}>{statusLabel(u.status)}</Pill>{u.locked && <Pill tone="danger" data-locked={u.id}>Locked</Pill>}</span> },
+    { key: "status", label: "Status", statusChips: false /* POLISH-1 (D11): the page's own status tabs above, once */, render: (u) => <span className="ds-chips"><Pill tone={STATUS[u.status]?.tone ?? ""}>{statusLabel(u.status)}</Pill>{u.locked && <Pill tone="danger" data-locked={u.id}>Locked</Pill>}</span> },
     { key: "actions", label: "Actions", actions: true, render: (u) => (canEdit ? <Link className="ds-btn ds-btn--sm" to={pageUrl(`users/user-form.html?id=${encodeURIComponent(u.id)}`)}>Edit</Link> : null) },
   ];
 
@@ -92,7 +85,6 @@ function Content() {
     <>
       <PageHeader title="Users" subtitle={`${plural(users.length, "employee", "employees")} across ${plural(departments.length, "department", "departments")}`}
         actions={<>
-          {["admin", "hr"].includes(role?.key) && <button type="button" className="ds-btn ds-btn--ghost" onClick={resetAll}>Reset demo data</button>}
           {canImport && <Link className="ds-btn" id="import-link" to={pageUrl(IMPORT_EMPLOYEES)}><Icon d={UPLOAD} />Import</Link>}
           {canExport && <button type="button" className="ds-btn" id="export-open" onClick={() => setExporting(true)}><Icon d={DOWNLOAD} />Export</button>}
           {canCreate && <Link className="ds-btn ds-btn--primary" to={pageUrl("users/user-form.html")}><Icon d={PLUS} />Add employee</Link>}
@@ -107,13 +99,13 @@ function Content() {
             ))}
           </div>
           {(status === "current" || joined) && <p className="ds-hint" id="users-view-note" role="status">Showing {[status === "current" && "everyone not inactive", joined && `who joined in ${monthText(joined)}`].filter(Boolean).join(", ")}. <button className="ds-btn ds-btn--ghost ds-btn--sm" type="button" onClick={() => { setStatus("all"); setJoined(""); setPage(1); }}>Show everyone</button></p>}
-          <FilterBar label="Filter users" active={Boolean(query || dept || roleKey || signIn || joined)} onClearAll={() => { setQuery(""); setDept(""); setRoleKey(""); setSignIn(""); setJoined(""); setPage(1); }}>
+          <FilterBar label="Filter users" count={[dept, roleKey, signIn, joined].filter(Boolean).length} active={Boolean(query || dept || roleKey || signIn || joined)} onClearAll={() => { setQuery(""); setDept(""); setRoleKey(""); setSignIn(""); setJoined(""); setPage(1); }}>
             <FilterSearch label="Search users" value={query} onChange={reset(setQuery)} placeholder="Search by name or ID" />
             <FilterSelect label="Department" value={dept} onChange={reset(setDept)} allLabel="All departments" options={departments.map((d) => ({ value: d.code, label: d.name }))} />
             <FilterSelect label="Role" value={roleKey} onChange={reset(setRoleKey)} allLabel="All roles" options={Object.values(ROLES).map((r) => ({ value: r.key, label: r.label }))} />
             <FilterSelect label="Sign-in" value={signIn} onChange={reset(setSignIn)} allLabel="Any sign-in" options={[{ value: "locked", label: `Locked (${users.filter((u) => u.locked).length})` }]} />
           </FilterBar>
-          <Table bare tableClass="table table--tight" columns={columns} rows={filtered} page={page} onPageChange={setPage} empty="No employees match these filters." tableId="users-table" />
+          <Table bare exportExempt="the page's own Export in the header (export:employees, with the audit), kept as the one Export" tableClass="table table--tight" columns={columns} rows={filtered} page={page} onPageChange={setPage} empty="No employees match these filters." tableId="users-table" />
         </div>
       </Card>
       {canExport && <ExportDialog open={exporting} onClose={() => setExporting(false)} module="employees" userId={userId} total={users.length}

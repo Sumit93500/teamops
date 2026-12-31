@@ -1,0 +1,217 @@
+/* POLISH-1: loaded last (main.jsx). Theme tokens only; the accent only through the theme's own variables.
+     1. Nova's button never covers the page (D5): compact, room kept under the page and beside sticky action bars, and a dock in the
+        right-hand gutter while it would sit over a control or text (nova/Nova.jsx useClearance) */
+
+/* ---------- 1. Nova (D5) ---------- */
+:root { --nova-size: 52px; --nova-gap: 16px; --nova-clear: calc(var(--nova-size) + var(--nova-gap) * 2); }
+@media screen and (max-width: 640px) { :root { --nova-size: 44px; --nova-gap: 12px; } }
+.nova-launch .nova-fab, .nova-launch .nova-orb--lg { width: var(--nova-size); height: var(--nova-size); --nm-size: var(--nova-size); }
+.nova-launch .nova-fab__close { width: var(--nova-size); height: var(--nova-size); }
+@media screen and (max-width: 640px) { .nova-launch { transform: none; right: calc(env(safe-area-inset-right, 0px) + 10px); } }
+/* the page's end and its sticky Save / Undo bars clear the button's corner (on screen only: print hides Nova and keeps its own page length) */
+@media screen {
+  .app:has(.nova-launch) #main { padding-bottom: calc(var(--ds-space-6, 24px) + var(--nova-clear)); }
+  .app:has(.nova-launch) :is(form > .ds-form-actions, form.card > .card__footer) { padding-right: calc(var(--nova-clear) - var(--nova-gap)); }
+}
+/* docked: a slim tab at the window's right edge (the page's gutter, where no content sits); focus brings the whole button back */
+.nova-launch .nova-fab { transition: transform 160ms ease-out, opacity 160ms ease-out; }
+.nova-launch.is-docked { right: 0; }
+.nova-launch.is-docked .nova-fab { transform: translateX(calc(var(--nova-size) - 18px)); }
+.nova-launch.is-docked .nova-fab:focus-visible { transform: none; }
+.nova-launch.is-docked .nova-launch__label { display: none; }
+@media (prefers-reduced-motion: reduce) { .nova-launch .nova-fab { transition: none; } }
+
+/* ---------- 2. the slim rail and its flyouts (D6, shell/RailNav.jsx; design-ref/sidebar-*-rail.png) ---------- */
+@media (min-width: 821px) {
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .rail { display: flex; flex-direction: column; align-items: center; gap: 0; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .rail__list { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .rail__list--pins { padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--ln); }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .rail__item { position: relative; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 :is(.rail__btn, .rail__pin) { position: relative; display: grid; place-items: center; width: 50px; height: 40px; padding: 0; border: 0;
+    border-radius: 10px; background: none; color: var(--tx2); cursor: pointer; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 :is(.rail__btn, .rail__pin) .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 :is(.rail__btn, .rail__pin):hover { background: var(--chip); color: var(--tx); }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 :is(.rail__btn, .rail__pin):focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 :is(.rail__item.is-current .rail__btn, .rail__pin.is-active, .rail__item.is-open .rail__btn) { background: var(--tint); color: var(--ac-ink); }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 :is(.rail__item.is-current .rail__btn, .rail__pin.is-active)::after { content: ""; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3.5px;
+    border-radius: 0 3px 3px 0; background: var(--ac); }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .rail__dot { position: absolute; top: 6px; right: 11px; width: 9px; height: 9px; border: 2px solid var(--card); border-radius: 50%; background: var(--bad); }
+  /* the flyout beside the rail */
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .rail-fly { position: fixed; left: calc(var(--sidebar-width) + 8px); z-index: 85; width: 264px; max-height: calc(100vh - 16px); overflow: auto;
+    padding: 10px 8px; border: 1px solid var(--ln); border-radius: 14px; background: var(--card); color: var(--tx); box-shadow: var(--sh), 0 18px 40px -24px color-mix(in srgb, var(--tx) 40%, transparent);
+    text-align: left; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .rail-fly[hidden] { display: none; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .rail-fly__title { margin: 2px 8px 6px; font-size: 13px; font-weight: 700; color: var(--tx); }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .rail-fly .nav__group-title { width: auto; height: auto; margin: 8px 8px 4px; padding: 0; overflow: visible; background: none;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mut); }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .rail-fly .nav__items { align-items: stretch; gap: 1px; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .rail-fly .nav__row[hidden] { display: none; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .rail-fly .nav__item { justify-content: flex-start; width: 100%; height: auto; min-height: 36px; padding: 6px 10px; gap: 10px; border-radius: 9px;
+    font-size: 13.5px; font-weight: 550; color: var(--tx); }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .rail-fly .nav__item:hover { background: var(--chip); }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .rail-fly .nav__item.is-active { background: var(--tint); color: var(--ac-ink); font-weight: 650; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .rail-fly .nav__item.is-active::after { left: -8px; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .rail-fly .nav__label { position: static; width: auto; height: auto; overflow: hidden; clip-path: none; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 auto; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .rail-fly .nav__count { position: static; width: auto; min-width: 20px; height: 20px; padding: 0 6px; border: 0; margin-left: auto;
+    background: var(--ac); color: var(--act); font-size: 11.5px; font-weight: 700; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .rail-fly [data-label]:hover::before, html:not([data-nav-wide]) #sidebar.sidebar--rd1 .rail-fly [data-label]:focus-visible::before { content: none; display: none; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .rail-fly__all { display: block; margin: 2px 6px 4px; padding: 4px 6px; border: 0; border-radius: 6px; background: none; color: var(--ac-ink);
+    font: inherit; font-size: 12.5px; font-weight: 650; cursor: pointer; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .rail-fly__all:hover { background: var(--chip); }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .rail-fly__all:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
+  html:not([data-nav-wide]) #sidebar.sidebar--rd1 .rail__item.is-open .rail__btn::before { content: none; display: none; }   /* no label chip over an open flyout */
+}
+/* the expanded sidebar: a folded group's count beside its heading */
+#sidebar.sidebar--rd1 .nav__count--group { margin-left: auto; margin-right: 6px; }
+
+/* ---------- 3. sign-in pages (D9): the same layout; clearer button, notices, states. Tokens only ---------- */
+.auth-card .auth-submit { background: var(--ds-primary); color: var(--ds-on-primary); border-color: var(--ds-primary); font-weight: var(--ds-weight-semibold); opacity: 1; }
+.auth-card .auth-submit:hover:not(:disabled) { background: color-mix(in srgb, var(--ds-primary) 88%, #000); }
+.auth-card .auth-submit[data-paused] { background: var(--ds-surface-3); color: var(--ds-text-2); border-color: var(--ds-border); box-shadow: none; cursor: not-allowed; }
+.auth-card .auth-idle { display: flex; gap: var(--ds-space-2); align-items: flex-start; color: var(--ds-text); background: var(--ds-info-soft);
+  border: 1px solid color-mix(in srgb, var(--ds-info) 35%, transparent); font-weight: var(--ds-weight-medium); }
+.auth-card .auth-idle .icon { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--ds-info); }
+.auth-card .auth-lock { display: grid; gap: var(--ds-space-1); border: 1px solid color-mix(in srgb, var(--ds-warning) 40%, transparent); color: var(--ds-text); }
+.auth-card .auth-lock__text { margin: 0; font-weight: var(--ds-weight-semibold); color: var(--ds-warning); }
+.auth-card .auth-lock__text:focus-visible { outline: none; }
+.auth-card .auth-lock__count { margin: 0; }
+.auth-card .auth-lock__count strong { font-variant-numeric: tabular-nums; }
+.auth-card .auth-attempts { margin: calc(-1 * var(--ds-space-3)) 0 0; color: var(--ds-text-2); }
+.pw-caps { margin: var(--ds-space-1) 0 0; font-size: var(--ds-text-xs); font-weight: var(--ds-weight-semibold); color: var(--ds-warning); }
+.auth-demo__role { grid-template-columns: 22px minmax(0, 1fr); column-gap: var(--ds-space-2); row-gap: 2px; align-content: start; align-items: center; }
+.auth-demo__role > strong { grid-column: 2; }
+.auth-demo__role > span { grid-column: 1 / -1; }
+.auth-demo__init { grid-row: 1; grid-column: 1; width: 22px; height: 22px; font-size: var(--ds-text-xs) !important; display: grid; place-items: center; border-radius: 50%; font-style: normal;
+  font-size: var(--ds-text-sm); font-weight: var(--ds-weight-semibold); background: var(--ds-primary-soft); color: var(--ds-primary-ink); }
+.auth-brand__foot { margin: 0; display: flex; align-items: center; gap: var(--ds-space-2); font-size: var(--ds-text-sm); color: var(--ds-text-2); }
+.auth-brand__foot .icon { width: 16px; height: 16px; color: var(--ds-primary-ink); }
+.auth-resend { justify-self: start; }
+.auth-resend:disabled { color: var(--ds-text-2); }
+/* no page scrollbar on a short laptop screen: the side's spacing tightens instead */
+@media (min-width: 960px) and (max-height: 860px) {
+  .auth-page__main { padding-block: var(--ds-space-4); }
+  .auth-card { padding: var(--ds-space-6); gap: var(--ds-space-4); }
+  .auth-stack { gap: var(--ds-space-3); }
+}
+
+/* ---------- 4. list pages on a phone (D11): the search, then one Filters button with the number in use ---------- */
+.ds-filterbar-fold { display: grid; gap: var(--ds-space-3); }
+.ds-filterbar-fold__top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ds-space-2); align-items: end; }
+.ds-filterbar-fold__top:has(> .ds-filterbar-fold__toggle:only-child) { grid-template-columns: auto; justify-content: start; }
+.ds-filterbar-fold__toggle { min-height: 44px; gap: var(--ds-space-2); }
+.ds-filterbar-fold__toggle[aria-expanded="true"] { border-color: var(--ds-primary); color: var(--ds-primary-ink); }
+.ds-filterbar-fold__count { min-width: 20px; height: 20px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: var(--ds-radius-pill);
+  background: var(--ds-primary); color: var(--ds-on-primary); font-size: var(--ds-text-xs); font-weight: var(--ds-weight-semibold); }
+.ds-filterbar-fold__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ds-primary); }
+.ds-filterbar-fold > .ds-filterbar[hidden] { display: none; }
+
+/* ---------- 5. the one date field (D13): the real input in the pill style, one calendar on every page ---------- */
+.ds-date { position: relative; display: flex; align-items: center; width: 100%; min-width: 0; }
+.ds-date > input[type="date"] { flex: 1; min-width: 0; width: 100%; padding-right: 40px; }
+/* the field keeps the one field style (its shape is the shared control's: finr G1); only the calendar button is added */
+.ds-date > input[type="date"]::-webkit-calendar-picker-indicator { display: none; }
+.ds-date__btn { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; display: grid; place-items: center; border: 0;
+  border-radius: 50%; background: transparent; color: var(--ds-primary-ink); cursor: pointer; }
+.ds-date__btn:hover:not(:disabled), .ds-date.is-open .ds-date__btn { background: var(--ds-primary-soft); }
+.ds-date__btn:focus-visible { outline: 2px solid var(--ds-focus-color, var(--ds-primary)); outline-offset: 1px; }
+.ds-date__btn:disabled { color: var(--ds-text-3); cursor: default; }
+.ds-date__btn .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ds-cal { position: absolute; z-index: 60; top: calc(100% + 6px); right: 0; width: 296px; padding: var(--ds-space-3); display: grid; gap: var(--ds-space-2);
+  background: var(--ds-surface-1); color: var(--ds-text); border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); box-shadow: var(--ds-shadow-3, var(--ds-shadow-2)); }
+.ds-cal__head { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-2); }
+.ds-cal__title { font-size: var(--ds-text-sm); font-weight: var(--ds-weight-semibold); }
+.ds-cal__nav { width: 32px; height: 32px; border: 1px solid var(--ds-border); border-radius: 50%; background: var(--ds-surface-1); color: var(--ds-text); font-size: 18px; line-height: 1; cursor: pointer; }
+.ds-cal__nav:hover { background: var(--ds-surface-2); }
+.ds-cal__grid { display: grid; gap: 2px; }
+.ds-cal__row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.ds-cal__dow { text-align: center; font-size: var(--ds-text-xs); color: var(--ds-text-2); padding: 4px 0; }
+.ds-cal__day { height: 36px; border: 0; border-radius: var(--ds-radius-pill); background: transparent; color: var(--ds-text); font: inherit; font-size: var(--ds-text-sm); cursor: pointer;
+  font-variant-numeric: tabular-nums; }
+.ds-cal__day[data-out] { color: var(--ds-text-2); }
+.ds-cal__day[data-today] { box-shadow: inset 0 0 0 1px var(--ds-primary); }
+.ds-cal__day:hover:not(:disabled) { background: var(--ds-primary-soft); color: var(--ds-primary-ink); }
+.ds-cal__day[aria-selected="true"] { background: var(--ds-primary); color: var(--ds-on-primary); font-weight: var(--ds-weight-semibold); }
+.ds-cal__day:focus-visible { outline: 2px solid var(--ds-focus-color, var(--ds-primary)); outline-offset: 1px; }
+.ds-cal__day:disabled { color: var(--ds-text-3); text-decoration: line-through; cursor: not-allowed; opacity: 0.6; }
+.ds-cal__foot { display: flex; justify-content: space-between; gap: var(--ds-space-2); }
+.ds-cal__link { min-height: 32px; padding: 0 var(--ds-space-3); border: 0; border-radius: var(--ds-radius-pill); background: transparent; color: var(--ds-primary-ink); font: inherit;
+  font-size: var(--ds-text-sm); font-weight: var(--ds-weight-medium); cursor: pointer; }
+.ds-cal__link:hover:not(:disabled) { background: var(--ds-primary-soft); }
+.ds-cal__link:disabled { color: var(--ds-text-3); cursor: not-allowed; }
+@media (max-width: 560px) {
+  .ds-cal { position: fixed; left: 0; right: 0; top: auto; bottom: 0; width: auto; padding: var(--ds-space-4) var(--ds-space-4) calc(var(--ds-space-4) + env(safe-area-inset-bottom, 0px));
+    border-radius: var(--ds-radius-xl) var(--ds-radius-xl) 0 0; z-index: 1200; }
+  .ds-cal__day { height: 44px; }
+}
+
+/* ---------- 6. Admin home (D14): Your day as one compact strip under the greeting; the RD1 / RD2 look kept ---------- */
+.rd-day--strip { margin-bottom: var(--ds-space-4, 16px); }
+.rd-day--strip .rd-day__row { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(220px, 300px); gap: 12px 24px; align-items: center; }
+.rd-day--strip .rd-day__clock { font-size: 36px; }
+.rd-day--strip .rd-day__shift { margin: 0 0 8px; }
+.rd-day--strip .rd-day__today { margin: 8px 0 0; }
+.rd-day--strip .rd-day__panel { min-width: 0; }
+.rd-day--strip .rd-day__panel .btn--primary, .rd-day--strip .rd-day__panel .ci-btn { min-height: 42px; }
+.rd-day--strip.rd-card { padding-block: 16px; }
+.rd-day--strip .rd-card__head { margin-bottom: 6px; }
+@media (max-width: 820px) {
+  .rd-day--strip .rd-day__row { grid-template-columns: auto minmax(0, 1fr); }
+  .rd-day--strip .rd-day__panel { grid-column: 1 / -1; }
+  .rd-day--strip .rd-day__clock { font-size: 30px; }
+}
+
+/* ---------- 7. Settings (D15): a vertical list wide, wrapped on a tablet (no hidden sideways scroll), a dropdown on a phone ---------- */
+.settings__pick { display: none; }
+.settings__link[aria-current] { font-weight: var(--ds-weight-semibold); }
+@media (max-width: 900px) {
+  .settings__nav { flex-wrap: wrap; overflow: visible; gap: 6px; }
+  .settings__link { white-space: nowrap; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-pill); }
+}
+@media (max-width: 560px) {
+  .settings__nav { display: none; }
+  .settings__pick { display: grid; gap: var(--ds-space-1); position: sticky; top: calc(var(--topbar-height, 56px) + 4px); z-index: 5; padding: var(--ds-space-2) 0;
+    background: var(--ds-bg); }
+  #main:has(.settings__pick) [id].card, #demo-tools { scroll-margin-top: calc(var(--topbar-height, 56px) + 84px); }   /* the sticky dropdown never covers the section it jumped to */
+}
+.rd-row__when [data-overdue] { margin-left: 6px; vertical-align: 1px; }
+
+/* ---------- 8. workspace tabs (D21), presentation only: icon, accent line on top, close on hover, fixed width, +N more ---------- */
+#open-tabs .otab:not(.is-pinned) { width: 240px; max-width: 240px; animation-name: p1-otab-in; animation-duration: 180ms; }
+#open-tabs .otab:not(.is-pinned) .otab__link { flex: 1 1 auto; }
+#open-tabs .otab.is-closing { animation: p1-otab-out 160ms ease-in both; }
+@keyframes p1-otab-in { from { width: 0; opacity: 0; } to { width: 240px; opacity: 1; } }
+@keyframes p1-otab-out { from { width: 240px; opacity: 1; } to { width: 0; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #open-tabs .otab, #open-tabs .otab.is-closing { animation: none !important; } }
+#open-tabs .otab__title { max-width: 190px; }
+#open-tabs .otab__icon { display: inline-grid; width: 18px; height: 18px; background: none; border-radius: 0; color: var(--ds-text-2); }
+#open-tabs .otab__icon .icon { width: 16px; height: 16px; stroke-width: 1.8; }
+#open-tabs .otab.is-active .otab__icon { color: var(--ds-primary-ink); }
+#open-tabs .otab:not(.is-active) { color: var(--ds-text-2); }
+#open-tabs .otab:not(.is-active):hover { background: color-mix(in srgb, var(--ds-primary) 7%, transparent); color: var(--ds-text); }
+#open-tabs .otab.is-active { background: var(--card, var(--ds-surface-1)); box-shadow: 0 1px 0 var(--card, var(--ds-surface-1)); }
+#open-tabs .otab.is-active::before { content: ""; position: absolute; left: -1px; right: -1px; top: -1px; height: 2.5px; border-radius: 10px 10px 0 0; background: var(--ds-primary); pointer-events: none; }
+#open-tabs .otab__x { opacity: 0; transition: opacity 120ms ease; position: relative; }
+#open-tabs .otab.is-active .otab__x, #open-tabs .otab:hover .otab__x, #open-tabs .otab:focus-within .otab__x, #open-tabs .otab.is-dirty .otab__x { opacity: 1; }
+@media (hover: none) { #open-tabs .otab__x { opacity: 1; } }
+#open-tabs .otab__x .otab__dirty { margin: 0; }
+#open-tabs .otab.is-dirty .otab__x .icon { display: none; }
+#open-tabs .otab.is-dirty:hover .otab__x .icon, #open-tabs .otab.is-dirty .otab__x:focus-visible .icon { display: block; }
+#open-tabs .otab.is-dirty:hover .otab__x .otab__dirty { display: none; }
+#open-tabs .otab__link:focus-visible { outline: 2px solid var(--ds-focus-color, var(--ds-primary)); outline-offset: -2px; }
+#open-tabs .otab[draggable="true"] { cursor: default; }
+#open-tabs .otabs__more[data-more] { width: auto; padding: 0 10px; font-size: 12.5px; font-weight: var(--ds-weight-semibold); color: var(--ds-text); white-space: nowrap; }
+.otabs-pop__away { color: var(--ds-text-2); }
+
+/* ---------- 10. accessibility (D16): initials drawn from data-initials (no text node in a button named by its label) ---------- */
+.avatar[data-initials]::before, .sidebar__user-face[data-initials]::before { content: attr(data-initials); }
+
+/* ---------- 9. the densest pages (D8): sticky table headers, roomier rows (no data removed); on screen only, print keeps its own layout ---------- */
+@media screen and (min-width: 821px) {
+  html[data-dense] #main .table-wrap { max-height: min(72vh, 760px); overflow: auto; overscroll-behavior: contain; }
+  html[data-dense] #main .table-wrap > table > thead th { position: sticky; top: 0; z-index: 2; background: var(--ds-surface-2, var(--ds-surface-1));
+    box-shadow: inset 0 -1px 0 var(--ds-border); }
+}
+@media screen {
+  html[data-dense] #main .table-wrap > table > tbody td { padding-top: 12px; padding-bottom: 12px; line-height: 1.45; }
+  html[data-dense] #main .table-wrap > table > tbody tr + tr td { border-top-color: var(--ds-border); }
+}

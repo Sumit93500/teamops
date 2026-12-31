@@ -66,7 +66,7 @@ async function open(who, page, { width = 1280, theme = "light", store = [], geo 
   await ctx.clock.setFixedTime(new Date("2026-09-28T10:00:00+05:30"));
   await ctx.addInitScript(([w, th, st]) => {
     if (sessionStorage.getItem("u-set")) return;
-    sessionStorage.setItem("u-set", "1"); localStorage.clear();
+    sessionStorage.setItem("u-set", "1"); localStorage.clear(); localStorage.setItem("officeos:sidebar", JSON.stringify("expanded"));   /* POLISH-1: the rail is the default now */
     localStorage.setItem("officeos:theme", JSON.stringify(th));
     localStorage.setItem("officeos:session", JSON.stringify({ userLabel: w[0], employeeId: w[1], signedInAt: 1790000000000 }));
     for (const [k, v] of st) localStorage.setItem(k, v);

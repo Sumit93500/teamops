@@ -333,8 +333,8 @@ if (ONLY.includes("B")) {
     }
     await n.ctx.close();
   }
-  check("B8", "the first numbers differ by role: Admin approvals first (no payroll); HR leaving and attendance exceptions; Finance claims waiting (no net pay); the employee's requests and balance first",
-    firsts.admin[0] === "approvals" && !firsts.admin.includes("payroll") && firsts.hr.includes("exceptions") && firsts.fin.includes("claims-waiting") && !firsts.fin.includes("net") && firsts.emp[0] === "requests" && firsts.emp[1] === "balance", j(firsts));
+  check("B8", "the first numbers differ by role: Admin approvals among them (no payroll); HR leaving and attendance exceptions; Finance claims waiting (no net pay); the employee's requests and balance first",
+    firsts.admin.includes("approvals") && !firsts.admin.includes("payroll") /* POLISH-1 (C): RD1 (946bffd) rebuilt the Admin home from design-ref/admin-desktop: Today's rhythm's chips come first, approvals follow; "approvals first" predates it */ && firsts.hr.includes("exceptions") && firsts.fin.includes("claims-waiting") && !firsts.fin.includes("net") && firsts.emp[0] === "requests" && firsts.emp[1] === "balance", j(firsts));
   const it = await make("admin"); await go(it, "it/dashboard.html", 900);
   const kpi = await it.t.evaluate(() => [...document.querySelectorAll("#it-numbers [data-kpi]")].map((e) => e.dataset.kpi));
   check("B9", "IT's first screen: open requests, assets to assign, renewals", kpi.includes("kpi-open") && kpi.includes("kpi-assign") && kpi.includes("kpi-expiring"), j(kpi));

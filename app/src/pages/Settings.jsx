@@ -6,6 +6,7 @@
 // same store as the header's menu): every choice applies and saves at once.
 // The inventory settings (round 17, a data round) aren't built, so the page is as it was.
 import { useState } from "react";
+import { FieldSelect } from "../ui/Select.jsx";   // POLISH-1 (D15): the phone's section dropdown
 import { Link } from "react-router-dom";
 import { AppearancePanel } from "./Appearance.jsx";
 import Frame from "../ui/Frame.jsx";
@@ -19,9 +20,15 @@ import { CompanyDetails, FormatSettings, SecuritySettings, DataKept, AboutApp } 
 import NovaSettings from "./NovaSettings.jsx";
 import FestivalSettings from "./FestivalSettings.jsx";   // Round C, block 2: the festival themes of the dashboard banner   // FX1: the Admin's switch for Nova's voice
 import TallySettings from "./TallySettings.jsx";   // TL1: Integrations: the Tally-compatible export
+import DemoTools from "./DemoTools.jsx";   // POLISH-1 (D10)
+import { DEMO } from "../../../assets/js/config/demo.js";
 import PayrollSettings from "./PayrollSettings.jsx";   // P4a: when the new statutory rules start, PF on full wages   // L1: the company profile (name, overview, mission), saved
 
 const PAGE = "system/settings.html";
+// POLISH-1 (D15): the sections, in order ([id, label, shown])
+const SECTIONS = [["company-profile", "Company profile"], ["company-details", "Company details"], ["format-settings", "Dates and money"], ["security-settings", "Sign-in"],
+  ["payroll-settings", "Payroll"], ["nova-settings", "Nova"], ["festival-settings", "Festivals"], ["tally-settings", "Integrations"], ["appearance", "Appearance"], ["data-kept", "Data kept"],
+  ["about-app", "About this app"], ["demo-tools", "Demo tools", DEMO.mode]];
 
 export default function Settings() {
   const perm = usePerm();
@@ -32,6 +39,7 @@ export default function Settings() {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
     setSection(id);
   };
+  const jump = (id) => { if (!id) return; document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); setSection(id); };
   return (
     <Frame page={PAGE}>
       <div className="page-header">
@@ -42,28 +50,20 @@ export default function Settings() {
         
       </div>
       <div className="settings">
+        {/* POLISH-1 (D15): one list of sections: a vertical list on a wide screen, wrapped (never a hidden sideways scroll) on a tablet, and a
+            dropdown on a phone (the links stay, hidden there) */}
+        <div className="settings__pick">
+          <label className="ds-field__label" htmlFor="settings-section">Section</label>
+          <div className="ds-control ds-control--select">
+            <FieldSelect id="settings-section" value={SECTIONS.some(([id]) => id === section) ? section : "company-profile"} onChange={(e) => jump(e.target.value)}>
+              {SECTIONS.filter(([, , on]) => on !== false).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            </FieldSelect>
+          </div>
+        </div>
         <nav className="settings__nav" aria-label="Settings sections">
-          <a className={`settings__link${section === "company-profile" ? " is-active" : ""}`} href="#company-profile" onClick={go}>Company profile</a>
-          {" "}
-          <a className={`settings__link${section === "company-details" ? " is-active" : ""}`} href="#company-details" onClick={go}>Company details</a>
-          {" "}
-          <a className={`settings__link${section === "format-settings" ? " is-active" : ""}`} href="#format-settings" onClick={go}>Dates and money</a>
-          {" "}
-          <a className={`settings__link${section === "security-settings" ? " is-active" : ""}`} href="#security-settings" onClick={go}>Sign-in</a>
-          {" "}
-          <a className={`settings__link${section === "payroll-settings" ? " is-active" : ""}`} href="#payroll-settings" onClick={go}>Payroll</a>
-          {" "}
-          <a className={`settings__link${section === "nova-settings" ? " is-active" : ""}`} href="#nova-settings" onClick={go}>Nova</a>
-          {" "}
-          <a className={`settings__link${section === "festival-settings" ? " is-active" : ""}`} href="#festival-settings" onClick={go}>Festivals</a>
-          {" "}
-          <a className={`settings__link${section === "tally-settings" ? " is-active" : ""}`} href="#tally-settings" onClick={go}>Integrations</a>
-          {" "}
-          <a className={`settings__link${section === "appearance" ? " is-active" : ""}`} href="#appearance" onClick={go}>Appearance</a>
-          {" "}
-          <a className={`settings__link${section === "data-kept" ? " is-active" : ""}`} href="#data-kept" onClick={go}>Data kept</a>
-          {" "}
-          <a className={`settings__link${section === "about-app" ? " is-active" : ""}`} href="#about-app" onClick={go}>About this app</a>
+          {SECTIONS.filter(([, , on]) => on !== false).map(([id, label]) => (
+            <a key={id} className={`settings__link${section === id ? " is-active" : ""}`} href={`#${id}`} onClick={go} aria-current={section === id ? "true" : undefined}>{label}</a>
+          ))}
         </nav>
         <div className="stack">
           <CompanyProfile />
@@ -86,6 +86,7 @@ export default function Settings() {
           </section>
           <DataKept />
           <AboutApp />
+          <DemoTools />
         </div>
       </div>
     </Frame>

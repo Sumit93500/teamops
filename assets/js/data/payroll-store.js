@@ -18,6 +18,10 @@
 // change Finance proposes waits until an Admin approves it, and approving it,
 // or an Admin's own change, writes it through setSalary(). The Reset demo data
 // button (users-list.js) calls resetPayrollData().
+// POLISH-1 (F19): the record shapes (data/types.js); comments only
+/** @typedef {import("./types.js").PayrollRun} PayrollRun */
+/** @typedef {import("./types.js").PayrollRow} PayrollRow */
+/** @typedef {import("./types.js").Result} Result */
 
 import { createCollection, fail } from "./collection.js";
 import { load } from "../core/storage.js";
@@ -302,6 +306,12 @@ export function runMonth(today) {
 // draft, approvedBy null, preparedBy as given (null for a preview nobody has
 // prepared). A prepared or approved run is stored: see storedRun(). The person
 // who prepared a run may not approve it: see canApprove().
+/**
+ * The month's run, worked out from salaries, attendance and leave (stored once prepared).
+ * @param {number} year
+ * @param {number} month  1-12
+ * @returns {PayrollRun}
+ */
 export function payrollRun(year, month, { preparedBy = null } = {}) {
   const y = Number(year);
   const m = Number(month);
@@ -358,6 +368,11 @@ const RECORDED = ["present", "late", "half-day", "absent", "not-yet"];
 // last working day on file. A leaver's start from the month of their last
 // working day (round 11Y, R8 part iii): the pages show them to whoever may see
 // other people's payslips; the leaver can't sign in.
+/**
+ * A person's payslips (approved runs).
+ * @param {string} userId
+ * @returns {PayrollRow[]}
+ */
 export function payslipsFor(userId, today) {
   if (dayNumber(today) === null) return [];
   const user = getUser(userId);
@@ -443,6 +458,12 @@ function storedRuns() {
 }
 
 // A month's stored run, or null: never prepared, or not a month.
+/**
+ * The month's stored run, if it was prepared.
+ * @param {number} year
+ * @param {number} month
+ * @returns {PayrollRun|null}
+ */
 export function storedRun(year, month) {
   const y = Number(year);
   const m = Number(month);
@@ -586,6 +607,10 @@ export function prepareProblem(actorUserId, year, month) {
 // out now, for everyone in it, with their names and departments (S-D2).
 // Preparing it again replaces them. -> { ok: true, record } or a fail() with
 // prepareProblem()'s reason.
+/**
+ * Prepares the month's run (Finance).
+ * @returns {Result}
+ */
 export function prepareRun(actorUserId, year, month) {
   const problem = prepareProblem(actorUserId, year, month);
   if (problem) return fail(problem);
@@ -626,6 +651,10 @@ export function approveProblem(actorUserId, year, month) {
 
 // Approves the month's prepared run; nothing about it changes after this.
 // -> { ok: true, record } or a fail() with approveProblem()'s reason.
+/**
+ * Approves a prepared run (an approver other than the preparer).
+ * @returns {Result}
+ */
 export function approveRun(actorUserId, year, month) {
   const problem = approveProblem(actorUserId, year, month);
   if (problem) return fail(problem);
@@ -664,6 +693,10 @@ export function checkSalary(fields = {}) {
 // proposeSalary() writes an Admin's own change through it, and
 // decideSalaryProposal() an approved one (round 12X); no page calls it (round
 // 12Y). -> { ok, record } or a fail() naming the field.
+/**
+ * Sets a person's salary from a date.
+ * @returns {Result}
+ */
 export function setSalary(actorUserId, userId, fields = {}) {
   const actor = actorWith(actorUserId, "salary:edit");
   if (!actor) return fail("You can't change salaries.");

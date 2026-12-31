@@ -163,12 +163,12 @@ if (ONLY.includes("R")) {
   const n = await make("admin", { seed: FX.settled }), t = n.t;
   const marked = ["pay-snapshots", "payitems", "payroll-pf-settings", "payroll-ot-settings", "advance-recoveries", "payroll-payments", "payroll-files", "settlements", "payroll-arrears", "payroll-notices", "home-locations", "shift-assignments", "pay-rules", "pay-structures", "pay-settings", "leave-policy", "tasks", "helpdesk-tickets", "a-store-of-tomorrow"];
   await t.evaluate((keys) => { for (const k of keys) if (!localStorage.getItem("officeos:" + k)) localStorage.setItem("officeos:" + k, JSON.stringify({ version: 99, marker: true })); localStorage.setItem("officeos:assets", "\"old site\""); localStorage.setItem("officeos:device-token", "\"dt\""); }, marked);
-  await go(n, USERS); await t.getByRole("button", { name: "Reset demo data" }).click(); await sleep(t); const said = await body(t);
-  await t.locator("[data-confirm-ok]").click(); await t.waitForLoadState("load"); await sleep(t, 1200);
+  await go(n, "system/settings.html"); const said = await body(t);   // POLISH-1 (D10): Settings -> Demo tools, a typed RESET; the question is the card's note (was the Users header + a confirm)
+  await t.fill("#demo-reset-word", "RESET"); await t.click("#demo-reset"); await t.waitForLoadState("load"); await sleep(t, 1200);
   const left = await t.evaluate((keys) => Object.keys(localStorage).filter((k) => keys.includes(k.slice(9)) || /marker/.test(localStorage.getItem(k))), marked);
   check("R1", "nothing is left of the six stores it used to skip, the prepared runs, PY1's and PY2's stores or one it has never heard of", left.length === 0, j(left));
   const kept = await t.evaluate(() => ["session", "assets", "device-token", "sidebar"].map((k) => localStorage.getItem("officeos:" + k) !== null));
-  check("R2", "the sign-in, this device, the screen choices and the old site's inventory stay", kept.every(Boolean) && /\/users\/users-list/.test(t.url()), j(kept));
+  check("R2", "the sign-in, this device, the screen choices and the old site's inventory stay", kept.every(Boolean) && /\/system\/settings/.test(t.url()) /* POLISH-1: was users-list */, j(kept));
   check("R3", "the question says all of it goes", /everything added or changed in this browser/.test(said) && /stay signed in/.test(said));
   await go(n, RUN, RUNQ("2026-11")); check("R4", "November's run isn't approved any more", !(await has(t, "main .ds-segmented")) && !/approved this run/.test(await main(t)), (await main(t)).slice(0, 400));
   await n.ctx.close();
@@ -304,7 +304,7 @@ if (ONLY.includes("X")) {
     await go(n, PI, "?tab=arrears"); await snap(n, "arrears"); await go(n, PI, "?tab=bonuses"); await snap(n, "bonuses"); await clip(t, '[data-recommended="RC-2"]'); await snap(n, "bonus-dialog", false); await esc(n);
     await go(n, PI, "?tab=settlements"); await snap(n, "settlements-due"); await go(n, SAL); await t.locator(`tr[data-user-id="${ARJUN}"] button`, { hasText: /Change|Edit|Set/ }).first().click(); await sleep(t); await snap(n, "salary-dialog", false); await esc(n);
     await as(n, "rohan"); await go(n, SLIP, "?month=2026-11"); await snap(n, "payslip-paid"); await as(n, "hr"); await go(n, EXIT, "?id=XP-1"); await snap(n, "exit-plan"); await clip(t, "#statement-build"); await snap(n, "settlement-draft"); await go(n, PI, "?tab=settlements"); await snap(n, "settlements-hr");
-    await go(n, USERS); await t.getByRole("button", { name: "Reset demo data" }).click(); await sleep(t); await snap(n, "reset-question", false); await n.ctx.close();
+    await as(n, "admin"); await go(n, "system/settings.html"); await t.locator("#demo-tools").scrollIntoViewIfNeeded(); await t.fill("#demo-reset-word", "RESET"); await sleep(t); await snap(n, "reset-question", false); await n.ctx.close();   // POLISH-1 (D10)
     const s = await make("fin", { width, theme, seed: FX.settled }); await go(s, SETTLE, "?id=FS-1"); await snap(s, "settlement-approved"); await go(s, RUN, RUNQ("2026-12", "payment")); await snap(s, "settlement-payment"); await as(s, "mgr"); await go(s, SETTLE, "?id=FS-1"); await snap(s, "settlement-own"); await go(s, HOME); await bell(s.t); await snap(s, "bell", false); await s.ctx.close();
     const l = await make("fin", { width, theme, seed: FX.lop, view: "2027-01-20" }); await go(l, SLIP, slip(ARJUN, "2026-12")); await snap(l, "payslip-lop"); await l.ctx.close();
   }

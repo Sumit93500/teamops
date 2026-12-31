@@ -227,7 +227,7 @@ if (ONLY.includes("S")) {
   await go(n, SETTINGS);
   const ids = ["company-details", "format-settings", "security-settings", "data-kept", "about-app"];
   check("S1", "the five sections are on the Settings page, each with its link", (await t.evaluate((l) => l.every((i) => document.querySelectorAll(`#${i}`).length === 1 && document.querySelector(`.settings__link[href="#${i}"]`)), ids)));
-  check("S2", "sign-in settings say they are settings only, and the version is the app's", /Settings only/.test(await t.innerText("#security-settings")) && /\d+\.\d+\.\d+/.test(await t.innerText("#about-app")));
+  check("S2", "sign-in settings say they are settings only, and the version is the app's", /take effect when real sign-in comes with the server/.test(await t.innerText("#security-settings"))   /* POLISH-1: QA-FIX2 (#58) made idle sign-out work, so the note no longer says "Settings only" */ && /\d+\.\d+\.\d+/.test(await t.innerText("#about-app")));
   await t.fill("#st-shortName", "Nimbus"); await t.fill("#st-address", "12 Baner Road, Pune 411045"); await t.locator("#company-details-form button[type=submit]").click(); await sleep(t, 450);
   check("S3", "company details save: stored and audited by field name only", (await store(t, "company-settings")).values.shortName === "Nimbus" && (await events(t)).at(-1).detail === "details: shortName, address", j((await events(t)).at(-1)));
   await t.setInputFiles("#st-logo", { name: "notes.png", mimeType: "image/png", buffer: Buffer.from("not a picture") }); await sleep(t, 400);

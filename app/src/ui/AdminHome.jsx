@@ -225,13 +225,8 @@ export function Rhythm({ userId, tick }) {
             <li><i className="k-on" aria-hidden="true" />On time</li><li><i className="k-late" aria-hidden="true" />Late</li><li><i className="k-leave" aria-hidden="true" />On leave</li>
             <li><i className="k-out" aria-hidden="true" />Not in yet</li><li><i className="k-exp" aria-hidden="true" />Expected</li><li><i className="k-act" aria-hidden="true" />Actual</li>
           </ul>
-          {r.arrivals.behind > 0 && (
-            <div className="rd-alert" id="arrivals-behind" role="note">
-              <span className="rd-alert__mark" aria-hidden="true">!</span>
-              <p><strong>Arrivals are {r.arrivals.behind} behind expected.</strong><span className="rd-alert__more"> {overdueLanes.length ? `Nobody from the ${overdueLanes.map((l) => l.name).join(" or ")} shift has checked in. ` : ""}{plural(c.overdue, "person is", "people are")} past their start.</span></p>
-              <MaybeLink to={team("not-in")} className="rd-alert__go">See who is missing →</MaybeLink>
-            </div>
-          )}
+          {/* POLISH-1 (D14): no "Arrivals are N behind expected" banner: the chart's own "N behind" bracket, the Not in yet chip ("N overdue")
+              and the Not in yet card (who) say it once each */}
         </>
       )}
       </div>
@@ -240,7 +235,7 @@ export function Rhythm({ userId, tick }) {
 }
 
 // ---------- Your day ----------
-export function YourDay({ userId, tick }) {
+export function YourDay({ userId, tick, strip = false }) {   // POLISH-1 (D14): strip, the Admin home's compact row at the top
   const canMark = useCan("attendance:mark");
   const d = useData(() => { const now = officeNow(); const day = shiftDayFor(userId, now.date); return { now, day, words: todayWords(day), needed: markNeeded(day) || Boolean(day?.checkIn && day?.checkOut) }; }, [userId, tick]);
   const day = d.day;
@@ -250,6 +245,21 @@ export function YourDay({ userId, tick }) {
   const [sh, sm] = String(start ?? "0:0").split(":").map(Number), [eh, em] = String(end ?? "0:0").split(":").map(Number);
   const s = sh * 60 + sm, e = (eh * 60 + em) + (eh * 60 + em < s ? 1440 : 0);
   const pct = e > s ? Math.max(0, Math.min(100, Math.round(((d.now.minutes - s) / (e - s)) * 100))) : 0;
+  if (strip) {
+    return (
+      <Card id="your-day" className="rd-day rd-day--strip" title="Your day" link={pageUrl(MY_ATT)} linkText="Timesheet">
+        <div className="rd-day__row">
+          <div className="rd-day__clock" aria-label={`Office time ${c.hm} ${c.ap}`}>{c.hm}<small>{c.ap}</small></div>
+          <div className="rd-day__mid">
+            <p className="rd-day__shift" id="your-day-shift">{day.shiftName} shift · {start} – {end}</p>
+            <ProgressBar value={pct} label={`${pct}% of the shift`} id="your-day-progress" />
+            {d.words && <p className="rd-day__today" id="dash-today" role="status" data-tone={d.words.tone}>{d.words.text}</p>}
+          </div>
+          {d.needed && <div className="rd-day__panel"><CheckInPanel userId={userId} /></div>}
+        </div>
+      </Card>
+    );
+  }
   return (
     <Card id="your-day" className="rd-day" title="Your day" link={pageUrl(MY_ATT)} linkText="Timesheet">
       <div className="rd-day__clock" aria-label={`Office time ${c.hm} ${c.ap}`}>{c.hm}<small>{c.ap}</small></div>
@@ -322,7 +332,7 @@ export function NeedsYou({ userId, role, attention = [] }) {
   const [leaving, setLeaving] = useState([]);
   const today = officeNow().date;
   const list = useData(() => Object.entries(waitingFor(userId, role?.key)).flatMap(([kind, reqs]) => reqs.map((request) => ({ kind, request })))
-    .map((w) => { const sent = sentOn(w.request); const flags = itemFlags(w.kind, w.request, userId); return { ...w, key: `${w.kind}-${w.request.id}`, days: sent ? daysBetween(sent, today) : null, escalated: Boolean(flags?.escalated) }; })
+    .map((w) => { const sent = sentOn(w.request); const flags = itemFlags(w.kind, w.request, userId); return { ...w, key: `${w.kind}-${w.request.id}`, sent, days: sent ? daysBetween(sent, today) : null, escalated: Boolean(flags?.escalated) }; })
     .sort((a, b) => (b.days ?? 0) - (a.days ?? 0)), [userId, role?.key, today]);
   const rows = [...list, ...leaving.filter((g) => !list.some((w) => w.key === g.key))].sort((a, b) => (b.days ?? 0) - (a.days ?? 0)).slice(0, 4);
   const approve = (w) => {
@@ -347,7 +357,8 @@ export function NeedsYou({ userId, role, attention = [] }) {
                 <span className="rd-need__edge" aria-hidden="true" />
                 <Avatar id={w.request.userId} name={who} />
                 <span className="rd-row__text"><strong>{who}</strong><Chip tone="info">{KIND_WORDS[w.kind] ?? w.kind}</Chip></span>
-                <span className={`rd-row__when rd-row__when--${tone(w)}`}>{w.days === null ? "" : `${plural(w.days, "day", "days")}`}{w.escalated ? " · overdue" : ""}</span>
+                {/* POLISH-1 (D15): an old or escalated request shows the day it was sent and an Overdue chip, not "104 days · overdue" */}
+                <span className={`rd-row__when rd-row__when--${tone(w)}`}>{w.days === null ? "" : w.escalated || w.days > 14 ? <>{`Sent ${formatDay(w.sent)}`}{w.escalated ? <Chip tone="bad" data-overdue="">Overdue</Chip> : null}</> : `${plural(w.days, "day", "days")}`}</span>
                 <span className="rd-row__acts">
                   {INLINE.has(w.kind) && !w.gone && <button type="button" className="ds-btn ds-btn--primary ds-btn--sm rd-btn rd-btn--primary rd-btn--sm" data-approve={w.key} disabled={pending === w.key || Boolean(pending)} aria-busy={pending === w.key ? "true" : undefined} onClick={() => approve(w)} aria-label={`Approve: ${who}, ${KIND_WORDS[w.kind] ?? w.kind}`}>Approve</button>}
                   {!w.gone && <button type="button" className="ds-btn ds-btn--sm rd-btn rd-btn--sm" data-review={w.key} aria-haspopup="dialog" onClick={(e) => openApprovalCard(w.kind, w.request.id, { opener: e.currentTarget, refresh: bump })} aria-label={`Review: ${who}, ${KIND_WORDS[w.kind] ?? w.kind}`}>Review</button>}
@@ -459,9 +470,9 @@ export default function AdminHome({ actions, attention = [] }) {
         </div>
         <div className="rd-hello__actions">{actions}</div>
       </header>
-      <div className="rd-grid rd-grid--top m-stagger">{/* RD2 (addendum 4): Your day's column first, so a phone shows it right under the greeting; rd2.css keeps the desktop's places */}
+      <YourDay userId={userId} tick={tick} strip />{/* POLISH-1 (D14): Your day, a compact strip under the greeting */}
+      <div className="rd-grid rd-grid--top m-stagger">{/* RD2 (addendum 4): the day's column first, so a phone shows it right under the greeting; rd2.css keeps the desktop's places */}
         <div className="rd-col rd-col--day">
-          <YourDay userId={userId} tick={tick} />
           <NotInYet userId={userId} tick={tick} />
         </div>
         <Rhythm userId={userId} tick={tick} />

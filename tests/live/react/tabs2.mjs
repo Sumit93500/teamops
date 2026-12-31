@@ -137,7 +137,7 @@ if (ONLY.includes("M")) {
   await a.t.click(`#open-tabs .otab[data-tab="${PAGES[0]}"] .otab__link`, { button: "right" }); await sleep(a.t, 200);
   const rc = await menuOf(a.t);
   check("M1", "right-click on a tab opens its menu (role menu, \"Tab: <title>\"): Close tab, Close other tabs, Close all tabs; the first focused; on the screen",
-    rc && rc.role === "menu" && /^Tab: /.test(rc.label) && j(rc.items) === j([["Close tab", false], ["Close other tabs", false], ["Close all tabs", false]]) && rc.focus === "tab-menu-close" && rc.inView, j(rc));
+    rc && rc.role === "menu" && /^Tab: /.test(rc.label) && j(rc.items) === j([["Close tab", false], ["Close other tabs", false], ["Close tabs to the right", false] /* POLISH-1 (D21) */, ["Close all tabs", false]]) && rc.focus === "tab-menu-close" && rc.inView, j(rc));
   await a.t.keyboard.press("ArrowDown"); const f1 = await a.t.evaluate(() => document.activeElement?.id);
   await a.t.keyboard.press("End"); const f2 = await a.t.evaluate(() => document.activeElement?.id);
   await a.t.keyboard.press("Escape"); await sleep(a.t, 150);
@@ -160,7 +160,7 @@ if (ONLY.includes("M")) {
   await a.t.click(`#open-tabs .otab[data-tab="${DASH}"] .otab__link`, { button: "right" }); await sleep(a.t, 200);
   const dm = await menuOf(a.t);
   await a.t.keyboard.press("Escape"); await sleep(a.t, 100);
-  check("M5", "on the pinned Dashboard tab Close tab is disabled (the focus on Close other tabs)", dm && j(dm.items) === j([["Close tab", true], ["Close other tabs", false], ["Close all tabs", false]]) && dm.focus === "tab-menu-others", j(dm));
+  check("M5", "on the pinned Dashboard tab Close tab is disabled (the focus on Close other tabs)", dm && j(dm.items) === j([["Close tab", true], ["Close other tabs", false], ["Close tabs to the right", false] /* POLISH-1 (D21) */, ["Close all tabs", false]]) && dm.focus === "tab-menu-others", j(dm));
   // Close other tabs from a tab that isn't shown: that tab is shown, the Dashboard and it stay
   await a.t.click(`#open-tabs .otab[data-tab="${PAGES[2]}"] .otab__link`, { button: "right" }); await sleep(a.t, 200);
   await a.t.click("#tab-menu-others"); await sleep(a.t, 800);

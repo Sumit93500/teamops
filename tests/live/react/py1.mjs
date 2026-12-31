@@ -290,7 +290,7 @@ if (ONLY.includes("S")) {
   await t.emulateMedia({ media: null });
   await go(n, SLIP, "?month=2026-11"); const without = await pages();
   check("S3", "printed: the lines are there, on as many A4 pages as a payslip without them", shown && withLines === without && withLines >= 1, j([withLines, without]));
-  await as(n, "hr"); await n.t.setViewportSize({ width: 1280, height: 900 }); await go(n, USERS); check("S4", "Reset demo data is still there", /Reset demo data/.test(await main(t)));
+  await as(n, "admin"); await n.t.setViewportSize({ width: 1280, height: 900 }); await go(n, "system/settings.html"); check("S4", "Reset demo data is still there (POLISH-1 (D10): in Settings -> Demo tools, Admin; was the Users header)", /Reset demo data/.test(await t.innerText("#demo-tools")));
   await n.ctx.close();
 }
 

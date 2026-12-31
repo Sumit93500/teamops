@@ -2,7 +2,7 @@
 // view. data-more-start / data-more-end on the strip (design/rt3.css draws the fade); the picked tab ([aria-selected="true"], .is-active or a link's aria-current) is
 // scrolled into the strip by its own scrollLeft only, so the page never jumps up or down. A strip that doesn't scroll gets neither attribute.
 // Started once by main.jsx; it watches the page for strips drawn later.
-const SEL = ".tabs, [role=\"tablist\"]";
+const SEL = ".tabs, [role=\"tablist\"]:not(.otabs__list)";   // POLISH-1: the workspace tabs (shell/OpenTabs.jsx, a tablist since D21) scroll in their own strip with their own fade; a mask here clipped the tabs past the list's box, so they could not be clicked
 const wired = new WeakSet();
 
 function edges(strip) {

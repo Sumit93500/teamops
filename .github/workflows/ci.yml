@@ -1,0 +1,62 @@
+# POLISH-1: the fast test set on every push and pull request to main (free GitHub-hosted runner, nothing else).
+# install -> build the React app -> python tools/ci-tests.py (docs/testing.md lists the set and its timing; about 8 to 9 minutes in all)
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            app/package-lock.json
+            tests/package-lock.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the app's packages
+        working-directory: app
+        run: npm ci --no-audit --no-fund
+
+      - name: Install the test packages and Chromium
+        working-directory: tests
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright-core install --with-deps chromium
+
+      - name: Build the React app
+        working-directory: app
+        run: npx vite build
+
+      - name: Run the fast test set
+        env:
+          TZ: Asia/Kolkata
+        run: python tools/ci-tests.py
+
+      - name: Keep the outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-out
+          path: tests/.out/ci/
+          retention-days: 7

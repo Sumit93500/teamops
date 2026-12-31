@@ -1,8 +1,8 @@
 // S1: the desktop sidebar's two widths. Collapsed is the icon rail (64 px, flyouts, labels as chips on hover and focus);
 // expanded (240 px) lists every item with its icon and label under its group's heading. <html data-nav-wide> marks
 // expanded; the CSS reads it only above 820 px (the phone's drawer is unchanged). The person's choice is kept in
-// "officeos:sidebar" ("expanded" | "collapsed"); with no choice, 1280 px and wider opens expanded and narrower collapsed,
-// following the window. index.html's head script applies the same rule before the first paint, so nothing flashes.
+// "officeos:sidebar" ("expanded" | "collapsed"); with no choice it opens as the rail (POLISH-1; before, 1280 px and wider opened
+// expanded), any other stored value is ignored. index.html's head script applies the same rule before the first paint, so nothing flashes.
 // A1: the person's "Sidebar on a computer" preference (data/prefs.js) comes first: expanded or collapsed opens it so on
 // every page; "remember" (the default) is the rule above.
 import { useEffect, useSyncExternalStore } from "react";
@@ -34,8 +34,7 @@ export function wideNow() {
   const pref = readPrefs().sidebar;
   if (pref === "expanded" || pref === "collapsed") return pref === "expanded";
   const choice = storedChoice();
-  if (choice) return choice === "expanded";
-  return window.matchMedia(WIDE_QUERY).matches;
+  return choice === "expanded";   // POLISH-1 (D6): with no choice the desktop opens on the slim rail (was: expanded from 1280 px)
 }
 function apply() {
   document.documentElement.toggleAttribute("data-nav-wide", wideNow());

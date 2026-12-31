@@ -586,6 +586,7 @@ if (ONLY.includes("W")) {
     await b.t.screenshot({ path: path.join(SHOTS, `bell-${w}-${theme}.png`) }); shots++;
     await b.ctx.close();
     const g = await open("admin", "gallery", { width: w, theme });
+    if (w === 412) { await g.t.evaluate(() => document.querySelectorAll('[data-filter-toggle][aria-expanded="false"]').forEach((b) => b.click())); await settle(g.t, 150); }   // POLISH-1 (D11): on a phone the filters fold behind Filters
     await g.t.selectOption(".ds-date-range select", "lastMonth"); await settle(g.t, 150);
     await g.t.locator(".ds-date-range").first().screenshot({ path: path.join(SHOTS, `daterange-${w}-${theme}.png`) }); shots++;
     await g.ctx.close();

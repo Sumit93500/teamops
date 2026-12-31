@@ -289,7 +289,7 @@ if (ONLY.includes("K")) {
   await n.t.focus("#email");
   const order = [];
   for (let i = 0; i < 4; i++) { await n.t.keyboard.press("Tab"); order.push(await n.t.evaluate(() => document.activeElement?.id || document.activeElement?.className || document.activeElement?.textContent)); }
-  check("K1", "sign-in's Tab order: email, password, Show, Forgot password, Sign in", j(order) === j(["password", "pw-control__toggle", "link", "ds-btn ds-btn--primary"]), j(order));
+  check("K1", "sign-in's Tab order: email, password, Show, Forgot password, Sign in", j(order) === j(["password", "pw-control__toggle", "link", "ds-btn ds-btn--primary auth-submit" /* POLISH-1 (D9): the button's paused state is styled by auth-submit */]), j(order));
   await n.ctx.close();
   n = await open("hr", "users/user-profile.html?id=EMP-1105");
   await n.t.focus("#profile-pay details.pf-missing > summary"); await n.t.keyboard.press("Enter"); await settle(n.t, 200);

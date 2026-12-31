@@ -18,6 +18,9 @@
 // the same way the leave module treats "today".
 //
 // The older data/attendance.js (fixed demo constants) is not used by this file.
+// POLISH-1 (F19): the record shapes (data/types.js); comments only
+/** @typedef {import("./types.js").AttendanceRecord} AttendanceRecord */
+/** @typedef {import("./types.js").Result} Result */
 
 import { createCollection, fail } from "./collection.js";
 import { save, load, remove as removeKey } from "../core/storage.js";
@@ -440,6 +443,12 @@ function deriveDay(ctx, user, date) {
 // ---------- reads ----------
 
 // One person's day, or null (unknown or inactive person, or not a real date).
+/**
+ * One person's day.
+ * @param {string} userId
+ * @param {string} date
+ * @returns {AttendanceRecord}
+ */
 export function dayFor(userId, date) {
   const user = getUser(userId);
   if (!isTracked(user) || !isValidDate(date)) return null;
@@ -450,6 +459,10 @@ export function dayFor(userId, date) {
 // A leaver's months are readable up to the one with their last working day
 // (round 11Y), for payroll and payslips; the attendance pages list active
 // people only.
+/**
+ * One person's days in a month.
+ * @returns {AttendanceRecord[]}
+ */
 export function monthFor(userId, year, month) {
   const user = getUser(userId);
   const y = Number(year);
@@ -513,6 +526,13 @@ export function weekFor(userId, date) {
 // One person's days from one date to another (both included, oldest first),
 // reading storage once; at most a year. null for an unknown or inactive person
 // or a date that isn't real; [] when to is before from.
+/**
+ * One person's days from `from` to `to`.
+ * @param {string} userId
+ * @param {string} from
+ * @param {string} to
+ * @returns {AttendanceRecord[]}
+ */
 export function rangeFor(userId, from, to) {
   const user = getUser(userId);
   if (!isTracked(user) || !isValidDate(from) || !isValidDate(to)) return null;
@@ -721,6 +741,10 @@ export function checkInRefusal(userId, mode, more = false) {   // CI2: more
 
 // stamp (round 14, optional): see stampFields().
 // Success: { ok: true, record, day }.
+/**
+ * Checks a person in now (office time); refused outside the shift's window or a second time.
+ * @returns {Result}
+ */
 export function checkIn(userId, mode, stamp, more = false) {   // CI2: more
   const plan = checkInPlan(userId, mode, more);
   if (!plan.ok) return plan;
@@ -760,6 +784,10 @@ export function checkOutRefusal(userId) {
 
 // stamp (round 14, optional): see stampFields().
 // Success: { ok: true, record, day }.
+/**
+ * Checks a person out now.
+ * @returns {Result}
+ */
 export function checkOut(userId, stamp) {
   const plan = checkOutPlan(userId);
   if (!plan.ok) return plan;
@@ -857,6 +885,10 @@ function applyCorrection(request, byUserId) {
 
 // fields: { date, issue, time, reason }. Success: { ok: true, record }.
 // An Admin's own request is approved straight away, as with leave.
+/**
+ * Asks for a day's times to be corrected.
+ * @returns {Result}
+ */
 export function requestRegularization(userId, fields = {}) {
   const user = getUser(userId);
   if (!user) return fail(`No employee with id ${userId}.`);
@@ -923,6 +955,10 @@ export function requestRegularization(userId, fields = {}) {
 // first; if the record or the day has changed so the correction no longer fits
 // (a holiday or approved leave added since it was sent), nothing is decided: it
 // stays pending until the approver rejects it.
+/**
+ * Approves or rejects a correction.
+ * @returns {Result}
+ */
 export function decideRegularization(requestId, deciderUserId, deciderRole, decision, note = "") {
   const request = regularizations.get(requestId);
   if (!request) return fail(`No correction request ${requestId}.`);

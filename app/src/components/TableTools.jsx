@@ -125,7 +125,7 @@ export function ColumnsButton({ list, onToggle, onReset, changed }) {
   return (
     <div className="tx-cols" ref={box}>
       <button type="button" className={`tx-btn tx-btn--columns${changed ? " is-active" : ""}`} data-tx-toggle="" aria-expanded={String(open)} aria-controls={`${uid}-c`}
-        aria-label={`Columns, ${on} of ${list.length} shown`} onClick={() => setOpen((o) => !o)}><Icon d={COLS_ICON} /><span className="tx-btn__label">Columns</span><span className="tx-btn__n" aria-hidden="true">{on}</span></button>
+        aria-label={`Columns ${on}, ${on} of ${list.length} shown`} onClick={() => setOpen((o) => !o)}><Icon d={COLS_ICON} /><span className="tx-btn__label">Columns</span> <span className="tx-btn__n" aria-hidden="true">{on}</span></button>
       {open && (
         <>
           <div className="tx-scrim" aria-hidden="true" onClick={() => setOpen(false)} />

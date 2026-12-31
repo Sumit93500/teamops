@@ -15,7 +15,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { getUser, getAllUsers } from "../../../assets/js/data/store.js";
 import { ROLES, ROLE_KEYS } from "../../../assets/js/config/roles.js";
-import { signInWithPassword, requestReset, checkToken, redeemToken, setFirstPassword, passwordProblems, passwordStrength, sessionAllowed, mustChangePassword, MIN_LENGTH } from "../../../assets/js/data/credentials.js";
+import { signInWithPassword, signInStatus, LOCK_MINUTES, requestReset, checkToken, redeemToken, setFirstPassword, passwordProblems, passwordStrength, sessionAllowed, mustChangePassword, MIN_LENGTH } from "../../../assets/js/data/credentials.js";
 import { signInAs, useSession } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { COMPANY, tabTitle } from "../data/company.js";
@@ -42,6 +42,7 @@ const landingOf = (user) => pageUrl(ROLES[user.role]?.landing ?? "dashboard/empl
 
 // F2: the brand panel beside the card (wide screens only; the card keeps the company's name on a phone or a tablet): the
 // company's mark and name from the company profile, what OfficeOS is for, and three short points. No product's branding but ours.
+const SHIELD = "M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10";   // POLISH-1: the panel's closing promise
 const POINTS = [
   [ICON.clock, "Attendance that adds up", "Check in from the office or home; shifts, late marks and overtime are worked out for you."],
   [ICON.calendar, "Leave without the chase", "Ask in a minute and see your balance; your approver hears straight away."],
@@ -52,13 +53,14 @@ function BrandPanel() {
     <aside className="auth-brand" aria-label={`About ${COMPANY.shortName}`}>
       <div className="auth-brand__name"><CompanyMark className="brand-mark auth-brand__mark" /><span>{COMPANY.name}</span></div>
       <div className="auth-brand__body">
-        <p className="auth-brand__line">People, attendance, leave and pay, in one calm place.</p>
+        <p className="auth-brand__line">{COMPANY.tagline}</p>
         <ul className="auth-brand__points">
           {POINTS.map(([d, head, text]) => (
             <li key={head}><span className="auth-brand__icon"><Icon d={d} /></span><span><strong>{head}</strong><span>{text}</span></span></li>
           ))}
         </ul>
       </div>
+      <p className="auth-brand__foot" id="auth-promise"><Icon d={SHIELD} />{COMPANY.promise}</p>
     </aside>
   );
 }
@@ -93,20 +95,33 @@ function AuthLayout({ title, lead, docTitle, children, after = null, nova = fals
 function Message({ tone = "danger", children, id = "auth-message" }) {
   const ref = useRef(null);
   useEffect(() => { ref.current?.focus(); }, [children]);
+  if (tone === "warning-alert") return <p className="auth-lock__text" id={id} role="alert" tabIndex={-1} ref={ref}>{children}</p>;   // POLISH-1: inside the lock notice
   return <p className={`ds-note ds-note--${tone}`} id={id} role={tone === "danger" ? "alert" : "status"} tabIndex={-1} ref={ref}>{children}</p>;
 }
 
-function PasswordInput({ id, label, value, onChange, autoComplete, error, hint, required = true }) {
+function PasswordInput({ id, label, value, onChange, autoComplete, error, hint, required = true, placeholder = "Your password" }) {
   const [shown, setShown] = useState(false);
+  const [caps, setCaps] = useState(false);   // POLISH-1: a caps-lock warning while it is on
+  const capsOf = (e) => { if (typeof e.getModifierState === "function") setCaps(e.getModifierState("CapsLock")); };
   return (
     <Field id={id} label={label} required={required} error={error} hint={hint}>
       <div className={`ds-control pw-control${error ? " ds-control--invalid" : ""}`}>
-        <input id={id} type={shown ? "text" : "password"} value={value} autoComplete={autoComplete} spellCheck={false} aria-invalid={error ? "true" : undefined}
-          aria-describedby={[hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined} onChange={(e) => onChange(e.target.value)} />
+        <input id={id} type={shown ? "text" : "password"} value={value} autoComplete={autoComplete} spellCheck={false} aria-invalid={error ? "true" : undefined} placeholder={placeholder}
+          aria-describedby={[hint && `${id}-hint`, error && `${id}-error`, caps && `${id}-caps`].filter(Boolean).join(" ") || undefined} onChange={(e) => onChange(e.target.value)}
+          onKeyDown={capsOf} onKeyUp={capsOf} onBlur={() => setCaps(false)} />
         <button type="button" className="pw-control__toggle" aria-pressed={String(shown)} aria-controls={id} onClick={() => setShown(!shown)}>{shown ? "Hide" : "Show"}</button>
       </div>
+      {caps && <p className="pw-caps" id={`${id}-caps`} role="status">Caps Lock is on</p>}
     </Field>
   );
+}
+
+// POLISH-1: "14:59" for a lock's countdown
+const mmss = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+function useTick(on) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { if (!on) return undefined; setNow(Date.now()); const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, [on]);
+  return now;
 }
 
 // New password + confirm, with the meter and the rules. onDone(password) is called with a password that passes.
@@ -129,13 +144,13 @@ function NewPasswordForm({ user, submitLabel, busy, onDone }) {
   };
   return (
     <form noValidate onSubmit={submit}>
-      <PasswordInput id="new-password" label="New password" value={pw} onChange={(v) => { setPw(v); setErrors({}); }} autoComplete="new-password" error={errors.pw} />
+      <PasswordInput id="new-password" label="New password" placeholder={`At least ${MIN_LENGTH} characters`} value={pw} onChange={(v) => { setPw(v); setErrors({}); }} autoComplete="new-password" error={errors.pw} />
       <div className="pw-meter" data-score={pw ? strength.score : 0} id="pw-meter">
         <div className="pw-meter__bars" aria-hidden="true">{[0, 1, 2, 3].map((i) => <span key={i} className="pw-meter__bar" />)}</div>
         <span className="pw-meter__word" aria-live="polite">{`Strength: ${pw ? strength.label : "not started"}`}</span>
       </div>
       <ul className="pw-rules" id="pw-rules" aria-label="Password rules">{rules.map(([text, ok]) => <li key={text} data-ok={ok ? "" : undefined}>{text}{ok ? <span className="visually-hidden"> (done)</span> : null}</li>)}</ul>
-      <PasswordInput id="confirm-password" label="Type it again" value={again} onChange={(v) => { setAgain(v); setErrors({}); }} autoComplete="new-password" error={errors.again} />
+      <PasswordInput id="confirm-password" label="Type it again" placeholder="The same password again" value={again} onChange={(v) => { setAgain(v); setErrors({}); }} autoComplete="new-password" error={errors.again} />
       <button type="submit" className="ds-btn ds-btn--primary" disabled={busy}>{busy ? "Saving…" : submitLabel}</button>
     </form>
   );
@@ -149,16 +164,29 @@ export function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState(params.get("reason") === "disabled" ? "Your sign-in was disabled, so you were signed out. Ask an Admin." : "");
   const [busy, setBusy] = useState(false);
+  const [left, setLeft] = useState(null);   // POLISH-1: attempts left after a wrong password
+  const [lock, setLock] = useState(null);   // POLISH-1: { email, until } while an email is paused
+  const now = useTick(Boolean(lock));
+  const paused = Boolean(lock) && lock.until > now && email.trim().toLowerCase() === lock.email;
+  useEffect(() => { if (lock && lock.until <= now) { setLock(null); setError(""); } }, [lock, now]);
+  const emailRef = useRef(null);
+  useEffect(() => { emailRef.current?.focus(); }, []);   // POLISH-1: the email field takes focus; Enter submits the form
   const [idleNotice] = useState(() => takeIdleNotice());   // QA-FIX2 (#58): "You were signed out after N minutes without activity.", once
   const done = (user, mustChange) => { signInAs(user.role, user.name, user.id); navigate(mustChange ? pageUrl(SET_PASSWORD) : landingOf(user), { replace: true }); };
   const submit = async (e) => {
     e.preventDefault();
     if (!email.trim() || !password) { setError("Enter your work email and your password."); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError("Enter your work email, like name@company.com."); return; }   // F2
-    setBusy(true); setError("");
+    setBusy(true); setError(""); setLeft(null);
     const r = await signInWithPassword(email, password);
     setBusy(false);
-    if (!r.ok) { setError(r.error); setPassword(""); return; }
+    if (!r.ok) {
+      // POLISH-1: one generic line for a wrong email or password, with the attempts left; a lock shows a calm countdown
+      const st = signInStatus(email);
+      if (r.code === "locked" && st.lockedUntil) setLock({ email: email.trim().toLowerCase(), until: st.lockedUntil });
+      if (r.code === "invalid") setLeft(st.attemptsLeft);
+      setError(r.code === "invalid" ? "Email or password is incorrect." : r.error); setPassword(""); return;
+    }
     done(getUser(r.userId), r.mustChange);
   };
   const demo = (key) => {
@@ -177,6 +205,7 @@ export function Login() {
         {demoPeople().map(({ key, label, user }) => (
           <button key={key} type="button" className="auth-demo__role" data-demo-role={key} disabled={(!user && key !== "it") || undefined} onClick={() => demo(key)}
             aria-describedby={user ? undefined : `demo-${key}-none`}>
+            <i className="auth-demo__init" aria-hidden="true">{label[0]}</i>
             <strong>{label}</strong>
             <span id={user ? undefined : `demo-${key}-none`}>{user ? user.name : key === "it" ? `${DEMO_IT_PERSON.name}, added when picked` : "Nobody has this role yet"}</span>
           </button>
@@ -186,15 +215,21 @@ export function Login() {
   );
   return (
     <AuthLayout title="Sign in" lead="Use your work email and password." docTitle="Sign in" after={demoSection} nova>
-      {idleNotice && !error && <p className="ds-note" role="status" id="idle-notice">{idleNotice}</p>}
-      {error && <Message>{error}</Message>}
+      {idleNotice && !error && <p className="ds-note auth-idle" role="status" id="idle-notice"><Icon d={ICON.clock} />{idleNotice}</p>}
+      {error && lock && paused ? (
+        <div className="ds-note ds-note--warning auth-lock" id="auth-lock">
+          <Message tone="warning-alert">{error}</Message>
+          <p className="auth-lock__count" id="auth-lock-count">Try again in <strong>{mmss(lock.until - now)}</strong>. Contact your HR admin if you need in sooner.</p>
+        </div>
+      ) : error ? <Message>{error}</Message> : null}
+      {error && left !== null && !paused && <p className="ds-hint auth-attempts" id="auth-attempts">{left === 1 ? "1 attempt left" : `${left} attempts left`} before a {LOCK_MINUTES}-minute pause.</p>}
       <form noValidate onSubmit={submit} aria-describedby={error ? "auth-message" : undefined} aria-busy={busy ? "true" : undefined}>
         <Field id="email" label="Work email" required>
-          <div className="ds-control"><input id="email" type="email" value={email} autoComplete="username" placeholder="name@company.com" onChange={(e) => setEmail(e.target.value)} /></div>
+          <div className="ds-control"><input id="email" ref={emailRef} type="email" value={email} autoComplete="username" placeholder="name@company.com" onChange={(e) => setEmail(e.target.value)} /></div>
         </Field>
         <PasswordInput id="password" label="Password" value={password} onChange={setPassword} autoComplete="current-password" />
         <div className="auth-row"><span /><Link className="link" to={pageUrl("auth/forgot-password.html")}>Forgot password?</Link></div>
-        <button type="submit" className="ds-btn ds-btn--primary" disabled={busy}>{busy ? <><span className="auth-spinner" aria-hidden="true" />Signing in…</> : "Sign in"}</button>
+        <button type="submit" className="ds-btn ds-btn--primary auth-submit" disabled={busy || paused} data-paused={paused ? "" : undefined}>{busy ? <><span className="auth-spinner" aria-hidden="true" />Signing in…</> : paused ? `Paused · ${mmss(lock.until - now)}` : "Sign in"}</button>
       </form>
     </AuthLayout>
   );
@@ -206,19 +241,24 @@ export function ForgotPassword() {
   const [sent, setSent] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [resendAt, setResendAt] = useState(0);   // POLISH-1: "Resend in 0:30", then Resend link
+  const now = useTick(Boolean(sent) && resendAt > Date.now());
   const submit = async (e) => {
-    e.preventDefault();
+    e?.preventDefault();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError("Enter your work email, like name@company.com."); return; }
     setBusy(true); setError("");
     const r = await requestReset(email);
     setBusy(false);
     setSent(r.message);
+    setResendAt(Date.now() + 30000);
   };
+  const wait = resendAt - Math.max(now, Date.now());
   if (sent) {
     return (
       <AuthLayout title="Check your email" docTitle="Forgot password">
         <Message tone="success" id="reset-sent">{sent}</Message>
         <p className="ds-hint">Email delivery arrives with the backend. In this demo the message goes to the Mail outbox, which an Admin can open.</p>
+        <button type="button" className="ds-btn auth-resend" id="auth-resend" disabled={busy || wait > 0} onClick={() => submit()}>{wait > 0 ? `Resend in ${mmss(wait)}` : "Resend link"}</button>
         <div className="auth-links"><Link className="link" to={pageUrl("auth/login.html")}>Back to sign in</Link><button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" onClick={() => { setSent(""); setEmail(""); }}>Use another email</button></div>
       </AuthLayout>
     );
@@ -256,7 +296,7 @@ function LinkPage({ token, kindWanted }) {
     return (
       <AuthLayout title={heading} docTitle={title}>
         <Message id="link-problem">{state.error.startsWith(`${heading}.`) ? state.error.slice(heading.length + 1).trim() : state.error}</Message>
-        <div className="auth-links auth-links--start"><Link className="ds-btn ds-btn--primary" to={pageUrl("auth/forgot-password.html")}>Ask for a new link</Link><Link className="link" to={pageUrl("auth/login.html")}>Back to sign in</Link></div>
+        <div className="auth-links auth-links--start"><Link className="ds-btn ds-btn--primary" to={pageUrl("auth/forgot-password.html")}>Request a new link</Link><Link className="link" to={pageUrl("auth/login.html")}>Back to sign in</Link></div>
       </AuthLayout>
     );
   }
@@ -293,7 +333,7 @@ export function ResetPassword() {
     return (
       <AuthLayout title="This link isn't valid" docTitle="Reset password">
         <Message id="link-problem">This page opens from the link in a reset email. Ask for a new one.</Message>
-        <div className="auth-links auth-links--start"><Link className="ds-btn ds-btn--primary" to={pageUrl("auth/forgot-password.html")}>Ask for a new link</Link><Link className="link" to={pageUrl("auth/login.html")}>Back to sign in</Link></div>
+        <div className="auth-links auth-links--start"><Link className="ds-btn ds-btn--primary" to={pageUrl("auth/forgot-password.html")}>Request a new link</Link><Link className="link" to={pageUrl("auth/login.html")}>Back to sign in</Link></div>
       </AuthLayout>
     );
   }

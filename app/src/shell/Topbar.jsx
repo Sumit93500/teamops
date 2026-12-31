@@ -180,7 +180,7 @@ export default function Topbar({ title, back, drawerOpen, toggleDrawer, toggleRe
         <Bell />
         <div className={menuClass("account")}>
           <button type="button" aria-label="Account menu" aria-expanded={String(menu === "account")} ref={triggers.account} onClick={toggle("account")}>
-            <SelfAvatar cls="avatar" label={label ?? ""} initials={initialsFrom(label)} />
+            <SelfAvatar cls="avatar" label={label ?? ""} initials={initialsFrom(label)} textless />{/* POLISH-1 (D16): initials drawn by CSS, so the button's name is its label (axe) */}
           </button>
           <div className="dropdown__menu">
             <Link className="dropdown__item" to={pageUrl("account/my-profile.html")}>

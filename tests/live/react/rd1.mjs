@@ -386,20 +386,21 @@ const ADMIN_HOME = "dashboard/admin.html";
   await shot(a, "sidebar-light-full");
   check("B11a", "sidebar: 252 px wide", s1.w === 252, s1.w);
   s1.links = RD2FIX(s1.links);   // RD2-fix
+  for (const v of Object.values(FROZEN)) v.links = v.links.filter((l) => !["/pages/users/departments.html", "/pages/access/designations.html"].includes(l));   // POLISH-1 (D7): Masters shows only the hub; Departments and Designations open from it
   check("B11b", "sidebar: the groups in RT3's order and exactly the pages RT3 froze for the Admin", j(s1.groups) === j(FROZEN.admin.groups) && j(s1.links) === j([...FROZEN.admin.links].sort()), j({ g: s1.groups, extra: s1.links.filter((l) => !FROZEN.admin.links.includes(l)), missing: FROZEN.admin.links.filter((l) => !s1.links.includes(l)) }));
   check("B11c", "sidebar: the only badge is Approvals' waiting count; the first item is the home page, current here (no Recent list on a computer: that is the phone's More sheet)", j(s1.counts) === j(["approvals"]) && s1.first.active && !s1.first.recent, j(s1));
   await a.t.click("#sidebar-toggle"); await sleep(a.t, 500);
   const s2 = await side();
   const per = await a.t.evaluate(() => ({ mine: localStorage.getItem("officeos:sidebar:EMP-1001"), html: document.documentElement.hasAttribute("data-nav-wide") }));
-  const item = a.t.locator('#sidebar a.nav__item[data-label="Payroll run"]');
-  await item.hover(); await sleep(a.t, 250);
+  const item = a.t.locator("#rail-btn-pay");   // POLISH-1 (D6): the rail is a button per section (its pages in a flyout); was the Payroll run item
+  await item.hover(); await sleep(a.t, 80);   // the chip shows at once; the flyout waits for a rest
   const chip = await item.evaluate((e) => getComputedStyle(e, "::before").content);
-  const dot = await a.t.evaluate(() => { const c = document.querySelector("#sidebar [data-count-waiting] .nav__count"); const s = c && getComputedStyle(c); return s ? { w: s.width, bg: s.backgroundColor } : null; });
+  const dot = await a.t.evaluate(() => { const c = document.querySelector("#sidebar .rail__dot") /* POLISH-1 (D6): the rail's dot; was [data-count-waiting] .nav__count */; const s = c && getComputedStyle(c); return s ? { w: s.width, bg: s.backgroundColor } : null; });
   await shot(a, "sidebar-light-rail");
   await a.t.keyboard.press("Escape"); await sleep(a.t, 200);
   const chip2 = await item.evaluate((e) => getComputedStyle(e, "::before").content);
   check("B11d", "rail: 76 px, kept per person (officeos:sidebar:<id>)", s2.w === 76 && /collapsed/.test(per.mine ?? "") && !per.html, j({ w: s2.w, per }));
-  check("B11e", "rail: the label beside the icon on hover; Esc hides it; Approvals' count is a dot", chip === '"Payroll run"' && (chip2 === "none" || chip2 === "normal") && dot && dot.w === "9px", j({ chip, chip2, dot }));
+  check("B11e", "rail: the label beside the icon on hover; Esc hides it; Approvals' count is a dot", chip === '"Pay"' /* POLISH-1 (D6) */ && (chip2 === "none" || chip2 === "normal") && dot && dot.w === "9px", j({ chip, chip2, dot }));
   await go(a, ADMIN_HOME, 800);
   check("B11f", "rail: still collapsed after a reload", (await side()).w === 76);
   await a.ctx.close();

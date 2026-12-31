@@ -7,6 +7,7 @@ import { Segmented } from "../components/Controls.jsx";
 import { exportFile, mayExportSensitive, exportContents } from "../../../assets/js/data/export.js";
 import { bump } from "../data/bus.js";
 import "../design/impex.css";
+import DateInput from "./DateInput.jsx";   // POLISH-1 (D13): the one date field
 
 // Saves a file the page made (a Blob and a temporary link): CSV text (its BOM included) or xlsx bytes.
 export function downloadFile({ name, mime, text, bytes }) {
@@ -84,8 +85,8 @@ export function ExportDialog({ open, onClose, module, userId, matching, total, f
           <fieldset className="ix-fieldset" id="export-dates">
             <legend>Dates</legend>
             <div className="ix-dates">
-              <label className="ix-date"><span>From</span><input type="date" className="ds-input" id="export-from" value={dates.from} max={dates.to || undefined} onChange={(e) => setDates((d) => ({ ...d, from: e.target.value }))} /></label>
-              <label className="ix-date"><span>To</span><input type="date" className="ds-input" id="export-to" value={dates.to} min={dates.from || undefined} onChange={(e) => setDates((d) => ({ ...d, to: e.target.value }))} /></label>
+              <label className="ix-date"><span>From</span><DateInput type="date" className="ds-input" id="export-from" value={dates.from} max={dates.to || undefined} onChange={(e) => setDates((d) => ({ ...d, from: e.target.value }))} /></label>
+              <label className="ix-date"><span>To</span><DateInput type="date" className="ds-input" id="export-to" value={dates.to} min={dates.from || undefined} onChange={(e) => setDates((d) => ({ ...d, to: e.target.value }))} /></label>
             </div>
             <small className="ix-sub">{range.max}</small>
           </fieldset>

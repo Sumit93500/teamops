@@ -14,6 +14,9 @@
 //     another fresh copy.
 //   - Read functions return deep copies too, so a page that edits the object
 //     it was given changes nothing until it calls a write function.
+// POLISH-1 (F19): the record shapes (data/types.js); comments only
+/** @typedef {import("./types.js").Employee} Employee */
+/** @typedef {import("./types.js").Result} Result */
 
 import { save, load, remove } from "../core/storage.js";
 import { USERS, DEPARTMENTS, DESIGNATIONS, PROFILE_DETAILS, MANAGER_OF } from "./users.js";
@@ -510,10 +513,19 @@ function reactivationProblem(record) {
 
 // ---------- reads (always deep copies) ----------
 
+/**
+ * Everyone on the employee list (inactive people included).
+ * @returns {Employee[]}
+ */
 export function getAllUsers() {
   return copy(loadUsers().records).map(asLeaver);
 }
 
+/**
+ * One person by id.
+ * @param {string} id
+ * @returns {Employee|null}
+ */
 export function getUser(id) {
   const user = loadUsers().records.find((u) => u.id === id);
   return user ? asLeaver(copy(user)) : null;
@@ -540,6 +552,10 @@ export function getDepartment(code) {
   return dept ? copy(dept) : null;
 }
 
+/**
+ * The id the next person added will get.
+ * @returns {string}
+ */
 export function peekNextId() {
   return formatId(loadUsers().nextIdNum);
 }
@@ -591,6 +607,12 @@ function jobExtrasProblem(record, changes) {
   return null;
 }
 
+/**
+ * Adds a person (the next EMP- id). Checks the actor's permission.
+ * @param {string} actorUserId
+ * @param {Partial<Employee>} fields
+ * @returns {Result} { ok: true, user } or { ok: false, error, field }
+ */
 export function addUser(actorUserId, fields = {}) {
   const actor = actorWith(actorUserId, "users:create");
   if (!actor) return fail("You can't add employees.");
@@ -644,6 +666,13 @@ export function addUser(actorUserId, fields = {}) {
   return saved;
 }
 
+/**
+ * Changes a person's record.
+ * @param {string} actorUserId
+ * @param {string} id
+ * @param {Partial<Employee>} changes
+ * @returns {Result}
+ */
 export function updateUser(actorUserId, id, changes = {}) {
   const actor = actorWith(actorUserId, "users:edit");
   if (!actor) return fail("You can't edit employees.");
@@ -793,6 +822,13 @@ function changeUser(actor, id, changes = {}) {
 }
 
 // lastDay: their last working day ("YYYY-MM-DD"), required (round 11Y).
+/**
+ * Marks a person inactive from their last day.
+ * @param {string} actorUserId
+ * @param {string} id
+ * @param {string} lastDay
+ * @returns {Result}
+ */
 export function deactivateUser(actorUserId, id, lastDay) {
   const actor = actorWith(actorUserId, "users:deactivate");
   if (!actor) return fail("You can't deactivate employees.");
@@ -802,6 +838,12 @@ export function deactivateUser(actorUserId, id, lastDay) {
   return changeUser(actor, id, { status: "inactive", dateOfLeaving: lastDay ?? "" });
 }
 
+/**
+ * Brings an inactive person back.
+ * @param {string} actorUserId
+ * @param {string} id
+ * @returns {Result}
+ */
 export function reactivateUser(actorUserId, id) {
   const actor = actorWith(actorUserId, "users:deactivate");
   if (!actor) return fail("You can't reactivate employees.");
@@ -868,6 +910,12 @@ export function deleteProblem(actorUserId, id) {
 
 // Deletes the person, keeping their name (round 13J). -> { ok: true, record }
 // or a fail() with deleteProblem()'s reason.
+/**
+ * Deletes a person who has no records that must be kept.
+ * @param {string} actorUserId
+ * @param {string} id
+ * @returns {Result}
+ */
 export function deleteUser(actorUserId, id) {
   const problem = deleteProblem(actorUserId, id);
   if (problem) return fail(problem);

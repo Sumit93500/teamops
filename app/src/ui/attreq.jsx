@@ -25,6 +25,7 @@ import { ICONS } from "../../../assets/js/ui/icons.js";
 import { sessionChoices } from "../ui/sessionsList.js";   // CI2: which check-in a fix is for
 import { StatusPill } from "../components/StatusPill.jsx";
 import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
+import DateInput from "./DateInput.jsx";   // POLISH-1 (D13): the one date field
 
 const fieldError = (error, field, id) => (error?.field === field ? <span className="form-error" id={`${id}-error`}>{error.message}</span> : null);
 const described = (error, field, id) => (error?.field === field ? `${id}-error` : undefined);
@@ -58,7 +59,7 @@ export function DayFixDialog({ open, onClose, initial = {} }) {
         <div className="form"><div className="form-grid">
           <div className="form-field">
             <label className="form-label form-label--required" htmlFor="fix-date">Date</label>
-            <input className="input" id="fix-date" type="date" min={minDate} max={today} value={f.date} onChange={set("date")} aria-describedby={described(error, "date", "fix-date") ?? (ctx ? "fix-shift" : undefined)} />
+            <DateInput className="input" id="fix-date" type="date" min={minDate} max={today} value={f.date} onChange={set("date")} aria-describedby={described(error, "date", "fix-date") ?? (ctx ? "fix-shift" : undefined)} />
             {ctx && <span className="form-hint" id="fix-shift">{`Your shift that day: ${ctx.shiftName}, ${clockWords(ctx.start)} to ${clockWords(ctx.end)}${ctx.crossesMidnight ? " (next morning)" : ""}`}</span>}
             {fieldError(error, "date", "fix-date")}
           </div>
@@ -137,7 +138,7 @@ export function ShiftChangeDialog({ open, onClose }) {
           </div>
           <div className="form-field">
             <label className="form-label form-label--required" htmlFor="sc-date">Date</label>
-            <input className="input" id="sc-date" type="date" min={first} value={f.date} onChange={set("date")} aria-describedby={described(error, "date", "sc-date") ?? (mine ? "sc-now" : undefined)} />
+            <DateInput className="input" id="sc-date" type="date" min={first} value={f.date} onChange={set("date")} aria-describedby={described(error, "date", "sc-date") ?? (mine ? "sc-now" : undefined)} />
             {mine && <span className="form-hint" id="sc-now">{`You're on ${mine.name} that day, ${clockWords(mine.start)} to ${clockWords(mine.end)}.`}</span>}
             {fieldError(error, "date", "sc-date")}
           </div>

@@ -61,7 +61,7 @@ const j = JSON.stringify;
 const errs = [];
 const NOW = "2026-11-16T10:00:00+05:30";
 const DEMO = "Northwind@2026";
-const INVALID = "That email and password don't match. Check them and try again.";
+const INVALID = "Email or password is incorrect.";   // POLISH-1 (D9a): one generic line on the page, the attempts left under it
 const LOCKED_RE = /^Too many attempts\. Try again after \d\d:\d\d, or ask your administrator to unlock your account\.$/;   // F2: the words carry the time
 const RESET_SENT = "If an account uses that email, a link to reset its password is on its way. The link works once, for 60 minutes.";
 const secrets = new Set();
@@ -131,8 +131,10 @@ if (ONLY.includes("L")) {
   await signOut(t);
   for (let i = 0; i < 5; i++) await signIn(t, "kabir.shah@northwind.com", `nope-${i}`);
   const locked = await text(t, "#auth-message");
-  await signIn(t, "kabir.shah@northwind.com", DEMO);
-  check("L6", "5 wrong tries lock; then even the right password is refused with the same words", LOCKED_RE.test(locked ?? "") && (await text(t, "#auth-message")) === locked && path_(t).endsWith("auth/login.html"), locked);
+  // POLISH-1 (D9b): a lock now pauses the button for that email, with a countdown and "Contact your HR admin"
+  await t.fill("#password", DEMO);
+  const pausedBtn = await t.evaluate(() => { const b = document.querySelector('form button[type="submit"]'); return { dis: b.disabled, text: b.textContent, count: document.getElementById("auth-lock-count")?.textContent ?? "" }; });
+  check("L6", "5 wrong tries lock; the button is paused with a countdown, the same words stay", LOCKED_RE.test(locked ?? "") && (await text(t, "#auth-message")) === locked && pausedBtn.dis && /^Paused · \d+:\d\d$/.test(pausedBtn.text) && /Contact your HR admin/.test(pausedBtn.count) && path_(t).endsWith("auth/login.html"), j([locked, pausedBtn]));
   await n.ctx.clock.setFixedTime(new Date("2026-11-16T10:16:00+05:30"));
   await signIn(t, "kabir.shah@northwind.com", DEMO);
   check("L7", "16 minutes later the lock is over: Kabir signs in", path_(t).endsWith("dashboard/finance.html"), path_(t));
@@ -232,12 +234,12 @@ if (ONLY.includes("F")) {
   const priyaLink = priyaFresh;
   await n.ctx.clock.setFixedTime(new Date("2026-11-16T11:01:00+05:30"));
   await t.goto(priyaLink); await settle(t, 900);
-  check("F7", "61 minutes later Priya's link: 'This link has expired', with Ask for a new link", (await text(t, "h1")) === "This link has expired" && /^Ask for a new one\.$/.test(await text(t, "#link-problem")) /* F2b: the heading says it; the box no longer repeats it */ && (await text(t, "a.ds-btn--primary")) === "Ask for a new link");
+  check("F7", "61 minutes later Priya's link: 'This link has expired', with Ask for a new link", (await text(t, "h1")) === "This link has expired" && /^Ask for a new one\.$/.test(await text(t, "#link-problem")) /* F2b: the heading says it; the box no longer repeats it */ && (await text(t, "a.ds-btn--primary")) === "Request a new link");
   const tampered = priyaLink.slice(0, -2) + (priyaLink.endsWith("AA") ? "BB" : "AA");
   await t.goto(tampered); await settle(t, 900);
   check("F8", "a tampered token: 'This link isn't valid'", (await text(t, "h1")) === "This link isn't valid");
   await t.goto(N + "/pages/auth/reset-password.html"); await settle(t, 600);
-  check("F9", "no token at all: 'This link isn't valid', with Ask for a new link", (await text(t, "h1")) === "This link isn't valid" && (await text(t, "a.ds-btn--primary")) === "Ask for a new link");
+  check("F9", "no token at all: 'This link isn't valid', with Ask for a new link", (await text(t, "h1")) === "This link isn't valid" && (await text(t, "a.ds-btn--primary")) === "Request a new link");   // POLISH-1: "Request a new link"
   await t.goto(arjunLink); await settle(t, 900);
   check("F10", "Arjun's used link: 'already used'", (await text(t, "h1")) === "This link was already used");
   await n.ctx.close();
@@ -427,7 +429,7 @@ if (ONLY.includes("K")) {
   console.log("\n--- K. Keyboard ---");
   const n = await open(null, "auth/login.html");
   const t = n.t;
-  await t.keyboard.press("Tab");
+  if ((await t.evaluate(() => document.activeElement?.id)) !== "email") await t.keyboard.press("Tab");   // POLISH-1 (D9): the email field has the focus on load
   let guard = 0;
   while (guard++ < 6 && (await t.evaluate(() => document.activeElement?.id)) !== "email") await t.keyboard.press("Tab");
   await t.keyboard.type("arjun.kapoor@northwind.com"); await t.keyboard.press("Tab"); await t.keyboard.type(DEMO);

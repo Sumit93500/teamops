@@ -10,12 +10,14 @@ import "../design/files.css";
 const initialsOf = (name) => (name ? String(name).split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase() : "");
 
 // cls: the avatar classes the spot used before; initials: the spot's own initials when it had them.
-export function Avatar({ userId, name, cls = "ds-avatar", label, initials: given }) {
+// POLISH-1 (D16): textless draws the initials from data-initials in CSS (no text node), for a button named by its own label
+export function Avatar({ userId, name, cls = "ds-avatar", label, initials: given, textless = false }) {
   const { userId: me } = useSession();
   const meta = useData(() => (userId ? listFilesFor(me, { type: "user", id: userId })[0] ?? null : null), [me, userId]);
   const f = useFileUrl(me, meta?.id ?? null);
   const initials = given ?? initialsOf(name ?? nameOf(userId));
   if (f.state === "ok") return <span className={`${cls} avatar-photo`} aria-hidden={label ? undefined : "true"} title={label}><img src={f.url} alt={label ?? ""} /></span>;
+  if (textless) return <span className={cls} aria-hidden="true" title={label} data-initials={initials} />;
   return <span className={cls} aria-hidden={label ? undefined : "true"} title={label}>{initials}</span>;
 }
 

@@ -170,8 +170,8 @@ if (ONLY.includes("L")) {
     const x = await pair(who, "users/users-list.html");
     // I1 (behaviour): the app's header also has Import (import:employees: HR, Admin), before Export; read past on the app's side, and checked there
     const hn = await head(x.n.t);
-    check(`L1.${who}.import`, `${who}: the app's header has Import before Export (I1)`, j(hn.actions) === j(["Reset demo data", "Import", "Export", "Add employee"]), j(hn.actions));
-    same(`L1.${who}`, `${who}: heading, subtitle, actions shown (Reset demo data, Export, Add employee)`, await head(x.o.t), { ...hn, actions: hn.actions.filter((a) => a !== "Import") });
+    check(`L1.${who}.import`, `${who}: the app's header has Import before Export (I1)`, j(hn.actions) === j(["Import", "Export", "Add employee"]) /* POLISH-1 (D10): Reset demo data moved to Settings -> Demo tools */, j(hn.actions));
+    same(`L1.${who}`, `${who}: heading, subtitle, actions shown (Reset demo data, Export, Add employee)`, { ...(await head(x.o.t)), actions: (await head(x.o.t)).actions.filter((a) => a !== "Reset demo data") } /* POLISH-1 (D10) */, { ...hn, actions: hn.actions.filter((a) => a !== "Import") });
     same(`L2.${who}`, `${who}: tabs with counts, the table (every cell), Edit links, profile links, the filters' options`, await read(x.o.t), await read(x.n.t));
     const steps = async (t) => {
       const out = [];
@@ -203,7 +203,8 @@ if (ONLY.includes("L")) {
     check("L5", "Export: the same people in the same order (I1: the app's file is the shared export, employees-<date>.csv, with the BOM)", j(ids(of[1])) === j(ids(nf[1])) && /^users-\d{4}-\d{2}-\d{2}\.csv$/.test(of[0]) && /^employees-\d{4}-\d{2}-\d{2}\.csv$/.test(nf[0]) && nf[1].startsWith("\uFEFFEmployee ID,"), j([of[0], nf[0], ids(of[1]).length, ids(nf[1]).length]));
     const askReset = async (x2) => { await x2.t.click('main button:has-text("Reset demo data")'); return asked(x2, false); };
     // PY2 (behaviour; every store goes, so the question says so; it was the old site's list of stores)
-    const [q6, n6] = [await askReset(x.o), await askReset(x.n)], said6 = JSON.stringify(n6);
+    const q6 = await askReset(x.o); await x.n.t.goto(new URL("/pages/system/settings.html", x.n.t.url()).href); await x.n.t.waitForLoadState("load"); await settle(x.n.t, 300);
+    const n6 = await x.n.t.innerText("#demo-tools"), said6 = JSON.stringify(n6);   // POLISH-1 (D10): the app's Reset is Settings -> Demo tools behind a typed RESET; its note says the same
     check("L6", "Reset demo data asks first, and says everything goes (answered no: nothing reset)", JSON.stringify(q6).includes("This discards every change") && said6.includes("This discards everything added or changed in this browser") && said6.includes("You stay signed in"), said6.slice(0, 400));
     await x.close();
   }
