@@ -11,6 +11,7 @@ import { useToast } from "./Toast.jsx";
 import { FilePicker } from "./files.jsx";
 import { downloadFile } from "./impex.jsx";
 import "../design/hd1.css";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 export const STATE_TONE = { assigned: "info", "in-progress": "warning", submitted: "info", done: "success", lapsed: "danger" };
 export const statePill = (i) => (i.overdue ? <Pill tone="danger">Overdue</Pill> : <Pill tone={STATE_TONE[i.state]}>{LEARNING_STATE[i.state]}</Pill>);
@@ -56,7 +57,7 @@ export function TrainingRecord({ userId, id = "training-record", title = "Traini
           <span className="ox-row__text"><strong>{r.title}</strong><small>{`Finished ${formatDay(r.completedOn, true)}${r.validUntil ? `, valid until ${formatDay(r.validUntil, true)}` : ""}`}</small></span>
           <span className="ox-row__actions">{r.lapsed && <Pill tone="danger">Lapsed</Pill>}{r.certificate && <button type="button" className="ds-btn ds-btn--sm" aria-label={`Certificate for ${r.title}`} onClick={() => get(r.id)}>Certificate</button>}</span>
         </li>
-      ))}</ul> : <p className="ds-hint">No finished course yet.</p>}
+      ))}</ul> : <EmptyLine className="ds-hint">No finished course yet.</EmptyLine>}
     </Card>
   );
 }

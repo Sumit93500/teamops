@@ -23,6 +23,7 @@ import Modal from "../components/Modal.jsx";
 import { useToast } from "../ui/Toast.jsx";
 import { LetterPaper, LetterDialog, usePrintLetter } from "../ui/corehr.jsx";
 import "../design/corehr.css";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const issuedOn = (iso) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
@@ -260,7 +261,7 @@ function Content() {
       <div className="ds-stack">
         <Card id="letters-issued" title="Letters issued" meta={d.letters.length ? String(d.letters.length) : "None yet"}>
           {d.letters.length ? <Table bare columns={letterCols} rows={d.letters} rowKey={(l) => l.id} tableId="letters-table" />
-            : <p className="ds-hint" id="letters-none">No letters issued yet. Issue a letter: choose a person and a template, check the preview, then print it or save it as a PDF.</p>}
+            : <EmptyLine className="ds-hint" id="letters-none">No letters issued yet. Issue a letter: choose a person and a template, check the preview, then print it or save it as a PDF.</EmptyLine>}
         </Card>
         <Card id="letter-templates" title="Templates" meta={`${d.templates.filter((t) => t.active).length} on`}>
           <Table bare columns={tplCols} rows={d.templates} rowKey={(t) => t.id} tableId="templates-table" />

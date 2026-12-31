@@ -19,6 +19,7 @@ import { useToast } from "../ui/Toast.jsx";
 import { dayOf, plural } from "../ui/performance.jsx";
 import { RECOGNITION, PERFORMANCE, pageUrl } from "../routes.js";
 import "../design/en1.css";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const monthWords = (m) => new Date(`${m}-01T12:00:00`).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 const Praise = ({ f, i, mine }) => (
@@ -40,7 +41,7 @@ function Wall() {
   return (
     <>
       <Card id="most-appreciated" title="Most appreciated" meta={monthWords(month || d.current)}>
-        {!d.top.length ? <p className="ds-hint">No public praise in this month yet.</p> : <ol className="en-top">{d.top.slice(0, TOP).map((p) => <li key={p.id} data-top={p.id}><b>{p.count}</b><span>{p.name}</span></li>)}</ol>}
+        {!d.top.length ? <EmptyLine className="ds-hint">No public praise in this month yet.</EmptyLine> : <ol className="en-top">{d.top.slice(0, TOP).map((p) => <li key={p.id} data-top={p.id}><b>{p.count}</b><span>{p.name}</span></li>)}</ol>}
       </Card>
       <Card id="wall" title="The wall" actions={<Link className="ds-btn ds-btn--primary ds-btn--sm" id="give-praise" to={`${pageUrl(PERFORMANCE)}?section=feedback`}>Give praise</Link>}>
         <div className="en-filters">

@@ -270,7 +270,7 @@ if (ONLY.includes("D")) {
   check("D2", "Download gives the file as it was added", dl.suggestedFilename() === "handbook.pdf" && fs.statSync(await dl.path()).size === 60000);
   await clip(n.t, `[data-ack="${I.D1}"]`);
   check("D3", "I have read and understood: recorded for version 1, the button goes, the date shows", (await store(n.t, "doc-acknowledgements")).list.filter((a) => a.userId === ARJUN && a.version === 1).length === 1 && (await n.t.locator("[data-ack]").count()) === 0 && /Acknowledged 11 Dec 2026/.test(await main(n.t)));
-  const tabs = await texts(n.t, "[role=tab]"); await go(n, DOCS, "?tab=manage");
+  const tabs = await texts(n.t, "#main [role=tab]"); await go(n, DOCS, "?tab=manage");
   check("D4", "no Manage tab for an employee, even by the address", !tabs.includes("Manage") && (await n.t.locator("#manage-docs").count()) === 0);
   await go(n, DOCS, `?tab=mine&person=${SNEHA}`);
   check("D5", "a colleague's documents by the address: not shown", !/Passport/.test(await main(n.t)) && /aren't yours/.test(await main(n.t)));
@@ -347,7 +347,7 @@ if (ONLY.includes("B")) {
   check("B5", "and it goes to My onboarding", where(n.t) === MINE);
   await n.ctx.close();
   n = await make("mgr"); await go(n, INBOX);
-  const rows = await texts(n.t, '[data-type="task"]'), wait = await n.t.locator(".stat").first().innerText(), tabs = await texts(n.t, "[role=tab]");
+  const rows = await texts(n.t, '[data-type="task"]'), wait = await n.t.locator(".stat").first().innerText(), tabs = await texts(n.t, "#main [role=tab]");
   check("B6", "the manager's inbox: their three checklist tasks with Open, counted once in the stat and the tab", rows.length === 3 && rows.every((r) => /Open$/.test(r)) && wait.replace(/\D/g, "") === tabs[0].replace(/\D/g, ""), j([rows, wait, tabs[0]]));
   await n.ctx.close();
 }

@@ -17,6 +17,7 @@ import { useToast } from "./Toast.jsx";
 import { day, plural } from "./performance.jsx";
 import "../design/perf.css";
 import "../design/en1.css";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const TONE = { draft: "", scheduled: "info", open: "success", closed: "" };
 const DOM = { draft: "neutral", scheduled: "approvals", open: "money", closed: "neutral" };
@@ -172,7 +173,7 @@ function Result({ r, was, surveyId }) {
     <section className="ds-stack" data-result={r.id}><h3 className="perf-h3">{r.text}</h3>
       {r.few ? <div className="en-protect" data-few={r.id}><strong>Not enough answers to protect privacy</strong></div> : <>
         <p className="en-meta">{[measure(r), `${r.answers} answers`, was && `was ${was.was} last time`].filter(Boolean).join(", ")}</p>
-        {r.type === "text" ? (!r.comments.length ? <p className="ds-hint">No comments to show.</p> : <ul className="en-quotes">{r.comments.map((c, i) => <li key={i}><span>{c}</span><button type="button" className="ds-btn ds-btn--sm" data-hide={r.id} onClick={() => { const x = hideComment(userId, surveyId, r.id, c); if (!x.ok) return toast(x.error, "danger"); bump(); toast("Comment hidden.", "success"); }}>Hide</button></li>)}</ul>) : <>
+        {r.type === "text" ? (!r.comments.length ? <EmptyLine className="ds-hint">No comments to show.</EmptyLine> : <ul className="en-quotes">{r.comments.map((c, i) => <li key={i}><span>{c}</span><button type="button" className="ds-btn ds-btn--sm" data-hide={r.id} onClick={() => { const x = hideComment(userId, surveyId, r.id, c); if (!x.ok) return toast(x.error, "danger"); bump(); toast("Comment hidden.", "success"); }}>Hide</button></li>)}</ul>) : <>
           {r.type === "enps" && <Gauge {...r} />}
           <div className="en-chart"><Bars counts={r.counts} label={r.text} wide={r.type === "single" || r.type === "multi"} /><CountTable counts={r.counts} total={r.answers} head={r.type === "rating" ? "Rating" : r.type === "enps" ? "Score" : "Choice"} /></div></>}
       </>}

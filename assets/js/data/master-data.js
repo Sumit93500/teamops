@@ -53,7 +53,7 @@ const PEOPLE = "users/users-list.html";
 
 export const CODE_RULE = /^[A-Z0-9][A-Z0-9-]{1,11}$/;
 export const LABEL_MAX = 60, DESC_MAX = 200, LEVEL = { min: 1, max: 30 }, BAND_MAX = 100000000;
-export const FIXED_NOTE = "Built in: records keep this word as it is, so it can't be renamed here.";
+export const FIXED_NOTE = "This list comes with the app, so its names can't be changed here.";
 export const NEW_LISTS = { grades: { key: "md-grades", prefix: "GR-", word: "grade" }, "cost-centres": { key: "md-cost-centres", prefix: "CC-", word: "cost centre" } };
 const DG_KEY = "md-designation-grades";
 
@@ -120,8 +120,8 @@ export const listLabel = (list) => STORED[list] ?? FIXED[list]?.label ?? null;
 const GROUPS = { departments: "people", designations: "people", grades: "people", offices: "company", "cost-centres": "company" };
 const groupOf = (list) => GROUPS[list] ?? FIXED[list]?.group ?? "company";
 const HOW = {
-  departments: "Stored; records keep the department code. Extra fields are added here.", designations: "Fixed in the app (records keep the title). The grade link is stored here.",
-  grades: "New here. Nothing refers to a grade except a designation's link.", offices: "Stored on the Offices page; edited there and here, never copied.", "cost-centres": "New here.",
+  departments: "Add a department, or change its name, head, parent and cost centre. Its code stays the same.", designations: "The job titles are built in. Choose the grade each one belongs to.",
+  grades: "Add the levels you use, then link each designation to one.", offices: "The same offices as on the Offices page: a change in either place shows in both.", "cost-centres": "Add the cost centres your accounts use, then choose one for each department.",
 };
 const howOf = (list) => HOW[list] ?? FIXED_NOTE;
 

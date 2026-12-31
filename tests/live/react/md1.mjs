@@ -240,16 +240,16 @@ if (ONLY.includes("Q")) {
   console.log("\n--- Q. Data quality ---");
   const n = await make("hr"), t = n.t;
   await go(n, PAGE);
-  const tabs = await texts(t, '[role="tab"]');
+  const tabs = await texts(t, '#main [role="tab"]');
   check("Q1", "HR has Lists and Data quality, no Seed pack", j(tabs) === j(["Lists", "Data quality"]), j(tabs));
-  await t.getByRole("tab", { name: "Data quality" }).click(); await sleep(t, 400);
+  await t.locator("#main").getByRole("tab", { name: "Data quality" }).click(); await sleep(t, 400);
   const lines = await t.evaluate(() => [...document.querySelectorAll(".md-q")].map((q) => [q.dataset.q, q.dataset.count]));
   // QA-FIX2 (#53, behaviour): 8 more lines, the stored values the form and the import now refuse (was 14)
   check("Q2", "22 lines, each with a count, how to fix it and a link", lines.length === 22 && (await t.locator(".md-q a").count()) === 22, j(lines));
   check("Q3", "it says it is worked out now and changes nothing, and keeps no timestamp", /Nothing here changes any data/.test(await main(t)) && !/last run|checked at/i.test(await main(t)));
   await SHOT(t, "Q-quality-1280-light");
   const before = j(await t.evaluate(() => ({ ...localStorage })));
-  await t.getByRole("tab", { name: "Lists" }).click(); await t.getByRole("tab", { name: "Data quality" }).click(); await sleep(t, 300);
+  await t.locator("#main").getByRole("tab", { name: "Lists" }).click(); await t.locator("#main").getByRole("tab", { name: "Data quality" }).click(); await sleep(t, 300);
   check("Q4", "opening the tab twice wrote nothing", j(await t.evaluate(() => ({ ...localStorage }))) === before);
   await n.ctx.close();
 }
@@ -258,7 +258,7 @@ if (ONLY.includes("S")) {
   console.log("\n--- S. Seed pack ---");
   const n = await make("admin"), t = n.t;
   await go(n, PAGE);
-  await t.getByRole("tab", { name: "Seed pack" }).click(); await sleep(t, 400);
+  await t.locator("#main").getByRole("tab", { name: "Seed pack" }).click(); await sleep(t, 400);
   check("S1", "the warning about salary bands is on the tab", /salary bands/.test(await t.locator("#md-seed-warning").innerText()));
   const [dl] = await Promise.all([t.waitForEvent("download"), clip(t, "#md-seed-make")]);
   const file = path.join(SHOTS, "seed-pack.json"); await dl.saveAs(file);
@@ -287,8 +287,8 @@ if (ONLY.includes("K")) {
   await t.keyboard.press("Escape"); await sleep(t, 400);
   check("K3", "Esc closes an untouched dialog", await dialogGone(t));
   await go(n, PAGE);   // RD2-fix: the hub's tabs (K1 left it for the list's own page)
-  await t.getByRole("tab", { name: "Lists" }).focus(); await t.keyboard.press("ArrowRight"); await sleep(t, 300);
-  check("K4", "the arrow keys move between the tabs", (await texts(t, '[role="tab"][aria-selected="true"]')).join() === "Data quality");
+  await t.locator("#main").getByRole("tab", { name: "Lists" }).focus(); await t.keyboard.press("ArrowRight"); await sleep(t, 300);
+  check("K4", "the arrow keys move between the tabs", (await texts(t, '#main [role="tab"][aria-selected="true"]')).join() === "Data quality");
   await n.ctx.close();
 }
 
@@ -304,10 +304,10 @@ if (ONLY.includes("V")) {
     await SHOT(t, `V-dialog-${w}-${theme}`, false);
     await t.keyboard.press("Escape"); await sleep(t, 300);
     await go(n, PAGE);   // RD2-fix: the hub's tabs (the list is on its own page)
-    await t.getByRole("tab", { name: "Data quality" }).click(); await sleep(t, 400);
+    await t.locator("#main").getByRole("tab", { name: "Data quality" }).click(); await sleep(t, 400);
     check(`V2-${w}${theme}`, "data quality: no sideways scroll", !(await sideways(t)));
     await SHOT(t, `V-quality-${w}-${theme}`);
-    await t.getByRole("tab", { name: "Seed pack" }).click(); await sleep(t, 400);
+    await t.locator("#main").getByRole("tab", { name: "Seed pack" }).click(); await sleep(t, 400);
     check(`V3-${w}${theme}`, "seed pack: no sideways scroll", !(await sideways(t)));
     await SHOT(t, `V-seed-${w}-${theme}`);
     await n.ctx.close();

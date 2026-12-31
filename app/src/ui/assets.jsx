@@ -22,6 +22,7 @@ import { useToast } from "./Toast.jsx";
 import { Link } from "react-router-dom";
 import { pageUrl, COMPLETE_DETAILS } from "../routes.js";
 import "../design/assets.css";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 // ---------- icons (24-unit line paths) ----------
 export const PATH = {
@@ -111,7 +112,7 @@ const EVENT_TITLE = {
   disposed: () => "Disposed of",
 };
 export function Timeline({ events }) {
-  if (!events.length) return <p className="ds-hint">Nothing recorded yet.</p>;
+  if (!events.length) return <EmptyLine className="ds-hint">Nothing recorded yet.</EmptyLine>;
   return (
     <ol className="as-timeline" aria-label="Lifecycle">
       {events.map((e) => (

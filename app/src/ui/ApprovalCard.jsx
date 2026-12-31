@@ -87,6 +87,7 @@ import { decisionNotices, itNoticeSentence, helpdeskNoticeSentence, settlementNo
 import { UpdatesFeed } from "./bellFeed.jsx";   // FIN (F27)
 import { remindersFor, markReminderRead } from "../../../assets/js/data/attendance-reminders.js";   // RD1 (F3)
 import { pageUrl, IT_REQUEST, MY_TODO, ANNOUNCEMENTS, DOCUMENTS } from "../routes.js";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const INBOX = pageUrl("requests/approvals-inbox.html");
 const BELL_SHOWN = 5;
@@ -392,7 +393,7 @@ function BellPanel({ onClose }) {
               </li>
             ))}
           </ul>
-        ) : <p className="bell-panel__empty">Nothing is waiting for you.</p>}
+        ) : <EmptyLine className="bell-panel__empty">Nothing is waiting for you.</EmptyLine>}
         {!counts && <UpdatesFeed today={todayLocal()} items={feedItems} />}{/* FIN (F27, 28): one feed of updates on their own things */}
         {posts.length > 0 && (
           <>

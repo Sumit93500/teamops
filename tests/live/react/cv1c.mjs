@@ -98,7 +98,7 @@ if (ONLY.includes("D")) {
   await go(n, "visits/team-visits.html", "hr");
   const flag = await text(n.t, "#no-checkin-flag");
   check("D1", "the flag says 3 approved visit days have no check-in, with the rules in a line and a 'Complete them' button", /3 approved visit days/.test(flag ?? "") && /with no check-in/.test(flag) && /absence/.test(flag) && await n.t.getByRole("button", { name: "Complete them" }).count() === 1, flag);
-  const tabs = await n.t.getByRole("tab").allInnerTexts();
+  const tabs = await n.t.locator("#main").getByRole("tab").allInnerTexts();
   check("D2", "there is a third tab 'No check-in 3'", tabs.some((x) => /No check-in\s*3/.test(x.replace(/\s+/g, " "))), j(tabs));
   await n.t.getByRole("button", { name: "Complete them" }).click(); await settle(n.t);
   const rows = await n.t.locator("#no-checkin-table tbody tr").allInnerTexts();
@@ -125,7 +125,7 @@ if (ONLY.includes("D")) {
   await n.ctx.close();
   const m = await make("mgr");
   await go(m, "visits/team-visits.html", "mgr");
-  check("D11", "a manager (Sneha, Arjun's manager) has no flag and no No check-in tab", !(await visible(m.t, "#no-checkin-flag")) && !(await m.t.getByRole("tab", { name: /No check-in/ }).count()));
+  check("D11", "a manager (Sneha, Arjun's manager) has no flag and no No check-in tab", !(await visible(m.t, "#no-checkin-flag")) && !(await m.t.locator("#main").getByRole("tab", { name: /No check-in/ }).count()));
   await m.ctx.close();
 }
 

@@ -20,6 +20,7 @@ import { Field, Input, Select, TextArea } from "../components/Form.jsx";
 import { useToast } from "./Toast.jsx";
 import "../design/visits.css";
 import { StatusPill, decisionOf } from "../components/StatusPill.jsx";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 export const PIN = "M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5";
 const TICK = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M8 12l3 3 5-6", CLOCK = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2", CROSS = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M9 9l6 6M15 9l-6 6", CAL = "M7 3v3M17 3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z";
@@ -237,7 +238,7 @@ export function VisitsToday() {
     const me = getUser(userId);
     const own = visitsFor(userId).find((v) => v.dates.includes(now.date) && COUNTING.includes(v.status)) ?? null;
     const watches = Boolean(me) && (hasPermission(me, "visits:view-all") || isManager(userId));
-    return { own, ownDay: own?.days?.[now.date] ?? null, watches, onSite: watches ? onSiteToday(userId, now) : [] };
+    return { own, ownDay: own?.days?.[now.date] ?? null, watches, assigns: assignable(userId).length > 0, onSite: watches ? onSiteToday(userId, now) : [] };
   }, [userId]);
   if (!d.own && !d.watches) return null;
   return (
@@ -251,7 +252,7 @@ export function VisitsToday() {
       )}
       {d.watches && (d.onSite.length
         ? <ul className="visit-onsite" aria-label="People on site today">{d.onSite.map((x) => <li className="visit-onsite__item" key={x.visitId}><strong>{x.name}</strong><small>{x.siteName}, in {x.checkIn}{x.checkOut ? `, out ${x.checkOut}` : ""}</small></li>)}</ul>
-        : <p className="text-muted" id="visits-today-none">Nobody is checked in on a visit right now.</p>)}
+        : <EmptyLine className="text-muted" id="visits-today-none" to={d.assigns ? `${pageUrl(TEAM_VISITS)}?assign=1` : undefined} linkText="Plan a visit">Nobody is checked in on a visit right now.</EmptyLine>)}
     </Card>
   );
 }

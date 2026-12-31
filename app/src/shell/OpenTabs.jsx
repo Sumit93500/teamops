@@ -20,6 +20,10 @@
 // width with an ellipsis and the full title as a tooltip; "+N more" lists the tabs out of view; Home's tooltip says it stays pinned (no
 // text beside the row); the tab's menu has Close tabs to the right; drag, or Alt+Left / Right, moves a tab; a proper tablist (arrows,
 // Home / End, one tab in the Tab order).
+// POLISH-2 (F1), as design-ref/workspace-tabs-polished-*.png: a tab is as wide as its title (200 px at most), the accent line sits inside the
+// shown tab, an unsaved tab has an accent dot, and "+N more" (a pill with a caret) is the one control while tabs overflow: no scroll arrows.
+// ARIA: the list is a tablist and each tab a link with role="tab" and aria-selected (aria-current kept). Arrows, Home and End move the focus,
+// Enter opens (a page load on every arrow would be wrong); one tab is in the Tab order. A selector for a page's own tabs starts at #main.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { APP_NAV } from "./appNav.js";
 import { ICONS } from "../../../assets/js/ui/icons.js";
@@ -41,7 +45,7 @@ const Icon = ({ d, cls = "icon" }) => <svg className={cls} viewBox="0 0 24 24" a
 const X = "M6 6l12 12M18 6 6 18";
 const MORE = "M5 12h.01M12 12h.01M19 12h.01";   // RD1: "..."
 const HOUSE = "M3 10.5 12 3l9 7.5M5 9.5V20h5v-6h4v6h5V9.5";
-const LEFT = "M15 18l-6-6 6-6", RIGHT = "M9 18l6-6-6-6";
+const DOWN = "M6 9l6 6 6-6";   // POLISH-2 (F1)
 // POLISH-1 (D21): a tab's icon is its sidebar item's (else the page's area icon)
 const NAV_ITEMS = APP_NAV.flatMap((g) => g.items);
 const dragging = { key: null };   // the tab being dragged (one drag at a time)
@@ -68,7 +72,7 @@ function TabOptions({ tabs, current, onSwitch, onClose, onCloseAll, hidden = [] 
     <div className="otabs__options">
       <button type="button" className="otabs__more" id="tab-options" ref={btn} aria-label="Tab options" title="Tab options" aria-haspopup="dialog" aria-expanded={String(open)}
         aria-controls={open ? "tab-options-pop" : undefined} onClick={() => setOpen((o) => !o)} data-more={hidden.length || undefined}>
-        {hidden.length ? <span className="otabs__more-n" aria-hidden="true">{`+${hidden.length} more`}</span> : <Icon d={MORE} />}
+        {hidden.length ? <span className="otabs__more-n" aria-hidden="true">{`+${hidden.length} more`}<Icon d={DOWN} /></span> : <Icon d={MORE} />}
         {hidden.length ? <span className="visually-hidden">{`, ${hidden.length} out of view`}</span> : null}</button>
       {open && (
         <div className="otabs-pop" id="tab-options-pop" role="dialog" aria-labelledby="tab-options-title" ref={pop} onKeyDown={onKey}>
@@ -201,7 +205,7 @@ export default function OpenTabs({ page, title }) {
     const nav = s.parentElement, gap = parseFloat(getComputedStyle(nav).columnGap) || 0;
     const side = (sel) => [...nav.querySelectorAll(sel)].reduce((a, e) => a + e.offsetWidth + gap, 0);
     let room = s.clientWidth;
-    if (overNow.current) room += side(":scope > .otabs__arrow, :scope > .otabs__options") - hintW.current;
+    if (overNow.current) room += side(":scope > .otabs__options") - hintW.current;
     else hintW.current = side(":scope > .otabs__hint");
     // the tabs' own width (the list stretches to the strip, so the strip's scrollWidth is never less than its width)
     const last = [...s.querySelectorAll(".otabs__list > .otab")].at(-1);
@@ -236,7 +240,9 @@ export default function OpenTabs({ page, title }) {
     document.fonts?.ready?.then(() => measure());
     return () => ro.disconnect();
   }, [wide, home, tabs.length > 0]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (!over && document.activeElement === document.body) strip.current?.querySelector(".otab.is-active .otab__link")?.focus(); }, [over]);
+  // the "+N more" button that had the focus is gone: the shown tab takes it. Only then: on a fresh page the focus stays at the page's start (POLISH-2 F1)
+  const wasOver = useRef(false);
+  useEffect(() => { if (wasOver.current && !over && document.activeElement === document.body) strip.current?.querySelector(".otab.is-active .otab__link")?.focus(); wasOver.current = over; }, [over]);
   const [menu, setMenu] = useState(null);
   const doneMenu = useCallback(() => setMenu(null), []);
   const press = useRef({ timer: 0, x: 0, y: 0, opened: false });
@@ -285,7 +291,6 @@ export default function OpenTabs({ page, title }) {
     leaving.now = { keep: t.key, key, next: t.key };
     switchTo(t);
   };
-  const scrollBy = (dx) => strip.current?.scrollBy({ left: dx, behavior: motionMs("--dur") ? "smooth" : "auto" });
   const onKey = (e) => {
     const links = [...strip.current.querySelectorAll(".otab__link")], i = links.indexOf(document.activeElement);
     if (i < 0) return;
@@ -311,21 +316,19 @@ export default function OpenTabs({ page, title }) {
   };
   return (
     <nav className="otabs" id="open-tabs" aria-label="Open pages" data-count={tabs.length} data-max={MAX_TABS} data-overflow={over ? "" : undefined}>
-      {over && <button type="button" className="otabs__arrow otabs__arrow--l" id="tabs-left" aria-label="Scroll tabs left" disabled={!fade.l} onClick={() => scrollBy(-240)}><Icon d={LEFT} /></button>}
       <div className={`otabs__strip${fade.l ? " fade-l" : ""}${fade.r ? " fade-r" : ""}`} ref={strip} onScroll={() => { edges(); if (menu) setMenu(null); }} onKeyDown={onKey}>
-        {/* POLISH-1 (D21): links, not ARIA tabs: each one opens a page (aria-current), and the app's in-page tab strips keep role="tab" to themselves */}
-        <ul className="otabs__list" aria-label="Open pages">
+        <ul className="otabs__list" role="tablist" aria-label="Open pages">{/* POLISH-2 (F1): ARIA tabs that are links */}
           {tabs.map((t, i) => {
             const look = pageLook(t.page), on = t.key === current, pinned = i === 0, isDirty = on && dirty && !pinned;
             return (
-              <li key={t.key} className={`otab${on ? " is-active" : ""}${pinned ? " is-pinned otab--home" : ""}${closing === t.key ? " is-closing" : ""}${isDirty ? " is-dirty" : ""}`} data-tab={t.key} data-page={t.page} data-dom={look.dom}
+              <li key={t.key} className={`otab${on ? " is-active" : ""}${pinned ? " is-pinned otab--home" : ""}${closing === t.key ? " is-closing" : ""}${isDirty ? " is-dirty" : ""}`} role="presentation" data-tab={t.key} data-page={t.page} data-dom={look.dom}
                 draggable={!pinned || undefined}
                 onDragStart={pinned ? undefined : (e) => { dragging.key = t.key; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", t.title); } catch { /* some browsers */ } }}
                 onDragOver={(e) => { if (dragging.key && dragging.key !== t.key) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; } }}
                 onDrop={(e) => { const k = dragging.key; dragging.key = null; if (!k || k === t.key) return; e.preventDefault(); move(k, Math.max(1, i)); }}
                 onDragEnd={() => { dragging.key = null; }}>
-                <Link className="otab__link" to={t.to} draggable={false} aria-current={on ? "page" : undefined} tabIndex={on || (!current && pinned) ? 0 : -1}
-                  title={pinned ? "Home: pinned, it always stays open" : t.title}
+                <Link className="otab__link" to={t.to} draggable={false} role="tab" aria-selected={on} aria-controls={on ? "main" : undefined} aria-current={on ? "page" : undefined} tabIndex={on || (!current && pinned) ? 0 : -1}
+                  title={pinned ? "Home" : t.title}
                   aria-label={pinned ? "Home, pinned" : isDirty ? `${t.title}, unsaved changes` : t.title} aria-keyshortcuts={pinned ? undefined : "Delete Alt+ArrowLeft Alt+ArrowRight"}
                   onClick={(e) => { if (press.current.opened) { press.current.opened = false; e.preventDefault(); return; } if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); switchTo(t); }}
                   onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }}
@@ -348,7 +351,6 @@ export default function OpenTabs({ page, title }) {
           })}
         </ul>
       </div>
-      {over && <button type="button" className="otabs__arrow otabs__arrow--r" id="tabs-right" aria-label="Scroll tabs right" disabled={!fade.r} onClick={() => scrollBy(240)}><Icon d={RIGHT} /></button>}
       {over ? <TabOptions tabs={tabs} current={current} onSwitch={switchTo} onClose={close} onCloseAll={closeAll} hidden={away} /> : null}{/* POLISH-1 (D21): Home's tooltip, not a line of text */}
       {menu && <TabMenu menu={menu} tabs={tabs} onDone={doneMenu} onClose={close} onCloseOthers={closeOthers} onCloseAll={closeAll} onCloseRight={closeRight} />}
     </nav>

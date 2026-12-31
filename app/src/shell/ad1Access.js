@@ -10,4 +10,4 @@ export const mayOpenAd1Page = (page) => isAd1Page(page) && (page === ERROR_LOG ?
 const WARN = "M12 3 2.5 20h19zM12 10v4M12 17h.01";
 const BOOK = "M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 2h13M9 8h6M9 12h4";
 export const AD1_ITEMS = [{ label: "Report catalog", icon: "chart", iconPath: BOOK, href: REPORT_CATALOG, permission: "settings:edit" },
-  { label: "Error log", icon: "list", iconPath: WARN, href: ERROR_LOG, permission: "audit:view" }];
+  { label: "Error log", icon: "list", iconPath: WARN, href: ERROR_LOG, permission: "settings:edit" /* the whole log needs it too (seesWholeLog): with audit:view alone HR saw a link to a 403 */ }];

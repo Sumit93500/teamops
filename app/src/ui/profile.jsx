@@ -27,6 +27,7 @@ import Modal from "../components/Modal.jsx";
 import { openApprovalCard } from "./ApprovalCard.jsx";
 import "../design/profile.css";
 import { StatusPill } from "../components/StatusPill.jsx";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const when = (iso) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const blankRow = (columns) => Object.fromEntries(columns.map((c) => [c.key, ""]));
@@ -227,7 +228,7 @@ function Section({ userId, section, relation }) {
       {mode ? <EditForm userId={userId} fields={mode === "request" ? request : direct} mode={mode} focus={focus} onClose={() => { setMode(null); setFocus(null); }} />
         : (
           <>
-            {filled.length > 0 ? <dl className="ds-kv pf-kv">{filled.map(row)}</dl> : <p className="ds-hint pf-none">Nothing added yet.</p>}
+            {filled.length > 0 ? <dl className="ds-kv pf-kv">{filled.map(row)}</dl> : <EmptyLine className="ds-hint pf-none">Nothing added yet.</EmptyLine>}
             {missing.length > 0 && (
               <details className="pf-missing" data-missing={section.key}>
                 <summary>{`Not added (${missing.length})`}</summary>
@@ -291,7 +292,7 @@ export function History({ userId }) {
   if (!list) return null;
   return (
     <Card id="profile-history" title="Change history" meta={String(list.length)}>
-      {!list.length ? <p className="ds-hint">No changes yet.</p> : (
+      {!list.length ? <EmptyLine className="ds-hint">No changes yet.</EmptyLine> : (
         <div className="pf-table-wrap">
           <table className="pf-table" id="history-table" data-export-exempt="one person's record history on their profile" data-filter-exempt="one person's record history on their profile">
             <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Field</th><th scope="col">From</th><th scope="col">To</th></tr></thead>
@@ -379,7 +380,7 @@ export function AccountCard({ user }) {
         {events && (
           <div>
             <h3 className="pf-subhead">Account events</h3>
-            {events.length ? <ul className="pf-list" id="account-events">{events.map((e) => <li key={e.id}><div className="pf-list__head"><span>{AUDIT_LABEL[e.kind]}</span><span className="ds-hint">{when(e.at)}</span></div><p className="ds-hint">{e.actorId && e.actorId !== user.id ? `${nameOf(e.actorId)}: ${e.detail}` : e.detail}</p></li>)}</ul> : <p className="ds-hint">No account events yet.</p>}
+            {events.length ? <ul className="pf-list" id="account-events">{events.map((e) => <li key={e.id}><div className="pf-list__head"><span>{AUDIT_LABEL[e.kind]}</span><span className="ds-hint">{when(e.at)}</span></div><p className="ds-hint">{e.actorId && e.actorId !== user.id ? `${nameOf(e.actorId)}: ${e.detail}` : e.detail}</p></li>)}</ul> : <EmptyLine className="ds-hint">No account events yet.</EmptyLine>}
           </div>
         )}
       </div>

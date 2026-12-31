@@ -22,6 +22,7 @@ import { useSession } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { useToast } from "./Toast.jsx";
 import { AskDialog, itPeople, activePeople, nameOf, stampYear } from "./it.jsx";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const optionsOf = (list, label) => list.map((x) => [x.id ?? x.value, label(x)]);
 const CONDITION_OPTIONS = Object.entries(CONDITIONS).map(([k, c]) => [k, c.label ?? c]);
@@ -186,7 +187,7 @@ export function RequestActions({ request, onSecret }) {
   const nothing = !steps.length && !decide.length && !other.length && !av.override.length;
   return (
     <div className="ds-stack" id="request-actions">
-      {nothing && <p className="text-muted" id="no-actions">Nothing for you to do on this request right now.</p>}
+      {nothing && <EmptyLine className="text-muted" id="no-actions">Nothing for you to do on this request right now.</EmptyLine>}
       {steps.length > 0 && <div className="it-actions__group"><h3 className="it-actions__title">Work on it</h3><div className="it-actions">{steps.map((k) => btn(k))}</div></div>}
       {decide.length > 0 && <div className="it-actions__group"><h3 className="it-actions__title">Decide</h3><div className="it-actions">{decide.map((k) => btn(k))}</div>{needsBreakGlass(userId, request.id) && <span className="it-why">You are the only Admin: approving this takes a written reason (break-glass).</span>}</div>}
       {av.override.length > 0 && <div className="it-actions__group"><h3 className="it-actions__title">As Admin (override, flagged and reviewed)</h3><div className="it-actions">{av.override.map((k) => btn(k, true))}</div></div>}
@@ -224,7 +225,7 @@ export function Checklist({ request }) {
       </ul>
       <div id="still-with-them">
         <h3 className="it-actions__title">Still with {nameOf(person)}</h3>
-        {out.length || seats.length ? <ul className="it-seats">{out.map((t) => <li key={t}>{t}</li>)}{seats.map((s) => <li key={s.id}>Licence seat {s.id}</li>)}</ul> : <p className="text-muted">Nothing: no assets, stock or licence seats.</p>}
+        {out.length || seats.length ? <ul className="it-seats">{out.map((t) => <li key={t}>{t}</li>)}{seats.map((s) => <li key={s.id}>Licence seat {s.id}</li>)}</ul> : <EmptyLine className="text-muted">Nothing: no assets, stock or licence seats.</EmptyLine>}
       </div>
     </div>
   );

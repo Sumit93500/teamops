@@ -263,7 +263,7 @@ if (ONLY.includes("S")) {
   const box = await stored(t, "officeos:stock-ledger");
   const mv = box?.movements?.find((m) => m.reason === "Too many reams");
   check("S6", "5 reams out to Rohan: recorded (SM-18, 5 ream... unit), the dialog closes, on hand is 37", Boolean(mv) && mv.qty === 5 && mv.toPersonId === "EMP-1042" && mv.itemId === "ITM-5" && await dialogOpen(t) === 0 && /37 unit/.test((await rows(t, "#items-table")).find((r) => r[0].includes("A4 paper"))?.[2] ?? ""));
-  await t.click('button[role="tab"]:has-text("Movements"), .tabs__tab:has-text("Movements"), [role="tab"]:has-text("Movements")'); await sleep(t, 300);
+  await t.click('button[role="tab"]:has-text("Movements"), .tabs__tab:has-text("Movements"), #main [role="tab"]:has-text("Movements")'); await sleep(t, 300);
   const ledger = await rows(t, "#moves-table");
   check("S7", "the Movements tab: newest first; the new issue is first, with the person, the quantity −5 and its reason", ledger.length > 0 && /−5/.test(ledger[0][3]) && /Rohan Gupta/.test(ledger[0][4]) && /Too many reams/.test(ledger[0][6]), j(ledger[0]));
   await t.locator(`#moves-table tr:has-text("Too many reams") [data-action="correct"]`).click(); await sleep(t, 300);
@@ -276,7 +276,7 @@ if (ONLY.includes("S")) {
   await t.fill('.ds-date-range input[type="date"] >> nth=0', "2025-01-01"); await t.fill('.ds-date-range input[type="date"] >> nth=1', "2025-01-31"); await sleep(t, 300);
   check("S9", "a date range with nothing in it says 'No data in this range.'; the counter says 'Showing 0 of ...'", /No data in this range\./.test(await text(t, "#moves-table tbody") ?? "") && /Showing 0 of \d+ movements/.test(await text(t, "#moves-count")), await text(t, "#moves-count"));
   await t.selectOption(".ds-date-range select", ""); await sleep(t, 200);
-  await t.click("#add-item").catch(async () => { await t.click('[role="tab"]:has-text("Items")'); await t.click("#add-item"); }); await sleep(t, 300);
+  await t.click("#add-item").catch(async () => { await t.click('#main [role="tab"]:has-text("Items")'); await t.click("#add-item"); }); await sleep(t, 300);
   await fill(t, { "#it-name": "<b>Sticky notes</b>", "#it-category": "stationery", "#it-unit": "pack" });
   await t.click('button[type="submit"][form="item-form"]'); await sleep(t, 300);
   check("S10", "an item name with HTML is refused at its field; one with a duplicate name too", /can't contain/.test(await text(t, "#it-name-error") ?? ""));

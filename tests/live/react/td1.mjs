@@ -88,7 +88,7 @@ const sidebar = (t) => t.evaluate(() => [...document.querySelectorAll(".sidebar 
 const SHOT = async (t, name) => { try { await t.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: true }); } catch {} };
 const dialogOpen = (t) => t.locator(".modal.is-open").count();
 const stored = (t) => t.evaluate(() => JSON.parse(localStorage.getItem("officeos:tasks") ?? "null"));
-const tab = async (t, name) => { await t.getByRole("tab", { name: new RegExp(`^${name}`) }).click(); await sleep(t, 250); };
+const tab = async (t, name) => { await t.locator("#main").getByRole("tab", { name: new RegExp(`^${name}`) }).click(); await sleep(t, 250); };
 const fill = async (t, sel, v) => { await t.fill(sel, v); };
 // SD1: My to-do lists compact rows in sections (Overdue, Today, Upcoming, No date, Done folded): a row is [title, its line of tag, due,
 // status, who], and the section it sits in
@@ -151,12 +151,12 @@ if (ONLY.includes("U")) {
   const t = n.t;
   await go(n, P.todo, "rohan");
   // SD1: the rows are compact (no status column or filters); status, notes and priority are in the edit dialog (the title opens it)
-  check("U1", "empty: 'Nothing on your list.' and the quick add; the tab's count says 0", (await body(t)).includes("Nothing on your list.") && (await t.locator("#quick-add").count()) === 1 && /0$/.test((await t.locator('[role="tab"][aria-selected="true"]').innerText()).trim()), j([await t.locator('[role="tab"][aria-selected="true"]').innerText(), await t.locator("#quick-add").count()]));
+  check("U1", "empty: 'Nothing on your list.' and the quick add; the tab's count says 0", (await body(t)).includes("Nothing on your list.") && (await t.locator("#quick-add").count()) === 1 && /0$/.test((await t.locator('#main [role="tab"][aria-selected="true"]').innerText()).trim()), j([await t.locator('#main [role="tab"][aria-selected="true"]').innerText(), await t.locator("#quick-add").count()]));
   await SHOT(t, "u-empty-rohan-1280-light");
   check("U2", "Add is disabled until there is a title", await t.locator("#qa-add").isDisabled());
   await fill(t, "#qa-title", "Buy the cake"); await fill(t, "#qa-due", "2026-11-24"); await t.click("#qa-add"); await sleep(t, 400);
   const r1 = await trows(t);
-  check("U3", "quick add: listed under Upcoming as Personal, due in words; stored pending; the title box is cleared; the count 1", r1.length === 1 && r1[0][0] === "Buy the cake" && r1[0][2] === "upcoming" && r1[0][1].includes("Personal") && r1[0][1].includes("Due 24 Nov 2026") && (await stored(t)).personal[0].status === "pending" && (await t.inputValue("#qa-title")) === "" && /1$/.test((await t.locator('[role="tab"][aria-selected="true"]').innerText()).trim()), j([r1, await t.inputValue("#qa-title")]));
+  check("U3", "quick add: listed under Upcoming as Personal, due in words; stored pending; the title box is cleared; the count 1", r1.length === 1 && r1[0][0] === "Buy the cake" && r1[0][2] === "upcoming" && r1[0][1].includes("Personal") && r1[0][1].includes("Due 24 Nov 2026") && (await stored(t)).personal[0].status === "pending" && (await t.inputValue("#qa-title")) === "" && /1$/.test((await t.locator('#main [role="tab"][aria-selected="true"]').innerText()).trim()), j([r1, await t.inputValue("#qa-title")]));
   await openTitle(t, "Buy the cake");
   await t.selectOption("#pedit-status", "in-progress"); await t.locator("#pedit-modal button[type=submit]").click(); await sleep(t, 400);
   check("U4", "the status changes (In progress), from the task's dialog", (await stored(t)).personal[0].status === "in-progress");
@@ -289,8 +289,8 @@ if (ONLY.includes("K")) {
   await go(n, P.todo, "rohan");
   await t.focus("#qa-title"); await t.keyboard.type("Keyboard task"); await t.keyboard.press("Enter"); await sleep(t, 400);
   check("K1", "typing a title and pressing Enter adds the task", (await trows(t)).length === 1);
-  await t.focus('[role="tab"][aria-selected="true"]'); await t.keyboard.press("ArrowRight"); await sleep(t, 250);
-  check("K2", "the arrow keys move between the tabs", (await t.locator('[role="tab"][aria-selected="true"]').innerText()).startsWith("Assigned by me"));
+  await t.focus('#main [role="tab"][aria-selected="true"]'); await t.keyboard.press("ArrowRight"); await sleep(t, 250);
+  check("K2", "the arrow keys move between the tabs", (await t.locator('#main [role="tab"][aria-selected="true"]').innerText()).startsWith("Assigned by me"));
   await t.keyboard.press("ArrowLeft"); await sleep(t, 250);
   await t.focus("#todo-sections .tr__title"); await t.keyboard.press("Enter"); await sleep(t, 350);
   check("K3", "a task's dialog by keyboard (SD1: the title opens it): focus inside the dialog, Tab stays in, Esc closes and focus returns", (await t.evaluate(() => document.querySelector(".modal.is-open")?.contains(document.activeElement))) === true);

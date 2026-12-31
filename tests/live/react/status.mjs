@@ -214,7 +214,7 @@ if (/[UTO]/.test(ONLY)) {
     for (const theme of ["light", "dark"]) {
       const x = await make("hr", theme); await go(x, "leave/team-leave.html");
       let ps = await pills(x.t);
-      await go(x, "leave/leave-approvals.html"); await x.t.getByRole("tab", { name: /^Denied/ }).first().click().catch(() => {}); await x.t.waitForTimeout(400); ps = ps.concat(await pills(x.t));
+      await go(x, "leave/leave-approvals.html"); await x.t.locator("#main").getByRole("tab", { name: /^Denied/ }).first().click().catch(() => {}); await x.t.waitForTimeout(400); ps = ps.concat(await pills(x.t));
       const looks = Object.fromEntries(ps.map((p) => [p.s, `${p.fg} on ${p.bg}`]));
       check(`T3-${theme}`, `${theme}: Pending, Approved and Denied each have their own colour, icon and word`, ["pending", "approved", "denied"].every((s) => looks[s]) && new Set(Object.values(looks)).size === Object.keys(looks).length, j(looks));
       await x.ctx.close();

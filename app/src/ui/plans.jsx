@@ -18,6 +18,7 @@ import { useToast } from "./Toast.jsx";
 import { day, dayOf, nameOf, plural } from "./performance.jsx";
 import "../design/perf.css";
 import "../design/perf2.css";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const TONE = { proposed: "warning", active: "info", closed: "", declined: "danger", withdrawn: "" };
 const DOM = { proposed: "leave", active: "approvals", closed: "neutral", declined: "alert", withdrawn: "neutral" };
@@ -101,7 +102,7 @@ export function PlanDialog({ id, onClose }) {
   const toast = useToast(), confirm = useConfirm();
   const p = useData(() => getPlan(userId, id), [userId, id]);
   const [why, setWhy] = useState(null), [error, setError] = useState(null);
-  if (!p) return <Modal open onClose={onClose} id="plan-view" title="Plan" footer={<button type="button" className="ds-btn" onClick={onClose}>Close</button>}><p className="ds-hint">Nothing here for you.</p></Modal>;
+  if (!p) return <Modal open onClose={onClose} id="plan-view" title="Plan" footer={<button type="button" className="ds-btn" onClick={onClose}>Close</button>}><EmptyLine className="ds-hint">Nothing here for you.</EmptyLine></Modal>;
   const run = (r, words) => { if (!r.ok) { if (r.field) setError(r.error); else toast(r.error, "danger"); return false; } bump(); toast(words, "success"); setWhy(null); return true; };
   const approve = async () => { if (await confirm({ message: `Start this plan for ${p.name}?\nThey can read it from now on.`, confirmLabel: "Start it" })) run(decidePlan(userId, id, "approve"), "The plan has started."); };
   const back = async () => { if (await confirm({ message: "Take this proposal back?", confirmLabel: "Take it back" }) && run(withdrawPlan(userId, id), "Taken back.")) onClose(); };

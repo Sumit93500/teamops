@@ -82,16 +82,7 @@ export function StatCard({ icon, tone = 1, label, value, note, noteTone = "", id
 }
 
 export const NO_DATA = "No data in this range.";
-export function EmptyState({ title = NO_DATA, text, to, linkText, icon }) {
-  return (
-    <div className="empty">
-      {icon && <div className="empty__icon"><Icon d={icon} /></div>}
-      <h3 className="empty__title">{title}</h3>
-      {text && <p className="empty__text">{text}</p>}
-      {to && <Link className="btn" to={to}>{linkText}</Link>}
-    </div>
-  );
-}
+export { default as EmptyState } from "./EmptyState.jsx";   // POLISH-2 (H3): the one empty state
 
 export function Badge({ tone = "", dot = false, square = false, children, ...props }) {
   return <span {...props} className={["badge", tone && `badge--${tone}`, dot && "badge--dot", square && "badge--square"].filter(Boolean).join(" ")}>{children}</span>;

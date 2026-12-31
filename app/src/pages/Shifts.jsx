@@ -27,6 +27,7 @@ import { EmptyState, NO_DATA } from "../components/Basics.jsx";
 import { AssignShiftModal, MOON } from "../ui/shifts.jsx";
 import RegionsCard from "../ui/regions.jsx";   // RS1: Regions and overtime
 import { usePhone } from "../ui/phone.jsx";
+import MoreText from "../components/MoreText.jsx";   // POLISH-2 (F3)
 
 const PAGE = "attendance/shifts.html";
 const NUM = ["graceMin", "breakMin", "absentBelowHours", "halfDayBelowHours", "shortLeaveBelowHours", "earliestCheckInMin", "overtimeAfterMin", "overtimeMinBlockMin"];
@@ -204,7 +205,7 @@ function Settings() {
           <Field id="set-comp-exp" label="Expires after (days)" error={e("comp-expiryDays")}><Input id="set-comp-exp" type="number" min="7" max="365" value={comp.expiryDays} onChange={(x) => setComp({ ...comp, expiryDays: x.target.value })} /></Field>
           <button className="ds-btn" type="button" onClick={() => done(setCompOff(userId, { on: s.comp.on, minutesPerDay: Number(comp.minutesPerDay), expiryDays: Number(comp.expiryDays) }), "Comp-off rule saved.", "comp")}>Save rule</button>
         </div>
-        <p className="text-muted shift-settings__note">Overtime is approved by each person's manager (HR or the Admin for people without one). Paying for overtime isn't worked out yet: that rule is Finance's.</p>
+        <MoreText className="text-muted shift-settings__note" summary="Overtime is approved by each person's manager.">HR or the Admin approves it for people without a manager. Paying for overtime isn't worked out yet: that rule is Finance's.</MoreText>
       </div>
     </Card>
   );

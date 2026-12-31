@@ -25,6 +25,7 @@ import { useToast } from "../ui/Toast.jsx";
 import { FilePicker } from "../ui/files.jsx";
 import { statePill, FinishDialog, TrainingRecord } from "../ui/learning.jsx";
 import { LEARNING } from "../routes.js";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const opts = (pairs) => pairs.map(([value, label]) => ({ value, label }));
 const CAT_DOM = { Compliance: "approvals", Safety: "leave", Security: "it", Skills: "tasks", Product: "money", Other: "neutral" };
@@ -45,7 +46,7 @@ function Catalogue() {
         <FilterSelect label="Category" value={cat} onChange={setCat} options={COURSE_CATEGORIES} allLabel="All categories" />
       </FilterBar>
       <ListCats id="courses" rows={d.courses.filter((c) => `${c.title} ${c.description}`.toLowerCase().includes(q.trim().toLowerCase()))} catOf={(c) => c.category} value={cat} onChange={setCat} />{/* FIN 6 */}
-      {!shown.length ? <p className="ds-hint">No course matches.</p> : (
+      {!shown.length ? <EmptyLine className="ds-hint">No course matches.</EmptyLine> : (
         <ul className="hd-courses" id="courses">{shown.map((c) => {
           const mine = d.mine.get(c.id);
           return (
@@ -240,7 +241,7 @@ function Manage() {
             <span className="ox-row__text"><strong>{a.title}</strong><small>{`${a.to} (${a.people}), due ${formatDay(a.dueOn, true)}${a.mandatory ? ", mandatory" : ""}`}</small></span>
             <button type="button" className="ds-btn ds-btn--sm" aria-label={`Cancel the assignment of ${a.title} to ${a.to}`} onClick={() => cancel(a)}>Cancel</button>
           </li>
-        ))}</ul> : <p className="ds-hint">Nothing assigned yet.</p>}
+        ))}</ul> : <EmptyLine className="ds-hint">Nothing assigned yet.</EmptyLine>}
       </Card>
       {editing && <CourseDialog course={editing.id ? editing : null} onClose={() => setEditing(null)} />}
       {assigning && <AssignDialog course={assigning} onClose={() => setAssigning(null)} />}

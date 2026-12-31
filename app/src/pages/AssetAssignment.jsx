@@ -21,6 +21,7 @@ import { useUrlFollow } from "../components/TileLink.jsx";   // QA-FIX2: ?tab= (
 const AA_TABS = ["held", "store", "maintenance", "left"];
 const aaUrl = (k) => `${pageUrl("inventory/asset-assignment.html")}?tab=${k}`;
 import { StatusChip, ConditionBadge, WarrantyText, AssetActionButtons, useAssetDialogs, categoryLabel, officeName, dayText, inr } from "../ui/assets.jsx";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const PAGE = "inventory/asset-assignment.html";
 const ITEMS = pageUrl("inventory/items.html");
@@ -120,14 +121,14 @@ export default function AssetAssignment() {
             {tab === 2 && (
               <div className="ds-stack">
                 <h3 className="as-subhead">Open records</h3>
-                {openRecords.length ? <Table bare pager={false} columns={recordCols} rows={openRecords} rowKey={(r) => r.id} tableId="open-maint-table" /> : <p className="ds-hint" id="no-open-maint">No asset is with a vendor or being serviced.</p>}
+                {openRecords.length ? <Table bare pager={false} columns={recordCols} rows={openRecords} rowKey={(r) => r.id} tableId="open-maint-table" /> : <EmptyLine className="ds-hint" id="no-open-maint">No asset is with a vendor or being serviced.</EmptyLine>}
                 <h3 className="as-subhead">Service overdue</h3>
-                {d.overdue.length ? <Table bare pager={false} columns={overdueCols} rows={d.overdue} rowKey={(o) => o.asset.tag} tableId="overdue-table" /> : <p className="ds-hint" id="no-overdue">No service is past its date.</p>}
+                {d.overdue.length ? <Table bare pager={false} columns={overdueCols} rows={d.overdue} rowKey={(o) => o.asset.tag} tableId="overdue-table" /> : <EmptyLine className="ds-hint" id="no-overdue">No service is past its date.</EmptyLine>}
                 <div className="as-subhead-row">
                   <h3 className="as-subhead">Warranty ending</h3>
                   <FilterSelect label="Within" value={days} onChange={setDays} allLabel="30 days" options={WARRANTY_DAYS} />
                 </div>
-                {d.warranty.length ? <Table bare pager={false} columns={warrantyCols} rows={d.warranty} rowKey={(a) => a.tag} tableId="warranty-table" /> : <p className="ds-hint" id="no-warranty">No warranty ends in the next {days || 30} days.</p>}
+                {d.warranty.length ? <Table bare pager={false} columns={warrantyCols} rows={d.warranty} rowKey={(a) => a.tag} tableId="warranty-table" /> : <EmptyLine className="ds-hint" id="no-warranty">No warranty ends in the next {days || 30} days.</EmptyLine>}
               </div>
             )}
             {tab === 3 && (d.left.length

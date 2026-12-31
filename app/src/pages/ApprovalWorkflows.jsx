@@ -17,6 +17,7 @@ import { useData, useSession } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { WORKFLOWS } from "../routes.js";
 import { LockMark } from "../ui/ad2.jsx";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const days = (n) => `${n} working ${n === 1 ? "day" : "days"}`;
 const value = (field, v) => (field === "slaDays" ? days(v) : field === "escalateTo" ? TARGET_WORDS[v] : field === "reminderPct" ? `${v}%` : v ? "yes" : "no");
@@ -88,7 +89,7 @@ function Content() {
       <Table title={`${rows.length} kinds of request`} columns={columns} rows={rows} rowKey={(r) => r.kind} pageSize={50} pager={false} filter="Find a request" tableId="wf-table" rowProps={(r) => ({ "data-kind": r.kind, "data-locked": r.locked ? "1" : undefined, "data-changed": r.isDefault ? undefined : "1" })} />
       {locked.length > 0 && <p className="a2-help" id="wf-locked"><strong>{`${locked.map((r) => r.name).join(" and ")} are fixed. `}</strong>{locked[0].locked}</p>}
       <Card id="wf-history" title="Changes" meta={changes.length ? "Newest first" : ""}>
-        {changes.length === 0 ? <p className="a2-help">No changes yet: every request uses the default rules.</p> : (
+        {changes.length === 0 ? <EmptyLine className="a2-help">No changes yet: every request uses the default rules.</EmptyLine> : (
           <ul className="a2-history">
             {changes.map((h) => (
               <li key={`${h.kind}-${h.at}`} data-history={h.kind}>

@@ -22,6 +22,7 @@ import { PlanSettlement } from "../ui/settlement.jsx";   // PY2
 import { settlementOfPlan, SETTLEMENT_STATUS } from "../../../assets/js/data/settlements.js";
 import { EXIT_PLAN } from "../routes.js";
 import { RecoveryCard, NoticeCard } from "../ui/exitft1.jsx";   // FT1
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 function InterviewForm({ plan, saved, onDone }) {
   const { userId } = useSession();
@@ -91,7 +92,7 @@ function CompleteCard({ p }) {
       <div className="ds-stack">
         <fieldset className="ox-checks"><legend>Letters to issue with it</legend>
           {d.letters.map((t) => <label key={t.id}><input type="checkbox" checked={letters.includes(t.id)} onChange={(e) => setLetters(e.target.checked ? [...letters, t.id] : letters.filter((x) => x !== t.id))} /> {t.name}</label>)}
-          {!d.letters.length && <p className="ds-hint">No relieving or experience letter template is on.</p>}
+          {!d.letters.length && <EmptyLine className="ds-hint">No relieving or experience letter template is on.</EmptyLine>}
         </fieldset>
         {lacks.length > 0 && <p className="ds-note ds-note--warning" role="status" id="exit-letter-missing">{`Their record has no ${lacks.map((m) => PLACEHOLDERS[m].toLowerCase()).join(", ")}, so the letter can't be issued. Add it on their record first.`}</p>}
         {d.fs && d.fs.status !== "paid" && <p className="ds-hint" id="exit-settlement-state">{`The settlement is ${SETTLEMENT_STATUS[d.fs.status].toLowerCase()}. The exit can be completed without it.`}</p>}{/* PY2 */}

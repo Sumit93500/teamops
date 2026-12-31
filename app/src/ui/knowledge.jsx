@@ -16,6 +16,7 @@ import { useToast } from "./Toast.jsx";
 import { Words } from "./helpdesk.jsx";
 import { pageUrl } from "../routes.js";
 import "../design/hd1.css";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 function ArticleDialog({ article, onClose }) {
   const { userId } = useSession();
@@ -63,7 +64,7 @@ export function KnowledgeBase() {
             <FilterSelect label="Category" value={category} onChange={setCategory} options={HELPDESK_CATEGORIES} allLabel="All categories" />
           </FilterBar>
         )}
-        {!all.length ? <p className="ds-hint">HR hasn't written an article yet.</p> : !shown.length ? <p className="ds-hint">No article matches.</p> : (
+        {!all.length ? <p className="ds-hint">HR hasn't written an article yet.</p> : !shown.length ? <EmptyLine className="ds-hint">No article matches.</EmptyLine> : (
           <ul className="help-faq hd-articles">
             {shown.map((a) => (
               <li key={a.id} data-article={a.id} data-status={a.status}>

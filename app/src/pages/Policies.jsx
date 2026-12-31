@@ -30,6 +30,7 @@ import { useToast } from "../ui/Toast.jsx";
 import { POLICY_ICON } from "../ui/PolicyLink.jsx";
 import { POLICIES, pageUrl } from "../routes.js";
 import "../design/pl1.css";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 export const AREA_DOM = { Conduct: "people", Time: "attendance", People: "leave", Pay: "money", "Assets and IT": "desk", Help: "growth", Privacy: "system" };
 const STATUS_TONE = { draft: "warning", published: "success", retired: "" };
@@ -76,7 +77,7 @@ function ReadList() {
         <FilterSelect label="Acknowledgement" value={view} onChange={setView} options={ACK_VIEWS} allLabel="Every policy" />
       </FilterBar>
       <Tabs pill active={Math.min(area, areas.length - 1)} onChange={setArea} tabs={areas.map((a) => ({ label: a, count: String(a === "All" ? list.length : list.filter((p) => p.area === a).length) }))} />
-      {!shown.length ? <p className="ds-hint" id="pl1-none">No policy matches.</p> : (
+      {!shown.length ? <EmptyLine className="ds-hint" id="pl1-none">No policy matches.</EmptyLine> : (
         <ul className="pl1-list" id="pl1-list">
           {shown.map((p) => (
             <li key={p.id} className="pl1-card" data-policy={p.id} data-key={p.key} data-dom={AREA_DOM[p.area] ?? "neutral"} data-ack={p.ackStatus}>

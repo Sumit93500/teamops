@@ -12,6 +12,7 @@ import { useSession } from "../data/hooks.js";
 import { usePhone } from "./phone.jsx";
 import { useToast } from "./Toast.jsx";
 import { STAGE_DOM, candidateUrl, plural, useDo, years } from "./rec-parts.jsx";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const ALL = [...STAGES, ...ENDED];
 const daysIn = (a) => Math.max(0, dayNumber(todayLocal()) - dayNumber(localDay(a.at)));
@@ -73,7 +74,7 @@ export function Board({ requisitionId, candidates, mayMove }) {
     if (stage === "rejected") { ask(x.c, x.application, stage); return; }
     run(moveStage(userId, x.c.id, requisitionId, stage), `${x.c.name}: ${stageLabel(stage)}.`);
   };
-  const cards = (x) => (x.list.length ? <ul className="rc-cards">{x.list.map(({ c, application }) => <BoardCard key={c.id} c={c} application={application} mayMove={mayMove} onMove={ask} setDrag={setDrag} />)}</ul> : <p className="rc-none">Nobody here</p>);
+  const cards = (x) => (x.list.length ? <ul className="rc-cards">{x.list.map(({ c, application }) => <BoardCard key={c.id} c={c} application={application} mayMove={mayMove} onMove={ask} setDrag={setDrag} />)}</ul> : <EmptyLine className="rc-none">Nobody here</EmptyLine>);
   return (
     <>
       {phone ? (

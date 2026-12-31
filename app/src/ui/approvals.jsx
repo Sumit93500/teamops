@@ -20,6 +20,7 @@ import { Link } from "react-router-dom";
 import { mayManageWorkflows } from "../../../assets/js/data/workflow-settings.js";   // AD2
 import { pageUrl, WORKFLOWS } from "../routes.js";
 import "../design/approvals.css";
+import MoreText from "../components/MoreText.jsx";   // POLISH-2 (F3)
 
 const nameOf = (id) => getUser(id)?.name ?? id;
 const STATE_WORDS = { live: ["Active", "success"], upcoming: ["Upcoming", "info"], ended: ["Ended", ""] };
@@ -102,7 +103,7 @@ export function DelegationCard() {
   const title = d.any ? "Delegations" : "Delegate my approvals";
   return (
     <Card id="delegation-card" title={title} meta={`Up to ${d.max} days`}>
-      <p className="ds-hint ap-hint">{d.any ? "While a delegation is active, a people manager's approvals go to the person covering. It ends by itself after its last day." : "While you're away, your team's requests go to the person covering. You still see them, read-only. It ends by itself after its last day."}</p>
+      <MoreText className="ds-hint ap-hint" summary={d.any ? "While a delegation is active, a people manager's approvals go to the person covering." : "While you're away, your team's requests go to the person covering."}>{d.any ? "It ends by itself after its last day." : "You still see them, read-only. It ends by itself after its last day."}</MoreText>
       {shown.length > 0 && <ul className="ap-list" id="delegation-list">{shown.map((x) => <DelegationRow key={x.id} d={x} me={userId} today={d.today} onEnd={end} />)}</ul>}
       <form className="ap-form" id="delegation-form" onSubmit={submit} noValidate>
         {d.any && <Field id="dg-from" label="Whose approvals" error={err("fromId")}><Select id="dg-from" placeholder="Choose a people manager" options={d.managers} value={f.fromId} error={err("fromId")} onChange={set("fromId")} /></Field>}
@@ -145,7 +146,7 @@ export function RulesCard() {
   };
   return (
     <Card id="approval-rules" title="Approval rules">
-      <p className="ds-hint ap-hint">How many days an approver may hand approvals on for.{d.days ? <>{" "}How long each request may wait is set on <Link to={pageUrl(WORKFLOWS)} id="rules-workflows">Approval workflows</Link>.</> : " How long each request may wait is set by an Admin."}</p>
+      <p className="ds-hint ap-hint">How many days an approver may hand approvals on for.{d.days ? <>{" "}<Link to={pageUrl(WORKFLOWS)} id="rules-workflows">Approval workflows</Link> sets how long a request may wait.</> : " An Admin sets how long a request may wait."}</p>
       <form className="ap-rules" id="approval-rules-form" onSubmit={save} noValidate>
         <Field id="max-delegation" label="Longest delegation (days)" error={errors["max-delegation"]}>
           <Input id="max-delegation" type="number" inputMode="numeric" min={DELEGATION_DAYS_MIN} max={DELEGATION_DAYS_MAX} value={f.max} error={errors["max-delegation"]} onChange={set("max")} />

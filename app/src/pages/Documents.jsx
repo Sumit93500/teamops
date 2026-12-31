@@ -32,6 +32,7 @@ import { FilePicker, pickerHint } from "../ui/files.jsx";
 import { Icon } from "../components/icons.jsx";
 import { DOCUMENTS, POLICIES, pageUrl } from "../routes.js";
 import "../design/ox1.css";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const CAT_DOM = { Policy: "approvals", Handbook: "tasks", Form: "attendance", Guide: "it", Other: "neutral" };
 const PAPER = "M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h6";
@@ -77,7 +78,7 @@ function CompanyTab() {
         <FilterSelect label="Category" value={cat} onChange={setCat} options={DOC_CATEGORIES} allLabel="All categories" />
       </FilterBar>
       <ListCats id="documents" rows={list.filter((d) => d.title.toLowerCase().includes(q.trim().toLowerCase()))} catOf={(d) => d.category} value={cat} onChange={setCat} />{/* FIN 6: one state with the Category filter */}
-      {!shown.length ? <p className="ds-hint">No document matches.</p> : (
+      {!shown.length ? <EmptyLine className="ds-hint">No document matches.</EmptyLine> : (
         <ul className="ox-docs" id="company-docs">
           {shown.map((d) => {
             const due = d.ackRequired && !d.acknowledgedAt;

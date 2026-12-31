@@ -120,6 +120,7 @@ what a phone shows), Check in / Check out in the first screen; the Admin's Today
 | `requests/approvals-inbox.html` | ApprovalsInbox | requests | done | sweep 2026-12-31: 8 shots, 0 flags |
 | `requests/claim-expense.html` | ClaimExpense | requests | done | sweep 2026-12-31: 8 shots, 0 flags |
 | `requests/my-requests.html` | MyRequests | requests | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `system/error-log.html` | ErrorLog | system | done | POLISH-2 E: built on the RD2 page, table and dialogs |
 | `system/audit-log.html` | AuditLog | system | done | sweep 2026-12-31: 8 shots, 0 flags |
 | `system/backup.html` | Rebuilding | system | done | sweep 2026-12-31: 8 shots, 0 flags |
 | `system/connected-app.html` | ConnectedApp | system | done | sweep 2026-12-31: 8 shots, 0 flags |

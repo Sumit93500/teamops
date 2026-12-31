@@ -46,6 +46,8 @@
   --color-success: var(--ok-ink); --color-success-soft: var(--ok-soft); --color-warning: var(--wa-ink); --color-warning-soft: var(--wa-soft);
   --color-danger: var(--bad-ink); --color-danger-soft: var(--bad-soft); --color-info: var(--info-ink); --color-info-soft: var(--info-soft);
 }
+/* POLISH-2 (F2): the older Blue accent's words on a tint were 4.32:1; every other accent passes 4.5:1 as it is (a11y.mjs "accent") */
+:root[data-accent="blue"]:not([data-theme="dark"]) { --ds-primary-ink: color-mix(in srgb, var(--primary-base) 86%, black); }
 /* ---------- tokens: dark ---------- */
 :root[data-theme="dark"] {
   --bg: #0c0f13; --card: #14181e;

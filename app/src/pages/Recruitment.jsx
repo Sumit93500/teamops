@@ -25,6 +25,7 @@ import { InterviewItem } from "../ui/rec-interviews.jsx";
 import { OfferRow } from "../ui/rec-offers.jsx";
 import { Tag, candidateUrl, dayOf, plural, rupees, useDo } from "../ui/rec-parts.jsx";
 import { RECRUITMENT } from "../routes.js";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const TABS = [["openings", "Openings"], ["candidates", "Candidates"], ["interviews", "Interviews"], ["offers", "Offers"], ["referrals", "Referrals"], ["settings", "Settings"]];
 const ICON = { open: "M4 8h16v11H4zM9 8V5h6v3", people: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21a7 7 0 0 1 14 0M17 11l2 2 4-4", when: "M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2", offer: "M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h6" };
@@ -41,7 +42,7 @@ function Openings({ list, candidates }) {
         <FilterSelect label="State" value={f.state} onChange={(state) => setF({ ...f, state })} options={states.map((s) => ({ value: s, label: REQUISITION_STATUS[s] }))} />
         <FilterSelect label="Department" value={f.department} onChange={(department) => setF({ ...f, department })} options={departments} />
       </FilterBar>
-      {rows.length ? <ul className="rc-list" id="openings-list">{rows.map((r, i) => <OpeningRow key={r.id} r={r} i={i} counts={countsOf(candidates, r.id)} />)}</ul> : <p className="ds-hint">No opening matches.</p>}
+      {rows.length ? <ul className="rc-list" id="openings-list">{rows.map((r, i) => <OpeningRow key={r.id} r={r} i={i} counts={countsOf(candidates, r.id)} />)}</ul> : <EmptyLine className="ds-hint">No opening matches.</EmptyLine>}
     </>
   );
 }

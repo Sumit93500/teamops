@@ -22,6 +22,7 @@ import { IT_LICENCES } from "../routes.js";
 import { useToast } from "../ui/Toast.jsx";
 import { AskDialog, nameOf, activePeople } from "../ui/it.jsx";
 import { PATH } from "../ui/assets.jsx";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const TITLE = "Licences";
 const inr = (n) => `₹${Number(n).toLocaleString("en-IN")}`;
@@ -51,7 +52,7 @@ function SeatsDialog({ licence, onClose }) {
     <Modal open onClose={onClose} id="seats-modal" size="lg" title={`${licence.software}: seats`} desc={`${d.lic.used} of ${d.lic.seats} in use, ${d.lic.free} free.`}
       footer={<button type="button" className="ds-btn" onClick={onClose}>Close</button>}>
       <div className="ds-stack">
-        {d.seats.length === 0 ? <p className="text-muted">Nobody holds a seat yet.</p> : (
+        {d.seats.length === 0 ? <EmptyLine className="text-muted">Nobody holds a seat yet.</EmptyLine> : (
           <ul className="it-seats" id="seat-list">
             {d.seats.map((s) => (
               <li key={s.id} data-seat={s.id}><span>{nameOf(s.personId)} <span className="it-sub">since {formatDay(s.assignedAt, true)}</span></span>

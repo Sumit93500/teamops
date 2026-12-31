@@ -124,7 +124,7 @@ const yes = async (t) => { await t.locator('[role="alertdialog"] button, .modal.
 const openBell = async (t) => { await t.click(".topbar__icon-btn--dot"); await sleep(t, 400); };
 const pdfFile = (name, size = 3000) => { const b = Buffer.alloc(size, 0x20); b.write("%PDF-1.4"); return { name, mimeType: "application/pdf", buffer: b }; };
 const tickets = async (t) => (await store(t, "helpdesk-tickets")).list;
-const tab = async (t, name) => { await t.locator('[role="tab"]', { hasText: name }).first().click(); await sleep(t, 400); };
+const tab = async (t, name) => { await t.locator('#main [role="tab"]', { hasText: name }).first().click(); await sleep(t, 400); };
 const search = async (t, q) => { const box = t.locator('.topbar__search input[type="search"]'); await box.click(); await box.fill(q); await sleep(t, 500); return t.evaluate(() => document.querySelector("#search-results")?.innerText ?? ""); };
 
 if (ONLY.includes("A")) {
@@ -152,7 +152,7 @@ if (ONLY.includes("A")) {
 if (ONLY.includes("T")) {
   console.log("\n--- T. A ticket ---");
   let n = await make("emp"); await go(n, REQ, "?tab=helpdesk");
-  check("T1", "?tab=helpdesk opens the Helpdesk tab with their own tickets only", (await n.t.locator('[role="tab"][aria-selected="true"]').first().innerText()).startsWith("Helpdesk")   /* FIN (B6): the category tabs below are a second tab list */ && j((await attrs(n.t, "#my-tickets [data-ticket]", "data-ticket")).sort()) === j([I.H1, I.H2].sort()));
+  check("T1", "?tab=helpdesk opens the Helpdesk tab with their own tickets only", (await n.t.locator('#main [role="tab"][aria-selected="true"]').first().innerText()).startsWith("Helpdesk")   /* FIN (B6): the category tabs below are a second tab list */ && j((await attrs(n.t, "#my-tickets [data-ticket]", "data-ticket")).sort()) === j([I.H1, I.H2].sort()));
   await clip(n.t, "#ticket-new");
   await clip(n.t, '#ticket-modal button[type="submit"]');
   const e1 = await n.t.evaluate(() => [document.querySelector("#ticket-modal").innerText, document.activeElement?.id]);
@@ -294,7 +294,7 @@ if (ONLY.includes("L")) {
   n = await make("mgr"); await go(n, LEARN); await tab(n.t, "Team");
   const team = await n.t.locator("#team-training").innerText();
   check("L10", "the manager sees their team's mandatory training only, read only", /Rohan/.test(team) && !/Priya|Kabir|Sneha Rao/.test(team) && (await n.t.locator("#team-training button.ds-btn").count()) === 0, team);
-  check("L11", "and has no Manage tab", !(await texts(n.t, "[role=tab]")).includes("Manage"));
+  check("L11", "and has no Manage tab", !(await texts(n.t, "#main [role=tab]")).includes("Manage"));
   await n.ctx.close();
 }
 

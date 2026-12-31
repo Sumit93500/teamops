@@ -17,6 +17,7 @@ import { useData, useSession } from "../data/hooks.js";
 import { AskDialog } from "./it.jsx";
 import { useDo, rupees, plural } from "./rec-parts.jsx";
 import "../design/ft1.css";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const STATE_TONE = { returned: "success", "not-returned": "warning", damaged: "danger", lost: "danger" };
 const reasonField = { name: "reason", label: "Why", kind: "textarea", required: true, maxLength: 300, hint: "5 to 300 characters. Kept with the record; the audit log notes only that a reason was given." };
@@ -187,7 +188,7 @@ export function GradeNoticeCard() {
               </Field>
             ))}
           </div>
-        ) : <p className="ds-hint">No grades yet. Add them in Master data.</p>}
+        ) : <EmptyLine className="ds-hint" to="/pages/system/master-data.html" linkText="Master data">No grades yet. Add them in Master data.</EmptyLine>}
         <p className="ds-hint">{`0 to ${NOTICE_GRADE_MAX} days. A grade's days win over the employment type's for a new resignation; leave it empty to use the type's.`}</p>
         {list.length > 0 && <div><button type="submit" className="ds-btn" id="grade-notice-save" disabled={!changed.length}>Save</button></div>}
       </form>

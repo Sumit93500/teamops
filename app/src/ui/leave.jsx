@@ -6,6 +6,7 @@ import { getUser } from "../../../assets/js/data/store.js";
 import { dayNumber, isoFromDayNumber } from "../../../assets/js/data/holidays.js";
 import { Badge } from "../components/Basics.jsx";
 import { StatusPill } from "../components/StatusPill.jsx";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 export function StatusBadge({ status }) {
   // RT2: the shared Pending / Approved / Denied pill (Cancelled reads Withdrawn); anything else keeps the old badge
@@ -34,7 +35,7 @@ export function OutNextWeek({ requests, today }) {
               <StatusPill value={r.status} module="leave">{r.status === "approved" ? <Badge tone="success">Approved</Badge> : <Badge tone="warning">Pending</Badge>}</StatusPill>
             </div>
           );
-        }) : <div className="list__item"><span className="list__sub">Nobody is off in the next 7 days.</span></div>}
+        }) : <div className="list__item"><EmptyLine as="span" className="list__sub">Nobody is off in the next 7 days.</EmptyLine></div>}
       </div>
     </section>
   );

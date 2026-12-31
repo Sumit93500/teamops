@@ -145,7 +145,7 @@ async function go(n, page, who) {
   await n.t.evaluate(() => document.fonts.ready); await sleep(n.t, 450);
 }
 const rowWith = (t, title) => t.locator("tr", { has: t.locator(".table__user-name", { hasText: title }) }).first();
-const tab = async (t, label) => { await t.locator('[role="tab"]', { hasText: label }).first().click(); await sleep(t, 300); };
+const tab = async (t, label) => { await t.locator('#main [role="tab"]', { hasText: label }).first().click(); await sleep(t, 300); };
 const jobs = async (t) => ((await store(t, "employment-history"))?.list ?? []);
 const timeline = (t) => t.evaluate(() => [...document.querySelectorAll("#job-timeline > li")].map((li) => ({ id: li.dataset.job, status: li.dataset.status, text: li.innerText.replace(/\s+/g, " ").trim() })));
 

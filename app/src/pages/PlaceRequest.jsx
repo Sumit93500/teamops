@@ -22,6 +22,7 @@ import "../design/places.css";
 import { StatusPill } from "../components/StatusPill.jsx";
 import Table from "../components/Table.jsx";   // Round B: Your requests on the shared Table
 import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const TEMP_WORDS = { pending: "Waiting for your manager", approved: "Approved: saved at your first check-in there", saved: "Approved and saved", voided: "Location rejected by HR: ask for a change", declined: "Not approved", cancelled: "Cancelled" };
 const dates = (p) => (p.from === p.to ? formatDay(p.from) : `${formatDay(p.from)} to ${formatDay(p.to)}`);
@@ -41,7 +42,7 @@ function ChangeForm({ places }) {
   };
   return (
     <Card id="change-request" title="Ask to change a saved location">
-      {places.length === 0 ? <p className="text-muted" id="pc-none">No saved place to change yet. A place is saved the first time you check in there.</p> : (
+      {places.length === 0 ? <EmptyLine className="text-muted" id="pc-none">No saved place to change yet. A place is saved the first time you check in there.</EmptyLine> : (
         <form noValidate onSubmit={send} className="form">
           <div className="form-field"><label className="form-label form-label--required" htmlFor="pc-place">Place</label>
             <Select className="select" id="pc-place" value={chosen} onChange={(e) => { setPlaceId(e.target.value); setError(null); }} aria-describedby={error?.field === "placeId" ? "pc-place-error" : undefined}>

@@ -25,6 +25,7 @@ import { Icon } from "../components/icons.jsx";
 import Shell from "../shell/Shell.jsx";
 import { PageHeader, Card, HeroCard, KpiCard, Pill } from "../components/Layout.jsx";
 import { ICON } from "../components/icons.jsx";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const NOT_ADDED = "Not added yet.";
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -76,7 +77,7 @@ function Content() {
                     </li>
                   ))}
                 </ul>
-              ) : <p className="about__empty">No offices yet.</p>}
+              ) : <EmptyLine className="about__empty">No offices yet.</EmptyLine>}
             </Card>
           </div>
         </div>

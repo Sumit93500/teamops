@@ -12,6 +12,7 @@ import { ICON, Icon } from "../components/icons.jsx";
 import { bump } from "../data/bus.js";
 import { useToast } from "./Toast.jsx";
 import "../design/it.css";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 export const typeLabel = (t) => TYPES[t]?.label ?? t;
 export const statusLabel = (s) => STATUSES[s]?.label ?? s;
@@ -74,7 +75,7 @@ function timelineText(e) {
   return e.note;
 }
 export function Timeline({ entries }) {
-  if (!entries.length) return <p className="text-muted">Nothing has happened yet.</p>;
+  if (!entries.length) return <EmptyLine className="text-muted">Nothing has happened yet.</EmptyLine>;
   return (
     <ol className="it-timeline" aria-label="Timeline">
       {entries.map((e) => (

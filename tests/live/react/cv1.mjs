@@ -140,7 +140,7 @@ if (ONLY.includes("B")) {
   await clickIn(n.t, "#waiting-table", "Approve"); await confirmYes(n.t, "Approve");
   const st = await stored(n.t, "officeos:visits");
   check("B3", "Approve: the visit is approved by Sneha and the waiting list is empty", st.visits[0].status === "approved" && st.visits[0].approvedBy === "EMP-1029" && /Nothing is waiting/.test(await bodyText(n.t)), j([st.visits[0].status, st.visits[0].approvedBy]));
-  await n.t.getByRole("tab", { name: /All visits/ }).click(); await settle(n.t);
+  await n.t.locator("#main").getByRole("tab", { name: /All visits/ }).click(); await settle(n.t);
   check("B4", "All visits lists it as Approved, with who set it up", /Arjun Kapoor/.test(await text(n.t, "#team-visit-table") ?? "") && /Approved/.test(await text(n.t, "#team-visit-table") ?? ""), await text(n.t, "#team-visit-table"));
   await n.t.click("#assign-visit-btn"); await settle(n.t, 250);
   await n.t.fill("#visit-siteName", "Beta Industries, Nashik"); await n.t.fill("#visit-purpose", "Install and train on site"); await n.t.fill("#visit-fromDate", "2026-12-22"); await n.t.fill("#visit-toDate", "2026-12-23");
@@ -501,7 +501,7 @@ if (ONLY.includes("W")) {
     await go(n, "emp", "visits/my-visits.html"); await n.t.click("#request-visit-btn"); await settle(n.t, 300);
     await n.t.screenshot({ path: path.join(SHOTS, `request-dialog-emp-${width}-${theme}.png`), fullPage: false });
     await n.t.keyboard.press("Escape");
-    await go(n, "mgr", "visits/team-visits.html"); await n.t.getByRole("tab", { name: /All visits/ }).click(); await settle(n.t, 250);
+    await go(n, "mgr", "visits/team-visits.html"); await n.t.locator("#main").getByRole("tab", { name: /All visits/ }).click(); await settle(n.t, 250);
     await n.t.click("#assign-visit-btn"); await settle(n.t, 300);
     await n.t.screenshot({ path: path.join(SHOTS, `assign-dialog-mgr-${width}-${theme}.png`), fullPage: false });
     check(`W.${width}.${theme}`, `${width} ${theme}: no sideways scroll on the ${PAGES.length} new or changed pages`, !wide.length, j(wide));

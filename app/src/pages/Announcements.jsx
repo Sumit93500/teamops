@@ -19,6 +19,7 @@ import { bump } from "../data/bus.js";
 import { useToast } from "../ui/Toast.jsx";
 import { AskDialog } from "../ui/it.jsx";
 import "../design/posts.css";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const PAGE = "announcements/announcements.html";
 const dateOf = (iso) => formatDay(localDayOf(iso), true);
@@ -97,7 +98,7 @@ function Content() {
         {d.live.length === 0 ? <EmptyState title="No announcements right now." text={d.poster ? "Post one: it reaches everyone, a department or an office." : "When HR or an Admin posts one, it shows here and in your bell."} />
           : <>
             <FilterBar label="Find an announcement" active={Boolean(q)} onClearAll={() => setQ("")}><FilterSearch label="Search" value={q} onChange={setQ} placeholder="Words in a title or message" /></FilterBar>
-            {live.length === 0 && <p className="ds-hint" id="posts-none">No announcement matches.</p>}
+            {live.length === 0 && <EmptyLine className="ds-hint" id="posts-none">No announcement matches.</EmptyLine>}
             <div className="posts" id="posts">{live.map((p) => <Post key={p.id} p={p} poster={d.poster} fresh={seen.current.has(p.id)} confirmed={d.reads.confirmed[p.id] ?? null} onEdit={setDialog} />)}</div>
           </>}
         {d.next.length > 0 && (

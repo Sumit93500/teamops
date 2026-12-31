@@ -16,6 +16,7 @@ import { ICON } from "../components/icons.jsx";
 import { useData, useSession, useCan } from "../data/hooks.js";
 import { pageUrl } from "../routes.js";
 import { StatusChip, ConditionBadge, WarrantyText, Timeline, AssetActionButtons, useAssetDialogs, categoryLabel, officeName, dayText, inr } from "./assets.jsx";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const bookChart = (dep) => {
   const s = dep.schedule;
@@ -123,10 +124,10 @@ export default function AssetDetail({ tag, backTo }) {
           <Card id="lifecycle-card" title="Lifecycle"><Timeline events={events} /></Card>
         </div>
         <Card id="history-card" title="Assignment history" meta={`${rows.length} ${rows.length === 1 ? "holder" : "holders"}`}>
-          {rows.length ? <Table bare pager={false} columns={rowCols} rows={rows} rowKey={(r) => `${r.personId}-${r.from}`} tableId="history-table" /> : <p className="ds-hint">Nobody has held it yet.</p>}
+          {rows.length ? <Table bare pager={false} columns={rowCols} rows={rows} rowKey={(r) => `${r.personId}-${r.from}`} tableId="history-table" /> : <EmptyLine className="ds-hint">Nobody has held it yet.</EmptyLine>}
         </Card>
         <Card id="maint-card" title="Maintenance">
-          {maint.length ? <Table bare pager={false} columns={maintCols} rows={maint} rowKey={(m) => m.id} tableId="maint-table" /> : <p className="ds-hint">No maintenance on record.</p>}
+          {maint.length ? <Table bare pager={false} columns={maintCols} rows={maint} rowKey={(m) => m.id} tableId="maint-table" /> : <EmptyLine className="ds-hint">No maintenance on record.</EmptyLine>}
         </Card>
         {dep && <Depreciation asset={asset} dep={dep} today={today} />}
       </div>

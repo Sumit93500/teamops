@@ -23,6 +23,8 @@ import { useData, useSession, useCan } from "../data/hooks.js";
 import { countText } from "../data/counts.js";
 import { pageUrl, TEAM_VISITS, VISIT_PAGE } from "../routes.js";
 import { mayOpenTeamVisits } from "../shell/appNav.js";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
+import { useUrlFollow } from "../components/TileLink.jsx";
 
 const NONE = { preset: "", from: "", to: "" };
 const link = (id, text) => <Link className="visit-site__name" to={`${pageUrl(VISIT_PAGE)}?id=${id}`}>{text}</Link>;
@@ -39,6 +41,7 @@ function Content() {
   const [q, setQ] = useState("");
   const [range, setRange] = useState(NONE);
   const [assigning, setAssigning] = useState(false);
+  useUrlFollow("assign", (v) => { if (v === "1" && assignable(userId).length) setAssigning(true); });   // POLISH-2 (H3): "Plan a visit" on a home opens it
   const today = officeNow().date;
   const d = useData(() => ({
     all: visitsVisibleTo(userId).filter((v) => v.personId !== userId),
@@ -92,7 +95,7 @@ function Content() {
         <Card id="on-site-today" title="On site today" meta={d.onSite.length ? countText(d.onSite.length, d.onSite.length, "person") : undefined}>
           {d.onSite.length
             ? <ul className="visit-onsite" aria-label="People on site today">{d.onSite.map((x) => <li className="visit-onsite__item" key={x.visitId}><strong>{x.name}</strong><small>{x.siteName}, in {x.checkIn}{x.checkOut ? `, out ${x.checkOut}` : ""}</small></li>)}</ul>
-            : <p className="text-muted">Nobody on your team is checked in on a visit right now.</p>}
+            : <EmptyLine className="text-muted">Nobody on your team is checked in on a visit right now.</EmptyLine>}
         </Card>
         <Tabs pill active={shownTab} onChange={setTab} tabs={tabs} />
         {shownTab === 2

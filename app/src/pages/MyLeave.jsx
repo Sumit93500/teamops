@@ -27,6 +27,7 @@ import {
   rejectionNote, newestPending, byNewest,
 } from "../../../assets/js/ui/leave-view.js";
 import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const PAGE = "leave/my-leave.html";
 const PAGE_SIZE = 10;
@@ -164,7 +165,7 @@ export default function MyLeave() {
         <div className="grid grid-main-aside">
           <div className="stack">
           <Table title="Leave history" filterKey="my-leave-history" exportName="my-leave" columns={historyColumns(canCancel, cancelRequest, (r) => setAsk({ kind: "leave", id: r.id, title: requestTitle(r) }))} rows={rows} pageSize={PAGE_SIZE}
-            page={currentPage} onPageChange={setCurrentPage} empty={`No leave requests in ${year}.`}
+            page={currentPage} onPageChange={setCurrentPage} empty={`No leave requests in ${year}.`} emptyTo={{ to: pageUrl("leave/apply-leave.html"), label: "Apply for leave" }}
             tools={(
               <Select className="select select--sm" aria-label="Filter by year" value={String(year)}
                 onChange={(e) => { setYear(Number(e.target.value)); setCurrentPage(1); }}>
@@ -210,7 +211,7 @@ export default function MyLeave() {
                       <div className="date-tile"><span className="date-tile__month">{monthShort(h.date)}</span><span className="date-tile__day">{String(dayOfMonth(h.date))}</span></div>
                       <div className="list__content"><span className="list__title">{h.name}</span><span className="list__sub">{`${weekdayName(h.date)}, ${h.kind} holiday`}</span></div>
                     </div>))
-                  : <div className="list__item"><span className="list__sub">No upcoming holidays.</span></div>}
+                  : <div className="list__item"><EmptyLine as="span" className="list__sub">No upcoming holidays.</EmptyLine></div>}
               </div>
             </section>
           </aside>

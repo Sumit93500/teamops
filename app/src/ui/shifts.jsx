@@ -23,6 +23,7 @@ import { EmptyState, NO_DATA } from "../components/Basics.jsx";
 import "../design/shifts.css";
 import "../design/visits.css";   // CV1
 import { Select as KitSelect } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 export const MOON = "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z";
 export const SUN = "M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4";
@@ -243,7 +244,7 @@ export function AssignShiftModal({ open, onClose, userIds = null }) {
               <div className="assign-people" role="group" aria-labelledby="assign-people-label" id="assign-people">
                 {list.length ? list.map((u) => (
                   <label key={u.id} className="ds-check assign-people__row"><input type="checkbox" checked={f.picked.includes(u.id)} onChange={() => toggle(u.id)} /><span>{u.name}</span><span className="assign-people__sub">{shiftOn(u.id, f.from || today).shift.name}</span></label>
-                )) : <p className="text-muted">Nobody matches.</p>}
+                )) : <EmptyLine className="text-muted">Nobody matches.</EmptyLine>}
               </div>
               {e("userIds") && <span className="ds-field__error" role="alert">{e("userIds")}</span>}
               <span className="ds-field__helper">{`${f.picked.length} selected`}</span>

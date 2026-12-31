@@ -1,0 +1,26 @@
+/* POLISH-2 (H3): the one empty state (components/EmptyState.jsx): block, card and line. Theme tokens only. */
+.es .es__icon { box-shadow: none; flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin: 0; border-radius: 12px; background: var(--chip); color: var(--tx2); }
+.es .es__icon .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.empty.es { gap: 8px; padding: 32px 24px; }
+.empty.es .empty__title { margin: 0; color: var(--tx); font-size: 15px; font-weight: 650; }
+.empty.es .empty__text { max-width: 46ch; margin: 0; }
+.rd-empty.es { flex-direction: row; align-items: center; gap: 12px; padding: 10px 2px; }
+.rd-empty.es .es__icon { width: 34px; height: 34px; border-radius: 10px; }
+.rd-empty.es .es__icon .icon { width: 17px; height: 17px; }
+.es__words { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.es-line { display: flex; align-items: center; gap: 9px; margin: 0; padding: 8px 0; min-width: 0; color: var(--tx2); }
+.es-line > .icon { flex: none; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
+.es-line__words { min-width: 0; flex: 0 1 auto; }
+.es-line .es__act { margin-left: auto; flex: none; }
+.card__body.es-line { padding: var(--space-4) var(--space-5); }
+.tx-empty-row > td { padding-block: 18px; }
+.tx-empty-row .es-line { padding: 0; justify-content: flex-start; }
+@media (max-width: 480px) { .es-line { flex-wrap: wrap; } .es-line__words { flex: 1 1 0; } .es-line .es__act { margin-left: 26px; } }
+/* F3: a long note as one line with Details (components/MoreText.jsx) */
+.more-text > summary { display: inline; cursor: pointer; list-style: none; }
+.more-text > summary::-webkit-details-marker { display: none; }
+.more-text__btn { color: var(--ac-ink); font-weight: 600; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }
+.more-text[open] .more-text__btn { font-size: 0; }
+.more-text[open] .more-text__btn::after { content: "Hide details"; font-size: 13px; }
+.more-text > summary:focus-visible { outline: 2px solid var(--ds-focus-color, var(--ds-primary)); outline-offset: 3px; border-radius: 4px; }
+.more-text__rest { margin-top: 6px; }

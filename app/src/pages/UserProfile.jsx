@@ -50,6 +50,7 @@ import { ProfileRecord, ChangeRequests, Completeness, History, AccountCard } fro
 import { ShiftCard } from "../ui/shifts.jsx";   // SH1
 import { JobHistoryCard } from "../ui/corehr.jsx";   // CH1: the person, their manager, HR and the Admin (it draws nothing for anyone else)
 import { accountOf, unlockAccount, LOCK_AFTER } from "../../../assets/js/data/credentials.js";   // F2: the lock banner
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const PAGE = "users/user-profile.html";
 const LIST = pageUrl("users/users-list.html");
@@ -156,7 +157,7 @@ function Devices({ user }) {
       actions={canReset && list.ok && list.records.length > 0 ? <button type="button" className="ds-btn ds-btn--sm ds-btn--danger" onClick={reset}>Reset devices</button> : null}
       footer={DEVICE_NOTE}>
       {!list.ok ? <p className="ds-hint">{list.error}</p>
-        : list.records.length === 0 ? <p className="ds-hint">No devices registered yet.</p>
+        : list.records.length === 0 ? <EmptyLine className="ds-hint">No devices registered yet.</EmptyLine>
           : <Kv rows={list.records.map((d) => [d.label, `Registered ${formatDay(localDayOf(d.registeredAt), true)}, last used ${formatDay(localDayOf(d.lastUsedAt), true)}`])} />}
     </Card>
   );
@@ -279,7 +280,7 @@ function Profile({ initial }) {
             <Card id="profile-service" title="Service"><Kv rows={service} /></Card>
             {relation === "people" && (
               <Card id="profile-overrides" title="Permission overrides" meta={String(grants.length + denies.length)}>
-                {!grants.length && !denies.length ? <p className="ds-hint">No overrides</p> : (
+                {!grants.length && !denies.length ? <EmptyLine className="ds-hint">No overrides</EmptyLine> : (
                   <div className="ds-stack">
                     {[["Extra permissions", grants], ["Denied permissions", denies]].map(([label, list]) => (
                       <div key={label} className="ds-field"><span className="ds-field__label">{label}</span>
@@ -300,7 +301,7 @@ function Profile({ initial }) {
             )}
             {relation === "people" && (
               <Card id="profile-assets" title="Assets" meta={String(assets.length)}>
-                {!assets.length ? <p className="ds-hint">No assets assigned</p> : (
+                {!assets.length ? <EmptyLine className="ds-hint">No assets assigned</EmptyLine> : (
                   <Kv rows={assets.map((a) => [a.name, <span>{a.tag} since {formatDay(a.since, true)} {a.condition && <Badge {...badgeOf(CONDITION_BADGE[a.condition])}>{CONDITIONS[a.condition].label}</Badge>}</span>])} />
                 )}
               </Card>

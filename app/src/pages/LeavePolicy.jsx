@@ -25,6 +25,7 @@ import { PageHeader, Card, Pill } from "../components/Layout.jsx";
 import { Field, Input, Select } from "../components/Form.jsx";
 import { BAND_NAME } from "../ui/leaveband.jsx";
 import { LeaveRulesCard } from "../ui/leaveRules.jsx";   // FIN (C12): half days, short leave, how far back claims go
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const TYPES = [["casual", "Casual leave"], ["sick", "Sick leave"], ["earned", "Earned leave"], ["wfh", "Work from home"], ["unpaid", "Unpaid leave"]];
 const d = (n) => formatDays(n);
@@ -164,7 +165,7 @@ function Content() {
         {closed.length > 0 && <ul id="lp-closed">{closed.map(([y, c]) => <li key={y}>{`${y}: closed by ${c.closedByName} on ${formatDay(c.closedOn, true)}`}</li>)}</ul>}
       </Card>
       <Card id="leave-history" title="History of changes">
-        {history.length ? <ul id="lp-history">{history.map((h) => <li key={`${h.at}${h.what}`}>{`${formatDay(localDayOf(h.at), true)}: ${h.who}. ${h.what}`}</li>)}</ul> : <p className="text-muted" id="lp-history-none">No changes yet: these are the sample numbers.</p>}
+        {history.length ? <ul id="lp-history">{history.map((h) => <li key={`${h.at}${h.what}`}>{`${formatDay(localDayOf(h.at), true)}: ${h.who}. ${h.what}`}</li>)}</ul> : <EmptyLine className="text-muted" id="lp-history-none">No changes yet: these are the sample numbers.</EmptyLine>}
       </Card>
       <EditRule key={edit ? `${edit.band}${edit.type}` : "none"} edit={edit} onClose={() => setEdit(null)} />
     </>

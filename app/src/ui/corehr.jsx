@@ -29,6 +29,7 @@ import Modal from "../components/Modal.jsx";
 import { useConfirm } from "../components/Confirm.jsx";
 import { useToast } from "./Toast.jsx";
 import "../design/corehr.css";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const issuedOn = (iso) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 const ICONS = { designation: "M12 2l3 6 6 1-4.5 4.4 1 6.6L12 17l-5.5 3 1-6.6L3 9l6-1z", department: "M3 21V8l9-5 9 5v13M9 21v-6h6v6", reportingManager: "M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0M4 21a8 8 0 0 1 16 0",
@@ -99,7 +100,7 @@ export function JobHistoryCard({ userId, id = "job-history" }) {
   return (
     <Card id={id} title="Job history" meta={list.length ? `${list.length} ${list.length === 1 ? "change" : "changes"}` : undefined}
       actions={canRecord ? <button type="button" className="ds-btn ds-btn--sm" id="job-record" onClick={() => setOpen(true)}>Record a change</button> : null}>
-      {!list.length ? <p className="ds-hint" id="job-empty">No job changes recorded yet. Designation, department, manager, work location and employment type changes show here, each with its date.</p> : (
+      {!list.length ? <EmptyLine className="ds-hint" id="job-empty">No job changes recorded yet. Designation, department, manager, work location and employment type changes show here, each with its date.</EmptyLine> : (
         <ol className="ch-timeline" id="job-timeline">
           {list.map((c) => {
             const refused = c.status === "pending" && c.history.at(-1)?.what === "refused" ? c.history.at(-1).note : null;
@@ -168,7 +169,7 @@ export function MyLettersCard({ userId }) {
   if (!list) return null;
   return (
     <Card id="my-letters" title="Letters" meta={list.length ? String(list.length) : undefined}>
-      {!list.length ? <p className="ds-hint" id="letters-empty">No letters issued to you yet. Letters HR issues to you (offer, appointment, experience and others) show here to view and print.</p> : (
+      {!list.length ? <EmptyLine className="ds-hint" id="letters-empty">No letters issued to you yet. Letters HR issues to you (offer, appointment, experience and others) show here to view and print.</EmptyLine> : (
         <ul className="ch-letters" id="my-letters-list">
           {list.map((l) => (
             <li key={l.id} data-letter={l.id}>
@@ -208,7 +209,7 @@ export function RemindersCard({ id = "reminders-card" }) {
   return (
     <Card id={id} title="Reminders" meta={list.length ? `${list.length} coming up` : "None"}
       actions={hr && mayOpenPeoplePage(LETTERS) ? <Link className="ds-btn ds-btn--ghost ds-btn--sm" to={`${pageUrl(LETTERS)}#reminder-rules`}>Rules</Link> : null}>
-      {!list.length ? <p className="ds-hint" id="reminders-empty">Nothing coming up. Reminders follow HR's rules (birthdays, work anniversaries and more) and show here before the day.</p> : (
+      {!list.length ? <EmptyLine className="ds-hint" id="reminders-empty">Nothing coming up. Reminders follow HR's rules (birthdays, work anniversaries and more) and show here before the day.</EmptyLine> : (
         <ul className="ch-reminders" id="reminders-list">
           {list.map((r) => (
             <li key={r.key} data-reminder={r.key} data-tone={RULE_TONE[r.rule] ?? "warning"}>

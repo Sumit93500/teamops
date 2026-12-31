@@ -114,7 +114,7 @@ async function go(n, page, who) {
   await n.t.evaluate(() => document.fonts.ready); await sleep(n.t, 450);
 }
 const path_ = (t) => new URL(t.url()).pathname;
-const tab = async (t, name) => { await t.click(`[role="tab"]:has-text("${name}")`); await sleep(t, 200); };
+const tab = async (t, name) => { await t.click(`#main [role="tab"]:has-text("${name}")`); await sleep(t, 200); };
 const rows = (t, sel = ".ar-list") => t.evaluate((s) => [...document.querySelectorAll(`${s} .ar-row`)].map((r) => r.innerText.replace(/\s+/g, " ").trim()), sel);
 const regs = (t) => store(t, "regularizations").then((b) => b?.records ?? []);
 const fillFix = async (t, f) => {
@@ -171,7 +171,7 @@ if (ONLY.includes("B")) {
   check("B5", "a wrong check-in time on 4 Dec: sent to Sneha Rao, listed under Mine with the date in words and where it stands", /sent to Sneha Rao/.test(msg) && mine.some((r) => /Wrong check-in time, 4 Dec 2026/.test(r) && /Waiting for Sneha Rao/.test(r)), j([msg, mine]));
   check("B6", "...stored as a day fix, pending, the recorded time kept", (await regs(n.t)).some((r) => r.at1 && r.userId === "EMP-1105" && r.date === "2026-12-04" && r.status === "pending" && r.recordedTime === "10:05" && r.time === "09:28"));
   await as(n, "rohan"); await go(n, "attendance/requests.html");
-  check("B7", "someone else's request isn't reachable: Rohan's page doesn't show Arjun's, and he has no To decide", !(await rows(n.t)).some((r) => /4 Dec/.test(r)) && (await n.t.locator('[role="tab"]:has-text("To decide")').count()) === 0);
+  check("B7", "someone else's request isn't reachable: Rohan's page doesn't show Arjun's, and he has no To decide", !(await rows(n.t)).some((r) => /4 Dec/.test(r)) && (await n.t.locator('#main [role="tab"]:has-text("To decide")').count()) === 0);
   await go(n, "attendance/requests.html", "emp");
   await n.t.click("[data-cancel]"); await sleep(n.t, 200); await n.t.click("[data-confirm-cancel]"); await sleep(n.t, 200);
   check("B8", "Cancel asks first; Keep it leaves the request waiting", (await regs(n.t)).some((r) => r.at1 && r.status === "pending"));
@@ -188,7 +188,7 @@ if (ONLY.includes("C")) {
   await fillFix(n.t, { date: "2026-12-04", kind: "late-arrival", in: "09:28" });
   await go(n, "attendance/my-attendance.html");
   const lateBefore = await n.t.evaluate(() => [...document.querySelectorAll(".stat, .ds-kpi")].find((x) => /Late marks/.test(x.textContent))?.querySelector(".stat__value, .ds-kpi__value")?.textContent.trim());
-  check("C1", "Arjun can't decide his own: no To decide tab, no Approve on his row", (await n.t.locator('[role="tab"]:has-text("To decide")').count()) === 0 && (await n.t.locator("[data-approve]").count()) === 0);
+  check("C1", "Arjun can't decide his own: no To decide tab, no Approve on his row", (await n.t.locator('#main [role="tab"]:has-text("To decide")').count()) === 0 && (await n.t.locator("[data-approve]").count()) === 0);
   await go(n, "attendance/requests.html", "omar"); await fillFix(n.t, { date: "2026-12-08", kind: "missed-check-out", out: "18:30" });
   await tab(n.t, "To decide");
   check("C1b", "self-approval: Omar (HR, nobody manages him) asked a fix; it is not on his own To decide, and his inbox has nothing of his", !(await rows(n.t)).some((r) => /Missed check-out, 8 Dec/.test(r)) && (await (async () => { await go(n, "requests/approvals-inbox.html"); return !/Omar Khan/.test(await n.t.evaluate(() => document.querySelector("#inbox-table")?.innerText ?? "")); })()));
@@ -253,7 +253,7 @@ if (ONLY.includes("D")) {
   await go(n, "requests/approvals-inbox.html");
   check("D3b", "...nor in her inbox or bell count (it waits for Arjun)", !/Shift: Rohan Gupta/.test(await n.t.evaluate(() => document.querySelector("#inbox-table")?.innerText ?? "")));
   await go(n, "attendance/requests.html", "emp");
-  check("D4", "Arjun has Asked of me with a count, Agree and Decline", /Asked of me 1/.test((await text(n.t, '[role="tablist"]')) ?? "") && (await (async () => { await tab(n.t, "Asked of me"); return (await n.t.locator("[data-agree]").count()) === 1 && (await n.t.locator("[data-decline]").count()) === 1; })()));
+  check("D4", "Arjun has Asked of me with a count, Agree and Decline", /Asked of me 1/.test((await text(n.t, '#main [role="tablist"]')) ?? "") && (await (async () => { await tab(n.t, "Asked of me"); return (await n.t.locator("[data-agree]").count()) === 1 && (await n.t.locator("[data-decline]").count()) === 1; })()));
   await n.t.click("[data-agree]"); await sleep(n.t, 200); await confirmOk(n.t);
   check("D5", "Agree: it now waits for Sneha", /Agreed/.test(await toast(n.t)) && (await store(n.t, "shift-requests")).requests[0].status === "pending");
   await go(n, "attendance/requests.html", "mgr"); await tab(n.t, "To decide");

@@ -14,11 +14,8 @@
 .otab__home .icon, .otab--home .otab__icon .icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .otab__x { width: 20px; height: 20px; margin-right: 8px; opacity: 1; color: var(--mut); }
 .otab__x:hover { color: var(--tx); background: var(--chip); }
-.otab__dirty { flex: none; width: 7px; height: 7px; margin: 0 2px 0 -2px; border-radius: 50%; background: var(--wa); box-shadow: 0 0 0 2px color-mix(in srgb, var(--wa) 22%, transparent); }
+.otab__dirty { flex: none; width: 7px; height: 7px; margin: 0 2px 0 -2px; border-radius: 50%; background: var(--ac); }
 .otabs__hint { flex: none; align-self: center; margin: 0 0 6px auto; padding-left: 12px; font-size: 12px; color: var(--mut); white-space: nowrap; }
-.otabs__arrow { flex: none; align-self: center; display: inline-grid; place-items: center; width: 28px; height: 28px; margin-bottom: 4px; padding: 0; border: 1px solid var(--ln); border-radius: 8px; background: var(--card); color: var(--tx2); cursor: pointer; }
-.otabs__arrow:disabled { opacity: 0.4; cursor: default; }
-.otabs__arrow .icon { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; }
 .otabs__more { width: 30px; height: 30px; border-color: var(--ln); background: var(--card); color: var(--tx2); }
 .otabs__more:hover, .otabs__more[aria-expanded="true"] { border-color: var(--ctl); color: var(--tx); }
 .otabs-pop { background: var(--card); border-color: var(--ln); }

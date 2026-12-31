@@ -31,6 +31,7 @@ import { homePlaceOf } from "../../../assets/js/data/saved-places.js";   // CI2
 
 const PIN = "M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5";
 import { StatusPill } from "../components/StatusPill.jsx";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 const KIND_NAME = { permanent: "Permanent home", temporary: "Temporary home" };
 const KIND_HINT = {
   permanent: "Where you live.",
@@ -211,7 +212,7 @@ function Content() {
       <div className="ds-stack">
         <Card id="my-office" title="Your office" meta={office ? (office.type === "head" ? "Head office" : "Branch") : undefined}>
           {office ? <Kv rows={[["Office", office.name], ["Address", office.address], ["Radius", `${office.radiusM} m`]]} />
-            : <p className="ds-hint">No office is set for you. Ask an Admin.</p>}
+            : <EmptyLine className="ds-hint">No office is set for you. Ask an Admin.</EmptyLine>}
         </Card>
         <MyPlacesCard />
         {eligible ? (!savedHome && (   // MG1: L2's Temporary home card is gone (its requests and history stay readable below)

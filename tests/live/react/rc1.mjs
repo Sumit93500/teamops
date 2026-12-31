@@ -180,7 +180,7 @@ if (ONLY.includes("A")) {
     await clip(n.t, "#opening-approve"); await clip(n.t, "#opening-note-form ~ *, .modal.is-open .ds-btn--primary"); await sleep(n.t, 400);
     check(`A6-${who}`, `approved by ${label}: ${next}`, (await mine()).status === next && (await dialogGone(n.t)), (await mine()).status);
   }
-  await go(n, INBOX, ""); await n.t.getByRole("tab", { name: /^Approved \d/ })   /* FIN (B9): "Approved and rejected" is a tab too */.click(); await sleep(n.t, 400);
+  await go(n, INBOX, ""); await n.t.locator("#main").getByRole("tab", { name: /^Approved \d/ })   /* FIN (B9): "Approved and rejected" is a tab too */.click(); await sleep(n.t, 400);
   check("A7", "it is in Finance's Approved tab", /Opening: HR Executive/.test(await main(n.t)) && /you approved it/.test(await main(n.t)));
   await as(n, "admin"); await go(n, OPENING, open(I.acc)); await clip(n.t, "#opening-reject"); await clip(n.t, ".modal.is-open .ds-btn--danger");
   check("A8", "a rejection needs its reason", (await focusId(n.t)) === "opening-note-text" && !(await dialogGone(n.t)));

@@ -18,6 +18,7 @@ import { countText } from "../data/counts.js";
 import { pageUrl } from "../routes.js";
 import { ConditionBadge, WarrantyText, categoryLabel, dayText, PATH } from "../ui/assets.jsx";
 import { RequestAssetDialog, RequestReturnDialog, IT_STATUS } from "../ui/assetRequests.jsx";
+import { EmptyLine } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 const PAGE = "inventory/my-assets.html";
 // FIN (E21): an asset is the viewer's when the own view says so (heldByYou) or the full view names them as its holder
@@ -74,7 +75,7 @@ export default function MyAssets() {
           </Card>
         )}
         <Card id="past-card" title="Past assignments" meta={<span id="past-count">{countText(past.length, past.length, "asset")}</span>}>
-          {past.length ? <Table bare pager={false} columns={pastCols} rows={past} rowKey={(r) => `${r.tag}-${r.from}`} tableId="past-assets-table" /> : <p className="ds-hint" id="no-past">Nothing you held has been handed back yet.</p>}
+          {past.length ? <Table bare pager={false} columns={pastCols} rows={past} rowKey={(r) => `${r.tag}-${r.from}`} tableId="past-assets-table" /> : <EmptyLine className="ds-hint" id="no-past">Nothing you held has been handed back yet.</EmptyLine>}
         </Card>
       </div>
       {dialog?.kind === "ask" && <RequestAssetDialog onClose={() => setDialog(null)} />}

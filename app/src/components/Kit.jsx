@@ -15,6 +15,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { TileLink, tileTarget } from "./TileLink.jsx";
 import { initialsFrom } from "../shell/media.js";
+import SharedEmpty from "./EmptyState.jsx";
 export { Segmented } from "./Controls.jsx";
 export { default as Dialog } from "./Modal.jsx";
 export { useToast } from "../ui/Toast.jsx";
@@ -133,9 +134,7 @@ export function Popover({ trigger, label, children, className = "" }) {
   );
 }
 
-export function EmptyState({ title, text, id }) {
-  return <div className="rd-empty" id={id} role="status"><strong>{title}</strong>{text ? <span>{text}</span> : null}</div>;
-}
+export const EmptyState = (props) => <SharedEmpty {...props} card />;   // POLISH-2 (H3): the shared one, in its card form
 export const Skeleton = ({ lines = 3 }) => <div className="rd-skel" aria-hidden="true">{Array.from({ length: lines }, (_, i) => <i key={i} />)}</div>;
 
 // RD2 (addendum 3): the one shared Select is the field select (ui/Select.jsx): a native select's props and children (or options + allLabel),

@@ -5,7 +5,8 @@
 //   columns: [{ key, label, num?, actions?, className?, hidden?, cellProps?: (row) => attributes (data-csv: the old exporter's
 //   value), sort?: (row) => value, render?: (row) => node, csv?: (row) => value }]
 //   rows: the data; rowKey(row); filter: the search box's placeholder (searches each row's text, as ui/table-filter.js);
-//   exportName: the file name (csv-export.js downloadCsv); empty: what an empty table says (a row spanning the table).
+//   exportName: the file name (csv-export.js downloadCsv); empty: what an empty table says (a row spanning the table); emptyTo
+//   { to, label }: its action, drawn only when the person may open that page (POLISH-2 H3).
 // The old pages' own layout (round 10): bare draws only the table and its pager, for a page that draws the card, its
 // header and toolbar itself; page + onPageChange make the pager the page's own (an old page went back to page 1 on a
 // new tab or search); rowProps(row) gives a row its attributes. oldExport: the table carries data-export-name and the
@@ -41,6 +42,7 @@ import { ExportMenu, FiltersButton, FilterChips, ColumnsButton, StatusQuick, Sor
 import { kindOf, cellText, optionsFor, applyFilters, chipsOf, activeCount, storageKey, cleanState, labelText, numOf, filterable, sessionLoad, sessionSave, sessionRemove, viewKey, cleanView } from "../ui/tableFilters.js";
 import { exportTable, moneyValue, INR } from "../ui/tableExport.js";
 import { useSession } from "../data/hooks.js";
+import { EmptyLine } from "./EmptyState.jsx";   // POLISH-2 (H3)
 import { logEvent } from "../../../assets/js/data/audit-trail.js";
 
 const text = (v) => (v == null ? "" : String(v));
@@ -125,7 +127,7 @@ const isStatusCol = (c) => !c.actions && c.statusChips !== false && (c.key === "
 export default function Table({ title, columns, rows, rowKey = (r) => r.id, filter, exportName, pageSize = 10, empty = "Nothing to show.", tools, initialSort = null,
   bare = false, page: pageProp, onPageChange, rowProps, oldExport = false, pager = true, extraRows = null, tbodyId, tableClass = "table", tableId,
   exportExempt, filterExempt, exportWhen = true, filterKey, exportTitle, totals = null, loading = false, csvExport = null, columnsExempt = false,
-  onRowOpen = null, rowLabel = null }) {
+  onRowOpen = null, rowLabel = null, emptyTo = null }) {
   const [query, setQueryRaw] = useState("");
   const [sort, setSortRaw] = useState(initialSort);   // { key, dir: "ascending" | "descending" }
   const [ownPage, setOwnPage] = useState(1);
@@ -286,7 +288,7 @@ export default function Table({ title, columns, rows, rowKey = (r) => r.id, filt
               ? [0, 1, 2].map((i) => <tr key={`sk${i}`} className="tx-skeleton" aria-hidden="true">{colsShown.map((c) => <td key={c.key} hidden={c.hidden || undefined}><span className="tx-skel" /></td>)}</tr>)
               : visible.length
                 ? visible.map((r) => <Row key={rowKey(r)} row={r} columns={colsShown} cols={cols} rowProps={rowProps} onRowOpen={onRowOpen} rowLabel={rowLabel} />)
-                : empty === null && !query && !active ? null : <tr className="tx-empty-row"><td className="text-muted" colSpan={columns.length}>{emptyText}{active > 0 && !shown.length && rows.length > 0 && <> <button type="button" className="tx-clear tx-clear--inline" onClick={clearAll}>Clear filters</button></>}</td></tr>}
+                : empty === null && !query && !active ? null : <tr className="tx-empty-row"><td className="text-muted" colSpan={columns.length}>{typeof emptyText === "string" && emptyText ? <EmptyLine as="div" to={emptyTo?.to} linkText={!query && !active ? emptyTo?.label : undefined} action={active > 0 && !shown.length && rows.length > 0 ? <button type="button" className="tx-clear tx-clear--inline" onClick={clearAll}>Clear filters</button> : null}>{emptyText}</EmptyLine> : emptyText}</td></tr>}
             {extraRows}
           </tbody>
           {totalRow}

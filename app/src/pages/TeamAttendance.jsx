@@ -54,6 +54,7 @@ import { otRegionCell, flagChips, OT_CSV_HEADERS, otCsv } from "../ui/overtime.j
 import { withSessions } from "../ui/sessionsList.js";   // CI2: a day's sessions in the Hours cell
 import { Select } from "../components/Kit.jsx";   // RD2 (addendum 3): the one field select
 import DateInput from "../ui/DateInput.jsx";   // POLISH-1 (D13): the one date field
+import { emptyNode } from "../components/EmptyState.jsx";   // POLISH-2 (H3)
 
 csvColumns("team-attendance", { Employee: { split: "Employee ID" } });   // Round Data export part 2
 
@@ -140,7 +141,7 @@ function row(r, on) {
   tr.append(who, el("td", "", departmentName(r.user?.department)), shiftCell(r.day), inCell, place, withSessions(hoursCell(r.day), r.day), on ? otRegionCell(r.ot) : otCell(r.day), weekCell(r.week), status);
   return tr;
 }
-function emptyRow(text) { const td = el("td", "text-muted", text); td.colSpan = 9; const tr = el("tr"); tr.append(td); return tr; }
+function emptyRow(text) { const td = el("td", "text-muted"); td.append(emptyNode(text, "", "div")); td.colSpan = 9; const tr = el("tr"); tr.append(td); return tr; }
 function attentionNote(day, pendingLeave) {
   if (day.regularization?.status === "pending" && day.regularization.issue === "missed-check-in") return "correction pending";
   if (pendingLeave.has(day.userId)) return "leave request pending";

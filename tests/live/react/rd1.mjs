@@ -20,6 +20,7 @@ const EDGE = path.join(HERE, "..", "edge");
 const [DIST, ROOT, SHOTS] = process.argv.slice(2);
 const ONLY = process.env.ONLY ?? "URB";
 const PORT = process.env.PORT ?? "9962";
+const PART = (k) => !process.env.PART || process.env.PART.includes(k);   // POLISH-2 (D): B's blocks are independent; PART=1345 runs those only, so the parts run side by side
 const urlOf = (root, p) => new URL("file:///" + path.resolve(root, p).replace(/\\/g, "/")).href;
 const RealDate = Date;
 const fakeClock = (now) => {
@@ -129,7 +130,7 @@ const FROZEN = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(path
 const PL1_ADDED = ["/pages/help/policies.html", "/pages/company/about.html"];   // PL1 added them for everyone after RT3 froze the list (side.mjs M does the same)
 for (const r of Object.values(FROZEN)) r.links = [...new Set([...r.links, ...PL1_ADDED])];
 // RD2-fix (approved): each master list is its own page; read back as RT3 froze Masters (the hub; Departments and Designations' full pages)
-const RD2FIX = (links) => [...new Set(links.map((l) => { const m = l.match(/^\/pages\/system\/master-data\/([a-z-]+)\.html$/); return !m ? l : m[1] === "departments" ? "/pages/users/departments.html" : m[1] === "designations" ? "/pages/access/designations.html" : "/pages/system/master-data.html"; }))].sort();
+const RD2FIX = (links) => [...new Set(links.filter((l) => l !== "/pages/system/error-log.html" /* POLISH-2 (E): the Error log, new beside the Audit log */).map((l) => { const m = l.match(/^\/pages\/system\/master-data\/([a-z-]+)\.html$/); return !m ? l : m[1] === "departments" ? "/pages/users/departments.html" : m[1] === "designations" ? "/pages/access/designations.html" : "/pages/system/master-data.html"; }))].sort();
 const srv = spawn("python", [path.join(HERE, "spa-serve.py"), PORT, DIST], { stdio: "ignore" });
 process.on("exit", () => { try { srv.kill(); } catch {} });
 const N = `http://127.0.0.1:${PORT}`;
@@ -166,7 +167,7 @@ const shot = async (n, name, full = false) => { if (SHOTS) await n.t.screenshot(
 const ADMIN_HOME = "dashboard/admin.html";
 
 // ---- B1-B2 the home, its widgets and links ----
-{
+if (PART("1")) {
   const a = await make("admin", { width: 1440, height: 1000 });
   await go(a, ADMIN_HOME, 1400);
   await shot(a, "admin-desktop-light", true);
@@ -228,7 +229,7 @@ const ADMIN_HOME = "dashboard/admin.html";
 }
 
 // ---- B3 F3: Nudge and the bell ----
-{
+if (PART("3")) {
   const a = await make("admin");
   await go(a, ADMIN_HOME, 1200);
   await a.t.click(`[data-nudge="${ARJUN}"]`); await okDialog(a);
@@ -258,7 +259,7 @@ const ADMIN_HOME = "dashboard/admin.html";
 }
 
 // ---- B4 F4: inline Approve = the Approvals page ----
-{
+if (PART("4")) {
   const a = await make("admin"), b = await make("admin");
   await go(b, "requests/approvals-inbox.html?tab=pending&type=leave", 1200);
   await go(a, ADMIN_HOME, 1200);
@@ -287,7 +288,7 @@ const ADMIN_HOME = "dashboard/admin.html";
 }
 
 // ---- B5 F5: Today / Week and the filters, kept for the session ----
-{
+if (PART("5")) {
   const a = await make("admin");
   await go(a, ADMIN_HOME, 1200);
   await a.t.click('#rhythm [role="radio"]:has-text("Week"), #rhythm button:has-text("Week")'); await sleep(a.t, 400);
@@ -306,7 +307,7 @@ const ADMIN_HOME = "dashboard/admin.html";
 }
 
 // ---- B6 F9: workspace tabs ----
-{
+if (PART("6")) {
   const a = await make("admin", { width: 1440 });
   await go(a, ADMIN_HOME, 1000);
   const tabs = () => a.t.evaluate(() => [...document.querySelectorAll(".otabs .otab")].map((e) => ({ key: e.dataset.tab, active: e.classList.contains("is-active"), x: Boolean(e.querySelector(".otab__x")), home: e.classList.contains("otab--home"), label: e.querySelector(".otab__link")?.getAttribute("aria-label") ?? e.innerText.trim(), dirty: Boolean(e.querySelector(".otab__dirty")) })));
@@ -341,7 +342,7 @@ const ADMIN_HOME = "dashboard/admin.html";
   const t8 = await tabs();
   check("B10h", "F9: at most 8 tabs: the oldest clean tab that isn't active or Home goes", t8.length === 8 && t8[0].home && t8.at(-1).active && !t8.some((x) => x.key === "finance/expenses.html"), j(t8.map((x) => x.key)));
   const arrows = await a.t.evaluate(() => ({ menu: Boolean(document.querySelector(".otabs__more")), l: Boolean(document.getElementById("tabs-left")), r: Boolean(document.getElementById("tabs-right")), hint: document.querySelector(".otabs__hint")?.innerText ?? null }));
-  check("B10i", "F9: an overflowing strip has scroll arrows and the \"…\" menu", arrows.menu && (arrows.l && arrows.r || arrows.hint !== null), j(arrows));
+  check("B10i", "F9: an overflowing strip has the \"+N more\" menu, no scroll arrows (POLISH-2 F1: design-ref/workspace-tabs-polished; was arrows and the menu)", arrows.menu && !arrows.l && !arrows.r, j(arrows));
   // dirty
   await open("users/user-form.html", 900);
   await a.t.fill("#main input[type=text], #main input:not([type])", "Test");
@@ -354,7 +355,7 @@ const ADMIN_HOME = "dashboard/admin.html";
   await a.t.click(`.otab[data-tab="users/user-form.html"] .otab__x`); await okDialog(a);
   const gone = !(await tabs()).some((x) => x.key === "users/user-form.html");
   const leftAsk = await a.t.evaluate(() => document.querySelector(".modal.is-open")?.innerText ?? null);
-  check("B10j", "F9: unsaved changes show an amber dot; closing asks \"Discard changes?\" (Keep editing keeps it; Discard closes, once)", dirty?.dirty && /Discard changes\?/.test(q ?? "") && kept && gone && leftAsk === null, j({ dirty, q, kept, gone, leftAsk }));
+  check("B10j", "F9: unsaved changes show a dot (the accent's since POLISH-2 F1; was amber); closing asks \"Discard changes?\" (Keep editing keeps it; Discard closes, once)", dirty?.dirty && /Discard changes\?/.test(q ?? "") && kept && gone && leftAsk === null, j({ dirty, q, kept, gone, leftAsk }));
   // restore, sign-out
   const stored = await a.t.evaluate(() => JSON.parse(sessionStorage.getItem("officeos:tabs:EMP-1001") ?? "null"));
   await a.t.reload(); await a.t.waitForLoadState("load"); await sleep(a.t, 900);
@@ -375,7 +376,7 @@ const ADMIN_HOME = "dashboard/admin.html";
 }
 
 // ---- B7 the sidebar ----
-{
+if (PART("7")) {
   const a = await make("admin", { width: 1440 });
   await go(a, ADMIN_HOME, 1000);
   const side = () => a.t.evaluate(() => ({ w: Math.round(document.getElementById("sidebar").getBoundingClientRect().width), groups: [...document.querySelectorAll("#sidebar__nav .nav__section:not(.nav__recent)")].map((s) => s.dataset.group),
@@ -415,7 +416,7 @@ const ADMIN_HOME = "dashboard/admin.html";
 }
 
 // ---- B8 the phone ----
-for (const theme of ["light", "dark"]) {
+if (PART("8")) for (const theme of ["light", "dark"]) {
   const p = await make("admin", { width: 390, height: 844, theme });
   await go(p, ADMIN_HOME, 1200);
   await shot(p, `phone-home-${theme}`);
@@ -436,7 +437,7 @@ for (const theme of ["light", "dark"]) {
 }
 
 // ---- B9 contrast, the six accents, light and dark; reduced motion ----
-{
+if (PART("9")) {
   const fails = [];
   for (const theme of ["light", "dark"]) for (const [acc] of SWATCHES) {
     const c = await make("admin", { theme, accent: acc, width: 1280 });
