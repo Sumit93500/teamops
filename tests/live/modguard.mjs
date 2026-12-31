@@ -5,6 +5,7 @@
 //   G  a complete node_modules is never touched and npm is not even run; a missing, empty, half-written or wrongly-versioned one is installed in a temporary
 //      folder and moved in only when complete; a failing or empty install leaves what was there exactly as it was; the read-only `check`
 //   R  tools/run-tests.py: no `npm ci` of its own, and both installs go through the guard
+import "./clock.js";   // POLISH-2 (D)
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";

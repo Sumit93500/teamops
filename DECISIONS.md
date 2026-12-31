@@ -179,3 +179,6 @@ One line per decision: date, round, decision, why. Newest last. Every round appe
 | 2026-12-31 | POLISH-2 H9 | README opens with the live demo and the real numbers, the counts from gen-docs | a visitor should see it work first |
 | 2026-12-31 | POLISH-2 H11 | Every role home is one list of cards with priorities, placed by HomeLayout.jsx (main area and right rail) | six hand-made layouts drifted apart |
 | 2026-12-31 | POLISH-2 C | typecheck.py also refuses names that do not exist in app/src | a leftover after a rename throws only when that line runs |
+| 2026-12-31 | POLISH-2 D | React harnesses run in lanes (tools/run-tests.py --lanes 6): two that name one port never together, long ones in parts; a harness runs once more only when the browser, the page load or a port failed (tools/infra.py), never after a FAIL line | a full run took about 4.5 hours, one harness after another; a retry must not hide a failure |
+| 2026-12-31 | POLISH-2 D | The old suites that read the computer's date import tests/live/clock.js (8 October 2026, 10:00 in India, still ticking) | leftovers and reset-button printed other numbers each day |
+| 2026-12-31 | POLISH-2 A | No static page is retired yet: the audit found gaps for each (docs/static-retirement-audit.md); they stay in pages/ | the live site still serves them until the cutover |

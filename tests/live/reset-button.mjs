@@ -2,6 +2,7 @@
 // Round 3A: the reset now also covers attendance records and corrections.
 // Round 5C: and salaries (resetPayrollData, outstanding since 4B) and expense claims (resetExpenseData).
 // Round 6B: and inventory (resetInventoryData: items, stock movements, assets, vendors).
+import "./clock.js";   // POLISH-2 (D)
 import fs from "fs";
 import { createRequire } from "module";
 const { JSDOM, VirtualConsole } = createRequire(import.meta.url)("../node_modules/jsdom");

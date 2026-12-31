@@ -7,6 +7,7 @@
 //   C  (a role change) Finance no longer holds pii:view; nothing else in any role changed
 //   D  payroll:create: still defined and granted, reserved, used by nothing
 //   E  source: only the expected files changed (against js-pre7C / html-pre7C, 7B's committed result)
+import "./clock.js";   // POLISH-2 (D)
 import fs from "fs";
 import path from "path";
 import { createRequire } from "module";

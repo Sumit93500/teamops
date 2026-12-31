@@ -52,8 +52,8 @@ The live site ([deploy.md](deploy.md)) is a Render static site that publishes th
 doesn't, open the service on Render and choose Manual Deploy, then the commit. Cloudflare may serve the old page for up to 5 minutes. To check:
 the sign-in page opens and a demo role signs in.
 
-People's data is in their own browser and is not touched by a rollback. The round adds one storage key, `officeos:error-log`; the older code
-ignores it.
+People's data is in their own browser and is not touched by a rollback. The round adds three storage keys, `officeos:error-log`,
+`officeos:rows:<id>` (compact rows) and `officeos:tour:<id>` (the tour was seen); the older code ignores them.
 
 ## Baseline, measured on f68d4f8
 

@@ -10,7 +10,7 @@ playwright-core), build the React app (`npx vite build`), then `python tools/ci-
 
 | harness | what it covers |
 |---|---|
-| `tests/live/react/polish1.mjs` | POLISH-1: Nova's clearance, rail and flyouts, reachability per role, icons, sign-in states, demo tools, list filters on a phone, the date picker, Admin home, Settings, tabs, the error boundary |
+| `tests/live/react/polish1.mjs` | POLISH-1: Nova's clearance, rail and flyouts, reachability per role, icons, sign-in states, demo tools, list filters on a phone, the date picker, Admin home, Settings, tabs, the error boundary; POLISH-2: contrast, the error log, old addresses, the home layout of every role (J) and one check per item of part H (P) |
 | `tests/live/react/a11y.mjs` | the axe-core scan: 6 pages in light and dark at 1440 and sign-in at 390; fails on any serious or critical finding ([accessibility.md](accessibility.md)) |
 | `tests/live/react/e1.mjs` | sign-in, forgot password, the lock, sign-out, the demo switch (a build with demo off) |
 | `tests/live/react/rd2fix.mjs` (section A) | the sidebar's groups and folds |
@@ -18,7 +18,10 @@ playwright-core), build the React app (`npx vite build`), then `python tools/ci-
 Why these: they cover the most used paths and the newest changes, need no old-site tree or frozen baseline, use a fixed clock and
 fresh storage, and run in a few minutes. Outputs go to `tests/.out/ci/` (kept 7 days as the run's artifact on GitHub).
 
-**Timing (measured 2026-12-31, local Windows laptop, built app):** 175 checks, 0 failed, in 333 s (polish1 86 s, a11y 33 s, e1 188 s, rd2fix A 26 s). On GitHub add about 2 to 3 minutes for the install and
+**Timing with the lanes (POLISH-2, same laptop):** 508 checks, 0 failed, in 279 s, three at a time (the home layout and part H were added; the set as it was took
+160 s).
+
+**Timing before the lanes (POLISH-1, measured 2026-12-31, local Windows laptop, built app):** 175 checks, 0 failed, in 333 s (polish1 86 s, a11y 33 s, e1 188 s, rd2fix A 26 s). On GitHub add about 2 to 3 minutes for the install and
 the build, so about 8 to 9 minutes in all; the job's limit is 15 minutes and the target under 10. Not yet timed on GitHub itself (nothing is pushed in POLISH-1).
 
 **When CI fails:** the run's page shows, without a login, an annotation naming the failed step, and for the test step one per failing
@@ -35,8 +38,19 @@ parallel, each on its own port (9940-9999). A round lists its set in its notes.
 
 ## 3. The full run (before a release)
 
-`python tools/run-tests.py` runs the live suites (jsdom, about 29,000 checks); `--react` adds every React harness (about 4.5 hours
-in all). `tests/TEST-CATALOG.md`, `tests/cases/*.csv` and `tests/RESULTS.csv` hold the records (`python tools/gen-docs.py --run ...`).
+`python tools/run-tests.py` runs the live suites (jsdom, about 29,000 checks); `--react` adds every React harness, in lanes (POLISH-2
+D): `--lanes 6` at a time by default, the longest first; two harnesses that name the same port never run together, one that reads `PORT` gets a
+pair of its own (9940-9957); e1 and sd1, which build the demo-off app, take turns; a long one can be split by its sections (`"AB|CD"` in the
+REACT list). `--react-only --harness a,b` runs only those.
+
+**Run once more, only for infrastructure.** A harness that stopped because the browser, the page load or a port never came up runs once more
+(`tools/infra.py`), and the line says so; the first output is kept as `react-<name>.first.txt`. A FAIL line, or a wait for something on the page,
+is never run again.
+
+**Clocks.** Every React harness fixes the browser's clock. An old suite that reads "today" imports `tests/live/clock.js` first (8 October 2026,
+10:00 in India, still ticking), so its numbers do not change with the day it runs.
+
+`tests/TEST-CATALOG.md`, `tests/cases/*.csv` and `tests/RESULTS.csv` hold the records (`python tools/gen-docs.py --run ...`).
 
 ## Known open failures
 

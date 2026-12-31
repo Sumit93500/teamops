@@ -1,4 +1,5 @@
 // usage: node run.mjs <scenario>
+import "./clock.js";   // POLISH-2 (D)
 import fs from "fs";
 import { createRequire } from "module";
 const { JSDOM, VirtualConsole } = createRequire(import.meta.url)("../node_modules/jsdom");

@@ -10,6 +10,7 @@
 # reachability per role, Nova's clearance, forms and the date field, tables and the phone filters, the accessibility scan), they need no
 # old-site tree or frozen baseline, they use a fixed clock and fresh storage, and together they finish in a few minutes.
 import argparse, concurrent.futures as cf, os, re, subprocess, sys, threading, time
+from infra import infra   # POLISH-2 (D): a harness whose browser or page never came up runs once more; a failed check never does
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REACT = os.path.join(ROOT, "tests", "live", "react")
@@ -17,7 +18,8 @@ SET = [  # harness, ONLY letters ("" = its own default); longest first, so the l
     ("e1.mjs", "LNFRDP"),
     ("e1.mjs", "MATKEWXGB"),
     ("polish1.mjs", "NRIDAU"),
-    ("polish1.mjs", "CESTBFHKL"),
+    ("polish1.mjs", "J"),
+    ("polish1.mjs", "CESTBFHKLP"),
     ("a11y.mjs", ""),
     ("rd2fix.mjs", "A"),
 ]
@@ -73,6 +75,10 @@ def main():
         shots = os.path.join(out, name)
         r = subprocess.run(["node", os.path.join(REACT, h), a.dist, ROOT, shots], cwd=ROOT, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
         text = (r.stdout or "") + (r.stderr or "")
+        if r.returncode and infra(text):
+            print(f"  {name:<18} run again after an infrastructure timeout", flush=True)
+            r = subprocess.run(["node", os.path.join(REACT, h), a.dist, ROOT, shots], cwd=ROOT, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
+            text = (r.stdout or "") + (r.stderr or "")
         with open(os.path.join(out, name + ".txt"), "w", encoding="utf-8") as f: f.write(text)
         m = COUNT2.findall(text) or COUNT.findall(text)
         p, fl = (int(m[-1][0]), int(m[-1][1])) if m else (0, 1)

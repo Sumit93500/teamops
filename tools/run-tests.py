@@ -10,10 +10,14 @@
 #      the suites in its time-zone loop run in Asia/Kolkata, UTC and America/Los_Angeles); only the live suites' jobs run;
 #   4. runs them N at a time (default 9, the rounds' 3 shards x 3 zones), longest first, each output to tests/.out/<job>.txt;
 #   5. with --react (or REACT=1): makes sure app/node_modules is complete the same way, builds app/ and runs the React harnesses in tests/live/react against it, the repo root being the
-#      old site they compare with (needs Playwright's bundled Chromium, never system Edge; one harness at a time: they share ports 9983/9984);
+#      old site they compare with (needs Playwright's bundled Chromium, never system Edge). POLISH-2 (D): side by side, --lanes at a time (default 6):
+#      two harnesses that name the same port never run together; one that reads PORT gets its own pair; the longest first; a harness split into
+#      parts (its own sections, REACT below) is counted as one. A harness is run once more only when it fell over an infrastructure timeout (the
+#      browser, the page load or the port, never a check that failed: tools/infra.py), and the run says so;
 #   6. prints passed / failed (total) per area (tests/suites.csv) and writes tests/.out/summary.csv; exits 1 on any failure.
-# usage: python tools/run-tests.py [--zones Asia/Kolkata,UTC,America/Los_Angeles] [--workers 9] [--react | --react-only] [--only s1,s2]
-import argparse, concurrent.futures as cf, csv, json, os, re, shutil, subprocess, sys, tarfile, time
+# usage: python tools/run-tests.py [--zones Asia/Kolkata,UTC,America/Los_Angeles] [--workers 9] [--react | --react-only] [--lanes 6] [--only s1,s2] [--harness h1,h2]
+import argparse, concurrent.futures as cf, csv, json, os, re, shutil, subprocess, sys, tarfile, threading, time
+from infra import INFRA, infra   # POLISH-2 (D): which stopped harness may be run once more
 import modules_guard   # CV1c: never `npm ci` in place (it deletes node_modules first; a stopped run left app/node_modules empty)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -21,9 +25,9 @@ TESTS = os.path.join(ROOT, "tests")
 RUN, OUT = os.path.join(TESTS, ".suites"), os.path.join(TESTS, ".out")
 ZONES = ["Asia/Kolkata", "UTC", "America/Los_Angeles"]
 COUNT = re.compile(r"(\d+) passed, (\d+) failed")
-REACT = [  # harness, ONLY letters (the harness's own default when empty)
+REACT = [  # harness, ONLY letters (the harness's own default when empty; "AB|CD": two parts)
     ("smoke.mjs", ""), ("gallery.mjs", ""), ("shell.mjs", "DRQTNFPBAS"), ("dash.mjs", "AEZHFYMS"), ("att.mjs", "X"), ("leave.mjs", ""),
-    ("pay.mjs", "SQPX"), ("pay4.mjs", ""), ("leave4.mjs", ""), ("p5.mjs", ""), ("fin.mjs", ""), ("req.mjs", "IKMCPX"), ("access.mjs", ""), ("rest.mjs", ""), ("design.mjs", ""), ("charts.mjs", ""), ("users.mjs", ""), ("locs.mjs", ""), ("att3.mjs", ""), ("side.mjs", ""), ("prefs.mjs", ""), ("f1.mjs", ""), ("e1.mjs", ""), ("sh1.mjs", ""), ("f2.mjs", ""), ("cv1.mjs", ""), ("cv1c.mjs", ""), ("fs1.mjs", ""), ("as2.mjs", ""), ("it2.mjs", ""), ("i1.mjs", ""), ("td1.mjs", ""), ("i2.mjs", ""), ("sd1.mjs", ""), ("nova.mjs", ""), ("sd2.mjs", ""), ("at1.mjs", ""), ("qf1.mjs", ""), ("ci1.mjs", ""), ("ci2.mjs", ""), ("mg1.mjs", ""), ("ci3.mjs", ""), ("te1.mjs", ""), ("ch1.mjs", ""), ("fx1.mjs", ""), ("rs1.mjs", ""), ("cd1.mjs", ""), ("ox1.mjs", ""), ("hd1.mjs", ""), ("pm1.mjs", ""), ("pm2.mjs", ""), ("en1.mjs", ""), ("ad1.mjs", ""), ("ad2.mjs", ""), ("rc1.mjs", ""), ("py1.mjs", ""), ("py2.mjs", ""), ("md1.mjs", ""), ("rt2.mjs", ""), ("back.mjs", ""), ("status.mjs", ""), ("ft1.mjs", ""), ("rt3.mjs", ""), ("pl1.mjs", ""), ("rt4a.mjs", ""), ("rt4b.mjs", ""), ("roundb.mjs", ""), ("ch2.mjs", ""), ("banner3.mjs", ""), ("tabs2.mjs", ""), ("zorder.mjs", ""), ("nv2.mjs", ""), ("festivals.mjs", ""), ("clip2.mjs", ""), ("tl1.mjs", ""), ("tl2.mjs", ""), ("finr.mjs", ""), ("qafix.mjs", ""), ("qafix2.mjs", ""), ("rd1.mjs", ""), ("rd2.mjs", ""), ("rd2d.mjs", ""), ("rd2fix.mjs", ""), ("polish1.mjs", ""), ("a11y.mjs", ""),
+    ("pay.mjs", "SQPX"), ("pay4.mjs", ""), ("leave4.mjs", ""), ("p5.mjs", ""), ("fin.mjs", ""), ("req.mjs", "IKMCPX"), ("access.mjs", ""), ("rest.mjs", ""), ("design.mjs", ""), ("charts.mjs", ""), ("users.mjs", ""), ("locs.mjs", ""), ("att3.mjs", ""), ("side.mjs", "DTARK|LCMWE"), ("prefs.mjs", ""), ("f1.mjs", ""), ("e1.mjs", ""), ("sh1.mjs", ""), ("f2.mjs", ""), ("cv1.mjs", ""), ("cv1c.mjs", ""), ("fs1.mjs", ""), ("as2.mjs", ""), ("it2.mjs", ""), ("i1.mjs", ""), ("td1.mjs", ""), ("i2.mjs", ""), ("sd1.mjs", ""), ("nova.mjs", ""), ("sd2.mjs", ""), ("at1.mjs", ""), ("qf1.mjs", ""), ("ci1.mjs", ""), ("ci2.mjs", ""), ("mg1.mjs", ""), ("ci3.mjs", ""), ("te1.mjs", ""), ("ch1.mjs", ""), ("fx1.mjs", ""), ("rs1.mjs", ""), ("cd1.mjs", ""), ("ox1.mjs", ""), ("hd1.mjs", ""), ("pm1.mjs", ""), ("pm2.mjs", ""), ("en1.mjs", ""), ("ad1.mjs", ""), ("ad2.mjs", ""), ("rc1.mjs", ""), ("py1.mjs", ""), ("py2.mjs", ""), ("md1.mjs", ""), ("rt2.mjs", ""), ("back.mjs", ""), ("status.mjs", ""), ("ft1.mjs", ""), ("rt3.mjs", ""), ("pl1.mjs", ""), ("rt4a.mjs", ""), ("rt4b.mjs", ""), ("roundb.mjs", ""), ("ch2.mjs", ""), ("banner3.mjs", ""), ("tabs2.mjs", ""), ("zorder.mjs", ""), ("nv2.mjs", ""), ("festivals.mjs", ""), ("clip2.mjs", ""), ("tl1.mjs", ""), ("tl2.mjs", ""), ("finr.mjs", ""), ("qafix.mjs", ""), ("qafix2.mjs", ""), ("rd1.mjs", ""), ("rd2.mjs", ""), ("rd2d.mjs", ""), ("rd2fix.mjs", ""), ("polish1.mjs", ""), ("a11y.mjs", ""),
 ]
 # Left out on purpose: att Y (my attendance's earlier months) and pay R, V (payroll run, payslip view). Rounds 9b, 11 and 13c gave
 # those months "No data in this range.", which the old site doesn't have, so they match only a reference tree with the new wording
@@ -102,8 +106,74 @@ def run_job(job):
         f = 1   # a crash: no total, so it counts as a failure (summ.py's lesson)
     return name, args[0], p, f, time.time() - t0, r.returncode
 
-def run_react():
-    """The React harnesses, one at a time, against app/dist and the repo root."""
+class Lanes:
+    """Runs the jobs `lanes` at a time. A job starts when none of its ports (or a shared build folder) is in use, so no lane sits waiting for one."""
+    def __init__(self, dist, lanes):
+        self.dist, self.lanes, self.cv, self.busy, self.pairs = dist, lanes, threading.Condition(), set(), list(range(9940, 9958, 2))
+
+    def needs(self, h):
+        t = open(os.path.join(TESTS, "live", "react", h), encoding="utf-8").read()
+        fixed = set(re.findall(r'(?<![\d.])99\d\d(?![\d.])', "\n".join(l for l in t.splitlines() if "127.0.0.1" in l or "spa-serve" in l or "PORT" in l)))
+        if "spa-serve" in t: fixed |= set(re.findall(r'"(99\d\d)"', t))
+        return (None if "process.env.PORT" in t else fixed) , ({"build"} if "vite" in t and "build" in t else set())
+
+    def run(self, jobs):
+        """jobs: [(name, harness, only, seconds it took last time)] -> {name: (passed, failed, seconds, exit, text)}"""
+        left, out = sorted(jobs, key=lambda j: -j[3]), {}
+        need = {j[1]: self.needs(j[1]) for j in jobs}
+        def lane():
+            while True:
+                with self.cv:
+                    while True:
+                        if not left: return
+                        pick = pair = None
+                        for j in left:
+                            ports, more = need[j[1]]
+                            if ports is None:
+                                pair = next((p for p in self.pairs if str(p) not in self.busy and str(p + 1) not in self.busy), None)
+                                if pair is None: continue
+                                held = {str(pair), str(pair + 1)} | more
+                            else: held = ports | more
+                            if not held & self.busy: pick = j; break
+                        if pick: break
+                        self.cv.wait()
+                    left.remove(pick); self.busy |= held
+                try: out[pick[0]] = self.one(pick, None if need[pick[1]][0] is not None else pair)
+                finally:
+                    with self.cv: self.busy -= held; self.cv.notify_all()
+        ts = [threading.Thread(target=lane) for _ in range(self.lanes)]
+        for t in ts: t.start()
+        for t in ts: t.join()
+        return out
+
+    def one(self, job, port):
+        name, h, only, _ = job
+        env = dict(os.environ)
+        env.pop("TZ", None)
+        if only: env["ONLY"] = only
+        if port: env["PORT"] = str(port)
+        shots = os.path.join(OUT, "react-shots", name)
+        args = [self.dist, ROOT] if h == "smoke.mjs" else [self.dist, shots] if h in ("gallery.mjs", "design.mjs", "charts.mjs") else [self.dist, ROOT, shots]
+        t0, again = time.time(), ""
+        for go in (1, 2):
+            r = subprocess.run(["node", os.path.join(TESTS, "live", "react", h), *args], cwd=os.path.join(TESTS, "live", "react"), env=env,
+                               capture_output=True, text=True, encoding="utf-8", errors="replace")
+            text = r.stdout + r.stderr
+            if go == 1 and r.returncode and infra(text):
+                again = "run again after an infrastructure timeout: " + next((l.strip() for l in text.splitlines()[::-1] if INFRA.search(l)), "")[:160]
+                open(os.path.join(OUT, f"react-{name}.first.txt"), "w", encoding="utf-8").write(text)
+                continue
+            break
+        m = re.findall(r"passed (\d+), failed (\d+)", text)
+        p, f = (int(m[-1][0]), int(m[-1][1])) if m else (0, 1)
+        if r.returncode and not f: f = 1   # a crash after its total
+        open(os.path.join(OUT, f"react-{name}.txt"), "w", encoding="utf-8").write(text)
+        first = next((l for l in text.splitlines() if l.startswith("FAIL")), "") if f else ""
+        print(f"  react {name:16} {p} passed, {f} failed ({time.time() - t0:.0f} s){'  ' + again if again else ''}{chr(10) + '      ' + first[:220] if first else ''}", flush=True)
+        return p, f, time.time() - t0, r.returncode, (again + "\n" if again else "") + text
+
+def run_react(lanes, want):
+    """The React harnesses, side by side, against app/dist and the repo root."""
     shutil.rmtree(os.path.join(ROOT, "app", "dist"), ignore_errors=True)
     need_modules(os.path.join(ROOT, "app"))
     subprocess.run("npm run build", cwd=os.path.join(ROOT, "app"), shell=True, check=True, capture_output=True)
@@ -111,22 +181,21 @@ def run_react():
         print("ERROR: app/node_modules is not complete after the build", flush=True)
         sys.exit(1)
     dist, results = os.path.join(ROOT, "app", "dist"), []
+    tfile = os.path.join(TESTS, "live", "timings.json")
+    took = json.load(open(tfile)) if os.path.exists(tfile) else {}
+    jobs, parts = [], {}
     for h, only in REACT:
-        env = dict(os.environ)
-        env.pop("TZ", None)
-        if only:
-            env["ONLY"] = only
-        shots = os.path.join(OUT, "react-shots", h[:-4])
-        args = [dist, ROOT] if h == "smoke.mjs" else [dist, shots] if h in ("gallery.mjs", "design.mjs", "charts.mjs") else [dist, ROOT, shots]
-        t0 = time.time()
-        r = subprocess.run(["node", os.path.join(TESTS, "live", "react", h), *args], cwd=os.path.join(TESTS, "live", "react"), env=env,
-                           capture_output=True, text=True, encoding="utf-8", errors="replace")
-        text = r.stdout + r.stderr
-        open(os.path.join(OUT, f"react-{h[:-4]}.txt"), "w", encoding="utf-8").write(text)
-        m = re.findall(r"passed (\d+), failed (\d+)", text)
-        p, f = (int(m[-1][0]), int(m[-1][1])) if m else (0, 1)
-        results.append((f"react-{h[:-4]}", h, p, f, time.time() - t0, r.returncode))
-        print(f"  react {h:12} {p} passed, {f} failed ({time.time() - t0:.0f} s)", flush=True)
+        n = h[:-4]
+        if want and n not in want: continue
+        split = only.split("|")
+        parts[n] = [n if len(split) == 1 else f"{n}-{o}" for o in split]
+        jobs += [(name, h, o, took.get(f"react-{name}", 120.0)) for name, o in zip(parts[n], split)]
+    done = Lanes(dist, lanes).run(jobs)
+    for n, names in parts.items():
+        rs = [done[x] for x in names]
+        open(os.path.join(OUT, f"react-{n}.txt"), "w", encoding="utf-8").write("\n".join(r[4] for r in rs))
+        results.append((f"react-{n}", n + ".mjs", sum(r[0] for r in rs), sum(r[1] for r in rs), sum(r[2] for r in rs), max(abs(r[3]) for r in rs)))
+    json.dump({x: round(r[2], 1) for x, r in done.items()}, open(os.path.join(OUT, "react-times.json"), "w"), indent=0)
     return results
 
 def main():
@@ -137,6 +206,8 @@ def main():
     ap.add_argument("--only", default="")
     ap.add_argument("--fresh", action="store_true", help="unpack the archive again")
     ap.add_argument("--react-only", action="store_true", help="only the React harnesses")
+    ap.add_argument("--lanes", type=int, default=6, help="React harnesses at a time")
+    ap.add_argument("--harness", default="", help="only these React harnesses")
     a = ap.parse_args()
     if a.react_only:
         a.react, a.only = True, "-"
@@ -159,7 +230,9 @@ def main():
     with cf.ThreadPoolExecutor(a.workers) as ex:
         results = list(ex.map(run_job, jobs))
     if a.react:
-        results += run_react()
+        t1 = time.time()
+        results += run_react(a.lanes, {h.replace(".mjs", "") for h in a.harness.split(",") if h})
+        print(f"  react: {time.time() - t1:.0f} s, {a.lanes} at a time", flush=True)
     area = {}
     sfile = os.path.join(TESTS, "suites.csv")
     if os.path.exists(sfile):
