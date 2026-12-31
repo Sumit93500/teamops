@@ -2,7 +2,8 @@
    value): no hex here, the accent only through --ac / --act / --tint / --ac-ink, no per-module colours.
      1. the role homes (ui/RoleHome.jsx)                 2. light mode's touch of colour (the addendum; dark is unchanged)
      3. the sidebar's folding headings                   4. pages: the page header and the standard table (RD2-B)
-     5. forms, dialogs, toasts, sign-in (RD2-C)          6. the field select (addendum 3: every select of the app) */
+     5. forms, dialogs, toasts, sign-in (RD2-C)          6. the field select (addendum 3: every select of the app)
+     7. RD2-fix: the arrivals chart's y axis, end labels and "N behind" bracket (addendum 5) */
 
 /* ---------- 1. the role homes ---------- */
 .rd-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
@@ -104,9 +105,9 @@ a.rd-row__go:hover strong { color: var(--ac-ink); text-decoration: underline; }
 :root:not([data-theme="dark"]) .rd-stat { background: color-mix(in srgb, var(--c) 11%, var(--card)); }
 :root:not([data-theme="dark"]) .uf-step__err { color: color-mix(in srgb, var(--bad-ink) 85%, var(--tx)); }   /* the section list's error on the tinted page: 4.5:1 or more */
 
-/* ---------- 3. the sidebar's folding headings (navFolds, per person) ---------- */
+/* ---------- 3. the sidebar's folding headings (RD2-fix: RT3's accordion again; navFolds, per person) ---------- */
 #sidebar.sidebar--rd1 button.nav__fold { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 0; border-radius: 6px; cursor: pointer; text-align: left; font-family: inherit; }
-#sidebar.sidebar--rd1 button.nav__fold .icon { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.2; opacity: 0; transition: transform var(--rd-hover) ease, opacity var(--rd-hover) ease; }
+#sidebar.sidebar--rd1 button.nav__fold .icon { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.2; opacity: 0.75; transition: transform var(--rd-hover) ease, opacity var(--rd-hover) ease; }   /* RD2-fix: always shown (light-with-colour.png) */
 #sidebar.sidebar--rd1 button.nav__fold:hover .icon, #sidebar.sidebar--rd1 button.nav__fold:focus-visible .icon, #sidebar.sidebar--rd1 button.nav__fold[aria-expanded="false"] .icon { opacity: 1; }
 #sidebar.sidebar--rd1 button.nav__fold[aria-expanded="false"] .icon { transform: rotate(-90deg); }
 #sidebar.sidebar--rd1 button.nav__fold:hover { color: var(--tx); }
@@ -166,12 +167,12 @@ span.ks.ks { min-height: 0; height: auto; padding: 0; border: 0; border-radius: 
 .ks__box { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; height: 40px; padding: 0 12px 0 14px; border: 1px solid var(--ln); border-radius: 12px;
   background: var(--card); color: var(--tx); font-size: 14px; line-height: 1.2; transition: border-color var(--rd-hover) ease, box-shadow var(--rd-hover) ease, background-color var(--rd-hover) ease; }
 .ks:hover:not(.is-disabled) .ks__box { border-color: var(--ctl); }
-.ks:focus-within .ks__box, .ks.is-open .ks__box { border-color: var(--ac); box-shadow: 0 0 0 3px var(--tint); }
+.ks:focus-within .ks__box, .ks.is-open .ks__box { border-color: var(--ac); box-shadow: 0 0 0 4px var(--tint); }   /* RD2-fix: the halo of design-ref/dropdown-*.png */
 .ks.is-disabled .ks__box { background: var(--chip); color: var(--tx2); }
 .ks__icon { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--mut); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.ks__label { flex: none; font-size: 12px; font-weight: 650; color: var(--tx2); }
+.ks__label { flex: none; font-size: 13px; font-weight: 500; color: var(--tx2); }   /* RD2-fix: a quiet label before the value (dropdown-*.png) */
 .ks__value { display: grid; flex: 1 1 auto; min-width: 0; }
-.ks__now, .ks__sizer > span { grid-area: 1 / 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
+.ks__now, .ks__sizer > span { grid-area: 1 / 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .ks__now::before { content: attr(data-label); }   /* drawn, not written: the page's text keeps the select's own options once, as before */
 .ks__sizer { display: grid; grid-area: 1 / 1; visibility: hidden; height: 0; overflow: hidden; }   /* the pill is as wide as its longest option, as a select was */
 .ks__chevron { flex: none; width: 16px; height: 16px; margin-left: auto; fill: none; stroke: var(--tx2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--rd-hover) var(--rd-ease); }
@@ -188,7 +189,7 @@ span.ks.ks { min-height: 0; height: auto; padding: 0; border: 0; border-radius: 
 
 /* the panel: on document.body, under (or over) the pill; over every dialog, sheet and bar (a select inside a dialog opens on top of it) */
 .ks-pop { position: fixed; z-index: calc(var(--z-modal, 200) + 200); display: flex; flex-direction: column; min-width: 200px; max-width: min(420px, calc(100vw - 16px)); padding: 6px; overflow: hidden;
-  border: 1px solid var(--ln); border-radius: 14px; background: var(--card); box-shadow: var(--sh), 0 18px 40px -24px color-mix(in srgb, var(--tx) 40%, transparent); color: var(--tx);
+  border: 1px solid var(--ln); border-radius: 14px; background: var(--card); box-shadow: var(--sh), 0 24px 48px -20px color-mix(in srgb, var(--tx) 30%, transparent); color: var(--tx);   /* RD2-fix: a softer, wider shadow, no hard box */
   font-family: var(--ds-font, inherit); transform-origin: top center; animation: m-drop var(--dur-fast) var(--ease-out) both; }
 .ks-pop--up { transform-origin: bottom center; }
 .ks-pop.is-closing { animation: m-drop-out var(--dur-fast) var(--ease-in-out) both; }
@@ -196,7 +197,7 @@ span.ks.ks { min-height: 0; height: auto; padding: 0; border: 0; border-radius: 
 .ks-list:focus { outline: none; }
 .ks-opt { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px; border-radius: 9px; font-size: 14px; color: var(--tx); cursor: pointer; }
 .ks-opt.is-active { background: var(--chip); }
-.ks-opt[aria-selected="true"] { background: var(--tint); color: var(--ac-ink); font-weight: 600; }
+.ks-opt[aria-selected="true"] { background: var(--tint); color: var(--ac-ink); font-weight: 650; }
 .ks-opt__label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ks-opt__count { flex: none; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--tx2); }
 .ks-opt[aria-selected="true"] .ks-opt__count { color: var(--ac-ink); }
@@ -207,7 +208,7 @@ span.ks.ks { min-height: 0; height: auto; padding: 0; border: 0; border-radius: 
 .ks-empty { padding: 10px; font-size: 13.5px; color: var(--tx2); }
 .ks-find { position: relative; flex: none; margin: 0 0 6px; }
 .ks-find__icon { position: absolute; left: 10px; top: 50%; width: 15px; height: 15px; margin-top: -7.5px; fill: none; stroke: var(--mut); stroke-width: 2; stroke-linecap: round; }
-.ks-find__input { width: 100%; height: 36px; padding: 0 10px 0 32px; border: 1px solid var(--ln); border-radius: 9px; background: var(--bg); color: var(--tx); font: inherit; font-size: 14px; }
+.ks-find__input { width: 100%; height: 36px; padding: 0 10px 0 32px; border: 1px solid transparent; border-radius: 9px; background: var(--chip); color: var(--tx); font: inherit; font-size: 14px; }   /* RD2-fix: a tinted search well (dropdown-*.png) */
 .ks-find__input:focus { outline: none; border-color: var(--ac); box-shadow: 0 0 0 3px var(--tint); }
 
 /* the phone: a bottom sheet */
@@ -221,6 +222,28 @@ span.ks.ks { min-height: 0; height: auto; padding: 0; border: 0; border-radius: 
 .ks-sheet__title { margin: 0 4px 8px; font-size: 14px; font-weight: 650; color: var(--tx); }
 .ks-sheet .ks-find__input { height: 44px; }
 .ks-sheet .ks-opt { min-height: 44px; }
+
+/* ---------- 7. RD2-fix: the arrivals chart's labels (addendum 5, design-ref/admin-desktop-*.png). Text tokens only ---------- */
+.rd-arrivals__plot, .rd-arrivals__axis { margin-left: 28px; }   /* room for the y axis */
+.rd-arrivals__yaxis { position: absolute; top: 0; left: 0; width: 20px; height: 150px; font-size: 11px; font-weight: 600; color: var(--mut); pointer-events: none; }
+.rd-arrivals__yaxis span { position: absolute; right: 0; transform: translateY(-50%); line-height: 1; font-variant-numeric: tabular-nums; }
+.rd-arrivals__grid--y { stroke-dasharray: none; opacity: 0.7; }
+.rd-arrivals__label { position: absolute; z-index: 1; padding: 0 4px; border-radius: 4px; background: var(--card); font-size: 11.5px; font-weight: 650; line-height: 16px;
+  white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
+.rd-arrivals__label.is-left { right: calc(100% - var(--now) + 8px); }
+.rd-arrivals__label.is-right { left: calc(var(--now) + 8px); }
+.rd-arrivals__label--exp { color: var(--tx2); }
+.rd-arrivals__label--act { color: var(--tx); }
+.rd-arrivals__gap { position: absolute; width: 5px; border: 2px solid var(--bad-ink); pointer-events: none; }
+.rd-arrivals__gap.is-right { left: calc(var(--now) + 5px); border-left: 0; border-radius: 0 3px 3px 0; }
+.rd-arrivals__gap.is-left { right: calc(100% - var(--now) + 5px); border-right: 0; border-radius: 3px 0 0 3px; }
+.rd-arrivals__gap b { position: absolute; top: 50%; transform: translateY(-50%); padding: 0 3px; border-radius: 4px; background: var(--card); font-size: 11.5px; font-weight: 700;
+  line-height: 16px; color: var(--bad-ink); white-space: nowrap; }
+.rd-arrivals__gap.is-right b { left: 9px; }
+.rd-arrivals__gap.is-left b { right: 9px; }
+
+/* RD2-fix (item 4): a master list's own page: the badge, the last change and the use under the title */
+.md-list-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: -4px 0 18px; font-size: 13px; color: var(--tx2); }
 
 /* the native date, time and number boxes: the same rounded look; the browser's own date popup stays */
 input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"], input[type="number"] { border-radius: 12px; }

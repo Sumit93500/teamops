@@ -182,7 +182,7 @@ if (ONLY.includes("A")) {
       active: document.querySelector("#sidebar__nav [aria-current=page]")?.innerText.trim() };
   });
   check("A5", "expanded: every item of the open group shows its icon and label (RT2: the others are folded); the group headings; no section buttons; the brand's name; the avatar and name; the count; Dashboard current",
-    ex.items > 20 && ex.open === ex.items && ex.folded === 0 /* RD1: no accordion, every group open */ && ex.labelled === ex.open && ex.headings.length >= 4 && ex.triggers === 0 && ex.brand > 40 /* ROUNDB: "OfficeOS" (60 px), not the company's name */ && /^AM Aarav Mehta( aarav\.mehta@northwind\.com| Admin)$/.test(ex.person) /* RD1: the card shows the name and role (design-ref); the email is in its menu */ && ex.avatar && Number(ex.count) > 0 && /^(Dashboard|Home)$/.test(ex.active) /* RD1: the first item is Home */, j(ex));
+    ex.items > 20 && ex.open > 0 && ex.folded > 0 /* RD2-fix: RT3's accordion again (RD1 had every group open) */ && ex.labelled === ex.open && ex.headings.length >= 4 && ex.triggers === 0 && ex.brand > 40 /* ROUNDB: "OfficeOS" (60 px), not the company's name */ && /^AM Aarav Mehta( aarav\.mehta@northwind\.com| Admin)$/.test(ex.person) /* RD1: the card shows the name and role (design-ref); the email is in its menu */ && ex.avatar && Number(ex.count) > 0 && /^(Dashboard|Home)$/.test(ex.active) /* RD1: the first item is Home */, j(ex));
   await n.ctx.close();
 }
 
@@ -282,40 +282,43 @@ if (ONLY.includes("M")) {
   const FROZEN = JSON.parse(fs.readFileSync(path.join(HERE, "rt3-nav.json"), "utf8")).roles;
   const home = (who) => PAGE.replace("admin", who === "admin" ? "admin" : who === "fin" ? "finance" : who === "hr" ? "hr" : "employee");
   const read = (t) => t.evaluate(() => [...document.querySelectorAll('#sidebar__nav .nav__section:not([data-group="Pinned"])')].map((s) => ({ group: s.dataset.group,   /* the pinned links are not a group */ fixed: s.classList.contains("nav__section--fixed"),
-    dom: s.querySelector(".nav__gtile")?.dataset.dom ?? s.dataset.dom ?? null, fold: Boolean(s.querySelector(".nav__group-fold")),
+    dom: s.querySelector(".nav__gtile")?.dataset.dom ?? s.dataset.dom ?? null, fold: Boolean(s.querySelector(".nav__group-fold, button.nav__fold")) /* RD2-fix: today's fold heading too */,
     colour: (() => { const g = s.querySelector(".nav__gtile"); return g ? getComputedStyle(g).backgroundColor : null; })(),
     items: [...s.querySelectorAll("a.nav__item")].map((a) => ({ href: a.getAttribute("href"), label: a.textContent.trim() })) })));
-  const MASTERS = ["/pages/system/master-data.html", "/pages/users/departments.html", "/pages/access/designations.html"];
+  const MASTERS = ["/pages/system/master-data.html", "/pages/system/master-data/departments.html", "/pages/system/master-data/designations.html"];   // RD2-fix (item 4): every list on its own page
+  const LIST_PAGE = /^\/pages\/system\/master-data\/([a-z-]+)\.html$/;
+  const MOVED = ["/pages/users/departments.html", "/pages/access/designations.html"];   // RD2-fix: reached from their list's own page, no longer in Masters
   for (const who of Object.keys(WHO)) {
     const n = await open(who, home(who), { width: 1280, side: "expanded" });
     const g = await read(n.t);
     const PL1_ADDED = ["/pages/help/policies.html", "/pages/company/about.html"];   // PL1: Policies and About join Help and Learning, for everyone
-    const want = { ...FROZEN[who], links: [...FROZEN[who].links, ...PL1_ADDED].sort() };
-    const pages = [...new Set(g.flatMap((x) => x.items.map((i) => i.href.split("?")[0])))].sort();
+    const want = { ...FROZEN[who], links: [...FROZEN[who].links, ...PL1_ADDED].filter((h) => !MOVED.includes(h)).sort() };   // RD2-fix: MOVED
+    const pages = [...new Set(g.flatMap((x) => x.items.map((i) => i.href.split("?")[0].replace(LIST_PAGE, "/pages/system/master-data.html") /* RD2-fix: a list's page counts as the hub, as ?list= did */)))].sort();
     const groupsRD2 = want.groups.flatMap((x) => (x === "People" ? ["People", "Company"] : x === "Help and Learning" ? ["Help"] : [x]));   // RD2 addendum: the new Company group after People; "Help and learning" is "Help"
     check(`M1.${who}`, `${who}: the groups, in module order (${groupsRD2.length})`, j(g.map((x) => x.group)) === j(groupsRD2), j(g.map((x) => x.group)));
     check(`M2.${who}`, `${who}: exactly the ${want.links.length} pages the sidebar offered before the regrouping (none lost, none added)`, j(pages) === j(want.links),
       j({ lost: want.links.filter((h) => !pages.includes(h)), added: pages.filter((h) => !want.links.includes(h)) }));
-    check(`M3.${who}`, `${who}: no empty group is drawn; Home first, fixed open with no fold button`, g.every((x) => x.items.length > 0) && g[0].group === "Home" && g.every((x) => !x.fold) /* RD1: no accordion: every group open, none with a fold button */,
+    check(`M3.${who}`, `${who}: no empty group is drawn; Home first, fixed open with no fold button`, g.every((x) => x.items.length > 0) && g[0].group === "Home" && g[0].fixed && !g[0].fold && g.slice(1).every((x) => !x.fixed) /* RD2-fix: RT3's rule again (RD1: no fold button anywhere) */,
       j(g.map((x) => [x.group, x.items.length, x.fixed, x.fold])));
     check(`M4.${who}`, `${who}: no group has a colour of its own (RD1: no per-module colours; RT3: no two neighbours alike)`, g.every((x) => x.colour === null), j(g.map((x) => [x.group, x.dom, x.colour])));
     if (who === "admin" || who === "hr") {
-      const m = g.find((x) => x.group === "Masters"), lists = m ? m.items.filter((i) => i.href.includes("?list=")).map((i) => new URL(i.href, N).searchParams.get("list")) : [];
-      check(`M5.${who}`, `${who}: Masters holds All masters, the Departments and Designations pages and every other master list (15), each one click away`,
-        Boolean(m) && j(m.items.slice(0, 3).map((i) => i.href)) === j(MASTERS) && m.items[0].label === "All masters" && lists.length === 15 && new Set(lists).size === 15, j(m?.items));
+      const m = g.find((x) => x.group === "Masters"), lists = m ? m.items.map((i) => LIST_PAGE.exec(i.href)?.[1]).filter(Boolean) : [];   // RD2-fix: the lists' own pages (was ?list=)
+      check(`M5.${who}`, `${who}: Masters holds All masters and every master list (17), each one click away on its own page (RD2-fix)`,
+        Boolean(m) && j(m.items.slice(0, 3).map((i) => i.href)) === j(MASTERS) && m.items[0].label === "All masters" && lists.length === 17 && new Set(lists).size === 17, j(m?.items));
       if (who === "admin") {
         let opened = 0, bad = [];
         await n.t.goto(N + "/pages/system/master-data.html"); await n.t.waitForLoadState("load"); await settle(n.t, 600);   // the Masters group opens on its own page
         for (const key of lists) {
-          await n.t.locator(`#sidebar__nav a[href$="?list=${key}"]`).click(); await settle(n.t, 500);
+          await n.t.locator(`#sidebar__nav a[href="/pages/system/master-data/${key}.html"]`).click(); await settle(n.t, 500);   // RD2-fix
           const r = await n.t.evaluate((k) => ({ path: location.pathname, list: new URLSearchParams(location.search).get("list"), pressed: document.querySelector(`.md-card[data-list="${k}"]`)?.classList.contains("is-open") ? "true" : "false" /* RD2: QA-FIX2 D1 made the cards links; the open one is .is-open, no aria-pressed */,
             panel: Boolean(document.getElementById("md-panel")), active: document.querySelector("#sidebar__nav a.is-active")?.getAttribute("href") ?? "" }), key);
-          if (r.path === "/pages/system/master-data.html" && r.list === key && r.pressed === "true" && r.panel && r.active.endsWith(`?list=${key}`)) opened++; else bad.push([key, r]);
+          if (r.path === `/pages/system/master-data/${key}.html` && r.panel && r.active === r.path) opened++; else bad.push([key, r]);   // RD2-fix: the list's own page, its link highlighted (was the hub with ?list= and the card open)
         }
-        check("M6", "every master list link opens the hub with that list open, and the link is the one highlighted", opened === 15, j(bad.slice(0, 3)));
-        for (const href of MASTERS.slice(1)) {
-          await n.t.locator(`#sidebar__nav a[href="${href}"]`).click(); await settle(n.t, 500);
-          check(`M7${href.includes("depart") ? "a" : "b"}`, `the ${href.includes("depart") ? "Departments" : "Designations"} page opens from Masters`, new URL(n.t.url()).pathname === href, n.t.url());
+        check("M6", "every master list link opens the list's own page, and the link is the one highlighted (RD2-fix)", opened === 17, j(bad.slice(0, 3)));
+        for (const href of MOVED) {   // RD2-fix: the Departments and Designations pages are one link away on their list's page (were in Masters)
+          await n.t.goto(N + MASTERS[href.includes("depart") ? 1 : 2]); await n.t.waitForLoadState("load"); await settle(n.t, 500);
+          await n.t.locator(`#md-full-page a[href="${href}"]`).click(); await settle(n.t, 500);
+          check(`M7${href.includes("depart") ? "a" : "b"}`, `the ${href.includes("depart") ? "Departments" : "Designations"} page opens from its master list's page (RD2-fix)`, new URL(n.t.url()).pathname === href, n.t.url());
         }
       }
     }
@@ -324,15 +327,15 @@ if (ONLY.includes("M")) {
   // the open group is remembered per person; Home pages open the remembered one
   {
     const n = await open("admin", "dashboard/admin.html", { width: 1280, side: "expanded" });
-    // RD1: no accordion (ruling): every group is open everywhere, so nothing is remembered (was: the opened group kept per person)
+    await n.t.locator('#sidebar__nav .nav__section[data-group="Pay"] .nav__fold').click(); await settle(n.t, 450);   // RD2-fix: RT3's accordion again (RD1 had none)
     await n.t.goto(N + "/pages/requests/approvals-inbox.html"); await n.t.waitForLoadState("load"); await settle(n.t, 600);
-    const open1 = await n.t.evaluate(() => [...document.querySelectorAll(`#sidebar__nav .nav__section:not(.is-folded):not([data-group="Pinned"])`)].map((s) => s.dataset.group));
+    const open1 = await n.t.evaluate(() => [...document.querySelectorAll(`#sidebar__nav .nav__section:not([data-folded]):not(.nav__recent):not([data-group="Pinned"])`)].map((s) => s.dataset.group));
     await n.t.reload(); await n.t.waitForLoadState("load"); await settle(n.t, 600);
-    const open2 = await n.t.evaluate(() => [...document.querySelectorAll(`#sidebar__nav .nav__section:not(.is-folded):not([data-group="Pinned"])`)].map((s) => s.dataset.group));
+    const open2 = await n.t.evaluate(() => [...document.querySelectorAll(`#sidebar__nav .nav__section:not([data-folded]):not(.nav__recent):not([data-group="Pinned"])`)].map((s) => s.dataset.group));
     await n.t.goto(N + "/pages/attendance/roster.html"); await n.t.waitForLoadState("load"); await settle(n.t, 600);
-    const open3 = await n.t.evaluate(() => [...document.querySelectorAll(`#sidebar__nav .nav__section:not(.is-folded):not([data-group="Pinned"])`)].map((s) => s.dataset.group));
+    const open3 = await n.t.evaluate(() => [...document.querySelectorAll(`#sidebar__nav .nav__section:not([data-folded]):not(.nav__recent):not([data-group="Pinned"])`)].map((s) => s.dataset.group));
     const stored = await n.t.evaluate(() => localStorage.getItem("officeos:nav-open:EMP-1001"));
-    check("M8", "every group open on any page and after a reload (RD1: no accordion; RT3: the opened group remembered)", open1.length > 5 && j(open2) === j(open1) && j(open3) === j(open1) && stored === null, j({ open1, open2, open3, stored }));
+    check("M8", "the group a person opens stays open on a Home page and after a reload; another group's page opens its own group (RD2-fix: RT3's rule again)", j(open1) === j(["Home", "Pay"]) && j(open2) === j(["Home", "Pay"]) && j(open3) === j(["Home", "Time"]) && /Pay/.test(stored ?? ""), j({ open1, open2, open3, stored }));
     await n.ctx.close();
   }
   // the rail (76 px): a group icon per group, each named, with its chip; the phone drawer: Home open with no fold button

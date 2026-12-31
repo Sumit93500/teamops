@@ -121,8 +121,9 @@ import ApprovalWorkflows from "./pages/ApprovalWorkflows.jsx";   // AD2
 import MyNotifications from "./pages/MyNotifications.jsx";
 import NotificationSettings from "./pages/NotificationSettings.jsx";
 import AttendanceSources from "./pages/AttendanceSources.jsx";
-import MasterData from "./pages/MasterData.jsx";   // MD1
-import { NOTIFICATIONS_ADMIN, ATTENDANCE_SOURCES, MASTER_DATA } from "./routes.js";
+import MasterData, { MasterListPage } from "./pages/MasterData.jsx";   // MD1; RD2-fix: a list's own page
+import { NOTIFICATIONS_ADMIN, ATTENDANCE_SOURCES, MASTER_DATA, masterListPage } from "./routes.js";
+import { LIST_KEYS } from "../../assets/js/data/master-data.js";   // RD2-fix
 import ConnectedApps from "./pages/ConnectedApps.jsx";   // FT1
 import ConnectedApp from "./pages/ConnectedApp.jsx";
 import { CONNECTED_APPS, CONNECTED_APP } from "./routes.js";
@@ -273,6 +274,7 @@ export const router = createBrowserRouter([{ element: <AccountGate />, children:
   { path: pageUrl(NOTIFICATIONS_ADMIN), element: <NotificationSettings /> },   // AD2
   { path: pageUrl(ATTENDANCE_SOURCES), element: <AttendanceSources /> },
   { path: pageUrl(MASTER_DATA), element: <MasterData /> },
+  ...LIST_KEYS.map((list) => ({ path: pageUrl(masterListPage(list)), element: <MasterListPage key={list} list={list} /> })),   // RD2-fix: an unknown list falls to "*" (404)
   { path: pageUrl(CONNECTED_APPS), element: <ConnectedApps /> },   // FT1
   { path: pageUrl(CONNECTED_APP), element: <ConnectedApp /> },
   { path: pageUrl(ONBOARDING), element: <Onboarding /> },   // OX1: onboarding, exit, documents (each page carries its own guard)

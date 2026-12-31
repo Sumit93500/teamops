@@ -127,6 +127,23 @@ what a phone shows), Check in / Check out in the first screen; the Admin's Today
 | `system/export-data.html` | ExportData | system | done | sweep 2026-12-31: 8 shots, 0 flags |
 | `system/mail-outbox.html` | MailOutbox | system | done | sweep 2026-12-31: 8 shots, 0 flags |
 | `system/master-data.html` | MasterData | system | done | sweep 2026-12-31: 8 shots, 0 flags |
+| `system/master-data/departments.html` | MasterListPage | system | done | RD2-fix: the list's own page; rd2fix M3, M10 |
+| `system/master-data/designations.html` | MasterListPage | system | done | RD2-fix: the list's own page; rd2fix M3, M10 |
+| `system/master-data/grades.html` | MasterListPage | system | done | RD2-fix: the list's own page; rd2fix M3, M10 |
+| `system/master-data/offices.html` | MasterListPage | system | done | RD2-fix: the list's own page; rd2fix M3, M10 |
+| `system/master-data/cost-centres.html` | MasterListPage | system | done | RD2-fix: the list's own page; rd2fix M3, M10 |
+| `system/master-data/employment-types.html` | MasterListPage | system | done | RD2-fix: the list's own page; rd2fix M3, M10 |
+| `system/master-data/document-types.html` | MasterListPage | system | done | RD2-fix: the list's own page; rd2fix M3, M10 |
+| `system/master-data/company-document-categories.html` | MasterListPage | system | done | RD2-fix: the list's own page; rd2fix M3, M10 |
+| `system/master-data/exit-reasons.html` | MasterListPage | system | done | RD2-fix: the list's own page; rd2fix M3, M10 |
+| `system/master-data/rejection-reasons.html` | MasterListPage | system | done | RD2-fix: the list's own page; rd2fix M3, M10 |
+| `system/master-data/expense-categories.html` | MasterListPage | system | done | RD2-fix: the list's own page; rd2fix M3, M10 |
+| `system/master-data/leave-types.html` | MasterListPage | system | done | RD2-fix: the list's own page; rd2fix M3, M10 |
+| `system/master-data/holiday-regions.html` | MasterListPage | system | done | RD2-fix: the list's own page; rd2fix M3, M10 |
+| `system/master-data/helpdesk-categories.html` | MasterListPage | system | done | RD2-fix: the list's own page; rd2fix M3, M10 |
+| `system/master-data/competencies.html` | MasterListPage | system | done | RD2-fix: the list's own page; rd2fix M3, M10 |
+| `system/master-data/course-categories.html` | MasterListPage | system | done | RD2-fix: the list's own page; rd2fix M3, M10 |
+| `system/master-data/announcement-importance.html` | MasterListPage | system | done | RD2-fix: the list's own page; rd2fix M3, M10 |
 | `system/notifications.html` | NotificationSettings | system | done | sweep 2026-12-31: 8 shots, 0 flags |
 | `system/report-catalog.html` | ReportCatalog | system | done | sweep 2026-12-31: 8 shots, 0 flags |
 | `system/reports.html` | Rebuilding | system | done | sweep 2026-12-31: 8 shots, 0 flags |

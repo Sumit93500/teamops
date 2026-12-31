@@ -510,6 +510,33 @@ RD1's tokens and Kit pieces only, on every route (`design/rd2.css`, imported aft
   arrivals chart behind "Show arrivals chart" (closed by default, kept per person in sessionStorage). Nova's button is smaller on the
   phone, above the bottom bar, and hidden while a dialog, the menu's sheet or a dropdown sheet is open.
 
+## RD2-fix: the sidebar's accordion, the arrivals chart's labels, the look match, the master lists' pages (2026-12-31)
+
+- **Sidebar: RT3's accordion again** (as in 6c48a6b), in RD2's look and groups. RD2 had drawn every group open and kept folds per person
+  (`officeos:nav-groups:<id>`); now, on the expanded sidebar, Home is always open (no fold), every other group with more than one item is
+  shut, and only one is open at a time: the group of the page shown opens by itself (after a navigation and a tab switch too); on a page
+  outside every group (a Home page) the group last opened by hand is open, kept per person in `officeos:nav-open:<id>` (shell/navFolds.js,
+  unchanged since RT3). The heading is a button with aria-expanded and a chevron; a shut list is inert. A single-item group has a plain
+  heading. The collapsed rail never folds (its flyouts as before); the phone's More sheet keeps RD2's per-person folds, nothing folded at first.
+- **Arrivals chart labels (addendum 5):** a y axis on the left with 3 or 4 round ticks (steps 1, 2, 5 x 10^k up to the larger of expected
+  and actual), muted text and light gridlines; "Expected N" (the dashed line) and "Actual N" (the solid line) at NOW, the upper above its
+  line and the lower below, pushed 16 px apart and kept clear of the NOW badge, on the left of NOW when NOW is near the start; the
+  "N behind" bracket between the two lines; the table view's footer says the same. Text tokens only (--tx, --tx2, --mut, --bad-ink); hidden
+  with the phone's chart while it is shut. No change to F1's numbers.
+- **Look match** (design-ref/light-with-colour.png, dropdown-light.png, dropdown-dark.png): light only, dark unchanged. The dropdown's focus
+  halo (4 px of --tint), the panel's deeper shadow, the search as a filled well (--chip) without a border, the label 13 px / 500, the chosen
+  row 650; the sidebar's fold chevrons always shown. The light tint, accent headings, active tint and accent name were already RD2's.
+- **Master lists on their own pages (approved routing change):** each of the 17 lists opens at `/pages/system/master-data/<list>.html`
+  (routes.js masterListPage / masterListOf; pages/MasterData.jsx MasterListPage): "All masters" back link, breadcrumb Masters / name, the
+  title, the Built in / Editable badge, "Last change: ..." and "Used by N records", then the same list panel (ListPanel, reused). The hub
+  keeps its cards, Data quality and Seed pack; the panel is gone from it. The old `?list=<id>` redirects in place; an unknown list goes to
+  the not-found page. Access as before (md1Access.js: HR and Admin; not Finance or an Employee). Each list page is its own tab (key = path);
+  the sidebar highlights the list, "All masters" on the hub. Departments and Designations now open their master pages; their full pages
+  are linked from there.
+- **Found by the test pass:** the workspace tabs scrolled the active tab into view before the web font arrived on a fresh load, so the
+  tabs then grew and the active one could end half under the strip's edge (tabs2 O2); shell/OpenTabs.jsx reveals it again once
+  document.fonts is ready.
+
 ## RD2-D: the attendance punch rules (2026-12-31)
 
 The one behaviour change of RD2 (approved by Sumit): every punch needs a location inside the place, punches only in the shift's window,

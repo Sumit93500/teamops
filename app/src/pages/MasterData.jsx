@@ -2,10 +2,10 @@
 // list; open one to see its entries, how many records use each, and add, rename, switch off, import, export), Data quality (HR and Admin: what is missing on
 // the active employees; read only) and Seed pack (Admin: the company's setup as one file). Data: data/master-data.js, md-quality.js, md-seedpack.js, which
 // check everything again. Lists that records keep by name are fixed in the app and shown read only.
-import { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";   // RT3: ?list=
+import { useState } from "react";
+import { Link, Navigate, useSearchParams } from "react-router-dom";   // RT3: ?list= (RD2-fix: now redirects to the list's own page)
 import { getAllUsers } from "../../../assets/js/data/store.js";
-import { listCards, entriesOf, addEntry, changeEntry, setStatus, deleteEntry, choicesFor, exportList, previewImport, applyImport, mayOpenHub, mayEditList, mayImport,
+import { listLabel, LIST_KEYS, listCards, entriesOf, addEntry, changeEntry, setStatus, deleteEntry, choicesFor, exportList, previewImport, applyImport, mayOpenHub, mayEditList, mayImport,
   mayOpenQuality, maySeedPack, maySeeBands, IMPORT_TEMPLATES, FIXED_NOTE, LABEL_MAX, DESC_MAX } from "../../../assets/js/data/master-data.js";
 import { dataQuality } from "../../../assets/js/data/md-quality.js";
 import { buildSeedPack, checkSeedPack, SEED_WARNING } from "../../../assets/js/data/md-seedpack.js";
@@ -20,7 +20,7 @@ import { useToast } from "../ui/Toast.jsx";
 import { useData, useSession } from "../data/hooks.js";
 import { bump } from "../data/bus.js";
 import { downloadFile } from "../ui/impex.jsx";
-import { MASTER_DATA, pageUrl } from "../routes.js";
+import { MASTER_DATA, masterListPage, pageUrl } from "../routes.js";
 import { TileLink, tileTarget } from "../components/TileLink.jsx";   // QA-FIX2 (D1): each list card opens its list
 import { masterListHref } from "../shell/appNav.js";
 import { dayText, localDayOf } from "../../../assets/js/data/day-text.js";
@@ -31,12 +31,15 @@ import "../design/ft1.css";   // FT1: the card's one-line description
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 // QA-FIX2 (D4): "30 Dec 2026, Priya Nair", or "No changes yet"
 const lastText = (c) => (c.lastChange ? `Last change: ${dayText(localDayOf(c.lastChange))}${c.lastBy ? `, ${c.lastBy}` : ""}` : "No changes yet");
-// QA-FIX2 (D1): a list's own page when the role can open it, else the hub's view of its entries (read only where the list is built in)
-const cardHref = (key) => tileTarget(pageUrl(masterListHref(key))) ?? tileTarget(`${pageUrl(MASTER_DATA)}?list=${key}`);
+// QA-FIX2 (D1): a card opens its list; RD2-fix (item 4): the list's own page, system/master-data/<key>.html, where the role may open it
+const cardHref = (key) => tileTarget(pageUrl(masterListHref(key)));
 const usedText = (n) => `Used by ${n} ${n === 1 ? "record" : "records"}`;
 const money = (n) => (n == null ? "" : `₹${Number(n).toLocaleString("en-IN")}`);
 const linkOf = (href) => { const [path, query] = href.split("?"); return pageUrl(path) + (query ? `?${query}` : ""); };
 const GROUPS = [["people", "People lists"], ["company", "Company lists"]];
+// RD2-fix: the two lists that also have a page of their own (before RD2-fix the card and the sidebar opened those); the list's page links to it
+const FULL_PAGES = { departments: ["users/departments.html", "Heads, the tree and who works where are on the", "Departments page"],
+  designations: ["access/designations.html", "Each designation's people and description are on the", "Designations page"] };
 const ADDABLE = ["departments", "grades", "cost-centres"];
 
 function EntryDialog({ list, row, userId, onClose, saved }) {
@@ -125,7 +128,7 @@ function ImportDialog({ list, userId, onClose, done }) {
   );
 }
 
-function ListPanel({ list, card, userId }) {
+function ListPanel({ list, card, userId, own = false }) {   // RD2-fix: own, on the list's own page (its header has the title)
   const toast = useToast(), confirm = useConfirm();
   const rows = useData(() => entriesOf(userId, list) ?? [], [userId, list]);
   const [dialog, setDialog] = useState(null);
@@ -158,7 +161,7 @@ function ListPanel({ list, card, userId }) {
   return (
     <section className="md-panel" id="md-panel" aria-label={card.label}>
       <div className="md-panel__head">
-        <div><h2 className="md-panel__title">{card.label}</h2><p className="a2-help">{card.how}</p></div>
+        <div>{!own && <h2 className="md-panel__title">{card.label}</h2>}<p className="a2-help">{card.how}</p></div>
         <span className="a2-actions">
           {addable && <button type="button" className="ds-btn ds-btn--primary" id="md-add" onClick={() => setDialog({ row: null })}>Add an entry</button>}
           {card.importable && <button type="button" className="ds-btn" id="md-import-open" onClick={() => setDialog({ import: true })}>Import</button>}
@@ -166,6 +169,7 @@ function ListPanel({ list, card, userId }) {
         </span>
       </div>
       {list === "offices" && <p className="ds-note">Offices are added on the <Link to={pageUrl("company/offices.html")}>Offices page</Link>: an office needs its place on the map.</p>}
+      {own && FULL_PAGES[list] && tileTarget(pageUrl(FULL_PAGES[list][0])) && <p className="ds-note" id="md-full-page">{FULL_PAGES[list][1]} <Link to={pageUrl(FULL_PAGES[list][0])}>{FULL_PAGES[list][2]}</Link>.</p>}
       <Table title={plural(rows.length, "entry", "entries")} columns={columns} rows={rows} pageSize={10} tableId="md-table" rowProps={(e) => ({ "data-entry": e.id, "data-off": e.status === "active" ? undefined : "1" })} />
       {dialog && !dialog.import && <EntryDialog list={list} row={dialog.row} userId={userId} onClose={close} saved={(r, adding) => { bump(); close(); toast(adding ? "Entry added." : r.changed === false ? "Nothing changed." : "Saved.", "success"); }} />}
       {dialog?.import && <ImportDialog list={list} userId={userId} onClose={close} done={(r) => { close(); bump(); toast(`${r.counts.new} added, ${r.counts.changed} changed${r.counts.refused ? `, ${r.counts.refused} refused` : ""}.`, r.counts.refused ? "warning" : "success"); }} />}
@@ -175,16 +179,7 @@ function ListPanel({ list, card, userId }) {
 
 function Lists({ userId }) {
   const cards = useData(() => listCards(userId) ?? [], [userId]);
-  // RT3: the open list is in the address (?list=<key>), so the sidebar's Masters links open it and a card click keeps the address in step
-  const [params] = useSearchParams();
-  const open = params.get("list");   // QA-FIX2 (D1): set by the card's link
-  // RT3: a list opened from the address (a sidebar link) scrolls its panel into view; a card click does not move the page
-  const byCard = useRef(false);
-  useEffect(() => {
-    if (open && !byCard.current) requestAnimationFrame(() => document.getElementById("md-panel")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
-    byCard.current = false;
-  }, [open]);
-  const card = cards.find((c) => c.key === open);
+  // RD2-fix (item 4): a card opens its list's own page; no panel under the cards
   return (
     <div className="md-lists">
       {GROUPS.map(([g, title]) => (
@@ -192,23 +187,22 @@ function Lists({ userId }) {
           <h2 className="md-group">{title}</h2>
           <div className="md-cards">
             {cards.filter((c) => c.group === g).map((c) => (
-              <CardLink key={c.key} c={c} open={open === c.key} onOpen={() => { byCard.current = true; }} />
+              <CardLink key={c.key} c={c} />
             ))}
           </div>
         </section>
       ))}
       <p className="a2-help">{FIXED_NOTE}</p>
-      {card && <ListPanel key={card.key} list={card.key} card={card} userId={userId} />}
     </div>
   );
 }
 
 // QA-FIX2 (D1-D5): one link per card (TileLink), badge "Built in" or "Editable", the last change with who, a "Used by N records" hint
-function CardLink({ c, open, onOpen }) {
+function CardLink({ c }) {
   const href = cardHref(c.key);
   const about = c.key === "designations" ? `${c.about ? `${c.about} ` : ""}Link each designation to a grade here.` : c.about;
   return (
-    <div className={`md-card${href ? " is-link" : ""}${open ? " is-open" : ""}`} data-list={c.key} onClickCapture={onOpen}>
+    <div className={`md-card${href ? " is-link" : ""}`} data-list={c.key}>
       <span className="md-card__top"><strong>{c.label}</strong><Pill tone={c.fixed ? "" : "success"}>{c.fixed ? "Built in" : "Editable"}</Pill></span>
       {about && <span className="md-card__about">{about}</span>}
       <span className="md-card__nums"><span><b>{c.count}</b> {c.count === 1 ? "entry" : "entries"}</span>
@@ -268,8 +262,6 @@ function Content() {
   const { userId } = useSession();
   const tabs = [{ label: "Lists", key: "lists" }, ...(mayOpenQuality(userId) ? [{ label: "Data quality", key: "quality" }] : []), ...(maySeedPack(userId) ? [{ label: "Seed pack", key: "seed" }] : [])];
   const [tab, setTab] = useState(0);
-  const [params] = useSearchParams(), listParam = params.get("list");
-  useEffect(() => { if (listParam) setTab(0); }, [listParam]);   // RT3: a master list link opens the Lists tab
   const key = tabs[Math.min(tab, tabs.length - 1)].key;
   return (
     <div className="a2-page md-page">
@@ -286,5 +278,30 @@ function Content() {
 
 export default function MasterData() {
   const { userId } = useSession();
+  // RD2-fix (item 4): the old address of a list (?list=<key>) goes to the list's own page, replacing this entry; an unknown key, the 404 page
+  const [params] = useSearchParams(), listParam = params.get("list");
+  if (listParam) return <Navigate to={pageUrl(LIST_KEYS.includes(listParam) ? masterListPage(listParam) : "errors/404.html")} replace />;
   return <OwnPage page={MASTER_DATA} title="Master data" allowed={mayOpenHub(userId)}><Content /></OwnPage>;
+}
+
+// RD2-fix (item 4, approved): a master list on its own page, system/master-data/<list>.html: "All masters" back to the hub, the breadcrumb
+// (Masters / the list), the title, QA-FIX2's badge, the last change and how many records use it, then the hub's own list (ListPanel: the
+// table, Add, Change, Switch off, Delete, Import, Export, the same checks). Who may open it is the hub's rule.
+export function MasterListPage({ list }) {
+  const { userId } = useSession();
+  const card = useData(() => (listCards(userId) ?? []).find((c) => c.key === list) ?? null, [userId, list]);
+  const title = listLabel(list) ?? "Master data";
+  return (
+    <OwnPage page={masterListPage(list)} title={title} allowed={mayOpenHub(userId)}>
+      {card && (
+        <div className="a2-page md-page md-page--list" data-list={list}>
+          <PageHeader title={card.label} back={{ to: pageUrl(MASTER_DATA), label: "Master data", text: "All masters" }}
+            breadcrumb={[{ label: "Masters", to: pageUrl(MASTER_DATA) }, { label: card.label }]} />
+          <p className="md-list-meta" id="md-list-meta"><Pill tone={card.fixed ? "" : "success"}>{card.fixed ? "Built in" : "Editable"}</Pill>
+            <span>{lastText(card)}</span><span>{usedText(card.uses)}</span></p>
+          <ListPanel list={list} card={card} userId={userId} own />
+        </div>
+      )}
+    </OwnPage>
+  );
 }

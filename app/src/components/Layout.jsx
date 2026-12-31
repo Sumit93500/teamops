@@ -24,7 +24,7 @@ export function PageHeader({ title, subtitle, breadcrumb = [], actions, level = 
   const heading = <H className="ds-page-header__title" id={id}>{title}</H>;
   return (
     <header className={`ds-page-header${look ? " rt2-band" : ""}`} data-dom={look?.dom}>
-      {level === 1 && back !== null && (back ? <BackLink to={back.to} label={back.label} /> : <AutoBackLink />)}
+      {level === 1 && back !== null && (back ? <BackLink to={back.to} label={back.label} text={back.text} /> : <AutoBackLink />)}
       {breadcrumb.length > 0 && (
         <nav aria-label="Breadcrumb">
           <ol className="ds-breadcrumb">

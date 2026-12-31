@@ -128,6 +128,8 @@ const FROZEN = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(path
   groups: v.groups.flatMap((x) => (x === "People" ? ["People", "Company"] : x === "Help and Learning" ? ["Help"] : [x])) }]));   // RD2 addendum: the Company group after People, "Help and Learning" is "Help"; the pages as RT3 froze them
 const PL1_ADDED = ["/pages/help/policies.html", "/pages/company/about.html"];   // PL1 added them for everyone after RT3 froze the list (side.mjs M does the same)
 for (const r of Object.values(FROZEN)) r.links = [...new Set([...r.links, ...PL1_ADDED])];
+// RD2-fix (approved): each master list is its own page; read back as RT3 froze Masters (the hub; Departments and Designations' full pages)
+const RD2FIX = (links) => [...new Set(links.map((l) => { const m = l.match(/^\/pages\/system\/master-data\/([a-z-]+)\.html$/); return !m ? l : m[1] === "departments" ? "/pages/users/departments.html" : m[1] === "designations" ? "/pages/access/designations.html" : "/pages/system/master-data.html"; }))].sort();
 const srv = spawn("python", [path.join(HERE, "spa-serve.py"), PORT, DIST], { stdio: "ignore" });
 process.on("exit", () => { try { srv.kill(); } catch {} });
 const N = `http://127.0.0.1:${PORT}`;
@@ -377,12 +379,13 @@ const ADMIN_HOME = "dashboard/admin.html";
   const a = await make("admin", { width: 1440 });
   await go(a, ADMIN_HOME, 1000);
   const side = () => a.t.evaluate(() => ({ w: Math.round(document.getElementById("sidebar").getBoundingClientRect().width), groups: [...document.querySelectorAll("#sidebar__nav .nav__section:not(.nav__recent)")].map((s) => s.dataset.group),
-    links: [...new Set([...document.querySelectorAll("#sidebar__nav .nav__section:not(.nav__recent) a.nav__item")].map((x) => x.getAttribute("href").split("?")[0]))].sort(),
+    links: [...new Set([...document.querySelectorAll("#sidebar__nav .nav__section:not(.nav__recent) a.nav__item")].map((x) => x.getAttribute("href").split("?")[0]))].sort(),   // RD2-fix: RD2FIX below
     counts: [...document.querySelectorAll("#sidebar .nav__count")].map((c) => c.closest("[data-count-waiting]") ? "approvals" : c.closest("a")?.dataset.label),
     first: (() => { const f = document.querySelector("#sidebar__nav a.nav__item"); return { recent: document.querySelector("#sidebar .nav__recent") !== null, label: f?.dataset.label, active: f?.classList.contains("is-active"), house: f?.querySelector("path")?.getAttribute("d")?.startsWith("M3 10.5") ?? null }; })() }));
   const s1 = await side();
   await shot(a, "sidebar-light-full");
   check("B11a", "sidebar: 252 px wide", s1.w === 252, s1.w);
+  s1.links = RD2FIX(s1.links);   // RD2-fix
   check("B11b", "sidebar: the groups in RT3's order and exactly the pages RT3 froze for the Admin", j(s1.groups) === j(FROZEN.admin.groups) && j(s1.links) === j([...FROZEN.admin.links].sort()), j({ g: s1.groups, extra: s1.links.filter((l) => !FROZEN.admin.links.includes(l)), missing: FROZEN.admin.links.filter((l) => !s1.links.includes(l)) }));
   check("B11c", "sidebar: the only badge is Approvals' waiting count; the first item is the home page, current here (no Recent list on a computer: that is the phone's More sheet)", j(s1.counts) === j(["approvals"]) && s1.first.active && !s1.first.recent, j(s1));
   await a.t.click("#sidebar-toggle"); await sleep(a.t, 500);
@@ -404,6 +407,7 @@ const ADMIN_HOME = "dashboard/admin.html";
     const r = await make(role);
     await go(r, role === "emp" || role === "mgr" ? "dashboard/employee.html" : role === "hr" ? "dashboard/hr.html" : "dashboard/finance.html", 900);
     const s = await r.t.evaluate(() => ({ groups: [...document.querySelectorAll("#sidebar__nav .nav__section:not(.nav__recent)")].map((x) => x.dataset.group), links: [...new Set([...document.querySelectorAll("#sidebar__nav .nav__section:not(.nav__recent) a.nav__item")].map((x) => x.getAttribute("href").split("?")[0]))].sort(), home: Boolean(document.querySelector("#rd-home:not([data-variant])")) /* RD2: every role has its own home (ui/RoleHome.jsx, data-variant); the Admin's has none */ }));
+    s.links = RD2FIX(s.links);   // RD2-fix
     check(`B11g-${role}`, `sidebar for ${role}: RT3's groups and pages (gating unchanged); no Admin home on their dashboard`, j(s.groups) === j(FROZEN[role].groups) && j(s.links) === j([...FROZEN[role].links].sort()) && !s.home, j({ g: s.groups, extra: s.links.filter((l) => !FROZEN[role].links.includes(l)), missing: FROZEN[role].links.filter((l) => !s.links.includes(l)) }));
     await r.ctx.close();
   }

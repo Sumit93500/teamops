@@ -398,7 +398,7 @@ for (const [label, opts] of [["light", {}], ["dark", { theme: "dark" }], ["reduc
 if (ONLY.includes("M")) {
   console.log("\n--- M. Master data, export dialog, employee form ---");
   const HUB = "system/master-data.html";
-  const OWN = { departments: "/pages/users/departments.html", designations: "/pages/access/designations.html" };
+  const OWN = (key) => `/pages/system/master-data/${key}.html`;   // RD2-fix (item 4): every list on its own page (was Departments and Designations their old pages, the rest ?list=)
   const cardsOf = (n) => n.t.evaluate(() => [...document.querySelectorAll(".md-card")].map((c) => {
     const a = c.querySelector(":scope > .tile-link"), use = c.querySelector(".md-card__use");
     return { key: c.dataset.list, link: c.classList.contains("is-link"), href: a?.getAttribute("href") ?? null, name: a?.getAttribute("aria-label") ?? null,
@@ -409,7 +409,7 @@ if (ONLY.includes("M")) {
   const a = await make("admin", { width: 1494 });
   await go(a, HUB, 1200);
   const cards = await cardsOf(a);
-  const wrongHref = cards.filter((c) => c.href !== (OWN[c.key] ?? `/pages/${HUB}?list=${c.key}`));
+  const wrongHref = cards.filter((c) => c.href !== OWN(c.key));
   check("MD1a", `Admin: all ${cards.length} list cards are one link each, "Open <list name>", to the list's own page or its view here`,
     cards.length >= 13 && cards.every((c) => c.link && c.name === `Open ${c.label}` && c.cursor === "pointer") && wrongHref.length === 0, j(wrongHref.length ? wrongHref : cards.filter((c) => !c.link || c.name !== `Open ${c.label}`)));
   check("MD3", "badges read only Editable or Built in (no Fixed in the app, no Fixed, grade link here); Designations says its grade link in the description",
@@ -426,7 +426,7 @@ if (ONLY.includes("M")) {
   // M1: a built-in list opens a read-only view of its entries
   await a.t.click('.md-card[data-list="employment-types"]', { position: { x: 20, y: 20 } }); await sleep(a.t, 600);
   const panel = await a.t.evaluate(() => ({ url: location.pathname + location.search, panel: Boolean(document.getElementById("md-panel")), add: Boolean(document.getElementById("md-add")), rows: document.querySelectorAll("#md-panel tbody tr").length }));
-  check("MD1b", "a built-in list (Employment types) opens its entries here, read only: no Add", panel.url === `/pages/${HUB}?list=employment-types` && panel.panel && !panel.add && panel.rows > 0, j(panel));
+  check("MD1b", "a built-in list (Employment types) opens its entries on its own page (RD2-fix), read only: no Add", panel.url === OWN("employment-types") && panel.panel && !panel.add && panel.rows > 0, j(panel));
   await go(a, `${HUB}?list=designations`, 1000);
   const dRows = await a.t.evaluate(() => document.querySelector("#md-panel")?.innerText ?? "");
   check("MD6", "Designations' entries show their grade (Team Lead: G4 Lead, Administrator: G6 Head)", /G4 Lead/.test(dRows) && /G6 Head/.test(dRows), dRows.slice(0, 300));

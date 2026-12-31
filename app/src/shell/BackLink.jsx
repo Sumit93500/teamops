@@ -20,9 +20,9 @@ const subs = new Set();
 const bump = () => { version++; subs.forEach((f) => f()); };
 export const useBackDrawn = () => { useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => version); return drawn; };
 
-export function BackLink({ to, label, onBack, fallback = false }) {
+export function BackLink({ to, label, onBack, fallback = false, text: own }) {   // RD2-fix: text, a page's own words ("All masters")
   useLayoutEffect(() => { if (fallback) return undefined; drawn++; bump(); return () => { drawn--; bump(); }; }, [fallback]);
-  const text = `Back to ${label}`;
+  const text = own ?? `Back to ${label}`;
   return (
     <Link className="ds-backlink" to={to} id="back-link" data-back-link aria-label={text}
       onClick={(e) => { if (onBack && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && onBack()) e.preventDefault(); }}>

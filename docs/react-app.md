@@ -345,6 +345,11 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
   confirm and the idle warning; M "Dec 2026" months; W the sweep's summary; P the phone home order at 390 x 844 per role (addendum 4);
   K the dropdowns (addendum 3: no native select outside ui/Select.jsx, open / close, keys, search, tick, form value, flip up, sheet,
   in a dialog and a table, light / dark / two accents); `tests/live/react/rd2.mjs` (with `rd2-more.mjs`, `rd2-forms.json`).
+- **rd2fix (RD2-fix):** A the sidebar's accordion (shut by default per role, the page's group open, toggle, one at a time, kept after a
+  reload, the keyboard, the rail and the phone's More sheet unaffected); C the arrivals chart's ticks and end labels (no overlap at 1440,
+  1024 and 390, the table's labels, contrast light / dark x six accents, hidden while the phone chart is shut); L the dropdown's look and
+  the light tint; M the 17 master list pages (table, back link, breadcrumb, ?list= redirect, unknown list, roles, tabs, 390, light / dark);
+  `tests/live/react/rd2fix.mjs`. MasterListPage in `pages/MasterData.jsx`, routes from `masterListPage` in `routes.js`.
 - **rd2d (RD2-D, the punch rules):** A one toggle button and today's sessions; B the location on every punch (denied, off, outside:
   refused in words with the regularisation link, nothing stored); C before the window and after the shift's end, the Admin too; D a
   session open at the end; E the phone; `tests/live/react/rd2d.mjs`. The data layer's cases: `tests/live/rd2d.mjs` (3 time zones).

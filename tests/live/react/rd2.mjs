@@ -192,23 +192,25 @@ if (ONLY.includes("S")) {
   check("S4", "Help: Help, Helpdesk, About", (G.Help ?? []).length === 3 && G.Help[0] === "Help" && G.Help[2] === "About" && /Helpdesk/.test(G.Help[1]), j(G.Help));
   check("S5", "Me says \"My documents\"; Time says \"Office locations\" (Masters keeps its Offices list: a different route)", (G.Me ?? []).includes("My documents") && !(G.Me ?? []).includes("Documents") && (G.Time ?? []).includes("Office locations") && (G.Masters ?? []).includes("Offices"), j({ me: G.Me, time: G.Time, masters: G.Masters }));
   const hrefs = await n.t.evaluate(() => ({ time: document.querySelector('.nav__section[data-group="Time"] .nav__item[data-label="Office locations"]')?.getAttribute("href"), masters: document.querySelector('.nav__section[data-group="Masters"] .nav__item[data-label="Offices"]')?.getAttribute("href") }));
-  check("S6", "the two Offices links are different routes (the map, the master list)", hrefs.time === "/pages/company/offices.html" && /master-data\.html\?list=offices/.test(hrefs.masters ?? ""), j(hrefs));
-  // folding: per person, remembered; the current page's group is always open
-  await n.t.click('.nav__section[data-group="Pay"] .nav__fold');
-  await sleep(n.t, 200);
-  const shut = await n.t.evaluate(() => { const s = document.querySelector('.nav__section[data-group="Pay"]'); return { folded: s.hasAttribute("data-folded"), exp: s.querySelector(".nav__fold").getAttribute("aria-expanded"), shown: getComputedStyle(s.querySelector(".nav__items")).display, stored: localStorage.getItem("officeos:nav-groups:EMP-1001") }; });
-  check("S7", "a group heading folds its group (aria-expanded false, items hidden), kept per person", shut.folded && shut.exp === "false" && shut.shown === "none" && /Pay/.test(shut.stored ?? ""), j(shut));
-  await go(n, "payroll/payroll-run.html", 900);
-  const cur = await n.t.evaluate(() => { const s = document.querySelector('.nav__section[data-group="Pay"]'); return { folded: s.hasAttribute("data-folded"), current: s.classList.contains("is-current"), shown: getComputedStyle(s.querySelector(".nav__items")).display }; });
-  check("S8", "the group holding the page shown opens by itself, whatever was folded", !cur.folded && cur.current && cur.shown !== "none", j(cur));
+  check("S6", "the two Offices links are different routes (the map, the master list's own page: RD2-fix)", hrefs.time === "/pages/company/offices.html" && /\/master-data\/offices\.html$/.test(hrefs.masters ?? ""), j(hrefs));
+  // RD2-fix: RT3's accordion again (RD2 had every group open, folds kept per person): on a Home page every group is shut but Home; a heading
+  // opens its group and shuts the others; the group of the page shown opens by itself; on a Home page the one last opened by hand, per person
+  const st = () => n.t.evaluate(() => ({ open: [...document.querySelectorAll("#sidebar__nav button.nav__fold")].filter((b) => b.getAttribute("aria-expanded") === "true").map((b) => b.closest(".nav__section").dataset.group),
+    shown: getComputedStyle(document.querySelector('.nav__section[data-group="Pay"] .nav__items')).display, stored: localStorage.getItem("officeos:nav-open:EMP-1001") }));
+  const s0 = await st();
+  await n.t.click('.nav__section[data-group="Pay"] .nav__fold'); await sleep(n.t, 250);
+  const s1 = await st();
+  check("S7", "on a Home page every group is shut; Pay's heading opens Pay alone (aria-expanded, items shown), kept per person (RD2-fix)", s0.open.length === 0 && j(s1.open) === j(["Pay"]) && s1.shown !== "none" && /Pay/.test(s1.stored ?? ""), j({ s0, s1 }));
+  await go(n, "attendance/roster.html", 900);
+  const s2 = await st();
+  check("S8", "the group holding the page shown opens by itself, the only one open (RD2-fix)", j(s2.open) === j(["Time"]) && s2.shown === "none", j(s2));
   await go(n, "dashboard/admin.html", 900);
-  const again = await n.t.evaluate(() => document.querySelector('.nav__section[data-group="Pay"]').hasAttribute("data-folded"));
-  check("S9", "the fold is remembered on the next page", again === true);
-  await n.t.click('.nav__section[data-group="Pay"] .nav__fold'); await sleep(n.t, 200);
+  const s3 = await st();
+  check("S9", "back on a Home page the group last opened by hand is open again (RD2-fix)", j(s3.open) === j(["Pay"]), j(s3));
   const sibling = await make("hr");
   await go(sibling, "dashboard/hr.html", 900);
-  const other = await sibling.t.evaluate(() => [...document.querySelectorAll(".nav__section[data-folded]")].length);
-  check("S10", "another person's sidebar is not folded by it", other === 0, other);
+  const other = await sibling.t.evaluate(() => [...document.querySelectorAll("#sidebar__nav button.nav__fold")].filter((b) => b.getAttribute("aria-expanded") === "true").length);
+  check("S10", "another person's sidebar is not changed by it: on their dashboard no group is open (RD2-fix)", other === 0, other);
   await sibling.ctx.close();
   const home = await n.t.evaluate(() => document.querySelector('.nav__section[data-group="Home"] .nav__fold') === null);
   check("S11", "Home (the top group) has no fold", home);

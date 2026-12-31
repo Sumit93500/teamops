@@ -3,6 +3,32 @@
 What each round ran, and its result. The full catalog of cases is tests/TEST-CATALOG.md and tests/cases/*.csv
 (`python tools/gen-docs.py`); the history of full runs is tests/RESULTS.csv.
 
+## RD2-fix (2026-12-31): the sidebar's accordion, the arrivals chart's labels, the look match, the master lists' pages
+
+**rd2fix.mjs (new, ONLY=ACLM):** A the sidebar's accordion (shut by default for Admin, HR, Finance, Manager, Employee; the page's group
+open after a load, a sidebar navigation and a tab switch; a heading toggles with aria-expanded, one open at a time; kept after a reload in
+officeos:nav-open:<id>; Enter on a heading; the collapsed rail at 1280 never folds; the phone's More sheet at 390 and 412 as RD2 drew it);
+C the arrivals chart (ticks 0 / 5 / 10 for the seed at 12:14, "Expected 9", "Actual 4", "5 behind"; no overlap of the labels with each
+other or the NOW badge at 1440, 1024 and 390, at least 14 px apart; the table's footer; contrast 4.5:1 light and dark x six accents;
+hidden while the phone chart is shut); L the dropdown's halo, layered shadow, search well and ticked row, light and dark; the light tint,
+dark unchanged; M the 17 master list pages as HR and Admin (title, badge, last change, used by, breadcrumb, back link, table, the
+sidebar's highlight), "All masters", the ?list= redirect in place, an unknown list to 404, Finance and Employee refused, one tab per
+page keyed by path, 390 and 1440 in light and dark without sideways scroll. 46 / 0.
+
+**Results (2026-12-31, one lean pass, 5 lanes in parallel on ports 9941-9949, then reruns of the harnesses fixed):**
+
+- 28 harnesses (rd2fix, rd2, rd1, side, shell, sh1, rt2, rt3, at1, tabs2, f1, design, prefs, smoke, md1, qafix, qafix2, sd1, sd2, mg1,
+  fs1, back, ad2, clip2, finr, ch2, nv2, pl1): first pass 2,055 passed, 13 failed. Latest per harness, with roundb, zorder and rt4b rerun
+  after the OpenTabs fix: 31 harnesses, 2,327 passed, 2 failed (finr B8 and ad2 S2, which also fail before RD2).
+- Moved pins (each marked RD2-fix; notes/rd2fix-wip/pins.md F1-F10): md1 (openList, K1, K4, V2 / V3), qafix2 MD1a / MD1b, side A5, M2-M8,
+  rt2 S3 / S5, sd1 N2-N5, rd2 S6-S10, shell D (the master links read past on both sides), rd1 B11b / B11g (the 17 pages read back as RT3
+  froze Masters).
+- Found and fixed (not a pin): tabs2 O2, the active tab half under the strip's edge after a fresh load (it passed on 626d168, failed
+  twice here): the tabs were measured in the fallback font; OpenTabs now reveals the active tab again once document.fonts is ready.
+- back.mjs crashed twice in the loaded pass (a Back link replaced between finding and clicking it); alone it passed 38 / 0.
+- The sweep (the Admin, HR, Finance and Employee homes, light and dark, 1440 and 390 px, two accents): 32 shots, 0 flagged
+  (test-artifacts/rd2fix). The gate was not run: no shared data code changed (app/ and tests only).
+
 ## RD2 addenda 3 and 4 (2026-12-31): one dropdown, the phone home order
 
 **rd2.mjs gains two parts** (ONLY=VAHSCTFDMWPK): P the phone home order at 390 x 844 for Admin, HR, Manager, Finance, IT and Employee,

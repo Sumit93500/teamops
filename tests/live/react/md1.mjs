@@ -102,10 +102,11 @@ const main = (t) => t.evaluate(() => document.querySelector("main").innerText);
 const events = async (t) => (await store(t, "audit-trail"))?.events ?? [];
 const dialogGone = async (t) => !(await has(t, ".modal.is-open"));
 const card = (t, key) => t.locator(`.md-card[data-list="${key}"]`);
-// QA-FIX2 (D1, behaviour): the Departments and Designations cards now open their own pages; their entries here are reached by the address
+// RD2-fix (item 4, behaviour): every card opens its list's own page (system/master-data/<key>.html), the same list and actions; from a list's
+// page, back to the hub first (was: Departments and Designations by the address, the others in the panel under the cards)
 const openList = async (t, key) => {
-  if (["departments", "designations"].includes(key)) await t.evaluate((k) => { history.pushState(null, "", `/pages/system/master-data.html?list=${k}`); dispatchEvent(new PopStateEvent("popstate")); }, key);
-  else await clip(t, `.md-card[data-list="${key}"]`);
+  if (!new URL(t.url()).pathname.endsWith("/system/master-data.html")) { await t.evaluate(() => { history.pushState(null, "", "/pages/system/master-data.html"); dispatchEvent(new PopStateEvent("popstate")); }); await t.waitForSelector(".md-card"); await sleep(t, 300); }
+  await clip(t, `.md-card[data-list="${key}"]`);
   await t.waitForSelector("#md-panel"); await sleep(t, 300);
 };
 const rows = (t) => t.evaluate(() => [...document.querySelectorAll("#md-table tbody tr[data-entry]")].map((r) => r.dataset.entry));
@@ -280,11 +281,12 @@ if (ONLY.includes("K")) {
   await go(n, PAGE);
   // QA-FIX2 (D1, behaviour): the card's link takes the focus and Enter; the open list is in the address (was aria-pressed on a button)
   await t.locator('.md-card[data-list="grades"] .tile-link').focus(); await t.keyboard.press("Enter"); await sleep(t, 400);
-  check("K1", "a card opens with Enter", await has(t, "#md-panel") && new URL(t.url()).searchParams.get("list") === "grades");
+  check("K1", "a card opens with Enter (RD2-fix: on the list's own page)", await has(t, "#md-panel") && new URL(t.url()).pathname === "/pages/system/master-data/grades.html");
   await clip(t, "#md-add");
   check("K2", "the dialog takes focus; Esc closes it", await t.evaluate(() => document.activeElement?.closest(".modal") !== null));
   await t.keyboard.press("Escape"); await sleep(t, 400);
   check("K3", "Esc closes an untouched dialog", await dialogGone(t));
+  await go(n, PAGE);   // RD2-fix: the hub's tabs (K1 left it for the list's own page)
   await t.getByRole("tab", { name: "Lists" }).focus(); await t.keyboard.press("ArrowRight"); await sleep(t, 300);
   check("K4", "the arrow keys move between the tabs", (await texts(t, '[role="tab"][aria-selected="true"]')).join() === "Data quality");
   await n.ctx.close();
@@ -301,6 +303,7 @@ if (ONLY.includes("V")) {
     await clip(t, '[data-change="MKT"]'); await sleep(t, 300);
     await SHOT(t, `V-dialog-${w}-${theme}`, false);
     await t.keyboard.press("Escape"); await sleep(t, 300);
+    await go(n, PAGE);   // RD2-fix: the hub's tabs (the list is on its own page)
     await t.getByRole("tab", { name: "Data quality" }).click(); await sleep(t, 400);
     check(`V2-${w}${theme}`, "data quality: no sideways scroll", !(await sideways(t)));
     await SHOT(t, `V-quality-${w}-${theme}`);

@@ -27,7 +27,7 @@ import { MD1_ITEMS, isMd1Page, mayOpenMd1Page } from "./md1Access.js";   // MD1
 import { FT1_ITEMS, isFt1Page, mayOpenFt1Page } from "./ft1Access.js";   // FT1
 import { PL1_NAV, isPl1Page, mayOpenPl1Page } from "./pl1Access.js";   // PL1
 import { POLICIES } from "../routes.js";   // PL1
-import { REPORT_CATALOG, WORKFLOWS, NOTIFICATIONS_ADMIN, ATTENDANCE_SOURCES, MY_NOTIFICATIONS, MASTER_DATA, CONNECTED_APPS } from "../routes.js";
+import { REPORT_CATALOG, WORKFLOWS, NOTIFICATIONS_ADMIN, ATTENDANCE_SOURCES, MY_NOTIFICATIONS, MASTER_DATA, CONNECTED_APPS, masterListPage, masterListOf } from "../routes.js";
 import { CALENDAR, DIRECTORY, ORG_CHART, REPORTS_PAGE, ONBOARDING, MY_ONBOARDING, EXITS, DOCUMENTS } from "../routes.js";
 import { OX1_ITEMS, isOx1Page, mayOpenOx1Page } from "./ox1Access.js";   // OX1
 import { HD1_ITEMS, isHd1Page, mayOpenHd1Page } from "./hd1Access.js";   // HD1
@@ -89,8 +89,8 @@ export const LOOK_NAV = SD1_GROUPS.map(({ hrefs, ...g }) => ({ ...g, items: href
 export const UNPLACED = BASE_ITEMS.filter((i) => !SD1_GROUPS.some((g) => g.hrefs.includes(i.href))).map((i) => i.href);
 // RT3 (2026-12-20): the sidebar by MODULE, the same groups for every role; each item keeps its own label, icon and permission (the rules above),
 // so a person sees only the pages they may open and a group left empty is not drawn. Home is not collapsible. Masters: the hub ("All masters"),
-// then every master list, each one click away: Departments and Designations are their own pages (list and form); the others open their list on
-// the hub (?list=<key>), where its form (Add an entry, Change) is. Offices stays in Time (everyone checks in there; its list is in Masters too).
+// then every master list, each one click away on its own page (RD2-fix: system/master-data/<key>.html; was the hub's ?list=<key>, and
+// Departments and Designations their old pages, which the list's page links to). Offices stays in Time (its list is in Masters too).
 const ME_ICON = "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0";
 const TEAM_ICON = "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75";
 const TIME_ICON = "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 6v6l4 2";
@@ -101,10 +101,9 @@ const REPORT_ICON = "M3 3v18h18M7 15l4-4 3 3 5-6";
 const MASTER_ICON = "M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5";
 const SETUP_ICON = "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4";
 const LIST_ICON = "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01";
-const MASTER_PAGES = { departments: "users/departments.html", designations: "access/designations.html" };
-export const masterListHref = (key) => MASTER_PAGES[key] ?? `${MASTER_DATA}?list=${key}`;
+export const masterListHref = (key) => masterListPage(key);   // RD2-fix: every list on its own page
 const masterItem = (href) => (href === MASTER_DATA ? { ...MD1_ITEMS[0], label: "All masters", findAs: "Master data" }
-  : href.startsWith(`${MASTER_DATA}?list=`) ? { label: listLabel(href.split("=")[1]), icon: "list", iconPath: LIST_ICON, href, permission: MD1_ITEMS[0].permission, masterList: href.split("=")[1] }
+  : masterListOf(href) ? { label: listLabel(masterListOf(href)), icon: "list", iconPath: LIST_ICON, href, permission: MD1_ITEMS[0].permission, masterList: masterListOf(href) }
   : itemFor(href));
 export const RT3_GROUPS = [
   { group: "Home", icon: "dashboard", fixed: true, hrefs: ["@landing", "requests/approvals-inbox.html", MY_TODO] },
@@ -114,7 +113,7 @@ export const RT3_GROUPS = [
   // RD2 (addendum): People keeps the people work; Company takes the company-wide pages (out of People and Help); same items, routes and gating
   { group: "People", icon: "people", hrefs: [DIRECTORY, ORG_CHART, RECRUITMENT, ONBOARDING, EXITS, LETTERS, PERFORMANCE, IMPORT_EMPLOYEES, IMPORT_HISTORY] },
   { group: "Company", icon: "megaphone", hrefs: [ANNOUNCEMENTS, RECOGNITION, ENGAGEMENT, POLICIES, LEARNING] },
-  // RD2: Offices here (company/offices.html, the map) and in Masters (master-data.html?list=offices) are different routes: both kept, this one renamed
+  // RD2: Offices here (company/offices.html, the map) and in Masters (master-data/offices.html) are different routes: both kept, this one renamed
   { group: "Time", iconPath: TIME_ICON, hrefs: [CALENDAR, ATT_REQUESTS, ROSTER, "leave/leave-approvals.html", BULK_ATTENDANCE, "attendance/shifts.html", ATTENDANCE_SOURCES, IMPORT_ATTENDANCE, IMPORT_LEAVE, OFFICES], labels: { [OFFICES]: "Office locations" } },
   { group: "Pay", iconPath: PAY_ICON, hrefs: ["payroll/payroll-run.html", PAYROLL_INPUTS, "payroll/salary-structure.html", "finance/tax-deductions.html", "finance/expenses.html", PETTY_CASH, BUDGETS, EXPORT_PAY] },
   { group: "Assets and IT", iconPath: ASSET_ICON, hrefs: [IT_DASHBOARD, IT_REQUESTS, IT_LICENCES, IT_OFFBOARDING, IT_REVIEW, "inventory/items.html", "inventory/asset-assignment.html",

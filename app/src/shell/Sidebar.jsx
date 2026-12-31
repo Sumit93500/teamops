@@ -1,9 +1,11 @@
 // The sidebar (RD1, the redesign; design-ref/sidebar-*-full.png and sidebar-*-rail.png):
 //   the head      the company's mark and name, the person's office (small), a link to Home; the collapse button
 //   Jump to...    the menu search (SD1's Find a page: "/" or Ctrl+/; Ctrl K stays on the top bar's search)
-//   the groups    RT3's groups (shell/appNav.js RT3_GROUPS) as small uppercase headings, every item in place with its line icon. RD2: a
-//                 heading folds its group (SD1's shell/navFolds.js, per person); the group holding the page shown is always open; no accordion,
-//                 no pins. The page shown: a soft accent tint, a 3.5 px accent bar on the left edge, the icon and words in the accent.
+//   the groups    RT3's groups (shell/appNav.js RT3_GROUPS) as small uppercase headings, every item in place with its line icon. RD2-fix: RT2 /
+//                 RT3's accordion restored: one group open at a time, the group holding the page shown opens by itself (also after navigation
+//                 and on a tab switch); on a Home page, or one in no group, the group the person last opened by hand ("officeos:nav-open:<id>",
+//                 shell/navFolds.js); Home (fixed) and a one-item group are always open. On the phone's More sheet RD2's folds stay (per
+//                 person, every group open until folded). The page shown: a soft accent tint, a 3.5 px accent bar on the left edge, the icon and words in the accent.
 //                 Counts only where the app already counts (Approvals: what waits for this person to decide).
 //   the account   one card at the foot: the face, the name, the role and a chevron; it opens the account menu (My account, Sign out)
 // Collapsed (the rail, 76 px): icons only, the same bar on the page shown, a label chip on hover and keyboard focus (Esc hides it), a red
@@ -15,7 +17,7 @@ import "../design/pl1.css";   // PL1: the copyright line
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { APP_NAV as NAV, APP_OTHER_PAGES, openable } from "./appNav.js";
-import { useFolded, setFolded } from "./navFolds.js";   // RD2: a group folds by its heading, per person
+import { useFolded, setFolded, rememberedOpen, rememberOpen } from "./navFolds.js";   // RD2: a group folds by its heading, per person; RD2-fix: RT3's accordion
 import { can } from "../../../assets/js/core/rbac.js";
 import { ICONS } from "../../../assets/js/ui/icons.js";
 import { managesAnyone, pendingFor } from "../../../assets/js/data/expenses-store.js";
@@ -197,6 +199,15 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
 
   const listHref = listParam && sections.some((s) => s.items.some((i) => i.href === `${MASTER_DATA}?list=${listParam}`)) ? `${MASTER_DATA}?list=${listParam}` : null;
   const activeHref = listHref ?? page;
+  // RD2-fix: RT2 / RT3's accordion, as at 6c48a6b: one group open; the current page's group opens by itself; on a Home page (or one in no
+  // group) the group last opened by hand, per person; Home is always open
+  const currentGroup = sections.find((s) => s.items.some((i) => navItemHref(i, role) === activeHref))?.group.group ?? null;
+  const fixedGroup = (name) => NAV.find((g) => g.group === name)?.fixed === true;
+  const pickOpen = () => (currentGroup && !fixedGroup(currentGroup) ? currentGroup : (() => { const r = rememberedOpen(userId); return r && sections.some((s) => s.group.group === r && !s.group.fixed) ? r : null; })());
+  const [acc, setAcc] = useState(pickOpen);
+  useEffect(() => { setAcc(pickOpen()); }, [currentGroup, page, userId]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const unfold = (name, fold) => { setAcc(fold ? null : name); rememberOpen(userId, fold ? null : name); };
+  const railOnly = useMedia("(min-width: 821px)") && !wide;   // the collapsed rail lists every icon: nothing folds there (RT3: listsInPlace)
 
   // SD1: "/" (outside a field) and Ctrl+/ go to the menu search; in the collapsed rail, to the top bar's search instead.
   useEffect(() => {
@@ -271,14 +282,15 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
         )}
         {sections.map(({ group, index, items }) => {
           const current = items.some((i) => navItemHref(i, role) === activeHref);
-          const shut = !current && !group.fixed && folded.includes(group.group);
+          const single = items.length === 1;
+          const shut = phone ? !current && !group.fixed && folded.includes(group.group) : !railOnly && !group.fixed && !single && group.group !== acc;   // RD2-fix: the accordion off the phone
           return (
-          <div key={index} data-section={index} data-group={group.group} className={`nav__section${current ? " is-current" : ""}`} data-folded={shut ? "" : undefined}>
-            {group.fixed ? <div className="nav__group-title" id={`nav-title-${index}`}>{group.group}</div> : (
+          <div key={index} data-section={index} data-group={group.group} className={`nav__section${current ? " is-current" : ""}${group.fixed ? " nav__section--fixed" : ""}`} data-folded={shut ? "" : undefined}>{/* RD2-fix: RT3's fixed mark again */}
+            {group.fixed || (single && !phone) ? <div className="nav__group-title" id={`nav-title-${index}`}>{group.group}</div> : (
               <button type="button" className="nav__group-title nav__fold" id={`nav-title-${index}`} aria-expanded={String(!shut)} aria-controls={`nav-items-${index}`}
-                title={current ? "The page you are on is in this group" : undefined} onClick={() => setFolded(userId, group.group, !shut)}>{group.group}<Icon d={CHEVRON_DOWN} /></button>
+                title={current ? "The page you are on is in this group" : undefined} onClick={() => (phone ? setFolded(userId, group.group, !shut) : unfold(group.group, !shut))}>{group.group}<Icon d={CHEVRON_DOWN} /></button>
             )}
-            <div className="nav__items" id={`nav-items-${index}`} role="group" aria-labelledby={`nav-title-${index}`}>
+            <div className="nav__items" id={`nav-items-${index}`} role="group" aria-labelledby={`nav-title-${index}`} inert={(shut && !phone) || undefined}>{/* RD2-fix: RT3's folded links out of the Tab order */}
               {items.map((item) => {
                 const href = navItemHref(item, role), active = href === activeHref;
                 const count = item.countWaiting && waiting > 0 ? String(waiting) : null;

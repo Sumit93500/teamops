@@ -187,11 +187,19 @@ export default function OpenTabs({ page, title }) {
     overNow.current = Math.max(need, s.scrollWidth > s.clientWidth + 1 ? s.scrollWidth : 0) > room + 1;
     setOver(overNow.current); edges();
   };
-  useLayoutEffect(() => {
+  const reveal = () => {
     const s = strip.current;
     const a = s?.querySelector(".otab.is-active");
     if (a) { const r = a.getBoundingClientRect(), b = s.getBoundingClientRect(); if (r.left < b.left) s.scrollLeft -= b.left - r.left + 8; else if (r.right > b.right) s.scrollLeft += r.right - b.right + 8; }
     measure();
+  };
+  useLayoutEffect(() => {
+    reveal();
+    // RD2-fix: the tabs are measured before the web font arrives on a fresh load (their widths then grow): reveal the active one again once
+    // the fonts are in, or it can end half under the strip's edge (tabs2 O2)
+    let live = true;
+    document.fonts?.ready?.then(() => { if (live) reveal(); });
+    return () => { live = false; };
   }, [key, tabs.length, wide, over]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { window.addEventListener("resize", measure); return () => window.removeEventListener("resize", measure); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {

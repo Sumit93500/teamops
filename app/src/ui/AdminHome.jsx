@@ -66,10 +66,44 @@ export function useLiveTick() {
 
 // ---------- F1: the arrivals chart ----------
 const W = 1000, H = 150;
+// RD2-fix (addendum 5): round y-axis values, 3 or 4 of them from 0 (a step of 1, 2 or 5 times a power of ten)
+function niceTicks(max) {
+  const steps = [1, 2, 5].flatMap((m) => [1, 10, 100, 1000].map((p) => m * p)).sort((p, q) => p - q);
+  const step = steps.find((s) => s >= max / 3) ?? steps.at(-1);
+  const end = Math.max(2, Math.ceil(max / step)) * step;
+  const out = [];
+  for (let n = 0; n <= end; n += step) out.push(n);
+  return out;
+}
+const PLOT_PX = 150, LABEL_PX = 16;   // the plot's height in rd1.css; a label's line
+// RD2-fix: "Expected N" on the dashed line and "Actual N" on the solid one at the NOW marker, left of it (right of it when NOW is near the
+// chart's left edge), never on each other or on the NOW tag (nudged apart when closer than a label); the "N behind" bracket on the other side.
+function EndLabels({ e, n, behind, yE, yA, flip }) {
+  const upper = Math.min(yE, yA), lower = Math.max(yE, yA);
+  let tUp = Math.max(2, upper - LABEL_PX - 2), tLow = lower + 2;   // the higher line's label sits above it, the lower's below it
+  if (tLow - tUp < LABEL_PX) tLow = tUp + LABEL_PX;
+  if (tLow + LABEL_PX > PLOT_PX) { tLow = PLOT_PX - LABEL_PX; tUp = Math.max(2, Math.min(tUp, tLow - LABEL_PX)); }
+  const expUp = yE <= yA;
+  const side = flip ? "is-right" : "is-left";
+  return (
+    <>
+      <span className={`rd-arrivals__label rd-arrivals__label--exp ${side}`} aria-hidden="true" style={{ top: `${expUp ? tUp : tLow}px` }}>Expected {e}</span>
+      <span className={`rd-arrivals__label rd-arrivals__label--act ${side}`} aria-hidden="true" style={{ top: `${expUp ? tLow : tUp}px` }}>Actual {n}</span>
+      {behind > 0 && (
+        <span className={`rd-arrivals__gap ${flip ? "is-left" : "is-right"}`} style={{ top: `${upper}px`, height: `${Math.max(2, lower - upper)}px` }} aria-hidden="true">
+          <b>{behind} behind</b>
+        </span>
+      )}
+    </>
+  );
+}
+
 function ArrivalsChart({ a, now, asTable }) {
   const span = a.axis.to - a.axis.from;
   const x = (t) => ((Math.min(a.axis.to, Math.max(a.axis.from, t)) - a.axis.from) / span) * W;
-  const top = Math.max(1, a.total);
+  // RD2-fix (addendum 5): the y axis, 3 or 4 round values up to the larger of expected and actual (design-ref/admin-desktop-*.png)
+  const yTicks = niceTicks(Math.max(1, ...a.expected.map((s) => s.n), ...a.actual.map((s) => s.n)));
+  const top = yTicks.at(-1);
   const y = (n) => H - 6 - (n / top) * (H - 18);
   const path = (steps) => steps.map((s, i) => `${i ? `H${x(s.t).toFixed(1)}V${y(s.n).toFixed(1)}` : `M${x(s.t).toFixed(1)},${y(s.n).toFixed(1)}`}`).join("") + `H${x(Math.min(now, a.axis.to)).toFixed(1)}`;
   const pathAll = (steps) => steps.map((s, i) => `${i ? `H${x(s.t).toFixed(1)}V${y(s.n).toFixed(1)}` : `M${x(s.t).toFixed(1)},${y(s.n).toFixed(1)}`}`).join("") + `H${W}`;
@@ -85,7 +119,7 @@ function ArrivalsChart({ a, now, asTable }) {
           <caption className="visually-hidden">Arrivals today: who was due when, and who checked in</caption>
           <thead><tr><th>Shift</th><th>Due in by</th><th>Due</th><th>In</th></tr></thead>
           <tbody>{a.lanes.map((l) => <tr key={l.name}><td>{l.name}</td><td>{clockOf(l.start)}{l.continues ? " (continues past midnight)" : ""}</td><td className="table__num">{l.due}</td><td className="table__num">{l.in}</td></tr>)}</tbody>
-          <tfoot><tr><td>Now, {clockOf(now)}</td><td /><td className="table__num">{a.expectedNow}</td><td className="table__num">{a.actualNow}</td></tr></tfoot>
+          <tfoot><tr><td>Now, {clockOf(now)}</td><td /><td className="table__num">Expected {a.expectedNow}</td><td className="table__num">Actual {a.actualNow}</td></tr></tfoot>{/* RD2-fix: the chart's end labels */}
         </table>
       </div>
     );
@@ -96,10 +130,12 @@ function ArrivalsChart({ a, now, asTable }) {
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Arrivals today: ${a.expectedNow} expected by ${clockOf(now)}, ${a.actualNow} in${a.behind ? `, ${a.behind} behind` : ""}. The table view lists them.`}>
           {big && <rect className="rd-arrivals__hours" x={x(big.start)} y="0" width={Math.max(0, x(big.end) - x(big.start))} height={H} />}
           {ticks.map((t) => <line key={t} className="rd-arrivals__grid" x1={x(t)} x2={x(t)} y1="0" y2={H} />)}
+          {yTicks.map((n) => <line key={`y${n}`} className="rd-arrivals__grid rd-arrivals__grid--y" x1="0" x2={W} y1={y(n)} y2={y(n)} />)}
           <path className="rd-arrivals__expected" d={pathAll(a.expected)} />
           <path className="rd-arrivals__actual" d={path(a.actual)} />
         </svg>
         {now >= a.axis.from && now <= a.axis.to && <span className="rd-arrivals__now" aria-hidden="true"><b>Now {clockOf(now)}</b></span>}
+        {now >= a.axis.from && now <= a.axis.to && <EndLabels e={a.expectedNow} n={a.actualNow} behind={a.behind} yE={(y(a.expectedNow) / H) * PLOT_PX} yA={(y(a.actualNow) / H) * PLOT_PX} flip={x(now) / W < 0.18} />}
         {people.map((p) => (
           <span key={p.userId} className={`rd-arrivals__pt${p.late ? " is-late" : ""}`} style={{ left: `${(x(p.inAt) / W) * 100}%`, top: `${(y(countAt(p.inAt)) / H) * 100}%` }}>
             <Popover label={`${p.name}: ${p.late ? "late" : "on time"}, checked in at ${clockOf(p.inAt)}, ${p.shift}`} trigger={<i aria-hidden="true" />}>
@@ -108,6 +144,7 @@ function ArrivalsChart({ a, now, asTable }) {
           </span>
         ))}
       </div>
+      <div className="rd-arrivals__yaxis" aria-hidden="true">{yTicks.map((n) => <span key={n} style={{ top: `${(y(n) / H) * 100}%` }}>{n}</span>)}</div>
       <div className="rd-arrivals__axis" aria-hidden="true">{ticks.map((t) => <span key={t} style={{ left: `${(x(t) / W) * 100}%` }}>{clockOf(t)}</span>)}</div>
       <div className="rd-lanes" id="arrival-lanes" aria-label="Shifts, who is in">
         <div className="rd-lanes__title">Shifts · who is in</div>

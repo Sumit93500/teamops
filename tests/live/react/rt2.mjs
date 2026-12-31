@@ -217,16 +217,19 @@ if (ONLY.includes("S")) {
     check(`S1-${who}`, `${who}: 252 px (RD1; was 264), at most 12 groups (RD2 addendum: the Company group; RT3: the module groups; was 7 areas), ${PINS[who]} pinned by default, the company's name whole (RD1; ROUNDB: OfficeOS)`, Math.round(w) === 252 && groups <= 12 && pins.length === PINS[who] && brand, j({ w, groups, pins, brand }));
     const seq = order.filter((v, i) => !(i === 2 && v === -1));   // RD1: no Pinned section until the person pins a page
     check(`S2-${who}`, `${who}: brand, Find a page, (Pinned, once something is pinned), the groups, then the person's card, top to bottom`, seq.length === 4 && seq.every((v, i) => v >= 0 && (i === 0 || v > seq[i - 1])), j(order));
-    const open = await n.t.evaluate(() => [...document.querySelectorAll(".nav__group-fold")].filter((b) => b.getAttribute("aria-expanded") === "true").map((b) => b.closest(".nav__section").dataset.group));
+    const open = await n.t.evaluate(() => [...document.querySelectorAll(".nav__group-fold, button.nav__fold" /* RD2-fix: today's fold heading */)].filter((b) => b.getAttribute("aria-expanded") === "true").map((b) => b.closest(".nav__section").dataset.group));
     const cur = await n.t.evaluate(() => document.querySelector(".nav__item.is-active")?.closest(".nav__section")?.dataset.group ?? null);
     check(`S3-${who}`, `${who}: one group open, the current page's`, open.length <= 1 && (cur === null || open[0] === cur || open.length === 0), j({ open, cur }));
     const counts = await n.t.evaluate(() => [...document.querySelectorAll(".nav__group-fold")].every((b) => Number(b.querySelector(".nav__gcount").textContent) === b.closest(".nav__section").querySelectorAll(".nav__items .nav__item").length));
     check(`S4-${who}`, `${who}: each group's count pill is its number of pages`, counts);
     if (who === "hr") {
-      // RD1: no accordion (design-ref: flat headings, every item shown): no fold buttons, no group's links out of the Tab order
-      const flat = await n.t.evaluate(() => ({ folds: document.querySelectorAll(".nav__group-fold").length, inert: document.querySelectorAll("#sidebar .nav__items[inert]").length,
-        shown: [...document.querySelectorAll("#sidebar__nav .nav__section:not(.nav__pinned) .nav__item")].every((a) => a.getBoundingClientRect().height > 0) }));
-      check("S5", "RD1: every group open (no accordion; was: opening a group closes the other), none of its links inert", flat.folds === 0 && flat.inert === 0 && flat.shown, j(flat));
+      // RD2-fix: RT3's accordion again (RD1 had flat headings, every group open)
+      const folds = n.t.locator("button.nav__fold[aria-expanded=false]");
+      const name = await folds.first().evaluate((b) => b.closest(".nav__section").dataset.group);
+      await folds.first().click(); await sleep(n.t, 400);
+      const after = await n.t.evaluate(() => [...document.querySelectorAll("button.nav__fold")].filter((b) => b.getAttribute("aria-expanded") === "true").map((b) => b.closest(".nav__section").dataset.group));
+      check("S5", "opening a group closes the other (an accordion); a folded group's links are out of the Tab order (inert) (RD2-fix: RT3's rule again)", j(after) === j([name])
+        && (await n.t.evaluate(() => [...document.querySelectorAll(".nav__section[data-folded] .nav__items")].every((x) => x.inert))), j(after));
       const star = n.t.locator(".nav__items:not([inert]) .nav__star[aria-pressed=false]").first();
       const label = await star.getAttribute("aria-label");
       await star.click(); await sleep(n.t, 300);

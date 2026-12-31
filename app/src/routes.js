@@ -100,6 +100,10 @@ export const MY_NOTIFICATIONS = "account/notifications.html";
 export const NOTIFICATIONS_ADMIN = "system/notifications.html";
 export const ATTENDANCE_SOURCES = "attendance/attendance-sources.html";
 export const MASTER_DATA = "system/master-data.html";   // MD1: shell/md1Access.js, docs/master-data.md
+// RD2-fix (item 4, approved): each master list on its own page, /pages/system/master-data/<list>.html (the hub's old ?list=<list> redirects there)
+export const MASTER_LIST_PREFIX = "system/master-data/";
+export const masterListPage = (list) => `${MASTER_LIST_PREFIX}${list}.html`;
+export const masterListOf = (page) => (typeof page === "string" && page.startsWith(MASTER_LIST_PREFIX) && page.endsWith(".html") ? page.slice(MASTER_LIST_PREFIX.length, -5) : null);
 // FT1: Connected apps (System; integrations:manage, the Admin only; shell/ft1Access.js, docs/connected-apps.md) and one app's page (?app=)
 export const CONNECTED_APPS = "system/connected-apps.html";
 export const CONNECTED_APP = "system/connected-app.html";
