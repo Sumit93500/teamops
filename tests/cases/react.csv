@@ -3143,7 +3143,7 @@ react-polish1.P13.1440,react-polish1,"H8: admin at 1440: home, menu, search and 
 react-polish1.P13.390,react-polish1,"H8: emp at 390: home, menu, search and Nova, inside the screen, the page still usable; done once, not shown again",x1
 react-polish1.P14,react-polish1,"H8: Help opens it again with the keyboard, the focus on Next; Enter goes on, Tab leaves the card (no trap), Esc ends it; it never opens by itself in an automated browser",x1
 react-polish1.Z1,react-polish1,no page errors (the test crash aside),x3 (values)
-react-polish1.J1.390,react-polish1,hr at 390: the Check in button ends inside the first 900 px (546),x5 (5 roles)
+react-polish1.J1.390,react-polish1,mgr at 390: the Check in button ends inside the first 900 px (533),x5 (5 roles)
 react-polish1.J2.390,react-polish1,"one column, Your day first",x5 (5 roles)
 react-polish1.J5.390,react-polish1,the DOM (Tab) order is the priority order; no sideways scroll,x5 (5 roles)
 react-polish1.J7.390,react-polish1,layout shift 0.0001 (under 0.02),x5 (5 roles)
@@ -3188,15 +3188,21 @@ react-polish1.J3.it.1440,react-polish1,no blank block over 48 px between cards i
 react-polish1.J4.it.1440,react-polish1,blank space inside the page flow: 0% of the page (at most 8%),x1
 react-polish1.J5.it.1440,react-polish1,the DOM (Tab) order is the priority order; no sideways scroll,x1
 react-polish1.J7.it.1440,react-polish1,layout shift 0.0000 (under 0.02),x1
-react-polish1.J1.1600,react-polish1,admin at 1600: the Check in button ends inside the first 900 px (627),x5 (5 roles)
+react-polish1.J1.1600,react-polish1,hr at 1600: the Check in button ends inside the first 900 px (627),x5 (5 roles)
 react-polish1.J2.1600,react-polish1,"the hero card stands first in the main area and spans it, Your day tops the rail",x4 (4 roles)
 react-polish1.J3.1600,react-polish1,no blank block over 48 px between cards in any column,x5 (5 roles)
 react-polish1.J4.1600,react-polish1,blank space inside the page flow: 0% of the page (at most 12%),x5 (5 roles)
 react-polish1.J5.1600,react-polish1,the DOM (Tab) order is the priority order; no sideways scroll,x5 (5 roles)
 react-polish1.J7.1600,react-polish1,layout shift 0.0001 (under 0.02),x5 (5 roles)
 react-polish1.J6.it.1440,react-polish1,a second load puts every card in the same place,x1
-react-polish1.J6b.it.1440,react-polish1,CI-FIX 2: with the web fonts 1.5 s late every card ends in the same place,x1
 react-polish1.J2.1600#2,react-polish1,"the hero card stands first in the main area, Your day tops the rail",x1
+react-polish1.J6b.it.1440,react-polish1,CI-FIX 2: with the web fonts 1.5 s late every card ends in the same place,x1
+react-polish1.J1.it.1600,react-polish1,it at 1600: the Check in button ends inside the first 900 px (627),x1
+react-polish1.J2.it.1600,react-polish1,"the hero card stands first in the main area and spans it, Your day tops the rail",x1
+react-polish1.J3.it.1600,react-polish1,no blank block over 48 px between cards in any column,x1
+react-polish1.J4.it.1600,react-polish1,blank space inside the page flow: 0% of the page (at most 12%),x1
+react-polish1.J5.it.1600,react-polish1,the DOM (Tab) order is the priority order; no sideways scroll,x1
+react-polish1.J7.it.1600,react-polish1,layout shift 0.0000 (under 0.02),x1
 react-polish1.J1.1920,react-polish1,admin at 1920: the Check in button ends inside the first 900 px (627),x5 (5 roles)
 react-polish1.J2.1920,react-polish1,"the hero card stands first in the main area and spans it, Your day tops the rail",x4 (4 roles)
 react-polish1.J3.1920,react-polish1,no blank block over 48 px between cards in any column,x5 (5 roles)
@@ -3204,12 +3210,6 @@ react-polish1.J4.1920,react-polish1,blank space inside the page flow: 0% of the 
 react-polish1.J5.1920,react-polish1,the DOM (Tab) order is the priority order; no sideways scroll,x5 (5 roles)
 react-polish1.J7.1920,react-polish1,layout shift 0.0000 (under 0.02),x5 (5 roles)
 react-polish1.J8.1920,react-polish1,"the page is at most 1560 px wide, centred, with 142 and 142 px beside it (at most 180)",x5 (5 roles)
-react-polish1.J1.it.1600,react-polish1,it at 1600: the Check in button ends inside the first 900 px (627),x1
-react-polish1.J2.it.1600,react-polish1,"the hero card stands first in the main area and spans it, Your day tops the rail",x1
-react-polish1.J3.it.1600,react-polish1,no blank block over 48 px between cards in any column,x1
-react-polish1.J4.it.1600,react-polish1,blank space inside the page flow: 0% of the page (at most 12%),x1
-react-polish1.J5.it.1600,react-polish1,the DOM (Tab) order is the priority order; no sideways scroll,x1
-react-polish1.J7.it.1600,react-polish1,layout shift 0.0000 (under 0.02),x1
 react-polish1.J6c.it.1440,react-polish1,CI-FIX 2: a card whose content comes late (each of 14 in turn; 11 move others) leaves every card where it was,x1
 react-polish1.J2.1920#2,react-polish1,"the hero card stands first in the main area, Your day tops the rail",x1
 react-polish1.J1.it.1920,react-polish1,it at 1920: the Check in button ends inside the first 900 px (627),x1
@@ -3241,26 +3241,30 @@ react-polish1.N.1366.user-form,react-polish1,"1366 px, admin, users/user-form.ht
 react-polish1.N.1440.user-form,react-polish1,"1440 px, admin, users/user-form.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, at the top, mid-page and at the end; a click opens Nova",x1
 react-polish1.N.1025.user-form,react-polish1,"1025 px, admin, users/user-form.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, at the top, mid-page and at the end; a click opens Nova",x1
 react-polish1.N.390.settings,react-polish1,"390 px, admin, system/settings.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, above the tab bar, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1366.tall,react-polish1,1366 px: a Save bar that grows to 170 px lifts Nova above it,x1
+react-polish1.N.1440.tall,react-polish1,1440 px: a Save bar that grows to 170 px lifts Nova above it,x1
+react-polish1.N.1025.tall,react-polish1,1025 px: a Save bar that grows to 170 px lifts Nova above it,x1
 react-polish1.N.390.user-form,react-polish1,"390 px, admin, users/user-form.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, above the tab bar, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.390.tall,react-polish1,390 px: a Save bar that grows to 170 px lifts Nova above it,x1
 react-polish1.N.1366.finance,react-polish1,"1366 px, fin, dashboard/finance.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x1
 react-polish1.N.1440.finance,react-polish1,"1440 px, fin, dashboard/finance.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x1
 react-polish1.N.1025.finance,react-polish1,"1025 px, fin, dashboard/finance.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x1
-react-polish1.N.1440.employee,react-polish1,"1440 px, mgr, dashboard/employee.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x2 (2 roles)
 react-polish1.N.1366.employee,react-polish1,"1366 px, mgr, dashboard/employee.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x2 (2 roles)
+react-polish1.N.1440.employee,react-polish1,"1440 px, mgr, dashboard/employee.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x2 (2 roles)
 react-polish1.N.1025.employee,react-polish1,"1025 px, mgr, dashboard/employee.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x2 (2 roles)
 react-polish1.N.390.finance,react-polish1,"390 px, fin, dashboard/finance.html: Nova's whole button is inside the window, not moved, hidden or covered, above the tab bar, at the top, mid-page and at the end; a click opens Nova",x1
-react-polish1.N.1440.apply-leave,react-polish1,"1440 px, emp, leave/apply-leave.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, at the top, mid-page and at the end; a click opens Nova",x1
 react-polish1.N.1366.apply-leave,react-polish1,"1366 px, emp, leave/apply-leave.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1440.apply-leave,react-polish1,"1440 px, emp, leave/apply-leave.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, at the top, mid-page and at the end; a click opens Nova",x1
 react-polish1.N.1025.apply-leave,react-polish1,"1025 px, emp, leave/apply-leave.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, at the top, mid-page and at the end; a click opens Nova",x1
-react-polish1.N.390.employee,react-polish1,"390 px, mgr, dashboard/employee.html: Nova's whole button is inside the window, not moved, hidden or covered, above the tab bar, at the top, mid-page and at the end; a click opens Nova",x2 (2 roles)
-react-polish1.N.1440.claim-expense,react-polish1,"1440 px, emp, requests/claim-expense.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, at the top, mid-page and at the end; a click opens Nova",x1
 react-polish1.N.1366.claim-expense,react-polish1,"1366 px, emp, requests/claim-expense.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1440.claim-expense,react-polish1,"1440 px, emp, requests/claim-expense.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.390.employee,react-polish1,"390 px, mgr, dashboard/employee.html: Nova's whole button is inside the window, not moved, hidden or covered, above the tab bar, at the top, mid-page and at the end; a click opens Nova",x2 (2 roles)
 react-polish1.N.1025.claim-expense,react-polish1,"1025 px, emp, requests/claim-expense.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, at the top, mid-page and at the end; a click opens Nova",x1
-react-polish1.N.1440.my-attendance,react-polish1,"1440 px, emp, attendance/my-attendance.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x1
 react-polish1.N.1366.my-attendance,react-polish1,"1366 px, emp, attendance/my-attendance.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1440.my-attendance,react-polish1,"1440 px, emp, attendance/my-attendance.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x1
 react-polish1.N.1025.my-attendance,react-polish1,"1025 px, emp, attendance/my-attendance.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x1
-react-polish1.N.1440.it.employee,react-polish1,"1440 px, it, dashboard/employee.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x1
 react-polish1.N.1366.it.employee,react-polish1,"1366 px, it, dashboard/employee.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1440.it.employee,react-polish1,"1440 px, it, dashboard/employee.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x1
 react-polish1.N.390.apply-leave,react-polish1,"390 px, emp, leave/apply-leave.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, above the tab bar, at the top, mid-page and at the end; a click opens Nova",x1
 react-polish1.N.1025.it.employee,react-polish1,"1025 px, it, dashboard/employee.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x1
 react-polish1.N.390.claim-expense,react-polish1,"390 px, emp, requests/claim-expense.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, above the tab bar, at the top, mid-page and at the end; a click opens Nova",x1

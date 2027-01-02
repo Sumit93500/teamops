@@ -83,7 +83,7 @@ if (ONLY.includes("N")) {
     if (!(r.width >= 40 && r.left >= 0 && r.top >= 0 && r.right <= document.documentElement.clientWidth && r.bottom <= innerHeight)) why.push("not whole inside the window");
     for (const s of [cs, ls]) { if (s.transform !== "none" || s.translate !== "none") why.push("moved"); if (s.visibility !== "visible" || s.display === "none" || Number(s.opacity) < 1) why.push("hidden"); }
     for (const [x, y] of [[0.5, 0.5], [0.15, 0.5], [0.85, 0.5], [0.5, 0.15], [0.5, 0.85]]) if (!fab.contains(document.elementFromPoint(r.left + r.width * x, r.top + r.height * y))) why.push("something is over it");
-    const bars = [...document.querySelectorAll("#main :is(form > .ds-form-actions, form.card > .card__footer, .perf-sticky), .bbar")].map((e) => e.getBoundingClientRect()).filter((b) => b.width && b.top < innerHeight && b.bottom > 0);
+    const bars = [...document.querySelectorAll("#main :is(form > .ds-form-actions, form.card > .card__footer, .perf-sticky), .bbar")].map((e) => e.getBoundingClientRect()).filter((b) => b.width && b.top < innerHeight && b.bottom > innerHeight - 24 - (innerWidth < 640 ? 62 : 0));   // stuck at the floor (on a phone: the tab bar's top), or at rest within 24 px of it; higher up a bar passes under like any content
     if (bars.some((b) => b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top)) why.push("over an action bar or the tab bar");
     return { ok: !why.length, why: [...new Set(why)], box: [r.left, r.top, r.right, r.bottom].map(Math.round), bars: bars.length };
   });
@@ -101,6 +101,11 @@ if (ONLY.includes("N")) {
         for (const y of [500, 1e6]) { await n.t.evaluate((y) => window.scrollTo(0, y), y); await sleep(n.t, 250); if (width === 390) { await n.t.evaluate(() => window.scrollBy(0, -40)); await sleep(n.t, 350); } later.push(await nova(n.t)); }
         check(`N.${width}.${who}.${p.split("/")[1].replace(".html", "")}`, `${width} px, ${who}, ${p}: Nova's whole button is inside the window, not moved, hidden or covered${kind === "bar" ? ", above the Save bar" : ""}${width === 390 ? ", above the tab bar" : ""}, at the top, mid-page and at the end; a click opens Nova`,
           top.ok && later.every((x) => x.ok) && opens && (kind !== "bar" || top.bars > 0), j({ top, later, opens }));
+      }
+      if (who === "admin") {   // the bar on two or three lines (other fonts, a longer message): the button rises with it, and comes down again
+        await go(n, "system/settings.html", 700); const low = await nova(n.t);
+        await n.t.addStyleTag({ content: "#main form > .ds-form-actions { min-height: 170px; }" }); await sleep(n.t, 300); const high = await nova(n.t);
+        check(`N.${width}.tall`, `${width} px: a Save bar that grows to 170 px lifts Nova above it`, low.ok && high.ok && high.box[3] < low.box[3], j({ low, high }));
       }
       if (SHOTS && who === "emp") await n.t.screenshot({ path: path.join(SHOTS, `nova-${width}.png`) });
       await n.ctx.close();

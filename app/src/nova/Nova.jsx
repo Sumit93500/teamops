@@ -96,7 +96,23 @@ function usePhoneTuck(open) {
   }, [open]);
   return tucked;
 }
-// NAV-FIX 1: the button is always whole and in its corner (POLISH-1's dock at the window's edge is gone); a Save bar lifts it (design/polish1.css)
+// NAV-FIX 1: the button is always whole and in its corner (POLISH-1's dock at the window's edge is gone); a page's
+// sticky action bar lifts it: its real height (it wraps with the fonts and the width) goes to --nova-bar, and design/polish1.css does the rest
+const BARS = "form > .ds-form-actions, form.card > .card__footer, .perf-sticky";
+function useBarHeight() {
+  useEffect(() => {
+    const main = document.getElementById("main"), app = main?.closest(".app");
+    if (!app || !window.ResizeObserver) return undefined;
+    let raf = 0;
+    const size = () => { const h = Math.max(0, ...[...main.querySelectorAll(BARS)].map((e) => e.offsetHeight)); app.style.setProperty("--nova-bar", h ? `calc(${h}px + var(--nova-gap))` : "0px");   /* the gap: a bar at rest in its card stands a little above the window's floor */ };
+    const sizes = new ResizeObserver(size);
+    const scan = () => { sizes.disconnect(); main.querySelectorAll(BARS).forEach((e) => sizes.observe(e)); size(); };
+    const changes = new MutationObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(scan); });
+    changes.observe(main, { childList: true, subtree: true });
+    scan();
+    return () => { cancelAnimationFrame(raf); changes.disconnect(); sizes.disconnect(); app.style.removeProperty("--nova-bar"); };
+  }, []);
+}
 const hintKey = (id) => `officeos:nova-hinted:${id}`;
 const hinted = (id) => { try { return localStorage.getItem(hintKey(id)) === "1"; } catch { return true; } };
 const markHinted = (id) => { try { localStorage.setItem(hintKey(id), "1"); } catch { /* the label just shows again next visit */ } };
@@ -193,6 +209,7 @@ export default function Nova() {
   const fab = useRef(null), input = useRef(null), logRef = useRef(null);
   const open = chat.open;
   const tucked = usePhoneTuck(open);   // RT4b
+  useBarHeight();   // NAV-FIX 1
   // FX1: voice. voiceOn is the Admin's switch ("Voice for Nova"); prefs are this person's own (language, read aloud, send when I stop speaking).
   const voiceOn = useData(() => novaVoiceEnabled(), []);
   const prefs = useVoicePrefs(userId);

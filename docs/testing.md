@@ -18,7 +18,7 @@ playwright-core), build the React app (`npx vite build`), then `python tools/ci-
 Why these: they cover the most used paths and the newest changes, need no old-site tree or frozen baseline, use a fixed clock and
 fresh storage, and run in a few minutes. Outputs go to `tests/.out/ci/` (kept 7 days as the run's artifact on GitHub).
 
-**Timing today (NAV-FIX 1, same laptop):** 567 checks, 0 failed, in 364 s, three at a time.
+**Timing today (NAV-FIX 1, same laptop):** 571 checks, 0 failed, in 329 s, three at a time.
 
 **Timing with the lanes (CI-FIX 2, same laptop):** 521 checks, 0 failed, in 301 s, three at a time (the home layout and part H were added; the set as it was took
 160 s).

@@ -212,7 +212,7 @@ react-pay4,react,live,"P4a's harness (msedge, headless): the pay screens under t
 react-pl1,react,live,"PL1's harness (bundled Chromium, headless): the Policy Library, its links on seven pages, the copyright and the About…",1,91,0,POLISH-2
 react-pm1,react,live,"PM1's harness (bundled Chromium, headless): the Performance page (goals, cycles, 1:1s, feedback, self-reviews), the d…",1,92,0,POLISH-2
 react-pm2,react,live,"PM2's harness (bundled Chromium, headless): the Performance page after the self-review (manager reviews, calibration,…",1,123,0,POLISH-2
-react-polish1,react,live,POLISH-1: the round's own checks (presentation and safety,1,82,0,NAV-FIX 1
+react-polish1,react,live,POLISH-1: the round's own checks (presentation and safety,1,86,0,NAV-FIX 1
 react-prefs,react,live,"A1's harness (msedge, headless): the one appearance store (app/src/data/prefs.js), the header's Appearance menu, the …",1,39,0,POLISH-2
 react-py1,react,live,"PY1's harness (bundled Chromium, headless): Payroll inputs (PF and ESI, overtime, advances, one-time items, referral …",1,64,0,POLISH-2
 react-py2,react,live,"PY2's harness (bundled Chromium, headless): the Payment tab of the run page, bank files, the payslip's ""Paid on"", fin…",1,66,0,POLISH-2
