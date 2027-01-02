@@ -1,7 +1,7 @@
 // POLISH-1: the round's own checks (presentation and safety; no feature changes).
 //   usage: node polish1.mjs <app dist> <repo root> <shots dir>   [ONLY=NRCIDAESTBFHKULJP] [PART=1440+1920 | data, for J; look | keys, for P] [PORT=9962]
-//   N  Nova never covers a control: at 390 and 859 on Settings, the Admin home and Users, top and bottom of the page, no button, link or
-//      field under the Nova button
+//   N  Nova is never hidden (NAV-FIX 1): every role's home and pages with and without a Save bar at 1025, 1366, 1440 and 390: the whole button
+//      inside the window, above the bars, and a click opens Nova
 //   R  the desktop rail (the default; 76 px): one icon per section, a flyout on press with the section's pages and the page shown highlighted,
 //      Esc closes and gives focus back, Right opens and focuses the first page; Expand widens to 252 px and is kept per person; reachability:
 //      for every role the rail holds exactly the pages the expanded sidebar holds (none hidden), and the master lists are in the search
@@ -64,39 +64,48 @@ async function make(who, { width = 1440, height = 900, theme = "light", side = n
   t.on("pageerror", (e) => errs.push(`${who}: ${e.message}`));
   return { ctx, t, who };
 }
+const ADD_IT = () => {   // the IT person, as rd2.mjs adds her: a copy of Arjun with the role it
+  const b = JSON.parse(localStorage.getItem("officeos:users")); b.records.push({ ...b.records.find((x) => x.id === "EMP-1105"), id: "EMP-1106", name: "Isha Kulkarni", email: "isha.kulkarni@northwind.com", department: "IT", designation: "IT Engineer", role: "it", reportingManagerId: null, reportingManager: "", dateOfJoining: "1 Apr 2024" });
+  b.nextIdNum = 1107; localStorage.setItem("officeos:users", JSON.stringify(b)); localStorage.setItem("officeos:session", JSON.stringify({ userLabel: "Isha Kulkarni", employeeId: "EMP-1106", signedInAt: Date.now() }));
+};
 const go = async (n, p, ms = 900) => { await n.t.goto(`${N}/pages/${p}`); await sleep(n.t, ms); await settled(n.t); };
 
 // ---------------------------------------------------------------- N. Nova ----------------------------------------------------------------
+// NAV-FIX 1 (was POLISH-1 D5: docked to a sliver at the edge over any control or text): the closed button is never hidden. Every role's home
+// and a sample of pages, one with a Save bar in a card's footer, two with a form's own bar; at 390 every page has the tab bar
 if (ONLY.includes("N")) {
-  console.log("\n--- N. Nova never covers a control ---");
-  for (const width of [390, 859]) {
-    for (const p of ["system/settings.html", "dashboard/admin.html", "users/users-list.html"]) {
-      const n = await make("admin", { width });
-      await go(n, p, 1400); await sleep(n.t, 800);   // the dock slides in (160 ms) once the page's late rows are drawn
-      const hits = [];
-      for (const where of ["top", "bottom"]) {
-        if (where === "bottom") { await n.t.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await sleep(n.t, 900); }
-        hits.push(...await n.t.evaluate((w) => {
-          const fab = document.querySelector(".nova-launch .nova-fab") ?? document.querySelector(".nova-launch");   // the button itself (a list would match the container first, whose box ignores the dock's slide)
-          if (!fab) return [`${w}: no Nova button`];
-          const r = fab.getBoundingClientRect(), out = [];
-          for (const fx of [0.2, 0.5, 0.8]) for (const fy of [0.2, 0.5, 0.8]) {
-            const x = r.left + r.width * fx, y = r.top + r.height * fy;
-            if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
-            for (const el of document.elementsFromPoint(x, y)) {
-              if (el.closest(".nova-launch, .nova-panel, #bottom-bar, .bbar")) continue;
-              const c = el.closest("button, a[href], input, select, textarea, [role=button]");
-              if (c && c.closest("#main") && c.getClientRects().length) { out.push(`${w}: ${c.tagName.toLowerCase()} "${(c.textContent || c.getAttribute("aria-label") || "").trim().slice(0, 30)}"`); break; }
-            }
-          }
-          return out;
-        }, where));
+  console.log("\n--- N. Nova is never hidden ---");
+  const LOOK = ["admin", "hr", "fin", "mgr", "emp", "it"].map((w) => [w, HOME[w] ?? HOME.emp, "home"]);
+  const PAGES = [...LOOK, ["admin", "users/users-list.html"], ["admin", "system/settings.html", "bar"], ["admin", "users/user-form.html", "bar"], ["emp", "leave/apply-leave.html", "bar"], ["emp", "requests/claim-expense.html", "bar"], ["emp", "attendance/my-attendance.html"]];
+  const nova = (t) => t.evaluate(() => {
+    const fab = document.querySelector("#nova-open"), launch = fab?.closest(".nova-launch"); if (!fab) return { ok: false, why: "no button" };
+    const r = fab.getBoundingClientRect(), cs = getComputedStyle(fab), ls = getComputedStyle(launch), why = [];
+    if (!(r.width >= 40 && r.left >= 0 && r.top >= 0 && r.right <= document.documentElement.clientWidth && r.bottom <= innerHeight)) why.push("not whole inside the window");
+    for (const s of [cs, ls]) { if (s.transform !== "none" || s.translate !== "none") why.push("moved"); if (s.visibility !== "visible" || s.display === "none" || Number(s.opacity) < 1) why.push("hidden"); }
+    for (const [x, y] of [[0.5, 0.5], [0.15, 0.5], [0.85, 0.5], [0.5, 0.15], [0.5, 0.85]]) if (!fab.contains(document.elementFromPoint(r.left + r.width * x, r.top + r.height * y))) why.push("something is over it");
+    const bars = [...document.querySelectorAll("#main :is(form > .ds-form-actions, form.card > .card__footer, .perf-sticky), .bbar")].map((e) => e.getBoundingClientRect()).filter((b) => b.width && b.top < innerHeight && b.bottom > 0);
+    if (bars.some((b) => b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top)) why.push("over an action bar or the tab bar");
+    return { ok: !why.length, why: [...new Set(why)], box: [r.left, r.top, r.right, r.bottom].map(Math.round), bars: bars.length };
+  });
+  await Promise.all([1025, 1366, 1440, 390].map(async (width) => {
+    for (const who of ["admin", "hr", "fin", "mgr", "emp", "it"]) {
+      const n = await make(who === "it" ? "emp" : who, { width, height: width === 390 ? 844 : 800 });
+      if (who === "it") { await go(n, HOME.emp, 300); await n.t.evaluate(ADD_IT); }
+      for (const [, p, kind] of PAGES.filter((x) => x[0] === who)) {
+        await go(n, p, 700);
+        const top = await nova(n.t);
+        await n.t.click("#nova-open"); const opens = await until(n.t, () => document.getElementById("nova-panel")?.checkVisibility(), null, 5000);
+        await n.t.keyboard.press("Escape"); await until(n.t, () => !document.getElementById("nova-panel"), null, 5000); await sleep(n.t, 250);
+        // mid-page and at the end (on a phone it steps aside while scrolling down and is back on the way up: RT4b)
+        const later = [];
+        for (const y of [500, 1e6]) { await n.t.evaluate((y) => window.scrollTo(0, y), y); await sleep(n.t, 250); if (width === 390) { await n.t.evaluate(() => window.scrollBy(0, -40)); await sleep(n.t, 350); } later.push(await nova(n.t)); }
+        check(`N.${width}.${who}.${p.split("/")[1].replace(".html", "")}`, `${width} px, ${who}, ${p}: Nova's whole button is inside the window, not moved, hidden or covered${kind === "bar" ? ", above the Save bar" : ""}${width === 390 ? ", above the tab bar" : ""}, at the top, mid-page and at the end; a click opens Nova`,
+          top.ok && later.every((x) => x.ok) && opens && (kind !== "bar" || top.bars > 0), j({ top, later, opens }));
       }
-      check(`N.${width}.${p.split("/")[1].replace(".html", "")}`, `${width} px, ${p}: Nova's button covers no button, link or field (top and bottom)`, hits.length === 0, j([...new Set(hits)]));
-      if (SHOTS && p === "system/settings.html") await n.t.screenshot({ path: path.join(SHOTS, `nova-${width}-settings.png`) });
+      if (SHOTS && who === "emp") await n.t.screenshot({ path: path.join(SHOTS, `nova-${width}.png`) });
       await n.ctx.close();
     }
-  }
+  }));
 }
 
 // ---------------------------------------------------------------- R. the rail ----------------------------------------------------------------
@@ -134,7 +143,7 @@ if (ONLY.includes("R")) {
   await m.t.keyboard.press("Control+k"); await sleep(m.t, 400);
   await m.t.keyboard.type("Departments"); await sleep(m.t, 500);
   const found = await m.t.evaluate(() => [...document.querySelectorAll("[role=option], .nav__find-list a, .cmdk a, .cmdk [role=option]")].map((e) => e.textContent.trim()).filter((x) => /Departments/i.test(x)).length);
-  check("R8", "a master list (Departments) is found with Ctrl+K although the sidebar lists only All masters", found > 0, found);
+  check("R8", "a master list (Departments) is found with Ctrl+K although the sidebar lists only the hub", found > 0, found);
   await m.ctx.close();
   // Employee: about twelve everyday pages, the rest under More
   const e = await make("emp", { width: 1440 });
@@ -242,16 +251,36 @@ if (ONLY.includes("C")) {
     if (who === "admin") {   // Home folds too, and opens again on its own page; a one-page section shows its page and takes the keyboard
       const home = () => n.t.evaluate(() => document.querySelector('#sidebar__nav [data-group="Home"] .nav__fold').getAttribute("aria-expanded"));
       const h0 = await home(); await n.t.click('#sidebar__nav [data-group="Home"] .nav__fold'); await sleep(n.t, 200); const h1 = await home();
-      await n.t.focus('#sidebar__nav [data-group="Masters"] a.nav__item'); await n.t.keyboard.press("Enter"); await sleep(n.t, 900);
-      const m = await n.t.evaluate(() => { const a = document.querySelector('#sidebar__nav [data-group="Masters"] a.nav__item'); return { at: location.pathname, cur: a.getAttribute("aria-current"), on: a.classList.contains("is-active") }; }), h2 = await home();
+      await n.t.focus('#sidebar__nav [data-group="Setup"] .nav__fold'); await n.t.keyboard.press("Enter"); await sleep(n.t, 300); await n.t.keyboard.press("Tab"); await n.t.keyboard.press("Enter"); await sleep(n.t, 900);   // NAV-FIX 1: Masters is Setup's first page
+      const m = await n.t.evaluate(() => { const a = document.querySelector('#sidebar__nav [data-group="Setup"] a.nav__item'); return { at: location.pathname, cur: a.getAttribute("aria-current"), on: a.classList.contains("is-active") }; }), h2 = await home();
       await go(n, HOME.admin, 900); const h3 = await home();
-      check("C3", "Home starts open, folds by its heading, stays folded on another page and opens again on its own; Masters opens by the keyboard and shows it is the current page", h0 === "true" && h1 === "false" && h2 === "false" && h3 === "true" && /master-data\.html$/.test(m.at) && m.cur === "page" && m.on, j({ h0, h1, h2, h3, m }));
+      check("C3", "Home starts open, folds by its heading, stays folded on another page and opens again on its own; Setup opens by the keyboard, Masters is its first page and shows it is the current one", h0 === "true" && h1 === "false" && h2 === "false" && h3 === "true" && /master-data\.html$/.test(m.at) && m.cur === "page" && m.on, j({ h0, h1, h2, h3, m }));
     }
     const r = await make(who); await go(r, page, 1200);
     const f = await r.t.evaluate(() => [...document.querySelectorAll(".rail-fly__group")].map((x) => ({ fly: x.closest(".rail-fly").id, g: x.dataset.group, links: [...x.querySelectorAll("a.nav__item")].map((l) => l.querySelector(".nav__label").textContent), heading: Boolean(x.querySelector(".rail-fly__head")) })));
     const total = (g) => s.find((x) => x.g === g)?.links ?? 0;
     check(`C4.${who}`, `${who}: in the rail's panels a one-page section is one link under its name, and no lone link has a heading`, f.length > 3 && f.every((x) => x.links.length > 1 || (!x.heading && (total(x.g) > 1 || x.links[0] === x.g))), j(f.filter((x) => x.links.length === 1)));
+    if (who === "admin" || who === "hr") {   // NAV-FIX 1
+      const MD = "/pages/system/master-data.html", full = ["Masters", "Users", "Roles & permissions", "Audit log", "Error log", "Connected apps", "Settings", "Approval workflows", "Notifications"];
+      await go(n, page, 900);
+      const wide = await n.t.evaluate(() => [...document.querySelectorAll('#sidebar__nav [data-group="Setup"] a.nav__item')].map((a) => [a.dataset.label, a.getAttribute("href")]));
+      const fly = await r.t.evaluate(() => ({ title: document.querySelector("#rail-fly-admin .rail-fly__title")?.textContent, groups: [...document.querySelectorAll("#rail-fly-admin .rail-fly__group")].map((g) => [g.dataset.group, [...g.querySelectorAll("a.nav__item")].map((a) => [a.dataset.label, a.getAttribute("href")])]) }));
+      const setup = fly.groups.find((g) => g[0] === "Setup")?.[1], reports = fly.groups.find((g) => g[0] === "Reports")?.[1] ?? [];
+      check(`C5.${who}`, `${who}: Masters is the first page of Setup, in the sidebar and in the rail's Reports and setup panel, and nowhere else`, j(wide[0]) === j(["Masters", MD]) && j(setup) === j(wide) && fly.title === "Reports and setup" && j(fly.groups.map((g) => g[0])) === j(["Reports", "Setup"])
+        && !reports.some((x) => x[1] === MD) && !s.some((x) => x.g === "Masters") && (who === "admin" ? j(wide.map((x) => x[0])) === j(full) : wide.length > 1), j({ wide, fly }));
+    }
     await r.ctx.close(); await n.ctx.close();
+  }
+  {   // NAV-FIX 1: a person who may open Masters and nothing else in Setup (Arjun, given departments:edit as his own extra permission)
+    const see = {};
+    for (const side of ["expanded", null]) {
+      const n = await make("emp", { side }); await go(n, HOME.emp, 500);
+      await n.t.evaluate(() => { const b = JSON.parse(localStorage.getItem("officeos:users")); b.records.find((x) => x.id === "EMP-1105").grantPermissions = ["departments:edit"]; localStorage.setItem("officeos:users", JSON.stringify(b)); });
+      await go(n, HOME.emp, 700);
+      see[side ?? "rail"] = await n.t.evaluate(() => [...document.querySelectorAll('#sidebar [data-group="Setup"]')].map((x) => [x.querySelector(".nav__group-title")?.textContent ?? null, [...x.querySelectorAll("a.nav__item")].map((a) => a.dataset.label)]));
+      await n.ctx.close();
+    }
+    check("C6", "a person with Masters only in Setup sees the Setup heading with just Masters, in the sidebar and in the rail", j(see) === j({ expanded: [["Setup", ["Masters"]]], rail: [["Setup", ["Masters"]]] }), j(see));
   }
 }
 
@@ -556,10 +585,7 @@ if (ONLY.includes("J")) {
     await n.t.addInitScript(() => { window.__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: "layout-shift", buffered: true }); });
     if (who === "it" || change) {
       await go(n, "dashboard/employee.html", 500);
-      if (who === "it") await n.t.evaluate(() => {   // the IT person, as rd2.mjs adds her: a copy of Arjun with the role it
-        const b = JSON.parse(localStorage.getItem("officeos:users")); b.records.push({ ...b.records.find((x) => x.id === "EMP-1105"), id: "EMP-1106", name: "Isha Kulkarni", email: "isha.kulkarni@northwind.com", department: "IT", designation: "IT Engineer", role: "it", reportingManagerId: null, reportingManager: "", dateOfJoining: "1 Apr 2024" });
-        b.nextIdNum = 1107; localStorage.setItem("officeos:users", JSON.stringify(b)); localStorage.setItem("officeos:session", JSON.stringify({ userLabel: "Isha Kulkarni", employeeId: "EMP-1106", signedInAt: Date.now() }));
-      });
+      if (who === "it") await n.t.evaluate(ADD_IT);
       if (change) await n.t.evaluate(change);
     }
     await go(n, HOME[who === "mgr" || who === "it" ? "emp" : who], 400); await n.t.waitForSelector(".hl[data-cols]"); await sleep(n.t, 1900);
@@ -723,6 +749,22 @@ if (ONLY.includes("P")) {
     await n.t.evaluate(() => document.querySelector(".skip-link").focus()); await n.t.keyboard.press("Enter"); await sleep(n.t, 150);
     const at = await n.t.evaluate(() => document.activeElement.id); await n.t.keyboard.press("Tab"); const inMain = await n.t.evaluate(() => Boolean(document.activeElement.closest("#main")));
     check(`P12.${who}`, `H7: ${p}, ${theme}: the first Tab shows "Skip to main content", it goes to the page's content, and 45 more stops each show a focus ring`, first[0] === "Skip to main content" && first[1] && at === "main" && inMain && bare.length === 0, j([first, at, inMain, [...new Set(bare)]]));
+    await n.ctx.close();
+  }
+  // NAV-FIX 1: with the tour's card up, an open flyout is whole and on top (the card waits), and the card is back when it closes
+  if (process.env.PART !== "look") {
+    const n = await make("admin", { width: 1025, height: 800 }); await n.t.addInitScript(() => Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }));
+    await go(n, HOME.admin, 400); await n.t.waitForSelector(".tour", { timeout: 6000 }).catch(() => {});
+    const card = () => n.t.evaluate(() => { const e = document.querySelector(".tour"); return e ? [e.checkVisibility({ visibilityProperty: true }), e.dataset.step] : null; });
+    await n.t.locator('[data-tour="next"]').click(); await sleep(n.t, 200);   // step 2, beside the menu: where the two meet
+    const before = await card(), rows = {};
+    for (const k of ["home", "me", "people", "time", "pay", "assets", "help", "admin"]) {
+      await n.t.hover(`#rail-btn-${k}`); await until(n.t, (k) => document.getElementById(`rail-fly-${k}`)?.hidden === false, k, 5000); await sleep(n.t, 150);
+      rows[k] = await n.t.evaluate((k) => [...document.querySelectorAll(`#rail-fly-${k} a.nav__item`)].filter((a) => { a.scrollIntoView({ block: "nearest" }); const r = a.getBoundingClientRect(); return !a.contains(document.elementFromPoint(r.right - 12, r.top + r.height / 2)); }).map((a) => a.dataset.label), k);
+    }
+    const during = await card(); await n.t.mouse.move(900, 650); await until(n.t, () => ![...document.querySelectorAll(".rail-fly")].some((f) => !f.hidden), null, 5000); await sleep(n.t, 150);
+    const after = await card(); await n.t.locator('[data-tour="next"]').click(); await sleep(n.t, 150); const next = await card();
+    check("P13b", "the tour's card covers no page of an open flyout; it is back when the flyout closes, and its steps go on", before?.[0] && before[1] === "menu" && Object.values(rows).every((x) => !x.length) && !during?.[0] && after?.[0] && after[1] === "menu" && next?.[1] === "find", j({ before, rows, during, after, next }));
     await n.ctx.close();
   }
   // H8: the tour (not by itself in an automated browser: these pages say they are not one)

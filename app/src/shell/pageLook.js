@@ -8,7 +8,7 @@ import { POLICY_ICON, INFO } from "./pl1Access.js";   // PL1
 
 export const GROUP_DOM = { Main: "accent", "My work": "tasks", "Time & Attendance": "attendance", Money: "money", People: "people", "IT & Assets": "desk", System: "system",
   // RT3: the sidebar's module groups, in RT2's area colours; no two neighbours share a colour (side.mjs M4 checks it for every role)
-  Home: "accent", Me: "tasks", "My team": "leave", Time: "attendance", Pay: "money", "Assets and IT": "desk", Company: "growth", Help: "growth" /* RD2: the regroup's names */, Reports: "approvals", Masters: "stock", Setup: "system" };
+  Home: "accent", Me: "tasks", "My team": "leave", Time: "attendance", Pay: "money", "Assets and IT": "desk", Company: "growth", Help: "growth" /* RD2: the regroup's names */, Reports: "approvals", Setup: "system" };
 const find = (page) => {
   for (const g of LOOK_NAV) {
     const item = g.items.find((i) => i.href === page);

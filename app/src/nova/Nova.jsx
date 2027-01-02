@@ -96,44 +96,7 @@ function usePhoneTuck(open) {
   }, [open]);
   return tucked;
 }
-// POLISH-1 (D5): the closed button never covers the page. Where it would sit over a control or text (a Save bar, "Nudge all", a filter's
-// "Clear All", a status line), it docks: a slim tab in the page's right-hand gutter (design/polish1.css), still a button that opens Nova.
-// Checked on scroll, resize, a navigation and DOM changes, by the page's elements under the button's box.
-const COVERABLE = "a[href], button, input, select, textarea, label, summary, [role=button], [role=tab], [role=link], [tabindex]:not([tabindex='-1'])";
-function useClearance(open, fab, path) {
-  const [docked, setDocked] = useState(false);
-  useEffect(() => {
-    if (open) { setDocked(false); return undefined; }
-    let raf = 0;
-    const covers = () => {
-      const btn = fab.current; if (!btn) return false;
-      const launch = btn.closest(".nova-launch");
-      const was = launch?.classList.contains("is-docked");
-      if (was) launch.classList.remove("is-docked");   // measure the full button's place
-      const r = btn.getBoundingClientRect();
-      if (was) launch.classList.add("is-docked");
-      if (!r.width) return false;
-      const pts = [];
-      for (const fx of [0.15, 0.5, 0.85]) for (const fy of [0.15, 0.5, 0.85]) pts.push([r.left + r.width * fx, r.top + r.height * fy]);
-      return pts.some(([x, y]) => document.elementsFromPoint(x, y).some((el) => {
-        if (el.closest(".nova-launch, .nova-panel, #bottom-bar, .bbar")) return false;
-        if (el.matches(COVERABLE) || el.closest(COVERABLE)) return true;
-        return [...el.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim() !== "");
-      }));
-    };
-    const check = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => setDocked(covers())); };
-    const mo = new MutationObserver(check);
-    const main = document.getElementById("main");
-    if (main) mo.observe(main, { childList: true, subtree: true, characterData: true });
-    window.addEventListener("scroll", check, { passive: true });
-    window.addEventListener("resize", check);
-    main?.addEventListener("animationend", check); main?.addEventListener("transitionend", check);   // rows that slide or fade in settle late, with no change to the DOM
-    const t = window.setTimeout(check, 400);
-    check();
-    return () => { cancelAnimationFrame(raf); window.clearTimeout(t); mo.disconnect(); window.removeEventListener("scroll", check); window.removeEventListener("resize", check); main?.removeEventListener("animationend", check); main?.removeEventListener("transitionend", check); };
-  }, [open, fab, path]);
-  return docked;
-}
+// NAV-FIX 1: the button is always whole and in its corner (POLISH-1's dock at the window's edge is gone); a Save bar lifts it (design/polish1.css)
 const hintKey = (id) => `officeos:nova-hinted:${id}`;
 const hinted = (id) => { try { return localStorage.getItem(hintKey(id)) === "1"; } catch { return true; } };
 const markHinted = (id) => { try { localStorage.setItem(hintKey(id), "1"); } catch { /* the label just shows again next visit */ } };
@@ -235,7 +198,6 @@ export default function Nova() {
   const prefs = useVoicePrefs(userId);
   const speakingId = useSpeaking();
   const loc = useLocation();
-  const docked = useClearance(open, fab, loc.pathname);   // POLISH-1 (D5)
   const [vSet, setVSet] = useState(false);       // the voice settings section is open
   const [seen, setSeen] = useState(() => noticeSeen(userId));   // the one-time notice
   const [voiceNote, setVoiceNote] = useState("");   // "This device has no Hindi voice, ..." under the box
@@ -346,7 +308,7 @@ export default function Nova() {
 
   return (
     <>
-      <div className={`nova-launch${open ? " is-open" : ""}${tucked ? " is-tucked" : ""}${docked ? " is-docked" : ""}`} data-tucked={tucked ? "true" : undefined} data-docked={docked ? "true" : undefined}>
+      <div className={`nova-launch${open ? " is-open" : ""}${tucked ? " is-tucked" : ""}`} data-tucked={tucked ? "true" : undefined}>
         {hint && !open && <span className="nova-launch__label" aria-hidden="true" data-label="Ask Nova" />}
         <button type="button" className="nova-fab m-press" id="nova-open" ref={fab} aria-label={open ? "Close Nova" : "Ask Nova"} aria-expanded={String(open)} aria-controls="nova-panel"
           onClick={() => (open ? close() : opened())}>

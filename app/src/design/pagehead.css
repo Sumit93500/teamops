@@ -30,6 +30,8 @@
 .tour__text { margin: 6px 0 0; color: var(--tx2); font-size: 13.5px; line-height: 1.5; }
 .tour__acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 .tour__acts > [data-tour="skip"] { margin-right: auto; }
+/* NAV-FIX 1: under anything the menu opens (the rail's flyouts 85, its account menu 70), over the page */
+html:has(.rail-fly:not([hidden]), #sidebar-user-menu, #menu-search-results) :is(.tour, .tour-ring) { visibility: hidden; }
 .tour-ring { position: fixed; z-index: 89; border-radius: 14px; box-shadow: 0 0 0 2px var(--ac); pointer-events: none; }
 @media (max-width: 639px) { .tour { left: 12px; right: 12px; bottom: 92px; width: auto; } }
 @media print { .tour, .tour-ring, .skip-link { display: none !important; } }

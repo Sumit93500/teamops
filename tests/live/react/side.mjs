@@ -14,7 +14,7 @@
 //      toggled; the width moves smoothly (0.2 s) and not at all with reduced motion
 //   C  contrast of the new pairs on the sidebar (labels, headings, the person's lines, the toggle, the count)
 //   M  RT3: the sidebar by module: per role the groups in order and exactly the pages offered before the regrouping (rt3-nav.json), no empty
-//      group, Home fixed, no neighbouring groups in one colour, every master list and form one click away from Masters, the open group
+//      group, Home fixed, no neighbouring groups in one colour, every master list and form one click away from the hub, the open group
 //      remembered, the rail's group buttons, Home open in the phone drawer
 //   W  shots: 1440 / 1280 / 1024 both states, light and dark; 412 with the drawer open
 //   E  no page or console errors
@@ -298,7 +298,7 @@ if (ONLY.includes("M")) {
       // PL1: Policies and About join Help and Learning, for everyone
     const want = { ...FROZEN[who], links: [...FROZEN[who].links, ...PL1_ADDED, ...(E_ADDED[who] ?? [])].filter((h) => !MOVED.includes(h)).sort() };   // RD2-fix: MOVED
     const pages = [...new Set(g.flatMap((x) => x.items.map((i) => i.href.split("?")[0].replace(LIST_PAGE, "/pages/system/master-data.html") /* RD2-fix: a list's page counts as the hub, as ?list= did */)))].sort();
-    const groupsRD2 = want.groups.flatMap((x) => (x === "People" ? ["People", "Company"] : x === "Help and Learning" ? ["Help"] : [x]));   // RD2 addendum: the new Company group after People; "Help and learning" is "Help"
+    const groupsRD2 = want.groups.filter((x) => x !== "Masters" /* NAV-FIX 1: Masters is Setup's first item (was a group of its own) */).flatMap((x) => (x === "People" ? ["People", "Company"] : x === "Help and Learning" ? ["Help"] : [x]));   // RD2 addendum: the new Company group after People; "Help and learning" is "Help"
     check(`M1.${who}`, `${who}: the groups, in module order (${groupsRD2.length})`, j(g.map((x) => x.group)) === j(groupsRD2), j(g.map((x) => x.group)));
     check(`M2.${who}`, `${who}: exactly the ${want.links.length} pages the sidebar offered before the regrouping (none lost, none added)`, j(pages) === j(want.links),
       j({ lost: want.links.filter((h) => !pages.includes(h)), added: pages.filter((h) => !want.links.includes(h)) }));
@@ -306,14 +306,14 @@ if (ONLY.includes("M")) {
       j(g.map((x) => [x.group, x.items.length, x.fixed, x.fold])));
     check(`M4.${who}`, `${who}: no group has a colour of its own (RD1: no per-module colours; RT3: no two neighbours alike)`, g.every((x) => x.colour === null), j(g.map((x) => [x.group, x.dom, x.colour])));
     if (who === "admin" || who === "hr") {
-      const m = g.find((x) => x.group === "Masters");
+      const m = g.find((x) => x.group === "Setup");   // NAV-FIX 1
       await n.t.goto(N + "/pages/system/master-data.html"); await n.t.waitForLoadState("load"); await settle(n.t, 600); await settled(n.t);
       const lists = [...new Set(await n.t.evaluate((re) => [...document.querySelectorAll("#main a[href]")].map((a) => new RegExp(re).exec(a.getAttribute("href"))?.[1]).filter(Boolean), LIST_PAGE.source))];
-      check(`M5.${who}`, `${who}: Masters holds All masters only (POLISH-1 D7: the 17 lists left the sidebar); the hub page links every list (17) to its own page`,
-        Boolean(m) && m.items.length === 1 && m.items[0].href === MASTERS[0] && m.items[0].label === "Masters" /* POLISH-2 F sidebar consistency; was "All masters" */ && lists.length === 17, j({ items: m?.items, lists }));
+      check(`M5.${who}`, `${who}: Setup starts with Masters, once (NAV-FIX 1), and holds none of the 17 lists; the hub page links every list (17) to its own page`,
+        Boolean(m) && m.items.length > 1 && m.items[0].href === MASTERS[0] && m.items[0].label === "Masters" && g.flatMap((x) => x.items).filter((i) => i.href.includes("master-data")).length === 1 && lists.length === 17, j({ items: m?.items, lists }));
       if (who === "admin") {
         let opened = 0, bad = [];
-        await n.t.goto(N + "/pages/system/master-data.html"); await n.t.waitForLoadState("load"); await settle(n.t, 600); await settled(n.t);   // the Masters group opens on its own page
+        await n.t.goto(N + "/pages/system/master-data.html"); await n.t.waitForLoadState("load"); await settle(n.t, 600); await settled(n.t);   // Setup opens on its own page
         for (const key of lists) {
           await n.t.goto(N + "/pages/system/master-data.html"); await n.t.waitForLoadState("load"); await settle(n.t, 400); await settled(n.t);
           await n.t.locator(`#main a[href="/pages/system/master-data/${key}.html"]`).first().click(); await until(n.t, (k) => location.pathname === `/pages/system/master-data/${k}.html` && document.getElementById("md-panel"), key); await settled(n.t);   // POLISH-1 (D7): from the hub page (was the sidebar)
@@ -321,7 +321,7 @@ if (ONLY.includes("M")) {
             panel: Boolean(document.getElementById("md-panel")), active: document.querySelector("#sidebar__nav a.is-active")?.getAttribute("href") ?? "" }), key);
           if (r.path === `/pages/system/master-data/${key}.html` && r.panel && r.active === MASTERS[0] /* POLISH-1 (D7): All masters stays lit on a list's page */) opened++; else bad.push([key, r]);   // RD2-fix: the list's own page, its link highlighted (was the hub with ?list= and the card open)
         }
-        check("M6", "every master list link on the hub opens the list's own page, with All masters highlighted in the sidebar (POLISH-1 D7)", opened === 17, j(bad.slice(0, 3)));
+        check("M6", "every master list link on the hub opens the list's own page, with Masters highlighted in the sidebar (POLISH-1 D7)", opened === 17, j(bad.slice(0, 3)));
         for (const href of MOVED) {   // RD2-fix: the Departments and Designations pages are one link away on their list's page (were in Masters)
           await n.t.goto(N + MASTERS[href.includes("depart") ? 1 : 2]); await n.t.waitForLoadState("load"); await settle(n.t, 500); await settled(n.t);
           await n.t.locator(`#md-full-page a[href="${href}"]`).click(); await until(n.t, (h) => location.pathname === h, href);
@@ -342,7 +342,7 @@ if (ONLY.includes("M")) {
     await n.t.goto(N + "/pages/attendance/roster.html"); await n.t.waitForLoadState("load"); await settle(n.t, 600); await settled(n.t);
     const open3 = await n.t.evaluate(() => [...document.querySelectorAll(`#sidebar__nav .nav__section:not([data-folded]):not(.nav__recent):not([data-group="Pinned"])`)].map((s) => s.dataset.group));
     const stored = await n.t.evaluate(() => localStorage.getItem("officeos:nav-open:EMP-1001"));
-    check("M8", "the group a person opens stays open on a Home page and after a reload; another group's page opens its own group (RD2-fix: RT3's rule again)", j(open1.filter((g) => g !== "Masters")) === j(["Home", "Pay"]) && j(open2.filter((g) => g !== "Masters")) === j(["Home", "Pay"]) && j(open3.filter((g) => g !== "Masters")) === j(["Home", "Time"]) /* POLISH-1 (D7): Masters holds one item (All masters), and a one-item group never folds */ && /Pay/.test(stored ?? ""), j({ open1, open2, open3, stored }));
+    check("M8", "the group a person opens stays open on a Home page and after a reload; another group's page opens its own group (RD2-fix: RT3's rule again)", j(open1) === j(["Home", "Pay"]) && j(open2) === j(["Home", "Pay"]) && j(open3) === j(["Home", "Time"]) && /Pay/.test(stored ?? ""), j({ open1, open2, open3, stored }));
     await n.ctx.close();
   }
   // the rail (76 px): a group icon per group, each named, with its chip; the phone drawer: Home open with no fold button

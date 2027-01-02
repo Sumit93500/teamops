@@ -299,7 +299,7 @@ if (ONLY.includes("R")) {
   n = await make("hr");
   await go(n, REP);
   const groups = await n.t.evaluate(() => [...document.querySelectorAll(".cd-group__title")].map((e) => [...e.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent).join("").trim()));   /* RT4b: grouped by the sidebar's modules (in its order); a title carries its count */
-  check("R7", "HR's list is grouped by module: Home, Me, People, Time, Assets and IT, Help and Learning, Reports, Masters, Setup", j(groups) === j(["Home", "Me", "People", "Company", "Time", "Assets and IT", "Help", "Reports", "Masters", "Setup"]) /* RD2 addendum: the sidebar's Company and Help groups */ /* FT1 (behaviour; was People, Attendance, Leave, Documents: the FT1 catalog reports, react/ft1.mjs) */, j(groups));
+  check("R7", "HR's list is grouped by module: Home, Me, People, Time, Assets and IT, Help, Reports, Setup", j(groups) === j(["Home", "Me", "People", "Company", "Time", "Assets and IT", "Help", "Reports", "Setup"]) /* NAV-FIX 1: Masters is Setup's first item (was a group of its own) */ /* RD2 addendum: the sidebar's Company and Help groups */ /* FT1 (behaviour; was People, Attendance, Leave, Documents: the FT1 catalog reports, react/ft1.mjs) */, j(groups));
   await go(n, REP, "?id=headcount");
   await n.t.click(".tx-btn--export");   /* RT4b: Export is the table's menu (Excel, PDF, CSV); its CSV is the report's own file */
   const [dl] = await Promise.all([n.t.waitForEvent("download"), n.t.click("#rep-export")]);

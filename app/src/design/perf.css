@@ -126,7 +126,6 @@
 .perf-rate__row label:has(input:focus-visible) { outline: 2px solid var(--ds-primary); outline-offset: 2px; }
 .perf-rate__words { font-size: var(--ds-text-sm); color: var(--ds-text-2); }
 .perf-sticky { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ds-space-2); padding: 12px 14px; border-radius: var(--ds-radius-lg); background: var(--ds-surface-1); box-shadow: var(--ds-shadow-2, var(--ds-shadow-1)); }
-.app:has(.nova-launch) .perf-sticky { padding-right: 196px; }   /* Nova's button sits over the corner */
 
 /* the dashboards' Recognition card */
 .dh-cell--praise { grid-column: 1 / -1; }
@@ -155,7 +154,6 @@
   .perf-phase-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .perf-phase-row strong { grid-column: 1 / -1; }
   .perf-phase-row input { padding-inline: 8px; font-size: 16px; }
-  .app:has(.nova-launch) .perf-sticky { padding-right: 92px; }
   .perf-diff > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .dh-cell--praise { order: 6; }
 }

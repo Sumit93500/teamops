@@ -341,6 +341,8 @@ if (ONLY.includes("F")) {
     return { mark: s.__ci1 ?? null, top: s.scrollTop, max: s.scrollHeight - s.clientHeight, active: a?.textContent.trim() ?? null, inView: a ? r.top >= b.top - 1 && r.bottom <= b.bottom + 1 : null, path: location.pathname, current: document.querySelector('#sidebar [aria-current="page"]')?.getAttribute("href") ?? null }; });
   const first = await info();
   check("F0", "the sidebar scrolls here (the window is short)", first.max > 150, j(first));
+  // NAV-FIX 1: a group low in the list is opened first: its pages are the links in view (the one-page Masters group, always a link, is gone)
+  await n.t.evaluate(() => document.querySelector('#sidebar__nav [data-group="Time"] .nav__fold').click()); await sleep(n.t, 300);
   await n.t.evaluate(() => { document.getElementById("sidebar").__ci1 = "same"; document.getElementById("sidebar").scrollTop = 160; });
   await sleep(n.t, 150);
   // a visible item, lower in the list but in view: click it

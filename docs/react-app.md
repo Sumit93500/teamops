@@ -353,7 +353,8 @@ My visits, Team visits and the Visit page (`visits/my-visits.html`, `visits/team
 - **rd2d (RD2-D, the punch rules):** A one toggle button and today's sessions; B the location on every punch (denied, off, outside:
   refused in words with the regularisation link, nothing stored); C before the window and after the shift's end, the Admin too; D a
   session open at the end; E the phone; `tests/live/react/rd2d.mjs`. The data layer's cases: `tests/live/rd2d.mjs` (3 time zones).
-- **polish1 (POLISH-1):** N Nova covers no control at 390 and 859; R the rail, its flyouts (every page, no Show all; open at once, a safe
+- **polish1 (POLISH-1):** N Nova is never hidden (NAV-FIX 1; was: covers no control at 390 and 859): every
+  role's home and pages with a Save bar at 1025, 1366, 1440 and 390, whole inside the window, above the bars, a click opens it; R the rail, its flyouts (every page, no Show all; open at once, a safe
   path to the panel, the list scrolling under its title: ADMIN-HOME-FIX 5b; icon to icon swaps and stays, and a pointer at rest on an icon gets
   its panel: CI-FIX R16, R17), keys and reachability per role; I one icon per
   item; D sign-in states (attempts left, the lock's countdown, caps lock, resend timer); A the Demo tools reset (typed RESET); E the

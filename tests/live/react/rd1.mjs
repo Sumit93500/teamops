@@ -126,7 +126,7 @@ const { chromium } = createRequire(path.join(EDGE, "x.js"))("playwright-core");
 const { useLocalFonts } = await import(urlOf(EDGE, "lib/local-fonts.mjs"));
 const { SWATCHES } = await import(urlOf(ROOT, "app/src/design/accent.js"));
 const FROZEN = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(path.join(HERE, "rt3-nav.json"), "utf8")).roles).map(([k, v]) => [k, { ...v,
-  groups: v.groups.flatMap((x) => (x === "People" ? ["People", "Company"] : x === "Help and Learning" ? ["Help"] : [x])) }]));   // RD2 addendum: the Company group after People, "Help and Learning" is "Help"; the pages as RT3 froze them
+  groups: v.groups.filter((x) => x !== "Masters" /* NAV-FIX 1: Masters is in Setup */).flatMap((x) => (x === "People" ? ["People", "Company"] : x === "Help and Learning" ? ["Help"] : [x])) }]));   // RD2 addendum: the Company group after People, "Help and Learning" is "Help"; the pages as RT3 froze them
 const PL1_ADDED = ["/pages/help/policies.html", "/pages/company/about.html"];   // PL1 added them for everyone after RT3 froze the list (side.mjs M does the same)
 for (const r of Object.values(FROZEN)) r.links = [...new Set([...r.links, ...PL1_ADDED])];
 // RD2-fix (approved): each master list is its own page; read back as RT3 froze Masters (the hub; Departments and Designations' full pages)

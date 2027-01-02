@@ -506,7 +506,7 @@ react-cd1.R3,react-cd1,"the run page: filters, a result table with only the team
 react-cd1.R4,react-cd1,Save these filters stores them for this person only,x1
 react-cd1.R5,react-cd1,reopening the report uses the saved filters,x1
 react-cd1.R6,react-cd1,"a report the person may not run says so (no table), never runs",x1
-react-cd1.R7,react-cd1,"HR's list is grouped by module: Home, Me, People, Time, Assets and IT, Help and Learning, Reports, Masters, Setup",x1
+react-cd1.R7,react-cd1,"HR's list is grouped by module: Home, Me, People, Time, Assets and IT, Help, Reports, Setup",x1
 react-cd1.R8,react-cd1,"Export CSV: the report's columns in order, one row per result",x1
 react-cd1.R9,react-cd1,Finance sees the Pay group,x1
 react-cd1.X1,react-cd1,"the review set: 22 screens at 1280 and 412, light and dark, none scrolls sideways",x1
@@ -2369,7 +2369,7 @@ react-locs.W.inbox.1280.dark,react-locs,"requests/approvals-inbox.html (inbox) a
 react-locs.W.inbox.412.light,react-locs,"requests/approvals-inbox.html (inbox) at 412, light: no sideways scroll",x1
 react-locs.W.inbox.412.dark,react-locs,"requests/approvals-inbox.html (inbox) at 412, dark: no sideways scroll",x1
 react-locs.E,react-locs,no page or console errors,x1
-react-md1.G1,react-md1,"the Admin's sidebar has the Master data hub once, as the one Masters link (POLISH-2 F sidebar consistency; RT3: All masters under Masters; was Master data under System)",x1
+react-md1.G1,react-md1,"the Admin's sidebar has the Master data hub once, as Masters under Setup (NAV-FIX 1)",x1
 react-md1.G2,react-md1,HR's sidebar has it once,x1
 react-md1.G3-fin,react-md1,fin: no link and the page does not open,x1
 react-md1.G3-mgr,react-md1,mgr: no link and the page does not open,x1
@@ -3080,42 +3080,14 @@ react-pm2.K8,react-pm2,"with less motion asked for, the bars stand still",x1
 react-pm2.X1,react-pm2,"the review set: 140 screens at 1280 and 412, light and dark, none scrolls sideways",x1
 react-pm2.X2,react-pm2,"every text on them reaches its contrast (4.5, large text 3)",x1
 react-pm2.Z1,react-pm2,no page errors and no console errors,x1
-react-polish1.N.390.settings,react-polish1,"390 px, system/settings.html: Nova's button covers no button, link or field (top and bottom)",x1
-react-polish1.N.390,react-polish1,"390 px, dashboard/admin.html: Nova's button covers no button, link or field (top and bottom)",x1
-react-polish1.N.390.users-list,react-polish1,"390 px, users/users-list.html: Nova's button covers no button, link or field (top and bottom)",x1
-react-polish1.N.859.settings,react-polish1,"859 px, system/settings.html: Nova's button covers no button, link or field (top and bottom)",x1
-react-polish1.N.859,react-polish1,"859 px, dashboard/admin.html: Nova's button covers no button, link or field (top and bottom)",x1
-react-polish1.N.859.users-list,react-polish1,"859 px, users/users-list.html: Nova's button covers no button, link or field (top and bottom)",x1
-react-polish1.R1,react-polish1,"1440, nothing chosen: the rail is the default (about 76 px), one icon per section (at most 8, with pinned pages above)",x1
-react-polish1.R2,react-polish1,"pressing Time opens its flyout (aria-expanded), its pages listed, the page shown (Roster) highlighted",x1
-react-polish1.R3,react-polish1,Esc closes it and gives focus back to the Time icon,x1
-react-polish1.R4,react-polish1,Right on the icon opens the flyout with focus on its first page,x1
-react-polish1.R5,react-polish1,a press outside closes it,x1
-react-polish1.R6,react-polish1,"Expand widens it to about 252 px, kept per person",x1
-react-polish1.R7,react-polish1,"admin: every page of the expanded sidebar is in the rail (a flyout or More): 80 pages, none hidden",x4 (4 roles)
-react-polish1.R8,react-polish1,a master list (Departments) is found with Ctrl+K although the sidebar lists only All masters,x1
-react-polish1.R9,react-polish1,the Employee's rail: about twelve everyday pages and one More for the rest,x1
-react-polish1.R10,react-polish1,"no ""Show all"": Admin's Assets and IT flyout lists every one of its 13 pages (13 expected)",x1
-react-polish1.R11,react-polish1,pointing at an icon opens its flyout at once (within one frame: no delay),x1
-react-polish1.R12,react-polish1,moving the pointer straight from the icon to the panel's last page does not close it,x1
-react-polish1.R13,react-polish1,leaving the rail and the panel closes it (after a short wait),x1
-react-polish1.R14,react-polish1,"moving from one icon to another swaps the panel at once, with no fade",x1
-react-polish1.R15,react-polish1,"520 px tall: the list scrolls inside the panel, the title stays at its top, a fade shows while more is below and goes at the end",x1
-react-polish1.R16,react-polish1,"moving from one rail icon to another (above and below, one jump and in steps, straight and away from the panel): the new panel within one frame, the old one gone, and it stays open",x1
-react-polish1.R17,react-polish1,"a pointer that comes to rest on another icon after moving toward the panel gets that icon's panel, and keeps it",x1
-react-polish1.R18,react-polish1,"a click on an icon whose panel was opened by pointing keeps it open (and it stays when the pointer leaves, as any clicked panel)",x1
-react-polish1.R19,react-polish1,a click on an icon whose panel was opened by a click closes it,x1
 react-polish1.C1,react-polish1,"admin: 11 sections of two pages or more, each a heading with the chevron, open or shut as it says",x5 (5 roles)
-react-polish1.C2,react-polish1,"admin: 1 one-page sections (Masters), each one link under the section's name with an icon, no heading, the other rows' size",x1
-react-polish1.C3,react-polish1,"Home starts open, folds by its heading, stays folded on another page and opens again on its own; Masters opens by the keyboard and shows it is the current page",x1
+react-polish1.C2,react-polish1,"admin: 0 one-page sections (none), each one link under the section's name with an icon, no heading, the other rows' size",x3 (3 roles)
+react-polish1.C3,react-polish1,"Home starts open, folds by its heading, stays folded on another page and opens again on its own; Setup opens by the keyboard, Masters is its first page and shows it is the current one",x1
 react-polish1.C4,react-polish1,"admin: in the rail's panels a one-page section is one link under its name, and no lone link has a heading",x5 (5 roles)
-react-polish1.C2#2,react-polish1,"hr: 2 one-page sections (Pay, Masters), each one link under the section's name with an icon, no heading, the other rows' size",x1
-react-polish1.C2#3,react-polish1,"fin: 0 one-page sections (none), each one link under the section's name with an icon, no heading, the other rows' size",x2 (2 roles)
-react-polish1.C2#4,react-polish1,"mgr: 1 one-page sections (Reports), each one link under the section's name with an icon, no heading, the other rows' size",x1
-react-polish1.I,react-polish1,"admin: 80 sidebar items, no two share an icon",x4 (4 roles)
-react-polish1.D1,react-polish1,Users has no Reset demo data button any more,x1
-react-polish1.D2,react-polish1,Settings,x1
-react-polish1.A1,react-polish1,"after viewing Sneha Rao, Add employee has empty name fields and no sample-name placeholders",x1
+react-polish1.C5,react-polish1,"admin: Masters is the first page of Setup, in the sidebar and in the rail's Reports and setup panel, and nowhere else",x2 (2 roles)
+react-polish1.C2#2,react-polish1,"hr: 1 one-page sections (Pay), each one link under the section's name with an icon, no heading, the other rows' size",x1
+react-polish1.C2#3,react-polish1,"mgr: 1 one-page sections (Reports), each one link under the section's name with an icon, no heading, the other rows' size",x1
+react-polish1.C6,react-polish1,"a person with Masters only in Setup sees the Setup heading with just Masters, in the sidebar and in the rail",x1
 react-polish1.E1,react-polish1,"the page's error shows ""Something went wrong"" with Reload, as an alert, and the sidebar stays",x1
 react-polish1.E2,react-polish1,another page is unaffected,x1
 react-polish1.S1,react-polish1,the email field has focus; each role card has its initial; the password has a placeholder; the panel's promise line; no page scrollbar at 1440 x 900,x1
@@ -3138,10 +3110,6 @@ react-polish1.H3,react-polish1,choosing a section scrolls to it,x1
 react-polish1.K1,react-polish1,"1440 x 900: Today's rhythm comes before Your day (left, wide) and starts inside the first screen; Your day is the narrower right-hand card with Not in yet under it",x1
 react-polish1.K2,react-polish1,"no ""N behind expected"" banner (POLISH-1, kept)",x1
 react-polish1.K3,react-polish1,"390: Your day still comes first, above Today's rhythm (the phone order RD2 addendum 4 set)",x1
-react-polish1.U1,react-polish1,each of the old site's 55 pages opens on its own address with a heading (Mark attendance goes to the person's dashboard),x1
-react-polish1.U2,react-polish1,"21 old links and query forms land where they should (the entry file, ?list=, ?id=, ?tab= ...; an unknown address on the 404 page)",x1
-react-polish1.U3,react-polish1,"signed out, the old entry file and any old page lead to sign in",x1
-react-polish1.U4,react-polish1,"an Employee's old bookmark of an Admin page still ends at 403, and Mark attendance at their own dashboard",x1
 react-polish1.L1,react-polish1,"an empty log says so, with no Clear or Copy to press",x1
 react-polish1.L2,react-polish1,"a page that fails to draw writes one row: its page without the query, the person's id, the build, a short stack",x1
 react-polish1.L3,react-polish1,a script error and a rejected promise each write a row,x1
@@ -3152,18 +3120,41 @@ react-polish1.L6,react-polish1,the words filter narrows the list,x1
 react-polish1.L7,react-polish1,"Clear asks for the word CLEAR, then the log is empty",x1
 react-polish1.L8,react-polish1,with no endpoint set nothing was sent anywhere,x1
 react-polish1.L9,react-polish1,hr: the page goes to 403 and no menu links to it,x4 (4 roles)
-react-polish1.J1.390,react-polish1,mgr at 390: the Check in button ends inside the first 900 px (533),x5 (5 roles)
+react-polish1.P1,react-polish1,"H1: the demo data holds no test leftovers (QA, lorem, dummy, please ignore, test entries)",x1
+react-polish1.P2,react-polish1,H2: admin's home names no request twice,x5 (5 roles)
+react-polish1.P3,react-polish1,H3: no page writes its own empty state (EmptyState or EmptyLine everywhere),x1
+react-polish1.P4,react-polish1,"H4: while the app loads the page shows the shell's shape, shimmering, hidden from screen readers; still under reduced motion; not on the sign-in page",x1
+react-polish1.P5,react-polish1,H4: users/users-list.html: the shape is gone and nothing jumped (layout shift 0.0005),x1
+react-polish1.P5#2,react-polish1,H4: finance/expenses.html: the shape is gone and nothing jumped (layout shift 0.0002),x1
+react-polish1.P5#3,react-polish1,H4: leave/leave-approvals.html: the shape is gone and nothing jumped (layout shift 0.0002),x1
+react-polish1.P6,react-polish1,"H5: Compact rows in the Columns panel (73 px to 47 px), kept for this person on every table, not for the next person",x1
+react-polish1.P7,react-polish1,H5: users/users-list.html: the table's header stays under the tab strip while the rows scroll,x1
+react-polish1.P7#2,react-polish1,H5: requests/approvals-inbox.html: the table's header stays under the tab strip while the rows scroll,x1
+react-polish1.P8,react-polish1,H5: Expenses: a long note is two lines at most with all of it in the tooltip; every action is inside the card; a receipt is an icon and a file name on one line,x1
+react-polish1.P9,react-polish1,"H6: every number goes through ui/number.js: 9,62,717, ₹9.6 L, ₹3.4 Cr, and the chart axes read ₹5 L and ₹2 Cr",x1
+react-polish1.P10,react-polish1,"H6: 14 pages share one header: the area's tile, a title of one size, a line about the page, one main action at the right end",x1
+react-polish1.P11,react-polish1,H6: Approve wears the accent; the Overdue chip beside it has no fill; a note about what only waits or runs low is not red,x1
+react-polish1.P12,react-polish1,"H7: dashboard/admin.html, light: the first Tab shows ""Skip to main content"", it goes to the page's content, and 45 more stops each show a focus ring",x1
+react-polish1.P12#2,react-polish1,"H7: dashboard/employee.html, dark: the first Tab shows ""Skip to main content"", it goes to the page's content, and 45 more stops each show a focus ring",x1
+react-polish1.P12#3,react-polish1,"H7: finance/expenses.html, dark: the first Tab shows ""Skip to main content"", it goes to the page's content, and 45 more stops each show a focus ring",x1
+react-polish1.P12#4,react-polish1,"H7: leave/leave-approvals.html, light: the first Tab shows ""Skip to main content"", it goes to the page's content, and 45 more stops each show a focus ring",x1
+react-polish1.P13b,react-polish1,"the tour's card covers no page of an open flyout; it is back when the flyout closes, and its steps go on",x1
+react-polish1.P13.1440,react-polish1,"H8: admin at 1440: home, menu, search and Nova, inside the screen, the page still usable; done once, not shown again",x5 (5 roles)
+react-polish1.P13.390,react-polish1,"H8: emp at 390: home, menu, search and Nova, inside the screen, the page still usable; done once, not shown again",x1
+react-polish1.P14,react-polish1,"H8: Help opens it again with the keyboard, the focus on Next; Enter goes on, Tab leaves the card (no trap), Esc ends it; it never opens by itself in an automated browser",x1
+react-polish1.Z1,react-polish1,no page errors (the test crash aside),x3 (values)
+react-polish1.J1.390,react-polish1,hr at 390: the Check in button ends inside the first 900 px (546),x5 (5 roles)
 react-polish1.J2.390,react-polish1,"one column, Your day first",x5 (5 roles)
 react-polish1.J5.390,react-polish1,the DOM (Tab) order is the priority order; no sideways scroll,x5 (5 roles)
-react-polish1.J7.390,react-polish1,layout shift 0.0007 (under 0.02),x5 (5 roles)
+react-polish1.J7.390,react-polish1,layout shift 0.0001 (under 0.02),x5 (5 roles)
 react-polish1.J1.768,react-polish1,admin at 768: the Check in button ends inside the first 900 px (565),x5 (5 roles)
 react-polish1.J2.768,react-polish1,"one column, Your day first",x5 (5 roles)
 react-polish1.J5.768,react-polish1,the DOM (Tab) order is the priority order; no sideways scroll,x5 (5 roles)
-react-polish1.J7.768,react-polish1,layout shift 0.0009 (under 0.02),x5 (5 roles)
+react-polish1.J7.768,react-polish1,layout shift 0.0002 (under 0.02),x5 (5 roles)
 react-polish1.J1.it.390,react-polish1,it at 390: the Check in button ends inside the first 900 px (546),x1
 react-polish1.J2.it.390,react-polish1,"one column, Your day first",x1
 react-polish1.J5.it.390,react-polish1,the DOM (Tab) order is the priority order; no sideways scroll,x1
-react-polish1.J7.it.390,react-polish1,layout shift 0.0001 (under 0.02),x1
+react-polish1.J7.it.390,react-polish1,layout shift 0.0000 (under 0.02),x1
 react-polish1.J1.it.768,react-polish1,it at 768: the Check in button ends inside the first 900 px (565),x1
 react-polish1.J2.it.768,react-polish1,"one column, Your day first",x1
 react-polish1.J5.it.768,react-polish1,the DOM (Tab) order is the priority order; no sideways scroll,x1
@@ -3173,21 +3164,23 @@ react-polish1.J2.1280,react-polish1,"the hero card stands first in the main area
 react-polish1.J3.1280,react-polish1,no blank block over 48 px between cards in any column,x5 (5 roles)
 react-polish1.J4.1280,react-polish1,blank space inside the page flow: 0% of the page (at most 8%),x5 (5 roles)
 react-polish1.J5.1280,react-polish1,the DOM (Tab) order is the priority order; no sideways scroll,x5 (5 roles)
-react-polish1.J7.1280,react-polish1,layout shift 0.0018 (under 0.02),x5 (5 roles)
+react-polish1.J7.1280,react-polish1,layout shift 0.0001 (under 0.02),x5 (5 roles)
 react-polish1.J2.1280#2,react-polish1,"the hero card stands first in the main area, Your day tops the rail",x1
 react-polish1.J1.1440,react-polish1,admin at 1440: the Check in button ends inside the first 900 px (627),x5 (5 roles)
 react-polish1.J2.1440,react-polish1,"the hero card stands first in the main area and spans it, Your day tops the rail",x4 (4 roles)
 react-polish1.J3.1440,react-polish1,no blank block over 48 px between cards in any column,x5 (5 roles)
 react-polish1.J4.1440,react-polish1,blank space inside the page flow: 0% of the page (at most 8%),x5 (5 roles)
 react-polish1.J5.1440,react-polish1,the DOM (Tab) order is the priority order; no sideways scroll,x5 (5 roles)
-react-polish1.J7.1440,react-polish1,layout shift 0.0004 (under 0.02),x5 (5 roles)
+react-polish1.J7.1440,react-polish1,layout shift 0.0001 (under 0.02),x5 (5 roles)
 react-polish1.J1.it.1280,react-polish1,it at 1280: the Check in button ends inside the first 720 px (627),x1
 react-polish1.J2.it.1280,react-polish1,"the hero card stands first in the main area and spans it, Your day tops the rail",x1
 react-polish1.J3.it.1280,react-polish1,no blank block over 48 px between cards in any column,x1
 react-polish1.J4.it.1280,react-polish1,blank space inside the page flow: 0% of the page (at most 8%),x1
 react-polish1.J5.it.1280,react-polish1,the DOM (Tab) order is the priority order; no sideways scroll,x1
-react-polish1.J7.it.1280,react-polish1,layout shift 0.0002 (under 0.02),x1
+react-polish1.J7.it.1280,react-polish1,layout shift 0.0000 (under 0.02),x1
 react-polish1.J6.1440,react-polish1,a second load puts every card in the same place,x5 (5 roles)
+react-polish1.J6b.1440,react-polish1,CI-FIX 2: with the web fonts 1.5 s late every card ends in the same place,x5 (5 roles)
+react-polish1.J6c.1440,react-polish1,CI-FIX 2: a card whose content comes late (each of 15 in turn; 10 move others) leaves every card where it was,x5 (5 roles)
 react-polish1.J2.1440#2,react-polish1,"the hero card stands first in the main area, Your day tops the rail",x1
 react-polish1.J1.it.1440,react-polish1,it at 1440: the Check in button ends inside the first 900 px (627),x1
 react-polish1.J2.it.1440,react-polish1,"the hero card stands first in the main area and spans it, Your day tops the rail",x1
@@ -3200,29 +3193,31 @@ react-polish1.J2.1600,react-polish1,"the hero card stands first in the main area
 react-polish1.J3.1600,react-polish1,no blank block over 48 px between cards in any column,x5 (5 roles)
 react-polish1.J4.1600,react-polish1,blank space inside the page flow: 0% of the page (at most 12%),x5 (5 roles)
 react-polish1.J5.1600,react-polish1,the DOM (Tab) order is the priority order; no sideways scroll,x5 (5 roles)
-react-polish1.J7.1600,react-polish1,layout shift 0.0004 (under 0.02),x5 (5 roles)
+react-polish1.J7.1600,react-polish1,layout shift 0.0001 (under 0.02),x5 (5 roles)
 react-polish1.J6.it.1440,react-polish1,a second load puts every card in the same place,x1
+react-polish1.J6b.it.1440,react-polish1,CI-FIX 2: with the web fonts 1.5 s late every card ends in the same place,x1
 react-polish1.J2.1600#2,react-polish1,"the hero card stands first in the main area, Your day tops the rail",x1
+react-polish1.J1.1920,react-polish1,admin at 1920: the Check in button ends inside the first 900 px (627),x5 (5 roles)
+react-polish1.J2.1920,react-polish1,"the hero card stands first in the main area and spans it, Your day tops the rail",x4 (4 roles)
+react-polish1.J3.1920,react-polish1,no blank block over 48 px between cards in any column,x5 (5 roles)
+react-polish1.J4.1920,react-polish1,blank space inside the page flow: 0% of the page (at most 12%),x5 (5 roles)
+react-polish1.J5.1920,react-polish1,the DOM (Tab) order is the priority order; no sideways scroll,x5 (5 roles)
+react-polish1.J7.1920,react-polish1,layout shift 0.0000 (under 0.02),x5 (5 roles)
+react-polish1.J8.1920,react-polish1,"the page is at most 1560 px wide, centred, with 142 and 142 px beside it (at most 180)",x5 (5 roles)
 react-polish1.J1.it.1600,react-polish1,it at 1600: the Check in button ends inside the first 900 px (627),x1
 react-polish1.J2.it.1600,react-polish1,"the hero card stands first in the main area and spans it, Your day tops the rail",x1
 react-polish1.J3.it.1600,react-polish1,no blank block over 48 px between cards in any column,x1
 react-polish1.J4.it.1600,react-polish1,blank space inside the page flow: 0% of the page (at most 12%),x1
 react-polish1.J5.it.1600,react-polish1,the DOM (Tab) order is the priority order; no sideways scroll,x1
 react-polish1.J7.it.1600,react-polish1,layout shift 0.0000 (under 0.02),x1
-react-polish1.J1.1920,react-polish1,admin at 1920: the Check in button ends inside the first 900 px (627),x5 (5 roles)
-react-polish1.J2.1920,react-polish1,"the hero card stands first in the main area and spans it, Your day tops the rail",x4 (4 roles)
-react-polish1.J3.1920,react-polish1,no blank block over 48 px between cards in any column,x5 (5 roles)
-react-polish1.J4.1920,react-polish1,blank space inside the page flow: 0% of the page (at most 12%),x5 (5 roles)
-react-polish1.J5.1920,react-polish1,the DOM (Tab) order is the priority order; no sideways scroll,x5 (5 roles)
-react-polish1.J7.1920,react-polish1,layout shift 0.0002 (under 0.02),x5 (5 roles)
-react-polish1.J8.1920,react-polish1,"the page is at most 1560 px wide, centred, with 142 and 142 px beside it (at most 180)",x5 (5 roles)
+react-polish1.J6c.it.1440,react-polish1,CI-FIX 2: a card whose content comes late (each of 14 in turn; 11 move others) leaves every card where it was,x1
 react-polish1.J2.1920#2,react-polish1,"the hero card stands first in the main area, Your day tops the rail",x1
 react-polish1.J1.it.1920,react-polish1,it at 1920: the Check in button ends inside the first 900 px (627),x1
 react-polish1.J2.it.1920,react-polish1,"the hero card stands first in the main area and spans it, Your day tops the rail",x1
 react-polish1.J3.it.1920,react-polish1,no blank block over 48 px between cards in any column,x1
 react-polish1.J4.it.1920,react-polish1,blank space inside the page flow: 0.3% of the page (at most 12%),x1
 react-polish1.J5.it.1920,react-polish1,the DOM (Tab) order is the priority order; no sideways scroll,x1
-react-polish1.J7.it.1920,react-polish1,layout shift 0.0011 (under 0.02),x1
+react-polish1.J7.it.1920,react-polish1,layout shift 0.0000 (under 0.02),x1
 react-polish1.J8.it.1920,react-polish1,"the page is at most 1560 px wide, centred, with 142 and 142 px beside it (at most 180)",x1
 react-polish1.J9.1440,react-polish1,"mgr, 0 approvals, at 1440: the case is on the page, no blank block, in order, no shift",x2 (values)
 react-polish1.J9.1920,react-polish1,"mgr, 0 approvals, at 1920: the case is on the page, no blank block, in order, no shift",x2 (values)
@@ -3230,28 +3225,74 @@ react-polish1.J9.1440#2,react-polish1,"mgr, no team, at 1440: the case is on the
 react-polish1.J9.1920#2,react-polish1,"mgr, no team, at 1920: the case is on the page, no blank block, in order, no shift",x1
 react-polish1.J9.1440#3,react-polish1,"fin, no claims, at 1440: the case is on the page, no blank block, in order, no shift",x1
 react-polish1.J9.1920#3,react-polish1,"fin, no claims, at 1920: the case is on the page, no blank block, in order, no shift",x1
-react-polish1.P1,react-polish1,"H1: the demo data holds no test leftovers (QA, lorem, dummy, please ignore, test entries)",x1
-react-polish1.P2,react-polish1,H2: admin's home names no request twice,x5 (5 roles)
-react-polish1.P3,react-polish1,H3: no page writes its own empty state (EmptyState or EmptyLine everywhere),x1
-react-polish1.P4,react-polish1,"H4: while the app loads the page shows the shell's shape, shimmering, hidden from screen readers; still under reduced motion; not on the sign-in page",x1
-react-polish1.P5,react-polish1,H4: users/users-list.html: the shape is gone and nothing jumped (layout shift 0.0005),x1
-react-polish1.P5#2,react-polish1,H4: finance/expenses.html: the shape is gone and nothing jumped (layout shift 0.0002),x1
-react-polish1.P5#3,react-polish1,H4: leave/leave-approvals.html: the shape is gone and nothing jumped (layout shift 0.0004),x1
-react-polish1.P6,react-polish1,"H5: Compact rows in the Columns panel (73 px to 47 px), kept for this person on every table, not for the next person",x1
-react-polish1.P7,react-polish1,H5: users/users-list.html: the table's header stays under the tab strip while the rows scroll,x1
-react-polish1.P7#2,react-polish1,H5: requests/approvals-inbox.html: the table's header stays under the tab strip while the rows scroll,x1
-react-polish1.P8,react-polish1,H5: Expenses: a long note is two lines at most with all of it in the tooltip; every action is inside the card; a receipt is an icon and a file name on one line,x1
-react-polish1.P9,react-polish1,"H6: every number goes through ui/number.js: 9,62,717, ₹9.6 L, ₹3.4 Cr, and the chart axes read ₹5 L and ₹2 Cr",x1
-react-polish1.P10,react-polish1,"H6: 14 pages share one header: the area's tile, a title of one size, a line about the page, one main action at the right end",x1
-react-polish1.P11,react-polish1,H6: Approve wears the accent; the Overdue chip beside it has no fill; a note about what only waits or runs low is not red,x1
-react-polish1.P12,react-polish1,"H7: dashboard/admin.html, light: the first Tab shows ""Skip to main content"", it goes to the page's content, and 45 more stops each show a focus ring",x1
-react-polish1.P12#2,react-polish1,"H7: dashboard/employee.html, dark: the first Tab shows ""Skip to main content"", it goes to the page's content, and 45 more stops each show a focus ring",x1
-react-polish1.P12#3,react-polish1,"H7: finance/expenses.html, dark: the first Tab shows ""Skip to main content"", it goes to the page's content, and 45 more stops each show a focus ring",x1
-react-polish1.P12#4,react-polish1,"H7: leave/leave-approvals.html, light: the first Tab shows ""Skip to main content"", it goes to the page's content, and 45 more stops each show a focus ring",x1
-react-polish1.P13.1440,react-polish1,"H8: admin at 1440: home, menu, search and Nova, inside the screen, the page still usable; done once, not shown again",x5 (5 roles)
-react-polish1.P13.390,react-polish1,"H8: emp at 390: home, menu, search and Nova, inside the screen, the page still usable; done once, not shown again",x1
-react-polish1.P14,react-polish1,"H8: Help opens it again with the keyboard, the focus on Next; Enter goes on, Tab leaves the card (no trap), Esc ends it; it never opens by itself in an automated browser",x1
-react-polish1.Z1,react-polish1,no page errors (the test crash aside),x1
+react-polish1.J10,react-polish1,at 1280 beside the wide menu the Attendance rate chart's label stays inside its plot,x1
+react-polish1.N.1366,react-polish1,"1366 px, admin, dashboard/admin.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x2 (2 roles)
+react-polish1.N.1440,react-polish1,"1440 px, admin, dashboard/admin.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x2 (2 roles)
+react-polish1.N.1025,react-polish1,"1025 px, admin, dashboard/admin.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x2 (2 roles)
+react-polish1.N.390,react-polish1,"390 px, admin, dashboard/admin.html: Nova's whole button is inside the window, not moved, hidden or covered, above the tab bar, at the top, mid-page and at the end; a click opens Nova",x2 (2 roles)
+react-polish1.N.1366.users-list,react-polish1,"1366 px, admin, users/users-list.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1440.users-list,react-polish1,"1440 px, admin, users/users-list.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1025.users-list,react-polish1,"1025 px, admin, users/users-list.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.390.users-list,react-polish1,"390 px, admin, users/users-list.html: Nova's whole button is inside the window, not moved, hidden or covered, above the tab bar, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1366.settings,react-polish1,"1366 px, admin, system/settings.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1440.settings,react-polish1,"1440 px, admin, system/settings.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1025.settings,react-polish1,"1025 px, admin, system/settings.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1366.user-form,react-polish1,"1366 px, admin, users/user-form.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1440.user-form,react-polish1,"1440 px, admin, users/user-form.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1025.user-form,react-polish1,"1025 px, admin, users/user-form.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.390.settings,react-polish1,"390 px, admin, system/settings.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, above the tab bar, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.390.user-form,react-polish1,"390 px, admin, users/user-form.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, above the tab bar, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1366.finance,react-polish1,"1366 px, fin, dashboard/finance.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1440.finance,react-polish1,"1440 px, fin, dashboard/finance.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1025.finance,react-polish1,"1025 px, fin, dashboard/finance.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1440.employee,react-polish1,"1440 px, mgr, dashboard/employee.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x2 (2 roles)
+react-polish1.N.1366.employee,react-polish1,"1366 px, mgr, dashboard/employee.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x2 (2 roles)
+react-polish1.N.1025.employee,react-polish1,"1025 px, mgr, dashboard/employee.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x2 (2 roles)
+react-polish1.N.390.finance,react-polish1,"390 px, fin, dashboard/finance.html: Nova's whole button is inside the window, not moved, hidden or covered, above the tab bar, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1440.apply-leave,react-polish1,"1440 px, emp, leave/apply-leave.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1366.apply-leave,react-polish1,"1366 px, emp, leave/apply-leave.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1025.apply-leave,react-polish1,"1025 px, emp, leave/apply-leave.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.390.employee,react-polish1,"390 px, mgr, dashboard/employee.html: Nova's whole button is inside the window, not moved, hidden or covered, above the tab bar, at the top, mid-page and at the end; a click opens Nova",x2 (2 roles)
+react-polish1.N.1440.claim-expense,react-polish1,"1440 px, emp, requests/claim-expense.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1366.claim-expense,react-polish1,"1366 px, emp, requests/claim-expense.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1025.claim-expense,react-polish1,"1025 px, emp, requests/claim-expense.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1440.my-attendance,react-polish1,"1440 px, emp, attendance/my-attendance.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1366.my-attendance,react-polish1,"1366 px, emp, attendance/my-attendance.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1025.my-attendance,react-polish1,"1025 px, emp, attendance/my-attendance.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1440.it.employee,react-polish1,"1440 px, it, dashboard/employee.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1366.it.employee,react-polish1,"1366 px, it, dashboard/employee.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.390.apply-leave,react-polish1,"390 px, emp, leave/apply-leave.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, above the tab bar, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.1025.it.employee,react-polish1,"1025 px, it, dashboard/employee.html: Nova's whole button is inside the window, not moved, hidden or covered, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.390.claim-expense,react-polish1,"390 px, emp, requests/claim-expense.html: Nova's whole button is inside the window, not moved, hidden or covered, above the Save bar, above the tab bar, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.390.my-attendance,react-polish1,"390 px, emp, attendance/my-attendance.html: Nova's whole button is inside the window, not moved, hidden or covered, above the tab bar, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.N.390.it.employee,react-polish1,"390 px, it, dashboard/employee.html: Nova's whole button is inside the window, not moved, hidden or covered, above the tab bar, at the top, mid-page and at the end; a click opens Nova",x1
+react-polish1.R1,react-polish1,"1440, nothing chosen: the rail is the default (about 76 px), one icon per section (at most 8, with pinned pages above)",x1
+react-polish1.R2,react-polish1,"pressing Time opens its flyout (aria-expanded), its pages listed, the page shown (Roster) highlighted",x1
+react-polish1.R3,react-polish1,Esc closes it and gives focus back to the Time icon,x1
+react-polish1.R4,react-polish1,Right on the icon opens the flyout with focus on its first page,x1
+react-polish1.R5,react-polish1,a press outside closes it,x1
+react-polish1.R6,react-polish1,"Expand widens it to about 252 px, kept per person",x1
+react-polish1.R7,react-polish1,"admin: every page of the expanded sidebar is in the rail (a flyout or More): 80 pages, none hidden",x4 (4 roles)
+react-polish1.R8,react-polish1,a master list (Departments) is found with Ctrl+K although the sidebar lists only the hub,x1
+react-polish1.R9,react-polish1,the Employee's rail: about twelve everyday pages and one More for the rest,x1
+react-polish1.R10,react-polish1,"no ""Show all"": Admin's Assets and IT flyout lists every one of its 13 pages (13 expected)",x1
+react-polish1.R11,react-polish1,pointing at an icon opens its flyout at once (within one frame: no delay),x1
+react-polish1.R12,react-polish1,moving the pointer straight from the icon to the panel's last page does not close it,x1
+react-polish1.R13,react-polish1,leaving the rail and the panel closes it (after a short wait),x1
+react-polish1.R14,react-polish1,"moving from one icon to another swaps the panel at once, with no fade",x1
+react-polish1.R15,react-polish1,"520 px tall: the list scrolls inside the panel, the title stays at its top, a fade shows while more is below and goes at the end",x1
+react-polish1.R16,react-polish1,"moving from one rail icon to another (above and below, one jump and in steps, straight and away from the panel): the new panel within one frame, the old one gone, and it stays open",x1
+react-polish1.R17,react-polish1,"a pointer that comes to rest on another icon after moving toward the panel gets that icon's panel, and keeps it",x1
+react-polish1.R18,react-polish1,"a click on an icon whose panel was opened by pointing keeps it open (and it stays when the pointer leaves, as any clicked panel)",x1
+react-polish1.R19,react-polish1,a click on an icon whose panel was opened by a click closes it,x1
+react-polish1.I,react-polish1,"admin: 80 sidebar items, no two share an icon",x4 (4 roles)
+react-polish1.D1,react-polish1,Users has no Reset demo data button any more,x1
+react-polish1.D2,react-polish1,Settings,x1
+react-polish1.A1,react-polish1,"after viewing Sneha Rao, Add employee has empty name fields and no sample-name placeholders",x1
+react-polish1.U1,react-polish1,each of the old site's 55 pages opens on its own address with a heading (Mark attendance goes to the person's dashboard),x1
+react-polish1.U2,react-polish1,"21 old links and query forms land where they should (the entry file, ?list=, ?id=, ?tab= ...; an unknown address on the 404 page)",x1
+react-polish1.U3,react-polish1,"signed out, the old entry file and any old page lead to sign in",x1
+react-polish1.U4,react-polish1,"an Employee's old bookmark of an Admin page still ends at 403, and Mark attendance at their own dashboard",x1
 react-prefs.S1,react-prefs,the menu's Dark: the page turns dark and Settings > Appearance shows Dark at once,x1
 react-prefs.S2,react-prefs,Settings' Terracotta (RT2): the page's accent is terracotta and the menu marks it,x1
 react-prefs.S3,react-prefs,"a choice applies at once and says ""Saved"" (no Save button)",x1
@@ -3801,11 +3842,11 @@ react-rd2.H2,react-rd2,emp: a tile is drawn as a link exactly when it has one,x4
 react-rd2.H1.it,react-rd2,it: every link on the home opens for this role (19 links),x1
 react-rd2.H2.it,react-rd2,it: a tile is drawn as a link exactly when it has one,x1
 react-rd2.H3,react-rd2,"Employee: no link to a page only other roles open (team, payroll run, IT queue, expenses, exits)",x1
-react-rd2.S1,react-rd2,"the groups in order: Home, Me, My team, People, Company, Time, Pay, Assets and IT, Help, Reports, Masters, Setup (the Admin)",x1
+react-rd2.S1,react-rd2,"the groups in order: Home, Me, My team, People, Company, Time, Pay, Assets and IT, Help, Reports, Setup (the Admin)",x1
 react-rd2.S2,react-rd2,"People: Directory, Org chart, Recruitment, Onboarding, Exit, Letters, Performance, Import employees, Import history (as the Admin sees them)",x1
 react-rd2.S3,react-rd2,"Company: Announcements, Recognition, Engagement, Policies, Learning",x1
 react-rd2.S4,react-rd2,"Help: Help, Helpdesk, About",x1
-react-rd2.S5,react-rd2,"Me says ""My documents""; Time says ""Office locations"" (Masters keeps its Offices list: a different route)",x1
+react-rd2.S5,react-rd2,"Me says ""My documents""; Time says ""Office locations"" (the master list Offices is a different route, not in the sidebar)",x1
 react-rd2.S6,react-rd2,"the two Offices links are different routes (the map, the master list's own page: RD2-fix)",x1
 react-rd2.S7,react-rd2,"on a Home page every group is shut; Pay's heading opens Pay alone (aria-expanded, items shown), kept per person (RD2-fix)",x1
 react-rd2.S8,react-rd2,"the group holding the page shown opens by itself, the only one open (RD2-fix)",x1
@@ -3965,7 +4006,7 @@ react-rd2fix.M5,react-rd2fix,"the old ?list=exit-reasons opens /pages/system/mas
 react-rd2fix.M6,react-rd2fix,"an unknown list (own page or ?list=) gives the not-found page, with a way back",x1
 react-rd2fix.M7,react-rd2fix,fin: a master list's page is refused (no table),x2 (2 roles)
 react-rd2fix.M8,react-rd2fix,"each list page is its own tab, keyed by its path: Grades and Offices side by side, Offices the active one",x1
-react-rd2fix.M9,react-rd2fix,"switching to the Grades tab shows Grades, highlighted in the sidebar under an open Masters",x1
+react-rd2fix.M9,react-rd2fix,"switching to the Grades tab shows Grades, highlighted as Masters in the sidebar",x1
 react-rd2fix.M10.light.390,react-rd2fix,light 390: a list page draws its list (rows) without sideways scroll,x1
 react-rd2fix.M10.light.1440,react-rd2fix,light 1440: a list page draws its list (rows) without sideways scroll,x1
 react-rd2fix.M10.dark.390,react-rd2fix,dark 390: a list page draws its list (rows) without sideways scroll,x1
@@ -4622,12 +4663,12 @@ react-side.L2,react-side,"toggled at 1280: main grows by 176 px (RD1: 252 - 76; 
 react-side.L3,react-side,"the width changes at once (no layout animation), with or without reduced motion",x1
 react-side.C1.light,react-side,"admin, light: sidebar text 4.5:1 or more, the toggle's icon 3:1 or more",x4 (4 roles)
 react-side.C1.dark,react-side,"admin, dark: sidebar text 4.5:1 or more, the toggle's icon 3:1 or more",x4 (4 roles)
-react-side.M1,react-side,"admin: the groups, in module order (12)",x5 (5 roles)
+react-side.M1,react-side,"admin: the groups, in module order (11)",x5 (5 roles)
 react-side.M2,react-side,"admin: exactly the 80 pages the sidebar offered before the regrouping (none lost, none added)",x5 (5 roles)
 react-side.M3,react-side,"admin: no empty group is drawn; Home first; every group of two pages or more has a fold, a one-page group none (POLISH-2 F sidebar consistency; was Home fixed open with no fold)",x5 (5 roles)
 react-side.M4,react-side,admin: no group has a colour of its own (RD1: no per-module colours; RT3: no two neighbours alike),x5 (5 roles)
-react-side.M5,react-side,admin: Masters holds All masters only (POLISH-1 D7: the 17 lists left the sidebar); the hub page links every list (17) to its own page,x2 (2 roles)
-react-side.M6,react-side,"every master list link on the hub opens the list's own page, with All masters highlighted in the sidebar (POLISH-1 D7)",x1
+react-side.M5,react-side,"admin: Setup starts with Masters, once (NAV-FIX 1), and holds none of the 17 lists; the hub page links every list (17) to its own page",x2 (2 roles)
+react-side.M6,react-side,"every master list link on the hub opens the list's own page, with Masters highlighted in the sidebar (POLISH-1 D7)",x1
 react-side.M7a,react-side,the Departments page opens from its master list's page (RD2-fix),x1
 react-side.M7b,react-side,the Designations page opens from its master list's page (RD2-fix),x1
 react-side.M8,react-side,the group a person opens stays open on a Home page and after a reload; another group's page opens its own group (RD2-fix: RT3's rule again),x1

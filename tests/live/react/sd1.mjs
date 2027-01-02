@@ -93,8 +93,8 @@ if (ONLY.includes("N")) {
   // groups for every role in one order, each with only the pages the person may open; an empty group isn't drawn (react/side.mjs M, rt3.mjs)
   const want = {
     // RD2 (the addendum's regroup): Company after People, "Help and Learning" is "Help"; the same pages, routes and gating
-    admin: ["Home", "Me", "My team", "People", "Company", "Time", "Pay", "Assets and IT", "Help", "Reports", "Masters", "Setup"],
-    hr: ["Home", "Me", "My team", "People", "Company", "Time", "Pay", "Assets and IT", "Help", "Reports", "Masters", "Setup"],
+    admin: ["Home", "Me", "My team", "People", "Company", "Time", "Pay", "Assets and IT", "Help", "Reports", "Setup"],   /* NAV-FIX 1: Masters is Setup's first item (was a group of its own) */
+    hr: ["Home", "Me", "My team", "People", "Company", "Time", "Pay", "Assets and IT", "Help", "Reports", "Setup"],
     fin: ["Home", "Me", "My team", "People", "Company", "Time", "Pay", "Assets and IT", "Help", "Reports"],
     emp: ["Home", "Me", "People", "Company", "Time", "Help"],
     mgr: ["Home", "Me", "My team", "People", "Company", "Time", "Help", "Reports"],

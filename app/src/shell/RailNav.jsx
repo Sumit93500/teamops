@@ -1,5 +1,5 @@
 // POLISH-1 (D6): the desktop's slim rail (76 px, the default; design-ref/sidebar-*-rail.png). One icon per section, at most eight:
-// RT3's groups gathered as RAIL says (Me with My team, People with Company, Reports with Masters and Setup). Pressing an icon (or
+// RT3's groups gathered as RAIL says (Me with My team, People with Company, Reports with Setup). Pressing an icon (or
 // pointing at it: at once, ADMIN-HOME-FIX 5b) opens its flyout beside the rail: every page of the section under its group names, with
 // counts, the page shown highlighted; a long list scrolls inside the panel under its fixed title, with a fade while more is below. An
 // Employee sees about twelve everyday pages (EVERYDAY per group) and every other page under one "More" icon. Pinned pages sit at the top
@@ -21,7 +21,7 @@ export const RAIL = [
   { key: "pay", label: "Pay", groups: ["Pay"] },
   { key: "assets", label: "Assets and IT", groups: ["Assets and IT"] },
   { key: "help", label: "Help", groups: ["Help"] },
-  { key: "admin", label: "Reports and setup", groups: ["Reports", "Masters", "Setup"] },
+  { key: "admin", label: "Reports and setup", groups: ["Reports", "Setup"] },
 ];
 export const EVERYDAY = 2;   // six groups x 2 = the Employee's twelve everyday pages
 const MORE_ICON = "M5 12h.01M12 12h.01M19 12h.01M4 4h16v16H4z";
@@ -33,6 +33,7 @@ const Svg = ({ d }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="tr
 // the rail's sections for this person: [{ key, label, icon, parts: [{ group, items, more, one, lone }] }]
 // POLISH-2 F (sidebar consistency): one = the person reaches exactly one page of that section: one link under the section's name, no heading;
 // lone = one link in this panel, no heading either (More's last page of a longer section keeps its own name)
+// NAV-FIX 1: an item with ownName (Masters) keeps its name and its section's heading even when it is the section's only page
 export function railSections(sections, roleKey, iconOf) {
   const byName = new Map(sections.map((s) => [s.group.group, s]));
   const placed = new Set(RAIL.flatMap((r) => r.groups));
@@ -51,7 +52,7 @@ export function railSections(sections, roleKey, iconOf) {
     }
   }
   if (overflow.length) out.push({ key: "more", label: "More", icon: MORE_ICON, parts: overflow.map((p) => ({ ...p, more: 0 })) });
-  out.forEach((s) => s.parts.forEach((p) => { p.lone = p.items.length === 1; p.one = p.lone && byName.get(p.group).items.length === 1; }));
+  out.forEach((s) => s.parts.forEach((p) => { p.lone = p.items.length === 1 && !p.items[0].ownName; p.one = p.lone && byName.get(p.group).items.length === 1; }));
   return out;
 }
 

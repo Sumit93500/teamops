@@ -178,7 +178,7 @@ const sweepOf = (t) => t.evaluate(() => {
       if (boxy && b.right > cb.right + 1.5 && !/auto|scroll/.test(cs.overflowX) && cs.display !== "contents" && !(s.position === "absolute")) out.push({ kind: "wider", el: name(e), text: (e.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 40), over: Math.round(b.right - cb.right), anc: name(card) });
     }
     // 3 beyond the viewport
-    if (b.right > vw + 1 && !/fixed/.test(s.position) && !e.closest("[style*='translate'], .nova-launch[data-docked]") /* POLISH-1 (N): Nova steps half aside at the edge where the content would be under it */) { let sc = false; for (let a = e.parentElement; a; a = a.parentElement) { if (/auto|scroll|hidden|clip/.test(getComputedStyle(a).overflowX) && a !== document.documentElement && a !== document.body) { sc = true; break; } } if (!sc) out.push({ kind: "offscreen", el: name(e), text: (e.textContent ?? "").trim().slice(0, 40), over: Math.round(b.right - vw) }); }
+    if (b.right > vw + 1 && !/fixed/.test(s.position) && !e.closest("[style*='translate']")) { let sc = false; for (let a = e.parentElement; a; a = a.parentElement) { if (/auto|scroll|hidden|clip/.test(getComputedStyle(a).overflowX) && a !== document.documentElement && a !== document.body) { sc = true; break; } } if (!sc) out.push({ kind: "offscreen", el: name(e), text: (e.textContent ?? "").trim().slice(0, 40), over: Math.round(b.right - vw) }); }
   }
   // 4 a word broken across two lines (overflow-wrap: anywhere or break-all cutting it in the middle): only text that wraps is read word by word
   const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let tn; const wb = [];

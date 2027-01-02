@@ -63,9 +63,11 @@ function isManagerNow(userId, roleKey) {
 export function navItemVisible(item, userId, roleKey) {
   return (item.permission ? can(item.permission) : false) || (item.anyOf ?? []).some((p) => can(p)) || (item.alsoForManagers && isManagerNow(userId, roleKey)) || (item.alsoForReports && hasReports(userId)) || Boolean(item.alsoIf?.(userId));   // TE1: alsoIf, Petty cash for a fund's custodian
 }
+// POLISH-2 F: a section with one page is one link under the section's name; NAV-FIX 1: not Masters alone in Setup, which keeps its own name under the heading
+const onePage = (items) => items.length === 1 && !items[0].ownName;
 // SD1: the pages the menu search may offer: every sidebar item the person sees, then the pages found by search only, each once.
 export function findablePages(userId, role) {
-  const fromNav = NAV.flatMap((g) => g.items.filter((i) => !i.masterList && navItemVisible(i, userId, role?.key)).map((i) => ({ label: i.findAs ?? i.label, group: g.group, href: navItemHref(i, role) })));   // RT3: pages only; findAs: the hub is found as Master data
+  const fromNav = NAV.flatMap((g) => g.items.filter((i) => !i.masterList && navItemVisible(i, userId, role?.key)).map((i) => ({ label: i.findAs ?? i.label, group: i.findGroup ?? g.group, href: navItemHref(i, role) })));   // RT3: pages only; findAs: the hub is found as Master data
   const seen = new Set(fromNav.map((p) => p.href));
   const others = APP_OTHER_PAGES.filter((p) => !p.needs && !seen.has(p.href) && openable(p.href)).map((p) => ({ label: p.label, group: p.group, href: p.href }));
   return [...fromNav, ...others];
@@ -198,7 +200,7 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
   const folded = useFolded(userId);   // RD2: the groups this person folded (the current page's group stays open)
   const recent = useData(() => (user ? recentPages().map((h) => findablePages(userId, role).find((p) => p.href === h)).filter(Boolean).slice(0, 5) : []), [userId, role?.key, page]);
 
-  const activeHref = masterListOf(page) ? MASTER_DATA : page;   // POLISH-1 (D7): a master list's own page lights "All masters" (the lists are not items)
+  const activeHref = masterListOf(page) ? MASTER_DATA : page;   // POLISH-1 (D7): a master list's own page lights Masters (the lists are not items)
   // RD2-fix: RT2 / RT3's accordion, as at 6c48a6b: one group open; the current page's group opens by itself; on a Home page (or one in no
   // group) the group last opened by hand, per person; Home is always open
   const currentGroup = sections.find((s) => s.items.some((i) => navItemHref(i, role) === activeHref))?.group.group ?? null;
@@ -211,7 +213,7 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
   // POLISH-2 F: Home folds too, outside the accordion (it starts open); showing one of its pages opens it again
   const homeGroup = currentGroup && fixedGroup(currentGroup) ? currentGroup : null;
   useEffect(() => { if (homeGroup) setFolded(userId, homeGroup, false); }, [homeGroup, page, userId]);
-  const oneOf = (href) => sections.find((s) => s.items.length === 1 && navItemHref(s.items[0], role) === href)?.group.group;   // a one-page section's link has the section's name
+  const oneOf = (href) => sections.find((s) => onePage(s.items) && navItemHref(s.items[0], role) === href)?.group.group;   // a one-page section's link has the section's name
   const unfold = (name, fold) => { setAcc(fold ? null : name); rememberOpen(userId, fold ? null : name); };
   const railOnly = useMedia("(min-width: 821px)") && !wide;   // the collapsed rail lists every icon: nothing folds there (RT3: listsInPlace)
 
@@ -292,7 +294,7 @@ export default function Sidebar({ page, drawerOpen, closeDrawer }) {
         )}
         {sections.map(({ group, index, items }) => {
           const current = items.some((i) => navItemHref(i, role) === activeHref);
-          const single = items.length === 1;   // POLISH-2 F: one link row, no heading, no chevron
+          const single = onePage(items);   // POLISH-2 F: one link row, no heading, no chevron
           const shut = single ? false : phone ? !current && folded.includes(group.group) : !railOnly && (group.fixed ? folded.includes(group.group) : group.group !== acc);   // RD2-fix: the accordion off the phone
           return (
           <div key={index} data-section={index} data-group={group.group} className={`nav__section${current ? " is-current" : ""}${group.fixed ? " nav__section--fixed" : ""}${single ? " nav__section--one" : ""}`} data-folded={shut ? "" : undefined}>{/* RD2-fix: RT3's fixed mark again */}

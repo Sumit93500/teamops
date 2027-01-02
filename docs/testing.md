@@ -10,13 +10,15 @@ playwright-core), build the React app (`npx vite build`), then `python tools/ci-
 
 | harness | what it covers |
 |---|---|
-| `tests/live/react/polish1.mjs` | POLISH-1: Nova's clearance, rail and flyouts, reachability per role, icons, sign-in states, demo tools, list filters on a phone, the date picker, Admin home, Settings, tabs, the error boundary; POLISH-2: contrast, the error log, old addresses, the home layout of every role (J) and one check per item of part H (P) |
+| `tests/live/react/polish1.mjs` | POLISH-1: Nova never hidden (NAV-FIX 1), rail and flyouts, reachability per role, icons, sign-in states, demo tools, list filters on a phone, the date picker, Admin home, Settings, tabs, the error boundary; POLISH-2: contrast, the error log, old addresses, the home layout of every role (J) and one check per item of part H (P) |
 | `tests/live/react/a11y.mjs` | the axe-core scan: 6 pages in light and dark at 1440 and sign-in at 390; fails on any serious or critical finding ([accessibility.md](accessibility.md)) |
 | `tests/live/react/e1.mjs` | sign-in, forgot password, the lock, sign-out, the demo switch (a build with demo off) |
 | `tests/live/react/rd2fix.mjs` (section A) | the sidebar's groups and folds |
 
 Why these: they cover the most used paths and the newest changes, need no old-site tree or frozen baseline, use a fixed clock and
 fresh storage, and run in a few minutes. Outputs go to `tests/.out/ci/` (kept 7 days as the run's artifact on GitHub).
+
+**Timing today (NAV-FIX 1, same laptop):** 567 checks, 0 failed, in 364 s, three at a time.
 
 **Timing with the lanes (CI-FIX 2, same laptop):** 521 checks, 0 failed, in 301 s, three at a time (the home layout and part H were added; the set as it was took
 160 s).

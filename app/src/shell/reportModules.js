@@ -16,7 +16,7 @@ const MODULE_GROUP = {
   inventory: "Assets and IT", assets: "Assets and IT", vendors: "Assets and IT", stock: "Assets and IT", depreciation: "Assets and IT", it: "Assets and IT",
   helpdesk: "Help", learning: "Company", policies: "Company",   // RD2: "Help and Learning" is gone: Help keeps the helpdesk; Learning and Policies are in Company
   reports: "Reports", export: "Reports",
-  departments: "Masters", designations: "Masters",
+  departments: "Setup", designations: "Setup",   // NAV-FIX 1: Masters is in Setup
   roles: "Setup", pii: "Setup", workflows: "Setup", audit: "Setup", settings: "Setup", backup: "Setup", company: "Setup", devices: "Setup", accounts: "Setup",
   integrations: "Setup", reminders: "Setup",
 };

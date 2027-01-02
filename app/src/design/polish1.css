@@ -1,25 +1,24 @@
 /* POLISH-1: loaded last (main.jsx). Theme tokens only; the accent only through the theme's own variables.
-     1. Nova's button never covers the page (D5): compact, room kept under the page and beside sticky action bars, and a dock in the
-        right-hand gutter while it would sit over a control or text (nova/Nova.jsx useClearance) */
+     1. Nova's button is always whole, in its corner (NAV-FIX 1: POLISH-1's dock at the window's edge is gone): compact, room kept under
+        the page, and lifted above a page's sticky action bar (--nova-bar) */
 
-/* ---------- 1. Nova (D5) ---------- */
-:root { --nova-size: 52px; --nova-gap: 16px; --nova-clear: calc(var(--nova-size) + var(--nova-gap) * 2); }
+/* ---------- 1. Nova (D5, NAV-FIX 1) ---------- */
+:root { --nova-size: 52px; --nova-gap: 16px; --nova-foot: 22px; --nova-bar: 0px; --nova-clear: calc(var(--nova-size) + var(--nova-gap) * 2 + var(--nova-bar)); }
 @media screen and (max-width: 640px) { :root { --nova-size: 44px; --nova-gap: 12px; } }
 .nova-launch .nova-fab, .nova-launch .nova-orb--lg { width: var(--nova-size); height: var(--nova-size); --nm-size: var(--nova-size); }
 .nova-launch .nova-fab__close { width: var(--nova-size); height: var(--nova-size); }
 @media screen and (max-width: 640px) { .nova-launch { transform: none; right: calc(env(safe-area-inset-right, 0px) + 10px); } }
-/* the page's end and its sticky Save / Undo bars clear the button's corner (on screen only: print hides Nova and keeps its own page length) */
+/* --nova-foot: from the window's bottom (on a phone, above the tab bar). --nova-bar: the height of the page's sticky action bar (forms.css and
+   perf.css: a Save bar), 0 on a page with none; the closed button floats just above it. Open, the button keeps its corner under the panel */
+@media (max-width: 639px) { :root { --nova-foot: 76px; } }
+.app:has(#main :is(form > .ds-form-actions, form.card > .card__footer, .perf-sticky)) { --nova-bar: 72px; --nova-clear: calc(var(--nova-size) + var(--nova-gap) * 2 + var(--nova-bar)); }
+@media (max-width: 639px) { .app:has(#main form.card > .card__footer) { --nova-bar: 124px; } }   /* its two buttons stand on two lines there */
+.nova-launch { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--nova-foot) + var(--nova-bar)); }
+.nova-launch.is-open { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--nova-foot)); }
+/* the page's end clears the button's corner (on screen only: print hides Nova and keeps its own page length) */
 @media screen {
   .app:has(.nova-launch) #main { padding-bottom: calc(var(--ds-space-6, 24px) + var(--nova-clear)); }
-  .app:has(.nova-launch) :is(form > .ds-form-actions, form.card > .card__footer) { padding-right: calc(var(--nova-clear) - var(--nova-gap)); }
 }
-/* docked: a slim tab at the window's right edge (the page's gutter, where no content sits); focus brings the whole button back */
-.nova-launch .nova-fab { transition: transform 160ms ease-out, opacity 160ms ease-out; }
-.nova-launch.is-docked { right: 0; }
-.nova-launch.is-docked .nova-fab { transform: translateX(calc(var(--nova-size) - 18px)); }
-.nova-launch.is-docked .nova-fab:focus-visible { transform: none; }
-.nova-launch.is-docked .nova-launch__label { visibility: hidden; opacity: 0; pointer-events: none; }   /* not display: none: the dock flips while a page loads, and display would restart the label's entrance (sd2 M4) */
-@media (prefers-reduced-motion: reduce) { .nova-launch .nova-fab { transition: none; } }
 
 /* ---------- 2. the slim rail and its flyouts (D6, shell/RailNav.jsx; design-ref/sidebar-*-rail.png) ---------- */
 @media (min-width: 821px) {

@@ -272,7 +272,7 @@ if (ONLY.includes("M")) {
   await go(hr, HUB, 1000);
   const hrefs = await hr.t.evaluate(() => [...new Set([...document.querySelectorAll('main a[href^="/pages/system/master-data/"]')].map((a) => a.getAttribute("href")).filter((h) => /\/master-data\/[a-z-]+\.html$/.test(h)))]);
   const hub = await read(hr);
-  check("M1", "the hub links its 17 list cards to the lists' own pages and draws no list panel", hrefs.length === 17 && !hub.panel && hub.active === "Masters" /* POLISH-2 F sidebar consistency: the link has the section name; was "All masters" */, j({ n: hrefs.length, hrefs, panel: hub.panel, active: hub.active }));
+  check("M1", "the hub links its 17 list cards to the lists' own pages and draws no list panel", hrefs.length === 17 && !hub.panel && hub.active === "Masters", j({ n: hrefs.length, hrefs, panel: hub.panel, active: hub.active }));
   const adm = await make("admin");
   await go(adm, HUB, 1000);
   const extra = await adm.t.evaluate(() => [...document.querySelectorAll("main [role=tab]")].map((b) => b.textContent.trim()));
@@ -324,7 +324,7 @@ if (ONLY.includes("M")) {
   check("M8", "each list page is its own tab, keyed by its path: Grades and Offices side by side, Offices the active one", tg && to && tg.key !== to.key && /grades/.test(tg.key) && /offices/.test(to.key) && to.on && !tg.on, j(tabs));
   if (tg) { await adm.t.locator(`#open-tabs .otab[data-tab="${tg.key}"] .otab__link`).click(); await arrived(OWN("grades")); }
   const sw = await read(adm);
-  check("M9", "switching to the Grades tab shows Grades, highlighted in the sidebar under an open Masters", sw.path === OWN("grades") && sw.active === "Masters" /* POLISH-2 F sidebar consistency; was "All masters" */ /* POLISH-1 (D7): was "Grades" */ && sw.table, j(sw));
+  check("M9", "switching to the Grades tab shows Grades, highlighted as Masters in the sidebar", sw.path === OWN("grades") && sw.active === "Masters" /* POLISH-2 F sidebar consistency; was "All masters" */ /* POLISH-1 (D7): was "Grades" */ && sw.table, j(sw));
   await adm.ctx.close(); await hr.ctx.close();
   // phone 390 and the themes
   for (const theme of ["light", "dark"]) for (const width of [390, 1440]) {

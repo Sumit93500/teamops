@@ -64,7 +64,8 @@ library in the drawing path), each with its table and accessible name.
 
 - **Sidebar:** the slim rail is the default on a computer (`shell/navWide.js`, `index.html`'s head script); the expanded list only when
   the person chose it. `shell/RailNav.jsx` draws the rail's sections, flyouts and keyboard; `shell/appNav.js` keeps one icon per item
-  (`ITEM_ICONS`). Masters shows only the hub; the 17 list pages are reached from it and from Find a page.
+  (`ITEM_ICONS`). Masters (the hub) is the first page of Setup, in the
+  rail's Reports and setup panel too (NAV-FIX 1); the 17 list pages are reached from it and from Find a page.
 - **Errors:** `components/ErrorBoundary.jsx` wraps the page outlet in `ShellHost.jsx`: a page that throws shows a message and a Reload
   button while the sidebar and top bar keep working.
 - **Demo switch:** one build-time switch, `app/vite.config.js`'s demoSwitch (`OFFICEOS_DEMO=off` or `OFFICEOS_DEMO_OFF=1`), sets
